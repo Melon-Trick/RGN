@@ -3,7 +3,7 @@
 #include <rgn/movement/movement_builder.h>
 #include "box_world.h"
 #include "tracking_resource.h"
-#include "simulation/ground_world.h"
+#include "simulation/scene_world.h"
 #include "simulation/movement_descriptions.h"
 #include <array>
 
@@ -13,15 +13,15 @@ using rgn::studio::simulation::Platform;
 namespace demo=rgn::studio::simulation::demonstration;
 inline void sceneRequire(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 // Fixture configuration and deliberately faulty sampler behavior only.
-struct GroundSceneHost final:rgn::studio::simulation::GroundWorld {
+struct GroundSceneHost final:rgn::studio::simulation::SceneWorld {
     std::function<void(WorkContext&)> onSample;
     SearchSourceStatus sampling{SearchSourceStatus::ready};bool variants{},ignoreStop{};
-    GroundSceneHost():GroundWorld({{1},{7,1},{0,-10,0},{.2,.5,.2},true,0,20},{{0,4,-2,2},{5,8,-2,2},{13,17,-2,2}}){
+    GroundSceneHost():SceneWorld({{1},{7,1},{0,-10,0},{.2,.5,.2},true,0,20},{{0,4,-2,2},{5,8,-2,2},{13,17,-2,2}}){
         physics.obstacles.push_back(*Aabb::fromCorners({4.1,-.5,-3},{4.9,1.5,3}));
     }
     SearchSourceStatus sample(const GroundMesh& mesh,std::uint32_t polygon,Vec3 point,GroundStateSink& sink,WorkContext& context)override{
         if(onSample)onSample(context);
-        if(!variants&&!ignoreStop){const auto result=GroundWorld::sample(mesh,polygon,point,sink,context);return result==SearchSourceStatus::ready?sampling:result;}
+        if(!variants&&!ignoreStop){const auto result=SceneWorld::sample(mesh,polygon,point,sink,context);return result==SearchSourceStatus::ready?sampling:result;}
         if(!context.work.consume(1))return SearchSourceStatus::workLimit;
         const auto world=mesh.frame().toWorld(point);if(!world)return SearchSourceStatus::numericRange;
         for(std::size_t i=0;i<platforms.size();++i){

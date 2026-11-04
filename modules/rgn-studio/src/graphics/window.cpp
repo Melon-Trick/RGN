@@ -2,6 +2,7 @@
 #include "window.h"
 #include <cstdio>
 #include <exception>
+#include <stdexcept>
 #include <imgui.h>
 #include <limits>
 #include <sokol_app.h>
@@ -16,11 +17,13 @@ struct WindowState {
     const Settings& settings;
     IStudioView& view;
     const std::function<void(double)>& update;
+    const std::function<void()>& terminal;
     std::uint64_t frames{};
     bool graphics{};
     bool gui{};
     bool failed{};
     bool ending{};
+    bool reported{};
     std::string error;
     void fail(const char* message) noexcept {
         failed = true;
@@ -82,6 +85,18 @@ struct WindowState {
         sg_commit();
     }
     void cleanup() noexcept {
+        // Sokol does not promise a return from sapp_run on every platform.
+        // Publish terminal observations once BEFORE backend destruction, under
+        // this same owner. O(1) state; callback/stream costs are additional.
+        if(!reported){
+            reported=true;
+            try{
+                std::printf("RGN Studio: frames=%llu\n",static_cast<unsigned long long>(frames));
+                terminal();
+                if(std::fflush(stdout)!=0||std::ferror(stdout))throw std::runtime_error("Sortie terminale Studio impossible");
+            }catch(const std::exception& exception){failed=true;std::fprintf(stderr,"%s\n",exception.what());}
+            catch(...){failed=true;std::fprintf(stderr,"Observation terminale Studio impossible\n");}
+        }
         view.releaseGraphics();
         if (gui) { simgui_shutdown(); gui = false; }
         if (graphics) { sg_shutdown(); graphics = false; }
@@ -94,9 +109,9 @@ template <void (WindowState::*Operation)()> void invoke(void* data) noexcept {
     catch (...) { owner.fail("Erreur inconnue du Studio"); }
 }
 } // namespace
-int runDesktop(const Settings& settings,IStudioView& view,const std::function<void(double)>& update) {
+int runDesktop(const Settings& settings,IStudioView& view,const std::function<void(double)>& update,const std::function<void()>& terminal) {
     if (!settings.valid()) return 1;
-    WindowState owner{settings,view,update};
+    WindowState owner{settings,view,update,terminal};
     sapp_desc descriptor{};
     descriptor.user_data = &owner;
     descriptor.init_userdata_cb = invoke<&WindowState::initialize>;
@@ -111,7 +126,6 @@ int runDesktop(const Settings& settings,IStudioView& view,const std::function<vo
     descriptor.logger.func = slog_func;
     sapp_run(&descriptor);
     if (owner.failed) return 1;
-    std::printf("RGN Studio: frames=%llu\n", static_cast<unsigned long long>(owner.frames));
     return 0;
 }
 } // namespace rgn::studio

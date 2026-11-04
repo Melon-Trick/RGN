@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "scene/preview.h"
-#include "simulation/ground_world.h"
+#include "simulation/scene_world.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_registry.h>
 #include <rgn/navigation/navigation.h>
@@ -9,6 +9,10 @@
 #include <string>
 
 namespace rgn::studio {
+struct VolumeJourneySettings {
+    MovementDescription movement;double duration;VolumeMovementLimits source;
+    std::vector<VolumeMovementVariant> variants;
+};
 struct JourneySettings {
     MovementDescription walk,dash,jump;
     std::array<double,3> durations;
@@ -21,8 +25,10 @@ struct JourneySettings {
     std::size_t maximumStepsPerFrame,previewSamplesPerAction,maximumPreviewBytes,maximumPathBytes;
     MovementSequenceLimits sequenceLimits;
     std::string strategy;std::size_t maximumStrategyKeyLength;
+    std::optional<VolumeJourneySettings> volume;
 };
 JourneySettings defaultJourneySettings();
+JourneySettings defaultVolumeJourneySettings();
 enum class JourneyPhase { idle,planning,ready,executing,stopping,arrived,stopped,failed };
 struct PredictionSegment{Vec3 from,to;std::size_t model;};
 struct JourneyView {
@@ -54,24 +60,27 @@ public:
 };
 // Private development composition. Kernel contracts choose/validate/track;
 // the shared development host alone owns physical effects. No GPU or IO.
-class GroundJourney final:public IJourneyControl {
+class SceneJourney final:public IJourneyControl {
 public:
-    GroundJourney(PreviewScene&,const GroundBuilder&,JourneySettings,MovementBody,std::pmr::memory_resource&);
-    ~GroundJourney();
+    SceneJourney(PreviewScene&,SceneBuilders,JourneySettings,MovementBody,std::pmr::memory_resource&);
+    ~SceneJourney();
     bool plan(bool reverse=false);
     void play()noexcept;
-    void pause()noexcept{playing_=false;}
+    void pause()noexcept{playing_=false;simulationRunning_=false;}
     void interrupt()noexcept;
     void step();
     void frame(double elapsedSeconds);
-    JourneyView view()const noexcept override{return {host_.snapshot(),prediction_};}
+    JourneyView view()const noexcept override{
+        auto observation=host_.snapshot();observation.state.position=observation.state.position+displayOrigin();
+        return {observation,prediction_};
+    }
     bool request(JourneyAction)noexcept override;
     JourneyReport report()const noexcept override;
     bool requestEdit(const PreviewDefinition&,const JourneySettings&)override;
-    EditReport editReport()const noexcept override{return {editPhase_,editIssue_,scene_.ground().mesh->revision()};}
+    EditReport editReport()const noexcept override{return {editPhase_,editIssue_,scene_.revision()};}
     const JourneySettings& settings()const noexcept override{return settings_;}
     JourneyPhase phase()const noexcept{return phase_;}
-    bool playing()const noexcept{return playing_;}
+    bool playing()const noexcept{return running();}
     double backlogSeconds()const noexcept{return accumulated_;}
     std::string_view problem()const noexcept{return problem_;}
     std::uint64_t navigationUsed()const noexcept{return navigation_?navigation_->used():0;}
@@ -81,9 +90,11 @@ public:
     std::size_t actionIndex()const noexcept{return next_;}
     std::string_view currentModel()const noexcept{return modelName_;}
 private:
-    static simulation::GroundWorld world(const PreviewScene&,const JourneySettings&,MovementBody);
+    Vec3 displayOrigin()const noexcept{return settings_.volume?scene_.definition().origin:Vec3{};}
+    bool running()const noexcept{return playing_||(settings_.volume&&simulationRunning_&&(phase_==JourneyPhase::arrived||phase_==JourneyPhase::stopped));}
+    static simulation::SceneWorld world(const PreviewScene&,const JourneySettings&,MovementBody);
     struct Profile{
-        MovementRegistry registry;std::array<std::shared_ptr<const MovementModel>,3> models;
+        std::array<std::shared_ptr<const MovementModel>,4> models;
     };
     static Profile profile(const JourneySettings&,std::uint64_t revision);
     static NavigationConfiguration configuration(const JourneySettings&,SourceRevision);
@@ -92,15 +103,15 @@ private:
     void stageEdit();void publishEdit();void retireRoute()noexcept;
     void advance();void found();void synchronize();void fail(const char*);
     std::size_t modelIndex(const MovementModel&)const;
-    PreviewScene& scene_;const GroundBuilder& builder_;JourneySettings settings_;MovementBody body_;std::pmr::memory_resource& memory_;
-    simulation::GroundWorld world_;simulation::ForceHost host_;
-    MovementRegistry models_;std::array<std::shared_ptr<const MovementModel>,3> configured_;
+    PreviewScene& scene_;SceneBuilders builders_;JourneySettings settings_;MovementBody body_;std::pmr::memory_resource& memory_;
+    simulation::SceneWorld world_;simulation::ForceHost host_;
+    std::array<std::shared_ptr<const MovementModel>,4> configured_;
     std::optional<WorkBudget> navigation_,physical_;
     std::unique_ptr<NavigationPlan> plan_;
     std::vector<PredictionSegment> prediction_;
     std::optional<MovementExecution> execution_;
     NavigationReport navigationReport_{};ExecutionProblem executionProblem_{};
-    JourneyPhase phase_{JourneyPhase::idle};bool playing_{};double accumulated_{};
+    JourneyPhase phase_{JourneyPhase::idle};bool playing_{},simulationRunning_{};double accumulated_{};
     std::uint64_t attempt_{};std::size_t next_{};std::string problem_;std::string_view modelName_;
     JourneyAction queued_{JourneyAction::none};
     std::optional<EditRequest> requestedEdit_;std::unique_ptr<EditCandidate> pendingEdit_;

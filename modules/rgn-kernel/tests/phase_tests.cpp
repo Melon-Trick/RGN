@@ -5,7 +5,7 @@
 #include "support/box_world.h"
 #include "support/tracking_resource.h"
 #include "simulation/movement_descriptions.h"
-#include "simulation/ground_world.h"
+#include "simulation/scene_world.h"
 #include <array>
 #include <cstdio>
 #include <charconv>
@@ -130,7 +130,7 @@ void resources(){
 struct Applied{std::uint64_t navigation,physics,steps;std::size_t retained,scratch,control;double cost;};
 Applied integration(bool verbose=true){
     using namespace studio::simulation;
-    GroundWorld world({{1},{70,1},{0,-10,0},{.2,.5,.2},true,0,20},{{-1,10,-2,2}});
+    SceneWorld world({{1},{70,1},{0,-10,0},{.2,.5,.2},true,0,20},{{-1,10,-2,2}});
     const MovementState first{{0,0,0},{},MovementSupport{1},0},middle{{4,0,0},{},MovementSupport{1},0},last{{8,0,0},{},MovementSupport{1},0};
     auto transfer=MovementBuilder(demo::jumping({10,20,20,10},{1,2,0},12,12)).build({71,1}).model;
     auto controlled=MovementBuilder(demo::walking({10,20,20,10},{1,2,0})).build({72,1}).model;

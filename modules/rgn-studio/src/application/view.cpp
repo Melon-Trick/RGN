@@ -35,7 +35,8 @@ void boxesInput(const char* label,std::vector<Aabb>& boxes,bool& invalid){
 void Workspace::initializeGraphics(){renderer_=createViewportRenderer(settings_.viewport);}
 void Workspace::releaseGraphics()noexcept{renderer_.reset();}
 ViewCommand Workspace::draw(const Frame& frame) {
-    const auto revision=scene_.ground().mesh->revision();
+    const auto volume=scene_.definition().domain==SceneDomain::volume;
+    const auto revision=scene_.revision();
     if(revision!=draftRevision_){draft_=scene_.definition();draftSettings_=journey_.settings();draftRevision_=revision;framed_=false;invalidBox_=false;}
     ViewCommand command = ViewCommand::none;
     if (ImGui::BeginMainMenuBar()) {
@@ -58,8 +59,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
         layoutInitialized_ = true;
     }
     ImGui::Begin("Espace de travail");
-    ImGui::TextUnformatted("Ground | geometrie physique et topologie");
-    ImGui::Checkbox("Contours Ground",&showGround_);ImGui::SameLine();
+    ImGui::TextUnformatted(volume?"Volume | espace libre 3D et obstacles":"Ground | geometrie physique et topologie");
+    ImGui::Checkbox(volume?"Domaine connu":"Contours Ground",&showGround_);ImGui::SameLine();
     if(ImGui::Button("Cadrer"))framed_=false;
     const auto report=journey_.report();
     ImGui::BeginDisabled(settings_.scenario!=Scenario::none||report.pending);
@@ -99,7 +100,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
     if(report.execution.issue!=ExecutionIssue::none)ImGui::Text("Cause : %d / mouvement %d",static_cast<int>(report.execution.issue),static_cast<int>(report.execution.movement));
     ImGui::TextWrapped("Pause gele le monde de test. Interrompre attend un freinage ou un atterrissage.");
     ImGui::Separator();
-    ImGui::TextWrapped("Bleu : topologie Ground, pas une trajectoire physique.");
+    ImGui::TextWrapped("%s",volume?"Bleu : limites du domaine connu, pas une preuve de passage du corps.":"Bleu : topologie Ground, pas une trajectoire physique.");
     ImGui::Separator();
     const auto edit=journey_.editReport();
     ImGui::Text("Revision scene : %llu",static_cast<unsigned long long>(edit.revision.revision));
@@ -110,17 +111,20 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::TextWrapped("Brouillon de developpement. Appliquer construit sous quotas, attend l'arret puis admet le corps actuel. Planifier reste explicite.");
         ImGui::BeginDisabled(settings_.scenario!=Scenario::none||report.pending);
         vectorInput("Depart",draft_.spawn);vectorInput("Destination",draft_.goal);
-        boxesInput("Plateformes coplanaires",draft_.platforms,invalidBox_);boxesInput("Obstacles",draft_.obstacles,invalidBox_);
-        scalarInput("Portee marche",draftSettings_.walk.limits.maximumRange);
-        scalarInput("Portee saut",draftSettings_.jump.limits.maximumRange);
-        scalarInput("Portee dash",draftSettings_.dash.limits.maximumRange);
+        if(!volume)boxesInput("Plateformes coplanaires",draft_.platforms,invalidBox_);boxesInput("Obstacles",draft_.obstacles,invalidBox_);
+        if(volume){scalarInput("Portee du mouvement",draftSettings_.volume->movement.limits.maximumRange);
+            scalarInput("Duree par transition",draftSettings_.volume->duration);
+            vectorInput("Gravite hote",draftSettings_.gravity);
+        }else{scalarInput("Portee marche",draftSettings_.walk.limits.maximumRange);
+            scalarInput("Portee saut",draftSettings_.jump.limits.maximumRange);
+            scalarInput("Portee dash",draftSettings_.dash.limits.maximumRange);}
         if(invalidBox_)ImGui::TextWrapped("Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");
         ImGui::BeginDisabled(invalidBox_);
         if(ImGui::Button("Appliquer edition"))journey_.requestEdit(draft_,draftSettings_);
         ImGui::EndDisabled();
         if(ImGui::Button("Recharger brouillon")){draft_=scene_.definition();draftSettings_=journey_.settings();invalidBox_=false;}
         ImGui::EndDisabled();
-        ImGui::TextWrapped("Corps et horloge conserves. Supports horizontaux au meme niveau uniquement.");
+        ImGui::TextWrapped("%s",volume?"Corps et horloge conserves. Controle libre sous gravite, boites sans rotation.":"Corps et horloge conserves. Supports horizontaux au meme niveau uniquement.");
         ImGui::TreePop();
     }
     ImGui::Separator();
@@ -136,12 +140,17 @@ ViewCommand Workspace::draw(const Frame& frame) {
     ImGui::Text("Plans : %.3f / %.3f",settings_.camera.nearPlane,settings_.camera.farPlane);
     ImGui::TreePop();}
     ImGui::Separator();
-    const auto& ground=scene_.ground();
     ImGui::Text("Triangles : %zu",scene_.triangles().size());
-    ImGui::Text("Polygones : %zu",ground.mesh->polygons().size());
-    ImGui::Text("Travail Ground : %llu",static_cast<unsigned long long>(ground.statistics.work));
-    ImGui::Text("Pic scratch : %zu octets",ground.statistics.peakTemporaryBytes);
-    ImGui::Text("Topologie : %zu octets",ground.statistics.retainedBytes);
+    if(volume){const auto& statistics=scene_.volume().statistics;
+        ImGui::TextWrapped("Volume : %zu feuilles, %zu libres",statistics.leaves,statistics.freeLeaves);
+        ImGui::TextWrapped("Travail construction : %llu",static_cast<unsigned long long>(statistics.work));
+        ImGui::TextWrapped("Pic scratch : %zu octets",statistics.peakTemporaryBytes);
+        ImGui::TextWrapped("Topologie : %zu octets",statistics.retainedBytes);
+    }else{const auto& ground=scene_.ground();
+        ImGui::Text("Polygones : %zu",ground.mesh->polygons().size());
+        ImGui::Text("Travail Ground : %llu",static_cast<unsigned long long>(ground.statistics.work));
+        ImGui::Text("Pic scratch : %zu octets",ground.statistics.peakTemporaryBytes);
+        ImGui::Text("Topologie : %zu octets",ground.statistics.retainedBytes);}
     ImGui::Text("Quota cible : %zu octets",settings_.viewport.maximumTargetBytes);
     ImGui::Text("Quota sommets : %d",settings_.viewport.maximumVertices);
     ImGui::Separator();

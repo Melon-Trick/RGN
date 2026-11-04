@@ -32,12 +32,17 @@ public:
     bool flipVertical()const noexcept override{return sg_query_backend()==SG_BACKEND_GLCORE;}
     std::uint64_t render(const PreviewScene& scene,const JourneyView& motion,const CameraMatrices& camera,ViewportSize size,bool ground) override {
         if(!admitViewport(size.width,size.height,limits_))throw std::length_error("Viewport target limit");
-        const auto triangles=scene.triangles();const auto& mesh=*scene.ground().mesh;
+        const auto triangles=scene.triangles();const auto* mesh=scene.ground().mesh.get();
         if(limits_.maximumVertices<36||triangles.size()>(static_cast<std::size_t>(limits_.maximumVertices)-36)/3)throw std::length_error("Viewport vertex limit");
         std::size_t vertices=triangles.size()*3+36; // Body box has twelve triangles.
         if(motion.prediction.size()>(static_cast<std::size_t>(limits_.maximumVertices)-vertices)/2)throw std::length_error("Prediction vertex limit");
         vertices+=motion.prediction.size()*2;
-        if(ground){if(mesh.corners().size()>(std::numeric_limits<std::size_t>::max()-vertices)/2)throw std::length_error("Viewport vertex range");vertices+=mesh.corners().size()*2;}
+        if(ground){
+            if(mesh&&mesh->corners().size()>(std::numeric_limits<std::size_t>::max()-vertices)/2)throw std::length_error("Viewport vertex range");
+            const auto topology=mesh?mesh->corners().size()*2:24; // Twelve domain-box edges.
+            if(topology>static_cast<std::size_t>(limits_.maximumVertices)-vertices)throw std::length_error("Topology vertex limit");
+            vertices+=topology;
+        }
         if(vertices>static_cast<std::size_t>(limits_.maximumVertices))throw std::length_error("Viewport vertex limit");
         resize(size);
         sgl_defaults();sgl_load_pipeline(pipeline_);
@@ -59,17 +64,25 @@ public:
         if(!body)throw std::runtime_error("Invalid preview body");
         sgl_c3f(.2F,.8F,.4F);forBoxTriangle(*body,{},[&](const Triangle& t){vertex(t.a);vertex(t.b);vertex(t.c);});sgl_end();
         if(!motion.prediction.empty()){
-            constexpr std::array<std::array<float,3>,3> colors{{{.3F,.9F,.5F},{1.F,.65F,.15F},{.75F,.4F,1.F}}};
+            constexpr std::array<std::array<float,3>,4> colors{{{.3F,.9F,.5F},{1.F,.65F,.15F},{.75F,.4F,1.F},{1.F,.65F,.15F}}};
             sgl_begin_lines();for(const auto& segment:motion.prediction){
                 const auto color=colors.at(segment.model);sgl_c3f(color[0],color[1],color[2]);vertex(segment.from);vertex(segment.to);
             }sgl_end();
         }
         if(ground){
             sgl_begin_lines();sgl_c3f(.25F,.75F,1.F);
-            for(const auto& polygon:mesh.polygons())for(std::size_t i=0;i<polygon.cornerCount;++i){
+            if(mesh)for(const auto& polygon:mesh->polygons())for(std::size_t i=0;i<polygon.cornerCount;++i){
                 const auto next=(i+1)%polygon.cornerCount;
-                for(const auto index:{i,next}){const auto local=mesh.vertices()[mesh.corners()[polygon.firstCorner+index].vertex];
-                    const auto world=mesh.frame().toWorld(local);if(!world)throw std::runtime_error("Ground render frame");vertex(*world);}
+                for(const auto index:{i,next}){const auto local=mesh->vertices()[mesh->corners()[polygon.firstCorner+index].vertex];
+                    const auto world=mesh->frame().toWorld(local);if(!world)throw std::runtime_error("Ground render frame");vertex(*world);}
+            }else{
+                // Fixed box: 8 vertices/12 edges, O(1) work/storage, no query or
+                // per-frame SVO/geometry copy. Driver costs excluded. This shows
+                // the closed known domain, never certifies body clearance.
+                const auto& definition=scene.definition();const auto low=definition.localBounds.minimum()+definition.origin;
+                const auto high=definition.localBounds.maximum()+definition.origin;
+                const auto corner=[&](unsigned index){return Vec3{index&1?high.x:low.x,index&2?high.y:low.y,index&4?high.z:low.z};};
+                for(unsigned i=0;i<8;++i)for(unsigned bit:{1u,2u,4u})if(!(i&bit)){vertex(corner(i));vertex(corner(i|bit));}
             }sgl_end();
         }
         if(sgl_error().any)throw std::runtime_error("Viewport command/vertex capacity exceeded");

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/execution.h>
 #include <rgn/movement/movement_builder.h>
-#include "simulation/ground_world.h"
+#include "simulation/scene_world.h"
 #include "simulation/movement_descriptions.h"
 #include "support/tracking_resource.h"
 #include <array>
@@ -33,7 +33,7 @@ struct MutableModel final:MovementModel {
 };
 struct Fixture {
     rgn_tests::TrackingResource memory;
-    GroundWorld world{{{1},{81,1},{0,-10,0},{.2,.5,.2},true,0,20},{{-2,12,-2,2}}};
+    SceneWorld world{{{1},{81,1},{0,-10,0},{.2,.5,.2},true,0,20},{{-2,12,-2,2}}};
     Queries queries;
     MovementState initial{{0,0,0},{1,0,0},MovementSupport{1},0},goal{{8,0,0},{},MovementSupport{1},0};
     std::shared_ptr<const MovementModel> model=MovementBuilder(demo::walking({20,40,20,10},{1,2,0})).build({83,1}).model;

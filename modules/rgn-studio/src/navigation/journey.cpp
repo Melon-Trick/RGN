@@ -8,48 +8,61 @@
 
 namespace rgn::studio {
 namespace {
-constexpr std::array modelKeys{simulation::demonstration::keys::walk,simulation::demonstration::keys::jump,simulation::demonstration::keys::dash};
-MovementState supported(const simulation::GroundWorld& world,Vec3 position){
-    const auto support=world.contact(position,{});if(!support)throw std::invalid_argument("Position outside supported development surfaces");
+constexpr std::array modelKeys{simulation::demonstration::keys::walk,simulation::demonstration::keys::jump,simulation::demonstration::keys::dash,simulation::demonstration::keys::flight};
+MovementState supported(const simulation::SceneWorld& world,Vec3 position){
+    const auto support=world.contact(position,{});if(!support&&!world.platforms.empty())throw std::invalid_argument("Position outside supported development surfaces");
     return {position,{},support,0};
 }
 }
-simulation::GroundWorld GroundJourney::world(const PreviewScene& scene,const JourneySettings& settings,MovementBody body){
-    const auto& d=scene.definition();const auto plane=d.platforms.front().maximum().y+d.origin.y+d.bodyHalf.y;
-    simulation::BoxBodyWorld box(body,scene.ground().mesh->revision(),settings.gravity,d.bodyHalf,true,plane,settings.maximumSubdivision);
+simulation::SceneWorld SceneJourney::world(const PreviewScene& scene,const JourneySettings& settings,MovementBody body){
+    const auto& d=scene.definition();const auto free=d.domain==SceneDomain::volume;
+    if(bool(settings.volume)!=free||settings.physics.constraint!=(free?simulation::ForceConstraint::freeSpace:simulation::ForceConstraint::support))
+        throw std::invalid_argument("Scene/profile actuator domain mismatch");
+    const auto plane=free?std::numeric_limits<double>::quiet_NaN():d.platforms.front().maximum().y+d.origin.y+d.bodyHalf.y;
+    simulation::BoxBodyWorld box(body,scene.revision(),settings.gravity,d.bodyHalf,!free,plane,settings.maximumSubdivision);
     std::vector<simulation::Platform> surfaces;surfaces.reserve(d.platforms.size());
     for(const auto& p:d.platforms){
         if(p.maximum().y+d.origin.y+d.bodyHalf.y!=plane)throw std::invalid_argument("Development host requires coplanar horizontal platforms");
         surfaces.push_back({p.minimum().x+d.origin.x,p.maximum().x+d.origin.x,p.minimum().z+d.origin.z,p.maximum().z+d.origin.z});
     }
-    for(const auto& obstacle:d.obstacles){const auto bounds=Aabb::fromCorners(obstacle.minimum()+d.origin,obstacle.maximum()+d.origin);
+    const auto physicalOrigin=free?Vec3{}:d.origin;
+    for(const auto& obstacle:d.obstacles){const auto bounds=Aabb::fromCorners(obstacle.minimum()+physicalOrigin,obstacle.maximum()+physicalOrigin);
         if(!bounds)throw std::invalid_argument("Development obstacle range");box.obstacles.push_back(*bounds);}
-    return {std::move(box),std::move(surfaces)};
+    simulation::SceneWorld result{std::move(box),std::move(surfaces)};
+    if(free){result.domain=d.localBounds;
+        if(!result.domain)throw std::invalid_argument("Physical Volume domain range");}
+    return result;
 }
-GroundJourney::Profile GroundJourney::profile(const JourneySettings& settings,std::uint64_t revision){
+SceneJourney::Profile SceneJourney::profile(const JourneySettings& settings,std::uint64_t revision){
     const auto nonnegative=[](double value){return std::isfinite(value)&&value>=0;};
     const auto positive=[&](double value){return nonnegative(value)&&value>0;};
+    const auto holdingForce=settings.gravity*(-settings.physics.mass);
     if(!std::isfinite(settings.physicalStep)||settings.physicalStep<=0||!std::isfinite(settings.playbackRate)||settings.playbackRate<=0
         ||!settings.maximumStepsPerFrame||!settings.searchExpansionsPerTick||!settings.previewSamplesPerAction
-        ||!settings.gravity.finite()||settings.gravity.x!=0||settings.gravity.z!=0||settings.gravity.y>=0
-        ||!positive(settings.generation.edgeSpacing)||!nonnegative(settings.generation.maximumProjectionDistance)
+        ||!settings.gravity.finite()||(!settings.volume&&(settings.gravity.x!=0||settings.gravity.z!=0||settings.gravity.y>=0))
+        ||(!settings.volume&&(!positive(settings.generation.edgeSpacing)||!nonnegative(settings.generation.maximumProjectionDistance)))
         ||!nonnegative(settings.checks.positionTolerance)||!nonnegative(settings.checks.velocityTolerance)
         ||!nonnegative(settings.execution.positionTolerance)||!nonnegative(settings.execution.velocityTolerance)
         ||!nonnegative(settings.execution.timeTolerance)||!positive(settings.execution.maximumStep)||settings.physicalStep>settings.execution.maximumStep
-        ||!settings.physics.valid())
+        ||!settings.physics.valid()||(settings.volume&&(!holdingForce.finite()||holdingForce.length()>settings.physics.maximumForce)))
         throw std::invalid_argument("Invalid journey settings");
-    for(const auto duration:settings.durations)if(!positive(duration))throw std::invalid_argument("Invalid movement duration");
+    if(settings.volume){
+        if(!positive(settings.volume->duration)||settings.volume->variants.empty()
+            ||settings.volume->variants.size()>settings.volume->source.maximumRetainedBytes/sizeof(VolumeMovementVariant))throw std::invalid_argument("Invalid Volume variants/duration");
+        for(const auto& variant:settings.volume->variants)if(!variant.velocity.finite()||variant.hostState!=0)throw std::invalid_argument("Unsupported physical Volume variant");
+    }else for(const auto duration:settings.durations)if(!positive(duration))throw std::invalid_argument("Invalid movement duration");
     configuration(settings,{revision,revision}); // Same typed validation before admitting a draft.
     const std::array descriptions{settings.walk,settings.jump,settings.dash};
-    Profile result;
-    for(std::size_t i=0;i<descriptions.size();++i){
-        const auto created=MovementBuilder(descriptions[i]).build({10+i,revision});
-        if(created.status!=MovementStatus::ready||!result.registry.add(std::string(modelKeys[i]),created.model))throw std::invalid_argument("Invalid development movement profile");
-        result.models[i]=result.registry.find(modelKeys[i]);
+    Profile result;MovementRegistry registry;
+    const auto first=settings.volume?3u:0u,last=settings.volume?4u:3u;
+    for(std::size_t i=first;i<last;++i){
+        const auto created=MovementBuilder(i==3?settings.volume->movement:descriptions[i]).build({10+i,revision});
+        if(created.status!=MovementStatus::ready||!registry.add(std::string(modelKeys[i]),created.model))throw std::invalid_argument("Invalid development movement profile");
+        result.models[i]=registry.find(modelKeys[i]);
     }
     return result;
 }
-NavigationConfiguration GroundJourney::configuration(const JourneySettings& settings,SourceRevision revision){
+NavigationConfiguration SceneJourney::configuration(const JourneySettings& settings,SourceRevision revision){
     const NavigationSettings values{settings.strategy,settings.searchLimits,settings.checks,settings.sequenceLimits,
         settings.execution,settings.maximumPathBytes};
     auto resolved=NavigationConfigurationBuilder().common(values,revision).requestPolicy({})
@@ -57,24 +70,28 @@ NavigationConfiguration GroundJourney::configuration(const JourneySettings& sett
     if(!resolved.configuration)throw std::invalid_argument("Invalid navigation configuration");
     return std::move(*resolved.configuration);
 }
-GroundJourney::GroundJourney(PreviewScene& scene,const GroundBuilder& builder,JourneySettings settings,MovementBody body,std::pmr::memory_resource& memory)
-    :scene_(scene),builder_(builder),settings_(settings),body_(body),memory_(memory),world_(world(scene,settings,body)),
-      host_(world_,world_,body,supported(world_,scene.definition().spawn+scene.definition().origin),settings.physics){
-    auto configured=profile(settings,scene.ground().mesh->revision().revision);
-    models_=std::move(configured.registry);configured_=std::move(configured.models);
+SceneJourney::SceneJourney(PreviewScene& scene,SceneBuilders builders,JourneySettings settings,MovementBody body,std::pmr::memory_resource& memory)
+    :scene_(scene),builders_(builders),settings_(settings),body_(body),memory_(memory),world_(world(scene,settings,body)),
+      host_(world_,world_,body,supported(world_,scene.definition().spawn+(settings.volume?Vec3{}:scene.definition().origin)),settings.physics){
+    auto configured=profile(settings,scene.revision().revision);
+    configured_=std::move(configured.models);
 }
-struct GroundJourney::EditCandidate{
-    PreviewScene scene;JourneySettings settings;simulation::GroundWorld world;Profile profile;
+struct SceneJourney::EditCandidate{
+    PreviewScene scene;JourneySettings settings;simulation::SceneWorld world;Profile profile;
 };
-GroundJourney::~GroundJourney()=default;
-void GroundJourney::retireRoute()noexcept{
+SceneJourney::~SceneJourney()=default;
+void SceneJourney::retireRoute()noexcept{
     // Destroy borrowers before their world/mesh/profile. O(S+Q+A+P) teardown
     // for states, queue, prepared phases, preview; allocator costs excluded.
     // NavigationPlan retires its own search/source on completion. No refund.
     execution_.reset();plan_.reset();prediction_.clear();
 }
-bool GroundJourney::requestEdit(const PreviewDefinition& definition,const JourneySettings& settings){
+bool SceneJourney::requestEdit(const PreviewDefinition& definition,const JourneySettings& settings){
     if(queued_!=JourneyAction::none||requestedEdit_||pendingEdit_)return false;
+    if(definition.domain!=scene_.definition().domain||bool(settings.volume)!=(definition.domain==SceneDomain::volume)
+        ||(settings.volume&&definition.origin!=scene_.definition().origin)||settings.strategy.size()>settings.maximumStrategyKeyLength
+        ||(settings.volume&&settings.volume->variants.size()>settings.volume->source.maximumRetainedBytes/sizeof(VolumeMovementVariant))){
+        editPhase_=EditPhase::refused;editIssue_=EditIssue::settings;return false;}
     // Bound the retained draft BEFORE copying external vectors. For B boxes,
     // O(B) copy/O(B) payload; later scene construction separately caps triangles,
     // Ground and retained capacities. Caller storage/allocator metadata excluded.
@@ -86,9 +103,9 @@ bool GroundJourney::requestEdit(const PreviewDefinition& definition,const Journe
     catch(const std::bad_alloc&){editPhase_=EditPhase::refused;editIssue_=EditIssue::allocation;return false;}
     editPhase_=EditPhase::queued;editIssue_=EditIssue::none;return true;
 }
-void GroundJourney::stageEdit(){
+void SceneJourney::stageEdit(){
     auto request=std::move(*requestedEdit_);requestedEdit_.reset();
-    const auto current=scene_.ground().mesh->revision();
+    const auto current=scene_.revision();
     if(current.revision==std::numeric_limits<std::uint64_t>::max()){
         editPhase_=EditPhase::refused;editIssue_=EditIssue::revisionExhausted;return;
     }
@@ -97,12 +114,13 @@ void GroundJourney::stageEdit(){
         editIssue_=EditIssue::settings;auto configured=profile(request.settings,revision.revision);
         if(request.definition.bodyHalf!=scene_.definition().bodyHalf){editPhase_=EditPhase::refused;editIssue_=EditIssue::bodyShape;return;}
         editIssue_=EditIssue::buildOrDefinition;
-        PreviewScene candidate(std::move(request.definition),builder_,revision,memory_);
-        if(candidate.ground().mesh->revision()!=revision)throw std::invalid_argument("Builder returned another revision");
+        PreviewScene candidate(std::move(request.definition),builders_,revision,memory_);
+        if(candidate.revision()!=revision)throw std::invalid_argument("Builder returned another revision");
         editIssue_=EditIssue::bodyState;auto physical=world(candidate,request.settings,body_);
-        if(physical.plane()!=world_.plane())throw std::invalid_argument("Changing the physical contact plane requires another host capability");
-        supported(physical,candidate.definition().spawn+candidate.definition().origin);
-        supported(physical,candidate.definition().goal+candidate.definition().origin);
+        if(!request.settings.volume&&physical.plane()!=world_.plane())throw std::invalid_argument("Changing the physical contact plane requires another host capability");
+        const auto physicalOrigin=request.settings.volume?Vec3{}:candidate.definition().origin;
+        supported(physical,candidate.definition().spawn+physicalOrigin);
+        supported(physical,candidate.definition().goal+physicalOrigin);
         pendingEdit_=std::make_unique<EditCandidate>(EditCandidate{std::move(candidate),request.settings,std::move(physical),std::move(configured)});
     }catch(const std::bad_alloc&){editPhase_=EditPhase::refused;editIssue_=EditIssue::allocation;return;}
     catch(const std::exception&){editPhase_=EditPhase::refused;return;}
@@ -110,12 +128,12 @@ void GroundJourney::stageEdit(){
     if(host_.snapshot().owner)interrupt(); // OLD world, commands and physical grant.
     else publishEdit();
 }
-void GroundJourney::publishEdit(){
+void SceneJourney::publishEdit(){
     if(!pendingEdit_||host_.snapshot().owner)return;
     auto& candidate=*pendingEdit_;const auto before=host_.snapshot();
     const auto support=candidate.world.contact(before.state.position,before.state.velocity);
     auto issue=EditIssue::none;
-    if(!host_.canPublishScene()||!support||before.state.hostState!=0)issue=EditIssue::bodyState;
+    if(!host_.canPublishScene()||(!candidate.settings.volume&&!support)||before.state.hostState!=0)issue=EditIssue::bodyState;
     else{
         const auto half=candidate.scene.definition().bodyHalf;
         const auto infinity=std::numeric_limits<double>::infinity();
@@ -123,7 +141,7 @@ void GroundJourney::publishEdit(){
         low={std::nextafter(low.x,-infinity),std::nextafter(low.y,-infinity),std::nextafter(low.z,-infinity)};
         high={std::nextafter(high.x,infinity),std::nextafter(high.y,infinity),std::nextafter(high.z,infinity)};
         const auto body=Aabb::fromCorners(low,high);
-        if(!body)issue=EditIssue::bodyState;
+        if(!body||!candidate.world.admits(*body))issue=EditIssue::bodyState;
         else for(const auto& obstacle:candidate.world.physics.obstacles)if(body->overlaps(obstacle)){issue=EditIssue::collision;break;}
     }
     if(issue!=EditIssue::none){pendingEdit_.reset();editPhase_=EditPhase::refused;editIssue_=issue;return;}
@@ -132,45 +150,48 @@ void GroundJourney::publishEdit(){
     // O(1) moves, old borrowers retired first. Candidate build/check are separate;
     // old+candidate payload peaks are bounded by their individual public quotas.
     static_assert(std::is_nothrow_move_assignable_v<PreviewScene>);
-    static_assert(std::is_nothrow_move_assignable_v<simulation::GroundWorld>);
-    static_assert(std::is_nothrow_move_assignable_v<MovementRegistry>);
+    static_assert(std::is_nothrow_move_assignable_v<simulation::SceneWorld>);
+    static_assert(std::is_nothrow_move_assignable_v<JourneySettings>);
     retireRoute();scene_=std::move(candidate.scene);world_=std::move(candidate.world);
-    models_=std::move(candidate.profile.registry);configured_=std::move(candidate.profile.models);settings_=candidate.settings;
-    host_.publishedScene(*support,settings_.physics);
-    pendingEdit_.reset();phase_=JourneyPhase::idle;playing_=false;accumulated_=0;next_=0;modelName_={};
+    configured_=std::move(candidate.profile.models);settings_=std::move(candidate.settings);
+    host_.publishedScene(support,settings_.physics);
+    pendingEdit_.reset();phase_=JourneyPhase::idle;playing_=false;simulationRunning_=false;accumulated_=0;next_=0;modelName_={};
     problem_.clear();executionProblem_={};navigationReport_={};
     editPhase_=EditPhase::published;editIssue_=EditIssue::none;
 }
-void GroundJourney::fail(const char* message){plan_.reset();problem_=message;phase_=JourneyPhase::failed;playing_=false;} // Retire planner borrowers/workspace; execution may still own real control. No credit refund or fake stop.
-bool GroundJourney::plan(bool reverse){
+void SceneJourney::fail(const char* message){plan_.reset();problem_=message;phase_=JourneyPhase::failed;playing_=false;} // Retire planner borrowers/workspace; execution may still own real control. No credit refund or fake stop.
+bool SceneJourney::plan(bool reverse){
     if(requestedEdit_||pendingEdit_||host_.snapshot().owner||(execution_&&execution_->pending()))return false;
     if(attempt_==std::numeric_limits<std::uint64_t>::max()){fail("Attempt identity exhausted");return false;}
     // Explicit user action creates ONE new attempt/grants. advance/frame never
     // renew them. Destroy borrowers before replacing their source or budgets.
     retireRoute();
     navigation_.emplace(settings_.navigationWork);physical_.emplace(settings_.physicalWork);
-    problem_.clear();executionProblem_={};navigationReport_={};accumulated_=0;playing_=false;next_=1;modelName_={};++attempt_;
+    problem_.clear();executionProblem_={};navigationReport_={};accumulated_=0;playing_=false;simulationRunning_=false;next_=1;modelName_={};++attempt_;
     try{
         const auto initial=host_.snapshot().state;
-        const auto destination=(reverse?scene_.definition().spawn:scene_.definition().goal)+scene_.definition().origin;
+        const auto destination=(reverse?scene_.definition().spawn:scene_.definition().goal)+(settings_.volume?Vec3{}:scene_.definition().origin);
         const auto terminal=supported(world_,destination);
         const std::array horizons{settings_.walk.limits.maximumRange,settings_.jump.limits.maximumRange,settings_.dash.limits.maximumRange};
-        std::array<MovementChoice,3> choices;
-        for(std::size_t i=0;i<choices.size();++i)choices[i]={configured_[i],horizons[i],std::span<const double>(&settings_.durations[i],1)};
-        const auto resolved=configuration(settings_,scene_.ground().mesh->revision());SearchRegistry search;
-        auto built=NavigationBuilder().body(body_,world_).configuration(resolved).search(search).movements(choices)
-            .ground(*scene_.ground().mesh,world_,settings_.generation,settings_.sourceLimits)
-            .build(initial,terminal,{attempt_,1},*navigation_,memory_);
+        std::array<MovementChoice,4> choices;
+        for(std::size_t i=0;i<3;++i)choices[i]={configured_[i],horizons[i],std::span<const double>(&settings_.durations[i],1)};
+        const auto resolved=configuration(settings_,scene_.revision());SearchRegistry search;
+        NavigationBuilder composer;composer.body(body_,world_).configuration(resolved).search(search);
+        if(settings_.volume){const auto& volume=*settings_.volume;
+            choices[3]={configured_[3],volume.movement.limits.maximumRange,std::span<const double>(&volume.duration,1)};
+            composer.movements(std::span(choices).subspan(3,1)).volume(*scene_.volume().volume,volume.variants,volume.source);
+        }else composer.movements(std::span(choices).first(3)).ground(*scene_.ground().mesh,world_,settings_.generation,settings_.sourceLimits);
+        auto built=composer.build(initial,terminal,{attempt_,1},*navigation_,memory_);
         navigationReport_.problem=built.problem;
         if(!built.plan){fail("Navigation composition refused");return false;}
         plan_=std::move(built.plan);navigationReport_=plan_->report();phase_=JourneyPhase::planning;return true;
     }catch(const std::exception& e){fail(e.what());return false;}
 }
-std::size_t GroundJourney::modelIndex(const MovementModel& model)const{
+std::size_t SceneJourney::modelIndex(const MovementModel& model)const{
     for(std::size_t i=0;i<configured_.size();++i)if(configured_[i].get()==&model)return i;
     throw std::runtime_error("Unknown profile model");
 }
-void GroundJourney::found(){
+void SceneJourney::found(){
     auto sequence=plan_->takeSequence();
     if(!sequence)throw std::runtime_error("Complete prepared sequence missing");
     const auto phases=sequence->phases();
@@ -188,7 +209,7 @@ void GroundJourney::found(){
             const auto time=phase.candidate.request().duration*(static_cast<double>(i)/settings_.previewSamplesPerAction);
             const auto sampled=sampleMovement(*phase.model,phase.candidate,time,world_,settings_.execution.maximumSamplingBytes,*navigation_,memory_);
             if(sampled.status!=MovementStatus::ready)throw std::runtime_error("Prediction sampling refused");
-            prediction_.push_back({before,sampled.sample.position,modelIndex(*phase.model)});before=sampled.sample.position;
+            prediction_.push_back({before+displayOrigin(),sampled.sample.position+displayOrigin(),modelIndex(*phase.model)});before=sampled.sample.position;
         }
     }
     const auto& resolved=plan_->configuration().values();
@@ -196,17 +217,20 @@ void GroundJourney::found(){
         SourceRevision{attempt_,1},*navigation_,memory_);
     plan_.reset();phase_=JourneyPhase::ready;
 }
-void GroundJourney::synchronize(){
+void SceneJourney::synchronize(){
     const auto report=execution_->report();executionProblem_=report.problem;next_=report.movementIndex+1;
     if(report.phase==ExecutionPhase::completed){execution_.reset();++next_;phase_=JourneyPhase::arrived;playing_=false;}
     else if(report.phase==ExecutionPhase::interrupted){execution_.reset();phase_=JourneyPhase::stopped;playing_=false;}
     else if(report.phase==ExecutionPhase::failed)fail("Movement execution failed");
     else if(report.interruptionRequested){phase_=JourneyPhase::stopping;}
 }
-void GroundJourney::advance(){
+void SceneJourney::advance(){
     if(plan_){navigationReport_=plan_->advance(settings_.searchExpansionsPerTick);
         if(navigationReport_.phase==NavigationPhase::ready)found();
         else if(navigationReport_.phase!=NavigationPhase::planning)fail("Navigation terminated without complete prepared route");return;}
+    if(settings_.volume&&(phase_==JourneyPhase::arrived||phase_==JourneyPhase::stopped)){
+        WorkContext physical{*physical_,memory_};host_.idleTick(settings_.physicalStep,physical);return;
+    }
     if(phase_!=JourneyPhase::ready&&phase_!=JourneyPhase::executing&&phase_!=JourneyPhase::stopping)return;
     if(!execution_)return;
     WorkContext physical{*physical_,memory_};
@@ -227,34 +251,35 @@ void GroundJourney::advance(){
         if(!began||!execution_||execution_->report().phase!=ExecutionPhase::active)break;
     }
 }
-void GroundJourney::step(){try{advance();if(pendingEdit_&&!host_.snapshot().owner)publishEdit();}catch(const std::exception& e){fail(e.what());}}
-void GroundJourney::play()noexcept{if(phase_==JourneyPhase::ready||phase_==JourneyPhase::executing||phase_==JourneyPhase::stopping)playing_=true;}
-void GroundJourney::interrupt()noexcept{
+void SceneJourney::step(){try{advance();if(pendingEdit_&&!host_.snapshot().owner)publishEdit();}catch(const std::exception& e){fail(e.what());}}
+void SceneJourney::play()noexcept{if(phase_==JourneyPhase::ready||phase_==JourneyPhase::executing||phase_==JourneyPhase::stopping
+    ||(settings_.volume&&(phase_==JourneyPhase::arrived||phase_==JourneyPhase::stopped))){playing_=true;simulationRunning_=true;}}
+void SceneJourney::interrupt()noexcept{
     if(plan_){plan_->cancel();navigationReport_=plan_->report();plan_.reset();phase_=JourneyPhase::stopped;playing_=false;}
-    else if(execution_){execution_->requestInterruption();phase_=JourneyPhase::stopping;playing_=true;}
+    else if(execution_){execution_->requestInterruption();phase_=JourneyPhase::stopping;playing_=true;simulationRunning_=true;}
     else if(phase_==JourneyPhase::ready){phase_=JourneyPhase::stopped;playing_=false;}
 }
-void GroundJourney::frame(double elapsed){
+void SceneJourney::frame(double elapsed){
     if(requestedEdit_)stageEdit();
     const auto action=queued_;queued_=JourneyAction::none;
     switch(action){case JourneyAction::none:break;case JourneyAction::planForward:plan(false);break;case JourneyAction::planReverse:plan(true);break;
         case JourneyAction::play:play();break;case JourneyAction::pause:pause();break;case JourneyAction::step:pause();step();return;case JourneyAction::interrupt:interrupt();break;}
     if(phase_==JourneyPhase::planning){step();return;}
-    if(!playing_)return;
+    if(!running())return;
     if(!std::isfinite(elapsed)||elapsed<0||!std::isfinite(accumulated_+elapsed*settings_.playbackRate)){fail("Invalid simulation clock");return;}
     accumulated_+=elapsed*settings_.playbackRate;
-    for(std::size_t i=0;i<settings_.maximumStepsPerFrame&&playing_&&accumulated_>=settings_.physicalStep;++i){
+    for(std::size_t i=0;i<settings_.maximumStepsPerFrame&&running()&&accumulated_>=settings_.physicalStep;++i){
         const auto before=host_.snapshot().time;step();
         // Charge only actual physical elapsed time (last intervals may be short).
         // A configured step cap bounds frame work; remaining backlog stays visible.
         accumulated_=std::max(0.,accumulated_-(host_.snapshot().time-before));
     }
 }
-bool GroundJourney::request(JourneyAction action)noexcept{
+bool SceneJourney::request(JourneyAction action)noexcept{
     if(action==JourneyAction::none||queued_!=JourneyAction::none||requestedEdit_||pendingEdit_)return false;queued_=action;return true;
 }
-JourneyReport GroundJourney::report()const noexcept{
-    return {phase_,playing_,queued_!=JourneyAction::none||bool(requestedEdit_)||bool(pendingEdit_),navigationUsed(),physicalUsed(),accumulated_,next_,modelName_,problem_,navigationReport_.search.status,navigationReport_.problem.source,executionProblem_,navigationReport_.problem};
+JourneyReport SceneJourney::report()const noexcept{
+    return {phase_,running(),queued_!=JourneyAction::none||bool(requestedEdit_)||bool(pendingEdit_),navigationUsed(),physicalUsed(),accumulated_,next_,modelName_,problem_,navigationReport_.search.status,navigationReport_.problem.source,executionProblem_,navigationReport_.problem};
 }
 const char* journeyPhaseName(JourneyPhase phase)noexcept{
     switch(phase){case JourneyPhase::idle:return "Au depart";case JourneyPhase::planning:return "Recherche";case JourneyPhase::ready:return "Pret";

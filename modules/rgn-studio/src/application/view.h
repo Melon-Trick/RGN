@@ -25,7 +25,7 @@ public:
 class Workspace final : public IStudioView {
 public:
     Workspace(const Settings& settings,const PreviewScene& scene,IJourneyControl& journey)
-        :settings_(settings),scene_(scene),camera_(settings.camera),journey_(journey),draft_(scene.definition()),draftSettings_(journey.settings()),draftRevision_(scene.ground().mesh->revision()) {}
+        :settings_(settings),scene_(scene),camera_(settings.camera),journey_(journey),draft_(scene.definition()),draftSettings_(journey.settings()),draftRevision_(scene.revision()) {}
     void initializeGraphics() override;
     void releaseGraphics() noexcept override;
     ViewCommand draw(const Frame& frame) override;

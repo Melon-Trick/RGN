@@ -8,6 +8,6 @@ Settings defaultSettings() noexcept {
                     .inspectorShare = static_cast<float>(@inspectorShare@), .maximumFrames = @maximumFrames@,
                     .maximumCaptureBytes = @maximumCaptureBytes@,
                     .camera={@yaw@,@pitch@,@fieldOfView@,@nearPlane@,@farPlane@,@frameMargin@},
-                    .viewport={@maximumDimension@,@maximumVertices@,@maximumCommands@,@maximumTargetBytes@}};
+                    .viewport={@maximumDimension@,@maximumVertices@,@maximumCommands@,@maximumTargetBytes@},.domain=SceneDomain::@domain@};
 }
 } // namespace rgn::studio

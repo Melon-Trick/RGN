@@ -1,0 +1,18 @@
+{
+  "origin": [0, 0, 0],
+  "bodyHalf": [0.2, 0.2, 0.2],
+  "spawn": [2, 4, 4],
+  "goal": [14, 4, 4],
+  "obstacles": [[[7, 0, 0], [9, 12, 12]]],
+  "localBounds": [[0, 0, 0], [16, 16, 16]],
+  "maximumGeometryBytes": 65536,
+  "maximumBuildWork": 20000000,
+  "maximumDepth": 3,
+  "maximumTemporaryBytes": 1048576,
+  "maximumRetainedBytes": 4194304,
+  "maximumCells": 1048576,
+  "movement": {"speed":100,"acceleration":100,"range":100,"maximumDuration":10,"costRate":1,"fixedCost":0,"priority":0,"controlAcceleration":100},
+  "duration":2,"forceConstraint":"freeSpace",
+  "maximumSourceRetainedBytes":1048576,"maximumSourceScratchBytes":1048576,"maximumProposalsPerState":1024,
+  "variants":[{"velocity":[0,0,0],"hostState":0}]
+}

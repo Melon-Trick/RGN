@@ -16,7 +16,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de ces propriétaires ; l’organisation des dossiers ne les prouve pas.
   [Contrats approuvés](docs/navigation.md), [premières valeurs communes qualifiées](docs/kernel.md).
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
-  Vol observé et parcours Studio complets restent à réaliser.
+  Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
+  qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.
   Le [provider Volume sparse](docs/kernel.md#volume-provider) est qualifié pour
   construction/localisation/enveloppes, révisions et ressources ; son
   [voisinage et raccord à A*](docs/kernel.md#volume-search) sont qualifiés dans le
@@ -32,7 +33,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [premier builder commun](docs/kernel.md#navigation-composition) relie désormais
   ces services à une autorité native Ground/Volume. L'[arrêt aérien et le maintien
   natifs](docs/studio.md#free-control-native) sont qualifiés dans l'hôte physique
-  de développement ; le raccord du vol à l'interface Studio reste ouvert dans T12.
+  de développement ; le [raccord du vol à Studio](docs/studio.md#volume-studio)
+  clôt ensuite T12 dans le périmètre des deux parcours initiaux.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
@@ -55,8 +57,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   commandes et observations, interruption sans support, maintien après arrivée/
   arrêt, révisions et quotas. [Composition commune](docs/kernel.md#navigation-composition)
   et [hôte physique qualifié](docs/studio.md#free-control-native), avec leurs limites
-  de force/gravité/corps explicites. Cette tranche n'est pas la scène Volume visible
-  de Studio, une physique Minecraft ou une qualification multi-agent.
+  de force/gravité/corps explicites. La [scène Volume visible](docs/studio.md#volume-studio)
+  a sa qualification séparée ; pas de physique Minecraft ou de multi-agent qualifié.
+- [x] Qualifier le parcours Volume de Studio : provider substituable, détour 3D,
+  aller/retour, interruption/maintien réels, éditions, cadres translatés et ressources.
+  [Fin de T12](docs/studio.md#volume-studio), mêmes propriétaires et services que
+  Ground. Fenêtre Windows/D3D11 et modèle CPU Windows/Linux, avec limites physiques
+  et de repères déclarées ; ni navigation multi-domaine ni naturalité qualifiée.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
@@ -95,18 +102,21 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
-- [ ] Implémenter seulement ensuite la tranche verticale choisie ensemble,
+- [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles
-  3D. [Contrats approuvés](docs/navigation.md), réalisation et qualification ouvertes.
-- [ ] Reprendre les bases du Studio de test existant sur ce nouveau socle,
-  qualifier ses nouveaux parcours puis l’intégration Minecraft.
+  3D. [Contrats approuvés](docs/navigation.md), [Ground et Volume qualifiés](docs/studio.md#volume-studio)
+  dans l'hôte de développement ; aucun objectif global de performance déduit.
+- [x] Reprendre les bases du Studio de test existant sur ce nouveau socle,
+  qualifier ses deux parcours initiaux dans le périmètre Windows/D3D11.
   [Première tranche réalisée](docs/studio.md) : fenêtre/docking, inspection et
   capture bornée sous Windows, puis [preview Ground 3D](docs/studio.md#ground-preview)
   qualifiée en rendu/quotas et [parcours Ground observé](docs/studio.md#ground-journey)
   avec aller/retour/interruption, contrôles, profil CPU et ressources qualifiés.
-  [Éditions et parcours modifiés qualifiés](docs/studio.md#scene-edits) pour Ground ;
-  Volume/vol et l'intégration Minecraft restent ouverts.
+  [Éditions Ground](docs/studio.md#scene-edits) et [vol éditable](docs/studio.md#volume-studio)
+  qualifiés, modèles CPU sur Windows/Linux.
+- [ ] Qualifier l'intégration Minecraft et le desktop Studio Linux avec ses
+  prérequis graphiques ; les bindings gardent leur action dédiée ci-dessus.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.

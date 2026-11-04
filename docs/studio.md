@@ -642,3 +642,148 @@ après capture, avec annotation dans le JSON ; argv, empreintes et mesures incha
 La tranche retire la duplication Ground ; T12 continue avec provider/scène Volume,
 inspecteur et renderer génériques et mêmes services. Elle ne clôt pas la scène
 Volume visible, les autres stratégies, les dimensions ou le produit multi-agent.
+
+<a id="volume-studio"></a>
+## T12 terminée — Volume dans le Studio commun
+
+**Résultat et architecture.** U17–U22 sont matérialisées pour les deux parcours
+initiaux : Ground et espace libre 3D partagent scène, contrôles, configuration
+résolue, NavigationBuilder, préparation de séquence et autorité. PreviewScene reçoit
+les contrats GroundBuilder/VolumeBuilder par SceneBuilders ; la composition de
+l'application choisit RecastGroundBuilder/SparseVolumeBuilder. Un provider substitué
+qui refuse sa construction ne déclenche aucun repli. SceneJourney remplace
+GroundJourney et SceneWorld remplace GroundWorld, sans alias conservé. Le registre
+sert à construire le profil choisi ; son ancienne copie retenue sans consommateur
+est supprimée, les références possédées aux modèles restent suffisantes.
+
+Les données de `config/volume.json` décrivent le solide, les bornes connues,
+le corps, le mouvement hôte, ses variantes/durée, la résolution et les quotas.
+Elles utilisent les mêmes primitives déclaratives que Ground et les réglages
+communs de `journey.json`. Aucun comportement de vol nommé n'est ajouté au kernel.
+La géométrie Volume classe les boîtes fermées en coordonnées locales : O(B) pour
+B obstacles, O(1) stockage temporaire, hors callbacks et stockage de l'appelant.
+Les triangles du renderer ne servent pas d'oracle implicite de solides.
+Alternatives écartées : deux pipelines, Ground fictif pour le vol ou validation
+des centres seulement. S18/S03/S36 sont trois fondements indépendants ; les tests
+RGN, pas ces références, qualifient ce raccord. L'édition/rendu reprennent S33/S34
+et l'ownership S18, sans bus d'événements ni autorité dans la vue.
+
+**Repères et physique.** Le contrat existant des états Volume est LOCAL. Recherche
+et hôte physique de ce parcours emploient ce même repère ; la vue traduit les
+observations et prédictions vers le monde du renderer, une seule fois. Ground
+conserve son contrat d'état monde. Une origine Volume n'est pas modifiée par une
+édition : ce rebasage hôte n'est pas implémenté. Changer de domaine exige une autre
+scène au lancement. Les variantes de vitesse sont explicites ; l'état hôte opaque
+du simulateur reste zéro, sans prétendre interpréter un état arbitraire.
+
+Le contrôle libre ne crée aucun support. La validation ajoute l'étendue complète
+du corps et les arrondis extérieurs à la trajectoire avant de vérifier le domaine
+connu et les obstacles ; elle refuse une couverture non prouvée au lieu de clipper
+le corps au monde. Le même contrôle s'applique à l'arrêt et au maintien. La force
+doit pouvoir équilibrer la gravité avant admission du profil. Après arrivée/arrêt,
+la simulation explicitement lancée continue ses ticks de maintien sous le grant
+physique initial ; Pause gèle ce monde de développement et Pas avance un tick.
+Une édition attend l'arrêt observé dans l'ancien monde, admet le corps réel dans
+le candidat, puis déplace sans allocation les données publiées. Elle ne renouvelle
+pas le budget physique de l'arrêt et ne relance pas la navigation implicitement.
+S57/S58/S71 fondent le modèle physique limité déjà décrit, pas une physique de jeu.
+
+**Qualification native ciblée.** [Preuves](evidence/studio-volume.zip).
+Cinq nouvelles catégories :
+
+1. Scène/provider : solide fermé, provider réel sous révision, repère local à
+   grande origine, refus d'un provider substitué et corps sortant du domaine
+   malgré un centre intérieur.
+2. Parcours : aller/retour, origine nulle/10³/10⁹ et gravité oblique
+   `(2.25,-9.81,3.125)`, détour physique autour du solide, une seule autorité,
+   corps observé hors obstacles et maintien après arrivée.
+3. Interruption : départs à 0,25 / 4,25 / 10,25 s, freinage fini sans support,
+   arrêt hors destination, maintien, pause et reprise de l'horloge réelle.
+4. Éditions : arrêt dans l'ancien monde, publication cohérente, nouvelle demande
+   explicite, refus des collisions, du domaine trop petit, du changement d'origine
+   ou de domaine sans reset du corps.
+5. Ressources : quotas source/chemin/préparation/affichage, allocation refusée,
+   budgets physique/navigation épuisés, futur budget d'édition incapable de renouveler
+   l'ancien grant ; maintien épuisé refusé sans avancer l'horloge ou fabriquer un arrêt.
+
+21 CTests Studio passent sur Windows et Linux (ces cinq + parcours/éditions,
+preview et réglages). Les 25 catégories natives des consommateurs de SceneWorld
+passent aussi sur chaque OS. Linux : 20 catégories instrumentées du modèle Studio
+et 25 kernel sous ASan/UBSan, kernel importé par Studio instrumenté séparément.
+Les derniers ajouts de ressources et de gravité rejouent uniquement ces catégories.
+Pas de campagne des algorithmes/providers inchangés. Les objets instrumentés Studio
+sont compilés une fois pour ses trois pilotes : O(S+T) unités objets pour S sources
+du modèle et T pilotes, hors coûts de compilation/link et binaires finaux.
+18 171 480 octets d'anciens objets non référencés dans le manifeste Ninja sont retirés,
+après vérification des chemins, types et absence de liens, sans nouveau SDK.
+
+Les premiers échecs sont conservés : positions monde envoyées au contrat local
+Volume, puis temporaire de fixture emprunté au-delà de sa portée détecté par ASan.
+La conversion de repère et la durée de vie de la fixture sont corrigées ; aucune
+tolérance/limite de corps n'est relâchée. Une invocation de validation utilisait
+un nom inexistant de catégorie phases : seule la commande est corrigée et les dix
+catégories phases/séquence restantes sont jouées, sans modification des algorithmes.
+
+**Fenêtre réelle et sortie terminale.** Cinq scénarios Volume Windows/D3D11 :
+aller, retour, observation en vol, interruption, édition suivie d'une nouvelle
+demande. Captures 1200×850 inspectées ; trois régressions Ground 800×500 et les
+cinq catégories du shell (dix processus) passent aussi. Le corps vert est observé,
+la courbe orange prédite, le cadre bleu montre les limites connues, pas les cellules
+libres certifiées pour ce corps. L'inspecteur expose contrôles, compteurs, provider,
+révision et brouillon d'édition. Ces scénarios exercent les contrats des boutons,
+pas des clics manuels ; desktop Linux n'est pas qualifié ici.
+
+Un essai Ground avait une capture correcte mais un stdout vide ; il est refusé
+par le pilote et conservé comme tel. Deux reproductions indépendantes passent,
+sans cause exacte isolée. Le port supposait une sortie après sapp_run, pourtant
+non garantie par le contrat Sokol. Les résumés sont désormais émis une seule fois
+dans le cleanup possédé, avant destruction graphique, avec flush vérifié et refus
+en cas d'erreur. Les 18 processus ci-dessus passent sur cette version ; aucun
+retry caché ni succès déduit du seul code de sortie. S33/S18/S55 pour cycle,
+durées de vie et observations finales. La vitesse observée est aussi dans le
+catalogue de sortie du scénario et vérifiée nulle aux arrivées/interruptions.
+
+Au dernier frame Volume : arrivée `(14,4,4)`, retour `(2,4,4)`, interruption près
+de `(2,4.00444,4.00444)` et, après édition/révision 2, arrivée `(14,4,4)`.
+Les horloges 32,8 / 55,6 / 5,76034 / 17,71034 s incluent le maintien après libération,
+pas seulement le temps pour atteindre le but. Les PNG, logs, compteurs et empreintes
+sont conservés ; bruts PPM et profils temporaires possédés retirés après vérification.
+
+**Profil réel borné.** Linux GCC 13.3 Debug, 64 constructions/parcours indépendants
+avec huit ticks de maintien vérifiés individuellement : trois temps natifs
+2,127633 / 2,109547 / 2,092594 s, médiane 2,109547 s hors lancement WSL.
+Compteurs exacts : 7 234 624 crédits
+navigation (construction de scène séparée), 147 584 physiques, 28 672 ticks physiques.
+Pic PMR observé 19 184 octets incluant le provider ; vecteurs ordinaires, descriptions,
+modèles, contrôle fixe et métadonnées d'allocateur sont exclus. Sur le parcours
+canonique : 113 041 / 2 306 crédits et 22,4 s physiques, dont huit ticks de maintien ;
+288 feuilles Volume dont 190 libres, 792 octets de topologie et 384 de scratch build.
+
+FlameGraph final inspecté : 416 samples, poids 2 090 452 000 ns, prepareMovement
+41,59 %, boundCubic 31,97 %, checkDomain 10,82 %, validateGeometry 13,94 % inclusifs.
+Les parts s'imbriquent ; pas d'addition ni coût nul déduit d'une absence de sample.
+Perf 6.8.12 à 199 Hz, DWARF4096, FlameGraph épinglé. Brut 1 824 132 octets sous
+8 Mio et fichiers sous 16 Mio, temporaire supprimé après conversion. Source/binaire,
+pilote, sorties identiques et SVG/PNG conservés. Aucun gain global ou comparaison
+avec les autres workloads revendiqué ; les origines éloignées ne prouvent pas une
+route de très longue distance.
+
+**Lancer Volume.** Depuis la racine :
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume'
+```
+
+Sous Linux avec prérequis desktop : `modules/rgn-studio/run.sh --domain volume`.
+Le pilote graphique opté accepte `--domain volume` et un filtre `--case` ; le
+CLI natif `rgn.studio-volume profile <nombre-positif>` n'écrit aucun fichier.
+
+**Clôture de T12.** Le lot déclaratif, les phases, l'autorité et les builders
+sont documentés dans [le kernel](kernel.md#declarative-movement),
+[les phases](kernel.md#movement-phases), [l'autorité](kernel.md#sequence-authority)
+et [la composition](kernel.md#navigation-composition) ; leur consommation Studio
+et le vol éditable sont qualifiés ici. Les limites restent : boîtes sans rotation,
+gravité uniforme, force isotrope, graphe discret conservatif avec variantes
+déclarées, pas de réponse universelle aux collisions. Catalogue commun de mouvements,
+autres recherches, smoothing/steering/ORCA, multi-agent, toutes dimensions/transitions,
+streaming longue distance, Minecraft et bindings restent au backlog.

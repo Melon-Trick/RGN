@@ -7,7 +7,7 @@
 
 namespace {
 using namespace rgn;using namespace rgn::studio;
-const RecastGroundBuilder builder;
+const RecastGroundBuilder builder;const SparseVolumeBuilder volumeBuilder;
 void require(bool value,const char* text){if(!value)throw std::runtime_error(text);}
 struct CountedMemory final:std::pmr::memory_resource {
     std::size_t live{};bool refuse{};
@@ -16,15 +16,15 @@ struct CountedMemory final:std::pmr::memory_resource {
     bool do_is_equal(const std::pmr::memory_resource& other)const noexcept override{return this==&other;}
 };
 PreviewScene scene(PreviewDefinition d=defaultPreview()){
-    RecastGroundBuilder builder;return {std::move(d),builder,{1,1},*std::pmr::new_delete_resource()};
+    RecastGroundBuilder builder;return {std::move(d),{builder,volumeBuilder},{1,1},*std::pmr::new_delete_resource()};
 }
-void ready(GroundJourney& journey){
+void ready(SceneJourney& journey){
     for(unsigned i=0;i<10000&&journey.phase()==JourneyPhase::planning;++i)journey.step();
     if(journey.phase()!=JourneyPhase::ready&&journey.phase()!=JourneyPhase::arrived){
         const auto r=journey.report();std::fprintf(stderr,"not ready: %.*s source=%d search=%d\n",int(r.problem.size()),r.problem.data(),int(r.source),int(r.search));}
     require(journey.phase()==JourneyPhase::ready||journey.phase()==JourneyPhase::arrived,"complete route ready");
 }
-void finish(GroundJourney& journey){
+void finish(SceneJourney& journey){
     for(unsigned i=0;i<10000;++i){const auto phase=journey.phase();
         if(phase==JourneyPhase::arrived||phase==JourneyPhase::stopped||phase==JourneyPhase::failed)return;journey.step();}
     throw std::runtime_error("development journey test iteration limit");
@@ -32,7 +32,7 @@ void finish(GroundJourney& journey){
 void journeys(){
     for(bool reordered:{false,true}){
         auto d=defaultPreview();d.origin={1000,0,-1000};if(reordered)std::reverse(d.platforms.begin(),d.platforms.end());
-        auto geometry=scene(d);auto config=defaultJourneySettings();GroundJourney journey(geometry,builder,config,{1},*std::pmr::new_delete_resource());
+        auto geometry=scene(d);auto config=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},config,{1},*std::pmr::new_delete_resource());
         require(journey.view().observation.state.position==d.spawn+d.origin,"exact initial host position");
         for(bool reverse:{false,true}){
             const auto before=journey.view().observation;require(journey.plan(reverse),"explicit plan accepted");ready(journey);
@@ -56,7 +56,7 @@ void journeys(){
     }
 }
 void controls(){
-    auto geometry=scene();GroundJourney journey(geometry,builder,defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
+    auto geometry=scene();SceneJourney journey(geometry,{builder,volumeBuilder},defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
     IJourneyControl& commands=journey;require(commands.request(JourneyAction::planForward)&&!commands.request(JourneyAction::play),"single bounded intent slot");
     const auto original=commands.view().observation;journey.frame(0);ready(journey);
     require(commands.view().observation.state==original.state,"intent plan preserves physical state");
@@ -69,13 +69,13 @@ void controls(){
     require(journey.phase()==JourneyPhase::stopping&&commands.view().observation.owner,"interrupt does not release immediately");
     finish(journey);require(journey.phase()==JourneyPhase::stopped&&!commands.view().observation.owner,"finite physical interruption");
     require(commands.view().observation.state.velocity==Vec3{},"actual stopped velocity");
-    {GroundJourney unstarted(geometry,builder,defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
+    {SceneJourney unstarted(geometry,{builder,volumeBuilder},defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
         require(unstarted.plan(),"prepared cancellation plan");ready(unstarted);const auto before=unstarted.view().observation;
         unstarted.interrupt();finish(unstarted);
         require(unstarted.phase()==JourneyPhase::stopped&&unstarted.view().observation.state==before.state
             &&unstarted.view().observation.time==before.time&&!unstarted.view().observation.owner,"unstarted sequence cancellation has no physical effects");}
     {auto definition=defaultPreview();definition.goal=definition.spawn;auto same=scene(definition);
-        GroundJourney empty(same,builder,defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
+        SceneJourney empty(same,{builder,volumeBuilder},defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
         require(empty.plan(),"equal endpoint plan");ready(empty);const auto before=empty.view().observation;
         require(empty.view().prediction.empty(),"empty result has no invented segment");empty.step();
         require(empty.phase()==JourneyPhase::arrived&&empty.view().observation.state==before.state
@@ -83,13 +83,13 @@ void controls(){
 }
 void simulationClock(){
     auto geometry=scene();auto settings=defaultJourneySettings();settings.maximumStepsPerFrame=2;
-    GroundJourney journey(geometry,builder,settings,{1},*std::pmr::new_delete_resource());require(journey.plan(),"clock plan");ready(journey);
+    SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());require(journey.plan(),"clock plan");ready(journey);
     journey.play();journey.frame(1);const auto first=journey.view().observation;
     require(first.time>0&&first.time<=2*settings.physicalStep&&journey.backlogSeconds()>.8,"frame work bounded without dropping backlog");
     journey.pause();journey.frame(20);require(journey.view().observation.time==first.time,"paused elapsed not integrated");
     journey.interrupt();finish(journey);require(!journey.view().observation.owner,"clock test safely stopped");
     settings.physicalStep=.07;settings.execution.maximumStep=.07;
-    GroundJourney fractional(geometry,builder,settings,{1},*std::pmr::new_delete_resource());require(fractional.plan(),"fractional clock plan");ready(fractional);fractional.play();
+    SceneJourney fractional(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());require(fractional.plan(),"fractional clock plan");ready(fractional);fractional.play();
     for(unsigned i=0;i<10000&&fractional.phase()!=JourneyPhase::arrived&&fractional.phase()!=JourneyPhase::failed;++i){
         fractional.frame(.023);require(fractional.backlogSeconds()>=0&&std::isfinite(fractional.backlogSeconds()),"short final intervals retain nonnegative backlog");
     }
@@ -99,43 +99,43 @@ void profiles(){
     auto geometry=scene();auto settings=defaultJourneySettings();settings.dash.limits.maximumRange=4;
     CountedMemory sourceOnlyMemory,terminatedMemory;
     auto disabledSearch=settings;disabledSearch.searchLimits={0,0,0};
-    GroundJourney sourceOnly(geometry,builder,disabledSearch,{1},sourceOnlyMemory);sourceOnly.plan();finish(sourceOnly);
+    SceneJourney sourceOnly(geometry,{builder,volumeBuilder},disabledSearch,{1},sourceOnlyMemory);sourceOnly.plan();finish(sourceOnly);
     require(sourceOnly.phase()==JourneyPhase::failed,"disabled search retains only source");
-    GroundJourney restricted(geometry,builder,settings,{1},terminatedMemory);require(restricted.plan(),"restricted source builds");
+    SceneJourney restricted(geometry,{builder,volumeBuilder},settings,{1},terminatedMemory);require(restricted.plan(),"restricted source builds");
     finish(restricted);require(restricted.phase()==JourneyPhase::failed&&restricted.report().search==SearchStatus::noPath,"finite profile cannot bridge wide gap");
     require(restricted.view().observation.time==0&&!restricted.view().observation.owner,"no path has no effects");
     require(terminatedMemory.live==0&&sourceOnlyMemory.live==0,"common planner retires source AND terminal search workspace");
     settings=defaultJourneySettings();settings.strategy="studio.unknown";
-    GroundJourney unknown(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
+    SceneJourney unknown(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(!unknown.plan()&&unknown.report().navigation.issue==NavigationIssue::strategy
         &&unknown.report().navigation.strategy==SearchCreationStatus::unknownStrategy&&unknown.view().observation.time==0,"selected absent strategy refused without fallback");
     settings=defaultJourneySettings();settings.physicalStep=0;bool refused=false;
-    try{GroundJourney invalid(geometry,builder,settings,{1},*std::pmr::new_delete_resource());}catch(const std::invalid_argument&){refused=true;}require(refused,"invalid step configuration refused");
+    try{SceneJourney invalid(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());}catch(const std::invalid_argument&){refused=true;}require(refused,"invalid step configuration refused");
     settings=defaultJourneySettings();settings.maximumStrategyKeyLength=0;refused=false;
-    try{GroundJourney invalid(geometry,builder,settings,{1},*std::pmr::new_delete_resource());}catch(const std::invalid_argument&){refused=true;}
+    try{SceneJourney invalid(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());}catch(const std::invalid_argument&){refused=true;}
     require(refused,"configuration key length is an explicit admitted limit");
 }
 void resources(){
     auto geometry=scene();auto settings=defaultJourneySettings();settings.navigationWork=0;
-    GroundJourney empty(geometry,builder,settings,{1},*std::pmr::new_delete_resource());require(!empty.plan()&&empty.navigationUsed()==0&&!empty.view().observation.owner,"no automatic grant growth");
-    settings=defaultJourneySettings();settings.sourceLimits.maximumStates=1;GroundJourney anchorLimit(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
+    SceneJourney empty(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());require(!empty.plan()&&empty.navigationUsed()==0&&!empty.view().observation.owner,"no automatic grant growth");
+    settings=defaultJourneySettings();settings.sourceLimits.maximumStates=1;SceneJourney anchorLimit(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(!anchorLimit.plan()&&anchorLimit.report().source==SearchSourceStatus::stateLimit,"exact anchors quota refuses whole source");
-    settings=defaultJourneySettings();settings.maximumPreviewBytes=0;GroundJourney display(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
+    settings=defaultJourneySettings();settings.maximumPreviewBytes=0;SceneJourney display(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(display.plan(),"display cap plan");finish(display);require(display.phase()==JourneyPhase::failed&&display.view().observation.time==0,"prediction cap has no physical effects");
-    settings=defaultJourneySettings();GroundJourney baseline(geometry,builder,settings,{1},*std::pmr::new_delete_resource());require(baseline.plan(),"baseline plan");ready(baseline);
+    settings=defaultJourneySettings();SceneJourney baseline(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());require(baseline.plan(),"baseline plan");ready(baseline);
     settings.navigationWork=baseline.navigationUsed()+500;
-    GroundJourney bounded(geometry,builder,settings,{1},*std::pmr::new_delete_resource());require(bounded.plan(),"bounded plan");ready(bounded);finish(bounded);
+    SceneJourney bounded(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());require(bounded.plan(),"bounded plan");ready(bounded);finish(bounded);
     require(bounded.phase()==JourneyPhase::stopped&&!bounded.view().observation.owner&&bounded.view().observation.time>0,"exhausted navigation still completes physical stop");
     require(bounded.executionProblem().movement==MovementStatus::workLimit&&bounded.navigationUsed()<=settings.navigationWork,"stop retains budget cause and does not refund");
     for(unsigned limit=0;limit<4;++limit){auto caps=defaultJourneySettings();
         if(limit==0)caps.maximumPathBytes=0;else if(limit==1)caps.sequenceLimits.maximumPhases=0;
         else if(limit==2)caps.sequenceLimits.maximumScratchBytes=0;else caps.sequenceLimits.maximumRetainedBytes=0;
-        CountedMemory memory;GroundJourney limited(geometry,builder,caps,{1},memory);require(limited.plan(),"bounded composition source admitted");finish(limited);
+        CountedMemory memory;SceneJourney limited(geometry,{builder,volumeBuilder},caps,{1},memory);require(limited.plan(),"bounded composition source admitted");finish(limited);
         require(limited.phase()==JourneyPhase::failed&&limited.report().navigation.issue!=NavigationIssue::none
             &&limited.view().observation.time==0&&!limited.view().observation.owner&&memory.live==0,"whole path/sequence refusal has no effects or retained planner allocations");}
 }
 void editAdmission(){
-    auto geometry=scene();auto settings=defaultJourneySettings();GroundJourney journey(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
+    auto geometry=scene();auto settings=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(journey.plan(),"admission baseline plan");ready(journey);
     const auto original=journey.view().observation;const auto mesh=geometry.ground().mesh.get();const auto work=journey.navigationUsed();
     const auto refuses=[&](PreviewDefinition definition,JourneySettings config,EditIssue issue){
@@ -156,7 +156,7 @@ void editAdmission(){
     finish(journey);require(journey.phase()==JourneyPhase::arrived,"old valid route remains executable after refusals");
 }
 void editPublication(){
-    auto geometry=scene();auto settings=defaultJourneySettings();GroundJourney journey(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
+    auto geometry=scene();auto settings=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(journey.plan(),"publication baseline plan");ready(journey);const auto before=journey.view().observation;const auto work=journey.navigationUsed();
     auto changed=geometry.definition();changed.goal.x=15.5;std::reverse(changed.platforms.begin(),changed.platforms.end());
     require(journey.requestEdit(changed,settings)&&!journey.request(JourneyAction::planForward),"edit occupies the one intent slot");
@@ -178,7 +178,7 @@ void editPublication(){
 }
 void editCycle(){
     for(bool rejectAtLanding:{false,true}){
-        auto geometry=scene();auto settings=defaultJourneySettings();GroundJourney journey(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
+        auto geometry=scene();auto settings=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
         require(journey.plan(),"airborne edit plan");ready(journey);
         for(unsigned i=0;i<1000&&journey.view().observation.state.support;++i)journey.step();
         const auto airborne=journey.view().observation;require(airborne.owner&&!airborne.state.support&&airborne.state.position.y>0,"real airborne editing state");
@@ -203,7 +203,7 @@ void editCycle(){
     }
 }
 void editProfiles(){
-    auto geometry=scene();auto settings=defaultJourneySettings();GroundJourney journey(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
+    auto geometry=scene();auto settings=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     auto reduced=settings;reduced.dash.limits.maximumRange=4;
     require(journey.requestEdit(geometry.definition(),reduced),"reduced capability requested");journey.frame(0);
     require(journey.settings().dash.limits.maximumRange==4&&journey.editReport().phase==EditPhase::published,"effective edited profile visible");
@@ -215,7 +215,7 @@ void editProfiles(){
     require(journey.phase()==JourneyPhase::arrived&&!journey.view().observation.owner,"new platform geometry physically navigated");
 }
 void editResources(){
-    CountedMemory memory;auto geometry=scene();auto settings=defaultJourneySettings();GroundJourney journey(geometry,builder,settings,{1},memory);
+    CountedMemory memory;auto geometry=scene();auto settings=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},memory);
     const auto original=journey.view().observation;auto bounded=geometry.definition();bounded.maximumGeometryBytes=0;
     require(!journey.requestEdit(bounded,settings)&&journey.editReport().issue==EditIssue::geometryLimit,"draft quota checked before retaining/copying vectors");
     for(unsigned i=0;i<3;++i){bounded=geometry.definition();if(i==0)bounded.maximumBuildWork=0;
@@ -233,14 +233,14 @@ void editResources(){
     require(journey.requestEdit(geometry.definition(),settings),"allocation fault edit request");journey.frame(0);memory.refuse=false;
     require(journey.editReport().phase==EditPhase::refused&&memory.live==retained&&journey.view().observation.source==current.source,"allocation refusal preserves published mesh without a retry");
     require(journey.view().observation.time==0&&journey.navigationUsed()==0,"editing alone never grants navigation or physical work");
-    PreviewScene exhausted(defaultPreview(),builder,{7,std::numeric_limits<std::uint64_t>::max()},*std::pmr::new_delete_resource());
-    GroundJourney terminal(exhausted,builder,settings,{1},*std::pmr::new_delete_resource());
+    PreviewScene exhausted(defaultPreview(),{builder,volumeBuilder},{7,std::numeric_limits<std::uint64_t>::max()},*std::pmr::new_delete_resource());
+    SceneJourney terminal(exhausted,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(terminal.requestEdit(exhausted.definition(),settings),"last revision edit requested");terminal.frame(0);
     require(terminal.editReport().phase==EditPhase::refused&&terminal.editReport().issue==EditIssue::revisionExhausted,"revision identities never wrap or recycle");
-    auto referenceGeometry=scene();GroundJourney reference(referenceGeometry,builder,settings,{1},*std::pmr::new_delete_resource());
+    auto referenceGeometry=scene();SceneJourney reference(referenceGeometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(reference.plan(),"physical budget reference");ready(reference);reference.step();
     auto scarce=settings;scarce.physicalWork=reference.physicalUsed();auto heldGeometry=scene();
-    GroundJourney held(heldGeometry,builder,scarce,{1},*std::pmr::new_delete_resource());require(held.plan(),"scarce physical plan");ready(held);held.step();
+    SceneJourney held(heldGeometry,{builder,volumeBuilder},scarce,{1},*std::pmr::new_delete_resource());require(held.plan(),"scarce physical plan");ready(held);held.step();
     const auto owned=held.view().observation;require(owned.owner&&owned.time>0,"physical grant exhausted after effects");
     require(held.requestEdit(heldGeometry.definition(),settings),"candidate with larger FUTURE grant requested");held.frame(0);
     for(unsigned i=0;i<3;++i)held.step();

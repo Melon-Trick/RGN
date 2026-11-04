@@ -262,6 +262,38 @@ T12 n'est pas terminé : la scène Volume éditable et son parcours visible rest
   parcours/contrôles/horloge/profils/ressources, plus les éditions directes ; tests
   du modèle Studio et sanitizers, compilation du renderer consommateur inchangé.
 
+- **D24 — Une scène et un parcours Studio, deux providers réels.** La définition
+  de développement sélectionne Ground ou Volume ; PreviewScene possède le résultat
+  du provider choisi sous révision commune, et le même parcours appelle Ground ou
+  Volume sur NavigationBuilder. Renommer les propriétaires devenus communs sans
+  aliases obsolètes. Déclarations et variantes de vol sont des données de Studio,
+  configurées avec les quotas ; seul le profil sélectionné est admis. Même hôte
+  par forces, supports facultatifs et domaine connu fermé pour Volume ; aucun
+  contact ni espace libre déduit d'un Ground fictif. Valider le corps entier, y
+  compris arrêt/maintien/publication, avant effets. Pas de changement de domaine
+  d'un corps en cours par une édition ; sélectionner le parcours au lancement.
+  Vue/renderer lisent révision, provider et métriques, jamais l'autorité physique.
+  Alternatives : deux applications/pipelines, navmesh empilé pour le vol ou
+  validation de centres seulement. Fondements S18/S03/S36, trois travaux distincts
+  relus : ownership, validation hôte et topologie volumique ; physique S57/S58/S71.
+  Rendu/édition reprennent les snapshots S33/S34 et l'ownership S18. Cinq catégories
+  Volume : scène/provider, parcours, interruption/maintien, éditions/révisions,
+  ressources/refus ; régressions directes Ground et consommateurs des headers
+  renommés, puis captures graphiques ciblées et profil borné du parcours réel.
+  Le contrat Volume existant est LOCAL : la physique/recherche Volume de Studio
+  utilisent ce même repère, et la vue traduit explicitement observation/prédiction
+  vers le monde du renderer. Ground garde son contrat d'état monde. Aucun changement
+  implicite du contrat kernel ni tolérance élargie pour faire passer une translation.
+  L'édition d'origine Volume est refusée tant que l'hôte ne sait pas rebaser son
+  repère ; elle ne doit pas déplacer le corps en changeant seulement l'affichage.
+  Une régression Ground a produit une capture mais pas de résumé stdout, non
+  reproduite sur les deux variantes rejouées. Le snapshot Sokol documente que
+  sapp_run ne retourne pas sur toutes les plateformes : retirer les résumés après
+  cet appel, les émettre dans la fin de cycle possédée avant destruction graphique
+  et vérifier fflush. Cause exacte du stdout vide non isolée ; ne pas déclarer le
+  premier essai passant ni modifier ses critères. S33/S18/S55 pour cycle, durée
+  de vie et résultat ; requalifier seulement la fenêtre et ses scénarios directs.
+
 Sources et limites : [catalogue](docs/research/refoundation_sources.md).
 Aucune qualification globale, de multi-agent ou de vol observé déduite d'un test
 ciblé. Les demandes de builders et de composition sont approuvées ; ne pas

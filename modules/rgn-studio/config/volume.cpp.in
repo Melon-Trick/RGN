@@ -1,0 +1,26 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation/journey.h"
+#include "simulation/movement_descriptions.h"
+#include <stdexcept>
+namespace rgn::studio {
+namespace {
+Aabb configuredBox(Vec3 low,Vec3 high){const auto value=Aabb::fromCorners(low,high);
+    if(!value)throw std::invalid_argument("Invalid configured Volume box");return *value;}
+}
+PreviewDefinition defaultVolumePreview(){
+    // Inactive provider fields never select or build that provider.
+    auto value=defaultPreview();value.domain=SceneDomain::volume;
+    value.origin=@origin@;value.bodyHalf=@bodyHalf@;value.spawn=@spawn@;value.goal=@goal@;
+    value.platforms={};value.obstacles={@obstacles@};value.localBounds=@localBounds@;
+    value.maximumGeometryBytes=@maximumGeometryBytes@;value.maximumBuildWork=@maximumBuildWork@;
+    value.volume=VolumeConfiguration{VolumeSettings(@maximumDepth@),
+        {@maximumTemporaryBytes@,@maximumRetainedBytes@,@maximumCells@}};return value;
+}
+JourneySettings defaultVolumeJourneySettings(){
+    auto value=defaultJourneySettings();value.physics.constraint=simulation::ForceConstraint::@forceConstraint@;
+    value.volume=VolumeJourneySettings{simulation::demonstration::flying(
+        {@speed@,@acceleration@,@range@,@maximumDuration@},{@costRate@,@fixedCost@,@priority@},@controlAcceleration@),
+        @duration@,{@maximumSourceRetainedBytes@,@maximumSourceScratchBytes@,@maximumProposalsPerState@},{@variants@}};
+    return value;
+}
+} // namespace rgn::studio

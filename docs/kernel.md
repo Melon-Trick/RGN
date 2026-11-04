@@ -1679,6 +1679,6 @@ sous 16 Mio ; bruts temporaires supprimés après rendu, preuve compacte retenue
 présents, pas tout le catalogue demandé. Réglages de navigation résolus ; catalogue
 commun des déclarations/capacités et politique de changement restent ouverts.
 Vol normal physiquement appliqué sur ce banc ; l'[arrêt aérien et le maintien](studio.md#free-control-native)
-sont ensuite qualifiés dans l'hôte de développement. La scène Volume de l'interface
-Studio reste à qualifier. Pas de qualification Minecraft, multi-agent, recherche
+sont ensuite qualifiés dans l'hôte de développement. Le [parcours Volume de Studio](studio.md#volume-studio)
+possède ensuite sa preuve ciblée. Pas de qualification Minecraft, multi-agent, recherche
 incrémentale, smoothing/steering complet, toutes dimensions ou très longue distance.

@@ -14,6 +14,6 @@ JourneySettings defaultJourneySettings(){
         {@mass@,@maximumForce@,@maximumImpulseSpeed@,@brakingAcceleration@,@contactTimeTolerance@,@contactPositionTolerance@,@impulseSpeedTolerance@,@samplingBytes@,simulation::ForceConstraint::@forceConstraint@,@settlingSpeedTolerance@},
         {@gravityX@,@gravityY@,@gravityZ@},@maximumSubdivision@,@navigationWork@,@physicalWork@,@searchExpansionsPerTick@,
         @physicalStep@,@playbackRate@,@maximumStepsPerFrame@,@previewSamplesPerAction@,@maximumPreviewBytes@,@maximumPathBytes@,
-        {@maximumSequencePhases@,@maximumSequenceScratchBytes@,@maximumSequenceRetainedBytes@},"@strategy@",@maximumStrategyKeyLength@};
+        {@maximumSequencePhases@,@maximumSequenceScratchBytes@,@maximumSequenceRetainedBytes@},"@strategy@",@maximumStrategyKeyLength@,{}};
 }
 } // namespace rgn::studio

@@ -10,6 +10,7 @@ bool Settings::valid() const noexcept {
            && std::isfinite(inspectorShare) && inspectorShare > 0 && inspectorShare < 1
            && maximumCaptureBytes > 0 && (capturePath.empty() || maximumFrames > 0)
            &&camera.valid()&&viewport.valid()
+           &&(domain==SceneDomain::ground||domain==SceneDomain::volume)
            &&(scenario==Scenario::none||maximumFrames>0)
            &&(!simulationDelta||(scenario!=Scenario::none&&std::isfinite(*simulationDelta)&&*simulationDelta>0));
 }
@@ -42,6 +43,10 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
         else if (option == "--render-commands") accepted = parse(value, settings.viewport.maximumCommands);
         else if(option=="--simulation-delta"){
             double delta{};accepted=parse(value,delta);if(accepted)settings.simulationDelta=delta;
+        }
+        else if(option=="--domain"){
+            accepted=true;if(value=="ground")settings.domain=SceneDomain::ground;
+            else if(value=="volume")settings.domain=SceneDomain::volume;else accepted=false;
         }
         else if(option=="--scenario"){
             accepted=true;

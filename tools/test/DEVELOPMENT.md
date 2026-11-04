@@ -214,8 +214,8 @@ d’un nouveau moteur. Un skip Windows n’est pas une validation Linux.
 Les futurs scopes seront ajoutés pour les composants effectivement implémentés.
 Pas de sélection `auto`/`full`, pas de campagne des autres composants par défaut.
 
-Studio : `./gradlew :rgn-studio:check` sélectionne ses vingt-trois contrats sans
-affichage (cinq catégories forces, cinq éditions, cinq parcours, cinq preview scène/caméra/précision/admission/
+Studio : `./gradlew :rgn-studio:check` sélectionne ses vingt-huit contrats sans
+affichage (cinq catégories Volume, cinq forces, cinq éditions, cinq parcours, cinq preview scène/caméra/précision/admission/
 ressources, réglages, aide, vendors). Son kernel producteur est une dépendance de
 build, sans relancer les tests kernel. Les essais graphiques sont optés : voir
 [la commande et ses limites](../../docs/studio.md#lancer-et-vérifier).
@@ -226,7 +226,7 @@ scénarios réels (aller, retour, corps aérien, interruption, édition en atten
 arrivée après édition) dans un dossier neuf
 explicitement choisi ; captures à inspecter. Aucun de ces scripts n'appartient
 au runtime. Sous Linux sans prérequis graphiques, le même CMake accepte
-`-DRGN_STUDIO_BUILD_DESKTOP=OFF` dans l'arbre canonique Studio ; vingt-deux contrats
+`-DRGN_STUDIO_BUILD_DESKTOP=OFF` dans l'arbre canonique Studio ; vingt-sept contrats
 sans GPU, sans aide d'un binaire non construit. Les lanceurs Gradle forcent `ON`.
 La cible optée `rgn.studio-journey-sanitized` instrumente les mêmes sources du
 modèle Studio et ses cinq catégories ; kernel importé non instrumenté, contrôlé
@@ -276,3 +276,25 @@ consomme JourneyReport. Pour les effets visibles de cette migration, le pilote
 `journey_desktop.py --case forward --case interruption --case edited` sélectionne
 trois scénarios au lieu des six ; captures à inspecter. Profil et périmètre :
 [composition commune](../../docs/studio.md#shared-composition).
+
+Raccord Volume de Studio : cinq catégories `^rgn[.]studio-volume-`
+(`geometry journeys interruption edits resources`) et réglages
+`^rgn[.]studio-settings$`. Les régressions directes scène/parcours/éditions sont
+`^rgn[.]studio-[ejp]` (quinze). En argument direct de CTest, le scope réuni est
+`^rgn\.(studio-(edit|journey|preview|settings|volume))` (vingt-et-un).
+Le partage de l'hôte renommé SceneWorld requiert aussi les cinq catégories
+de chacun des consommateurs natifs `journey`, `execution`, `navigation`, `phase`
+et `sequence` : vingt-cinq, sans campagne des autres providers/algorithmes.
+Les mêmes vingt-cinq catégories kernel sont instrumentées sous Linux.
+`rgn.studio-volume-sanitized` ajoute les cinq catégories Volume ; parcours/éditions
+restent dans `rgn.studio-journey-sanitized`. Les objets du modèle instrumenté sont
+partagés entre les trois exécutables Studio, pas recompilés dans chaque cible.
+Ses cinq forces sont aussi rejouées après ce regroupement CMake, soit vingt
+catégories du modèle, avec kernel importé instrumenté séparément.
+Le CLI opté `rgn.studio-volume profile <répétitions-positives>` inclut scène,
+provider, parcours réel et huit ticks de maintien vérifiés, sans écriture implicite.
+Le même `journey_desktop.py` accepte `--domain volume` et filtre `--case` : cinq
+scénarios Volume, six Ground par défaut. L'état d'édition Volume en attente est
+couvert nativement, pas par une capture à frame fixe. Après un changement du cycle
+de fenêtre seulement, cibler ces scénarios et `desktop_smoke.py` ; aucune campagne
+kernel/modèle. Preuves et limites : [Volume Studio](../../docs/studio.md#volume-studio).

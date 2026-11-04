@@ -19,6 +19,7 @@ bool refuses(std::initializer_list<std::string_view> arguments) {
 }
 int main() {
     if (!accepts({}) || !accepts({"--width", "640", "--height", "480", "--font-size", "14"})) return 1;
+    if(!accepts({"--domain","ground"})||!accepts({"--domain","volume"})||!refuses({"--domain","unknown"}))return 8;
     const std::array explicitArguments{"--width"sv, "900"sv, "--frames"sv, "7"sv,
         "--capture"sv, "chosen.ppm"sv, "--capture-bytes"sv, "12345"sv};
     const auto chosen = parseArguments(explicitArguments);

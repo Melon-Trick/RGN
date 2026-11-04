@@ -12,13 +12,14 @@
 
 namespace {
 using namespace rgn;using namespace rgn::studio;
+const SparseVolumeBuilder volumeBuilder;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 template<class F>void refuses(F fn){bool refused=false;try{fn();}catch(const std::exception&){refused=true;}require(refused,"invalid preview refused");}
 std::array<double,4> transform(const Matrix& matrix,std::array<double,4> v){
     std::array<double,4> result{};for(std::size_t row=0;row<4;++row)for(std::size_t col=0;col<4;++col)result[row]+=matrix[col*4+row]*v[col];return result;
 }
 void geometry(){
-    RecastGroundBuilder builder;auto definition=defaultPreview();PreviewScene scene(definition,builder,{40,1},*std::pmr::new_delete_resource());
+    RecastGroundBuilder builder;auto definition=defaultPreview();PreviewScene scene(definition,{builder,volumeBuilder},{40,1},*std::pmr::new_delete_resource());
     require(scene.triangles().size()==12*(definition.platforms.size()+definition.obstacles.size()),"owned box topology");
     require(scene.ground().status==GroundBuildStatus::built&&!scene.ground().mesh->polygons().empty(),"real Ground topology");
     const auto box=*Aabb::fromCorners({-1,-2,-3},{1,2,3});std::size_t faces=0;double volume=0;
@@ -55,14 +56,14 @@ void admission(){
     require(!camera.matrices(1)&&!camera.frame(*Aabb::fromCorners({0,0,0},{1,1,1}),0),"unframed/invalid aspect refused");
     auto bad=defaultSettings();bad.camera.nearPlane=bad.camera.farPlane;require(!bad.valid(),"invalid clip range");
     RecastGroundBuilder builder;auto definition=defaultPreview();definition.platforms.clear();
-    refuses([&]{PreviewScene candidate(definition,builder,{40,1},*std::pmr::new_delete_resource());});
+    refuses([&]{PreviewScene candidate(definition,{builder,volumeBuilder},{40,1},*std::pmr::new_delete_resource());});
     definition=defaultPreview();definition.obstacles.push_back(*Aabb::fromCorners({100,0,0},{101,1,1}));
-    refuses([&]{PreviewScene candidate(definition,builder,{40,1},*std::pmr::new_delete_resource());});
+    refuses([&]{PreviewScene candidate(definition,{builder,volumeBuilder},{40,1},*std::pmr::new_delete_resource());});
     struct RefusingBuilder final:GroundBuilder{
         mutable int calls{};
         GroundBuildResult build(const GroundBuildInput&,const GroundSettings&,GroundBuildLimits,WorkBudget&,std::pmr::memory_resource&)const override{++calls;return {GroundBuildStatus::backendFailure,{},{}};}
     } alternate;
-    refuses([&]{PreviewScene candidate(defaultPreview(),alternate,{40,1},*std::pmr::new_delete_resource());});require(alternate.calls==1,"substitutable builder refusal propagated");
+    refuses([&]{PreviewScene candidate(defaultPreview(),{alternate,volumeBuilder},{40,1},*std::pmr::new_delete_resource());});require(alternate.calls==1,"substitutable builder refusal propagated");
 }
 void resources(){
     ViewportLimits limits{100,1000,8,80000};
@@ -72,9 +73,9 @@ void resources(){
     limits.maximumDimension=std::numeric_limits<int>::max();limits.maximumTargetBytes=std::numeric_limits<std::size_t>::max();
     require(!admitViewport(std::numeric_limits<int>::max(),std::numeric_limits<int>::max(),limits),"product overflow refused");
     RecastGroundBuilder builder;auto d=defaultPreview();d.maximumGeometryBytes=0;
-    refuses([&]{PreviewScene candidate(d,builder,{40,1},*std::pmr::new_delete_resource());});
-    d=defaultPreview();d.maximumBuildWork=0;refuses([&]{PreviewScene candidate(d,builder,{40,1},*std::pmr::new_delete_resource());});
-    d=defaultPreview();d.groundLimits.maximumTemporaryBytes=0;refuses([&]{PreviewScene candidate(d,builder,{40,1},*std::pmr::new_delete_resource());});
+    refuses([&]{PreviewScene candidate(d,{builder,volumeBuilder},{40,1},*std::pmr::new_delete_resource());});
+    d=defaultPreview();d.maximumBuildWork=0;refuses([&]{PreviewScene candidate(d,{builder,volumeBuilder},{40,1},*std::pmr::new_delete_resource());});
+    d=defaultPreview();d.groundLimits.maximumTemporaryBytes=0;refuses([&]{PreviewScene candidate(d,{builder,volumeBuilder},{40,1},*std::pmr::new_delete_resource());});
 }
 }
 int main(int argc,char** argv){

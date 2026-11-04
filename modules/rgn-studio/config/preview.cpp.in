@@ -16,6 +16,6 @@ PreviewDefinition defaultPreview(){
          @maximumSlopeDegrees@,@maximumContourErrorCells@,@maximumEdgeLengthCells@,
          @minimumRegionAreaCells@,@mergeRegionAreaCells@,@maximumVerticesPerPolygon@,@maximumInputError@},
         {@maximumTemporaryBytes@,@maximumRetainedBytes@,@maximumCells@},@localBounds@,
-        @maximumGeometryBytes@,@maximumBuildWork@};
+        @maximumGeometryBytes@,@maximumBuildWork@,SceneDomain::ground,{}};
 }
 } // namespace rgn::studio

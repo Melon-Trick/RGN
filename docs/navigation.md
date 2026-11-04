@@ -56,7 +56,7 @@ T02 ; fondements : S18/S21/S03, sans uniformiser des sémantiques incompatibles.
 Lors de l'accord T05, le [build](build.md) et le [shell Studio](studio.md) étaient
 réalisés, avant la géométrie, A* et Ground documentés dans [le kernel](kernel.md).
 Les mouvements et la scène 3D Ground sont désormais [qualifiés dans Studio](studio.md#scene-edits) ;
-Volume/vol reste à réaliser. L'organisation approuvée
+Le [vol éditable de Studio](studio.md#volume-studio) est ensuite qualifié dans son hôte déclaré. L'organisation approuvée
 ne suffit pas à choisir les contrats publics. Définir une petite tranche concrète
 avec l'utilisateur avant d'implémenter les propriétaires métier ou bindings.
 
@@ -81,7 +81,7 @@ avec l'utilisateur avant d'implémenter les propriétaires métier ou bindings.
 
 **Sol :** mouvements basiques, dash, sauts de plateforme en plateforme.
 **Vol :** rejoindre une destination en évitant des objets dans l'espace 3D.
-Le parcours Ground est qualifié dans son périmètre ; le vol reste à implémenter. Ils constituent la
+Les [parcours Ground et Volume](studio.md#volume-studio) sont qualifiés dans leurs modèles de développement. Ils constituent la
 première tranche ; le multi-agent et la très longue distance restent au backlog.
 
 ### Contrats approuvés — réalisation encore à qualifier

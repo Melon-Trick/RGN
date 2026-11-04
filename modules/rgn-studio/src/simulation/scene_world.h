@@ -5,12 +5,33 @@
 
 namespace rgn::studio::simulation {
 struct Platform{double x0,x1,z0,z1;};
-// Coplanar horizontal supports, not arbitrary mesh collision physics. IDs are
+// Optional coplanar horizontal supports, not arbitrary mesh collision physics. IDs are
 // indices of these owned surfaces under the world revision. State generation
 // maps Ground points to body centers; full-body validation remains mandatory.
-struct GroundWorld : GroundStateSampler,ForceWorld,GroundContacts {
-    GroundWorld(BoxBodyWorld body,std::vector<Platform> supports):physics(std::move(body)),platforms(std::move(supports)){}
+struct SceneWorld : GroundStateSampler,ForceWorld,GroundContacts {
+    SceneWorld(BoxBodyWorld body,std::vector<Platform> supports):physics(std::move(body)),platforms(std::move(supports)){}
     BoxBodyWorld physics;std::vector<Platform> platforms;
+    std::optional<Aabb> domain; // Explicit known world envelope for the free-space scene.
+    bool admits(const Aabb& body)const noexcept{return !domain||(domain->classify(body.minimum())==PointRelation::inside
+        &&domain->classify(body.maximum())==PointRelation::inside);}
+    MovementBodyCheck checkDomain(MovementTrajectory& path,WorkContext& context){
+        // Fixed 3D domain/body check: O(1) arithmetic/storage, no allocation.
+        // Trajectory-bound callback cost is additional. Reject unsupported
+        // coverage instead of clipping a body to the known world.
+        if(!domain)return physics.answer(MovementStatus::ready);
+        if(!context.work.consume(1))return physics.answer(MovementStatus::workLimit);
+        const auto bound=path.bounds(0,path.duration());if(bound.status!=MovementStatus::ready)return physics.answer(bound.status);
+        if(!bound.bounds)return physics.answer(MovementStatus::invalidInput);
+        auto low=bound.bounds->minimum()-physics.half,high=bound.bounds->maximum()+physics.half;
+        const auto infinity=std::numeric_limits<double>::infinity();
+        low={std::nextafter(low.x,-infinity),std::nextafter(low.y,-infinity),std::nextafter(low.z,-infinity)};
+        high={std::nextafter(high.x,infinity),std::nextafter(high.y,infinity),std::nextafter(high.z,infinity)};
+        const auto swept=Aabb::fromCorners(low,high);
+        if(!swept)return physics.answer(MovementStatus::numericRange);
+        const auto inside=admits(*swept);
+        return physics.answer(inside?MovementStatus::ready:MovementStatus::unsupported,
+            inside?MovementRefusal::none:MovementRefusal::coverage);
+    }
     SourceRevision revision()const noexcept override{return physics.version;}
     Vec3 gravity()const noexcept override{return physics.field;}
     double plane()const noexcept override{return physics.plane;}
@@ -23,6 +44,7 @@ struct GroundWorld : GroundStateSampler,ForceWorld,GroundContacts {
         for(const auto& p:platforms)if(box.minimum().x>=p.x0&&box.maximum().x<=p.x1&&box.minimum().z>=p.z0&&box.maximum().z<=p.z1)return true;return false;
     }
     MovementBodyCheck validateActual(MovementBody body,MovementTrajectory& path,WorkContext& context)override{
+        const auto check=checkDomain(path,context);if(check.status!=MovementStatus::ready)return check;
         return physics.validateActual(body,path,context);
     }
     SearchSourceStatus sample(const GroundMesh& mesh,std::uint32_t,Vec3 point,GroundStateSink& sink,WorkContext& context)override{
@@ -36,6 +58,12 @@ struct GroundWorld : GroundStateSampler,ForceWorld,GroundContacts {
         return SearchSourceStatus::ready;
     }
     MovementBodyCheck validate(const MovementCandidate& candidate,MovementTrajectory& path,WorkContext& context)override{
+        const auto check=checkDomain(path,context);if(check.status!=MovementStatus::ready)return check;
+        if(platforms.empty()){
+            if(candidate.request().initial.support||candidate.request().terminal.support
+                ||candidate.program().contact!=MovementContact::endpointSupport)return physics.answer(MovementStatus::refused,MovementRefusal::support);
+            return physics.validateBody(candidate,path,context);
+        }
         for(const auto* state:{&candidate.request().initial,&candidate.request().terminal}){
             if(!state->support||state->support->value==0||state->support->value>platforms.size())return physics.answer(MovementStatus::refused,MovementRefusal::support);
             const auto& p=platforms[state->support->value-1];

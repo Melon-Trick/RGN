@@ -7,37 +7,26 @@ Minecraft sera le premier hôte d’essai ; le noyau restera générique.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
 mouvements et monde 2D/2,5D/3D ; RGN compose recherche, smoothing, steering,
 évitement/ORCA et coordination. Dijkstra, A*, LPA*, D* Lite et D* font partie
-du périmètre demandé. Ces services ne sont pas tous implémentés ; la correction
-des [frontières déclaratives](docs/navigation.md#rappel-du-brainstorm--déclarations-et-builders)
-précède l'extension des démonstrations.
+du périmètre demandé. Ces services ne sont pas tous implémentés ; les
+[frontières déclaratives](docs/navigation.md#rappel-du-brainstorm--déclarations-et-builders)
+gouvernent leur composition et les démonstrations.
 
-**L’ancien moteur et ses bindings Java sont supprimés. Le socle de build est
-[qualifié dans son périmètre](docs/build.md) ; le [shell Studio](docs/studio.md)
-est exécutable ; la [géométrie, A* et construction Ground communs](docs/kernel.md)
-sont disponibles, ainsi que le [premier builder de mouvements déclaratifs](docs/kernel.md#declarative-movement).
-Le [provider Volume sparse](docs/kernel.md#volume-provider) construit et interroge
-des régions 3D connues/inconnues sous quotas ; son [graphe géométrique raccordé à l'A* commun](docs/kernel.md#volume-search)
-est qualifié avec ancrages exacts. Une [primitive de vol contrôlé](docs/kernel.md#flight-model)
-est qualifiée en préparation/validation ; le [service générique de mouvements Volume](docs/kernel.md#volume-movement)
-est qualifié en recherche/validation du corps. Les déclarations sont interprétées
-par un noyau commun ; la [préparation multi-phase](docs/kernel.md#movement-phases)
-valide les jonctions complètes sous quotas. L'[autorité d'exécution commune](docs/kernel.md#sequence-authority)
-enchaîne les phases observées avec revalidation des jonctions et interruption ;
-Le [premier builder de navigation et la configuration résolue](docs/kernel.md#navigation-composition)
-composent ces services jusqu'à l'exécution native Ground/Volume. L'[hôte physique de
-développement](docs/studio.md#free-control-native) qualifie désormais interruption
-aérienne et maintien sous gravité. Le raccord du vol à l'interface Studio et les
-familles de stratégies restantes demeurent ouverts.
-La [recherche mixte depuis Ground](docs/kernel.md#ground-movement-search) et le
-[parcours natif appliqué et observé](docs/kernel.md#observed-execution) sont qualifiés
-dans leurs modèles de test. Studio affiche et [applique le parcours Ground](docs/studio.md#ground-journey),
-avec commandes, observations, interruption et [éditions admises](docs/studio.md#scene-edits) ;
-ce consommateur utilise désormais la [composition commune](docs/studio.md#shared-composition)
-et une seule autorité sur ses phases.
-La tranche Ground de Studio est qualifiée dans son périmètre coplanaire. La scène
-Volume de l'interface reste ouverte.** Les anciens binaires locaux ne représentent
-pas un produit reconstruit depuis ces sources. Les anciens builds, ABI, schémas
-et scores de validation ne sont pas reconduits.
+**L’ancien moteur et ses bindings Java sont supprimés.** Le [socle C++/Gradle](docs/build.md)
+et les [services natifs](docs/kernel.md) sont disponibles : géométrie partagée,
+A*, providers Ground/Volume, mouvements déclaratifs, préparation multi-phase,
+autorité observée et [builder commun/configuration résolue](docs/kernel.md#navigation-composition).
+
+[Studio](docs/studio.md#volume-studio) utilise ces services pour ses deux premiers
+parcours éditables : marche/saut/dash au sol et vol contournant des obstacles 3D.
+Commandes, corps réellement observé, interruption, maintien sous gravité,
+éditions et refus sont qualifiés dans l'hôte de développement décrit.
+Fenêtres Windows/D3D11 vérifiées ; modèles CPU Windows/Linux, sans qualification
+du desktop Linux ou de la physique Minecraft.
+
+Ce socle reste une refonte en cours. Catalogue commun des mouvements/profils,
+autres recherches, smoothing/steering/ORCA, multi-agent, couverture complète des
+dimensions, très longue distance et bindings restent au [backlog](remaining.md).
+Les anciens binaires, ABI, schémas et scores ne représentent pas ce nouveau produit.
 
 ## Définir avant de reconstruire
 

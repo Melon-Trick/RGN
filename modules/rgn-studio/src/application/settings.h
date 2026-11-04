@@ -8,6 +8,7 @@
 #include <string_view>
 #include "presentation/camera.h"
 #include "graphics/viewport.h"
+#include "scene/preview.h"
 
 namespace rgn::studio {
 enum class Scenario{none,forward,roundtrip,interrupt,edit};
@@ -24,6 +25,7 @@ struct Settings {
     std::string capturePath;
     CameraSettings camera;
     ViewportLimits viewport;
+    SceneDomain domain;
     Scenario scenario{Scenario::none};
     std::optional<double> simulationDelta;
     [[nodiscard]] bool valid() const noexcept;
