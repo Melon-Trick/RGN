@@ -78,6 +78,8 @@ n'est ajoutée au build) :
 | S56 | ros2_control, [Controller Manager](https://control.ros.org/rolling/doc/ros2_control/controller_manager/doc/userdoc.html) | Lecture d'état, mise à jour des contrôleurs et écriture de commandes, gestion de l'accès aux interfaces matérielles. Même écosystème que S55 : ne pas les compter comme deux fondements indépendants. Aucun framework ROS intégré. |
 | S57 | Box2D, [Simulation](https://box2d.org/documentation/md_simulation.html) | Corps, forces/impulsions, pas et contacts ; déplacer un transform n'est pas appliquer une dynamique. Référence 2D, pas un moteur repris ni une preuve du banc 3D RGN. |
 | S58 | MuJoCo, [Computation](https://mujoco.readthedocs.io/en/stable/computation/index.html) | Dynamique, actionnement, intégration et résolution des contacts ; le banc RGN est un cas analytique beaucoup plus restreint, sans dépendance MuJoCo. |
+| S59 | X.Org, [gluPerspective reference](https://xorg.freedesktop.org/archive/X11R6.9.0/doc/html/gluPerspective.3.html) | Matrice perspective OpenGL, aspect, plans et précision de profondeur ; mathématiques de référence, pas une dépendance GLU ni un appel à cette API ancienne. |
+| S60 | Microsoft, [Projection Transform](https://learn.microsoft.com/en-us/windows/win32/direct3d9/projection-transform) | Frustum, FOV, convention de profondeur et limites du near/far ; D3D9 de référence, pas le backend D3D11 retenu. Le contrat exact du helper Sokol est lu localement (S33). |
 
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau

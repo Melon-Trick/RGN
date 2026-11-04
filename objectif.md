@@ -68,14 +68,39 @@ majeur extérieur à ces accords doit être proposé avant implémentation. Pré
 le steering utilisateur et Foxglove. Ne pas faire passer les choix encore ouverts
 de bindings, multi-agent ou configuration produit pour des décisions déjà prises.
 
+### Précisions pour la première unité
+
+- **D06 — Vue 3D avec profondeur et contrat local.** Reprendre le calcul orbital
+  et l'offscreen RGBA/profondeur du Studio, adaptés en Y-up/double/local ; une
+  interface privée de renderer cache Sokol et possède ses ressources entre
+  initialisation et nettoyage GPU. Dimension, octets des deux attachments,
+  sommets et commandes sont configurés/refusés explicitement. Pas de réduction
+  cachée de résolution. Alternative : tri CPU approximatif des triangles dans
+  le GUI ou buffers millionnaires recopiés de l'ancien renderer. S18/S33/S34 ;
+  caméra/projection S59/S60/S41. Trois teintes de faces restent du style graphique,
+  pas des paramètres de locomotion.
+- **D07 — Preview avant commande.** Une scène de développement possédée fournit
+  boîtes et triangles, construits une fois avec le builder Ground public. Le
+  catalogue JSON de configuration appartient au Studio, converti au configure
+  CMake ; aucune bibliothèque JSON/lecture de fichier ajoutée au runtime. Le
+  corps reste explicitement au départ dans cette première unité. Caméra et
+  génération de boîtes partagent leurs primitives sans reprendre les types du
+  moteur retiré. Alternative : lier les fixtures de test au produit ou dessiner
+  une topologie écrite pour la capture. S15/S16/S18 ; géométrie S18/S33/S34.
+
 ### Prochaine action
 
-Inventorier les propriétaires et entrées caméra/rendu/picking retenus, ainsi que
-leurs licences et consommateurs. Définir la petite composition scène–hôte–vue
-dans le Studio actif, puis porter une première scène affichée avant d'ajouter
-les commandes du parcours. Documenter chaque décision et résultat dans ce contexte
-pendant réalisation ; archiver la réalisation dans `docs/` avant remplacement.
-La navigation native ne doit pas être modifiée pour satisfaire une capture.
+La [preview 3D](docs/studio.md#ground-preview) porte caméra, profondeur, boîtes et
+topologie Ground, avec quotas et réglages explicites. Ce rendu ne déplace pas le
+corps : il ne termine pas T10. Prochaine unité : composer le même parcours et
+protocole natifs avec un hôte physique de développement partagé, puis les actions
+de lancement/pas/pause/interruption et les observations inspectées. Examiner
+comment sortir proprement les mécanismes utiles du banc T09 vers le propriétaire
+de développement, sans dépendance Studio→tests ni duplication de physique.
+Préparer aussi le contrat privé des éditions atomiques de scène et leur révision ;
+aucune édition ou relance cachée par image. La navigation native ne doit pas être
+modifiée pour satisfaire une capture. Documenter les résultats dans `docs/`, sans
+remplacer le contexte T10 avant que ses cinq catégories soient qualifiées.
 
 ### Cinq catégories de validation
 

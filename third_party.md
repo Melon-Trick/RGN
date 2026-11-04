@@ -42,7 +42,7 @@ Les snapshots Sokol (`c0db757ea10cbe40aa8398aa378b2b5aae0278b2`) et Dear ImGui
 (`367b2c24f399988ddafc0bb4628da0106bcc09be`) sont désormais actifs sous
 `modules/rgn-studio/vendor`, déplacés sans modification et vérifiés par le
 manifeste local. Leurs licences restent avec leurs sources. Le docking, le
-backend et la capture adaptés de l'ancien Studio gardent
+backend, la capture, la caméra et le rendu adaptés de l'ancien Studio gardent
 [la notice MIT historique](modules/rgn-studio/licenses/LEGACY_MIT_LICENSE).
 Les autres vendors restent sous `reference/studio/vendor`, hors build, comme
 matériaux de portage ; le manifeste historique n'est pas un inventaire actif.

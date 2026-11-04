@@ -1,0 +1,21 @@
+// Original RGN code; see modules/LICENSE. Generated from the owned scene catalogue.
+#include "scene/preview.h"
+#include <stdexcept>
+
+namespace rgn::studio {
+namespace {
+Aabb configuredBox(Vec3 low,Vec3 high){
+    const auto box=Aabb::fromCorners(low,high);
+    if(!box)throw std::invalid_argument("Invalid box in preview configuration");
+    return *box;
+}
+}
+PreviewDefinition defaultPreview(){
+    return {@origin@,@bodyHalf@,@spawn@,@goal@,{@platforms@},{@obstacles@},
+        {@cellSize@,@cellHeight@,@bodyHeight@,@bodyRadius@,@maximumClimb@,
+         @maximumSlopeDegrees@,@maximumContourErrorCells@,@maximumEdgeLengthCells@,
+         @minimumRegionAreaCells@,@mergeRegionAreaCells@,@maximumVerticesPerPolygon@,@maximumInputError@},
+        {@maximumTemporaryBytes@,@maximumRetainedBytes@,@maximumCells@},@localBounds@,
+        @maximumGeometryBytes@,@maximumBuildWork@};
+}
+} // namespace rgn::studio

@@ -6,6 +6,8 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include "presentation/camera.h"
+#include "graphics/viewport.h"
 
 namespace rgn::studio {
 struct Settings {
@@ -19,6 +21,8 @@ struct Settings {
     // driver/staging resources and allocator metadata are outside this quota.
     std::size_t maximumCaptureBytes{};
     std::string capturePath;
+    CameraSettings camera;
+    ViewportLimits viewport;
     [[nodiscard]] bool valid() const noexcept;
 };
 struct ParsedSettings {

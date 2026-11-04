@@ -103,7 +103,12 @@ d’un nouveau moteur. Un skip Windows n’est pas une validation Linux.
 Les futurs scopes seront ajoutés pour les composants effectivement implémentés.
 Pas de sélection `auto`/`full`, pas de campagne des autres composants par défaut.
 
-Studio : `./gradlew :rgn-studio:check` sélectionne ses trois contrats sans
-affichage (réglages, aide, vendors). Son kernel producteur est une dépendance de
+Studio : `./gradlew :rgn-studio:check` sélectionne ses huit contrats sans
+affichage (cinq catégories preview scène/caméra/précision/admission/ressources,
+réglages, aide, vendors). Son kernel producteur est une dépendance de
 build, sans relancer les tests kernel. Les essais graphiques sont optés : voir
 [la commande et ses limites](../../docs/studio.md#lancer-et-vérifier).
+Pour ce lot rendu seulement, ne pas relancer les tests kernel : ses sources et
+contrats ne changent pas. `desktop_smoke.py` lance dix processus dans cinq
+catégories, incluant deux caméras/layouts et les refus des quotas GPU demandés.
+Ces captures montrent une preview statique, pas encore un déplacement observé.

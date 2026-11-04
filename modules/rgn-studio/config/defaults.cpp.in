@@ -6,6 +6,8 @@ Settings defaultSettings() noexcept {
     return Settings{.width = @windowWidth@, .height = @windowHeight@,
                     .fontSize = static_cast<float>(@fontSize@),
                     .inspectorShare = static_cast<float>(@inspectorShare@), .maximumFrames = @maximumFrames@,
-                    .maximumCaptureBytes = @maximumCaptureBytes@};
+                    .maximumCaptureBytes = @maximumCaptureBytes@,
+                    .camera={@yaw@,@pitch@,@fieldOfView@,@nearPlane@,@farPlane@,@frameMargin@},
+                    .viewport={@maximumDimension@,@maximumVertices@,@maximumCommands@,@maximumTargetBytes@}};
 }
 } // namespace rgn::studio

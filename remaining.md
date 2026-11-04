@@ -44,7 +44,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Reprendre les bases du Studio de test existant sur ce nouveau socle,
   qualifier ses nouveaux parcours puis l’intégration Minecraft.
   [Première tranche réalisée](docs/studio.md) : fenêtre/docking, inspection et
-  capture bornée sous Windows. Édition/rendu 3D, scénarios et navigation restent ouverts.
+  capture bornée sous Windows, puis [preview Ground 3D](docs/studio.md#ground-preview)
+  qualifiée en rendu/quotas. Édition, scénarios et parcours appliqués restent ouverts.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.

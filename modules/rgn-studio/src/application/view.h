@@ -1,6 +1,7 @@
 // Original RGN code; see modules/LICENSE.
 #pragma once
 #include <cstdint>
+#include "settings.h"
 
 namespace rgn::studio {
 struct Frame {
@@ -16,14 +17,20 @@ enum class ViewCommand { none, close };
 class IStudioView {
 public:
     virtual ~IStudioView() = default;
+    virtual void initializeGraphics()=0;
+    virtual void releaseGraphics() noexcept=0;
     virtual ViewCommand draw(const Frame& frame) = 0;
 };
 class Workspace final : public IStudioView {
 public:
-    explicit Workspace(float inspectorShare) : inspectorShare_(inspectorShare) {}
+    Workspace(const Settings& settings,const PreviewScene& scene):settings_(settings),scene_(scene),camera_(settings.camera) {}
+    void initializeGraphics() override;
+    void releaseGraphics() noexcept override;
     ViewCommand draw(const Frame& frame) override;
 private:
-    float inspectorShare_;
+    const Settings& settings_;const PreviewScene& scene_;Camera camera_;
+    std::unique_ptr<IViewportRenderer> renderer_;
     bool layoutInitialized_{};
+    bool framed_{},showGround_{true};
 };
 } // namespace rgn::studio

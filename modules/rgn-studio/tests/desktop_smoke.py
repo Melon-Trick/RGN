@@ -40,6 +40,8 @@ def main():
                                            ("large", 1200, 700, 18, 0.27)):
         directory = run(name, ["--width", str(width), "--height", str(height),
                               "--font-size", str(font), "--inspector-share", str(share),
+                              "--yaw", str(-.8 if name == "compact" else 1.15),
+                              "--pitch", str(.6 if name == "compact" else .7),
                               "--frames", "5", "--capture", "frame.ppm"], 0)
         with (directory / "frame.ppm").open("rb") as capture:
             assert capture.readline() == b"P6\n"
@@ -51,6 +53,11 @@ def main():
     directory = run("small-capture-budget", ["--frames", "3", "--capture", "frame.ppm",
                                             "--capture-bytes", "1"], 1)
     assert not (directory / "frame.ppm").exists()
+    for name, option in (("target-limit", "--target-bytes"),
+                         ("vertex-limit", "--render-vertices"),
+                         ("command-limit", "--render-commands")):
+        directory = run(name, ["--frames", "3", option, "1"], 1)
+        assert {p.name for p in directory.iterdir()} == {"run.log"}
     run("invalid-arguments", ["--width", "-1"], 1)
     directory = run("existing-output", ["--frames", "3", "--capture", "keep.ppm"], 1,
                     lambda path: (path / "keep.ppm").write_bytes(b"caller-owned"))
@@ -60,9 +67,9 @@ def main():
     (output / "summary.json").write_text(json.dumps({
         "executable_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
         "cases": results, "categories_passed": 5,
-        "scope": "desktop lifecycle, layouts, no implicit IO, bounded capture, honest refusals"
+        "scope": "desktop lifecycle, two 3D layouts/cameras, no implicit IO, capture and viewport limits, honest refusals"
     }, indent=2) + "\n", encoding="utf-8")
-    print("PASS 5 desktop categories / 7 processes; captures require visual inspection")
+    print("PASS 5 desktop categories / 10 processes; captures require visual inspection")
 
 
 if __name__ == "__main__":

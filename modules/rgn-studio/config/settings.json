@@ -4,5 +4,15 @@
   "fontSize": 16.0,
   "inspectorShare": 0.27,
   "maximumFrames": 0,
-  "maximumCaptureBytes": 16777216
+  "maximumCaptureBytes": 16777216,
+  "yaw": 1.15,
+  "pitch": 0.7,
+  "fieldOfView": 0.8,
+  "nearPlane": 0.1,
+  "farPlane": 1000.0,
+  "frameMargin": 1.1,
+  "maximumDimension": 4096,
+  "maximumVertices": 16384,
+  "maximumCommands": 128,
+  "maximumTargetBytes": 33554432
 }

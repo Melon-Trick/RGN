@@ -46,6 +46,7 @@ struct WindowState {
         io.LogFilename = nullptr;
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
         ImGui::GetStyle().FontSizeBase = settings.fontSize;
+        view.initializeGraphics();
     }
     void frame() {
         // A quit request is asynchronous: Sokol can call frame again before
@@ -79,6 +80,7 @@ struct WindowState {
         sg_commit();
     }
     void cleanup() noexcept {
+        view.releaseGraphics();
         if (gui) { simgui_shutdown(); gui = false; }
         if (graphics) { sg_shutdown(); graphics = false; }
     }

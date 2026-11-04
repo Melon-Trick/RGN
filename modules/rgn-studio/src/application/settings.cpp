@@ -8,7 +8,8 @@ namespace rgn::studio {
 bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
            && std::isfinite(inspectorShare) && inspectorShare > 0 && inspectorShare < 1
-           && maximumCaptureBytes > 0 && (capturePath.empty() || maximumFrames > 0);
+           && maximumCaptureBytes > 0 && (capturePath.empty() || maximumFrames > 0)
+           &&camera.valid()&&viewport.valid();
 }
 namespace {
 template <class T> bool parse(std::string_view text, T& output) {
@@ -31,6 +32,12 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
         else if (option == "--inspector-share") accepted = parse(value, settings.inspectorShare);
         else if (option == "--frames") accepted = parse(value, settings.maximumFrames);
         else if (option == "--capture-bytes") accepted = parse(value, settings.maximumCaptureBytes);
+        else if (option == "--yaw") accepted = parse(value, settings.camera.yaw);
+        else if (option == "--pitch") accepted = parse(value, settings.camera.pitch);
+        else if (option == "--field-of-view") accepted = parse(value, settings.camera.fieldOfView);
+        else if (option == "--target-bytes") accepted = parse(value, settings.viewport.maximumTargetBytes);
+        else if (option == "--render-vertices") accepted = parse(value, settings.viewport.maximumVertices);
+        else if (option == "--render-commands") accepted = parse(value, settings.viewport.maximumCommands);
         else if (option == "--capture") {
             accepted = !value.empty();
             settings.capturePath = value;
