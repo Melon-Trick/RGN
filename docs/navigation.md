@@ -204,6 +204,21 @@ Les sources et leurs limites sont dans [le catalogue](research/refoundation_sour
 Trois pages OMPL ou Detour ne comptent pas comme trois travaux indépendants.
 Ce texte est une synthèse proposée, pas une garantie donnée par ses références.
 
+### Accord T13 — catalogue et profils
+
+Après revue des recommandations R1–R4 et de leurs sources, l'utilisateur demande
+leur inscription et la reprise de l'objectif. La sélection explicite par profil,
+les surcharges typées validées avant publication, la séparation coût/permission,
+les instantanés immuables avec interruption observée et le partage sous quotas
+sont approuvés pour réalisation. Réutiliser les builders, ressources et services
+existants ; aucun module ou moteur parallèle. Les extensions opaques refusent
+les modifications inconnues et les versions actives ne sont pas mutées.
+
+Fondements : S69/S70/S18 pour la résolution ; S03/S11/S68 pour validité/coût ;
+S18/S55/S03 pour versions et interruption ; S18/S72/S73 pour ownership et mémoire.
+Alternatives et limites restent dans la tâche T13 et le catalogue des sources.
+Cet accord autorise l'implémentation ; il ne qualifie pas le catalogue à lui seul.
+
 ### Cinq catégories proposées pour la réalisation
 
 1. **Possibilités et profils** : marche/dash/saut autorisés ou refusés selon le

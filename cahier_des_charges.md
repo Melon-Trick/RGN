@@ -28,12 +28,12 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   Pour T13, l'utilisateur confirme : le catalogue commun fournit les mouvements
   disponibles et chaque profil sélectionne explicitement sa liste active. Ajouter
   un mouvement au catalogue ne l'active pas dans les autres profils.
-  L'utilisateur donne ensuite son accord de principe aux surcharges explicites
+  L'utilisateur approuve ensuite les recommandations sourcées : surcharges explicites
   par blocs, aux requêtes incapables d'ajouter une capacité physique, aux versions
   immuables pour les prochaines demandes avec interruption explicite, et au
-  partage sous quotas avec refus des réglages incompatibles. Il demande les
-  recommandations sourcées avant la suite ; les signatures exactes ne sont pas
-  approuvées par cet accord de principe.
+  partage sous quotas avec refus des réglages incompatibles. Sa réponse
+  « Aller ça me va inscrit le et rerpenons l'objectif » autorise leur réalisation
+  dans les propriétaires existants. Aucun nouveau moteur ou module n'en découle.
 - **U05 — Familles extensibles.** Conserver le principe des registries pour la
   recherche statique, la recherche/réparation dynamique et incrémentale, le
   smoothing et le steering. Les algorithmes restent natifs, sans copie en Java.

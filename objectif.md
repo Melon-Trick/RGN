@@ -133,6 +133,42 @@ n'est tirée de cette relecture documentaire.
 
 ### Déclinaison technique proposée — détails à qualifier
 
+**Autorisation de réalisation reçue.** Après présentation de R1–R4 avec trois
+sources indépendantes chacune, l'utilisateur répond : « Aller ça me va inscrit le
+et rerpenons l'objectif ». Mettre en œuvre ces recommandations et la sélection
+explicite, sans nouvelle demande d'approbation de leurs principes. Les contrats
+ci-dessous deviennent le cadre de réalisation ; qualifier leurs détails et ne
+proposer de nouveau qu'un choix majeur sortant de ce cadre.
+
+**Première unité de réalisation : catalogue immuable.** Un header/source dans
+movement, avec entrées descriptives ou modèles hôtes opaques, noms extensibles,
+durées possédées et révisions explicites. Le builder emprunte des spans d'entrées
+et remplacements jusqu'à build ; pas de map de réglages globale. Une nouvelle
+version reprend les entrées inchangées par référence, sans retenir l'ancien
+répertoire. Lookup ordonné à la configuration, pas de noms dans l'expansion.
+Le résolveur commun puis Studio consommeront ce propriétaire dans la même T13 ;
+ce premier commit ne suffit pas à clore la tâche ou à retirer leurs anciens
+consommateurs du registre avant migration.
+
+**Ressources et vies de cette unité.** Limites publiques d'entrées, octets de clés,
+durées et octets vivants, travail cumulé ; les copies et allocations transitoires
+comptent. Les nouveaux modèles déclaratifs et leur contrôle partagé passent par
+la ressource bornée. Un allocateur standard rebindable retient le propriétaire
+du quota jusqu'à la destruction du dernier contrôle partagé, références faibles
+comprises ; pas de pointeur sur un quota local détruit au retour du builder.
+L'amont PMR fourni doit vivre jusqu'au dernier utilisateur. Les modèles opaques
+restent possédés/comptabilisés par l'hôte ; leur nombre est inspectable. Les
+entrées héritées restent à la charge de leur propriétaire d'allocation : un
+amont borné commun couvre plusieurs versions, sans fausse somme des octets
+locaux comme mémoire totale. Fondements R4/S18/S72/S73 ; pas de nouvel allocateur
+de production ni de promesse de temps réel.
+
+**Scopes de cette unité.** Cinq catégories catalogue : composition/lookup,
+révisions/remplacement, vie/partage, refus/quotas, raccord aux services physiques.
+Ajouter le consommateur de package et les cinq régressions mouvements puisque
+l'allocation de l'interpréteur est réutilisée. Windows/Linux, mêmes cinq catégories
+catalogue ASan/UBSan sous Linux ; aucun parcours Studio inchangé à relancer.
+
 **P01 — Un catalogue et le résolveur de configuration existant.** Ajouter un
 catalogue immuable de définitions nommées par l'hôte et de leurs options de
 génération. Étendre NavigationConfigurationBuilder avec la sélection et les
@@ -329,13 +365,9 @@ executionV1.requestInterruption();
 
 ### Prochaine action
 
-Présenter R1–R4 et leurs sources, alternatives et limites à l'utilisateur, selon
-sa demande. La sélection explicite et les quatre principes ont reçu son accord
-de principe ; ne pas reposer ces mêmes questions. Pour poursuivre leur réalisation,
-fixer les signatures/quotas et scénarios de refus dans ce contexte en réutilisant
-les propriétaires existants. Soumettre seulement un choix majeur qui dépasserait
-ces principes ; une demande de recommandations ne valide pas un nouveau contrat.
-Migrer ensuite les consommateurs puis qualifier uniquement ces propriétaires et
-leurs régressions selon les cinq catégories prévues.
+Réaliser et qualifier le catalogue immuable décrit ci-dessus, puis le raccorder
+au résolveur commun et migrer les consommateurs. L'accord R1–R4 est acquis ; ne
+pas reposer ces questions. Garder T13 ouverte jusqu'à la résolution des profils,
+des requêtes et la migration réelle, avec retrait des chemins remplacés.
 Après qualification de cette tâche, documenter son résultat dans docs/ et remplacer
 entièrement ce bloc par la suivante ; aucun journal de tâches terminées ici.
