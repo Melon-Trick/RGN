@@ -106,12 +106,214 @@ fixer les scopes ciblés dans tools/test/DEVELOPMENT.md ; conserver les arbres,
 SDK, licences et preuves bornées. Aucun test complet du produit par défaut.
 Ne pas modifier le steering utilisateur ou Foxglove.
 
+### Audit du code actuel — faits, pas contrats proposés
+
+| Propriétaire actuel | Disponible | Limite pour réparation / multi-agent |
+| --- | --- | --- |
+| `planning/search.h` | Source séparée de la query, révisions et erreurs explicites, budgets, copie complète | `expand` sortant seulement ; aucun prédécesseur, présence/suppression ou delta. La révision englobe aussi le problème/but. |
+| `planning/ground_search.h` / `ground_space.cpp` | Vue sans copie de géométrie | État = index de polygone, action = index de corner ; pas de correspondance entre deux remeshes. |
+| `planning/volume_search.h` / `volume_space.cpp` | Repère local et ancrages exacts, voisins calculés | 0/1 appartiennent aux ancrages du problème ; autres IDs = 2 + ID opaque de cellule. Pas un namespace stable après reconstruction. |
+| `world/volume/sparse_volume.cpp` | Représentation immutable sparse, IDs bornés | L'ID dépend de l'index du descriptor parent ; ajouter une branche peut changer ces index. Une cellule similaire n'est pas une preuve d'identité. |
+| `planning/movement/ground_source.cpp` | États canoniques et options partagés, arêtes implicites | Ordre des ancrages puis des samples = IDs ; action `(from*N+target)*C+option`. Changer N/C/ordre peut changer sa signification. |
+| `planning/movement/volume_source.cpp` | Voisins triés et variantes distinctes, pas de matrice d'arêtes | Action = source×stride + ordinal des propositions retenues. Changer voisinage/horizons/variantes peut réaffecter l'ordinal. Stable seulement dans la vue déclarée. |
+| `planning/movement/space.cpp` | Préparation/validation physique de chaque proposition ; refus transmis | Capture source/monde/révision de tentative ; interdit la réutilisation après changement. Un prédécesseur ne peut pas être validé comme un mouvement inversé. |
+| `navigation/navigation.cpp` | Assemblage du chemin, contrôles des jonctions et résultat préparé | Plan d'une tentative : retire query/source après résultat. Ne pas y loger une session persistante ni recopier son assemblage dans un autre moteur. |
+| `movement/movement_sequence.h` | Actions physiques complètes, versions et temps locaux begin/end | Aucun calendrier global, voisin mobile, réservation ou admission coordonnée. Une durée n'est pas un certificat multi-agent. |
+| Catalogue/profils T13 | Tables/modèles immuables partageables ; choix par profil | Le partage ne rend pas les callbacks concurrents, et un autre profil peut changer le graphe réalisable. |
+| WorkBudget / QuotaResource | Crédit cumulatif, refus latents, PMR bornée | Pas de reset/refund ; une session doit distinguer ses épisodes et les grants explicitement fournis. Les fautes latentes ne se remettent pas à zéro en cachette. |
+
+Conséquence : aucun adaptateur automatique des sources actuelles en graphe
+réparable. Le couple identité/révision ne prouve ni correspondance des IDs ni
+exhaustivité des changements. Les vues inchangées peuvent rester partagées ;
+les remeshes sans correspondance demandent un redémarrage explicite.
+
+### Point de conception vérifié — cycles de coût nul
+
+RGN autorise des coûts nuls. S66, section 2, suppose des coûts strictement
+positifs ; S67 les suppose également. Garder un coût nul sans adaptation peut
+laisser une composante localement cohérente après suppression de son seul accès.
+L'expérience de développement reproduit ce défaut sur quatre sommets : le
+LPA* scalaire garde coût 2 alors que l'oracle conclut absence de chemin.
+
+Comparer une distance interne `(coût original, nombre de transitions)` donne
+alors le résultat correct, sans epsilon, poids caché ou changement du coût
+publié. Chaque arête ajoute une transition ; l'ordre est strictement croissant
+même quand son coût est nul ou que l'addition double laisse le coût inchangé.
+L'infini interne reste distinct d'un coût fini maximal. Dépassement de coût ou
+de compteur = refus explicite. À coût scalaire égal, préférer moins de
+transitions est une politique nouvelle à faire approuver, pas un choix utilisateur
+déjà acquis. La priorité de frontière reste un départage après la clé algorithmique.
+
+**Preuve disponible et limite.** Pilote indépendant du kernel : 64 graphes de
+3 à 8 sommets, chacun suivi de 128 lots dirigés d'insertion/suppression/variation,
+coûts 0/1/2/3, h=0. 8 256 comparaisons exactes à Bellman-Ford reconstruit depuis
+zéro passent ; maximum observé 12 traitements de sommet dans un lot. Ce n'est
+ni une preuve générale, ni une mesure de performance, ni une implémentation
+native qualifiée. Heuristiques, arrondis extrêmes, présence des sommets et
+callbacks/quotas restent à qualifier nativement après accord.
+[Pilote, sorties et empreintes de l'audit](docs/evidence/incremental-design.zip) :
+4 631 octets, aucune copie de SDK/binaire, aucun runtime écrit par ce lot.
+
+Fondements de la proposition : S66 (invariants et hypothèse stricte), S67
+(distances dynamiques et hypothèses), S75 (ordre/addition/zéro explicités dans
+un contrat générique). Ils motivent l'analyse mais ne prouvent pas cette
+adaptation précise de LPA*. Le raisonnement et l'expérience RGN sont identifiés
+comme tels. S08 et S66 comptent ensemble comme une seule famille de sources.
+Alternative refusée dans la recommandation : ajouter epsilon change l'objectif ;
+interdire tous les coûts nuls réduirait les capacités existantes du produit.
+
+### Proposition P01–P08 — en revue, non approuvée
+
+**P01 — Une capacité de graphe révisable, dans planning.** Ajouter un contrat
+`RevisableSearchGraph` : vue immuable versionnée, présence d'un état, arêtes
+entrantes/sortantes et borne entre deux états. Une arête expose explicitement
+from/target/action/coût/priorité ; sens entrant ne signifie jamais inversion
+de sa physique. Les mêmes états/actions et statuts de refus sont réutilisés.
+La borne est finie/non négative/cohérente ; zéro est une borne mathématique
+valide pour les modèles sans minorant plus informatif, jamais un remplacement
+silencieux d'une borne fournie invalide. Appels sur le thread propriétaire.
+Les sources statiques avancées restent valides dans leur contrat actuel.
+Fondements S66/S67/S75 ; S03 pour validité physique. Alternative : forcer des
+prédécesseurs et des garanties de stabilité sur toute source statique existante.
+
+**P02 — Identités sémantiques, pas coordonnées rapprochées.** L'identité de vue
+définit un domaine stable : même ID garde la même signification d'état/action
+entre versions compatibles. Une suppression est une absence explicite, pas une
+réutilisation d'ID. Un état dont position/vitesse/support/ressources change
+reçoit un autre ID ; pas de hash tronqué, rapprochement avec tolérance ou
+matching de polygones implicite. Repère, unités, profil physique, options de
+génération et sémantique de borne incompatibles changent de domaine et exigent
+un redémarrage. Le fournisseur promet les correspondances ; une égalité de
+révision n'en est pas la preuve. Fondements S18/S03/S75 et exigences U03/U21.
+
+**P03 — Lot de changements complet, immuable et partageable.** Construire un
+lot possédé sous quotas, `from → to`, contenant tous les états dont présence
+ou arêtes incidentes ont changé, y compris les deux endpoints d'une arête
+supprimée. Il ne contient pas une copie du graphe. Une même donnée de changement
+peut servir à plusieurs sessions : liste O(K) partagée, référence/cursor O(1)
+par session, sans O(A×K) copies pour A agents. Aucun historique parent illimité.
+Le propriétaire produit la liste complète ; le kernel vérifie versions,
+identités et données accessibles mais ne peut pas prouver une omission sans
+relire tout le graphe. Un fournisseur incapable de livrer ce lot doit annoncer
+la nécessité d'une nouvelle recherche, pas prétendre réparer. Fondements
+S66/S67/S18 ; versions et publication S70 (complément, pas preuve du graphe).
+`from` doit égaler la vue acceptée, `to` la nouvelle ; même domaine, version
+avancée sans wrap ni saut de changements omis. Une requête effective reçoit
+aussi une révision composite explicite incluant graphe/ancrages/profil ; pas
+d'identifiant fabriqué par hash. Un lot coalescé peut couvrir plusieurs versions
+si ses changements restent complets. Le changement de départ sur le même graphe
+restera un cas de requête distinct, accepté seulement par une stratégie capable.
+
+**P04 — Une session possédée, un registre de famille.** Introduire la famille
+`IncrementalSearchRegistry` / `IncrementalSearchSession` dans planning, sans
+module ou orchestrateur supplémentaire. Première stratégie réellement livrée :
+LPA*, départ/but fixes. D* Lite et D* viendront comme stratégies distinctes,
+seulement après implémentation ; aucun alias ou réglage factice. Leurs différences
+de déplacement du départ/but seront déclarées et testées. La session possède
+g/rhs, parents et file ; les vues communes et changements sont des owners
+immutables partagés. Aucun état d'agent dans le registre ou le monde. S66/S67/S18,
+S08 précise D* Lite sans compter comme une quatrième preuve indépendante.
+Alternative : transformer NavigationPlan, propriétaire d'une seule tentative,
+en cache persistant ou ajouter une branche par algorithme dans navigation.
+
+**P05 — Épisodes et refus explicites.** Création puis advance sous un grant
+fourni par l'appelant. Après found/noPath seulement, update lie une nouvelle
+vue/lot/requête et un nouveau grant explicite. Un lot ne renouvelle jamais le
+travail de l'exécution physique. Mise à jour pendant une réparation = busy ;
+pas de queue cachée. Changement d'ancrage non supporté = requiresRestart avant
+mutation ; une reprise identique n'achète pas de nouveaux crédits. Annulation
+et échec d'un calcul rendent la session terminale, sans retry automatique.
+Prévalidation/staging refusés : ancien stockage conservé, travail déjà consommé
+non remboursé ; l'ancien chemin ne redevient pas valide dans le nouveau monde.
+Après acceptation, l'ancien résultat cesse d'être publiable ; une faute pendant
+la réparation donne un échec terminal, pas une prétendue restauration de V1.
+Résultat : provenance graphe/requête/épisode, coût et copie complète, sans accès
+mutable aux tables. S18/S03/S70 pour propriété/validité/groupes ; algorithmes S66/S67.
+
+**P06 — Mémoire de session bornée sans tas de versions périmées.** Préférer un
+tas indexé : au plus une entrée par état incohérent, ajustement/retrait O(log N),
+table de positions incluse dans la résidence. Bornes publiques distinctes sur
+états, file, octets retenus, scratch et taille du lot. Les scratchs/stagings
+sont possédés séparément, pour qu'un refus préalable ne réinitialise pas les
+fautes latentes d'un ancien propriétaire. Mesurer contrôle, transitoires,
+table/file et owners partagés ; un amont borné couvre plusieurs sessions et
+versions. Avec N états retenus, Q entrées et D scratch : O(N+Q+D) par session,
+plus géométrie/profils/lots partagés ; pas de promesse O(1) par agent. Les coûts
+entrants/sortants/physique/allocateurs s'ajoutent. S66/S67/S18 pour file/ownership,
+S75 pour index et opérations de graphe. Alternative : tas lazy à entrées cumulées,
+qui exigerait ses propres limites et compactages explicitement budgétés.
+
+**P07 — Coûts nuls conservés, adaptation à qualifier.** Adopter le couple
+coût/nombre de transitions décrit ci-dessus, interne à la stratégie. Coût
+publié inchangé, aucun epsilon. Borne cohérente et stabilité des estimations
+sous le même domaine ; vérifier les arêtes rencontrées et documenter ce qui
+reste une garantie du fournisseur. Les gains du papier LPA* ne sont pas
+transposés automatiquement à cette adaptation. Avant qualification : preuve
+des invariants utilisés, oracle indépendant, cycles nuls déconnectés puis
+reconnectés, arrondis/overflow et bornes non nulles. S66/S67/S75 + expérience RGN.
+
+**P08 — Pipeline réellement raccordé.** Préparer un chemin réparé par le même
+assemblage/validateur de mouvements que NavigationPlan, à factoriser sans le
+copier. Une réparation ne publie pas une autorité et ne revalide pas un monde
+par sa seule provenance. Pour Ground/Volume, commencer avec des graphes
+canoniques stables et changements effectivement décrits ; le native fournit
+les adaptateurs, l'hôte ne réécrit pas LPA* ni la génération de navigation.
+Ne pas exposer d'option de builder sans raccord fonctionnel. Remesh/ordinal
+sans correspondance = requiresRestart, jamais réaffectation des anciennes
+valeurs. Qualifier recherche puis préparation/exécution réelles sur les deux
+domaines supportés ; annoncer les limites exactes de ces adaptateurs. La future
+coordination consomme faits/actions et temps locaux ; calendrier global,
+évitement, réservations et admission multi-agent restent leurs propres contrats.
+S01/S03/S18 pour pipeline/validité/ownership ; S05 pour les limites d'ORCA.
+
+### Forme C++ proposée — aperçu, aucune API codée
+
+```cpp
+// Types proposés ; noms et champs détaillés seront fixés sous le contrat revu.
+struct SearchArc { SearchState from, target; SearchAction action; double cost; int priority; };
+enum class SearchAdjacency { outgoing, incoming };
+// RevisableSearchGraph : revision(), presence(state, context),
+// arcs(state, direction, sink, context), estimate(from, to, context),
+// exhaustionStatus(). Les refus utilisent SearchSourceStatus.
+// Le constructeur de lots possède/copie/valide leurs entrées une seule fois
+// sous quotas ; session et vue gardent leurs owners, pas des spans temporaires.
+
+auto created = incrementalRegistry.create(
+    searchAlgorithms::lpaStar, graphV1, requestV1,
+    limits.incremental, initialWork, memory);
+if (!created.session) return host.report(created.problem);
+auto report = created.session->advance(expansionsPerSlice);
+// À poursuivre uniquement pendant inProgress, sous le même initialWork.
+// found/noPath : copie/résultat avant toute décision d'exécution.
+
+auto next = created.session->update(graphV2, completeChangeSet, requestV2, repairWork);
+if (!next.accepted()) return host.report(next.problem); // pas de fallback caché
+report = created.session->advance(expansionsPerSlice);
+// Le chemin réparé reste une proposition : préparation commune du corps,
+// jonctions et monde courant, puis une seule autorité physique par corps.
+```
+
+LPA* refuse un départ/but changé avec requiresRestart ; la forme de requête
+permettra de déclarer les capacités réelles des autres stratégies, sans les
+enregistrer avant leur réalisation. Une vue possède ses données requises ;
+le partage standard ne rend pas les callbacks thread-safe. Les ressources amont
+et données hôtes avancées doivent rester vivantes selon leur contrat explicite.
+
+### Validation après accord et état de la revue
+
+P01–P08 constituent une **proposition nouvelle**, pas l'approbation du besoin
+multi-agent ou de LPA* déjà acquis. Aucun header/runtime de cette famille n'est
+créé tant que ce contrat n'a pas été revu, conformément à AGENTS.md.
+Les cinq catégories ci-dessus restent la cible, enrichies du contre-exemple
+scalaire, partage des lots, échec avant/après acceptation et raccord réel.
+Les scopes natifs seront ajoutés seulement pour les composants effectivement
+codés ; pour ce lot de conception, contrôles documentaires ciblés et expérience
+bornée uniquement. Pas de campagne de navigation/Studio inchangés.
+
 ### Prochaine action
 
-Auditer les propriétaires et établir une matrice des invariants disponibles /
-manquants pour réparation et consommation multi-agent. Comparer les mécanismes
-avec trois sources indépendantes par choix, écrire dans ce fichier la proposition
-C++ concrète et la question de revue nécessaire. Poursuivre les travaux de
-conception autorisés sans coder le contrat encore non approuvé. Après accord,
+Soumettre P01–P08 et l'aperçu C++ à revue : capacité de graphe stable, lots
+partagés, sessions isolées, coûts nuls conservés, grants et raccord physique.
+Poursuivre les travaux indépendants sans coder le contrat encore non approuvé. Après accord,
 implémenter une tranche réelle, qualifier, documenter dans docs/, commit/push,
 puis remplacer entièrement cette tâche. Pas de journal de tâches terminées ici.
