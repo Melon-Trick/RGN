@@ -18,7 +18,7 @@ struct MovementCatalogueLimits {
     std::size_t maximumEntries,maximumKeyBytes,maximumDurations,maximumBytes;
 };
 enum class MovementCatalogueStatus {
-    ready,invalidSettings,duplicateKey,unknownKey,revisionConflict,stale,
+    ready,invalidSettings,duplicateKey,unknownKey,revisionConflict,stale,unsupported,
     entryLimit,keyLimit,durationLimit,workLimit,memoryLimit,allocationFailure
 };
 struct MovementCatalogueStatistics {
@@ -29,6 +29,7 @@ struct MovementCatalogueStatistics {
     std::size_t residentBytes{},peakBytes{},quotaControlBytes{};
 };
 class MovementCatalogueBuilder;
+namespace movement_detail {struct CatalogueAccess;}
 class CatalogueMovement {
 public:
     CatalogueMovement(const CatalogueMovement&)=delete;
@@ -41,7 +42,7 @@ public:
     MovementChoice choice()const noexcept{return {model_,maximumDistance_,durations_};}
     bool externalModel()const noexcept{return !description_;}
 private:
-    friend class MovementCatalogueBuilder;
+    friend struct movement_detail::CatalogueAccess;
     CatalogueMovement(std::string_view,std::optional<MovementDescription>,std::shared_ptr<const MovementModel>,
         SourceRevision,MovementGeneration,std::pmr::memory_resource&);
     std::pmr::string key_;std::optional<MovementDescription> description_;

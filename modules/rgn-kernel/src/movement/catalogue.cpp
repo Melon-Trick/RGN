@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_catalogue.h>
 #include "declaration.h"
+#include "catalogue.h"
 #include "../support/shared_resource_allocator.h"
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,18 @@ CatalogueMovement::CatalogueMovement(std::string_view key,std::optional<Movement
     std::shared_ptr<const MovementModel> model,SourceRevision revision,MovementGeneration generation,std::pmr::memory_resource& memory)
     :key_(key,&memory),description_(description),model_(std::move(model)),revision_(revision),
      maximumDistance_(generation.maximumDistance),durations_(generation.durations.begin(),generation.durations.end(),&memory){}
+std::shared_ptr<const CatalogueMovement> movement_detail::CatalogueAccess::create(std::string_view key,
+    std::optional<MovementDescription> description,std::shared_ptr<const MovementModel> model,SourceRevision revision,
+    MovementGeneration generation,const std::shared_ptr<detail::QuotaResource>& memory){
+    detail::SharedResourceAllocator<CatalogueMovement> allocator(memory);
+    auto* pointer=allocator.allocate(1);
+    try{new(pointer) CatalogueMovement(key,description,std::move(model),revision,generation,*memory);}
+    catch(...){allocator.deallocate(pointer,1);throw;}
+    // shared_ptr calls this deleter if control allocation fails too.
+    return std::shared_ptr<const CatalogueMovement>(pointer,[allocator](const CatalogueMovement* value){
+        auto* owned=const_cast<CatalogueMovement*>(value);owned->~CatalogueMovement();allocator.deallocate(owned,1);
+    },allocator);
+}
 SourceRevision MovementCatalogue::revision()const noexcept{return data_->revision;}
 std::span<const std::shared_ptr<const CatalogueMovement>> MovementCatalogue::entries()const noexcept{return data_->entries;}
 MovementCatalogueStatistics MovementCatalogue::statistics()const noexcept{return data_->statistics;}
@@ -75,15 +88,7 @@ MovementCatalogueBuild MovementCatalogueBuilder::build(SourceRevision revision,M
                     model=std::get<std::shared_ptr<const MovementModel>>(input.definition);require(bool(model),Status::invalidSettings);
                     require(model->revision()==input.modelRevision,Status::stale);
                 }
-                detail::SharedResourceAllocator<CatalogueMovement> allocator(memory);
-                auto* pointer=allocator.allocate(1);
-                try{new(pointer) CatalogueMovement(input.key,description,std::move(model),input.modelRevision,input.generation,*memory);}
-                catch(...){allocator.deallocate(pointer,1);throw;}
-                // shared_ptr calls this deleter if control allocation fails too.
-                auto entry=std::shared_ptr<const CatalogueMovement>(pointer,[allocator](const CatalogueMovement* value){
-                    auto* owned=const_cast<CatalogueMovement*>(value);owned->~CatalogueMovement();allocator.deallocate(owned,1);
-                },allocator);
-                changes.push_back(std::move(entry));
+                changes.push_back(movement_detail::CatalogueAccess::create(input.key,description,std::move(model),input.modelRevision,input.generation,memory));
             };
             for(const auto& input:entries_)make(input,false);
             for(const auto& input:replacements_)make(input,true);
