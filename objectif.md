@@ -87,6 +87,17 @@ vecteur, propriétaire d'exécution ou génération de bindings pour contourner 
   hôte S03 : travaux indépendants. Étendre les cinq catégories mouvements et le
   consommateur public, sans revendiquer exécution observée ou graphe de vol.
 
+- **D07 — Complétude transmise sans second mécanisme.** MovementSource expose le
+  même contrôle final constant/sans exception que SearchSpace ; le défaut couvre
+  les sources finies connues existantes. MovementSearchSpace le transmet seulement
+  à l'épuisement, en gardant ses contrôles de révisions et de non-réentrance avant
+  et après callback. Le crédit appartient déjà à A*, pas de double facturation,
+  allocation ou progression stockée dans le monde. Alternatives : dupliquer A*,
+  oublier la complétude lors de l'adaptation, ou arrêter une route connue dès que
+  de l'inconnu existe ailleurs. S03/S62/S40, trois travaux indépendants ; unité
+  ciblée sur le graphe de mouvements et ses régressions de recherche, sans prétendre
+  que des opportunités Volume existent déjà.
+
 Sources, alternatives et limites : [catalogue](docs/research/refoundation_sources.md).
 Ces décisions appliquent T05 ; un nouveau choix public majeur hors cet accord
 reste à proposer avant sa réalisation. Préserver le steering utilisateur, licences,
@@ -97,8 +108,9 @@ d'un runner ancien.
 
 La [primitive native](docs/kernel.md#flight-model) est qualifiée en préparation/
 validation ; ce résultat ne qualifie pas une recherche ou une exécution de vol.
-Raccorder maintenant la sémantique de complétude à MovementSource/MovementSearchSpace,
-puis les possibilités Volume validées pendant A*. Examiner ensuite l'arrêt aérien
+La [complétude du graphe de mouvements](docs/kernel.md#movement-completeness)
+est transmise sans perdre les données absentes. Raccorder maintenant les possibilités
+Volume validées pendant A*. Examiner ensuite l'arrêt aérien
 de l'hôte de forces : consigner ses hypothèses concrètes et les interfaces affectées
 avant réalisation. Livrer par unités cohérentes avec preuves et commit/push.
 Ne pas considérer l'hôte Ground comme un hôte de vol par un changement d'étiquette.

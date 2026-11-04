@@ -43,6 +43,13 @@ et package (seize), sans campagne Ground/Studio supplémentaire. La cible optée
 Linux `rgn.journey-sanitized` partage les objets instrumentés ; exécuter
 `lattice composition validity resources extensions`. Les cinq mouvements sont
 aussi rejoués après un changement de leurs primitives communes.
+Pour la seule transmission de complétude `MovementSource` → `MovementSearchSpace`,
+utiliser `-Prgn.testRegex=^rgn[.][jsk]` : graphe de mouvements, recherche commune
+et package (onze tests). Les catégories composition/validité/ressources incluent
+frontière connue épuisée, données absentes, solution partielle connue, metadata
+périmée/réentrante et crédit final. La cible `rgn.journey-sanitized` les couvre
+avec ses cinq catégories existantes ; ne pas relancer mouvements/Studio/Volume
+pour ce seul transfert sémantique.
 Éviter des Gradle Windows/Linux concurrents sur le cache de projet partagé ;
 après un refus d'E/S, attendre la fin confirmée des processus et diagnostiquer
 le même cache/arbre. Ne pas créer un nouveau SDK pour contourner ce refus.

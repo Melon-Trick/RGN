@@ -7,6 +7,7 @@
 #include "support/tracking_resource.h"
 #include <array>
 #include <cstdio>
+#include <functional>
 #include <set>
 #include <string_view>
 
@@ -29,6 +30,9 @@ struct Collect final : MovementTransitionSink {
     std::vector<MovementTransition> transitions;
     bool offer(const MovementTransition& transition) override {transitions.push_back(transition);return true;}
 };
+void checkPartialPaths();
+void checkPartialValidity();
+void checkPartialResources();
 void lattice() {
     Fixture f;WorkBudget work(1000000);f.host.variants=true;auto build=f.build(work);
     require(build.status==SearchSourceStatus::ready&&build.source,"lattice generated");
@@ -61,6 +65,7 @@ void lattice() {
 }
 
 void composition() {
+    checkPartialPaths();
     Fixture f;WorkBudget work(30000000);auto build=f.build(work);
     require(build.status==SearchSourceStatus::ready,"source creation");
     const auto states=build.source->states();const auto start=nearest(states,{1,0,0}),goal=nearest(states,{16,0,0});
@@ -118,6 +123,7 @@ void composition() {
     }
 }
 void validity() {
+    checkPartialValidity();
     Fixture f;WorkBudget work(1000000);auto build=f.build(work);require(bool(build.source),"valid fixture");
     MovementSearchSpace space(*build.source,f.host,{1},{1<<20,1e-7,1e-7},{50,4});
     ++f.host.physics.version.revision;
@@ -133,6 +139,7 @@ void validity() {
     invalid=f.build(work,{1000,1<<22},{.75,0});require(invalid.status==SearchSourceStatus::invalid&&!invalid.source,"projection limit");
 }
 void resources() {
+    checkPartialResources();
     Fixture f;const auto meshBytes=f.memory.live;WorkBudget work(1000000);auto build=f.build(work);
     require(build.status==SearchSourceStatus::ready,"measured construction");
     const auto measured=build.statistics.work,peak=build.statistics.peakBytes;
@@ -156,13 +163,16 @@ void resources() {
 struct LinearSource final : MovementSource {
     std::array<MovementState,3> nodes{{{{0,0,0},{},MovementSupport{1},0},{{0,0,0},{1,0,0},MovementSupport{1},0},{{1,0,0},{},MovementSupport{1},0}}};
     std::shared_ptr<const MovementModel> model=createDashModel({100,100,10,5,1,0,0},{40,1}).model;
-    SourceRevision revision() const noexcept override {return {41,1};}
+    SourceRevision version{41,1};bool connected{true};SearchSourceStatus terminal{SearchSourceStatus::ready};
+    mutable unsigned exhaustionCalls{};std::function<void()> onExhaustion;
+    SourceRevision revision() const noexcept override {return version;}
+    SearchSourceStatus exhaustionStatus()const noexcept override{++exhaustionCalls;if(onExhaustion)onExhaustion();return terminal;}
     MovementNodeResult state(SearchState s,WorkContext&) override {
         return s.value<nodes.size()?MovementNodeResult{SearchSourceStatus::ready,nodes[s.value]}:MovementNodeResult{SearchSourceStatus::invalid,{}};
     }
     SearchSourceStatus expand(SearchState s,MovementTransitionSink& sink,WorkContext& context) override {
         if (s.value>=nodes.size()) return SearchSourceStatus::invalid;
-        if (s.value<2) {auto proposal=describe({s.value},context);if (!sink.offer(*proposal.transition)) return SearchSourceStatus::invalid;}
+        if (connected&&s.value<2) {auto proposal=describe({s.value},context);if (!sink.offer(*proposal.transition)) return SearchSourceStatus::invalid;}
         return SearchSourceStatus::ready;
     }
     MovementLookup describe(SearchAction action,WorkContext&) override {
@@ -170,6 +180,45 @@ struct LinearSource final : MovementSource {
         return {SearchSourceStatus::ready,MovementTransition{{action.value},{action.value+1},action,model,{nodes[action.value],nodes[action.value+1],{1},1}}};
     }
 };
+void checkPartialPaths(){
+    LinearSource source;rgn_tests::BoxWorld world;source.connected=false;
+    for(bool partial:{false,true}){
+        source.terminal=partial?SearchSourceStatus::missingData:SearchSourceStatus::ready;source.exhaustionCalls=0;WorkBudget work(100000);
+        MovementSearchSpace space(source,world,{2},{1<<20,1e-8,1e-8},{60,1});
+        auto search=query(space,{0},work,*std::pmr::new_delete_resource());
+        require(finish(*search).status==(partial?SearchStatus::missingData:SearchStatus::noPath)&&source.exhaustionCalls==1,"movement source completeness survives adapter at exhausted graph");
+    }
+    source.connected=true;source.exhaustionCalls=0;WorkBudget work(100000);
+    MovementSearchSpace space(source,world,{2},{1<<20,1e-8,1e-8},{60,2});auto search=query(space,{0},work,*std::pmr::new_delete_resource());
+    require(finish(*search).status==SearchStatus::found&&source.exhaustionCalls==0,"known movement route does not require complete world");
+}
+void checkPartialValidity(){
+    LinearSource source;rgn_tests::BoxWorld world;source.connected=false;
+    const auto expect=[&](SearchStatus wanted){WorkBudget work(100000);MovementSearchSpace space(source,world,{2},{1<<20,1e-8,1e-8},{60,3});
+        auto search=query(space,{0},work,*std::pmr::new_delete_resource());require(finish(*search).status==wanted,"terminal movement metadata remains typed and coherent");};
+    source.terminal=SearchSourceStatus::unsupported;expect(SearchStatus::unsupported);
+    source.terminal=static_cast<SearchSourceStatus>(999);expect(SearchStatus::invalidSource);source.terminal=SearchSourceStatus::ready;
+    source.onExhaustion=[&]{++world.version.revision;};expect(SearchStatus::stale);
+    source.onExhaustion=[&]{++source.version.revision;};expect(SearchStatus::stale);source.onExhaustion={};
+    MovementSearchSpace recursive(source,world,{2},{1<<20,1e-8,1e-8},{60,4});
+    source.onExhaustion=[&]{static_cast<void>(recursive.exhaustionStatus());};
+    require(recursive.exhaustionStatus()==SearchSourceStatus::invalid,"ignored nested metadata failure remains latched");source.onExhaustion={};
+    WorkBudget work(100);WorkContext context{work,*std::pmr::new_delete_resource()};
+    require(recursive.evaluate({0},context).status==SearchSourceStatus::invalid,"invalid recursive attempt cannot resume enumeration");
+    MovementSearchSpace stale(source,world,{2},{1<<20,1e-8,1e-8},{60,5});++world.version.revision;
+    require(stale.exhaustionStatus()==SearchSourceStatus::stale,"terminal metadata refuses an already obsolete world");
+}
+void checkPartialResources(){
+    LinearSource source;rgn_tests::BoxWorld world;source.connected=false;source.terminal=SearchSourceStatus::missingData;rgn_tests::TrackingResource memory;
+    WorkBudget baseline(100000);MovementSearchSpace space(source,world,{2},{1<<20,1e-8,1e-8},{60,6});auto search=query(space,{0},baseline,memory);
+    const auto full=finish(*search);require(full.status==SearchStatus::missingData&&source.exhaustionCalls==1,"partial movement baseline");search.reset();
+    require(memory.live==0,"no retained source metadata workspace");
+    source.exhaustionCalls=0;WorkBudget shortWork(full.statistics.work-1);MovementSearchSpace bounded(source,world,{2},{1<<20,1e-8,1e-8},{60,7});
+    auto limited=query(bounded,{0},shortWork,memory);require(finish(*limited).status==SearchStatus::workLimit&&source.exhaustionCalls==0,"terminal movement check requires the shared A* credit");limited.reset();
+    source.exhaustionCalls=0;WorkBudget slicedWork(100000);MovementSearchSpace sliced(source,world,{2},{1<<20,1e-8,1e-8},{60,8});auto part=query(sliced,{0},slicedWork,memory);
+    while(part->advance(1).status==SearchStatus::inProgress){}
+    require(part->report().status==SearchStatus::missingData&&slicedWork.used()==baseline.used()&&source.exhaustionCalls==1,"slices neither duplicate completeness nor renew work");
+}
 void extensions() {
     LinearSource source;rgn_tests::BoxWorld world;WorkBudget work(100000);
     MovementSearchSpace space(source,world,{2},{1<<20,1e-8,1e-8},{50,6});

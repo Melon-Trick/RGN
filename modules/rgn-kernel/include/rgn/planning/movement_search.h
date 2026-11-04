@@ -33,6 +33,10 @@ public:
     virtual MovementNodeResult state(SearchState, WorkContext&) = 0;
     virtual SearchSourceStatus expand(SearchState, MovementTransitionSink&, WorkContext&) = 0;
     virtual MovementLookup describe(SearchAction, WorkContext&) = 0;
+    // Same constant/non-throwing completeness metadata as SearchSpace. Covered
+    // by revision; no per-query traversal/progress belongs in a shared source.
+    // A known route may succeed without calling this terminal-only control.
+    virtual SearchSourceStatus exhaustionStatus() const noexcept {return SearchSourceStatus::ready;}
 };
 struct MovementSearchStatistics {
     std::uint64_t proposed{}, accepted{}, refused{};
@@ -52,6 +56,7 @@ public:
     SourceRevision revision() const noexcept override;
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
+    SearchSourceStatus exhaustionStatus() const noexcept override;
     // Proposal only: callers must prepare/revalidate before applying commands.
     // Canonical endpoint consistency is checked without nested source callbacks.
     MovementLookup describe(SearchAction, WorkContext&);
@@ -65,7 +70,7 @@ private:
     MovementChecks checks_;
     SourceRevision sourceRevision_, worldRevision_,attemptRevision_;
     MovementSearchStatistics statistics_{};
-    bool busy_{};
-    SearchSourceStatus fault_{SearchSourceStatus::ready};
+    mutable bool busy_{};
+    mutable SearchSourceStatus fault_{SearchSourceStatus::ready};
 };
 } // namespace rgn

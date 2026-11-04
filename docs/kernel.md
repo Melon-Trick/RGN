@@ -1062,3 +1062,43 @@ appliquées, l'arrêt aérien ou Studio. T12 reste ouvert. Le profil de la futur
 exécution native devra inclure physique/observations ; le profil de graphe T11
 reste conservé et ne lui est pas substitué. Aucune écriture/profil implicite dans
 la bibliothèque et aucune revendication Minecraft, multi-agent ou produit complet.
+
+<a id="movement-completeness"></a>
+
+### Complétude dans le graphe de mouvements
+
+`MovementSource::exhaustionStatus()` fournit désormais les mêmes métadonnées
+terminales que `SearchSpace` : défaut `ready` pour les sources finies connues,
+`missingData` lorsque l'épuisement des possibilités connues ne conclut pas sur
+le domaine absent. `MovementSearchSpace` transmet ce statut, en contrôlant avant
+et après les révisions source/monde et la non-réentrance. Une faute réentrante
+ignorée reste mémorisée dans la tentative ; aucune poursuite valide ensuite.
+Le callback est constant/sans exception et couvert par la révision, pas un état
+de progression dans le monde partagé. Le contrôle A* existant possède son crédit
+et son compte d'appel ; l'adaptation n'ajoute ni crédit ni allocation. O(1)
+temps/mémoire propres, sous le contrat O(1) de la métadonnée hôte.
+
+Contexte : préparer les opportunités Volume sans perdre leur sémantique à la
+frontière de validation des mouvements. Alternatives : propager un faux `noPath`,
+interrompre toutes les routes connues dès qu'un domaine manque ailleurs, second
+solveur ou seconde liste de visites. Fondements indépendants S03/S62/S40 ; décision
+D07 de T12, dans les contrats approuvés. Les sources Ground connues conservent
+leur défaut ; la recherche de trajectoires continues n'est pas revendiquée.
+
+[Preuves ciblées](evidence/movement-completeness.zip) : onze CTests par OS
+(cinq graphe de mouvements, cinq A*, package), cinq catégories graphe ASan/UBSan
+Linux et consommateurs des deux SDK installés. Aucun test mouvements/Volume/Studio
+supplémentaire, ces implémentations ne changent pas. Les trois catégories modifiées
+exercent respectivement :
+
+- Composition : frontière épuisée connue → `noPath`, partielle → `missingData`,
+  route connue dans le même modèle partiel → `found` sans appel terminal.
+- Validité : refus typé et enum invalide, changement source ou monde dans le
+  callback, monde déjà périmé et réentrance ignorée sans reprise autorisée.
+- Ressources : un crédit sous la fin n'appelle pas le callback, fractionnement
+  sans duplication/refinancement et libération de tout le workspace de requête.
+
+Les autres catégories préservent la génération Ground, les états dynamiques et
+les extensions non Ground ; leur passage qualifie ces régressions, pas une source
+Volume de mouvements encore à réaliser. T12 reste ouvert : génération et recherche
+validée, hôte physique et arrêt aérien puis observations restent à raccorder.

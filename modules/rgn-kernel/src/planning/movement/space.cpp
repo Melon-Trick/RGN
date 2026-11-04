@@ -73,6 +73,18 @@ SearchSourceStatus MovementSearchSpace::health(const WorkContext& context) const
     if (!current()) return SearchSourceStatus::stale;
     return fault_;
 }
+SearchSourceStatus MovementSearchSpace::exhaustionStatus()const noexcept{
+    if(busy_){fault_=SearchSourceStatus::invalid;return fault_;}
+    busy_=true;Leave leave{busy_};
+    if(!current())return SearchSourceStatus::stale;
+    if(fault_!=SearchSourceStatus::ready)return fault_;
+    // O(1) adapter time/space, no allocation/cache; source metadata must also
+    // be O(1). A* owns the one terminal credit and checks work after this call.
+    // Recheck revision/reentrancy even when the callback returns ready.
+    const auto status=source_.exhaustionStatus();
+    if(!current())return SearchSourceStatus::stale;
+    return fault_==SearchSourceStatus::ready?status:fault_;
+}
 SearchEvaluation MovementSearchSpace::evaluate(SearchState state, WorkContext& context) {
     if (busy_) {fault_=SearchSourceStatus::invalid;return {fault_, false, 0};}
     busy_ = true; Leave leave{busy_};
