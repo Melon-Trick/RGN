@@ -141,8 +141,8 @@ publié. Chaque arête ajoute une transition ; l'ordre est strictement croissant
 même quand son coût est nul ou que l'addition double laisse le coût inchangé.
 L'infini interne reste distinct d'un coût fini maximal. Dépassement de coût ou
 de compteur = refus explicite. À coût scalaire égal, préférer moins de
-transitions est une politique nouvelle à faire approuver, pas un choix utilisateur
-déjà acquis. La priorité de frontière reste un départage après la clé algorithmique.
+transitions est la politique approuvée dans P07.
+La priorité de frontière reste un départage après la clé algorithmique.
 
 **Preuve disponible et limite.** Pilote indépendant du kernel : 64 graphes de
 3 à 8 sommets, chacun suivi de 128 lots dirigés d'insertion/suppression/variation,
@@ -162,7 +162,11 @@ comme tels. S08 et S66 comptent ensemble comme une seule famille de sources.
 Alternative refusée dans la recommandation : ajouter epsilon change l'objectif ;
 interdire tous les coûts nuls réduirait les capacités existantes du produit.
 
-### Proposition P01–P08 — en revue, non approuvée
+### Contrat P01–P08 — approuvé pour implémentation
+
+L'utilisateur répond explicitement à la revue : **« Oui, implémente ce contrat »**.
+Réaliser P01–P08 sans redemander l'accord. Le contrat ci-dessous remplace le statut
+de proposition ; les preuves de conception ne deviennent pas des tests natifs.
 
 **P01 — Une capacité de graphe révisable, dans planning.** Ajouter un contrat
 `RevisableSearchGraph` : vue immuable versionnée, présence d'un état, arêtes
@@ -299,11 +303,12 @@ enregistrer avant leur réalisation. Une vue possède ses données requises ;
 le partage standard ne rend pas les callbacks thread-safe. Les ressources amont
 et données hôtes avancées doivent rester vivantes selon leur contrat explicite.
 
-### Validation après accord et état de la revue
+### Validation attendue après accord
 
-P01–P08 constituent une **proposition nouvelle**, pas l'approbation du besoin
-multi-agent ou de LPA* déjà acquis. Aucun header/runtime de cette famille n'est
-créé tant que ce contrat n'a pas été revu, conformément à AGENTS.md.
+P01–P08 sont désormais approuvés. Les réaliser dans leurs propriétaires, sans
+nouveau moteur ni option factice. L'utilisateur demande aussi une vérification
+attentive des sources de bonnes pratiques ; relecture des hypothèses, conteneurs
+et durées de vie avant les choix d'implémentation.
 Les cinq catégories ci-dessus restent la cible, enrichies du contre-exemple
 scalaire, partage des lots, échec avant/après acceptation et raccord réel.
 Les scopes natifs seront ajoutés seulement pour les composants effectivement
@@ -312,8 +317,7 @@ bornée uniquement. Pas de campagne de navigation/Studio inchangés.
 
 ### Prochaine action
 
-Soumettre P01–P08 et l'aperçu C++ à revue : capacité de graphe stable, lots
+Implémenter une tranche réelle de P01–P08 : capacité de graphe stable, lots
 partagés, sessions isolées, coûts nuls conservés, grants et raccord physique.
-Poursuivre les travaux indépendants sans coder le contrat encore non approuvé. Après accord,
-implémenter une tranche réelle, qualifier, documenter dans docs/, commit/push,
+Qualifier les composants réellement changés, documenter dans docs/, commit/push,
 puis remplacer entièrement cette tâche. Pas de journal de tâches terminées ici.

@@ -28,6 +28,12 @@ supersede all previous single-agent retirement and architecture mandates.
   resolution, cost/permission separation, immutable versions with observed
   interruption, and bounded sharing through existing owners. Do not reopen
   these principles; catalogue implementation alone does not close profile work.
+- The user approved T15 P01-P08 in objectif.md: stable revisable graphs, shared
+  immutable change sets, bounded isolated sessions, LPA* first, exact scalar
+  costs with transition-count tie breaking, and common physical preparation.
+  Implement without reopening that agreement. Remesh without identity mapping
+  requires explicit restart; do not silently reuse ordinal IDs or reset budgets.
+  Recheck primary sources for implementation practices, as explicitly requested.
 - Reuse the old test Studio's useful window, rendering, editing and inspection
   foundations for the new product. Port one working slice at a time; never
   reconnect its removed navigation/CBS runners merely to restore compilation.

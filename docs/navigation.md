@@ -227,6 +227,13 @@ terminent ensuite T13. Les autres familles gardent leurs qualifications propres.
 
 ### Cinq catégories proposées pour la réalisation
 
+L'utilisateur approuve ensuite T15 P01–P08 dans [la tâche courante](../objectif.md) :
+graphe révisable à identités stables, lots partagés immuables, sessions isolées
+bornées, LPA* d'abord, coûts nuls conservés avec départage structurel par nombre
+de transitions, et préparation physique commune. Réponse explicite :
+« Oui, implémente ce contrat ». Le raccord et les garanties natives restent à
+réaliser/qualifier ; les remeshes sans correspondance imposent un redémarrage.
+
 1. **Possibilités et profils** : marche/dash/saut autorisés ou refusés selon le
    corps, les capacités et réglages ; vol en 3D. Refuser les états incomplets.
 2. **Trajets physiques** : saut atteignable ou trop loin, plafond interceptant

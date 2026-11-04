@@ -102,8 +102,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [A* et Dijkstra sélectionnables](docs/kernel.md#dijkstra) sont qualifiés dans
   le noyau statique partagé ; LPA*, D* Lite et D* restent ouverts. Fractionner
   advance ne qualifie pas une réparation après modification du monde.
-  [Proposition T15](objectif.md) : graphe révisable, sessions isolées et lots
-  partagés en revue ; l'expérience de conception ne qualifie aucun service natif.
+  [Contrat T15 approuvé](objectif.md) : graphe révisable, sessions isolées et lots
+  partagés à réaliser ; l'expérience de conception ne qualifie aucun service natif.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

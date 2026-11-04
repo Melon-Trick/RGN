@@ -44,6 +44,11 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   smoothing et le steering. Les algorithmes restent natifs, sans copie en Java.
   La couverture demandée inclut explicitement **Dijkstra, A*, LPA*, D* Lite et
   D***. Leur présence dans cette exigence ne signifie pas qu'ils sont implémentés.
+  L'utilisateur approuve ensuite T15 P01–P08 : graphe révisable à identités
+  stables, changements immuables partagés, sessions isolées bornées, LPA* d'abord,
+  coûts nuls conservés avec départage structurel par nombre de transitions et
+  raccord physique commun. Un remesh sans correspondance exige une nouvelle
+  recherche explicite. Il demande de revérifier les sources de bonnes pratiques.
 - **U06 — Steering complet et composable.** Le [document utilisateur](docs/edgn/steering.txt)
   est une entrée du cahier des charges, pas une implémentation existante.
   Il inventorie 126 entrées et propose des axes combinables, notamment distance,
