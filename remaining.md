@@ -117,6 +117,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Accès entrant Volume optimisé et mesuré](docs/kernel.md#volume-incoming-variants) :
   suppression d'une réénumération entre variantes, sans cache retenu, mêmes
   propositions/chemins et physique ; raccord haut niveau toujours ouvert.
+  [Frontières snapshots/autorité caractérisées](docs/kernel.md#snapshot-authority) :
+  admission périmée, interruption observée, reçus, isolation et vies sur graphe
+  physique de test. Le propriétaire public haut niveau reste en revue dans T15.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

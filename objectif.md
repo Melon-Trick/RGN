@@ -106,9 +106,9 @@ dans tools/test/DEVELOPMENT.md ; conserver les arbres,
 SDK, licences et preuves bornées. Aucun test complet du produit par défaut.
 Ne pas modifier le steering utilisateur ou Foxglove.
 
-### Audit du code actuel — faits, pas contrats proposés
+### Audit initial T15 — faits ayant motivé le contrat, pas garanties nouvelles
 
-| Propriétaire actuel | Disponible | Limite pour réparation / multi-agent |
+| Propriétaire à l'entrée de T15 | Disponible | Limite pour réparation / multi-agent |
 | --- | --- | --- |
 | `planning/search.h` | Source séparée de la query, révisions et erreurs explicites, budgets, copie complète | `expand` sortant seulement ; aucun prédécesseur, présence/suppression ou delta. La révision englobe aussi le problème/but. |
 | `planning/ground_search.h` / `ground_space.cpp` | Vue sans copie de géométrie | État = index de polygone, action = index de corner ; pas de correspondance entre deux remeshes. |
@@ -122,8 +122,10 @@ Ne pas modifier le steering utilisateur ou Foxglove.
 | Catalogue/profils T13 | Tables/modèles immuables partageables ; choix par profil | Le partage ne rend pas les callbacks concurrents, et un autre profil peut changer le graphe réalisable. |
 | WorkBudget / QuotaResource | Crédit cumulatif, refus latents, PMR bornée | Pas de reset/refund ; une session doit distinguer ses épisodes et les grants explicitement fournis. Les fautes latentes ne se remettent pas à zéro en cachette. |
 
-Conséquence : aucun adaptateur automatique des sources actuelles en graphe
-réparable. Le couple identité/révision ne prouve ni correspondance des IDs ni
+À l'entrée de T15, aucun adaptateur automatique ne rendait ces sources
+réparables. Les vues physiques natives documentées ci-dessous sont maintenant
+disponibles sous une source canonique fixe ; elles ne rendent pas les remeshes
+interchangeables. Le couple identité/révision ne prouve ni correspondance des IDs ni
 exhaustivité des changements. Les vues inchangées peuvent rester partagées ;
 les remeshes sans correspondance demandent un redémarrage explicite.
 
@@ -441,53 +443,38 @@ choix de stratégie ; ownership/quotas/refus ; révisions avant admission et pen
 action/reçu inconnu ; deux sessions sur inputs communs sans coordination prétendue.
 Avant l'accord sur P09–P12, caractériser les frontières déjà approuvées avec les
 APIs existantes, sans ajouter d'API publique ou de politique d'admission nouvelle.
+Les [cinq catégories de frontières](docs/kernel.md#snapshot-authority) passent
+désormais sur Windows/Linux et sous ASan/UBSan Linux : admission périmée,
+interruption, reçus, isolation et vies. Elles caractérisent le socle existant,
+pas le propriétaire haut niveau proposé, qui attend toujours la revue utilisateur.
 
 ### Prochaine action
 
-La [redondance entrante Volume](docs/kernel.md#volume-incoming-variants) est
-retirée et mesurée : même fixture compilée avant/après, propositions et chemins
-identiques, même pic PMR ; crédits d'épisode Volume −37,98 %, médiane du scénario
-Debug −27,75 %. Sept tests ciblés par OS, trois catégories instrumentées et les
-consommateurs passent. Ces preuves restent dans docs/, pas une qualification
-universelle ou une raison de repousser indéfiniment le raccord produit.
+**Priorité — réaliser le raccord haut niveau après revue de P09–P12.** La
+proposition ci-dessus est prête et la question de propriété a été soumise à
+l'utilisateur. Il reste à choisir entre session conservant planning et unique
+autorité existante (recommandation), ou planning seul avec transfert extérieur.
+Ce choix nouveau ne rouvre pas P01–P08 déjà approuvés. Aucun contrat public
+correspondant n'est encore implémenté. Continuer les travaux indépendants
+nécessaires sans devancer la réponse sur cette frontière.
 
-**Priorité — composition haut niveau de la session.** Auditer NavigationBuilder,
-NavigationConfiguration, MovementSearchGraph et l'autorité existante pour
-proposer le raccord C++ concret de P08/U19 : génération native, choix de vraie
-stratégie, grants explicites, réparation puis préparation commune. Éviter que
-l'hôte reconstruise manuellement phases/IDs ou possède les tables du solveur.
-Pas de second moteur, configurateur concurrent ou option factice.
+Après accord, réaliser les surcharges possédées du builder commun et les quotas
+incrémentaux dans le résolveur existant ; composer génération native, registre
+réel, réparation et préparation commune, puis la politique d'autorité retenue.
+Conserver les grants distincts, les révisions vérifiées et les vies transitives
+mesh/Volume/sampler/modèles/programmes/PMR. Ni copie polymorphe générique du monde,
+ni nouveau moteur/configurateur, ni option factice. Les [sources relues et leurs
+limites](docs/research/refoundation_sources.md#audit-transversal-des-références-avant-composition-haut-niveau--4-novembre)
+restent le fondement de ces choix, pas une preuve d'implémentation.
 
-Préciser avant codage public la propriété transitive des inputs : mesh/Volume,
-sampler, modèles/programmes, monde et ressources. Une source shared_ptr ne
-possède pas automatiquement ses dépendances empruntées. Distinguer la vue de
-planning immuable nécessaire aux réparations et le monde observé/courant de
-l'autorité ; un ancien snapshot ne peut valider silencieusement le monde réel
-modifié. Comparer aux propriétaires et capacités existants, sans inventer une
-copie générique d'un MovementWorld polymorphe. Sources S18/S03/S74 pour vies et
-physique ; S66/S67/S70 pour mises à jour, versions et limites de publication.
-Si une nouvelle décision majeure sort de P01–P08, préparer une proposition
-sourcée concrète pour revue ; ne pas redemander l'accord déjà acquis.
+Qualifier les cinq catégories proposées sur le raccord effectif Ground/Volume,
+avec les seuls tests et régressions directs inscrits avant codage dans
+tools/test/DEVELOPMENT.md. Les [frontières déjà caractérisées](docs/kernel.md#snapshot-authority)
+sont des régressions utiles, pas la livraison de NavigationSession. LPA* garde
+ses ancrages fixes ; nouvelle source/remesh sans correspondance = restart.
+Aucun remplacement implicite d'une action engagée ou renouvellement de son grant.
 
-**Vérification documentaire demandée.** L'[audit des 78 références](docs/research/refoundation_sources.md#audit-transversal-des-références-avant-composition-haut-niveau--4-novembre)
-sépare contrôle des 80 liens et relecture ciblée des passages pertinents.
-S35 corrigé, S09 signalé indisponible en accès direct, contrat générique S75
-courant et snapshot C++20 S74 identifiés. Le contrôle HTTP final couvre 79/80
-liens ; aucun accès impossible n'est compté comme une relecture positive.
-La relecture confirme que shared_ptr ne possède pas automatiquement les inputs
-empruntés, qu'une vue de planning ne prouve pas l'état courant du corps et qu'une
-annulation acceptée n'est pas un arrêt observé. Ces contraintes se retrouvent
-dans les contrats actuels ; elles ne sélectionnent pas encore une nouvelle API
-publique de session ou une politique de transfert d'autorité. P01–P08 restent
-approuvés ; les réserves sur coûts nuls/doubles et multi-agent restent explicites.
-Validation de cet audit : scope foundation, sans relancer le runtime inchangé.
-
-Conserver les limites réelles de LPA* : ancrages fixes, nouvelle source sans
-correspondance = restart ; aucun remplacement implicite d'une action engagée.
-Configurer/qualifier les refus, profils, révisions, quotas et vies avant/pendant
-préparation, puis admission et arrêt observé là où supportés. Définir le scope
-du seul raccord modifié avant codage ; pas de campagne Studio inchangé.
-Conserver FlameGraph pour les parcours réels, sans transformer les pourcentages
-de piles inclusifs en promesses de vitesse. Les limites numériques générales
-et D* Lite/D* restent à traiter dans la famille demandée. Documenter chaque unité
-dans docs/, commit/push ; T15 et l'objectif global restent actifs.
+Conserver FlameGraph pour les workloads réels, sans reprendre une optimisation
+isolée comme prétexte pour différer le raccord. Les limites numériques générales
+et D* Lite/D* restent dans la famille demandée. Documenter chaque unité dans
+docs/, commit/push ; T15 et l'objectif global restent actifs.

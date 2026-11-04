@@ -217,6 +217,149 @@ Counts ground(){return groundUsing(searchAlgorithms::aStar);}
 struct NoContacts final:GroundContacts {double plane()const noexcept override{return -100;}
     std::optional<MovementSupport> contact(Vec3,Vec3)const override{return {};}
     bool covers(const Aabb&)const override{return false;}};
+// Characterization through CURRENT APIs, not a substitute NavigationSession.
+// The planning view is frozen; only liveWorld is edited. Physics integrates
+// real forces using the existing host. PMR/grants precede every borrower.
+struct SnapshotFixture {
+    rgn_tests::TrackingResource memory;
+    WorkBudget authority{credits},physics{credits};
+    std::unique_ptr<WorkBudget> planning=std::make_unique<WorkBudget>(credits);
+    Line base;std::shared_ptr<PhysicalLineGraph> view=std::make_shared<PhysicalLineGraph>(1,base,false);
+    rgn_tests::BoxWorld liveWorld;NoContacts contacts;
+    ForceHost host{liveWorld,contacts,{1},base.states.front(),
+        {2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::freeSpace,1e-7}};
+    IncrementalSearchRegistry registry;std::unique_ptr<IncrementalSearchSession> search;
+    SnapshotFixture(){
+        auto made=registry.create(searchAlgorithms::lpaStar,view,{{0},{2},{81,1}},
+            {64,64,1<<20,1<<20,3},*planning,memory);
+        require(bool(made.session),"snapshot fixture creates real incremental session");search=std::move(made.session);
+    }
+    static IncrementalSearchReport finish(IncrementalSearchSession& search){
+        for(unsigned i=0;i<1000;++i){const auto report=search.advance(1);
+            if(report.search.status!=SearchStatus::inProgress)return report;}
+        throw std::runtime_error("bounded fixture search did not terminate");
+    }
+    std::unique_ptr<MovementSequence> prepared(){
+        const auto report=finish(*search);require(report.search.status==SearchStatus::found,"snapshot path found");
+        std::vector<SearchPathStep> path(report.search.pathSize);
+        require(search->copyPath(path)==SearchCopyStatus::copied,"whole snapshot path copied");
+        auto result=navigation_detail::preparePath(path,report.search,{0},{2},*view->space,view->world,
+            {base.states.front(),base.states.back(),{1}},report.search.revision,settings(),*planning,memory,[&]{
+                navigation_detail::require(view->revision()==search->report().graph,NavigationIssue::stale);
+                navigation_detail::require(!planning->exhausted(),NavigationIssue::workLimit);
+            });
+        require(bool(result.sequence),"snapshot physically prepared through common path pipeline");return std::move(result.sequence);
+    }
+    std::unique_ptr<MovementExecution> executable(){
+        return std::make_unique<MovementExecution>(prepared(),liveWorld,nullptr,settings().execution,settings().checks,
+            SourceRevision{82,1},authority,memory);
+    }
+    void changeLive(bool blocking=false){
+        liveWorld.obstacles.push_back(blocking?*Aabb::fromCorners({.8,-1,-1},{1.2,1,1})
+            :*Aabb::fromCorners({100,100,100},{101,101,101}));++liveWorld.version.revision;
+    }
+    IncrementalSearchReport blockPlanning(){
+        auto next=std::make_shared<PhysicalLineGraph>(view->version.revision+1,base,true);
+        WorkBudget producer(1000);const std::array<SearchState,3> dirty{{{0},{1},{2}}};
+        auto changes=SearchChangeSetBuilder().states(dirty).build(view->revision(),next->revision(),{3,4096},producer,memory);
+        auto work=std::make_unique<WorkBudget>(credits);
+        require(changes.changes&&search->update(next,*changes.changes,{{0},{2},{81,next->version.revision}},*work).accepted(),
+            "planning update accepted under its OWN explicit grant");
+        planning=std::move(work);view=std::move(next);return finish(*search);
+    }
+    void step(MovementExecution& execution){
+        WorkContext context{physics,memory};auto proposal=execution.propose(host.observe({1},context),.125);
+        require(proposal.command.has_value(),"real physical command proposed");
+        const auto update=execution.acknowledge(host.submit(*proposal.command,context));
+        require(update.report.phase==ExecutionPhase::active,"physical begin/advance acknowledged");
+    }
+    void moving(MovementExecution& execution){step(execution);step(execution);step(execution);
+        require(host.snapshot().state.velocity.length()>0&&host.physicsSteps>0,"body actually moving under applied forces");}
+    void stop(MovementExecution& execution){
+        WorkContext context{physics,memory};const auto old=host.snapshot();
+        const auto proposal=execution.propose(host.observe({1},context),.125);
+        require(proposal.command&&proposal.command->kind()==MovementCommandKind::interrupt,"existing authority proposes current-state stop");
+        const auto receipt=host.submit(*proposal.command,context);
+        require(receipt.status==ExecutionReceiptStatus::unknown&&host.snapshot().owner,"accepted interruption not yet physically complete");
+        execution.acknowledge(receipt);
+        for(unsigned i=0;i<100&&execution.pending();++i){host.safetyTick(.125,context);
+            execution.acknowledge(host.reconcile(proposal.command->execution(),proposal.command->sequence(),context));}
+        const auto actual=host.snapshot();
+        require(execution.report().phase==ExecutionPhase::interrupted&&!actual.owner&&actual.state.velocity==Vec3{},
+            "independently observed zero velocity and owner release");
+        require(actual.time>old.time&&actual.state.position!=base.states.back().position,"stop uses actual dynamics, not destination snap");
+    }
+};
+void snapshotAdmission(){
+    for(bool bindFrozen:{false,true}){SnapshotFixture f;auto sequence=f.prepared();const auto frozen=f.view;
+        f.changeLive();const auto before=f.host.snapshot();
+        require(f.search->report().search.status==SearchStatus::found&&frozen->world.revision()==SourceRevision{7,1},
+            "immutable planning result remains a V1 fact, not a V2 admission");
+        MovementExecution execution(std::move(sequence),bindFrozen?frozen->world:f.liveWorld,nullptr,
+            settings().execution,settings().checks,{82,1},f.authority,f.memory);
+        WorkContext context{f.physics,f.memory};const auto proposal=execution.propose(f.host.observe({1},context),.125);
+        require(!proposal.command&&proposal.update.report.problem.movement==MovementStatus::stale,
+            "current world OR current observation rejects frozen proposal before begin");
+        require(f.host.appliedCommands==0&&!f.host.snapshot().owner&&f.host.snapshot().state==before.state,
+            "stale rejection has no physical effects");}
+}
+void snapshotInterruption(){
+    SnapshotFixture f;auto execution=f.executable();f.moving(*execution);const auto planning=f.planning->used();f.changeLive();
+    WorkContext context{f.physics,f.memory};const auto stale=execution->propose(f.host.observe({1},context),.125);
+    require(!stale.command&&stale.update.report.phase==ExecutionPhase::needsInterruption
+        &&stale.update.report.problem.movement==MovementStatus::stale&&f.host.snapshot().owner,
+        "live revision change cannot roll back an engaged body");
+    f.stop(*execution);require(f.planning->used()==planning&&f.view->world.revision()==SourceRevision{7,1},
+        "stopping neither mutates frozen planning data nor consumes its grant");
+}
+void snapshotReceipts(){
+    SnapshotFixture f;auto execution=f.executable();f.moving(*execution);WorkContext context{f.physics,f.memory};
+    const auto proposal=execution->propose(f.host.observe({1},context),.125);require(bool(proposal.command),"next real advance");
+    const auto applied=f.host.submit(*proposal.command,context);require(applied.status==ExecutionReceiptStatus::applied,"effects occurred before delivery");
+    const auto actual=f.host.snapshot();f.changeLive(true);
+    require(f.blockPlanning().search.status==SearchStatus::noPath,"independent planning repair while physical receipt is pending");
+    f.search->cancel();execution->acknowledge({proposal.command->execution(),proposal.command->sequence(),ExecutionReceiptStatus::unknown,{},{}});
+    const auto waiting=execution->propose(f.host.observe({1},context),.125);
+    require(!waiting.command&&waiting.update.report.phase==ExecutionPhase::awaitingReceipt
+        &&execution->pending()->sequence()==proposal.command->sequence()&&f.host.snapshot().state==actual.state,
+        "planning cancellation/unknown receipt does not replay, replace or erase physical effects");
+    const auto reconciled=execution->acknowledge(f.host.reconcile(proposal.command->execution(),proposal.command->sequence(),context));
+    require(reconciled.report.phase==ExecutionPhase::needsInterruption&&reconciled.report.authority==ExecutionAuthority::owned,
+        "actual receipt resolves ownership despite a now-stale world");
+    require(f.authority.consume(f.authority.limit()-f.authority.used())&&!f.authority.consume(1),
+        "old navigation execution grant deliberately exhausted before physical stop");
+    f.stop(*execution);
+    require(f.authority.exhausted()&&f.authority.used()==f.authority.limit(),
+        "repair supplies no replacement navigation grant; physical stop still completes under the independent host grant");
+}
+void snapshotIsolation(){
+    SnapshotFixture f;WorkBudget otherWork(credits);const auto shared=f.view;
+    auto other=f.registry.create(searchAlgorithms::lpaStar,shared,{{0},{2},{81,1}},
+        {64,64,1<<20,1<<20,3},otherWork,f.memory);
+    require(bool(other.session),"second session shares same immutable physical view");
+    auto execution=f.executable();f.moving(*execution);f.changeLive(true);
+    require(f.blockPlanning().search.status==SearchStatus::noPath,"first session repaired to blocked snapshot");
+    const auto result=SnapshotFixture::finish(*other.session);const auto otherCredits=otherWork.used();
+    require(result.search.status==SearchStatus::found&&result.graph==shared->revision()&&result.search.cost==4,
+        "second session still solves original snapshot with separate workspace and grant");
+    f.search->cancel();WorkContext context{f.physics,f.memory};execution->propose(f.host.observe({1},context),.125);f.stop(*execution);
+    require(other.session->report().search.status==SearchStatus::found&&otherWork.used()==otherCredits,
+        "first cancellation and physical stop cannot consume another session's grant or result");
+    // Two planning sessions, ONE body authority: no coordination is claimed.
+}
+void snapshotLifetime(){
+    auto root=std::make_shared<SnapshotFixture>();std::weak_ptr<SnapshotFixture> weak=root;
+    std::weak_ptr<PhysicalLineGraph> graph=root->view;auto execution=root->executable();
+    // Standard aliasing owner: pins the entire root, including this world,
+    // grants and PMR. It does not infer ownership from a naked pointer.
+    std::shared_ptr<MovementWorld> worldOwner(root,&root->liveWorld);
+    auto* borrowed=root.get();root->search.reset();root->view.reset();
+    require(graph.expired(),"prepared result/execution does not retain retired search graph");root.reset();
+    require(!weak.expired(),"explicit root owner outlives all borrowed inputs");
+    borrowed->moving(*execution);execution->requestInterruption();borrowed->stop(*execution);
+    execution.reset();require(borrowed->memory.live==0,"all prepared/session payload released before PMR owner");
+    worldOwner.reset();require(weak.expired(),"last root pin releases all dependencies without owner cycle");
+}
 Counts volumeCase(std::optional<double> stopAt,bool edited,std::string_view strategy=searchAlgorithms::aStar){
     rgn_tests::TrackingResource memory;rgn_tests::BoxVolumeGeometry geometry;geometry.solids={rgn_tests::box({7,0,0},{9,12,12})};
     WorkBudget work(credits);SparseVolumeBuilder provider;auto built=provider.build(geometry,{rgn_tests::box({0,0,0},{16,16,16}),{}, {60,1}},VolumeSettings(3),{1<<20,1<<22,1<<20},work,memory);
@@ -282,6 +425,9 @@ void profile(unsigned count){require(count>0,"positive independent trials");std:
 int main(int argc,char** argv){try{require(argc>=2,"navigation category");const std::string_view category=argv[1];
     if(category=="profile"){require(argc==3,"profile repetitions");unsigned count{};const std::string_view text=argv[2];const auto parsed=std::from_chars(text.data(),text.data()+text.size(),count);
         require(parsed.ec==std::errc{}&&parsed.ptr==text.data()+text.size(),"profile count syntax");profile(count);return 0;}
-    require(argc==2,"one category");if(category=="configuration")configuration();else if(category=="selection")selection();else if(category=="journeys")journeys();else if(category=="validity")validity();else if(category=="resources")resources();else if(category=="repaired-preparation")repairedPreparation();else throw std::runtime_error("unknown category");
+    require(argc==2,"one category");if(category=="configuration")configuration();else if(category=="selection")selection();else if(category=="journeys")journeys();else if(category=="validity")validity();else if(category=="resources")resources();else if(category=="repaired-preparation")repairedPreparation();
+    else if(category=="snapshot-admission")snapshotAdmission();else if(category=="snapshot-interruption")snapshotInterruption();
+    else if(category=="snapshot-receipts")snapshotReceipts();else if(category=="snapshot-isolation")snapshotIsolation();
+    else if(category=="snapshot-lifetime")snapshotLifetime();else throw std::runtime_error("unknown category");
     std::printf("navigation %s: passed\n",argv[1]);return 0;
 }catch(const std::exception& error){std::fprintf(stderr,"navigation: %s\n",error.what());return 1;}}

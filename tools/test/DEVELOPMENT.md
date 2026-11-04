@@ -397,3 +397,14 @@ horizons de génération différents ; conserver les mêmes fixtures compilées
 pour les deux captures comparables de `repair`. Pas de nouveau cache retenu,
 de rebuild provider ou de SDK copié. Les sorties exactes/actions/états/coûts,
 mémoire et crédits se comparent séparément du timing Debug et des flammes.
+
+Frontières snapshots/autorité avant le raccord public T15 : cinq catégories
+`rgn.navigation-snapshot-admission`, `rgn.navigation-snapshot-interruption`,
+`rgn.navigation-snapshot-receipts`, `rgn.navigation-snapshot-isolation`,
+`rgn.navigation-snapshot-lifetime` dans le binaire navigation existant. Scope :
+`^rgn[.]navigation-snapshot-`, puis les mêmes cinq arguments de
+`rgn.navigation-sanitized` sous Linux. Tests uniquement : pas de réinstallation
+de SDK, de campagne des providers/Studio inchangés ou de nouveau profil CPU.
+Ces scénarios caractérisent les contrats actuels avec un graphe physique de
+test à IDs stables et l'hôte appliquant des forces ; ils ne livrent ni l'API
+NavigationSession proposée ni une coordination multi-agent ou un remesh.

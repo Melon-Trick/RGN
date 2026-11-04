@@ -2571,3 +2571,47 @@ avant/après conservés dans les [preuves bornées : 786 373 octets](evidence/vo
 **Suite.** Revenir au raccord haut niveau de la session, à ses inputs et à
 l'autorité physique existante. La suppression d'une redondance mesurée ne ferme
 ni T15, ni remesh/deltas locaux/mouvements de départ, D* Lite/D* ou multi-agent.
+
+<a id="snapshot-authority"></a>
+
+### T15 — Frontières entre snapshots de planning et autorité observée
+
+**Contexte.** La session de graphe possède une vue stable ; l'autorité physique
+doit rester confrontée au monde et à l'observation actuels. Avant de sélectionner
+le nouveau propriétaire public de leur composition, cinq scénarios caractérisent
+les APIs existantes : vrai LPA*, préparation commune et MovementExecution avec
+l'hôte appliquant des forces. Aucun nouveau contrat public, mécanisme de snapshot
+ou contrôleur n'est implémenté par cette unité.
+
+| Catégorie native | Fait vérifié |
+| --- | --- |
+| snapshot-admission | Un résultat V1 reste un fait dans son snapshot ; le monde courant V2 ou l'observation hôte V2 refuse son begin. Même en lui donnant le monde gelé V1, une observation actuelle véridique ne devient pas une admission V1. Aucun effet appliqué. |
+| snapshot-interruption | Changement de révision pendant un mouvement réellement appliqué : l'autorité reste possédée, demande d'interruption puis freinage physique, vitesse nulle et libération observées. Aucun crédit de planning consommé par l'arrêt et aucun grant d'exécution augmenté. |
+| snapshot-receipts | Après effets d'une commande mais avant réception : réparation du planning vers noPath, puis annulation, sans rejouer/effacer la commande. Le résultat inconnu doit encore être réconcilié ; son reçu effectif résout l'autorité malgré le monde devenu périmé. L'ancien grant de navigation est ensuite délibérément épuisé : arrêt observé sous le grant physique hôte distinct, sans nouveau crédit de navigation. |
+| snapshot-isolation | Deux sessions partagent exactement la vue V1. La première répare vers V2 bloqué et son corps s'arrête ; l'autre garde son résultat V1 et son grant intact. Ce résultat ancien n'est pas présenté comme valide dans V2. |
+| snapshot-lifetime | Une référence aliasée d'une racine possédée conserve monde, grants et PMR après retrait du handle appelant. Le graphe de recherche est détruit avant exécution ; la séquence reste utilisable, puis tout payload suivi et la racine sont libérés sans cycle. |
+
+**Sources et alternatives.** S18/S73/S74 justifient les propriétaires explicites,
+les emprunts et les vies de ressource ; S01/S03/S55 distinguent planning, validité
+hôte et progression/interruption. Les sections WG21 comptent une fois ; ROS aussi.
+Le test d'alias possède réellement toute la racine : il ne déduit pas cette
+propriété d'un shared_ptr arbitraire. Préparer/exécuter dans le snapshot gelé
+sans observation courante, renouveler le grant avec le planning ou annoncer un
+arrêt dès acceptation de l'interruption sont les alternatives explicitement
+exclues. Les sources ne prouvent pas automatiquement les assertions RGN.
+
+**Qualification et limites.** Cinq CTests passent par OS Windows/Linux ; les cinq
+mêmes catégories passent avec ASan/UBSan Linux. Le contrôle foundation passe.
+La géométrie V2 bloquée du snapshot et du monde physique est identique dans les
+cas de réparation ; le corps freine avant l'obstacle. Le cas de simple changement
+de révision utilise un obstacle lointain. Graphe de test à trois états et hôte
+analytique : pas une nouvelle qualification des générateurs Ground/Volume, de
+Minecraft, de la navigation complète en mouvement ou d'une coordination entre
+deux corps. Le planning LPA* garde ses ancrages fixes.
+
+Seuls test/CMake d'enregistrement et documentation changent. Arbres configurés
+et objets instrumentés partagés réutilisés ; aucune réinstallation/copie de SDK,
+campagne générale ou nouvelle mesure de performance. Le protocole et les sorties
+sont conservés dans [snapshot-authority.zip](evidence/snapshot-authority.zip),
+sans binaire ni cache. Le raccord haut niveau proposé dans objectif.md reste
+en revue ; ces tests ne valent pas approbation de P09–P12 et T15 reste ouverte.
