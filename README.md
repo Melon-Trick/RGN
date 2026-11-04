@@ -32,7 +32,9 @@ La [recherche mixte depuis Ground](docs/kernel.md#ground-movement-search) et le
 [parcours natif appliqué et observé](docs/kernel.md#observed-execution) sont qualifiés
 dans leurs modèles de test. Studio affiche et [applique le parcours Ground](docs/studio.md#ground-journey),
 avec commandes, observations, interruption et [éditions admises](docs/studio.md#scene-edits) ;
-la tranche Ground de Studio est qualifiée dans son périmètre coplanaire. La scène
+ce consommateur utilise désormais la [composition commune](docs/studio.md#shared-composition)
+et une seule autorité sur ses phases.
+La tranche Ground de Studio est qualifiée dans son périmètre coplanaire. La scène
 Volume de l'interface reste ouverte.** Les anciens binaires locaux ne représentent
 pas un produit reconstruit depuis ces sources. Les anciens builds, ABI, schémas
 et scores de validation ne sont pas reconduits.

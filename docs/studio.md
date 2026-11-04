@@ -571,3 +571,74 @@ Windows/Linux, puis les mêmes catégories sous ASan/UBSan Linux. Les tests ajou
 borne exacte à grande coordonnée, temps invalides et petite vitesse non nulle ;
 les tests de collisions/éditions/budgets restent passants. Aucun autre composant
 inchangé n'est relancé pour cette seule optimisation.
+
+<a id="shared-composition"></a>
+## T12 — Studio consomme la composition commune
+
+**Contexte.** Avant d'ajouter la scène Volume, retirer le pipeline Ground parallèle
+restant dans Studio. U18–U22 demandent les mêmes services derrière les builders.
+GroundJourney appelle désormais NavigationBuilder avec la configuration résolue,
+les modèles hôtes et les quotas publics. Source, adaptateur, recherche, chemin et
+préparation de la séquence sont possédés par ce service kernel existant.
+
+L'affichage échantillonne les candidats préparés de cette séquence, puis la
+transfère une seule fois à MovementExecution. Ce diagnostic ne fournit pas les
+positions physiques. Studio ne contient plus sa copie de source/recherche/chemin,
+sa préparation par action ou son exécuteur recréé à chaque action. Une même autorité
+reste tenue aux jonctions intermédiaires ; interruption, édition et nouvelle
+demande conservent leurs protocoles et budgets. Après achèvement ou interruption
+observée, la composition retire aussi les candidats devenus inutiles. Sources,
+contrôles de durée de vie et allocations du planner sont retirés par leur propriétaire.
+
+La stratégie, la longueur admise de sa clé et les quotas phases/scratch/résidence
+de séquence sont explicites dans JourneySettings et son catalogue de configuration
+de développement. Le format compilé exige une clé token sûre ; l'API C++ consomme
+une chaîne et le registre existant. Une stratégie absente est refusée, sans repli.
+La résolution ne prétend pas fournir les autres familles encore au backlog.
+Alternatives écartées : recopier ce pipeline dans un VolumeJourney, conserver
+une autorité par action ou garder le chemin après préparation sans consommateur.
+S18/S03/S55, trois sources indépendantes relues (ownership, validation hôte,
+progression/annulation). Aucun nouveau contrat ou algorithme kernel dans ce lot.
+
+**Qualification.** [Preuves](evidence/studio-common-composition.zip).
+Dix CTests Studio directs passent sur Windows/Linux, puis leurs dix catégories
+ASan/UBSan Linux : parcours/contrôles/horloge/profils/ressources et les cinq
+catégories d'édition existantes. Kernel importé non instrumenté dans ce modèle ;
+ses algorithmes sont inchangés et leur campagne n'est pas relancée.
+
+- Quatre parcours aller/retour, origine translatée et plateformes réordonnées :
+  les trois déclarations hôtes sont réellement choisies et le grant reste identique
+  sur toutes les phases, sans fenêtre de libération intermédiaire.
+- Annulation avant application, résultat vide pour endpoints exactement égaux,
+  pause/horloge fractionnaire et arrêt physique conservent l'observation réelle.
+- Stratégie inconnue et clé trop longue refusées ; recherche terminale et source
+  libèrent leur mémoire. Quotas chemin/phases/scratch/résidence nuls refusent le
+  résultat entier avant effets, sans allocations PMR retenues ni hausse de budget.
+- Éditions invalides, arrêt avant publication, replanification explicite, monde/
+  profil cohérents et budget physique épuisé conservent leurs garanties directes.
+
+La première compilation directe Windows, hors Gradle, échoue sans diagnostic
+du compilateur : répertoire runtime MinGW absent du PATH. Le même arbre compile
+et passe après fourniture de ce répertoire ; aucun nouveau SDK ou arbre de repli.
+Les logs initiaux et confirmés sont conservés. Le renderer consommateur compile.
+Trois scénarios D3D11 réels, captures 800×500 inspectées : arrivée `(16,0,0)` à
+6,5 s, interruption `(5.875, 0, 1.75)` à 3,5 s, puis édition/révision 2 et nouvelle
+arrivée `(15,0,0)` à 6,5 s. Les scénarios soumettent le même contrat que l'interface ;
+ils ne simulent pas de clic manuel. PNG/logs/empreintes conservés, bruts PPM retirés.
+
+**Profil du raccord.** Quatre parcours CPU sans GPU, Linux GCC 13.3 Debug :
+trois durées natives 0,741816 / 0,732912 / 0,721474 s, médiane 0,732912 s hors WSL.
+Par variante d'ordre : aller 255 795 crédits navigation / 981 hôte ; retour
+249 436 / 892 ; 96 segments d'affichage par parcours. Les deux ordres produisent
+les mêmes compteurs, l'aller prend 6,5 s physiques et le retour atteint 13 s.
+Pas de comparaison de vitesse avec un autre workload ou l'ancien pipeline.
+143 samples, poids 718 592 875 ns ; prepareMovement 95,80 % et boundCubic 68,53 %
+inclusifs, donc non additionnables. L'absence de sample d'une petite fonction
+ne prouve pas un coût nul. Perf 6.8.12, 199 Hz/DWARF4096, FlameGraph épinglé ;
+brut 638 016 octets sous plafond 8 Mio, fichiers plafonnés à 16 Mio, temporaire
+supprimé après conversion. Le texte de périmètre hérité du pilote a été corrigé
+après capture, avec annotation dans le JSON ; argv, empreintes et mesures inchangés.
+
+La tranche retire la duplication Ground ; T12 continue avec provider/scène Volume,
+inspecteur et renderer génériques et mêmes services. Elle ne clôt pas la scène
+Volume visible, les autres stratégies, les dimensions ou le produit multi-agent.

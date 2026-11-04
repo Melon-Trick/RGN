@@ -84,6 +84,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les services Ground/Volume/A* existants et sources avancées. Les futurs services
   de smoothing/steering/évitement et les autres recherches gardent leurs propres
   contrats/qualifications ; ils ne sont pas annoncés disponibles par ce builder.
+  Le [consommateur Studio Ground](docs/studio.md#shared-composition) utilise cette
+  composition et son autorité de séquence ; son pipeline dupliqué est retiré.
 - [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,
   D*, avec contrats de mises à jour et mémoire incrémentale explicites. Seul le
   service A* est actuellement implémenté/qualifié ; h=0 ne clôt pas le catalogue.

@@ -21,10 +21,14 @@ foreach(key walkDuration jumpDuration dashDuration edgeSpacing projectionDistanc
     preparationBytes positionTolerance velocityTolerance timeTolerance maximumSearchStates maximumQueuedEntries maximumSearchBytes
     physicalStep samplingBytes mass maximumForce maximumImpulseSpeed brakingAcceleration contactTimeTolerance contactPositionTolerance impulseSpeedTolerance settlingSpeedTolerance forceConstraint
     gravityX gravityY gravityZ maximumSubdivision navigationWork physicalWork searchExpansionsPerTick playbackRate maximumStepsPerFrame
-    previewSamplesPerAction maximumPreviewBytes maximumPathBytes)
+    previewSamplesPerAction maximumPreviewBytes maximumPathBytes maximumSequencePhases maximumSequenceScratchBytes maximumSequenceRetainedBytes
+    strategy maximumStrategyKeyLength)
     string(JSON ${key} GET "${journeySettings}" ${key})
 endforeach()
 if(NOT forceConstraint STREQUAL "support" AND NOT forceConstraint STREQUAL "freeSpace")
     message(FATAL_ERROR "Unknown forceConstraint in the owned Studio journey format")
+endif()
+if(NOT strategy MATCHES "^[a-zA-Z0-9_.-]+$")
+    message(FATAL_ERROR "Invalid strategy token in the owned Studio journey format")
 endif()
 configure_file(config/journey.cpp.in generated/journey.cpp @ONLY)

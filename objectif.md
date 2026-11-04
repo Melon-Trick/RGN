@@ -245,6 +245,23 @@ T12 n'est pas terminé : la scène Volume éditable et son parcours visible rest
   Conserver sources/profil avant, refaire les mêmes compteurs et trois mesures
   natives après ; aucun gain produit général déduit d'un profil Debug sans obstacles.
 
+- **D23 — Migrer le consommateur Studio vers la composition commune.** Avant
+  d'ajouter Volume à l'interface, retirer de GroundJourney sa copie de construction
+  de source, adaptateur/recherche, copie de chemin, préparation par action et
+  contrôleur recréé par action. NavigationBuilder prépare une séquence possédée ;
+  Studio échantillonne ces mêmes candidats pour l'affichage puis les transfère
+  une fois à MovementExecution. Une autorité et un grant sur toutes les phases,
+  mêmes observations/révisions/budgets et admission des éditions après arrêt.
+  Les quotas de séquence et la stratégie/clés deviennent des réglages explicites
+  du format Studio, consommés par la configuration résolue existante. Aucun nouveau
+  contrat kernel, défaut caché, fallback ou service absent. Alternatives : dupliquer
+  ce pipeline dans un VolumeJourney, garder un contrôleur par action ou conserver
+  un chemin après sa préparation sans consommateur. S18/S03/S55, trois sources
+  indépendantes relues : ownership, validité hôte et progression/annulation ; elles
+  ne prouvent ni notre exécution ni une transaction physique. Cinq catégories
+  parcours/contrôles/horloge/profils/ressources, plus les éditions directes ; tests
+  du modèle Studio et sanitizers, compilation du renderer consommateur inchangé.
+
 Sources et limites : [catalogue](docs/research/refoundation_sources.md).
 Aucune qualification globale, de multi-agent ou de vol observé déduite d'un test
 ciblé. Les demandes de builders et de composition sont approuvées ; ne pas
@@ -254,9 +271,11 @@ ces accords, sans imposer un nouveau framework.
 ### Prochaine action
 
 Raccorder la scène Volume éditable à l'interface Studio avec le builder commun
-et l'hôte physique partagé qualifié. Conserver les commandes/reçus, les budgets
-explicites et les observations indépendantes des positions prédites. Retirer la
-composition Ground dupliquée lorsqu'elle sera remplacée par ce même builder.
+et l'hôte physique partagé qualifié. La [composition Ground de Studio](docs/studio.md#shared-composition)
+consomme désormais ces services : étendre la scène, le propriétaire du parcours,
+l'inspecteur et le renderer aux providers Ground/Volume en préservant ce pipeline
+commun. Conserver les commandes/reçus, budgets explicites et observations
+indépendantes des positions prédites ; retirer les branches devenues inutiles.
 Pas de second moteur, de stop instantané ou de commandes cachées. Qualifier le
 parcours visible, ses éditions/interruption/refus et les régressions directes,
 sans annoncer une physique universelle depuis l'hôte analytique de développement.

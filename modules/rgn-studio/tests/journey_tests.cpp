@@ -39,7 +39,13 @@ void journeys(){
             require(journey.view().observation.state==before.state,"planning/preview does not snap or move body");
             std::set<std::size_t> kinds;for(const auto& s:journey.view().prediction)kinds.insert(s.model);
             require(kinds==std::set<std::size_t>{0,1,2},"shared search selected walk jump dash");
-            finish(journey);const auto actual=journey.view().observation;
+            std::optional<SourceRevision> grant;std::size_t phases{};
+            for(unsigned tick=0;tick<10000&&journey.phase()!=JourneyPhase::arrived&&journey.phase()!=JourneyPhase::failed;++tick){
+                journey.step();const auto observed=journey.view().observation;phases=std::max(phases,journey.actionIndex());
+                if(observed.owner){if(grant)require(observed.owner==grant,"one authority across ALL selected phases");else grant=observed.owner;}
+                else require(journey.phase()==JourneyPhase::arrived,"no release/reacquire gap at an intermediate endpoint");
+            }
+            require(grant&&phases>1,"multi-phase execution really observed");const auto actual=journey.view().observation;
             if(journey.phase()!=JourneyPhase::arrived)std::fprintf(stderr,"execution failed: %.*s cause=%d movement=%d\n",int(journey.problem().size()),journey.problem().data(),int(journey.executionProblem().issue),int(journey.executionProblem().movement));
             require(journey.phase()==JourneyPhase::arrived&&!actual.owner,"arrival observed and control released");
             require((actual.state.position-((reverse?d.spawn:d.goal)+d.origin)).length()<=config.execution.positionTolerance,"exact configured destination");
@@ -63,6 +69,17 @@ void controls(){
     require(journey.phase()==JourneyPhase::stopping&&commands.view().observation.owner,"interrupt does not release immediately");
     finish(journey);require(journey.phase()==JourneyPhase::stopped&&!commands.view().observation.owner,"finite physical interruption");
     require(commands.view().observation.state.velocity==Vec3{},"actual stopped velocity");
+    {GroundJourney unstarted(geometry,builder,defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
+        require(unstarted.plan(),"prepared cancellation plan");ready(unstarted);const auto before=unstarted.view().observation;
+        unstarted.interrupt();finish(unstarted);
+        require(unstarted.phase()==JourneyPhase::stopped&&unstarted.view().observation.state==before.state
+            &&unstarted.view().observation.time==before.time&&!unstarted.view().observation.owner,"unstarted sequence cancellation has no physical effects");}
+    {auto definition=defaultPreview();definition.goal=definition.spawn;auto same=scene(definition);
+        GroundJourney empty(same,builder,defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
+        require(empty.plan(),"equal endpoint plan");ready(empty);const auto before=empty.view().observation;
+        require(empty.view().prediction.empty(),"empty result has no invented segment");empty.step();
+        require(empty.phase()==JourneyPhase::arrived&&empty.view().observation.state==before.state
+            &&empty.view().observation.time==before.time&&!empty.view().observation.owner,"empty sequence confirms actual observation without actuation");}
 }
 void simulationClock(){
     auto geometry=scene();auto settings=defaultJourneySettings();settings.maximumStepsPerFrame=2;
@@ -87,9 +104,16 @@ void profiles(){
     GroundJourney restricted(geometry,builder,settings,{1},terminatedMemory);require(restricted.plan(),"restricted source builds");
     finish(restricted);require(restricted.phase()==JourneyPhase::failed&&restricted.report().search==SearchStatus::noPath,"finite profile cannot bridge wide gap");
     require(restricted.view().observation.time==0&&!restricted.view().observation.owner,"no path has no effects");
-    require(terminatedMemory.live==sourceOnlyMemory.live,"terminal search workspace released while shared source remains");
+    require(terminatedMemory.live==0&&sourceOnlyMemory.live==0,"common planner retires source AND terminal search workspace");
+    settings=defaultJourneySettings();settings.strategy="studio.unknown";
+    GroundJourney unknown(geometry,builder,settings,{1},*std::pmr::new_delete_resource());
+    require(!unknown.plan()&&unknown.report().navigation.issue==NavigationIssue::strategy
+        &&unknown.report().navigation.strategy==SearchCreationStatus::unknownStrategy&&unknown.view().observation.time==0,"selected absent strategy refused without fallback");
     settings=defaultJourneySettings();settings.physicalStep=0;bool refused=false;
     try{GroundJourney invalid(geometry,builder,settings,{1},*std::pmr::new_delete_resource());}catch(const std::invalid_argument&){refused=true;}require(refused,"invalid step configuration refused");
+    settings=defaultJourneySettings();settings.maximumStrategyKeyLength=0;refused=false;
+    try{GroundJourney invalid(geometry,builder,settings,{1},*std::pmr::new_delete_resource());}catch(const std::invalid_argument&){refused=true;}
+    require(refused,"configuration key length is an explicit admitted limit");
 }
 void resources(){
     auto geometry=scene();auto settings=defaultJourneySettings();settings.navigationWork=0;
@@ -103,6 +127,12 @@ void resources(){
     GroundJourney bounded(geometry,builder,settings,{1},*std::pmr::new_delete_resource());require(bounded.plan(),"bounded plan");ready(bounded);finish(bounded);
     require(bounded.phase()==JourneyPhase::stopped&&!bounded.view().observation.owner&&bounded.view().observation.time>0,"exhausted navigation still completes physical stop");
     require(bounded.executionProblem().movement==MovementStatus::workLimit&&bounded.navigationUsed()<=settings.navigationWork,"stop retains budget cause and does not refund");
+    for(unsigned limit=0;limit<4;++limit){auto caps=defaultJourneySettings();
+        if(limit==0)caps.maximumPathBytes=0;else if(limit==1)caps.sequenceLimits.maximumPhases=0;
+        else if(limit==2)caps.sequenceLimits.maximumScratchBytes=0;else caps.sequenceLimits.maximumRetainedBytes=0;
+        CountedMemory memory;GroundJourney limited(geometry,builder,caps,{1},memory);require(limited.plan(),"bounded composition source admitted");finish(limited);
+        require(limited.phase()==JourneyPhase::failed&&limited.report().navigation.issue!=NavigationIssue::none
+            &&limited.view().observation.time==0&&!limited.view().observation.owner&&memory.live==0,"whole path/sequence refusal has no effects or retained planner allocations");}
 }
 void editAdmission(){
     auto geometry=scene();auto settings=defaultJourneySettings();GroundJourney journey(geometry,builder,settings,{1},*std::pmr::new_delete_resource());

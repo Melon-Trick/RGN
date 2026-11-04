@@ -39,6 +39,7 @@ GroundJourney::Profile GroundJourney::profile(const JourneySettings& settings,st
         ||!settings.physics.valid())
         throw std::invalid_argument("Invalid journey settings");
     for(const auto duration:settings.durations)if(!positive(duration))throw std::invalid_argument("Invalid movement duration");
+    configuration(settings,{revision,revision}); // Same typed validation before admitting a draft.
     const std::array descriptions{settings.walk,settings.jump,settings.dash};
     Profile result;
     for(std::size_t i=0;i<descriptions.size();++i){
@@ -47,6 +48,14 @@ GroundJourney::Profile GroundJourney::profile(const JourneySettings& settings,st
         result.models[i]=result.registry.find(modelKeys[i]);
     }
     return result;
+}
+NavigationConfiguration GroundJourney::configuration(const JourneySettings& settings,SourceRevision revision){
+    const NavigationSettings values{settings.strategy,settings.searchLimits,settings.checks,settings.sequenceLimits,
+        settings.execution,settings.maximumPathBytes};
+    auto resolved=NavigationConfigurationBuilder().common(values,revision).requestPolicy({})
+        .resolve(revision,settings.maximumStrategyKeyLength);
+    if(!resolved.configuration)throw std::invalid_argument("Invalid navigation configuration");
+    return std::move(*resolved.configuration);
 }
 GroundJourney::GroundJourney(PreviewScene& scene,const GroundBuilder& builder,JourneySettings settings,MovementBody body,std::pmr::memory_resource& memory)
     :scene_(scene),builder_(builder),settings_(settings),body_(body),memory_(memory),world_(world(scene,settings,body)),
@@ -60,8 +69,9 @@ struct GroundJourney::EditCandidate{
 GroundJourney::~GroundJourney()=default;
 void GroundJourney::retireRoute()noexcept{
     // Destroy borrowers before their world/mesh/profile. O(S+Q+A+P) teardown
-    // for states, queue, actions, preview; allocator costs excluded. No refund.
-    query_.reset();execution_.reset();space_.reset();source_.source.reset();path_.clear();prediction_.clear();
+    // for states, queue, prepared phases, preview; allocator costs excluded.
+    // NavigationPlan retires its own search/source on completion. No refund.
+    execution_.reset();plan_.reset();prediction_.clear();
 }
 bool GroundJourney::requestEdit(const PreviewDefinition& definition,const JourneySettings& settings){
     if(queued_!=JourneyAction::none||requestedEdit_||pendingEdit_)return false;
@@ -128,10 +138,10 @@ void GroundJourney::publishEdit(){
     models_=std::move(candidate.profile.registry);configured_=std::move(candidate.profile.models);settings_=candidate.settings;
     host_.publishedScene(*support,settings_.physics);
     pendingEdit_.reset();phase_=JourneyPhase::idle;playing_=false;accumulated_=0;next_=0;modelName_={};
-    problem_.clear();executionProblem_={};searchReport_={};source_.status=SearchSourceStatus::invalid;
+    problem_.clear();executionProblem_={};navigationReport_={};
     editPhase_=EditPhase::published;editIssue_=EditIssue::none;
 }
-void GroundJourney::fail(const char* message){query_.reset();problem_=message;phase_=JourneyPhase::failed;playing_=false;} // Retire terminal workspace: A* teardown O(S+Q) in retained states/queue, allocator costs excluded; no credit refund.
+void GroundJourney::fail(const char* message){plan_.reset();problem_=message;phase_=JourneyPhase::failed;playing_=false;} // Retire planner borrowers/workspace; execution may still own real control. No credit refund or fake stop.
 bool GroundJourney::plan(bool reverse){
     if(requestedEdit_||pendingEdit_||host_.snapshot().owner||(execution_&&execution_->pending()))return false;
     if(attempt_==std::numeric_limits<std::uint64_t>::max()){fail("Attempt identity exhausted");return false;}
@@ -139,22 +149,21 @@ bool GroundJourney::plan(bool reverse){
     // renew them. Destroy borrowers before replacing their source or budgets.
     retireRoute();
     navigation_.emplace(settings_.navigationWork);physical_.emplace(settings_.physicalWork);
-    problem_.clear();executionProblem_={};searchReport_={};accumulated_=0;playing_=false;next_=1;modelName_={};++attempt_;
+    problem_.clear();executionProblem_={};navigationReport_={};accumulated_=0;playing_=false;next_=1;modelName_={};++attempt_;
     try{
         const auto initial=host_.snapshot().state;
         const auto destination=(reverse?scene_.definition().spawn:scene_.definition().goal)+scene_.definition().origin;
         const auto terminal=supported(world_,destination);
-        const std::array anchors{initial,terminal};
         const std::array horizons{settings_.walk.limits.maximumRange,settings_.jump.limits.maximumRange,settings_.dash.limits.maximumRange};
         std::array<MovementChoice,3> choices;
         for(std::size_t i=0;i<choices.size();++i)choices[i]={configured_[i],horizons[i],std::span<const double>(&settings_.durations[i],1)};
-        source_=buildGroundMovementSource(*scene_.ground().mesh,world_,choices,body_,settings_.generation,settings_.sourceLimits,
-            {attempt_,1},*navigation_,memory_,anchors);
-        if(source_.status!=SearchSourceStatus::ready){fail("Movement source refused");return false;}
-        space_.emplace(*source_.source,world_,initial==terminal?SearchState{0}:SearchState{1},settings_.checks,SourceRevision{attempt_,2});
-        SearchRegistry search;auto created=search.create(searchAlgorithms::aStar,*space_,{0},*navigation_,settings_.searchLimits,memory_);
-        if(!created.query){fail("Search creation refused");return false;}
-        query_=std::move(created.query);phase_=JourneyPhase::planning;return true;
+        const auto resolved=configuration(settings_,scene_.ground().mesh->revision());SearchRegistry search;
+        auto built=NavigationBuilder().body(body_,world_).configuration(resolved).search(search).movements(choices)
+            .ground(*scene_.ground().mesh,world_,settings_.generation,settings_.sourceLimits)
+            .build(initial,terminal,{attempt_,1},*navigation_,memory_);
+        navigationReport_.problem=built.problem;
+        if(!built.plan){fail("Navigation composition refused");return false;}
+        plan_=std::move(built.plan);navigationReport_=plan_->report();phase_=JourneyPhase::planning;return true;
     }catch(const std::exception& e){fail(e.what());return false;}
 }
 std::size_t GroundJourney::modelIndex(const MovementModel& model)const{
@@ -162,64 +171,46 @@ std::size_t GroundJourney::modelIndex(const MovementModel& model)const{
     throw std::runtime_error("Unknown profile model");
 }
 void GroundJourney::found(){
-    if(!searchReport_.pathSize)throw std::runtime_error("Empty found path");
-    if(searchReport_.pathSize>settings_.maximumPathBytes/sizeof(SearchPathStep))throw std::length_error("Path output byte limit");
-    path_.resize(searchReport_.pathSize);
-    if(path_.capacity()>settings_.maximumPathBytes/sizeof(SearchPathStep))throw std::length_error("Path retained byte limit");
-    if(query_->copyPath(path_)!=SearchCopyStatus::copied)throw std::runtime_error("Complete path copy refused");
-    query_.reset();
-    const auto actions=path_.empty()?0:path_.size()-1;
+    auto sequence=plan_->takeSequence();
+    if(!sequence)throw std::runtime_error("Complete prepared sequence missing");
+    const auto phases=sequence->phases();
     const auto maximumSegments=settings_.maximumPreviewBytes/sizeof(PredictionSegment);
-    if(actions>maximumSegments/settings_.previewSamplesPerAction)throw std::length_error("Prediction output byte limit");
-    prediction_.reserve(actions*settings_.previewSamplesPerAction);
+    if(phases.size()>maximumSegments/settings_.previewSamplesPerAction)throw std::length_error("Prediction output byte limit");
+    prediction_.reserve(phases.size()*settings_.previewSamplesPerAction);
     if(prediction_.capacity()>maximumSegments)throw std::length_error("Prediction retained byte limit");
-    WorkContext context{*navigation_,memory_};
-    // A actions and S configured samples/action: O(A*S) display preparation and
-    // bounded retained segments, plus model/validation/callback costs. Not an
-    // execution or another planner; this diagnostic never drives body position.
-    for(std::size_t action=1;action<path_.size();++action){
-        const auto lookup=space_->describe(*path_[action].action,context);
-        if(lookup.status!=SearchSourceStatus::ready||!lookup.transition)throw std::runtime_error("Prediction action stale/refused");
-        const auto& t=*lookup.transition;
-        const auto candidate=prepareMovement(*t.model,t.request,world_,settings_.checks,*navigation_,memory_);
-        if(candidate.status!=MovementStatus::ready||!candidate.candidate)throw std::runtime_error("Prediction preparation refused");
-        auto before=t.request.initial.position;
+    // A prepared phases, S display samples/phase: O(A*S) samples and bounded
+    // retained segments, plus model/callback/allocator costs. The planner already
+    // validated these candidates: no second source/path/preparation pipeline.
+    // Display data never drives physical position or establishes completion.
+    for(const auto& phase:phases){
+        auto before=phase.candidate.request().initial.position;
         for(std::size_t i=1;i<=settings_.previewSamplesPerAction;++i){
-            const auto time=t.request.duration*(static_cast<double>(i)/settings_.previewSamplesPerAction);
-            const auto sampled=sampleMovement(*t.model,*candidate.candidate,time,world_,settings_.execution.maximumSamplingBytes,*navigation_,memory_);
+            const auto time=phase.candidate.request().duration*(static_cast<double>(i)/settings_.previewSamplesPerAction);
+            const auto sampled=sampleMovement(*phase.model,phase.candidate,time,world_,settings_.execution.maximumSamplingBytes,*navigation_,memory_);
             if(sampled.status!=MovementStatus::ready)throw std::runtime_error("Prediction sampling refused");
-            prediction_.push_back({before,sampled.sample.position,modelIndex(*t.model)});before=sampled.sample.position;
+            prediction_.push_back({before,sampled.sample.position,modelIndex(*phase.model)});before=sampled.sample.position;
         }
     }
-    phase_=path_.size()<=1?JourneyPhase::arrived:JourneyPhase::ready;
-}
-bool GroundJourney::prepareNext(){
-    if(next_>=path_.size()){phase_=JourneyPhase::arrived;playing_=false;return false;}
-    WorkContext context{*navigation_,memory_};const auto lookup=space_->describe(*path_[next_].action,context);
-    if(lookup.status!=SearchSourceStatus::ready||!lookup.transition){fail("Execution action stale/refused");return false;}
-    auto request=lookup.transition->request;WorkContext physical{*physical_,memory_};
-    request.initial=host_.observe(body_,physical).state;
-    const auto candidate=prepareMovement(*lookup.transition->model,request,world_,settings_.checks,*navigation_,memory_);
-    if(candidate.status!=MovementStatus::ready||!candidate.candidate){executionProblem_={ExecutionIssue::movementFailure,candidate.status,candidate.refusal};fail("Observed junction preparation refused");return false;}
-    modelName_=modelKeys[modelIndex(*lookup.transition->model)];
-    execution_.emplace(lookup.transition->model,*candidate.candidate,world_,settings_.execution,SourceRevision{attempt_,next_},*navigation_,memory_);
-    phase_=JourneyPhase::executing;return true;
+    const auto& resolved=plan_->configuration().values();
+    execution_.emplace(std::move(sequence),world_,nullptr,resolved.execution,resolved.checks,
+        SourceRevision{attempt_,1},*navigation_,memory_);
+    plan_.reset();phase_=JourneyPhase::ready;
 }
 void GroundJourney::synchronize(){
-    const auto report=execution_->report();executionProblem_=report.problem;
-    if(report.phase==ExecutionPhase::completed){execution_.reset();++next_;if(next_>=path_.size()){phase_=JourneyPhase::arrived;playing_=false;}}
-    else if(report.phase==ExecutionPhase::interrupted){phase_=JourneyPhase::stopped;playing_=false;}
+    const auto report=execution_->report();executionProblem_=report.problem;next_=report.movementIndex+1;
+    if(report.phase==ExecutionPhase::completed){execution_.reset();++next_;phase_=JourneyPhase::arrived;playing_=false;}
+    else if(report.phase==ExecutionPhase::interrupted){execution_.reset();phase_=JourneyPhase::stopped;playing_=false;}
     else if(report.phase==ExecutionPhase::failed)fail("Movement execution failed");
     else if(report.interruptionRequested){phase_=JourneyPhase::stopping;}
 }
 void GroundJourney::advance(){
-    if(query_){searchReport_=query_->advance(settings_.searchExpansionsPerTick);
-        if(searchReport_.status==SearchStatus::found)found();
-        else if(searchReport_.status!=SearchStatus::inProgress)fail("Search terminated without complete route");return;}
+    if(plan_){navigationReport_=plan_->advance(settings_.searchExpansionsPerTick);
+        if(navigationReport_.phase==NavigationPhase::ready)found();
+        else if(navigationReport_.phase!=NavigationPhase::planning)fail("Navigation terminated without complete prepared route");return;}
     if(phase_!=JourneyPhase::ready&&phase_!=JourneyPhase::executing&&phase_!=JourneyPhase::stopping)return;
-    if(!execution_&&!prepareNext())return;
+    if(!execution_)return;
     WorkContext physical{*physical_,memory_};
-    // At most a zero-time begin plus one physical interval, never a retry loop.
+    // At most a zero-time begin/transition plus one physical interval; no retry.
     for(unsigned command=0;command<2;++command){
         if(execution_->pending()){
             if(host_.stopping())host_.safetyTick(settings_.physicalStep,physical);
@@ -228,15 +219,18 @@ void GroundJourney::advance(){
         }
         const auto proposal=execution_->propose(host_.observe(body_,physical),settings_.physicalStep);
         if(!proposal.command){synchronize();break;}
+        modelName_=modelKeys[modelIndex(*proposal.command->model())];
         execution_->acknowledge(host_.submit(*proposal.command,physical));
-        const auto began=proposal.command->kind()==MovementCommandKind::begin;synchronize();
+        const auto began=proposal.command->kind()==MovementCommandKind::begin||proposal.command->kind()==MovementCommandKind::transition;
+        if(phase_==JourneyPhase::ready)phase_=JourneyPhase::executing;
+        synchronize();
         if(!began||!execution_||execution_->report().phase!=ExecutionPhase::active)break;
     }
 }
 void GroundJourney::step(){try{advance();if(pendingEdit_&&!host_.snapshot().owner)publishEdit();}catch(const std::exception& e){fail(e.what());}}
 void GroundJourney::play()noexcept{if(phase_==JourneyPhase::ready||phase_==JourneyPhase::executing||phase_==JourneyPhase::stopping)playing_=true;}
 void GroundJourney::interrupt()noexcept{
-    if(query_){query_->cancel();query_.reset();phase_=JourneyPhase::stopped;playing_=false;}
+    if(plan_){plan_->cancel();navigationReport_=plan_->report();plan_.reset();phase_=JourneyPhase::stopped;playing_=false;}
     else if(execution_){execution_->requestInterruption();phase_=JourneyPhase::stopping;playing_=true;}
     else if(phase_==JourneyPhase::ready){phase_=JourneyPhase::stopped;playing_=false;}
 }
@@ -260,7 +254,7 @@ bool GroundJourney::request(JourneyAction action)noexcept{
     if(action==JourneyAction::none||queued_!=JourneyAction::none||requestedEdit_||pendingEdit_)return false;queued_=action;return true;
 }
 JourneyReport GroundJourney::report()const noexcept{
-    return {phase_,playing_,queued_!=JourneyAction::none||bool(requestedEdit_)||bool(pendingEdit_),navigationUsed(),physicalUsed(),accumulated_,next_,modelName_,problem_,searchReport_.status,source_.status,executionProblem_};
+    return {phase_,playing_,queued_!=JourneyAction::none||bool(requestedEdit_)||bool(pendingEdit_),navigationUsed(),physicalUsed(),accumulated_,next_,modelName_,problem_,navigationReport_.search.status,navigationReport_.problem.source,executionProblem_,navigationReport_.problem};
 }
 const char* journeyPhaseName(JourneyPhase phase)noexcept{
     switch(phase){case JourneyPhase::idle:return "Au depart";case JourneyPhase::planning:return "Recherche";case JourneyPhase::ready:return "Pret";

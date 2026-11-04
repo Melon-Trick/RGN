@@ -267,3 +267,12 @@ ticks explicites par simulation, imprime les compteurs et n'écrit aucun fichier
 Pilote, limites, versions, mesures et FlameGraph de référence :
 [preuve native](../../docs/studio.md#free-control-native). Aucun de ces tests
 sans GPU ne qualifie la scène Volume visible ou un clic de son interface.
+
+Migration du consommateur Studio vers NavigationBuilder : seulement
+`-Prgn.testRegex=^rgn[.]studio-[ej]` (dix parcours/éditions), puis les dix catégories
+de `rgn.studio-journey-sanitized` dans l'arbre Linux existant. Le kernel et l'hôte
+physique inchangés ne demandent pas leur campagne. Compiler le renderer qui
+consomme JourneyReport. Pour les effets visibles de cette migration, le pilote
+`journey_desktop.py --case forward --case interruption --case edited` sélectionne
+trois scénarios au lieu des six ; captures à inspecter. Profil et périmètre :
+[composition commune](../../docs/studio.md#shared-composition).
