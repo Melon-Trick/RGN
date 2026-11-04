@@ -16,7 +16,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de ces propriétaires ; l’organisation des dossiers ne les prouve pas.
   [Contrats approuvés](docs/navigation.md), [premières valeurs communes qualifiées](docs/kernel.md).
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
-  Volume, mouvements et parcours complets restent à réaliser.
+  Volume et parcours Studio complets restent à réaliser.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
@@ -24,8 +24,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   T08 est terminé dans ce périmètre : [grands contours, refus et réallocations](docs/kernel.md#fermeture-des-contours-et-fin-de-t08) qualifiés.
   [Modèles hôtes marche/saut/dash](docs/kernel.md#movement-models)
   qualifiés en préparation/validation ; [opportunités Ground et recherche mixte](docs/kernel.md#ground-movement-search)
-  qualifiées pour le modèle discret décrit. Commandes appliquées, observations et
-  perturbations du parcours natif restent à livrer.
+  qualifiées pour le modèle discret décrit. Le [protocole d'exécution observée](docs/kernel.md#observed-execution)
+  est qualifié dans la tranche native ; ce lot ne clôt pas tous les contrats du produit.
+- [x] Qualifier la première tranche native Ground marche/saut/dash : génération,
+  recherche partagée, corps validé, commandes physiques et arrivée observée,
+  perturbations/interruption et ressources. [Fin de T09](docs/kernel.md#observed-execution) :
+  dix-huit variantes, seize CTests par OS, quinze catégories ASan/UBSan,
+  consommateurs installés et profil réel. Physique de test limitée, pas Minecraft/Studio.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
 - [ ] Arbitrer configuration commune/profils/requêtes et mouvements hôtes.

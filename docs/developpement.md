@@ -51,7 +51,10 @@ T07 ajoute [A* et les ressources partagées](kernel.md#recherche-et-ressources-c
 qualifiés sur graphes et consommateurs installés. T08 ajoute
 [Ground public et son adaptateur](kernel.md#ground-public-t08), vérifiés sur
 trois corpus et leurs éditions. La [fermeture des grands contours](kernel.md#fermeture-des-contours-et-fin-de-t08)
-et les refus sont qualifiés : T08 est terminé ; Volume et mouvements physiques restent ouverts.
+et les refus sont qualifiés : T08 est terminé. T09 qualifie ensuite le
+[premier parcours natif observé](kernel.md#observed-execution), avec ses modèles,
+génération Ground, recherche commune et application physique par un hôte de test.
+Volume/vol et intégration 3D de ces parcours à Studio restent ouverts.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.
