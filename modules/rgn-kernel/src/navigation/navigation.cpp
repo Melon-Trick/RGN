@@ -137,6 +137,10 @@ NavigationBuild NavigationBuilder::build(MovementState initial,MovementState ter
     try {
         require(!fault_,NavigationIssue::invalidInput);
         require(body_&&world_&&configuration_&&search_&&(ground_||volume_||source_),NavigationIssue::invalidSettings);
+        // An advanced source owns its transitions/models already. Separate
+        // choices cannot reconfigure it; reject instead of silently ignoring
+        // even an explicit empty selection. Check before any source callback.
+        require(!source_||!movementsSelected_,NavigationIssue::invalidSettings);
         require(initial.position.finite()&&initial.velocity.finite()&&terminal.position.finite()&&terminal.velocity.finite(),NavigationIssue::invalidInput);
         require(!work.exhausted(),NavigationIssue::workLimit);
         auto plan=std::make_unique<Plan>(*configuration_,*world_,MovementSequenceRequest{initial,terminal,*body_},revision,work,upstream);

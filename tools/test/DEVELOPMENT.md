@@ -298,3 +298,9 @@ scénarios Volume, six Ground par défaut. L'état d'édition Volume en attente 
 couvert nativement, pas par une capture à frame fixe. Après un changement du cycle
 de fenêtre seulement, cibler ces scénarios et `desktop_smoke.py` ; aucune campagne
 kernel/modèle. Preuves et limites : [Volume Studio](../../docs/studio.md#volume-studio).
+
+Pour le seul refus source avancée + mouvements distincts dans NavigationBuilder,
+utiliser `^rgn[.]navigation-selection$` et `^rgn[.]kernel-build-contract$` si le header
+est clarifié. La même catégorie `selection` de `rgn.navigation-sanitized` couvre
+les deux ordres de setters et les choix vides/non vides ; aucun parcours ou
+provider inchangé n'est relancé pour ce contrôle d'entrée.

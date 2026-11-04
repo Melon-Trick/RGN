@@ -76,6 +76,20 @@ void ready(NavigationPlan& plan){for(unsigned i=0;i<10000&&plan.report().phase==
     if(plan.report().phase!=NavigationPhase::ready)std::fprintf(stderr,"navigation failed issue=%d source=%d search=%d movement=%d refusal=%d\n",int(plan.report().problem.issue),int(plan.report().problem.source),int(plan.report().search.status),int(plan.report().problem.movement),int(plan.report().problem.refusal));
     require(plan.report().phase==NavigationPhase::ready,"whole path prepared");}
 void selection(){
+    for(bool sourceFirst:{false,true})for(bool populated:{false,true}){
+        Fixture invalid;WorkBudget budget(credits);unsigned calls{};
+        invalid.line.stateCallback=[&](auto&){++calls;};
+        const std::array<double,1> durations{2};
+        const auto other=MovementBuilder(demo::dashing({20,40,20,10},{9,0,0})).build({88,1}).model;
+        const std::array<MovementChoice,1> supplied{{{other,20,durations}}};
+        const auto choices=populated?std::span<const MovementChoice>(supplied):std::span<const MovementChoice>{};
+        NavigationBuilder mixed;mixed.body({1},invalid.world).configuration(invalid.config).search(invalid.registry);
+        if(sourceFirst)mixed.source(invalid.line,{0},{2}).movements(choices);
+        else mixed.movements(choices).source(invalid.line,{0},{2});
+        const auto built=mixed.build(invalid.line.states.front(),invalid.line.states.back(),{89,1},budget,invalid.memory);
+        require(!built.plan&&built.problem.issue==NavigationIssue::invalidSettings,"advanced source cannot silently ignore explicit empty/foreign movement choices");
+        require(calls==0&&budget.used()==0&&invalid.memory.allocations==0,"ambiguous inputs rejected before source callbacks, credits or payload allocations");
+    }
     Fixture f;WorkBudget work(credits);auto values=settings();values.strategy="host.missing";f.config=resolved(values);
     auto unknown=f.build(work);require(!unknown.plan&&unknown.problem.issue==NavigationIssue::strategy&&unknown.problem.strategy==SearchCreationStatus::unknownStrategy,"no strategy fallback");
     values.strategy="host.empty";f.config=resolved(values);require(f.registry.add("host.empty",[](auto&,auto,auto&,auto,auto&)->std::unique_ptr<SearchQuery>{return {};}),"custom factory");

@@ -1682,3 +1682,38 @@ Vol normal physiquement appliqué sur ce banc ; l'[arrêt aérien et le maintien
 sont ensuite qualifiés dans l'hôte de développement. Le [parcours Volume de Studio](studio.md#volume-studio)
 possède ensuite sa preuve ciblée. Pas de qualification Minecraft, multi-agent, recherche
 incrémentale, smoothing/steering complet, toutes dimensions ou très longue distance.
+
+<a id="advanced-source-inputs"></a>
+
+### Entrées explicites de la source avancée
+
+**Contexte.** L'audit T13 a reproduit une option sans effet : combiner
+`NavigationBuilder::source(...)` avec `movements(...)` laissait la source avancée
+utiliser ses propres modèles, même si la sélection séparée était vide. Cela
+contredisait U19/U22 et la frontière de composition déjà approuvée.
+
+**Correction.** Cette combinaison retourne désormais `invalidSettings`, dans
+les deux ordres d'appels, avant création du plan, callback hôte ou crédit consommé.
+Les choix configurent uniquement les sources Ground/Volume générées ; la source
+avancée fournit déjà ses transitions et modèles. Aucun changement de signature.
+Effacer silencieusement une entrée ou substituer les modèles d'une extension
+opaque ne rendrait pas cette configuration effective : ces alternatives sont
+écartées. Les fondements de la composition restent S18 (interfaces/ownership),
+S03 (validité fournie par l'intégration) et S21 (séparation génération/requête),
+trois projets distincts dans le [catalogue sourcé](research/refoundation_sources.md).
+Ils motivent la frontière, sans démontrer ce comportement RGN à la place des tests.
+
+**Validation ciblée.** La nouvelle régression échoue avant correction. Après
+correction, sélection vide/non vide et deux ordres sont refusés sans callback,
+crédit ou allocation PMR ; la catégorie exerce aussi le succès d'une source avancée
+sans sélection séparée, les extensions et la durée de vie du résultat. Deux CTests
+par OS passent : `rgn.navigation-selection` et `rgn.kernel-build-contract`, sous
+Windows/GCC 13.1 et Linux/GCC 13.3. La même catégorie sélection passe sous
+ASan/UBSan Linux. Les cinq contrôles structurels et `git diff --check` passent.
+[Preuve compacte](evidence/navigation-input-contract.zip) : échec initial, logs
+ciblés, patch natif et empreintes des sources ; aucun binaire ou SDK dupliqué.
+Le compteur d'allocations vérifié couvre la ressource PMR, pas le mécanisme
+d'exception du runtime C++. Aucun gain de performance n'est annoncé.
+
+Ce contrôle d'entrée ne qualifie pas de nouveau parcours. Le catalogue commun
+et ses surcharges de profils restent la tâche T13 en revue dans objectif.md.

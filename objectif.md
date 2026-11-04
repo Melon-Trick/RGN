@@ -80,6 +80,11 @@ y compris les autres recherches, le motion, le multi-agent et les futurs binding
 - Studio assemble encore quatre emplacements nommés, leurs durées et les
   MovementChoice. Sa recherche reste commune ; ces assemblages et l'indexation
   d'affichage devront devenir des consommateurs du catalogue après approbation.
+- Le [contrat d'entrée du builder avancé](docs/kernel.md#advanced-source-inputs)
+  refuse source(...) avec movements(...) : une source opaque possède déjà ses
+  modèles, même une sélection séparée vide ne peut pas la reconfigurer. P06 doit
+  préserver ce refus et définir explicitement le raccord à une table résolue ;
+  cette correction existante n'implémente pas le nouveau catalogue.
 
 ### Choix utilisateur acquis — sélection explicite
 

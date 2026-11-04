@@ -54,9 +54,12 @@ public:
     NavigationBuilder& body(MovementBody,MovementWorld&)noexcept;
     NavigationBuilder& configuration(const NavigationConfiguration&)noexcept;
     NavigationBuilder& search(const SearchRegistry&)noexcept;
+    // Choices configure GENERATED Ground/Volume sources. Combining this with
+    // source() is invalid, including an explicit empty span, in either order.
     NavigationBuilder& movements(std::span<const MovementChoice>)noexcept;
     NavigationBuilder& ground(const GroundMesh&,GroundStateSampler&,GroundMovementSettings,GroundMovementLimits)noexcept;
     NavigationBuilder& volume(const Volume&,std::span<const VolumeMovementVariant>,VolumeMovementLimits)noexcept;
+    // Advanced sources own their transitions/models and are not reconfigured.
     NavigationBuilder& source(MovementSource&,SearchState initial,SearchState terminal)noexcept;
     NavigationBuild build(MovementState initial,MovementState terminal,SourceRevision,
         WorkBudget&,std::pmr::memory_resource&)const;
