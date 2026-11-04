@@ -15,12 +15,13 @@ par RGN. Il confirme « données + requêtes hôte », avec extension de prédic
 possible au-delà des primitives disponibles. Walk/jump/dash/vol sont des noms de
 ses déclarations, pas des comportements à implémenter un par un dans le kernel.
 Dijkstra, A*, LPA*, D* Lite, D* et mondes 2D/2,5D/3D sont explicitement au périmètre.
-Ces précisions sont enregistrées comme exigences U19–U22, pas comme une nouvelle
-réduction du produit aux démonstrations Ground et Volume.
+Ces rappels du brainstorm sont tracés dans U19–U22 ; ils ne redéfinissent pas le
+produit et ne demandent pas une nouvelle autorisation des besoins déjà convenus.
 
 Les factories nommées du prototype sont [retirées](docs/kernel.md#declarative-movement).
-Le premier builder compose les données d'une portion de mouvement, tandis que
-les phases multiples et builders globaux restent à réaliser. Corriger cette
+Le premier builder compose les données d'une portion de mouvement et la
+[préparation de phases](docs/kernel.md#movement-phases) valide leurs jonctions
+complètes. Leur autorité d'exécution et les builders globaux restent à réaliser. Corriger cette
 surface complète avant d'étendre la démonstration de vol. Préserver les mécanismes génériques utiles
 (géométrie, ressources, recherche, candidats, révisions, validation/observations),
 pas la forme des factories de test. Le corps réel reste appliqué par l'hôte.
@@ -103,6 +104,34 @@ T12 n'est pas terminé et son vol observé reste à réaliser après ce raccord.
   utilisateur U19/U20/U22. Les futurs bindings consommeront le contrat retenu,
   sans figer maintenant un format disque ou une ABI.
 
+- **D10 — Préparer les phases avec les candidats existants.** Une phase référence
+  un modèle déjà déclaré/compilé dans le profil, une durée et un but final ou une
+  requête d'endpoint hôte. Un builder compose ces données sous quotas, en dérivant
+  l'état initial de chaque phase de l'état terminal complet de la précédente.
+  Chaque phase repasse par prepareMovement ; résultat possédé publié seulement
+  après validation de toute la séquence et du but final exact. Ne pas fusionner
+  contacts/impulsions en un programme cubique fictif. Alternatives : liste de points
+  présumée sûre, modèles recréés par candidat, physique copiée ou second exécuteur.
+  S01/S02/S03 ; ownership S18 et données/actionnement S68. Les modèles du profil
+  sont partagés ; aucune classe C++ hôte par comportement n'est requise.
+- **D11 — Requêtes hôtes et mémoire explicites.** Requête opaque sous révision,
+  contexte corps/départ actuel/but/temps de phase et crédits/scratch coopératifs.
+  L'hôte retourne les données d'un état, pas une trajectoire préfabriquée. Révision
+  monde/requêtes et modèles capturées, puis contrôlées après callbacks et avant
+  publication. Copier uniquement candidats/refs modèles par phase ; tableaux
+  d'entrée empruntés pour l'appel, sans échapper. Quotas distincts nombre de phases,
+  scratch global/préparation et résidence ; croissance incluse et aucun grant
+  implicite. Ajouter manque de données et limite de phases aux refus de mouvement,
+  avec leur correspondance explicite dans la recherche. S18/S03/S62 ; modèle
+  de recherche S40. Pas de copie de monde ni format persistant ajouté.
+- **D12 — Qualification sans élargir la garantie d'exécution.** Cinq catégories
+  ciblées : composition/jonctions, requêtes/données, validité, ressources, intégration.
+  Exercer les mêmes contrôleurs et forces sur un enchaînement à jonction stationnaire,
+  sans présenter cela comme une autorité atomique pour toutes les phases. La gestion
+  d'engagement/arrêt et des jonctions dynamiques pendant l'exécution reste à qualifier
+  avant de clôturer la composition multi-phase. S03/S55/S18, sans second protocole.
+  Les builders globaux et la sélection de routes restent au périmètre global.
+
 Sources et limites : [catalogue](docs/research/refoundation_sources.md).
 Aucune qualification globale, de multi-agent ou de vol observé déduite d'un test
 ciblé. Les demandes de builders et de composition sont approuvées ; ne pas
@@ -111,13 +140,12 @@ ces accords, sans imposer un nouveau framework.
 
 ### Prochaine action
 
-Le [premier builder déclaratif](docs/kernel.md#declarative-movement) et le
-[service Volume générique](docs/kernel.md#volume-movement) sont qualifiés dans leurs
-frontières décrites. Définir maintenant la composition de plusieurs phases et les
-conditions/requêtes hôtes permettant de construire leurs jonctions complètes sous
-quotas, en préparant les builders corps/navigation qui composeront les services
-existants. Réutiliser le même propriétaire de candidats/validation/exécution ;
-ne pas annoncer une séquence complète depuis une liste d'endpoints non validés.
+Raccorder la [séquence préparée](docs/kernel.md#movement-phases) au propriétaire
+d'exécution existant : admission sous révisions, observations aux jonctions et
+engagement/arrêt/interruption cohérents, y compris jonctions non stationnaires.
+La préparation seule et deux contrôleurs admis séparément à l'arrêt ne clôturent
+pas cette autorité. Préparer ensuite les builders corps/navigation qui composent
+ces services et les configurations/profils, sans second protocole ou solveur.
 Le raccord physique de vol reprend après cette correction. Les autres stratégies
 et domaines restent au backlog sans alias ou option factice.
 

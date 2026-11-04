@@ -15,6 +15,8 @@ SearchSourceStatus statusOf(MovementStatus status) {
         case MovementStatus::allocationFailure: return SearchSourceStatus::allocationFailure;
         case MovementStatus::callbackFailure: return SearchSourceStatus::callbackFailure;
         case MovementStatus::numericRange: return SearchSourceStatus::numericRange;
+        case MovementStatus::missingData: return SearchSourceStatus::missingData;
+        case MovementStatus::phaseLimit: return SearchSourceStatus::stateLimit;
         default: return SearchSourceStatus::invalid;
     }
 }

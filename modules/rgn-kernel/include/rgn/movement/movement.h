@@ -22,7 +22,7 @@ struct MovementState {
 struct MovementRequest { MovementState initial, terminal; MovementBody body; double duration; };
 enum class MovementStatus {
     ready, refused, unsupported, invalidInput, invalidSettings, stale, workLimit,
-    memoryLimit, allocationFailure, callbackFailure, numericRange
+    memoryLimit, allocationFailure, callbackFailure, numericRange, missingData, phaseLimit
 };
 enum class MovementRefusal { none, duration, range, velocity, acceleration, launch, landing, support, collision, capability, coverage, endpoint };
 enum class MovementContact { continuousSupport, endpointSupport, takeoffAndLanding };

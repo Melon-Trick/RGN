@@ -20,7 +20,7 @@ set(kernelSources src/world/geometry.cpp
     src/planning/search/a_star.cpp src/planning/search/registry.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
-list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp
+list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp
     src/movement/registry.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp)
@@ -58,7 +58,7 @@ install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
-install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h
+install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h
     include/rgn/movement/movement_registry.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/navigation/execution.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
@@ -106,6 +106,13 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.search-${category}" COMMAND rgn.search-contracts "${category}")
     endforeach()
     add_executable(rgn.movement-contracts tests/movement_tests.cpp)
+    add_executable(rgn.phase-contracts tests/phase_tests.cpp)
+    target_link_libraries(rgn.phase-contracts PRIVATE RGN::Kernel)
+    target_include_directories(rgn.phase-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+    foreach(category composition queries validity resources integration)
+        add_test(NAME "rgn.phase-${category}" COMMAND rgn.phase-contracts "${category}")
+        set_tests_properties("rgn.phase-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     target_link_libraries(rgn.movement-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.movement-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
     foreach(category extensions physical numerics validity resources)
@@ -174,13 +181,15 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.volume-movement-sanitized EXCLUDE_FROM_ALL tests/volume_movement_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
-        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-sanitized rgn.search-sanitized rgn.volume-search-sanitized rgn.volume-movement-sanitized)
+        add_executable(rgn.phase-sanitized EXCLUDE_FROM_ALL tests/phase_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-sanitized rgn.search-sanitized rgn.volume-search-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized)
             target_compile_features(${target} PRIVATE cxx_std_20)
             target_include_directories(${target} PRIVATE include src/world/ground/recast src/world/ground)
             target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
             target_link_options(${target} PRIVATE -fsanitize=address,undefined)
         endforeach()
-        foreach(target rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-movement-sanitized)
+        foreach(target rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized)
             target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
         endforeach()
         target_link_libraries(rgn.backend-sanitized PRIVATE Threads::Threads)

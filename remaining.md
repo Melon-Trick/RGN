@@ -26,7 +26,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [service générique de mouvements Volume](docs/kernel.md#volume-movement) est
   qualifié en génération/recherche/validation du corps. La frontière déclarative
   des builders est [corrigée pour les mouvements à une portion](docs/kernel.md#declarative-movement) ;
-  phases multiples/builders globaux puis application/arrêt observés restent ouverts dans T12.
+  la [préparation multi-phase](docs/kernel.md#movement-phases) est qualifiée ;
+  autorité d'exécution des phases/builders globaux puis application/arrêt du vol
+  observés restent ouverts dans T12.
   Le backend privé de génération Ground et son propriétaire mémoire sont
   [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
   la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
@@ -55,6 +57,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   premier interpréteur à une portion, pas la composition multi-phase complète.
 - [ ] Composer plusieurs phases de mouvement déclarées, leurs conditions et
   jonctions complètes, sans duplication de physique ni perte des garanties de corps.
+  [Préparation et jonctions qualifiées](docs/kernel.md#movement-phases) ; autorité
+  d'exécution, jonctions dynamiques et interruption de séquence restent ouvertes.
 - [ ] Qualifier les builders C++ de composition : corps, géométrie/requêtes hôtes,
   mouvements, configuration et choix des services réels, sans option factice.
 - [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,

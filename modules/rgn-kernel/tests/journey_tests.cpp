@@ -237,6 +237,11 @@ void extensions() {
     MovementSearchSpace partial(source,world,{2},{1<<20,1e-8,1e-8},{50,9});
     auto incomplete=query(partial,{0},work,*std::pmr::new_delete_resource());
     require(finish(*incomplete).status==SearchStatus::unsupported,"partial body coverage not noPath");
+    for(const auto& entry:std::array{std::pair{MovementStatus::missingData,SearchStatus::missingData},std::pair{MovementStatus::phaseLimit,SearchStatus::stateLimit}}){
+        world.hook=[&](const auto&,auto&,auto&)->std::optional<MovementBodyCheck>{return world.answer(entry.first);};
+        MovementSearchSpace typed(source,world,{2},{1<<20,1e-8,1e-8},{60,10});auto attempt=query(typed,{0},work,*std::pmr::new_delete_resource());
+        require(finish(*attempt).status==entry.second,"new movement phase/data limits survive common search adaptation");
+    }
 }
 }
 int main(int argc,char** argv) {

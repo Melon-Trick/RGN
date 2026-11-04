@@ -1328,3 +1328,102 @@ Seule la preuve compacte est retenue ; aucune écriture implicite du runtime.
 phases, les builders globaux et les services de recherche/steering/évitement
 restants ne le sont pas. T12 et l'objectif global restent ouverts ; ce lot ne
 qualifie pas toutes les dimensions, ORCA/multi-agent, l'incrémental ou le vol observé.
+
+<a id="movement-phases"></a>
+
+## Préparation de mouvements multi-phases — étape de T12
+
+**Contexte et frontière.** Le brainstorm U19/U20 demande la composition de
+mouvements décrits par l'hôte. `movement_sequence.h` ajoute un builder de
+préparation au propriétaire `movement`, avec les candidats et validateurs
+existants. Une phase référence un modèle partagé déjà déclaré dans le profil,
+une durée explicite et le but final ou une requête hôte pour sa jonction.
+Pas de modèle créé par candidat, de physique copiée ou de comportement nommé
+ajouté au kernel. Ce lot prépare la séquence ; il ne crée pas d'autre exécuteur.
+
+**Données et publication.** Les requêtes identifiées sous révision reçoivent
+corps, état initial complet courant, but, numéro/temps/durée de phase et contexte
+coopératif de travail/scratch. L'hôte retourne des données d'état, pas une
+trajectoire supposée valide. Identité de requête zéro permise ; absence de service,
+données absentes, capacités non couvertes ou résultat mal formé refusent
+explicitement. Chaque phase passe par `prepareMovement`, notamment la validation
+du corps entier, des contacts et des impulsions. Sa sortie complète devient
+l'entrée suivante : position, vitesse, support et état hôte opaque ne sont pas
+réinitialisés. Le but terminal complet doit correspondre exactement à la demande.
+L'interpréteur actuel refuse encore les changements d'état hôte opaque non pris
+en charge ; le builder de séquence ne contourne pas cette limitation.
+
+Le résultat immuable possède ses candidats et références de modèles ; il ne
+retient ni monde, ni requêtes, ni workspace. Les tableaux d'entrée sont empruntés
+seulement pendant la préparation. L'amont mémoire et les données de programme
+hôtes référencées doivent vivre aussi longtemps que le résultat. Le monde, les
+requêtes et tous les modèles sont capturés sous révisions ; mutations pendant
+callbacks et mutation d'une phase antérieure sont détectées avant publication.
+Une erreur dans une phase tardive ne publie jamais le préfixe préparé.
+Un tableau explicitement vide est prêt uniquement si départ et arrivée sont le
+même état complet ; durée et coût sont alors nuls. Révisions conservées ne valent
+pas autorisation actuelle d'exécution après une modification.
+
+**Choix et coûts.** Réutiliser les candidats et vérifications existants plutôt
+qu'aplatir des contacts/impulsions distincts en un faux programme cubique, faire
+confiance à une liste de points ou créer un second protocole d'exécution.
+Fondements indépendants S01/S02/S03 ; propriété S18, données/actionnement S68,
+continuité/observations S55, dans le [catalogue](research/refoundation_sources.md).
+Pour P phases, captures puis contrôle final coûtent O(P) en travail propre,
+O(P) en scratch de révisions et O(P) en candidats/modèles retenus. Cette double
+passe évite les contrôles de toutes les phases antérieures à chaque jonction,
+qui coûteraient O(P²). S'ajoutent les coûts des requêtes, modèles, validations et
+allocateur, sans garantie constante pour ces services hôtes. Complexité commentée
+à l'implémentation. Quotas publics distincts nombre de phases, scratch total,
+scratch par préparation et résidence ; contrôle fixe et modèles de profil
+comptés séparément. Épuisement/échec d'allocation ignoré par un callback reste
+bloquant ; pas de retry, de remboursement de crédits ou de hausse implicite.
+
+**Qualification ciblée.** [Preuves et pilote](evidence/movement-phases.zip) :
+onze CTests par OS (cinq phases, cinq régressions du graphe commun, package),
+dix catégories ASan/UBSan Linux, consommateurs des SDK installés existants.
+Les cinq phases sont rejouées après la finalisation du workload de profilage.
+Pas de campagne A*, backend, providers ou Studio inchangés.
+
+1. Composition : coûts/durées, état complet des jonctions, contextes des requêtes,
+   durée de vie après libération des entrées, sampler existant et séquence vide.
+2. Requêtes : service/données absents, résultat sans état ou incohérent, non-finis,
+   support/état hôte non acceptés, mauvais but et collision d'une phase tardive.
+3. Validité : monde/requêtes/modèles modifiés pendant callbacks, exceptions,
+   réentrance ignorée et crédits épuisés masqués par l'hôte.
+4. Ressources : caps de phases/scratch/résidence, budget exact et un crédit de
+   moins, chaque point d'allocation amont refusé, libération après échec,
+   horloge non représentable et somme de coûts non finie.
+5. Intégration : un transfert sous gravité puis une courbe contrôlée sur support,
+   deux contrôleurs existants admis séparément aux jonctions stationnaires réelles,
+   forces appliquées et état observé, sans copie d'un état prédit dans l'hôte.
+
+Fixture de préparation à trois phases, mêmes mesures sur les deux ABI : 45 crédits,
+888 octets retenus/pic, 48 de scratch, 312 de contrôle fixe et deux allocations
+amont, toutes libérées. Ce sont des octets demandés, pas RSS ni mesure universelle.
+L'intégration à deux phases atteint exactement `(8,0,0)` à vitesse nulle,
+40 pas physiques et un contact normal après le transfert aérien. Son premier
+test exigeait à tort `time == 4` ; l'horloge vaut `4,0000000000000009` s.
+La correction utilise la tolérance temporelle publique déjà passée au contrôleur,
+sans changer le produit, ses limites ou la comparaison complète de l'état final.
+Échec initial et diagnostic sont conservés avec les résultats finaux.
+
+**Profil borné.** Linux/GCC 13.3 Debug, 4 096 simulations indépendantes de cette
+même fixture à deux phases, construction incluse : trois runs natifs à
+1,048 / 1,041 / 1,040 s, médiane 1,041 s hors démarrage WSL, sorties identiques.
+8 192 phases, 163 840 pas physiques, 1 138 688 crédits navigation et 704 512
+physique cumulés. Par simulation : 592 octets retenus, pic scratch 1 120 et
+contrôle fixe 312. FlameGraph inspecté, CPU 199 Hz, 207 samples, poids total
+1 040 200 875 ns. Parts inclusives : préparation de séquence 8,21 %, proposition
+de commande 18,36 %, application hôte 45,89 % ; elles ne s'ajoutent pas.
+Les piles comportant un cadre inconnu sont conservées, pas retirées des comptes.
+Aucun gain ni diversité de scénarios déduit de ces répétitions. Capture brute
+916 112 octets sous plafond 8 Mio, fichiers du pilote bornés à 16 Mio ; bruts
+temporaires supprimés après pliage/rendu. Aucun rapport implicite en production.
+
+**Ouvert.** L'autorité d'exécution commune à toute la séquence, ses engagements,
+arrêts/interruption et jonctions dynamiques ne sont pas qualifiés par cette
+admission séparée à l'arrêt. Sélection de route avec séquences, builders globaux,
+profils/configuration et vol réellement observé restent dans T12 et le backlog.
+Ce résultat ne clôt ni 2D/2,5D/3D complets, ni services incrémentaux, smoothing,
+steering, ORCA/multi-agent ou très longue distance.

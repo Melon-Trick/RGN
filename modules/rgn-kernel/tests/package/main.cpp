@@ -7,6 +7,7 @@
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_builder.h>
+#include <rgn/movement/movement_sequence.h>
 #include <rgn/movement/movement_registry.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/navigation/execution.h>
@@ -55,6 +56,12 @@ struct MeshSampler final : rgn::GroundStateSampler {
 struct FreeVolume final:rgn::VolumeGeometry{
     rgn::SourceRevision revision()const noexcept override{return {18,1};}
     rgn::VolumeCheck classify(const rgn::Aabb&,rgn::WorkContext&)override{return {rgn::VolumeStatus::ready,rgn::VolumeRegion::free};}
+};
+struct EndpointFixture final:rgn::MovementEndpointQueries{
+    rgn::SourceRevision revision()const noexcept override{return {24,1};}
+    rgn::MovementEndpointResult resolve(rgn::MovementEndpointQuery,const rgn::MovementEndpointContext& c,rgn::WorkContext&)override{
+        return {rgn::MovementStatus::ready,rgn::MovementRefusal::none,rgn::MovementState{(c.initial.position+c.sequence.terminal.position)*.5,{},{},0}};
+    }
 };
 }
 
@@ -129,5 +136,9 @@ int main() {
     rgn::MovementSearchSpace flyingSpace(*possibilities.source,empty,possibilities.goalState,{4096,1e-8,1e-8},{23,1});
     auto flyingRoute=registry.create(rgn::searchAlgorithms::aStar,flyingSpace,possibilities.initialState,flyingWork,{16,16,16384},*std::pmr::new_delete_resource());
     if(!flyingRoute.query||flyingRoute.query->advance(8).status!=rgn::SearchStatus::found)return 16;
+    const std::array<rgn::MovementPhase,2> phases{{{model.model,rgn::MovementEndpointQuery{0},1},{model.model,{},1}}};EndpointFixture endpoints;
+    auto sequence=rgn::MovementSequenceBuilder().phases(phases).checks({4096,1e-8,1e-8}).limits({2,4096,4096})
+        .prepare({{{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},{1}},empty,&endpoints,{25,1},flyingWork,*std::pmr::new_delete_resource());
+    if(sequence.status!=rgn::MovementStatus::ready||!sequence.sequence||sequence.sequence->phases().size()!=2||sequence.sequence->duration()!=2)return 17;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

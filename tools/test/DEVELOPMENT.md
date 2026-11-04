@@ -78,6 +78,20 @@ du kernel ; exécuter `extensions physical numerics validity resources`, sans
 campagne Ground/Studio supplémentaire. Pour WSL, transmettre les arguments
 directement avec `--exec` (par exemple via `subprocess.run`), sans les faire
 réinterpréter par un second shell. Conserver les codes de sortie de chaque cas.
+Préparation multi-phase : `-Prgn.testRegex=^rgn[.][pjk]` sélectionne cinq phases,
+cinq régressions directes du graphe de mouvements et le package, soit onze tests.
+`^rgn[.]phase-` cible seulement composition/requêtes/validité/ressources/intégration.
+La cible Linux optée `rgn.phase-sanitized` partage les objets instrumentés ;
+exécuter `composition queries validity resources integration`, plus les catégories
+existantes de `rgn.journey-sanitized` pour les correspondances de statuts modifiées.
+Mettre à jour les deux SDK existants et leurs consommateurs publics ; pas de
+campagne Ground/Volume/Studio/A* inchangée. L'intégration applique des forces avec
+les contrôleurs existants, admis séparément aux jonctions stationnaires : elle ne
+qualifie pas une autorité atomique de séquence ou ses interruptions.
+`rgn.phase-contracts profile <répétitions>` répète explicitement des simulations
+indépendantes de cette fixture à deux phases ; aucun fichier écrit par le binaire,
+ni nouveau grant implicite pour reprendre une requête épuisée. Pilote, mesures et
+FlameGraph bornés sont conservés dans `docs/evidence/movement-phases.zip`.
 Pour le lot qui extrait la ressource mémoire partagée, utiliser
 `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][bks]"` : backend,
 régressions A* et package seulement (onze tests). Ces catégories ne qualifient
