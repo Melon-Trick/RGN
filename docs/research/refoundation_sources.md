@@ -227,3 +227,13 @@ remplacer la démonstration de son adaptation, les tests ou les mesures RGN.
 liens locaux, entrées et préservation ; aucune modification du runtime, campagne
 native, nouveau score de navigation ou case restante cochée. T15 reste ouverte
 sur la composition haut niveau et ses limites déjà déclarées.
+
+Relecture pour la terminaison LPA* informée : S66 ne remplace pas une addition
+réelle par une succession d'arrondis sans réexamen de sa borne ; S75 explicite
+un contrat algébrique dont les doubles ne possèdent pas toutes les propriétés,
+S77 explique la perte d'associativité. Le témoin natif à cinq états utilise une
+borne réellement cohérente, mais g+h ne borne pas son total scalaire calculé
+par additions en avant. La garde de frontière, ses alternatives mémoire et ses
+limites sont documentées dans [le kernel](../kernel.md#informed-rounding).
+Ces trois travaux motivent l'analyse RGN, sans prouver cette réalisation ou
+transformer le corpus d'oracle en démonstration numérique générale.

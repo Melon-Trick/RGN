@@ -2233,6 +2233,8 @@ sans suppression du témoin ou modification des coûts. Les 528 épisodes
 flottants h=0 comparent le **coût scalaire** et les actions au même oracle frais.
 La preuve générale avec arrondis et bornes non nulles reste ouverte ; aucune
 optimalité réelle exacte ou couverture universelle n'est déduite de ces essais.
+La [correction ultérieure de terminaison informée](#informed-rounding) traite
+un surcoût scalaire effectivement reproduit, distinct du départage des transitions.
 
 **Mémoire et travail.** N records conservés, même après disparition d'états,
 Q≤N entrées indexées, une seule par record incohérent ; pas de tas de versions
@@ -2615,3 +2617,76 @@ campagne générale ou nouvelle mesure de performance. Le protocole et les sorti
 sont conservés dans [snapshot-authority.zip](evidence/snapshot-authority.zip),
 sans binaire ni cache. Le raccord haut niveau proposé dans objectif.md reste
 en revue ; ces tests ne valent pas approbation de P09–P12 et T15 reste ouverte.
+
+<a id="informed-rounding"></a>
+
+### T15 — Terminaison LPA* avec heuristique et additions arrondies
+
+**Défaut reproduit avant correction.** Graphe à cinq états : chaîne de coûts
+0,5 / 0,5 / 2^-53 / 2^-53, et arête directe de coût nextafter(1,2). Bornes des
+cinq états : 0 / (0,5 + 2^-52) / 2^-52 / 2^-53 / 0. Ces bornes sont réellement
+cohérentes et admissibles, pas seulement acceptées par un contrôle arrondi.
+Les deux chemins ont le même coût réel exact, mais l'addition double en avant
+donne 1 sur la chaîne, nextafter(1,2) sur l'arête directe. L'ancienne terminaison
+LPA* publiait cette dernière trop tôt. Ce n'est pas le témoin déjà connu sur le
+minimum de transitions parmi des totaux arrondis égaux : ici le coût scalaire
+publié est effectivement supérieur à celui calculé pour une autre route.
+
+**Correction dans la stratégie existante.** Garder l'estimation fournie pour
+l'ordre du tas et ses contrôles de validité. Avant une terminaison candidate,
+vérifier aussi qu'aucun record incohérent de la frontière ne possède un label
+de préfixe min(g,rhs) inférieur à celui du but. Sinon continuer le travail sous
+le même grant ; pas de found prématuré, de budget augmenté ou de résultat partiel.
+Une borne de suffixe en arithmétique réelle ne suffit pas à certifier le total
+arrondi d'une succession d'additions. Le contrôle des parents/chaîne reste requis.
+
+Pour Q entrées, le contrôle coûte O(Q) lectures chargées, O(1) scratch et un
+drapeau de contrôle par session, sans nouveau tas/index ou cache de graphe.
+Il s'applique seulement à une terminaison candidate ayant enregistré une borne
+non nulle. Les sessions entièrement h=0 disposent déjà de cet ordre par préfixe
+et n'ajoutent aucun scan. Sources/callbacks/allocateurs restent des coûts distincts.
+Ce choix est conservateur : sous ce contrat de coût arrondi, la garde peut
+imposer l'exploration de toute la boule de coûts de Dijkstra. Le gain d'élagage
+de l'heuristique n'est donc pas garanti ; aucun gain CPU n'est revendiqué.
+Pour F terminaisons candidates, les scans coûtent O(somme des Q_i), au plus
+O(F×N) pour N records ; ce n'est pas un contrôle O(1) global. Un second tas
+augmenterait la mémoire et les opérations, sans rétablir cet élagage à lui seul.
+Calculer des sommes réelles exactes
+changerait les coûts publiés ; exiger une borne dépendant du préfixe demanderait
+un nouveau contrat public. Aucun de ces choix n'est introduit implicitement.
+
+**Fondements et limite de raisonnement.** S66 expose la terminaison et ses
+hypothèses, S75 le contrat de relaxation/ordre, S77 les arrondis et la perte
+d'associativité. Trois travaux distincts, pas une preuve de cette adaptation.
+Pour des coûts non négatifs, une extension scalaire arrondie est monotone : un
+préfixe supérieur ne donne pas ensuite un scalaire inférieur sous le même suffixe.
+Le contrôle supplémentaire n'utilise plus le seul total g+h comme certificat ;
+il ne rend pas le couple coût/transitions isotone sous arrondis. Le minimum
+global de transitions parmi totaux finaux arrondis égaux reste non promis, et
+la démonstration numérique générale de toute la session reste ouverte.
+
+**Qualification ciblée.** Vingt-huit témoins à échelles binaires −1021/−500/−1/0/1/500/
+1000 et chaînes de 2/4/8/16 petites arêtes. Avec quatre petites arêtes ou plus,
+la surestimation g+h est stricte, indépendamment du départage de clé par nombre
+de transitions. Puis 500 épisodes avec ajouts/retraits/coûts et bornes fixes, comparés au coût
+scalaire Bellman-Ford frais et aux actions/prefixes réellement copiés. Les coûts
+du corpus respectent les différences de potentiels exactes des bornes, sans
+epsilon ou arrondi qui masquerait une incohérence. Les 2 080 épisodes entiers et
+528 flottants h=0 restent présents. Chaque préfixe des 233 crédits du témoin
+informé et chaque refus d'allocation sont testés, ainsi que grant exact, quotas
+retenus exacts/une unité manquante et isolation entre sessions h=0/informée.
+Environnement de qualification : double binary64, arrondi au plus proche.
+
+Huit CTests passent par OS, cinq catégories ASan/UBSan Linux, consommateurs
+installés Windows/Linux et foundation. Le témoin informé retient un pic de
+1 848 octets, scratch 200 octets, contrôle 496 octets sur ces compilateurs.
+Le contrôle h=0 initial reste à 84 crédits / 976 octets retenus / 80 scratch /
+496 contrôle. Les parcours physiques Ground/Volume h=0 gardent exactement les
+mêmes états/actions/coûts/crédits/pas et pics PMR avant/après : respectivement
+1 485 / 1 980 109 crédits et 39 918 / 31 108 octets de pic. Ce n'est ni du RSS,
+ni une garantie de performances ou de mémoire universelle.
+
+La [preuve bornée](evidence/informed-rounding.zip) conserve l'échec natif
+initial reproductible, le comparateur h=0, les commandes, empreintes et sorties,
+sans SDK/binaire/cache copié ni nouvelle capture FlameGraph. Ce correctif privé
+ne sélectionne pas P09–P12 ; T15 et le raccord haut niveau restent ouverts.

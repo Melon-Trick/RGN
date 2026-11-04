@@ -408,3 +408,11 @@ de SDK, de campagne des providers/Studio inchangés ou de nouveau profil CPU.
 Ces scénarios caractérisent les contrats actuels avec un graphe physique de
 test à IDs stables et l'hôte appliquant des forces ; ils ne livrent ni l'API
 NavigationSession proposée ni une coordination multi-agent ou un remesh.
+
+Arrondis et bornes non nulles LPA* T15 : reproduire d'abord le témoin dans
+`rgn.incremental-validity`, puis les cinq `^rgn[.]incremental-` après correction
+du noyau. Régressions directes h=0 : `rgn.movement-graph-repair` et
+`rgn.navigation-repaired-preparation`, plus package, soit huit CTests par OS.
+Linux instrumente les cinq catégories incremental existantes, sans campagne des
+générateurs/Studio inchangés. Réutiliser SDK/consommateurs seulement si le runtime
+ou ses contrats installés changent ; aucune copie de SDK ou collecte implicite.

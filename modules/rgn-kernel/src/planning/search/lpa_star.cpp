@@ -76,7 +76,8 @@ public:
                 }
                 const auto goal=find(request_.terminal);require(bool(goal),SearchStatus::invalidSource);
                 const auto& terminal=nodes_[*goal];
-                if((heap_.empty()||!(nodes_[heap_.front()].key<key(terminal)))&&terminal.g==terminal.rhs){finish(*goal,view);break;}
+                if((heap_.empty()||!(nodes_[heap_.front()].key<key(terminal)))&&terminal.g==terminal.rhs
+                    &&!frontierBelow(terminal.g,view)){finish(*goal,view);break;}
                 require(!heap_.empty(),SearchStatus::invalidSource);charge(view);
                 const auto current=heap_.front();remove(current,view);++search_.statistics.expansions;++steps;
                 if(nodes_[current].rhs<nodes_[current].g)nodes_[current].g=nodes_[current].rhs;
@@ -227,6 +228,19 @@ private:
         const auto estimated=best.cost+node.bound;require(std::isfinite(estimated),SearchStatus::numericRange);
         return {{estimated,best.steps},best};
     }
+    bool frontierBelow(Distance goal,View& view){
+        // A consistent REAL suffix bound need not bound a forward-rounded
+        // total: (1 + 2^-53) + 2^-53 == 1, but 1 + (2^-53 + 2^-53) > 1.
+        // Keep h for queue ordering, not as the sole termination certificate.
+        // Q inconsistent records: O(Q) charged reads, O(1) temporary storage,
+        // no second heap/reverse graph. Only a candidate completion scans;
+        // all-zero h already orders by the same prefix labels and skips it.
+        // Graph/health callbacks and allocator costs remain additional.
+        if(!informed_)return false;
+        for(const auto index:heap_){charge(view);const auto& node=nodes_[index];
+            if(std::min(node.g,node.rhs)<goal)return true;}
+        return false;
+    }
     bool before(std::size_t a,std::size_t b)const noexcept{
         const auto& left=nodes_[a];const auto& right=nodes_[b];
         if(left.key<right.key)return true;if(right.key<left.key)return false;
@@ -284,7 +298,8 @@ private:
             // Stable indexes avoid pointers invalidated by vector relocation.
             const auto index=nodes_.size();nodes_.push_back(Node{state,estimate,{},{},{},{},0,{}});indices_.emplace(state.value,index);existing=index;
         }
-        auto& node=nodes_[*existing];node.rhs=rhs;node.parent=parent;node.priority=priority;queue(*existing,view);
+        auto& node=nodes_[*existing];node.rhs=rhs;node.parent=parent;node.priority=priority;
+        informed_=informed_||estimate>0;queue(*existing,view);
     }
     void finish(std::size_t goal,View& view){
         if(!std::isfinite(nodes_[goal].g.cost)){
@@ -304,7 +319,7 @@ private:
     WorkBudget* work_;std::pmr::memory_resource& upstream_;detail::QuotaResource memory_;
     std::pmr::vector<Node> nodes_;std::pmr::unordered_map<std::uint64_t,std::size_t> indices_;std::pmr::vector<std::size_t> heap_;
     SearchReport search_{};std::optional<SearchStatus> fault_;std::optional<SearchChangeSet> pending_;
-    std::size_t dirty_{},peakScratch_{};std::uint64_t episode_{1},totalWork_{};bool initialized_{},busy_{};
+    std::size_t dirty_{},peakScratch_{};std::uint64_t episode_{1},totalWork_{};bool initialized_{},busy_{},informed_{};
 };
 }
 std::unique_ptr<IncrementalSearchSession> makeLpaStar(std::shared_ptr<const RevisableSearchGraph> graph,

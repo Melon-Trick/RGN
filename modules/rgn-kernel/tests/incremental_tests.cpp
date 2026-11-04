@@ -83,7 +83,35 @@ void verify(IncrementalSearchSession& session,const Graph& graph,std::uint64_t s
     }
 }
 std::shared_ptr<Graph> line(std::size_t size=3){auto graph=std::make_shared<Graph>(size);for(std::size_t i=1;i<size;++i)graph->edge(i-1,i,1);return graph;}
+std::shared_ptr<Graph> informedGraph(int exponent=0,unsigned plateauEdges=2){
+    auto graph=std::make_shared<Graph>(plateauEdges+3);const auto scale=std::ldexp(1.,exponent),halfUlp=std::ldexp(1.,exponent-53),ulp=halfUlp*2;
+    graph->edge(0,1,scale*.5);graph->edge(1,2,scale*.5);
+    for(unsigned i=0;i<plateauEdges;++i)graph->edge(i+2,i+3,halfUlp);
+    graph->edge(0,graph->ids.size()-1,scale+ulp);graph->bounds[1]=scale*.5+plateauEdges*halfUlp;
+    for(std::size_t i=2;i<graph->ids.size();++i)graph->bounds[i]=(graph->ids.size()-1-i)*halfUlp;return graph;
+}
+void informedRepairs(){
+    std::mt19937 random(20261105);std::size_t episodes{};
+    for(int exponent:{-1021,-500,0,500,1000})for(unsigned trial=0;trial<4;++trial){
+        Memory memory;auto graph=informedGraph(exponent);const auto scale=std::ldexp(1.,exponent),tiny=std::ldexp(1.,exponent-53);
+        auto work=std::make_unique<WorkBudget>(credits);auto session=create(graph,*work,memory);verify(*session,*graph,1,false);++episodes;
+        for(unsigned edit=0;edit<24;++edit){auto next=std::make_shared<Graph>(*graph);++next->version.revision;
+            const auto from=random()%next->ids.size(),to=random()%next->ids.size();
+            const auto difference=std::max(0.,next->bounds[from]-next->bounds[to]);
+            const double extras[]{0,tiny,scale,scale*.5};const auto extra=extras[random()%4];
+            // Rounding DOWN a tiny addition must not invalidate a REAL bound.
+            // max returns the original representable difference or a larger
+            // extra, without rounding a sum of them below that difference.
+            next->edge(from,to,random()%4?std::optional(std::max(difference,extra)):std::nullopt);
+            auto batch=changes(*graph,*next,next->ids);auto nextWork=std::make_unique<WorkBudget>(credits);
+            require(session->update(next,batch,request(*next),*nextWork).accepted(),"informed rounded repair accepted");
+            work=std::move(nextWork);graph=next;verify(*session,*graph,edit%3+1,false);++episodes;
+        }
+    }
+    std::printf("informed rounded repair oracle episodes=%zu\n",episodes);
+}
 void repair(){
+    informedRepairs();
     {Memory memory;WorkBudget work(credits);auto graph=line(1);auto session=create(graph,work,memory);verify(*session,*graph);
         require(session->report().search.pathSize==1&&session->report().search.cost==0,"equal anchors need only the root");}
     {Memory memory;auto graph=std::make_shared<Graph>(4);graph->edge(0,1,1);graph->edge(1,2,0);graph->edge(2,1,0);graph->edge(2,3,1);
@@ -154,7 +182,27 @@ void updates(){
     WorkBudget replay(credits);require(session->update(next,removal,request(*next),replay).status==IncrementalUpdateStatus::invalidUpdate&&replay.used()==0,"replay cannot purchase a new episode");
     const auto total=session->report().totalWork;session->cancel();require(session->update(next,removal,request(*next),replay).status==IncrementalUpdateStatus::terminal&&session->report().totalWork==total,"cancelled session cannot resume");
 }
+void informedResources(){
+    auto graph=informedGraph();Memory memory;WorkBudget work(credits);auto measured=create(graph,work,memory);
+    const auto report=finish(*measured);require(report.search.status==SearchStatus::found&&report.search.cost==1,"informed resource baseline");
+    const auto needed=work.used(),allocations=memory.allocations;measured.reset();require(memory.live==0,"informed baseline releases payload");
+    for(std::uint64_t n=0;n<needed;++n){Memory local;WorkBudget cut(n);auto limited=create(graph,cut,local);
+        require(finish(*limited).search.status==SearchStatus::workLimit&&cut.used()<=n,"every informed work prefix, including completion scan, refuses whole output");
+        const auto spent=cut.used();require(limited->advance(1).search.status==SearchStatus::workLimit&&cut.used()==spent,"refused completion cannot restart its grant");
+        limited.reset();require(local.live==0,"informed work failure cleanup");}
+    for(std::size_t n=0;n<allocations;++n){Memory local;local.successfulLimit=n;WorkBudget grant(credits);auto limited=create(graph,grant,local);
+        require(finish(*limited).search.status==SearchStatus::allocationFailure,"informed allocation refusal cannot publish partial route");
+        limited.reset();require(local.live==0,"informed allocation failure cleanup");}
+    {Memory local;WorkBudget exact(needed);auto limited=create(graph,exact,local);
+        require(finish(*limited).search.status==SearchStatus::found&&exact.used()==needed,"informed exact grant covers completion scan");}
+    for(bool below:{false,true}){auto caps=limits;caps.maximumRetainedBytes=report.search.statistics.peakBytes-(below?1:0);
+        caps.maximumScratchBytes=report.peakScratchBytes;Memory local;WorkBudget grant(credits);auto limited=create(graph,grant,local,caps);
+        require(finish(*limited).search.status==(below?SearchStatus::memoryLimit:SearchStatus::found),"informed scan adds no unreported retained buffer");}
+    std::printf("informed probe work=%llu allocations=%zu retained_peak=%zu scratch_peak=%zu control=%zu\n",
+        static_cast<unsigned long long>(needed),allocations,report.search.statistics.peakBytes,report.peakScratchBytes,report.search.statistics.controlBytes);
+}
 void resources(){
+    informedResources();
     auto graph=line();Memory memory;WorkBudget work(credits);auto session=create(graph,work,memory);const auto report=finish(*session,99);
     require(report.search.status==SearchStatus::found,"resource baseline");const auto used=report.search.statistics.work,allocations=memory.allocations;
     const auto retained=report.search.statistics.peakBytes,scratch=report.peakScratchBytes;session.reset();require(memory.live==0,"resource baseline cleanup");
@@ -193,6 +241,10 @@ void resources(){
         static_cast<unsigned long long>(used),allocations,retained,scratch,report.search.statistics.controlBytes,static_cast<unsigned long long>(stage.work));
 }
 void validity(){
+    for(int exponent:{-1021,-500,-1,0,1,500,1000})for(unsigned length:{2,4,8,16}){auto graph=informedGraph(exponent,length);
+        Memory memory;WorkBudget work(credits);auto session=create(graph,work,memory);const auto report=finish(*session);
+        require(report.search.cost==std::ldexp(1.,exponent),"real-consistent informed bound cannot publish rounded scalar overcost");
+        verify(*session,*graph,1,false);}
     const std::vector nested{
         std::pair{SearchSourceStatus::missingData,SearchStatus::missingData},std::pair{SearchSourceStatus::unsupported,SearchStatus::unsupported},
         std::pair{SearchSourceStatus::workLimit,SearchStatus::workLimit},std::pair{SearchSourceStatus::memoryLimit,SearchStatus::memoryLimit},
@@ -251,6 +303,12 @@ void validity(){
         require(finish(*stopped).search.status==SearchStatus::missingData,"exhaustion of partial graph is not noPath");}
 }
 void composition(){
+    {auto informed=informedGraph(),zero=std::make_shared<Graph>(*informed);zero->version.identity++;zero->requestDomain++;
+        std::fill(zero->bounds.begin(),zero->bounds.end(),0);Memory memory;WorkBudget informedWork(credits),zeroWork(credits);
+        auto first=create(informed,informedWork,memory),second=create(zero,zeroWork,memory);
+        while(first->report().search.status==SearchStatus::inProgress||second->report().search.status==SearchStatus::inProgress){first->advance(1);second->advance(1);}
+        verify(*first,*informed,1,false);verify(*second,*zero,1,false);
+        require(first->report().search.cost==1&&second->report().search.cost==1,"informed flag/termination is per session, with same published scalar objective");}
     auto graph=line();Memory memory;WorkBudget firstWork(credits),secondWork(credits);auto first=create(graph,firstWork,memory),second=create(graph,secondWork,memory);
     while(first->report().search.status==SearchStatus::inProgress||second->report().search.status==SearchStatus::inProgress){first->advance(1);second->advance(1);}
     require(first->report().search.cost==2&&second->report().search.cost==2,"interleaved sessions share graph without sharing workspace");

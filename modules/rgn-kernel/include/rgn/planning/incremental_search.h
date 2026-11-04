@@ -7,6 +7,9 @@ namespace rgn {
 // LPA* orders prefix labels by double cost, then transition count; no epsilon.
 // Not exact-real arithmetic or global minimum hops when rounding collapses
 // different-cost prefixes after a large suffix. Numeric overflow is a refusal.
+// Informed bounds still order the queue. At candidate completion a charged
+// frontier scan also checks prefix labels: g+h alone need not lower-bound
+// forward-rounded totals. Zero-bound graphs need no such extra scan.
 struct IncrementalSearchRequest {SearchState initial,terminal;SourceRevision revision;};
 struct IncrementalSearchLimits {
     std::size_t maximumStates,maximumQueuedEntries,maximumRetainedBytes,maximumScratchBytes,maximumChangedStates;

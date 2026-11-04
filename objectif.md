@@ -350,6 +350,10 @@ promis. Conserver coût publié, contrôles stricts et overflow explicite ; aucu
 epsilon ou quantification cachée. L'oracle entier teste coût/transitions, le
 corpus flottant h=0 teste coût scalaire et actions. La preuve numérique générale
 reste à approfondir avant de qualifier toute la navigation incrémentale.
+La [terminaison LPA* informée](docs/kernel.md#informed-rounding) corrige désormais
+un surcoût scalaire reproduit sous arrondis : garde des préfixes O(Q) sous grant,
+aucun second tas, chemin h=0 inchangé. Témoins, alternatives, sources et limites
+restent dans docs/ ; cette correction ne sélectionne pas le propriétaire public.
 
 ### Raccord haut niveau — P09–P12 proposés, pas encore approuvés
 
@@ -457,6 +461,10 @@ autorité existante (recommandation), ou planning seul avec transfert extérieur
 Ce choix nouveau ne rouvre pas P01–P08 déjà approuvés. Aucun contrat public
 correspondant n'est encore implémenté. Continuer les travaux indépendants
 nécessaires sans devancer la réponse sur cette frontière.
+Le défaut numérique reproduit dans LPA* est corrigé et qualifié dans son
+périmètre ; examiner séparément la terminaison A* statique et son coût arrondi
+avant de prétendre que ce contrôle couvre toute la recherche. Reproduire un
+éventuel défaut natif avant modification, puis sélectionner son seul scope.
 
 Après accord, réaliser les surcharges possédées du builder commun et les quotas
 incrémentaux dans le résolveur existant ; composer génération native, registre

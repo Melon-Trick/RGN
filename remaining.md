@@ -120,6 +120,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Frontières snapshots/autorité caractérisées](docs/kernel.md#snapshot-authority) :
   admission périmée, interruption observée, reçus, isolation et vies sur graphe
   physique de test. Le propriétaire public haut niveau reste en revue dans T15.
+  [Terminaison LPA* informée corrigée](docs/kernel.md#informed-rounding) après
+  reproduction d'un surcoût scalaire sous arrondis ; contrôles h=0 inchangés,
+  garanties numériques générales et autres familles toujours ouvertes.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.
