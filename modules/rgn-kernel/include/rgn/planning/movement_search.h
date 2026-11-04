@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include <rgn/planning/search.h>
+#include <rgn/planning/search_graph.h>
 #include <rgn/movement/movement.h>
 #include <memory>
 
@@ -33,6 +33,13 @@ public:
     virtual MovementNodeResult state(SearchState, WorkContext&) = 0;
     virtual SearchSourceStatus expand(SearchState, MovementTransitionSink&, WorkContext&) = 0;
     virtual MovementLookup describe(SearchAction, WorkContext&) = 0;
+    // Optional topology capabilities for native revisable views. Existing
+    // advanced static sources remain valid; unsupported is never absence or
+    // complete enumeration. Canonical source IDs remain fixed under revision.
+    virtual SearchPresence presence(SearchState,WorkContext&) {return {SearchSourceStatus::unsupported,false};}
+    // ALL proposals whose TARGET is the requested state, keeping ORIGINAL
+    // from/target/action/request. No inverse physics or reverse model synthesis.
+    virtual SearchSourceStatus incoming(SearchState,MovementTransitionSink&,WorkContext&){return SearchSourceStatus::unsupported;}
     // Same constant/non-throwing completeness metadata as SearchSpace. Covered
     // by revision; no per-query traversal/progress belongs in a shared source.
     // A known route may succeed without calling this terminal-only control.
@@ -56,6 +63,9 @@ public:
     SourceRevision revision() const noexcept override;
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
+    // Same physical validator for both directions; incoming keeps the original
+    // request. Source presence/incoming capabilities are optional, not inferred.
+    SearchSourceStatus arcs(SearchState,SearchAdjacency,SearchArcSink&,WorkContext&);
     SearchSourceStatus exhaustionStatus() const noexcept override;
     // Proposal only: callers must prepare/revalidate before applying commands.
     // Canonical endpoint consistency is checked without nested source callbacks.

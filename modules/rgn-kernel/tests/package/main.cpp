@@ -7,6 +7,7 @@
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/search_graph.h>
 #include <rgn/planning/incremental_search.h>
+#include <rgn/planning/movement_graph.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_sequence.h>
@@ -213,5 +214,17 @@ int main() {
     std::array<rgn::SearchPathStep,2> repairedPath{};
     if(repaired.search.status!=rgn::SearchStatus::found||repaired.search.cost!=3
         ||session.session->copyPath(repairedPath)!=rgn::SearchCopyStatus::copied||repairedPath.back().cost!=3)return 29;
+    rgn::WorkBudget physicalGraphWork(10000);
+    auto physicalProposals=rgn::buildVolumeMovementSource(*volume.volume,{{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},
+        flyingStates,flyingChoices,{1},{4096,4096,16},{52,1},physicalGraphWork,*std::pmr::new_delete_resource());
+    if(!physicalProposals.source)return 30;
+    std::shared_ptr<rgn::MovementSource> physicalSource=std::move(physicalProposals.source);
+    rgn::MovementSearchGraph physicalGraph(physicalSource,std::make_shared<EmptyWorld>(),{4096,1e-8,1e-8},{53,1});
+    rgn::WorkContext physicalContext{physicalGraphWork,*std::pmr::new_delete_resource()};
+    struct CountArcs final:rgn::SearchArcSink{std::size_t count{};rgn::SearchAction action{};
+        bool offer(const rgn::SearchArc& arc)override{++count;action=arc.action;return true;}} incoming;
+    if(!physicalGraph.presence({0},physicalContext).present
+        ||physicalGraph.arcs({1},rgn::SearchAdjacency::incoming,incoming,physicalContext)!=rgn::SearchSourceStatus::ready
+        ||!incoming.count||!physicalGraph.describe(incoming.action,physicalContext).transition)return 31;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

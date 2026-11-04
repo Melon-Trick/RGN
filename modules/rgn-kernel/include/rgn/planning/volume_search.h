@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include <rgn/planning/search.h>
+#include <rgn/planning/search_graph.h>
 #include <rgn/world/volume.h>
 
 namespace rgn {
@@ -30,6 +30,10 @@ public:
     // this method shares the face kernel without imposing that shortcut on a
     // movement graph whose endpoint velocities/host states can differ.
     SearchSourceStatus connections(SearchState,SearchTransitionSink&,WorkContext&);
+    // Directed geometric predecessors (original orientation/action), NOT
+    // reversed physical movement. Face incidence is symmetric; anchors are not.
+    SearchSourceStatus incoming(SearchState,SearchArcSink&,WorkContext&);
+    SearchPresence presence(SearchState,WorkContext&);
     SearchSourceStatus exhaustionStatus()const noexcept override;
     // Recover exact anchors or the center of a graph leaf, never physical state.
     VolumeSearchPosition position(SearchState,WorkContext&);

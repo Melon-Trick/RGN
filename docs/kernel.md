@@ -2369,3 +2369,115 @@ et remesh ne sont pas la même opération : sans correspondance sémantique,
 restart explicite. Puis qualifier la réparation jusqu'au corps réellement
 appliqué/observé, sans changer de propriétaire de mouvement en cours d'action.
 T15 et le backlog incrémental restent ouverts.
+
+<a id="movement-graph"></a>
+## Graphes physiques natifs Ground/Volume — T15
+
+**Contrat réalisé.** MovementSearchGraph adapte les propositions des providers
+natifs au contrat RevisableSearchGraph approuvé. La présence et les propositions
+entrantes sont des capacités optionnelles de MovementSource : leur défaut
+renvoie unsupported, sans casser les sources statiques avancées ou inventer
+une absence. Ground et Volume les implémentent réellement. Les propositions
+entrantes gardent from/target/action, modèle et requête **originaux**. La
+validation de MovementSearchSpace est commune aux deux sens ; aucun saut/dash
+inverse synthétisé. Le préparateur physique commun accepte leurs descriptions,
+sans recopier l'assemblage ou ajouter un second contrôleur.
+
+La vue possède source et monde avec shared_ptr, capture leurs révisions et
+refuse leur mutation en place ; elle n'a aucun état de recherche ni cache
+d'arêtes. Contrôle de la vue : 120 octets sur ces compilateurs, hors contrôle
+shared_ptr, source, monde, allocateurs et sessions. Le choix de stockage du
+contrôle appartient à l'appelant ; le constructeur n'alloue pas de workspace.
+Des entrées invalides n'appellent même pas les métadonnées de la source.
+L'amont, géométrie/sampler empruntés par une source et programmes hôtes ont
+toujours leurs vies explicites : shared_ptr ne possède pas automatiquement
+les objets référencés par un pointeur interne. Ce point reste à encapsuler
+dans la composition haut niveau, sans faire passer le partage pour une copie.
+
+**Identités et changements.** Entre versions du monde, la **même** source
+canonique conserve géométrie, ancrages, états complets, choix/durées/variantes et
+IDs d'actions. Seules leurs validités physiques sous la nouvelle vue changent.
+Le publisher fournit domaine/révisions et delta complet ; le constructeur ne
+prouve pas qu'un domaine numérique fourni avec une source différente est vrai.
+Remesh ou changement de signification des états/actions impose nouveau domaine
+et restart explicite. Aucun matching toléré d'anciens indices/ordinaux.
+Les essais transmettent tous les IDs comme delta conservateur complet ; cela
+ne qualifie pas encore un producteur générique de deltas locaux par géométrie.
+
+Présence représente un état canonique, pas un certificat d'occupation libre
+du corps. Les arêtes sont préparées/validées physiquement. Le h=0 est délibéré
+pour des coûts hôtes non négatifs sans minorant coût/distance imposé. Les
+révisions composite de requête, de graphe, de monde et de source restent
+distinctes. Annulation/erreur d'une query ne réinitialise aucun budget du monde.
+
+**Énumération et coûts.** Ground partage un seul énumérateur de paires pour les
+deux sens : N états, C options, O(N*C) au pire et O(1) scratch propre, source
+retenue O(N+C). Volume réutilise le kernel de faces ; les ancrages restent
+dirigés (aucun prédécesseur du départ, aucun successeur du but). Les IDs opaques
+sont résolus par le provider : ni interprétation de statistiques en plage d'IDs,
+ni conversion d'une erreur en absence. Branches/feuilles bloquées connues peuvent
+être absentes ; inconnu/mixte/refus restent missingData/unsupported/refus.
+
+Pour Volume, P prédécesseurs géométriques, V variantes, K voisins sortants,
+C options, profondeur D : la version initiale réénumère chaque prédécesseur
+physique dans son sens original, conservant exactement ordinaux et plafonds.
+Coût = somme sur P*V des énumérations O(K*V*(D+C)), faces et tris en plus ;
+scratch O(P+K+D), pas de matrice inverse retenue ou parcours de toutes les cellules.
+Les coûts des callbacks/physique/sinks/allocateurs s'ajoutent. La vue elle-même
+ajoute O(1) contrôle par appel ; cela ne rend pas l'opération de graphe O(1).
+Ces limites sont commentées sur place et ne sont pas présentées comme optimales.
+
+**Fondements et alternatives.** S66/S67/S75 pour incidence dirigée, changements
+et recherches ; S03/S18/S74 pour physique et propriété ; S78 complète le choix
+d'une capacité entrante distincte. S75/S78 sont un même projet, compté une seule
+fois. La complexité O(1) du concept Boost ne s'applique pas à notre énumérateur
+implicite. Sources primaires relues ; pas de bibliothèque importée. Alternatives :
+matérialiser un index inverse/les coûts par agent ou reconstruire une source à
+chaque obstacle. Leurs coûts/vies et la perte des identités ont motivé le partage
+d'une source fixe ; ces références ne prouvent ni notre code ni ses performances.
+
+**Cinq catégories qualifiées.** Ground : sept états et 84 propositions,
+comparaison exhaustive entrants/sortants, requêtes/modèles/durées/actions
+reproduits. Volume : 74 états, 1 352 propositions, feuilles de tailles différentes,
+deux variantes/durées, IDs remappés opaques et ordre de visite variable. Ressources :
+964 préfixes de travail entrant après préparation explicite des preuves d'ancrage,
+ordre fixe pour comparaison, refus d'allocation, arrêt au premier false et aucun
+stockage inverse retenu. Validité : monde périmé, réentrance, entrées invalides,
+source statique unsupported, résolution opaque refusée et propriétaires partagés.
+
+Réparation : les deux providers suivent found → noPath → found dans une session
+LPA* sous grants explicites ; chaque épisode est comparé à un Dijkstra frais.
+Le chemin réparé passe par le préparateur commun, puis par MovementExecution
+et ForceHost. Les forces sont réellement appliquées dans l'hôte de test et
+l'arrivée observée, sans téléportation : 16 pas physiques Ground, 64 Volume.
+Épisode final complet (prévalidation/réparation/copie/préparation/autorité) :
+1 485 crédits Ground et 3 192 567 Volume. Pas un budget CPU ou un chiffre par
+agent universel ; le Volume démontre encore un coût élevé d'accès entrant.
+Les deux sources sont natives ; aucun graphe de fixture ne remplace leur génération.
+
+Quinze CTests passent par OS : cinq catégories nouvelles, neuf régressions
+directes et package. Cinq catégories ASan/UBSan Linux et deux consommateurs
+installés passent. La garde finale du constructeur invalide rejoue seulement
+validity sur les deux OS/instrumenté, puis les consommateurs. Arbres et SDK
+réutilisés, aucune campagne Studio ou composants inchangés. La géométrie et
+la physique de test ne qualifient pas Minecraft ou toutes les situations.
+
+**FlameGraph du raccord.** Trois runs natifs Debug plus une capture cpu-clock:u
+199 Hz, DWARF 4 096 ; mêmes sorties, médiane 2,148 s. La mesure inclut fixtures,
+génération, trois épisodes, Dijkstra frais par épisode, préparation et application
+physique des deux domaines : ce n'est pas le temps du seul LPA*. Brut temporaire
+1 876 360 octets sous plafond 8 Mio, supprimé après export ; un jeu de sorties
+borné, SVG/aperçu vérifiés et outils épinglés réutilisés. Pas de gain revendiqué.
+Les piles contenant Source::incoming pèsent 83,18 %, Source::neighbors 51,17 %,
+prepareMovement 20,79 %. Poids inclusifs recouvrants, sensibles au déroulage et
+aux noms de templates ; ne pas les additionner. Cela motive l'examen de la
+réénumération des variantes, sans cache de monde ou correction par fixture.
+[Preuves bornées : 408 670 octets](evidence/movement-graph.zip).
+
+**Suite et limites.** Optimiser génériquement cet accès entrant avec les preuves
+comparables avant/après, puis raccorder la session au builder/produit haut niveau
+avec les propriétaires des inputs empruntés. Changements en cours d'action,
+arrêt observé avant remplacement, deltas locaux, remesh et nouveaux ancrages
+gardent leurs contrats/qualifications. Ce test répare avant engagement, il ne
+change pas magiquement le départ fixe de LPA*. D* Lite/D* et le multi-agent
+restent ouverts ; aucune option publique fictive n'est ajoutée à NavigationBuilder.

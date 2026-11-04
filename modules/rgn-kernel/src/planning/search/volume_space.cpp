@@ -93,6 +93,49 @@ VolumeSearchPosition VolumeSearchSpace::position(SearchState identity,WorkContex
     std::optional<Vec3> result;const auto status=attempt(context,[&]{result=resolve(identity,context).position;guard(context);});
     return {status,status==Status::ready?result:std::nullopt};
 }
+SearchPresence VolumeSearchSpace::presence(SearchState identity,WorkContext& context){
+    bool present{};
+    const auto status=attempt(context,[&]{
+        prepare(context);if(identity.value<2){present=true;return;}
+        if(identity.value-2>std::numeric_limits<std::uint32_t>::max())return;
+        const auto result=volume_.cell({static_cast<std::uint32_t>(identity.value-2)},maximumScratch_,context);
+        guard(context);require(result.status==VolumeStatus::ready,mapped(result.status));
+        require(result.cell&&result.cell->id.value==identity.value-2,Status::invalid);
+        if(!result.cell->leaf||result.cell->region==VolumeRegion::blocked)return;
+        valid(volume_,*result.cell);requireFree(result.cell->region);present=true;
+    });
+    // An opaque provider error is never reinterpreted as an absent state. No
+    // inference from diagnostic counts or a contiguous range of provider IDs.
+    return {status,status==Status::ready&&present};
+}
+SearchSourceStatus VolumeSearchSpace::incoming(SearchState identity,SearchArcSink& output,WorkContext& context){
+    return attempt(context,[&]{
+        const auto target=resolve(identity,context);if(identity.value==0)return;
+        const auto emitFrom=[&](SearchState from,Vec3 position){
+            require(context.work.consume(1),Status::workLimit);const auto cost=(target.position-position).length();
+            require(std::isfinite(cost),Status::numericRange);
+            const auto accepted=output.offer({from,identity,{identity.value},cost,0});guard(context);require(accepted,Status::invalid);
+        };
+        if(identity.value==1){
+            if(anchors_->from.id==anchors_->to.id)emitFrom({0},start_);
+            emitFrom(state(anchors_->to.id),anchors_->to.bounds.center());return;
+        }
+        struct ReverseFaces final:SearchTransitionSink{
+            VolumeSearchSpace& owner;SearchState target;SearchArcSink& sink;WorkContext& context;
+            ReverseFaces(VolumeSearchSpace& o,SearchState t,SearchArcSink& s,WorkContext& c):owner(o),target(t),sink(s),context(c){}
+            bool offer(const SearchTransition& edge)override{
+                // Goal anchor has no outgoing edges. Only symmetric geometric
+                // FACES are inverted here, never a physical movement program.
+                if(edge.target.value<2)return true;
+                const auto accepted=sink.offer({edge.target,target,{target.value},edge.cost,edge.priority});owner.guard(context);return accepted;
+            }
+        } faces{*this,identity,output,context};
+        // Same face traversal kernel/caps as outgoing: O(depth + visited face
+        // cells), O(depth) scratch, no retained reverse graph or leaf directory.
+        const auto status=connections(identity,faces,context);guard(context);require(status==Status::ready,status);
+        if(target.cell.id==anchors_->from.id)emitFrom({0},start_);
+    });
+}
 SearchEvaluation VolumeSearchSpace::evaluate(SearchState identity,WorkContext& context){
     const auto resolved=position(identity,context);
     return {resolved.status,identity.value==1||(identity.value==0&&start_==goal_),0};

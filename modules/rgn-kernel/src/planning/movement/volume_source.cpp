@@ -68,20 +68,30 @@ public:
         std::optional<MovementState> result;const auto status=run(context,[&](WorkContext& local){result=resolve(id,local);});
         return {status,status==Status::ready?result:std::nullopt};
     }
-    std::pmr::vector<SearchState> neighbors(SearchState from,WorkContext& context){
+    SearchPresence presence(SearchState id,WorkContext& context)override{
+        bool present{};const auto status=run(context,[&](WorkContext& local){
+            SearchState geometric=id;
+            if(id.value>=2){const auto cell=(id.value-2)/variants.size();
+                if(cell>std::numeric_limits<std::uint32_t>::max())return;geometric={cell+2};}
+            const auto result=geometry.presence(geometric,local);healthy(local);require(result.status==Status::ready,result.status);present=result.present;
+        });return {status,status==Status::ready&&present};
+    }
+    std::pmr::vector<SearchState> neighbors(SearchState from,WorkContext& context,bool incoming=false){
         std::pmr::vector<SearchState> targets(&context.memory);
-        struct Collect final:SearchTransitionSink{
-            WorkContext& context;std::pmr::vector<SearchState>& targets;Status status{Status::ready};
-            Collect(WorkContext& context,std::pmr::vector<SearchState>& targets):context(context),targets(targets){}
-            bool offer(const SearchTransition& edge)override{
+        struct Collect final:SearchTransitionSink,SearchArcSink{
+            WorkContext& context;std::pmr::vector<SearchState>& targets;bool incoming;Status status{Status::ready};
+            Collect(WorkContext& context,std::pmr::vector<SearchState>& targets,bool incoming):context(context),targets(targets),incoming(incoming){}
+            bool append(SearchState state){
                 if(status!=Status::ready)return false;
                 if(!context.work.consume(1)){status=Status::workLimit;return false;}
-                if(edge.target.value==0){status=Status::invalid;return false;}
-                targets.push_back(edge.target);return true;
+                if(state.value==(incoming?1:0)){status=Status::invalid;return false;}
+                targets.push_back(state);return true;
             }
-        } collected{context,targets};
+            bool offer(const SearchTransition& edge)override{return append(edge.target);}
+            bool offer(const SearchArc& edge)override{return append(edge.from);}
+        } collected{context,targets,incoming};
         const SearchState geometric=from.value<2?from:SearchState{(from.value-2)/variants.size()+2};
-        const auto status=geometry.connections(geometric,collected,context);healthy(context);
+        const auto status=incoming?geometry.incoming(geometric,collected,context):geometry.connections(geometric,collected,context);healthy(context);
         require(collected.status==Status::ready,collected.status);require(status==Status::ready,status);
         // K geometric neighbors only: O(K log K) order, O(K) bounded scratch;
         // action identities never depend on provider visitation order. Sorting
@@ -121,6 +131,27 @@ public:
         return run(context,[&](WorkContext& local){enumerate(from,local,[&](const MovementTransition& proposal){
             const auto accepted=sink.offer(proposal);healthy(local);require(accepted,Status::invalid);
         });});
+    }
+    Status incoming(SearchState target,MovementTransitionSink& sink,WorkContext& context)override{
+        return run(context,[&](WorkContext& local){
+            static_cast<void>(resolve(target,local));if(target.value==0)return;
+            const auto predecessors=neighbors(target,local,true);
+            // P predecessor leaves/anchors, V variants, K outgoing neighbors,
+            // C options: sum over P*V of outgoing enumeration O(K*V*(D+C))
+            // plus its sort/faces, O(P+K+D) peak scratch. Replay keeps the EXACT
+            // original action ordinals/caps; no O(all world cells) scan or
+            // retained inverse edge matrix. Physics/sink/allocator costs extra.
+            for(const auto geometric:predecessors){
+                const auto count=geometric.value==0?1:variants.size();
+                for(std::size_t variant=0;variant<count;++variant){
+                    const SearchState from=geometric.value==0?SearchState{0}:SearchState{2+(geometric.value-2)*variants.size()+variant};
+                    enumerate(from,local,[&](const MovementTransition& proposal){
+                        if(proposal.target!=target)return;
+                        const auto accepted=sink.offer(proposal);healthy(local);require(accepted,Status::invalid);
+                    });
+                }
+            }
+        });
     }
     MovementLookup describe(SearchAction action,WorkContext& context)override{
         std::optional<MovementTransition> result;

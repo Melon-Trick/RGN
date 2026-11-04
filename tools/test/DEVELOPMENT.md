@@ -376,3 +376,13 @@ avec `rgn.navigation-sanitized`. Le cas réparé exerce LPA* puis le même
 préparateur physique sur une fixture à IDs fixes ; pas une qualification des
 adaptateurs révisables Ground/Volume. Recompiler les consommateurs installés
 dans leurs SDK/arbres existants. Pas de campagne des composants inchangés.
+
+Incidence/native MovementSearchGraph T15 : cinq `rgn.movement-graph-` catégories
+`ground volume repair resources validity`. Régressions directes : trois journey
+`lattice composition validity`, trois volume-movement `generation validity
+resources`, volume-search `anchors`, navigation `selection repaired-preparation`,
+package ; soit quinze CTests par OS. Regex direct :
+`^rgn\.(movement-graph-|journey-(lattice|composition|validity)$|volume-movement-(generation|validity|resources)$|volume-search-anchors$|navigation-(selection|repaired-preparation)$|kernel-build-contract$)`.
+Linux instrumente les cinq catégories de `rgn.movement-graph-sanitized`.
+Réutiliser SDK/consommateurs/arbres. Les versions partagent une même source
+canonique ; les tests ne prouvent aucune correspondance après remesh.

@@ -29,11 +29,22 @@ public:
         if (id.value>=nodes.size()) return {SearchSourceStatus::invalid,{}};
         return {SearchSourceStatus::ready,nodes[static_cast<std::size_t>(id.value)]};
     }
+    SearchPresence presence(SearchState id,WorkContext& context)override{
+        if(!current())return {SearchSourceStatus::stale,false};
+        if(!context.work.consume(1))return {SearchSourceStatus::workLimit,false};
+        return {SearchSourceStatus::ready,id.value<nodes.size()};
+    }
     SearchSourceStatus expand(SearchState id,MovementTransitionSink& sink,WorkContext& context) override {
+        return incident(id,false,sink,context);
+    }
+    SearchSourceStatus incoming(SearchState id,MovementTransitionSink& sink,WorkContext& context)override{
+        return incident(id,true,sink,context);
+    }
+    SearchSourceStatus incident(SearchState id,bool incoming,MovementTransitionSink& sink,WorkContext& context){
         if (!current()) return SearchSourceStatus::stale;
         if (id.value>=nodes.size()) return SearchSourceStatus::invalid;
         // N states, C flattened model/duration options: O(N*C) worst-case time,
-        // O(1) auxiliary/retained edge storage per expansion, excluding model,
+        // O(1) auxiliary/retained edge storage per direction, excluding model,
         // validation, sink, allocation and reclamation costs. Static states and
         // choices occupy O(N+C) shared retained storage, NOT O(N*N*C) edges.
         // This is a bounded exhaustive baseline, no measured speedup claim.
@@ -45,8 +56,9 @@ public:
             for (std::size_t option=0;option<choices.size();++option) {
                 if (!context.work.consume(1)) return SearchSourceStatus::workLimit;
                 if (distance>choices[option].distance) continue;
-                const SearchAction action{(id.value*nodes.size()+target)*choices.size()+option};
-                if (!sink.offer(transition(id.value,target,option,action))) return SearchSourceStatus::invalid;
+                const auto from=incoming?target:id.value,to=incoming?id.value:target;
+                const SearchAction action{(from*nodes.size()+to)*choices.size()+option};
+                if (!sink.offer(transition(from,to,option,action))) return SearchSourceStatus::invalid;
                 if (!current()) return SearchSourceStatus::stale;
             }
         }

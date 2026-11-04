@@ -311,12 +311,15 @@ attentive des sources de bonnes pratiques ; relecture des hypothèses, conteneur
 et durées de vie avant les choix d'implémentation.
 Les cinq catégories ci-dessus restent la cible, enrichies du contre-exemple
 scalaire, partage des lots, échec avant/après acceptation et raccord réel.
-La [session native et ses preuves](docs/kernel.md#lpa-session) portent sur les
-graphes/packages : cinq catégories, oracles entiers et flottants distingués,
-refus et contrôle des owners. Treize CTests par OS, sept catégories instrumentées
-Linux et consommateurs installés passent ; le seul enrichissement flottant
-rejoue réparation. Pas de campagne des providers/Studio inchangés. Ce résultat
-ne ferme ni P08, ni la famille incrémentale ou le multi-agent physique.
+La [session native](docs/kernel.md#lpa-session) possède ses oracles et limites
+numériques. Les [vues physiques natives](docs/kernel.md#movement-graph) réutilisent
+désormais les vrais providers Ground/Volume : blocage/réouverture sous grants
+explicites, comparaison Dijkstra fraîche, assemblage commun et arrivée du corps
+appliquée/observée. Quinze tests ciblés par OS, cinq catégories instrumentées
+Linux et consommateurs installés passent ; la garde finale des entrées invalides
+rejoue validity et les consommateurs. Les limites de remesh, de composition
+haut niveau et de changements pendant l'action restent ouvertes, ainsi que
+la famille incrémentale complète et le multi-agent.
 
 ### Décisions de réalisation conservées pour la suite
 
@@ -348,12 +351,26 @@ reste à approfondir avant de qualifier toute la navigation incrémentale.
 
 ### Prochaine action
 
-La [préparation physique commune](docs/kernel.md#path-preparation) est extraite
-et utilisée par le plan statique et un chemin LPA* réparé de fixture. Six tests
-ciblés par OS, cinq catégories instrumentées Linux et les consommateurs passent.
-La capture FlameGraph du pipeline réel est conservée avec ses limites ; aucun
-gain comparatif ou provider révisable n'en est déduit. Conserver ce seul
-assemblage et ses contrôles de tous les coûts de préfixe pour le prochain raccord.
+**Priorité mesurée — accès entrant Volume.** La capture native retient beaucoup
+de piles Source::incoming et Source::neighbors. Comparer avant/après sur le même
+workload, pas à l'ancien profil statique différent. Examiner la réénumération
+des mêmes voisins pour chaque variante d'un prédécesseur géométrique : ses
+positions/voisins/options de génération ne dépendent pas de la vitesse/hostState
+de départ. Un ordinal dépend des positions/choix et des variantes de destination,
+pas de la variante de départ. Exploiter cet invariant pourrait retirer un
+facteur V de réénumération sans cache d'arêtes ou matrice inverse ; le prouver
+contre les propositions originales et les IDs opaques avant d'annoncer un gain.
+
+Conserver les modèles, from/target/action, plafonds de propositions, refus,
+révisions et arrêt au premier false. Les callbacks physiques restent dirigés et
+chaque variante reçoit sa véritable requête initiale. Commenter coûts temps,
+scratch/résidence et exclusions. Fondements S66/S67/S78 pour incidence/identités,
+S18/S03/S74 pour propriété/validation ; l'invariant et les mesures sont RGN,
+aucune documentation externe ne prouve cette optimisation spécifique.
+Scope à fixer avant la modification : volume/repair/resources des graphes,
+génération/validité/ressources volume-movement et package sur deux OS ; les trois
+catégories graphes correspondantes instrumentées Linux. Réutiliser arbres/SDK.
+Les [preuves initiales](docs/kernel.md#movement-graph) gardent le point de comparaison.
 
 Raccorder P08 dans les propriétaires existants : factoriser l'assemblage et la
 préparation de NavigationPlan sans les copier ; établir les graphes canoniques

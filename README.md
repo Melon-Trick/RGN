@@ -35,10 +35,10 @@ package sont qualifiés pour les deux stratégies.
 
 La [première session LPA*](docs/kernel.md#lpa-session) répare des graphes dirigés
 à IDs stables, sous quotas et mises à jour explicites. Les tests de graphe et
-le package passent. La [préparation physique commune](docs/kernel.md#path-preparation)
-est réutilisée sur un chemin réparé de fixture ; les adaptateurs révisables
-Ground/Volume restent à réaliser. Cela ne qualifie pas encore la navigation
-incrémentale complète.
+le package passent. Les [graphes physiques natifs Ground/Volume](docs/kernel.md#movement-graph)
+réutilisent la préparation commune et sont testés jusqu'à l'arrivée observée
+après blocage/réouverture, sur une source canonique fixe. Remesh, raccord haut
+niveau de session et changements pendant l'exécution restent à qualifier.
 
 Ce socle reste une refonte en cours. Recherches incrémentales,
 smoothing/steering/ORCA, multi-agent, couverture complète des

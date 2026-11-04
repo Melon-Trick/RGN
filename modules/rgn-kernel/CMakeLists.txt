@@ -24,7 +24,7 @@ set(kernelSources src/world/geometry.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
-list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp)
+list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
@@ -55,7 +55,7 @@ install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR
 install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
-    include/rgn/planning/movement_search.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h
+    include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
@@ -137,6 +137,13 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.sequence-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.navigation-contracts tests/navigation_tests.cpp)
+    add_executable(rgn.movement-graph-contracts tests/movement_graph_tests.cpp)
+    target_link_libraries(rgn.movement-graph-contracts PRIVATE RGN::Kernel)
+    target_include_directories(rgn.movement-graph-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+    foreach(category ground volume repair resources validity)
+        add_test(NAME "rgn.movement-graph-${category}" COMMAND rgn.movement-graph-contracts "${category}")
+        set_tests_properties("rgn.movement-graph-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     target_link_libraries(rgn.navigation-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
     foreach(category configuration selection journeys validity resources repaired-preparation)
@@ -239,13 +246,15 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.incremental-sanitized EXCLUDE_FROM_ALL tests/incremental_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
-        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-sanitized rgn.search-sanitized rgn.volume-search-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.catalogue-sanitized rgn.profile-sanitized rgn.search-change-sanitized rgn.incremental-sanitized)
+        add_executable(rgn.movement-graph-sanitized EXCLUDE_FROM_ALL tests/movement_graph_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-sanitized rgn.search-sanitized rgn.volume-search-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.catalogue-sanitized rgn.profile-sanitized rgn.search-change-sanitized rgn.incremental-sanitized rgn.movement-graph-sanitized)
             target_compile_features(${target} PRIVATE cxx_std_20)
             target_include_directories(${target} PRIVATE include src/world/ground/recast src/world/ground)
             target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
             target_link_options(${target} PRIVATE -fsanitize=address,undefined)
         endforeach()
-        foreach(target rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.catalogue-sanitized rgn.profile-sanitized)
+        foreach(target rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.catalogue-sanitized rgn.profile-sanitized rgn.movement-graph-sanitized)
             target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
         endforeach()
         target_link_libraries(rgn.backend-sanitized PRIVATE Threads::Threads)

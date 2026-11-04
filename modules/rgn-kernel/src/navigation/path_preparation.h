@@ -23,9 +23,9 @@ struct PathPreparation {
 // engine, persistent query state, callback ownership, new grant or actuation.
 // The owner's guard rechecks cancellation/revisions/resources at boundaries;
 // a template avoids allocating a type-erased function object for this call.
-template<class Guard>
+template<class Descriptions,class Guard>
 PathPreparation preparePath(std::span<const SearchPathStep> path,const SearchReport& search,
-    SearchState start,SearchState goal,MovementSearchSpace& space,MovementWorld& world,
+    SearchState start,SearchState goal,Descriptions& space,MovementWorld& world,
     const MovementSequenceRequest& request,SourceRevision revision,const NavigationSettings& settings,
     WorkBudget& work,std::pmr::memory_resource& upstream,Guard&& guard){
     PathPreparation result;detail::QuotaResource scratch(settings.sequence.maximumScratchBytes,upstream);

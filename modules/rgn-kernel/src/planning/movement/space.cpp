@@ -24,15 +24,17 @@ bool finite(const MovementState& s) { return s.position.finite() && s.velocity.f
 struct Leave { bool& busy; ~Leave() { busy = false; } };
 class ValidatingSink final : public MovementTransitionSink {
 public:
-    ValidatingSink(SearchState from, MovementState initial, SearchTransitionSink& sink, MovementWorld& world,
+    ValidatingSink(SearchState state, MovementState canonical,SearchAdjacency direction, SearchArcSink& sink, MovementWorld& world,
         MovementChecks checks, WorkContext& context, MovementSearchStatistics& statistics)
-        : from_(from), initial_(initial), sink_(sink), world_(world), checks_(checks), context_(context), stats_(statistics) {}
+        : state_(state), canonical_(canonical),direction_(direction), sink_(sink), world_(world), checks_(checks), context_(context), stats_(statistics) {}
     bool offer(const MovementTransition& transition) override {
         if (stopped_) return false;
         if (!context_.work.consume(1)) return fail(SearchSourceStatus::workLimit);
         if (stats_.proposed == std::numeric_limits<std::uint64_t>::max()) return fail(SearchSourceStatus::numericRange);
         ++stats_.proposed;
-        if (!transition.model || transition.from != from_ || transition.request.initial != initial_)
+        if (!transition.model ||(direction_==SearchAdjacency::outgoing
+            ?transition.from!=state_||transition.request.initial!=canonical_
+            :transition.target!=state_||transition.request.terminal!=canonical_))
             return fail(SearchSourceStatus::invalid);
         const auto prepared = prepareMovement(*transition.model, transition.request, world_, checks_, context_.work, context_.memory);
         if (prepared.status == MovementStatus::refused) {
@@ -43,7 +45,7 @@ public:
             stats_.lastRefusal = prepared.refusal;
             return fail(statusOf(prepared.status));
         }
-        if (!sink_.offer({transition.target, transition.action, prepared.candidate->program().cost,
+        if (!sink_.offer({transition.from,transition.target, transition.action, prepared.candidate->program().cost,
             prepared.candidate->program().priority})) { stopped_ = true; return false; }
         ++stats_.accepted;
         return true;
@@ -52,8 +54,8 @@ public:
     bool stopped() const noexcept { return stopped_; }
 private:
     bool fail(SearchSourceStatus status) { status_ = status; stopped_ = true; return false; }
-    SearchState from_; MovementState initial_;
-    SearchTransitionSink& sink_; MovementWorld& world_; MovementChecks checks_;
+    SearchState state_; MovementState canonical_;SearchAdjacency direction_;
+    SearchArcSink& sink_; MovementWorld& world_; MovementChecks checks_;
     WorkContext& context_; MovementSearchStatistics& stats_;
     SearchSourceStatus status_{SearchSourceStatus::ready}; bool stopped_{};
 };
@@ -107,16 +109,24 @@ SearchEvaluation MovementSearchSpace::evaluate(SearchState state, WorkContext& c
     return {SearchSourceStatus::ready, state == goal_, 0};
 }
 SearchSourceStatus MovementSearchSpace::expand(SearchState state, SearchTransitionSink& sink, WorkContext& context) {
+    struct Forward final:SearchArcSink{
+        SearchTransitionSink& sink;explicit Forward(SearchTransitionSink& sink):sink(sink){}
+        bool offer(const SearchArc& edge)override{return sink.offer({edge.target,edge.action,edge.cost,edge.priority});}
+    } forward{sink};
+    return arcs(state,SearchAdjacency::outgoing,forward,context);
+}
+SearchSourceStatus MovementSearchSpace::arcs(SearchState state,SearchAdjacency direction,SearchArcSink& sink,WorkContext& context){
     if (busy_) {fault_=SearchSourceStatus::invalid;return fault_;}
     busy_ = true; Leave leave{busy_};
+    if(direction!=SearchAdjacency::outgoing&&direction!=SearchAdjacency::incoming)return SearchSourceStatus::invalid;
     if (const auto status=health(context);status!=SearchSourceStatus::ready) return status;
     if (!context.work.consume(1)) return SearchSourceStatus::workLimit;
     const auto node = source_.state(state, context);
     if (const auto status=health(context);status!=SearchSourceStatus::ready) return status;
     if (node.status != SearchSourceStatus::ready) return node.status;
     if (!node.state || !finite(*node.state)) return SearchSourceStatus::invalid;
-    ValidatingSink validated(state, *node.state, sink, world_, checks_, context, statistics_);
-    const auto status = source_.expand(state, validated, context);
+    ValidatingSink validated(state, *node.state,direction, sink, world_, checks_, context, statistics_);
+    const auto status = direction==SearchAdjacency::outgoing?source_.expand(state, validated, context):source_.incoming(state,validated,context);
     if (const auto status=health(context);status!=SearchSourceStatus::ready) return status;
     if (validated.status() != SearchSourceStatus::ready) return validated.status();
     // A stopped downstream sink owns its refusal; never report a complete
