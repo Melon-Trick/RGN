@@ -87,6 +87,53 @@ de bindings, multi-agent ou configuration produit pour des décisions déjà pri
   génération de boîtes partagent leurs primitives sans reprendre les types du
   moteur retiré. Alternative : lier les fixtures de test au produit ou dessiner
   une topologie écrite pour la capture. S15/S16/S18 ; géométrie S18/S33/S34.
+- **D08 — Un hôte de développement partagé, pas une physique du kernel.**
+  Extraire le vérificateur de corps, les supports finis et l'actionneur du banc
+  T09 vers `rgn-studio/src/simulation`, sans GUI ni dépendance aux tests. Les
+  fixtures de régression dépendent de ce propriétaire de développement ; la
+  cible kernel livrée ne dépend jamais de Studio. Corps, gravité, plan de contact,
+  subdivision et quotas sont des entrées explicites. Les hooks fautifs restent
+  dans les fixtures. Le petit calcul scalaire d'intervalles commun est déplacé
+  vers les headers support installés, sans changement de ses opérations : Studio
+  ne consomme pas de headers privés du kernel. Alternative : dupliquer la physique
+  ou exposer le simulateur comme un composant de production. Ownership S18/S03/S55 ;
+  physique limitée S51/S57/S58 ; inclusion numérique S50/S51/S52.
+- **D09 — États d'ancrage exacts.** Le parcours de l'hôte doit partir de son
+  observation, pas du point Ground le plus proche. La génération accepte des
+  états hôtes exacts explicites avant ses échantillons, sous les mêmes quotas
+  et révision, sans les fusionner ni inventer de liens. Leur insertion n'est pas
+  une preuve de faisabilité : chaque transition conserve la validation complète.
+  Alternative : téléporter le corps au nœud le plus proche ou un second générateur
+  de graphe dans Studio. Cette capacité sert les positions hôtes arbitraires,
+  pas une correction de capture. S02/S03/S40 et limites de ressources S18/S45/S03.
+- **D10 — Composition et horloge explicites.** La vue dispose seulement d'un
+  contrat de lecture/intents ; une case de commande bornée refuse l'occupation,
+  puis la composition traite l'intent avant l'image suivante. La fenêtre ne
+  connaît pas la navigation et appelle un callback standard fourni par `main`.
+  Préparation/recherche, prédiction diagnostique et actionnement restent séparés.
+  La pause gèle le monde de développement ; l'interruption demande un arrêt
+  physique. Pas demandé, vitesse de lecture et nombre maximal de pas par image
+  sont configurés ; le retard reste visible et seul le temps effectivement
+  intégré est débité. Alternatives : application par le renderer, delta masqué,
+  perte de retard ou simulation non bornée dans une image. S18/S33/S34 ; protocole
+  observé S01/S03/S55, actionnement S51/S57/S58.
+- **D11 — Scénarios desktop optés.** Rejouer des séquences de commandes réelles
+  avant capture, avec nombre d'images fini et delta de test fourni explicitement
+  si demandé. Aller, aller-retour et interruption au premier état aérien sont
+  des scripts de qualification, jamais des branches du solveur. Aucun retry ou
+  force de position ; les phases/coordonnées/autorité physiques sont écrites sur
+  stdout seulement en mode scénario. Alternative : dessiner une animation de
+  chemin et tester son dernier point. Exigences U09/U10/U17 ; séparation
+  commande/observation S01/S03/S55 et cycle graphique S18/S33/S34.
+- **D12 — Même graphe pour qualification sans GPU.** Une option CMake de
+  développement désactive seulement les cibles desktop ; le modèle et ses tests
+  utilisent les mêmes sources. Cela permet mesures/sanitizers Linux sans headers
+  graphiques, dans l'arbre canonique Studio Linux. Gradle force le desktop pour
+  les lanceurs produit : un cache passé en headless ne peut pas contourner un
+  échec graphique ni lancer silencieusement un ancien binaire. Pas de nouveau
+  produit/SDK ou graphe de compilation dupliqué. Alternative : compiler un petit
+  programme de benchmark hors CMake ou qualifier Windows depuis un skip Linux.
+  S15/S16/S18 et artifact producteur S35 (même projet que S16, non compté deux fois).
 
 ### Prochaine action
 

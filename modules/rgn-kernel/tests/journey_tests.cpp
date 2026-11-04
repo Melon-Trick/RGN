@@ -50,6 +50,14 @@ void lattice() {
     const auto count=states.size();build.source.reset();f.host.variants=false;
     auto coarser=f.build(work,{1000,1<<22},{2,1});
     require(coarser.status==SearchSourceStatus::ready&&coarser.source->states().size()<count/2,"public sample spacing");
+    const std::array<MovementState,2> anchors{{{{1.123,0,.123},{},MovementSupport{1},0},{{1.123,0,.123},{1,0,0},MovementSupport{1},0}}};
+    auto exact=buildGroundMovementSource(*f.mesh,f.host,f.choices,{1},{.75,1},{1000,1<<22},{51,1},work,f.memory,anchors);
+    require(exact.status==SearchSourceStatus::ready&&exact.source->states()[0]==anchors[0]&&exact.source->states()[1]==anchors[1],"exact dynamic anchors precede geometry, without merging or snapping");
+    auto bounded=buildGroundMovementSource(*f.mesh,f.host,f.choices,{1},{.75,1},{1,1<<22},{51,2},work,f.memory,anchors);
+    require(bounded.status==SearchSourceStatus::stateLimit&&!bounded.source,"anchors obey the same state cap");
+    auto invalid=anchors;invalid[0].position.x=std::numeric_limits<double>::quiet_NaN();
+    auto bad=buildGroundMovementSource(*f.mesh,f.host,f.choices,{1},{.75,1},{1000,1<<22},{51,3},work,f.memory,invalid);
+    require(bad.status==SearchSourceStatus::invalid&&!bad.source,"invalid anchor refuses before publication");
 }
 
 void composition() {

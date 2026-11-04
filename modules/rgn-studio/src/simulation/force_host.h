@@ -1,10 +1,17 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/navigation/execution.h>
-#include "ground_scene.h"
-#include "../../src/support/interval_arithmetic.h"
+#include "box_world.h"
+#include <rgn/support/interval_arithmetic.h>
 
-namespace rgn_tests {
+namespace rgn::studio::simulation {
+class GroundContacts {
+public:
+    virtual ~GroundContacts()=default;
+    virtual double plane()const noexcept=0;
+    virtual std::optional<MovementSupport> contact(Vec3 position,Vec3 velocity)const=0;
+    virtual bool covers(const Aabb&)const=0;
+};
 struct ForceBodySettings {
     ForceBodySettings(double mass,double force,double impulse,double braking,double contactTime,double contactPosition,
         double impulseError,std::size_t samplingBytes)
@@ -43,13 +50,13 @@ struct ForceTrajectory final : MovementTrajectory {
 };
 class ForceHost final : public MovementCommandTarget {
 public:
-    ForceHost(GroundSceneHost& scene,MovementState initial,ForceBodySettings settings)
-        :scene_(scene),body_(initial),settings_(settings) {}
+    ForceHost(MovementWorld& scene,const GroundContacts& contacts,MovementBody body,MovementState initial,ForceBodySettings settings)
+        :scene_(scene),contacts_(contacts),identity_(body),body_(initial),settings_(settings) {}
     double horizontalGain{1}; // Explicit test fault injection, not product configuration.
     std::uint64_t appliedCommands{},physicsSteps{},normalContacts{};
-    MovementObservation snapshot() const{return {{1},scene_.revision(),version_,clock_,body_,owner_};}
+    MovementObservation snapshot() const{return {identity_,scene_.revision(),version_,clock_,body_,owner_};}
     MovementObservation observe(MovementBody body,WorkContext& context) override {
-        sceneRequire(body.value==1&&context.work.consume(1),"physical observation budget/body");return snapshot();
+        requirePhysics(body.value==identity_.value&&context.work.consume(1),"physical observation budget/body");return snapshot();
     }
     ExecutionReceipt reconcile(SourceRevision execution,std::uint64_t sequence,WorkContext& context) override {
         if(!context.work.consume(1))return {execution,sequence,ExecutionReceiptStatus::unknown,{ExecutionIssue::movementFailure,MovementStatus::workLimit},{}};
@@ -70,7 +77,7 @@ public:
     }
     ExecutionReceipt dispatch(const MovementCommand& command,WorkContext& context) {
         if(receipt_&&receipt_->execution==command.execution()&&receipt_->sequence==command.sequence())return *receipt_;
-        if(command.before().body.value!=1)return declined(command,{ExecutionIssue::invalidInput});
+        if(command.before().body.value!=identity_.value)return declined(command,{ExecutionIssue::invalidInput});
         if(command.kind()==MovementCommandKind::begin)return begin(command,context);
         if(owner_!=command.execution())return declined(command,{ExecutionIssue::ownership});
         if(command.sequence()!=lastSequence_+1)return declined(command,{ExecutionIssue::invalidInput});
@@ -97,21 +104,21 @@ public:
     // finish an airborne committed primitive, then brake on a supported surface.
     // No kernel grant renewal, target-position snap or instantaneous zero speed.
     void safetyTick(double step,WorkContext& context) {
-        sceneRequire(stop_&&active_&&step>0,"pending physical interruption");
-        sceneRequire(context.work.consume(1),"physical safety budget");
+        requirePhysics(stop_&&active_&&step>0,"pending physical interruption");
+        requirePhysics(context.work.consume(1),"physical safety budget");
         if(!body_.support) {
             auto end=std::min(active_->candidate().request().duration,elapsed_+step);
             const bool final=end==active_->candidate().request().duration;
-            if(final)sceneRequire(landingTime(end),"physical interruption landing");
-            sceneRequire(advance(motion_,elapsed_,end,active_->candidate(),context),"physical interruption path");
+            if(final)requirePhysics(landingTime(end),"physical interruption landing");
+            requirePhysics(advance(motion_,elapsed_,end,active_->candidate(),context),"physical interruption path");
             elapsed_=std::min(active_->candidate().request().duration,elapsed_+step);
-            if(final)sceneRequire(finishContact(active_->candidate()),"physical interruption contact");
+            if(final)requirePhysics(finishContact(active_->candidate()),"physical interruption contact");
         } else if(body_.velocity.length()>0) {
-            const auto speed=body_.velocity.length();const auto direction=body_.velocity.unit();sceneRequire(bool(direction),"physical braking direction");
+            const auto speed=body_.velocity.length();const auto direction=body_.velocity.unit();requirePhysics(bool(direction),"physical braking direction");
             const auto time=std::min(step,speed/settings_.brakingAcceleration);
             ForceMotion brake{body_.position,body_.velocity,*direction*(-settings_.brakingAcceleration),{},0};
-            const auto envelope=brake.bounds(0,time);sceneRequire(envelope&&supported(*envelope),"braking support coverage");
-            sceneRequire(advance(brake,0,time,active_->candidate(),context),"braking collision");
+            const auto envelope=brake.bounds(0,time);requirePhysics(envelope&&contacts_.covers(*envelope),"braking support coverage");
+            requirePhysics(advance(brake,0,time,active_->candidate(),context),"braking collision");
             if(time==speed/settings_.brakingAcceleration)body_.velocity={}; // Analytic zero-speed event, after finite deceleration.
         }
         if(body_.support&&body_.velocity==Vec3{}) {
@@ -132,14 +139,7 @@ private:
         receipt_=ExecutionReceipt{c.execution(),c.sequence(),ExecutionReceiptStatus::applied,problem,snapshot()};return *receipt_;
     }
     std::optional<MovementSupport> support(Vec3 position,Vec3 velocity) const {
-        if(position.y!=0||velocity.y!=0)return {};
-        for(std::size_t i=0;i<scene_.platforms.size();++i) {const auto& p=scene_.platforms[i];
-            if(position.x>=p.x0&&position.x<=p.x1&&position.z>=p.z0&&position.z<=p.z1)return MovementSupport{i+1};}
-        return {};
-    }
-    bool supported(const Aabb& box) const {
-        for(const auto& p:scene_.platforms)if(box.minimum().x>=p.x0&&box.maximum().x<=p.x1&&box.minimum().z>=p.z0&&box.maximum().z<=p.z1)return true;
-        return false;
+        return contacts_.contact(position,velocity);
     }
     ExecutionReceipt begin(const MovementCommand& c,WorkContext& context) {
         if(owner_)return declined(c,{ExecutionIssue::ownership});
@@ -174,7 +174,7 @@ private:
         if(!active_||active_->candidate().program().contact!=MovementContact::takeoffAndLanding)return true;
         // This host's supports are horizontal, gravity uniform and vertical
         // control acceleration constant. Solve the actual descending contact.
-        if(motion_.position.y!=0||motion_.jerk.y!=0||motion_.acceleration.y>=0)return false;
+        if(motion_.position.y!=contacts_.plane()||motion_.jerk.y!=0||motion_.acceleration.y>=0)return false;
         const auto contact=-2*motion_.velocity.y/motion_.acceleration.y;
         if(!std::isfinite(contact)||std::abs(contact-active_->candidate().request().duration)>settings_.contactTimeTolerance)return false;
         end=contact;return true;
@@ -194,18 +194,18 @@ private:
         if(candidate.program().contact==MovementContact::takeoffAndLanding) {
             // Contact constraint projection is onto the PHYSICAL floor plane,
             // not the destination. Its impact time was solved from dynamics.
-            if(std::abs(body_.position.y)>settings_.contactPositionTolerance||body_.velocity.y>0)return false;
+            if(std::abs(body_.position.y-contacts_.plane())>settings_.contactPositionTolerance||body_.velocity.y>0)return false;
             const auto impulse=-body_.velocity.y;
             if(impulse>settings_.maximumImpulseSpeed||std::abs(impulse-candidate.program().terminalVelocityChange.y)>settings_.impulseSpeedTolerance)return false;
-            body_.position.y=0;body_.velocity.y=0;++normalContacts;
+            body_.position.y=contacts_.plane();body_.velocity.y=0;++normalContacts;
         } else body_.velocity=body_.velocity+candidate.program().terminalVelocityChange;
         body_.support=support(body_.position,body_.velocity);
         return !candidate.request().terminal.support||body_.support.has_value();
     }
-    GroundSceneHost& scene_;MovementState body_;ForceBodySettings settings_;
+    MovementWorld& scene_;const GroundContacts& contacts_;MovementBody identity_;MovementState body_;ForceBodySettings settings_;
     ForceMotion motion_{};std::optional<SourceRevision> owner_;
     std::optional<MovementCommand> active_,stop_;std::optional<ExecutionReceipt> receipt_;
     ExecutionProblem lastPhysicsProblem_{};
     double clock_{},elapsed_{};std::uint64_t version_{1},lastSequence_{};
 };
-} // namespace rgn_tests
+} // namespace rgn::studio::simulation

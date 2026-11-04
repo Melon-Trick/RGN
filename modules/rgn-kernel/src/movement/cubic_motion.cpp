@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "cubic_motion.h"
-#include "../support/interval_arithmetic.h"
+#include <rgn/support/interval_arithmetic.h>
 #include <algorithm>
 #include <cmath>
 #include <limits>

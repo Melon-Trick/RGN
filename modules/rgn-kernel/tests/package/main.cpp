@@ -7,6 +7,7 @@
 #include <rgn/movement/movement_registry.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/navigation/execution.h>
+#include <rgn/support/interval_arithmetic.h>
 
 #include <cstdio>
 #include <array>

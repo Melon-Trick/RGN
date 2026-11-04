@@ -1,0 +1,69 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include "force_host.h"
+#include <rgn/planning/ground_movement.h>
+
+namespace rgn::studio::simulation {
+struct Platform{double x0,x1,z0,z1;};
+// Coplanar horizontal supports, not arbitrary mesh collision physics. IDs are
+// indices of these owned surfaces under the world revision. State generation
+// maps Ground points to body centers; full-body validation remains mandatory.
+struct GroundWorld : GroundStateSampler,MovementWorld,GroundContacts {
+    GroundWorld(BoxBodyWorld body,std::vector<Platform> supports):physics(std::move(body)),platforms(std::move(supports)){}
+    BoxBodyWorld physics;std::vector<Platform> platforms;
+    SourceRevision revision()const noexcept override{return physics.version;}
+    Vec3 gravity()const noexcept override{return physics.field;}
+    double plane()const noexcept override{return physics.plane;}
+    std::optional<MovementSupport> contact(Vec3 position,Vec3 velocity)const override{
+        if(position.y!=plane()||velocity.y!=0)return {};
+        for(std::size_t i=0;i<platforms.size();++i){const auto& p=platforms[i];
+            if(position.x>=p.x0&&position.x<=p.x1&&position.z>=p.z0&&position.z<=p.z1)return MovementSupport{i+1};}return {};
+    }
+    bool covers(const Aabb& box)const override{
+        for(const auto& p:platforms)if(box.minimum().x>=p.x0&&box.maximum().x<=p.x1&&box.minimum().z>=p.z0&&box.maximum().z<=p.z1)return true;return false;
+    }
+    SearchSourceStatus sample(const GroundMesh& mesh,std::uint32_t,Vec3 point,GroundStateSink& sink,WorkContext& context)override{
+        if(!context.work.consume(1))return SearchSourceStatus::workLimit;
+        const auto world=mesh.frame().toWorld(point);if(!world)return SearchSourceStatus::numericRange;
+        for(std::size_t i=0;i<platforms.size();++i){
+            if(!context.work.consume(1))return SearchSourceStatus::workLimit;const auto& p=platforms[i];
+            if(world->x<p.x0||world->x>p.x1||world->z<p.z0||world->z>p.z1)continue;
+            if(!sink.offer({{world->x,plane(),world->z},{},MovementSupport{i+1},0}))return SearchSourceStatus::invalid;
+        }
+        return SearchSourceStatus::ready;
+    }
+    MovementBodyCheck validate(const MovementCandidate& candidate,MovementTrajectory& path,WorkContext& context)override{
+        for(const auto* state:{&candidate.request().initial,&candidate.request().terminal}){
+            if(!state->support||state->support->value==0||state->support->value>platforms.size())return physics.answer(MovementStatus::refused,MovementRefusal::support);
+            const auto& p=platforms[state->support->value-1];
+            if(state->position.y!=plane()||state->position.x<p.x0||state->position.x>p.x1||state->position.z<p.z0||state->position.z>p.z1)
+                return physics.answer(MovementStatus::refused,MovementRefusal::support);
+        }
+        if(candidate.program().contact==MovementContact::continuousSupport){
+            struct Interval{double a,b;unsigned depth;};std::pmr::vector<Interval> pending(&context.memory);pending.push_back({0,path.duration(),0});
+            while(!pending.empty()){
+                if(!context.work.consume(1))return physics.answer(MovementStatus::workLimit);
+                const auto interval=pending.back();pending.pop_back();const auto bound=path.bounds(interval.a,interval.b);
+                if(bound.status!=MovementStatus::ready)return physics.answer(bound.status);
+                bool supported=false;
+                for(const auto& p:platforms){
+                    if(!context.work.consume(1))return physics.answer(MovementStatus::workLimit);
+                    const auto low=bound.bounds->minimum(),high=bound.bounds->maximum();
+                    if(low.y==plane()&&high.y==plane()&&low.x>=p.x0&&high.x<=p.x1&&low.z>=p.z0&&high.z<=p.z1)supported=true;
+                }
+                if(supported)continue;
+                const auto middle=interval.a+(interval.b-interval.a)/2;const auto sample=path.sample(middle);
+                if(sample.status!=MovementStatus::ready)return physics.answer(sample.status);bool contact=false;
+                for(const auto& p:platforms){
+                    if(!context.work.consume(1))return physics.answer(MovementStatus::workLimit);const auto pos=sample.sample.position;
+                    if(pos.y==plane()&&pos.x>=p.x0&&pos.x<=p.x1&&pos.z>=p.z0&&pos.z<=p.z1)contact=true;
+                }
+                if(!contact)return physics.answer(MovementStatus::refused,MovementRefusal::support);
+                if(interval.depth==physics.maximumSubdivision||middle==interval.a||middle==interval.b)return physics.answer(MovementStatus::unsupported,MovementRefusal::coverage);
+                pending.push_back({middle,interval.b,interval.depth+1});pending.push_back({interval.a,middle,interval.depth+1});
+            }
+        }
+        return physics.validateBody(candidate,path,context);
+    }
+};
+} // namespace rgn::studio::simulation

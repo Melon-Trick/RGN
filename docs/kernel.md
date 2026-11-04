@@ -704,3 +704,43 @@ et captures ; aucun SDK/objet/binaire copié. Les arbres et SDK existants sont r
 T09 est terminé pour cette tranche native observée. Ce résultat ne qualifie pas
 Studio 3D, Volume/vol, steering/smoothing, multi-agent, très longue distance,
 bindings ou physique Minecraft : ces propriétaires restent dans le backlog.
+
+<a id="shared-development-host"></a>
+
+### Partage de l'hôte de développement et états exacts — T10
+
+La composition Studio doit partir d'une observation exacte. La source Ground
+accepte maintenant un span optionnel d'ancrages hôtes, conservés avant les points
+générés, sans snap/fusion. L'hôte fournit des états physiques supportés complets
+sous sa révision. Les mêmes limites d'états/octets/travail s'appliquent ; insertion
+n'est pas preuve de faisabilité. Toutes les transitions gardent préparation et
+validation du corps, sans lien spécial de départ/but ni deuxième A* dans Studio.
+H ancrages coûtent O(H) en construction/stockage, sans cache d'arêtes ; les appels
+sans ancrages gardent leurs résultats. S02/S03/S40 ; ressources S18/S45/S03.
+
+Le corps boîte, les supports finis et l'actionneur auparavant dans les fixtures
+appartiennent désormais à `rgn-studio/src/simulation`, propriétaire de développement
+sans GUI ni tests. `ForceHost` dépend du monde et d'un contrat de contacts, pas
+d'une scène de fixture. Corps, plan de contact, gravité et limite de subdivision
+sont explicites. Les fixtures gardent configuration et hooks de faute, avec les
+mêmes tests. Les tests kernel consomment cet hôte ; **la cible kernel livrée ne
+dépend pas de Studio**. Pas de nouvelle bibliothèque de production ni de physique
+Minecraft. Ownership S18/S03/S55 ; modèle limité S51/S57/S58.
+
+Le calcul scalaire `support/interval_arithmetic.h` est installé avec le SDK : le
+simulateur réutilise les mêmes opérations que les enveloppes natives sans inclure
+un header privé. Sémantique, hypothèses IEC 559/sans fast-math et complexité O(1)
+inchangées ; pas une bibliothèque numérique générale, ni une suppression des
+arrondis extérieurs. Bornes physiques de Newton et courbe Bézier restent des
+formules distinctes. Fondements et limites : S50/S51/S52.
+
+[Preuves ciblées](evidence/shared-development-host.zip) : seize CTests par OS,
+quinze catégories ASan/UBSan Linux, consommateurs CMake des SDK installés sur les
+deux OS. Les appels sans ancrages conservent notamment 49 états, coût 15 et huit
+états de chemin dans le banc de référence. Ancrages exacts de vitesses différentes,
+limite d'états insuffisante et coordonnées non finies refusées sont couverts.
+Le nouveau test a trouvé une lecture possible de `sink.status()` avant
+`sink.offer()` dans deux arguments d'un même appel : les opérations sont maintenant
+séquencées. Le rouge est conservé ; aucune source partielle n'est publiée sous
+statut `ready`. Cette erreur était introduite pendant l'ajout, pas une régression
+silencieuse déclarée dans les lots antérieurs.

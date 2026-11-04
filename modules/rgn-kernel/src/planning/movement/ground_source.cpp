@@ -108,7 +108,8 @@ void healthy(const Source& source,const WorkBudget& work) {
 }
 GroundMovementBuild buildGroundMovementSource(const GroundMesh& mesh,GroundStateSampler& sampler,
     std::span<const GroundMovementChoice> choices,MovementBody body,GroundMovementSettings settings,
-    GroundMovementLimits limits,SourceRevision revision,WorkBudget& work,std::pmr::memory_resource& upstream) {
+    GroundMovementLimits limits,SourceRevision revision,WorkBudget& work,std::pmr::memory_resource& upstream,
+    std::span<const MovementState> anchors) {
     GroundMovementBuild result{SearchSourceStatus::invalid,{}, {}};
     const auto before=work.used();std::unique_ptr<Source> source;
     try {
@@ -124,6 +125,13 @@ GroundMovementBuild buildGroundMovementSource(const GroundMesh& mesh,GroundState
                 charge();require(std::isfinite(duration)&&duration>0,SearchSourceStatus::invalid);
                 source->choices.push_back({choice.model,choice.maximumDistance,duration});
             }
+        }
+        // H host anchors add O(H) time/storage, under the SAME state/byte/work
+        // quotas as geometry sampling. Exact states are retained; this neither
+        // certifies reachability nor constructs a special edge or endpoint snap.
+        for(const auto& anchor:anchors){
+            healthy(*source,work);StateSink sink(*source,anchor.position,0,work);
+            const auto accepted=sink.offer(anchor);require(accepted,sink.status());
         }
         const auto polygons=mesh.polygons();const auto corners=mesh.corners();const auto vertices=mesh.vertices();
         require(polygons.size()<=std::numeric_limits<std::uint32_t>::max(),SearchSourceStatus::numericRange);

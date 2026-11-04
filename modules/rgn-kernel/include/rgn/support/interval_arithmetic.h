@@ -6,7 +6,7 @@
 #include <limits>
 
 namespace rgn::interval_detail {
-// Narrow private scalar arithmetic shared by curve bounds and the independent
+// Narrow scalar arithmetic shared by curve bounds and the independent
 // force-driven test host. Each operation: O(1) time/space, no allocation or
 // callback. Finite IEC 559 binary doubles, gradual underflow, no fast-math.
 // One representable outward step includes rounding. Exact zero identities

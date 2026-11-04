@@ -22,6 +22,10 @@ Ground/Studio/A* supplémentaire. Sous Linux, construire les trois cibles optée
 `rgn.execution-sanitized`, `rgn.movement-sanitized`, `rgn.journey-sanitized`
 dans le même arbre, puis leurs cinq catégories respectives. Elles partagent
 les objets instrumentés du kernel.
+L'hôte physique commun est maintenant dans `rgn-studio/src/simulation`, sans
+GUI ; les fixtures kernel le consomment pour éviter deux implémentations. Cela
+ne relie pas la bibliothèque kernel livrée à Studio. Les ancrages exacts sont
+qualifiés dans les catégories de génération existantes, sous les mêmes quotas.
 `rgn.execution-contracts journeys --capture <chemin>` écrit, sur demande,
 les observations et prédictions des dix-huit variantes, plafonnées à 1 Mio ;
 une erreur d'écriture/flush échoue. Le renderer

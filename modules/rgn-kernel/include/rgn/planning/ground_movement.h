@@ -62,7 +62,11 @@ struct GroundMovementBuild {
 // input geometry and fixed source control have separately owned storage.
 // Resource outlives the returned source; work remains cumulative. The provided
 // revision identifies geometry/profile/body/policy semantics, not a new world.
+// Optional exact host anchors precede sampled states in the supplied order.
+// The host supplies complete supported physical states under this revision;
+// anchors are not snapped/projected or declared reachable by insertion. Normal
+// movement validation still proves every offered transition. No state merging.
 GroundMovementBuild buildGroundMovementSource(const GroundMesh&,GroundStateSampler&,
     std::span<const GroundMovementChoice>,MovementBody,GroundMovementSettings,GroundMovementLimits,
-    SourceRevision,WorkBudget&,std::pmr::memory_resource&);
+    SourceRevision,WorkBudget&,std::pmr::memory_resource&,std::span<const MovementState> anchors={});
 } // namespace rgn

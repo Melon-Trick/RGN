@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/execution.h>
 #include <rgn/planning/search_registry.h>
-#include "support/force_host.h"
+#include "simulation/force_host.h"
 #include "support/execution_capture.h"
 #include <cstdio>
 #include <set>
@@ -10,10 +10,10 @@
 namespace {
 using namespace rgn;
 using rgn_tests::GroundScene;
-using rgn_tests::ForceHost;
+using rgn::studio::simulation::ForceHost;
 void require(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 MovementExecutionSettings settings(double step=.05){return {1e-7,1e-7,1e-7,step,1<<16};}
-rgn_tests::ForceBodySettings physics(double scale=1){return {2,1000*scale,20*scale,20*scale,1e-7,1e-7,1e-7,1<<16};}
+rgn::studio::simulation::ForceBodySettings physics(double scale=1){return {2,1000*scale,20*scale,20*scale,1e-7,1e-7,1e-7,1<<16};}
 MovementState initial(){return {{1,0,0},{},MovementSupport{1},0};}
 MovementRequest walking(){return {initial(),{{3,0,0},{},MovementSupport{1},0},{1},1};}
 MovementCandidate candidate(GroundScene& scene,const MovementModel& model,MovementRequest request,WorkBudget& work){
@@ -54,7 +54,7 @@ void run(MovementExecution& execution,ForceHost& host,WorkContext& physical,doub
 void protocol(){
     GroundScene scene;WorkBudget nav(100000),physicsWork(100000);WorkContext physical{physicsWork,scene.memory};
     const auto model=scene.choices[0].model;const auto prepared=candidate(scene,*model,walking(),nav);
-    ForceHost host(scene.host,initial(),physics());MovementExecution execution(model,prepared,scene.host,settings(),{80,1},nav,scene.memory);
+    ForceHost host(scene.host,scene.host,{1},initial(),physics());MovementExecution execution(model,prepared,scene.host,settings(),{80,1},nav,scene.memory);
     const auto proposal=execution.propose(host.observe({1},physical),.05);require(bool(proposal.command),"begin proposal");
     require(host.snapshot().state.velocity==Vec3{}&&!host.snapshot().owner,"proposal does not apply");
     const auto receipt=host.submit(*proposal.command,physical);const auto applications=host.appliedCommands;
@@ -95,7 +95,7 @@ void journeys(rgn_tests::ExecutionCapture* capture=nullptr){
         do{route=search.query->advance(4);}while(route.status==SearchStatus::inProgress);
         require(route.status==SearchStatus::found,"physical journey route");std::vector<SearchPathStep> path(route.pathSize);
         require(search.query->copyPath(path)==SearchCopyStatus::copied,"physical journey path");search.query.reset();
-        ForceHost host(scene.host,source.source->states()[start.value],physics(scale));std::set<std::uint64_t> kinds;
+        ForceHost host(scene.host,scene.host,{1},source.source->states()[start.value],physics(scale));std::set<std::uint64_t> kinds;
         const auto name="scale="+std::to_string(scale)+"_step="+std::to_string(step)+"_reverse="+std::to_string(reverse);
         if(capture)capture->geometry(name,scene);
         double maximumPositionError=0,maximumVelocityError=0;
@@ -130,25 +130,25 @@ void journeys(rgn_tests::ExecutionCapture* capture=nullptr){
 }
 void observations(){
     GroundScene scene;WorkBudget nav(1000000),physicsWork(1000000);WorkContext physical{physicsWork,scene.memory};auto model=scene.choices[0].model;
-    ForceHost host(scene.host,initial(),physics());host.horizontalGain=.5;
+    ForceHost host(scene.host,scene.host,{1},initial(),physics());host.horizontalGain=.5;
     MovementExecution execution(model,candidate(scene,*model,walking(),nav),scene.host,settings(),{83,1},nav,scene.memory);
     apply(execution,host,physical);apply(execution,host,physical);
     require(execution.report().phase==ExecutionPhase::needsInterruption&&execution.report().problem.issue==ExecutionIssue::deviation,"actual actuator mismatch detected");
     require(host.snapshot().state.position.x!=1,"force integration moved body");
     run(execution,host,physical);require(execution.report().phase==ExecutionPhase::interrupted,"mismatch physically stopped");
-    ForceHost changed(scene.host,initial(),physics());MovementExecution world(model,candidate(scene,*model,walking(),nav),scene.host,settings(),{83,2},nav,scene.memory);
+    ForceHost changed(scene.host,scene.host,{1},initial(),physics());MovementExecution world(model,candidate(scene,*model,walking(),nav),scene.host,settings(),{83,2},nav,scene.memory);
     apply(world,changed,physical);apply(world,changed,physical);
     scene.host.physics.obstacles.push_back(*Aabb::fromCorners({2.5,-.5,-.5},{2.8,1,.5}));++scene.host.physics.version.revision;
     require(!world.propose(changed.snapshot(),.05).command&&world.report().problem.movement==MovementStatus::stale,"world change stops further motion commands");
     run(world,changed,physical);require(world.report().phase==ExecutionPhase::interrupted&&!changed.snapshot().owner,"stale view interruption");
     scene.host.physics.obstacles.pop_back();++scene.host.physics.version.revision;
-    auto old=candidate(scene,*model,walking(),nav);ForceHost moved(scene.host,initial(),physics());moved.impulse({.1,0,0});
+    auto old=candidate(scene,*model,walking(),nav);ForceHost moved(scene.host,scene.host,{1},initial(),physics());moved.impulse({.1,0,0});
     MovementExecution exact(model,old,scene.host,settings(),{83,3},nav,scene.memory);
     require(!exact.propose(moved.snapshot(),.05).command&&exact.report().problem.issue==ExecutionIssue::deviation,"no implicit initial-state rebase");
 }
 void interruptions(){
     GroundScene scene;WorkBudget nav(1000000),physicsWork(1000000);WorkContext physical{physicsWork,scene.memory};auto model=scene.choices[0].model;
-    ForceHost ground(scene.host,initial(),physics());MovementExecution walk(model,candidate(scene,*model,walking(),nav),scene.host,settings(),{84,1},nav,scene.memory);
+    ForceHost ground(scene.host,scene.host,{1},initial(),physics());MovementExecution walk(model,candidate(scene,*model,walking(),nav),scene.host,settings(),{84,1},nav,scene.memory);
     apply(walk,ground,physical);for(unsigned i=0;i<5;++i)apply(walk,ground,physical);
     const auto before=ground.snapshot();require(before.state.velocity.length()>0,"moving before interruption");
     walk.requestInterruption();apply(walk,ground,physical);
@@ -156,7 +156,7 @@ void interruptions(){
     run(walk,ground,physical);require(walk.report().phase==ExecutionPhase::interrupted&&ground.snapshot().time>before.time&&ground.snapshot().state.velocity==Vec3{},"finite ground braking");
     // Stop during flight defers the physical release until the committed jump lands.
     const MovementState a{{3.5,0,0},{},MovementSupport{1},0},b{{5.5,0,0},{},MovementSupport{2},0};auto jumping=scene.choices[1].model;
-    ForceHost air(scene.host,a,physics());MovementExecution jump(jumping,candidate(scene,*jumping,{a,b,{1},1.5},nav),scene.host,settings(),{84,2},nav,scene.memory);
+    ForceHost air(scene.host,scene.host,{1},a,physics());MovementExecution jump(jumping,candidate(scene,*jumping,{a,b,{1},1.5},nav),scene.host,settings(),{84,2},nav,scene.memory);
     apply(jump,air,physical);for(unsigned i=0;i<5;++i)apply(jump,air,physical);
     const auto airborne=air.snapshot();require(airborne.state.position.y>0&&!airborne.state.support,"actual airborne state");
     jump.requestInterruption();apply(jump,air,physical);
@@ -177,17 +177,17 @@ struct AllocatingModel final : MovementModel {
 };
 void resources(){
     GroundScene scene;WorkBudget nav(1000000),physicsWork(1000000);WorkContext physical{physicsWork,scene.memory};auto model=scene.choices[0].model;
-    ForceHost host(scene.host,initial(),physics());MovementExecution execution(model,candidate(scene,*model,walking(),nav),scene.host,settings(),{85,1},nav,scene.memory);
+    ForceHost host(scene.host,scene.host,{1},initial(),physics());MovementExecution execution(model,candidate(scene,*model,walking(),nav),scene.host,settings(),{85,1},nav,scene.memory);
     apply(execution,host,physical);require(nav.consume(nav.limit()-nav.used()),"exhaust remaining navigation grant");
     require(!execution.propose(host.snapshot(),.05).command&&execution.report().problem.movement==MovementStatus::workLimit,"exhausted navigation detected");
     run(execution,host,physical);require(execution.report().phase==ExecutionPhase::interrupted&&nav.used()==nav.limit(),"physical stop without renewing navigation credits");
     WorkBudget bounded(100000);auto custom=std::make_shared<AllocatingModel>();auto r=walking();r.initial.velocity=r.terminal.velocity={1,0,0};r.terminal.position={2,0,0};
-    ForceHost allocating(scene.host,r.initial,physics());auto config=settings();config.maximumSamplingBytes=0;
+    ForceHost allocating(scene.host,scene.host,{1},r.initial,physics());auto config=settings();config.maximumSamplingBytes=0;
     MovementExecution limited(custom,candidate(scene,*custom,r,bounded),scene.host,config,{85,2},bounded,scene.memory);
     apply(limited,allocating,physical);
     require(limited.report().phase==ExecutionPhase::needsInterruption&&limited.report().problem.movement==MovementStatus::memoryLimit,"ignored sampling quota latched after applied begin");
     run(limited,allocating,physical);require(limited.report().phase==ExecutionPhase::interrupted,"sampling refusal does not release moving body");
-    WorkBudget actorNav(1000000);ForceHost failure(scene.host,initial(),physics());
+    WorkBudget actorNav(1000000);ForceHost failure(scene.host,scene.host,{1},initial(),physics());
     MovementExecution actor(model,candidate(scene,*model,walking(),actorNav),scene.host,settings(),{85,3},actorNav,scene.memory);
     apply(actor,failure,physical);auto proposed=actor.propose(failure.snapshot(),.05);require(bool(proposed.command),"physical allocation probe command");
     const auto before=failure.snapshot();scene.memory.refuse=true;
