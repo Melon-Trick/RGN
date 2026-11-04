@@ -140,21 +140,25 @@ NavigationBuild NavigationBuilder::build(MovementState initial,MovementState ter
         // An advanced source owns its transitions/models already. Separate
         // choices cannot reconfigure it; reject instead of silently ignoring
         // even an explicit empty selection. Check before any source callback.
+        const auto resolvedMovements=configuration_->hasMovements();
+        require(!resolvedMovements||!movementsSelected_,NavigationIssue::invalidSettings);
         require(!source_||!movementsSelected_,NavigationIssue::invalidSettings);
+        require(!source_||!resolvedMovements,NavigationIssue::unsupported);
         require(initial.position.finite()&&initial.velocity.finite()&&terminal.position.finite()&&terminal.velocity.finite(),NavigationIssue::invalidInput);
         require(!work.exhausted(),NavigationIssue::workLimit);
         auto plan=std::make_unique<Plan>(*configuration_,*world_,MovementSequenceRequest{initial,terminal,*body_},revision,work,upstream);
+        const auto choices=resolvedMovements?plan->configuration_.movementChoices():choices_;
         SearchState start,goal;const auto& settings=plan->configuration_.values();
         if(ground_) {
-            require(movementsSelected_,NavigationIssue::invalidSettings);const std::array anchors{initial,terminal};
-            auto built=buildGroundMovementSource(*ground_->mesh,*ground_->sampler,choices_,*body_,ground_->settings,ground_->limits,revision,work,upstream,anchors);
+            require(movementsSelected_||resolvedMovements,NavigationIssue::invalidSettings);const std::array anchors{initial,terminal};
+            auto built=buildGroundMovementSource(*ground_->mesh,*ground_->sampler,choices,*body_,ground_->settings,ground_->limits,revision,work,upstream,anchors);
             sourceStatus(built.status);require(bool(built.source),NavigationIssue::invalidInput);
             plan->report_.sourceResidentBytes=built.statistics.residentBytes;plan->report_.sourceControlBytes=built.statistics.controlBytes;
             plan->report_.sourcePeakBytes=built.statistics.peakBytes;
             plan->ownedSource_=std::move(built.source);start={0};goal=initial==terminal?SearchState{0}:SearchState{1};
         }else if(volume_) {
-            require(movementsSelected_,NavigationIssue::invalidSettings);
-            auto built=buildVolumeMovementSource(*volume_->volume,initial,terminal,volume_->variants,choices_,*body_,volume_->limits,revision,work,upstream);
+            require(movementsSelected_||resolvedMovements,NavigationIssue::invalidSettings);
+            auto built=buildVolumeMovementSource(*volume_->volume,initial,terminal,volume_->variants,choices,*body_,volume_->limits,revision,work,upstream);
             sourceStatus(built.status);require(bool(built.source),NavigationIssue::invalidInput);
             plan->report_.sourceResidentBytes=built.statistics.residentBytes;plan->report_.sourceControlBytes=built.statistics.controlBytes;
             plan->report_.sourcePeakBytes=built.statistics.peakBytes;

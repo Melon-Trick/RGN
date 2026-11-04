@@ -1858,3 +1858,116 @@ builder commun et Studio puis retirer MovementRegistry avec ses consommateurs.
 Il est encore utilisé par Studio et des tests : aucun retrait prématuré ou alias
 de compatibilité. Ce lot ne qualifie pas les profils/requêtes, le multi-agent,
 les recherches restantes ou de nouveaux parcours Studio.
+
+<a id="movement-profile-resolution"></a>
+
+### Résolution des mouvements par profil et requête — deuxième unité T13
+
+**Contexte.** Après R1–R4, l'utilisateur confirme explicitement P01–P06 :
+« Oui, implémente ce contrat ». NavigationConfigurationBuilder résout maintenant
+les mouvements du catalogue avec les sections de navigation existantes. La
+création d'entrée reste dans movement, partagée avec le catalogue ; interpréteur,
+validation physique et autorité ne sont pas dupliqués.
+
+**API et politique.** `movements(catalogue, selection, profileRevision, overrides)`
+exige une sélection explicite, éventuellement vide. Aucun ajout au catalogue
+n'active un mouvement. Les blocs définition, objectif et génération sont
+surchargeables par profil ; définition et objectif dans la même couche sont
+ambigus et refusés. Le remplacement de définition fournit une déclaration entière
+ou un modèle hôte opaque. Les champs inconnus d'un modèle opaque ne sont jamais
+devinés ; modifier son objectif sans déclaration est `unsupported`.
+
+`movementRequest(request, revision)` utilise la politique explicite
+`movementRequestPolicy`. La requête peut retirer des clés, réduire les horizons
+et sélectionner un sous-multiensemble des durées : dupliquer une durée n'ajoute
+pas d'options autorisées. Une modification autorisée de coût/priorité crée un
+modèle déclaratif distinct sous révision hôte explicite ; les limites physiques
+restent identiques. Une définition physique ne peut pas venir de la requête.
+Toutes les couches fournies sont validées, même ensuite masquées ou exclues.
+La priorité conserve son rôle de départage à coût égal ; aucune permission ne
+provient d'un coût avantageux. La borne nulle du raccord de mouvements reste
+valide pour les coûts finis/non négatifs ; cela ne valide pas une autre heuristique.
+
+**Résultat et vies.** La configuration expose les mouvements, leur origine par
+bloc, origine de la sélection, catalogue/profil/requête/effectif et politiques effectives. L'ordre de
+sélection est conservé. Les entrées possèdent leurs clés/durées ; la table de
+MovementChoice est matérialisée une fois par résultat et garde ses entrées.
+Une surcharge de génération conserve le modèle et sa déclaration, autorisant
+une surcharge d'objectif ultérieure. Une définition/objectif créant un nouveau
+modèle exige une nouvelle révision, sans identifiant synthétique ou hash tronqué.
+Les conflits sont contrôlés dans les vues connues ; l'hôte reste propriétaire
+de la cohérence des identités entre ses vues indépendantes.
+
+`base(profile)` réutilise un profil résolu : sans changement de mouvement, la
+table est partagée sans allocation PMR de mouvements ou reconstruction de modèle.
+Les métadonnées sont encore vérifiées en O(M), pas une résolution entière en O(1).
+Les requêtes ne deviennent pas de nouvelles bases et leurs politiques ne sont
+pas extensibles par héritage. Un résultat modifié garde ses entrées, pas une
+chaîne de tables parentes ou le catalogue complet. Les anciens calculs conservent
+leurs modèles ; une modification réelle du monde reste soumise aux gardes
+existantes et à l'interruption physique, jamais annulée par une version immuable.
+
+**Quotas.** L'overload de resolve avec NavigationResolutionLimits, WorkBudget et
+PMR borne sélection, clés, durées, allocations transitoires, table et nouveaux
+modèles/contrôles. L'entrée historique de résolution navigation seule retourne
+`resourcesRequired` si des mouvements lui sont fournis. Les allocations de la
+valeur NavigationConfiguration/clé std::string de navigation restent celles du
+résolveur existant, distinctes du quota de mouvements et bornées par la longueur
+de clé admise ; les métriques PMR ne sont jamais annoncées comme mémoire totale.
+Modèles opaques et entrées héritées gardent leurs propriétaires ; un amont commun
+borné couvre plusieurs versions. La ressource fournie vit jusqu'au dernier
+utilisateur fort/faible, sur le thread propriétaire. Le quota reste vivant via
+l'allocateur standard même après destruction de sa table.
+
+Avec C disponibilités, M clés de profil, R surcharges, K longueur de clé et D
+durées : temps `O(K × (M log(C+1)+(M+R) log(M+1)) + D log(D+1) + C log(M+1))`,
+scratch O(M+R+D), table retenue O(M) plus entrées/modèles modifiés.
+La vérification d'identité parcourt le catalogue avec O(M) références temporaires,
+pas une copie de ses C entrées par profil. Coûts des callbacks, allocations amont,
+libérations et copies de navigation s'ajoutent. Aucun gain CPU n'est revendiqué.
+Alternatives : reconstruire tous les modèles par requête, fusion récursive de
+champs ou muter un profil actif ; elles perdent partage ou cohérence. R1–R4 et
+S18/S03/S11/S68/S69/S70/S72/S73/S74 sont les fondements, avec leurs limites dans
+le [catalogue](research/refoundation_sources.md).
+
+**Raccord.** NavigationBuilder consomme la configuration copiée dans son plan.
+Les choix bruts sont exclusifs avec une table résolue, même si les deux sont
+vides. Le raccord avancé emprunté n'a pas de contrat d'application du profil :
+il retourne `NavigationIssue::unsupported` avant callback/travail. Sa composition
+brute sans table conserve son comportement. Les providers générés Ground/Volume
+consomment effectivement les choix ; aucune option ignorée ou modèle substitué.
+
+**Cinq catégories qualifiées.**
+
+1. Résolution : ordre, zéro/absence, sélection vide, provenance par bloc et versions,
+   clés inconnues/doublons, génération seule puis objectif, ajout au catalogue.
+2. Capacités : permissions même pour une valeur égale, définition de requête
+   interdite, horizon/durée/multiplicité non extensibles, physique à vitesse nulle
+   refusant le déplacement malgré coût nul, extensions opaques et révisions.
+3. Vies : entrées sélectionnées sans catalogue retenu, table partagée, politiques
+   non extensibles, absence de chaîne de requêtes, modèle puis contrôle faible.
+4. Ressources : travail/octets exacts et une unité manquante, chaque préfixe de
+   travail interrompu, chaque allocation refusée, y compris copie de clé longue,
+   nettoyage et préservation du profil existant lors d'un échec de requête.
+5. Raccord : Ground entre plateformes et Volume sous gravité réellement préparés,
+   configuration d'appel détruite avant préparation finale, choix contradictoires
+   et source avancée refusés, consommateur C++ public installé.
+
+Seize CTests passent par OS : cinq profils, cinq catalogues, cinq navigation et
+package ; cinq profils passent sous ASan/UBSan Linux. Les enrichissements et la
+garde finale du budget sont suivis du rejeu profils/package, puis seuls les deux
+cas profils concernés, navigation et package sont rejoués pour les getters de
+politique et le refus `unsupported`. Les consommateurs des SDK existants sont
+compilés/exécutés sur Windows/GCC 13.1 et Linux/GCC 13.3 ; le package résout un
+profil et prépare un parcours via cette configuration.
+Sur le banc Linux à un mouvement/objectif/génération remplacés : 94 crédits,
+728 o locaux retenus, pic 808 o, 800 o amont retenus, 14 allocations. Pas une
+mémoire par agent ou une comparaison de performance avec les autres bancs.
+[Preuves bornées](evidence/movement-profiles.zip) : logs, commandes et empreintes.
+Le premier lancement CTest Windows reste bloqué au package avec MinGW absent du
+PATH parent ; ses processus propres sont identifiés/arrêtés, puis les mêmes tests
+passent avec le runtime configuré. Cet essai ne compte pas comme validation.
+
+**Suite.** T13 reste ouverte : migration du profil Studio et retrait de
+MovementRegistry avec ses consommateurs/enregistrements. Aucun parcours Studio,
+multi-agent, algorithme absent ou binding n'est qualifié par ce lot natif.

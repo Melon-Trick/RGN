@@ -30,16 +30,38 @@ NavigationConfigurationBuilder& NavigationConfigurationBuilder::common(const Nav
 NavigationConfigurationBuilder& NavigationConfigurationBuilder::profile(const NavigationOverrides& v,SourceRevision r)noexcept{profile_=&v;profileRevision_=r;return *this;}
 NavigationConfigurationBuilder& NavigationConfigurationBuilder::request(const NavigationOverrides& v,SourceRevision r)noexcept{request_=&v;requestRevision_=r;return *this;}
 NavigationConfigurationBuilder& NavigationConfigurationBuilder::requestPolicy(NavigationOverridePolicy v)noexcept{policy_=v;return *this;}
-NavigationConfigurationResult NavigationConfigurationBuilder::resolve(SourceRevision revision,std::size_t maximum)const noexcept try {
-    if(!common_||!policy_)return {ConfigurationStatus::invalidSettings,{}};
-    if(common_->strategy.size()>maximum||keyLimit(profile_,maximum)||keyLimit(request_,maximum))return {ConfigurationStatus::keyLimit,{}};
-    if(common_->strategy.empty()||!valid(common_->checks)||!valid(common_->execution)
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::base(const NavigationConfiguration& value)noexcept{base_=&value;return *this;}
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::movements(const MovementCatalogue& catalogue,std::span<const std::string_view> selection,
+    SourceRevision revision,std::span<const MovementOverride> overrides)noexcept{
+    catalogue_=&catalogue;selection_=selection;movementProfileRevision_=revision;movementOverrides_=overrides;return *this;
+}
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::movementRequest(const MovementRequestOverrides& value,SourceRevision revision)noexcept{
+    movementRequest_=&value;movementRequestRevision_=revision;return *this;
+}
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::movementRequestPolicy(MovementRequestPolicy value)noexcept{movementPolicy_=value;return *this;}
+NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(SourceRevision revision,std::size_t maximum)const noexcept try {
+    if(base_&&(common_||profile_||base_->provenance_.request||(base_->movementProvenance_&&base_->movementProvenance_->request)
+        ||(base_->hasMovements()&&catalogue_)))return {ConfigurationStatus::invalidSettings,{}};
+    const auto* common=base_?&base_->values_:common_;
+    const auto policy=policy_?policy_:(base_?std::optional{base_->requestPolicy_}:std::nullopt);
+    if(!common||!policy)return {ConfigurationStatus::invalidSettings,{}};
+    if(base_){const auto& p=*policy;const auto& allowed=base_->requestPolicy_;
+        if((p.strategy&&!allowed.strategy)||(p.search&&!allowed.search)||(p.checks&&!allowed.checks)
+            ||(p.sequence&&!allowed.sequence)||(p.execution&&!allowed.execution)||(p.path&&!allowed.path))return {ConfigurationStatus::forbiddenOverride,{}};
+    }
+    if(common->strategy.size()>maximum||keyLimit(profile_,maximum)||keyLimit(request_,maximum))return {ConfigurationStatus::keyLimit,{}};
+    if(common->strategy.empty()||!valid(common->checks)||!valid(common->execution)
         ||(profile_&&!valid(*profile_,maximum))||(request_&&!valid(*request_,maximum)))return {ConfigurationStatus::invalidSettings,{}};
-    if(request_&&forbidden(*request_,*policy_))return {ConfigurationStatus::forbiddenOverride,{}};
-    auto values=*common_;constexpr auto common=ConfigurationOrigin::common;
-    NavigationOrigins origins{common,common,common,common,common,common};
+    if(request_&&forbidden(*request_,*policy))return {ConfigurationStatus::forbiddenOverride,{}};
+    auto values=*common;constexpr auto fromCommon=ConfigurationOrigin::common;
+    NavigationOrigins origins=base_?base_->origins_:NavigationOrigins{fromCommon,fromCommon,fromCommon,fromCommon,fromCommon,fromCommon};
     if(profile_)apply(values,origins,*profile_,ConfigurationOrigin::profile);
     if(request_)apply(values,origins,*request_,ConfigurationOrigin::request);
-    return {ConfigurationStatus::ready,NavigationConfiguration(std::move(values),origins,{revision,commonRevision_,profileRevision_,requestRevision_})};
+    NavigationConfiguration result(std::move(values),origins,{revision,base_?base_->provenance_.common:commonRevision_,base_?base_->provenance_.profile:profileRevision_,requestRevision_});
+    result.requestPolicy_=*policy;return {ConfigurationStatus::ready,std::move(result)};
 }catch(const std::bad_alloc&){return {ConfigurationStatus::allocationFailure,{}};}
+NavigationConfigurationResult NavigationConfigurationBuilder::resolve(SourceRevision revision,std::size_t maximum)const noexcept{
+    if(catalogue_||movementRequest_||movementPolicy_||(base_&&base_->hasMovements()))return {ConfigurationStatus::resourcesRequired,{}};
+    return resolveNavigation(revision,maximum);
+}
 } // namespace rgn

@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/navigation/execution.h>
 #include <rgn/planning/search.h>
+#include <rgn/movement/movement_catalogue.h>
 #include <string>
 
 namespace rgn {
@@ -30,25 +31,72 @@ struct NavigationProvenance {
     SourceRevision effective,common;
     std::optional<SourceRevision> profile,request;
 };
+struct MovementDefinitionOverride {
+    SourceRevision modelRevision;
+    std::variant<MovementDescription,std::shared_ptr<const MovementModel>> value;
+};
+struct MovementObjectiveOverride {MovementObjective value;SourceRevision modelRevision;};
+struct MovementOverride {
+    std::string_view key;
+    std::optional<MovementDefinitionOverride> definition;
+    std::optional<MovementObjectiveOverride> objective;
+    std::optional<MovementGeneration> generation;
+};
+struct MovementRequestOverrides {
+    // nullopt inherits selection; an explicit empty span disables all movements.
+    std::optional<std::span<const std::string_view>> selection;
+    std::span<const MovementOverride> overrides;
+};
+struct MovementRequestPolicy {bool selection,objective,generation;};
+struct MovementOrigins {ConfigurationOrigin definition,objective,generation;};
+struct ResolvedMovement {std::shared_ptr<const CatalogueMovement> entry;MovementOrigins origins;};
+struct MovementConfigurationProvenance {
+    SourceRevision effective,catalogue,profile;std::optional<SourceRevision> request;
+    ConfigurationOrigin selection{ConfigurationOrigin::profile};
+};
+struct MovementConfigurationStatistics {
+    std::uint64_t work{};std::size_t selected{},sharedEntries{},changedEntries{};
+    // New movement owner's bytes only. Inherited/shared storage and navigation
+    // value/string/control allocations are separate, never counted as zero RSS.
+    std::size_t residentBytes{},peakBytes{},quotaControlBytes{};bool sharedTable{};
+};
+struct NavigationResolutionLimits {std::size_t maximumStrategyKeyLength;MovementCatalogueLimits movements;};
+namespace navigation_detail {struct MovementConfiguration;}
 class NavigationConfigurationBuilder;
 class NavigationConfiguration {
 public:
     const NavigationSettings& values()const noexcept{return values_;}
     const NavigationOrigins& origins()const noexcept{return origins_;}
     const NavigationProvenance& provenance()const noexcept{return provenance_;}
+    NavigationOverridePolicy requestPolicy()const noexcept{return requestPolicy_;}
+    const std::optional<MovementRequestPolicy>& movementRequestPolicy()const noexcept{return movementPolicy_;}
+    bool hasMovements()const noexcept{return bool(movements_);}
+    std::span<const ResolvedMovement> movements()const noexcept;
+    std::span<const MovementChoice> movementChoices()const noexcept;
+    const std::optional<MovementConfigurationProvenance>& movementProvenance()const noexcept{return movementProvenance_;}
+    MovementConfigurationStatistics movementStatistics()const noexcept{return movementStatistics_;}
 private:
     friend class NavigationConfigurationBuilder;
     NavigationConfiguration(NavigationSettings values,NavigationOrigins origins,NavigationProvenance provenance)
         :values_(std::move(values)),origins_(origins),provenance_(provenance){}
     NavigationSettings values_;NavigationOrigins origins_;NavigationProvenance provenance_;
+    NavigationOverridePolicy requestPolicy_{};std::optional<MovementRequestPolicy> movementPolicy_;
+    std::shared_ptr<const navigation_detail::MovementConfiguration> movements_;
+    std::optional<MovementConfigurationProvenance> movementProvenance_;
+    MovementConfigurationStatistics movementStatistics_;
 };
-enum class ConfigurationStatus { ready,invalidSettings,forbiddenOverride,keyLimit,allocationFailure };
-struct NavigationConfigurationResult {ConfigurationStatus status;std::optional<NavigationConfiguration> configuration;};
+enum class ConfigurationStatus { ready,invalidSettings,forbiddenOverride,keyLimit,allocationFailure,movement,resourcesRequired };
+struct NavigationConfigurationResult {
+    ConfigurationStatus status;std::optional<NavigationConfiguration> configuration;
+    MovementCatalogueStatus movementIssue{MovementCatalogueStatus::ready};
+};
 // Setup only: inputs borrowed through resolve, result owns all values/keys.
 // Every supplied layer is validated, including values later overridden. Policy
-// is required explicitly. No registry lookup, capability mutation, IO or live
+// is required explicitly. No algorithm factory lookup, capability mutation, IO or live
 // update; publish a new resolved revision for NEW attempts instead.
-// For key length K, O(K) time/storage plus O(1) typed sections. Key length cap
+// Navigation-only: for strategy key length K, O(K) time/storage and O(1) sections.
+// Movement resolution adds the table/lookup work documented at implementation.
+// The key length cap
 // bounds admitted characters, not allocator metadata/capacity or fixed control.
 class NavigationConfigurationBuilder {
 public:
@@ -56,10 +104,28 @@ public:
     NavigationConfigurationBuilder& profile(const NavigationOverrides&,SourceRevision)noexcept;
     NavigationConfigurationBuilder& request(const NavigationOverrides&,SourceRevision)noexcept;
     NavigationConfigurationBuilder& requestPolicy(NavigationOverridePolicy)noexcept;
+    // Reuse a resolved PROFILE. Request-derived snapshots cannot become a base;
+    // do not chain authorities or retain a sequence of ancestor tables.
+    // Exclusive with common/profile setters; an existing movement table is also
+    // exclusive with another catalogue. Policies may be retained or restricted.
+    NavigationConfigurationBuilder& base(const NavigationConfiguration&)noexcept;
+    NavigationConfigurationBuilder& movements(const MovementCatalogue&,std::span<const std::string_view> selection,
+        SourceRevision profileRevision,std::span<const MovementOverride> profileOverrides={})noexcept;
+    NavigationConfigurationBuilder& movementRequest(const MovementRequestOverrides&,SourceRevision)noexcept;
+    NavigationConfigurationBuilder& movementRequestPolicy(MovementRequestPolicy)noexcept;
+    // Legacy navigation-only entry point refuses movement inputs explicitly.
     NavigationConfigurationResult resolve(SourceRevision,std::size_t maximumStrategyKeyLength)const noexcept;
+    // Movement input collections/new live bytes use explicit quotas and work.
+    // PMR outlives all strong/weak references; owner-thread as the catalogue.
+    NavigationConfigurationResult resolve(SourceRevision,NavigationResolutionLimits,WorkBudget&,std::pmr::memory_resource&)const;
 private:
+    NavigationConfigurationResult resolveNavigation(SourceRevision,std::size_t)const noexcept;
     const NavigationSettings* common_{};const NavigationOverrides* profile_{};const NavigationOverrides* request_{};
     SourceRevision commonRevision_{};std::optional<SourceRevision> profileRevision_,requestRevision_;
     std::optional<NavigationOverridePolicy> policy_;
+    const NavigationConfiguration* base_{};const MovementCatalogue* catalogue_{};
+    std::span<const std::string_view> selection_;std::span<const MovementOverride> movementOverrides_;
+    SourceRevision movementProfileRevision_{};const MovementRequestOverrides* movementRequest_{};
+    std::optional<SourceRevision> movementRequestRevision_;std::optional<MovementRequestPolicy> movementPolicy_;
 };
 } // namespace rgn

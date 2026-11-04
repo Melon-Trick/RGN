@@ -158,5 +158,18 @@ int main() {
     const std::array<rgn::MovementCatalogueInput,0> noEntries{};
     auto catalogue=rgn::MovementCatalogueBuilder().entries(noEntries).build({31,1},{0,0,0,4096},compositionWork,*std::pmr::new_delete_resource());
     if(!catalogue.catalogue||!catalogue.catalogue->entries().empty())return 22;
+    const std::array<rgn::MovementCatalogueInput,1> declared{{{"sdk.profile",{32,1},*controlled.description(),{10,durations}}}};
+    rgn::WorkBudget profileWork(10000);
+    auto available=rgn::MovementCatalogueBuilder().entries(declared).build({33,1},{1,128,4,8192},profileWork,*std::pmr::new_delete_resource());
+    if(!available.catalogue)return 23;
+    const std::array<std::string_view,1> selected{"sdk.profile"};
+    auto profiled=rgn::NavigationConfigurationBuilder().common(navigationOptions,{34,1}).requestPolicy({})
+        .movements(*available.catalogue,selected,{35,1}).movementRequestPolicy({})
+        .resolve({36,1},{128,{1,128,4,8192}},profileWork,*std::pmr::new_delete_resource());
+    if(!profiled.configuration||!profiled.configuration->hasMovements())return 24;
+    auto profilePlan=rgn::NavigationBuilder().body({1},empty).configuration(*profiled.configuration).search(registry)
+        .volume(*volume.volume,flyingStates,{4096,4096,16})
+        .build({{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},{37,1},profileWork,*std::pmr::new_delete_resource());
+    if(!profilePlan.plan||profilePlan.plan->advance(16).phase!=rgn::NavigationPhase::ready)return 25;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

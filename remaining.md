@@ -73,8 +73,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   remplacement typé, autorisations, provenance et instantanés immuables. Catalogue
   commun des déclarations/capacités : sélection explicite et principes de
   surcharge/version/quotas approuvés dans T13. Le [catalogue immuable](docs/kernel.md#movement-catalogue)
-  est qualifié ; résolution des profils/requêtes et migration des consommateurs
-  restent ouvertes. Ce catalogue n'est pas un property bag.
+  et la [résolution native des profils/requêtes](docs/kernel.md#movement-profile-resolution)
+  sont qualifiés. Migration Studio et retrait des consommateurs de MovementRegistry
+  restent ouverts ; ce catalogue n'est pas un property bag.
 - [x] Remplacer les factories publiques walk/jump/dash/flight par les builders
   et déclarations hôtes, interprétés/composés par des primitives génériques.
   Corriger les démonstrations pour consommer cette API ; supprimer les alias,

@@ -24,10 +24,11 @@ Fenêtres Windows/D3D11 vérifiées ; modèles CPU Windows/Linux, sans qualifica
 du desktop Linux ou de la physique Minecraft.
 
 Le [catalogue immuable de mouvements](docs/kernel.md#movement-catalogue) possède
-les clés/durées et partage les modèles sous quotas ; sa résolution par profil
-et sa migration dans Studio restent la tâche T13.
+les clés/durées et partage les modèles sous quotas. La [résolution des profils
+et requêtes](docs/kernel.md#movement-profile-resolution) est disponible dans le
+builder commun ; sa migration dans Studio reste la tâche T13.
 
-Ce socle reste une refonte en cours. Résolution des mouvements par profil,
+Ce socle reste une refonte en cours. Migration des profils dans Studio,
 autres recherches, smoothing/steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).
 Les anciens binaires, ABI, schémas et scores ne représentent pas ce nouveau produit.

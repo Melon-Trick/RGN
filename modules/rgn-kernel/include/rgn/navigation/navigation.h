@@ -8,7 +8,7 @@
 namespace rgn {
 enum class NavigationPhase { planning,ready,failed,cancelled };
 enum class NavigationIssue { none,invalidSettings,invalidInput,source,strategy,search,path,movement,stale,
-    workLimit,memoryLimit,allocationFailure,callbackFailure };
+    workLimit,memoryLimit,allocationFailure,callbackFailure,unsupported };
 struct NavigationProblem {
     NavigationIssue issue{NavigationIssue::none};
     SearchSourceStatus source{SearchSourceStatus::ready};
@@ -56,10 +56,13 @@ public:
     NavigationBuilder& search(const SearchRegistry&)noexcept;
     // Choices configure GENERATED Ground/Volume sources. Combining this with
     // source() is invalid, including an explicit empty span, in either order.
+    // Also exclusive with a configuration that resolves movements, even empty.
     NavigationBuilder& movements(std::span<const MovementChoice>)noexcept;
     NavigationBuilder& ground(const GroundMesh&,GroundStateSampler&,GroundMovementSettings,GroundMovementLimits)noexcept;
     NavigationBuilder& volume(const Volume&,std::span<const VolumeMovementVariant>,VolumeMovementLimits)noexcept;
     // Advanced sources own their transitions/models and are not reconfigured.
+    // Resolved movement profiles require an application contract not supplied
+    // by this borrowed-source overload; build reports unsupported before callbacks.
     NavigationBuilder& source(MovementSource&,SearchState initial,SearchState terminal)noexcept;
     NavigationBuild build(MovementState initial,MovementState terminal,SourceRevision,
         WorkBudget&,std::pmr::memory_resource&)const;

@@ -118,8 +118,9 @@ d'implémentation est historique. S18 motive immutabilité et ownership, pas un
 quota mémoire automatique. S03 et S68 rappellent respectivement validité hôte et
 sémantique déclarative connue. Ces cinq travaux appartiennent à des projets
 distincts ; S55 et S70 restent un seul écosystème pour compter les fondements.
-La proposition T13, ses alternatives et sa revue sont dans objectif.md tant que
-la tâche est active ; aucun contrat public de catalogue n'est déclaré implémenté.
+Le contrat T13 et ses alternatives sont dans objectif.md tant que la tâche est
+active ; son état d'implémentation/qualification est dans docs/kernel.md. Les
+sources seules ne prouvent aucune capacité disponible.
 
 Recommandations T13 après accord de principe utilisateur : R1 s'appuie sur
 S69/S70/S18 (collections, validation atomique et interfaces typées) ; R2 sur

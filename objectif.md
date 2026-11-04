@@ -13,8 +13,9 @@ mouvements déclaratifs, le builder commun et une autorité de séquence. Le
 [résolveur existant](docs/kernel.md#navigation-composition) couvre les sections
 navigation commun → profil → requête autorisée, avec provenance et révisions.
 Les déclarations/capacités de mouvement restent assemblées séparément par le
-consommateur : leur catalogue immuable est maintenant qualifié ; les différences entre profils
-et leur résolution/politique de publication restent à réaliser.
+consommateur : le catalogue immuable et la résolution native des profils/requêtes
+sont qualifiés. Leur migration dans Studio et le retrait de l'ancien registre
+restent à effectuer.
 
 U03/U04/U19/U20 demandent que l'hôte décrive corps, mouvements et requêtes, puis
 que RGN compose les services. Définir ce catalogue pour les mêmes services
@@ -23,10 +24,8 @@ scène de démonstration au kernel. Permettre des données communes et des profi
 particuliers sans partage d'état mutable entre agents. Le catalogue ne remplace
 pas les requêtes physiques, la validation obligatoire ou le registre d'algorithmes.
 
-Le résultat attendu est un contrat public revu avec l'utilisateur, puis une
-implémentation qualifiée et consommée par les builders existants. Avant cette
-revue, préparer une proposition concrète et ses exemples ; ne pas coder les
-nouveaux choix publics encore indécis. Le travail global reste celui du backlog,
+Le contrat public P01–P06 est approuvé. Achever sa réalisation et sa consommation
+par les builders et Studio, avec retrait des chemins remplacés. Le travail global reste celui du backlog,
 y compris les autres recherches, le motion, le multi-agent et les futurs bindings.
 
 ### Autorité et décisions de travail
@@ -34,8 +33,8 @@ y compris les autres recherches, le motion, le multi-agent et les futurs binding
 - **D01 — Ordre et sécurité déjà approuvés.** Conserver D05 des contrats : commun
   → profil → surcharges de requête autorisées, valeurs effectives/provenance et
   révisions observables. Une requête ne confère pas une capacité absente. Ne pas
-  redemander ces exigences ; distinguer leur réalisation des choix de fusion et
-  de mise à jour du nouveau catalogue, qui restent à arbitrer.
+  redemander ces exigences ; appliquer les règles de fusion et de mise à jour
+  du contrat P01–P06 désormais approuvé.
 - **D02 — Données et contrats existants.** Auditer MovementBuilder, MovementRegistry,
   MovementChoice, NavigationConfiguration et les consommateurs réels. Les données
   simples passent par l'interpréteur ; les extensions avancées gardent leur contrat
@@ -100,18 +99,14 @@ Réponse reçue dans T13 : **« Catalogue disponible + sélection explicite par
 profil »**. Le catalogue décrit les possibilités disponibles ; un profil indique
 sa liste active, éventuellement vide. Ajouter une entrée au catalogue ne modifie
 pas cette liste. Une clé sélectionnée absente est refusée, jamais ignorée.
-Cette décision précise U04 ; elle ne valide pas encore toute l'API proposée
-ci-dessous. Aucun défaut de sélection « tous les mouvements » n'est proposé.
+Cette décision précise U04 ; elle est complétée par l'accord explicite sur
+P01–P06 ci-dessous. Aucun défaut de sélection « tous les mouvements » n'est proposé.
 
-### Accord de principe et recommandations sourcées
+### Accord explicite et recommandations sourcées
 
-L'utilisateur répond **« Cela me paraît bon, quelles sont tes recommandations
-avec des sources »** aux quatre règles proposées : surcharges explicites par blocs,
-requêtes limitées sans capacité physique ajoutée, nouvelles versions immuables
-pour les prochaines demandes et interruption explicite, partage avec quotas et
-refus des incompatibilités. Ces principes ne restent plus en attente de réponse.
-La demande courante est leur justification et les recommandations techniques ;
-elle n'approuve pas automatiquement tous les détails de P01–P06 ou leur syntaxe.
+L'utilisateur approuve les recommandations sourcées R1–R4, demande leur
+inscription et la reprise de l'objectif, puis confirme le contrat détaillé
+P01–P06 : **« Oui, implémente ce contrat »**. Ne pas reposer ces questions.
 
 Les recommandations suivantes déclinent ces principes. Les sources établissent
 les faits indiqués ; leur combinaison pour RGN reste notre synthèse, pas une
@@ -131,19 +126,21 @@ options. Ne pas annoncer une mémoire totale par agent en O(1). Les validations
 restent les cinq catégories ci-dessous ; aucune nouvelle qualification produit
 n'est tirée de cette relecture documentaire.
 
-### Déclinaison technique proposée — détails à qualifier
+### Contrat approuvé — migration des consommateurs à qualifier
 
 **Autorisation de réalisation reçue.** Après présentation de R1–R4 avec trois
 sources indépendantes chacune, l'utilisateur répond : « Aller ça me va inscrit le
-et rerpenons l'objectif ». Mettre en œuvre ces recommandations et la sélection
+et rerpenons l'objectif », puis confirme la proposition complète P01–P06 par
+« Oui, implémente ce contrat ». Mettre en œuvre ces recommandations et la sélection
 explicite, sans nouvelle demande d'approbation de leurs principes. Les contrats
 ci-dessous deviennent le cadre de réalisation ; qualifier leurs détails et ne
 proposer de nouveau qu'un choix majeur sortant de ce cadre.
 
-**Propriétaire disponible pour la suite.** Le [catalogue immuable](docs/kernel.md#movement-catalogue)
-possède les entrées et modèles déclaratifs sous quota ; les cinq catégories,
-les régressions directes et consommateurs installés sont qualifiés dans ce
-périmètre. Réutiliser ce propriétaire pour le résolveur, sans second registre.
+**Propriétaires disponibles pour la suite.** Le [catalogue immuable](docs/kernel.md#movement-catalogue)
+et la [résolution native des profils/requêtes](docs/kernel.md#movement-profile-resolution)
+possèdent entrées, modèles et tables sous quotas ; catégories ciblées et
+consommateurs installés sont qualifiés dans ce périmètre. Studio doit consommer
+ce résolveur, sans second registre ou couche de résolution.
 Les entrées héritées gardent leur propriétaire d'allocation : l'amont commun
 borne les versions vivantes, les octets locaux ne sont pas une mémoire totale.
 L'ancien MovementRegistry reste utilisé jusqu'à migration de ses consommateurs.
@@ -153,7 +150,7 @@ de dépendance dans le raccord au résolveur (contrats/cohésion : S18/S03/S68).
 
 **P01 — Un catalogue et le résolveur de configuration existant.** Réutiliser le
 catalogue immuable de définitions nommées par l'hôte et de leurs options de
-génération désormais disponible. Étendre NavigationConfigurationBuilder avec la sélection et les
+génération disponible. NavigationConfigurationBuilder résout désormais sélection et
 surcharges de mouvements ; son résultat immuable conserve la navigation et
 la table de mouvements résolue. NavigationBuilder consomme ce résultat, avec
 les providers et l'autorité existants. Aucun nouveau gestionnaire d'agents,
@@ -268,10 +265,10 @@ immutabilité et ownership (S18), sans garantir les quotas ou performances RGN.
 OMPL laisse la validité du mouvement à l'intégration (S03) ; les données d'actionnement
 MuJoCo ont une sémantique connue (S68), pas une compréhension universelle d'un nom.
 
-### Composition C++ : catalogue disponible et raccord à réaliser
+### API native disponible — composition pour Studio
 
-Le catalogue utilise l'API disponible ; le raccord de profils au résolveur
-ci-dessous reste un pseudocode **à implémenter**, pas une capacité disponible.
+Les exemples utilisent le catalogue et le résolveur disponibles. Les valeurs
+et objets host/revisions/limits restent fournis par l'application.
 Les descriptions, révisions,
 durées, bornes, politiques et budgets proviennent de l'hôte ; les chaînes sont
 ses noms, sans signification réservée dans le kernel. Les erreurs sont contrôlées
@@ -292,14 +289,14 @@ const std::array<std::string_view, 1> flyerMoves{"vol"};
 auto runner = NavigationConfigurationBuilder()
     .common(commonNavigation, revisions.common)
     .profile(runnerNavigation, revisions.runner)
-    .movements(*available.catalogue, runnerMoves, runnerMovementOverrides)
+    .movements(*available.catalogue, runnerMoves, revisions.runner, runnerMovementOverrides)
     .requestPolicy(navigationPolicy)
     .movementRequestPolicy(movementPolicy)
     .resolve(revisions.runnerV1, limits.resolution, buildWork, memory);
 auto flyer = NavigationConfigurationBuilder()
     .common(commonNavigation, revisions.common)
     .profile(flyerNavigation, revisions.flyer)
-    .movements(*available.catalogue, flyerMoves, flyerMovementOverrides)
+    .movements(*available.catalogue, flyerMoves, revisions.flyer, flyerMovementOverrides)
     .requestPolicy(navigationPolicy)
     .movementRequestPolicy(movementPolicy)
     .resolve(revisions.flyerV1, limits.resolution, buildWork, memory);
@@ -311,7 +308,7 @@ if (!flyer.configuration) return app.report(flyer.problem);
 
 Dans cet exemple, host.marche/dash/vol contiennent les définitions
 (descriptions ou modèles opaques) ; les révisions sont fournies séparément ; aucune fabrique de comportement n'est demandée au kernel. Les
-MovementOverrides proposées portent des sections entières, pas un dictionnaire
+MovementOverride portent des sections entières, pas un dictionnaire
 de paramètres d'extension inconnus.
 
 ```cpp
@@ -325,7 +322,7 @@ if (!changed.catalogue) return app.report(changed.problem);
 auto next = NavigationConfigurationBuilder()
     .common(commonNavigation, revisions.common)
     .profile(runnerNavigationV2, revisions.runnerV2)
-    .movements(*changed.catalogue, runnerMoves, runnerMovementOverridesV2)
+    .movements(*changed.catalogue, runnerMoves, revisions.runnerV2, runnerMovementOverridesV2)
     .requestPolicy(navigationPolicy)
     .movementRequestPolicy(movementPolicy)
     .resolve(revisions.runnerEffectiveV2, limits.resolution, buildWork, memory);
@@ -337,7 +334,7 @@ executionV1.requestInterruption();
 // L'hôte doit encore effectuer et confirmer l'arrêt avant une autre autorité.
 ```
 
-### Cinq catégories de validation à préciser avec le contrat
+### Cinq catégories de validation T13
 
 1. **Résolution** : commun/profil/requête, absence/zéro explicite, provenance,
    entrées inconnues, remplacements et exclusions définis sans fallback caché.
@@ -350,12 +347,24 @@ executionV1.requestInterruption();
 5. **Consommateurs** : builders/Studio migrés, chemins remplacés supprimés,
    package et régressions réellement touchés ; aucun algorithme absent annoncé.
 
-### Prochaine action
+### Prochaine action — migration Studio et retrait
 
-Raccorder le catalogue qualifié au résolveur commun : sélection explicite,
-surcharges par blocs et politiques de requête, provenance et quotas. Migrer les
-consommateurs et retirer les assemblages remplacés. L'accord R1–R4 est acquis ; ne
-pas reposer ces questions. Garder T13 ouverte jusqu'à la résolution des profils,
-des requêtes et la migration réelle, avec retrait des chemins remplacés.
-Après qualification de cette tâche, documenter son résultat dans docs/ et remplacer
-entièrement ce bloc par la suivante ; aucun journal de tâches terminées ici.
+Le catalogue, les profils/requêtes et leur raccord au builder natif sont
+[qualifiés](docs/kernel.md#movement-profile-resolution). Réutiliser ces
+propriétaires dans SceneJourney : catalogue disponible puis sélection explicite
+Ground/Volume, configuration résolue conservée par la scène, sans second moteur
+ou reconstruction des modèles à chaque demande. Les réglages de démonstration
+restent chez l'hôte Studio ; ses quotas doivent être publics et catalogués,
+comme les autres réglages. Préserver les cadres local/world, l'arrêt observé,
+le maintien aérien et les éditions acceptées après interruption.
+
+Migrer ensuite les consommateurs restants de MovementRegistry et supprimer
+header/source, install/registrations et références remplacés ensemble ; aucun
+alias mort. Inspecter scripts/CI/tests avant retrait. Qualifier uniquement les
+catégories Studio et kernel réellement touchées selon tools/test/DEVELOPMENT.md,
+en réutilisant arbres/SDK et preuves bornées. Garder FlameGraph pour le workload
+réel après raccord, sans comparer des charges différentes comme un gain CPU.
+
+L'accord P01–P06 est acquis. T13 reste ouverte jusqu'à cette migration et au
+retrait réel. Après qualification, documenter le résultat dans docs/ et remplacer
+entièrement ce contexte par la tâche suivante ; aucun journal de tâches closes ici.

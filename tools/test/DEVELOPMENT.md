@@ -313,3 +313,13 @@ parcours Studio ou campagne Ground/Volume complète pour ce propriétaire ajout�
 Le seul déplacement de MovementChoice de planning vers movement utilise
 `^rgn[.][ck]` (cinq catalogue et package) puis les consommateurs installés, sans
 nouvelle campagne physique puisque type, représentation et comportement restent identiques.
+
+Résolution T13 : `^rgn\.(profile-|catalogue-|navigation-|kernel-build-contract$)`
+en CTest direct ; via le batch Gradle Windows utiliser les expressions séparées
+`^rgn[.]profile-`, `^rgn[.]catalogue-`, `^rgn[.]navigation-` et
+`^rgn[.]kernel-build-contract$` (seize tests au total). La famille phase partage
+l'initiale p : ne pas utiliser `^rgn[.][pcnk]`. Les cinq catégories profile sont
+instrumentées sous Linux. Les tests Studio attendent leur migration réelle.
+En CTest direct sous Windows, préfixer PATH avec le bin du compilateur configuré
+(comme le fait Gradle) et passer `--timeout 30`, y compris pour le consommateur
+de package. buildNative ne modifie pas le PATH du shell qui l'a lancé.
