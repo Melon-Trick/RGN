@@ -992,3 +992,73 @@ décrits. Une route de points ne certifie pas un mouvement d'un corps : validati
 des trajectoires, forces, arrêt aérien, observations et scène Studio de vol restent
 à réaliser dans T12 et la suite. Ni multi-agent, longue distance, hôte Minecraft,
 bindings ou produit entier ne sont qualifiés par cette clôture.
+
+<a id="flight-model"></a>
+
+## Première primitive de vol contrôlé — T12 en cours
+
+**Contexte.** La connectivité Volume ne valide ni corps ni forces. Le premier
+modèle de vol réutilise le même propriétaire `movement`, la même translation
+cubique, les mêmes candidats/révisions/quotas et le registre existant. Pas de copie
+de l'algorithme dash, de nouvelle bibliothèque ou de moteur de physique dans le
+kernel. API `createFlightModel(FlightSettings, SourceRevision)`, clé `rgn.flight`.
+
+**Hypothèses et configuration.** Contrôle omnidirectionnel, gravité uniforme sous
+révision, mouvement de translation 3D avec positions et vitesses de jonction
+explicites. `FlightSettings` contient les `TranslationSettings` partagés et le
+plafond public d'accélération de contrôle, en force par masse. Pas de défaut
+comportemental, masse implicite, aérodynamique, attitude, combustible ou modèle
+de décollage/atterrissage. Les endpoints avec support sont refusés : cette primitive
+relie des états aériens sans impulsions. Le programme utilise le contrat existant
+`endpointSupport` avec supports absents ; cela n'ajoute pas une autorité d'arrêt
+aérien à l'hôte Ground. Coût/durée/priorité restent ceux du profil configuré.
+
+**Validation.** Borner vitesse et accélération cinématique ne suffit pas : la
+poussée demandée dépend de `accélération - gravité`. Pour la cubique numérique
+déclarée, l'accélération est une interpolation convexe des deux contrôles de sa
+dérivée seconde. Soustraire la gravité avec intervalles extérieurs, puis borner
+la norme par leur boîte coordonnée, donne une limite conservative sur toute la
+durée. Le calcul est partagé avec le noyau cubique, O(1) temps/scratch (au plus
+trois contrôles), sans allocation par candidat. Il ne calcule pas le pic exact
+de poussée ; des mouvements réalisables peuvent être refusés par cette borne.
+Les branches marche/dash/saut gardent leur configuration et sémantique antérieures.
+Les coûts du classificateur hôte, allocations de configuration et validation du
+corps sont exclus de ce coût fixe. Aucun gain de performance revendiqué.
+
+L'hôte continue à valider le corps et l'ensemble de la trajectoire, les contacts,
+ses capacités réelles et les forces réalisables. Une courbe préparée n'est pas
+une commande appliquée. Alternatives : alias de dash sans poussée maximale,
+gravité nulle supposée, seconde copie des calculs ou modèle aéronautique général.
+Fondements indépendants : S51 (dérivées/convexité), S58 et S57 (actionnement et
+dynamique) ; S03 distingue validité du mouvement et implémentation de l'hôte.
+Voir le [catalogue](research/refoundation_sources.md), limites de ces références
+incluses. Décision D06 de T12, dans le périmètre de mouvement approuvé en T05.
+
+**Preuves ciblées.** [Archive du modèle](evidence/flight-model.zip) : six CTests
+par OS (cinq catégories mouvements + package), cinq catégories ASan/UBSan Linux,
+consommateurs CMake autonomes des SDK installés Windows/Linux. Après ajout du
+cas de chute, seule la catégorie physique est rejouée sur les deux OS et sous
+sanitizers ; elle utilise la version finale des tests. Les mêmes arbres et SDK
+sont réutilisés. Aucun test Ground/Studio/A* ou campagne produit supplémentaire.
+
+1. Extensions/profils : registre vide puis enregistrement explicite, coût/priorité
+   et révision configurés, limites de poussée invalides et réglages communs invalides.
+2. Physique proposée : translation dans les trois axes, obstruction au milieu,
+   maintien sous gravité réalisable/refusé selon poussée, zéro gravité sans poussée,
+   chute proche du libre sous une allowance numérique explicitement fournie.
+3. Numérique : positions/vitesses/accélérations comparées à la formule analytique
+   Hermite à vitesses de jonction nulles, gravité tournée/nulle, effort de contrôle
+   borné sur les échantillons ; les preuves d'enveloppe restent analytiques.
+4. Validité : support demandé à chaque endpoint refusé, état hôte incompatible,
+   gravité non finie et capacité hôte refusée. Les erreurs/révisions et refus de
+   couverture partielle du contrat commun restent couverts par les mêmes catégories.
+5. Ressources : zéro allocation scratch sur le cas sans obstacle, travail cumulé,
+   un crédit sous la fin et consommateur public installé ; régressions des autres
+   modèles dans les catégories existantes.
+
+**Limites et suite.** Ce lot qualifie préparation/validation de la primitive,
+pas la génération d'actions Volume, leur recherche, les forces effectivement
+appliquées, l'arrêt aérien ou Studio. T12 reste ouvert. Le profil de la future
+exécution native devra inclure physique/observations ; le profil de graphe T11
+reste conservé et ne lui est pas substitué. Aucune écriture/profil implicite dans
+la bibliothèque et aucune revendication Minecraft, multi-agent ou produit complet.

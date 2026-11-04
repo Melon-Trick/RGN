@@ -25,6 +25,8 @@ MovementRequest request() { return {{{0,0,0},{},MovementSupport{1},0},{{4,0,0},{
 std::shared_ptr<const MovementModel> walk() { return createWalkModel(translation(), profile).model; }
 std::shared_ptr<const MovementModel> dash() { return createDashModel(translation(), profile).model; }
 std::shared_ptr<const MovementModel> jump() { return createJumpModel(jumping(), profile).model; }
+MovementRequest flightRequest(){return {{{0,4,0},{},{},0},{{4,6,3},{},{},0},{1},2};}
+std::shared_ptr<const MovementModel> flight(){return createFlightModel({translation(),25},profile).model;}
 
 using rgn_tests::BoxWorld;
 
@@ -101,6 +103,18 @@ void extensions() {
     require(registry.add(std::string(movementModels::walk),walk()),"walk registration");
     require(registry.add(std::string(movementModels::dash),dash()),"dash registration");
     require(registry.add(std::string(movementModels::jump),jump()),"jump registration");
+    require(registry.add(std::string(movementModels::flight),flight()),"flight registration");
+    auto flying=prepare(*registry.find(movementModels::flight),world,flightRequest());expect(flying,MovementStatus::ready);
+    require(flying.candidate->program().initialVelocityChange==Vec3{}&&flying.candidate->program().terminalVelocityChange==Vec3{},"flight has no launch/landing impulse");
+    auto flightConfig=translation();flightConfig.costPerSecond=3;flightConfig.fixedCost=5;flightConfig.priority=-2;
+    auto configuredFlight=createFlightModel({flightConfig,25},{13,5});
+    auto configured=prepare(*configuredFlight.model,world,flightRequest());expect(configured,MovementStatus::ready);
+    require(configured.candidate->program().cost==11&&configured.candidate->program().priority==-2
+        &&configured.candidate->modelRevision()==SourceRevision{13,5},"flight owns explicit profile objective and provenance");
+    for(double invalid:{-1.,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()})
+        require(createFlightModel({translation(),invalid},profile).status==MovementStatus::invalidSettings,"invalid public thrust limit");
+    flightConfig.maximumSpeed=-1;
+    require(createFlightModel({flightConfig,25},profile).status==MovementStatus::invalidSettings,"flight validates shared motion settings");
     require(!registry.add(std::string(movementModels::jump),jump()),"duplicate registration");
     require(!registry.find("missing"),"unknown model");
     std::shared_ptr<const MovementModel> retained;
@@ -129,6 +143,21 @@ void extensions() {
 
 void physical() {
     BoxWorld world;
+    world.kicks=false;auto flying=flightRequest();auto model=flight();
+    expect(prepare(*model,world,flying),MovementStatus::ready);
+    const auto middle=(flying.initial.position+flying.terminal.position)*.5;
+    world.obstacles={*Aabb::fromCorners(middle-Vec3{.1,.1,.1},middle+Vec3{.1,.1,.1})};
+    expect(prepare(*model,world,flying),MovementStatus::refused,MovementRefusal::collision);
+    world.obstacles.clear();auto hover=flying;hover.terminal=hover.initial;
+    expect(prepare(*createFlightModel({translation(),9},profile).model,world,hover),MovementStatus::refused,MovementRefusal::acceleration);
+    expect(prepare(*createFlightModel({translation(),11},profile).model,world,hover),MovementStatus::ready);
+    auto falling=hover;falling.initial.position={0,30,0};falling.terminal.position={0,10,0};falling.terminal.velocity={0,-20,0};
+    auto fallingSettings=translation();fallingSettings.maximumSpeed=100;fallingSettings.maximumAcceleration=100;fallingSettings.maximumRange=100;
+    expect(prepare(*createFlightModel({fallingSettings,1e-10},profile).model,world,falling),MovementStatus::ready);
+    // Natural gravity supplies the acceleration; this tiny explicit allowance
+    // covers rounded derivative controls, not a hidden thrust or retry.
+    world.field={};expect(prepare(*createFlightModel({translation(),0},profile).model,world,hover),MovementStatus::ready);
+    world.field={0,-10,0};world.kicks=true;
     for (const auto& model : {walk(),dash(),jump()}) expect(prepare(*model,world),MovementStatus::ready);
     auto r=request();r.initial.support.reset();
     expect(prepare(*walk(),world,r),MovementStatus::refused,MovementRefusal::support);
@@ -184,6 +213,21 @@ void physical() {
 
 void numerics() {
     BoxWorld world;
+    auto flying=flightRequest();const auto flyer=flight();
+    // Independent analytic Hermite curve with zero endpoint velocities. The
+    // same curve in rotated uniform gravity needs different control effort,
+    // not a different geometric position or an implicit ballistic jump.
+    for(const Vec3 gravity:{Vec3{0,-10,0},Vec3{0,0,-10},Vec3{}}){
+        world.field=gravity;const auto proposed=prepare(*flyer,world,flying);expect(proposed,MovementStatus::ready);
+        const auto delta=flying.terminal.position-flying.initial.position;
+        for(unsigned i=0;i<=64;++i){const auto u=i/64.,t=u*flying.duration;const auto sample=at(*flyer,*proposed.candidate,t);
+            close(sample.position,flying.initial.position+delta*(u*u*(3-2*u)));
+            close(sample.velocity,delta*(6*u*(1-u)/flying.duration));
+            close(sample.acceleration,delta*((6-12*u)/(flying.duration*flying.duration)));
+            require((sample.acceleration-gravity).length()<=25,"whole flight control effort respects profile bound");
+        }
+    }
+    world.field={0,-10,0};
     auto model=jump();auto ready=prepare(*model,world);expect(ready,MovementStatus::ready);
     close(ready.candidate->program().initialVelocityChange,{0,10,0});
     close(ready.candidate->program().terminalVelocityChange,{0,10,0});
@@ -260,6 +304,15 @@ void numerics() {
 
 void validity() {
     BoxWorld world;InstrumentedModel model;
+    auto flying=flightRequest();auto flyer=flight();
+    for(bool initial:{false,true}){auto supported=flying;(initial?supported.initial:supported.terminal).support=MovementSupport{1};
+        expect(prepare(*flyer,world,supported),MovementStatus::refused,MovementRefusal::support);}
+    auto differentHost=flying;differentHost.terminal.hostState=1;
+    expect(prepare(*flyer,world,differentHost),MovementStatus::unsupported,MovementRefusal::capability);
+    world.field.x=std::numeric_limits<double>::quiet_NaN();expect(prepare(*flyer,world,flying),MovementStatus::numericRange);world.field={0,-10,0};
+    world.hook=[&](const auto&,auto&,auto&)->std::optional<MovementBodyCheck>{
+        return MovementBodyCheck{MovementStatus::unsupported,MovementRefusal::capability,MovementCoverage::wholeMovement,world.version};};
+    expect(prepare(*flyer,world,flying),MovementStatus::unsupported,MovementRefusal::capability);world.hook={};
     model.onPredict=[&](WorkContext&){++world.version.revision;};
     expect(prepare(model,world),MovementStatus::stale);model.onPredict={};
     model.onSample=[&](WorkContext&){++model.version.revision;};
@@ -297,6 +350,11 @@ void validity() {
 
 void resources() {
     BoxWorld world;auto model=dash();rgn_tests::TrackingResource memory;
+    auto flyer=flight();WorkBudget flightWork(100000);
+    const auto flying=prepareMovement(*flyer,flightRequest(),world,{0,1e-8,1e-8},flightWork,memory);expect(flying,MovementStatus::ready);
+    require(flying.statistics.peakBytes==0&&memory.allocations==0,"shared flight primitive has no per-candidate scratch allocation");
+    WorkBudget shortFlight(flying.statistics.work-1);
+    expect(prepareMovement(*flyer,flightRequest(),world,{0,1e-8,1e-8},shortFlight,memory),MovementStatus::workLimit);
     WorkBudget baseline(100000);
     auto result=prepareMovement(*model,request(),world,{0,1e-8,1e-8},baseline,memory);
     expect(result,MovementStatus::ready);

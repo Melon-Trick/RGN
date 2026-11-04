@@ -109,5 +109,10 @@ int main() {
     rgn::VolumeSearchSpace geometric(*volume.volume,{-.5,0,0},{.5,0,0},0,{20,1});
     auto volumeRoute=registry.create(rgn::searchAlgorithms::aStar,geometric,geometric.initialState(),volumeWork,{4,4,4096},*std::pmr::new_delete_resource());
     if(!volumeRoute.query||volumeRoute.query->advance(4).status!=rgn::SearchStatus::found||volumeRoute.query->report().cost!=1)return 12;
+    const auto flight=rgn::createFlightModel({{10,20,10,5,1,0,0},20},{21,1});
+    if(!flight.model||!movements.add(std::string(rgn::movementModels::flight),flight.model))return 13;
+    const auto airborne=rgn::prepareMovement(*movements.find(rgn::movementModels::flight),
+        {{{0,0,0},{},{},0},{{1,1,1},{},{},0},{1},2},empty,{0,1e-8,1e-8},movementWork,*std::pmr::new_delete_resource());
+    if(airborne.status!=rgn::MovementStatus::ready||!airborne.candidate)return 14;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

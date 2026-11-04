@@ -70,6 +70,23 @@ vecteur, propriétaire d'exécution ou génération de bindings pour contourner 
   Exigences U09/U10/U12, mécanismes S18/S15/S16. Un profil topologique ne remplace
   pas le profil du vol physique ; ne pas optimiser une fixture à la place du modèle.
 
+- **D06 — Première primitive de vol contrôlé, sans contact.** L'audit confirme
+  que la translation cubique utilise déjà les trois axes et des vitesses aux
+  jonctions. Réutiliser cette implémentation et `TranslationSettings` dans un
+  `FlightSettings` qui ajoute le plafond public d'accélération de contrôle
+  (force par masse). Borner `accélération - gravité` sur toute la courbe, pas
+  uniquement la vitesse ou l'accélération cinématique. La gravité est uniforme
+  sous révision, le contrôle est omnidirectionnel ; pas de modèle d'aérodynamique,
+  d'attitude, de carburant ou de décollage/atterrissage dans cette primitive.
+  Refuser les endpoints avec support ; ne produire aucune impulsion. Réutiliser
+  le contrat `endpointSupport` existant avec endpoints sans support : il valide
+  les supports demandés, sans en inventer ni garantir un arrêt aérien de l'hôte.
+  L'hôte garde masse, forces réalisables, corps et collision. Alternatives :
+  alias de dash sans limite de poussée, supposer gravité nulle, ou recopier une
+  physique de vol. Dérivées/enveloppes S51, contrôle/dynamique S58/S57 et validation
+  hôte S03 : travaux indépendants. Étendre les cinq catégories mouvements et le
+  consommateur public, sans revendiquer exécution observée ou graphe de vol.
+
 Sources, alternatives et limites : [catalogue](docs/research/refoundation_sources.md).
 Ces décisions appliquent T05 ; un nouveau choix public majeur hors cet accord
 reste à proposer avant sa réalisation. Préserver le steering utilisateur, licences,
@@ -78,13 +95,13 @@ d'un runner ancien.
 
 ### Prochaine action
 
-Auditer le modèle de translation, le contrat MovementSource/MovementSearchSpace
-et l'hôte de forces existants : identifier ce qui convient déjà au mouvement 3D,
-ce qui exige une capacité différente et le minimum partagé à extraire. Consigner
-ici les hypothèses physiques concrètes et les interfaces affectées avant de les
-implémenter. Livrer d'abord prédiction/validation native puis génération/recherche
-et exécution, par unités cohérentes avec preuves et commit/push. Ne pas considérer
-l'hôte Ground comme un hôte de vol par un simple changement d'étiquette.
+La [primitive native](docs/kernel.md#flight-model) est qualifiée en préparation/
+validation ; ce résultat ne qualifie pas une recherche ou une exécution de vol.
+Raccorder maintenant la sémantique de complétude à MovementSource/MovementSearchSpace,
+puis les possibilités Volume validées pendant A*. Examiner ensuite l'arrêt aérien
+de l'hôte de forces : consigner ses hypothèses concrètes et les interfaces affectées
+avant réalisation. Livrer par unités cohérentes avec preuves et commit/push.
+Ne pas considérer l'hôte Ground comme un hôte de vol par un changement d'étiquette.
 
 ### Cinq catégories de validation
 

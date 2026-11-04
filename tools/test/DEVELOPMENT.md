@@ -50,6 +50,11 @@ Mouvements : `^rgn[.]movement-` sélectionne extensions/profils, physique propos
 numérique, validité et ressources (cinq tests). Le lot d'extraction du contexte
 partagé utilise `"-Prgn.testRegex=^rgn[.][msk]"` : mouvements, cinq régressions A*
 et package seulement (onze tests). Il ne qualifie pas un parcours appliqué.
+Le modèle de vol contrôlé utilise les cinq mêmes catégories (registre/profil,
+collision et poussée sous gravité, courbe 3D, capacités/validité, quotas) et le
+package via `-Prgn.testRegex=^rgn[.][mk]`, soit six tests. Aucune recherche ou
+exécution de vol qualifiée par ces seuls tests. Ses régressions marche/saut/dash
+restent dans ces catégories ; ne pas relancer Ground/Studio pour ce modèle seul.
 La cible Linux optée `rgn.movement-sanitized` réutilise les objets instrumentés
 du kernel ; exécuter `extensions physical numerics validity resources`, sans
 campagne Ground/Studio supplémentaire. Pour WSL, transmettre les arguments

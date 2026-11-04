@@ -10,7 +10,7 @@ std::optional<Cubic> controls(const MovementRequest&,const MovementProgram&) noe
 MovementSampleResult sampleCubic(const MovementCandidate&,double,WorkContext&);
 MovementBoundsResult boundCubic(const MovementCandidate&,double,double,WorkContext&);
 double velocityBound(const Cubic&,double duration,Vec3 projection={}) noexcept;
-double accelerationBound(const Cubic&,double duration,Vec3 projection={}) noexcept;
+double accelerationBound(const Cubic&,double duration,Vec3 projection={},Vec3 offset={}) noexcept;
 bool valid(const TranslationSettings&) noexcept;
 bool valid(const JumpSettings&) noexcept;
 MovementCreation translation(TranslationSettings,SourceRevision,MovementContact) noexcept;

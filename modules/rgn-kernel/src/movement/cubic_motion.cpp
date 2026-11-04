@@ -42,12 +42,22 @@ template<std::size_t N> Vec3 evaluate(std::array<Vec3,N> points,double t){
 std::array<Vec3,3> velocities(const Cubic& c,double duration){
     return {(c[1]-c[0])*(3/duration),(c[2]-c[1])*(3/duration),(c[3]-c[2])*(3/duration)};
 }
-template<std::size_t N> double boxNorm(std::array<Vec3,N> values,Vec3 projection){
+template<std::size_t N> double boxNorm(std::array<Vec3,N> values,Vec3 projection,Vec3 offset={}){
     Vec3 largest{};
     for(auto value:values){
         if(projection!=Vec3{})value=value-projection*dot(value,projection);
         if(!value.finite())return std::numeric_limits<double>::infinity();
-        largest={std::max(largest.x,std::abs(value.x)),std::max(largest.y,std::abs(value.y)),std::max(largest.z,std::abs(value.z))};
+        // Subtract uniform gravity with outward component intervals. For a
+        // cubic, acceleration is a convex blend of two derivative controls;
+        // their translated coordinate box encloses control acceleration for
+        // the WHOLE duration. Fixed N<=3: O(1) time/scratch, no allocations.
+        // Conservative box norm, not exact peak thrust or host force validation.
+        const auto magnitude=[](double value,double offset){
+            if(offset==0)return std::abs(value);
+            const auto interval=translated({value,value},-offset);
+            return interval.valid()?std::max(std::abs(interval.lo),std::abs(interval.hi)):std::numeric_limits<double>::infinity();
+        };
+        largest={std::max(largest.x,magnitude(value.x,offset.x)),std::max(largest.y,magnitude(value.y,offset.y)),std::max(largest.z,magnitude(value.z,offset.z))};
     }
     if(largest==Vec3{})return 0;
     const auto x=up(largest.x*largest.x),y=up(largest.y*largest.y),z=up(largest.z*largest.z);
@@ -109,9 +119,9 @@ MovementBoundsResult boundCubic(const MovementCandidate& candidate,double begin,
     return {MovementStatus::ready,result};
 }
 double velocityBound(const Cubic& c,double duration,Vec3 projection) noexcept{return boxNorm(velocities(c,duration),projection);}
-double accelerationBound(const Cubic& c,double duration,Vec3 projection) noexcept{
+double accelerationBound(const Cubic& c,double duration,Vec3 projection,Vec3 offset) noexcept{
     const auto v=velocities(c,duration);
-    return boxNorm(std::array{(v[1]-v[0])*(2/duration),(v[2]-v[1])*(2/duration)},projection);
+    return boxNorm(std::array{(v[1]-v[0])*(2/duration),(v[2]-v[1])*(2/duration)},projection,offset);
 }
 bool valid(const TranslationSettings& s) noexcept{
     return nonnegative(s.maximumSpeed)&&nonnegative(s.maximumAcceleration)&&nonnegative(s.maximumRange)
