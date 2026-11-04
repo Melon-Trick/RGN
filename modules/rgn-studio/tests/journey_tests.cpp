@@ -34,8 +34,10 @@ void journeys(){
         auto d=defaultPreview();d.origin={1000,0,-1000};if(reordered)std::reverse(d.platforms.begin(),d.platforms.end());
         auto geometry=scene(d);auto config=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},config,{1},*std::pmr::new_delete_resource());
         require(journey.view().observation.state.position==d.spawn+d.origin,"exact initial host position");
+        const auto* profileTable=journey.configuration().movementChoices().data();
         for(bool reverse:{false,true}){
             const auto before=journey.view().observation;require(journey.plan(reverse),"explicit plan accepted");ready(journey);
+            require(journey.configuration().movementChoices().data()==profileTable,"forward/return reuse the resolved profile table");
             require(journey.view().observation.state==before.state,"planning/preview does not snap or move body");
             std::set<std::size_t> kinds;for(const auto& s:journey.view().prediction)kinds.insert(s.model);
             require(kinds==std::set<std::size_t>{0,1,2},"shared search selected walk jump dash");
@@ -99,12 +101,13 @@ void profiles(){
     auto geometry=scene();auto settings=defaultJourneySettings();settings.dash.limits.maximumRange=4;
     CountedMemory sourceOnlyMemory,terminatedMemory;
     auto disabledSearch=settings;disabledSearch.searchLimits={0,0,0};
-    SceneJourney sourceOnly(geometry,{builder,volumeBuilder},disabledSearch,{1},sourceOnlyMemory);sourceOnly.plan();finish(sourceOnly);
+    SceneJourney sourceOnly(geometry,{builder,volumeBuilder},disabledSearch,{1},sourceOnlyMemory);const auto sourceProfileBytes=sourceOnlyMemory.live;sourceOnly.plan();finish(sourceOnly);
     require(sourceOnly.phase()==JourneyPhase::failed,"disabled search retains only source");
-    SceneJourney restricted(geometry,{builder,volumeBuilder},settings,{1},terminatedMemory);require(restricted.plan(),"restricted source builds");
+    SceneJourney restricted(geometry,{builder,volumeBuilder},settings,{1},terminatedMemory);const auto restrictedProfileBytes=terminatedMemory.live;require(restricted.plan(),"restricted source builds");
     finish(restricted);require(restricted.phase()==JourneyPhase::failed&&restricted.report().search==SearchStatus::noPath,"finite profile cannot bridge wide gap");
     require(restricted.view().observation.time==0&&!restricted.view().observation.owner,"no path has no effects");
-    require(terminatedMemory.live==0&&sourceOnlyMemory.live==0,"common planner retires source AND terminal search workspace");
+    require(sourceProfileBytes>0&&restrictedProfileBytes>0&&terminatedMemory.live==restrictedProfileBytes&&sourceOnlyMemory.live==sourceProfileBytes,"planner retires source/search while the resolved profile remains owned and accounted");
+    require(restricted.configuration().movements().size()==3&&restricted.configuration().movementProvenance()->selection==ConfigurationOrigin::profile,"Ground selects only its three host declarations");
     settings=defaultJourneySettings();settings.strategy="studio.unknown";
     SceneJourney unknown(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(!unknown.plan()&&unknown.report().navigation.issue==NavigationIssue::strategy
@@ -117,6 +120,15 @@ void profiles(){
 }
 void resources(){
     auto geometry=scene();auto settings=defaultJourneySettings();settings.navigationWork=0;
+    for(unsigned cap=0;cap<4;++cap){auto invalid=defaultJourneySettings();CountedMemory memory;
+        if(cap==0)invalid.profile.work=0;else if(cap==1)invalid.profile.catalogue.maximumBytes=0;
+        else if(cap==2)invalid.profile.resolution.maximumBytes=0;else invalid.profile.resolution.maximumEntries=0;
+        bool refused=false;try{SceneJourney unavailable(geometry,{builder,volumeBuilder},invalid,{1},memory);}catch(const std::invalid_argument&){refused=true;}
+        require(refused&&memory.live==0,"profile admission respects its own work/collection/byte caps without a partial scene");
+    }
+    {CountedMemory memory;memory.refuse=true;bool refused=false;
+        try{SceneJourney unavailable(geometry,{builder,volumeBuilder},defaultJourneySettings(),{1},memory);}catch(const std::bad_alloc&){refused=true;}
+        require(refused&&memory.live==0,"profile constructor propagates upstream allocation refusal");}
     SceneJourney empty(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());require(!empty.plan()&&empty.navigationUsed()==0&&!empty.view().observation.owner,"no automatic grant growth");
     settings=defaultJourneySettings();settings.sourceLimits.maximumStates=1;SceneJourney anchorLimit(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
     require(!anchorLimit.plan()&&anchorLimit.report().source==SearchSourceStatus::stateLimit,"exact anchors quota refuses whole source");
@@ -130,9 +142,9 @@ void resources(){
     for(unsigned limit=0;limit<4;++limit){auto caps=defaultJourneySettings();
         if(limit==0)caps.maximumPathBytes=0;else if(limit==1)caps.sequenceLimits.maximumPhases=0;
         else if(limit==2)caps.sequenceLimits.maximumScratchBytes=0;else caps.sequenceLimits.maximumRetainedBytes=0;
-        CountedMemory memory;SceneJourney limited(geometry,{builder,volumeBuilder},caps,{1},memory);require(limited.plan(),"bounded composition source admitted");finish(limited);
+        CountedMemory memory;SceneJourney limited(geometry,{builder,volumeBuilder},caps,{1},memory);const auto retainedProfile=memory.live;require(limited.plan(),"bounded composition source admitted");finish(limited);
         require(limited.phase()==JourneyPhase::failed&&limited.report().navigation.issue!=NavigationIssue::none
-            &&limited.view().observation.time==0&&!limited.view().observation.owner&&memory.live==0,"whole path/sequence refusal has no effects or retained planner allocations");}
+            &&limited.view().observation.time==0&&!limited.view().observation.owner&&memory.live==retainedProfile,"whole path/sequence refusal has no effects or retained planner allocations beyond its profile");}
 }
 void editAdmission(){
     auto geometry=scene();auto settings=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
@@ -204,9 +216,13 @@ void editCycle(){
 }
 void editProfiles(){
     auto geometry=scene();auto settings=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},*std::pmr::new_delete_resource());
+    const auto previous=journey.configuration();
     auto reduced=settings;reduced.dash.limits.maximumRange=4;
     require(journey.requestEdit(geometry.definition(),reduced),"reduced capability requested");journey.frame(0);
     require(journey.settings().dash.limits.maximumRange==4&&journey.editReport().phase==EditPhase::published,"effective edited profile visible");
+    require(previous.movements().back().entry->description()->limits.maximumRange==settings.dash.limits.maximumRange
+        &&journey.configuration().movements().back().entry->description()->limits.maximumRange==4
+        &&previous.movementProvenance()->effective.revision+1==journey.configuration().movementProvenance()->effective.revision,"publication replaces the profile snapshot without mutating retained previous data");
     require(journey.plan(),"restricted edited plan accepted");finish(journey);
     require(journey.phase()==JourneyPhase::failed&&journey.report().search==SearchStatus::noPath&&journey.view().observation.time==0,"edited range produces finite noPath, no fake execution");
     auto wider=geometry.definition();wider.platforms[2]=*Aabb::fromCorners({12,-1,-2},{17,-.5,2});
@@ -216,17 +232,17 @@ void editProfiles(){
 }
 void editResources(){
     CountedMemory memory;auto geometry=scene();auto settings=defaultJourneySettings();SceneJourney journey(geometry,{builder,volumeBuilder},settings,{1},memory);
-    const auto original=journey.view().observation;auto bounded=geometry.definition();bounded.maximumGeometryBytes=0;
+    const auto original=journey.view().observation;const auto originalBytes=memory.live;auto bounded=geometry.definition();bounded.maximumGeometryBytes=0;
     require(!journey.requestEdit(bounded,settings)&&journey.editReport().issue==EditIssue::geometryLimit,"draft quota checked before retaining/copying vectors");
     for(unsigned i=0;i<3;++i){bounded=geometry.definition();if(i==0)bounded.maximumBuildWork=0;
         else if(i==1)bounded.groundLimits.maximumTemporaryBytes=0;else bounded.groundLimits.maximumRetainedBytes=0;
         require(journey.requestEdit(bounded,settings),"bounded edit request");journey.frame(0);
-        require(journey.editReport().phase==EditPhase::refused&&memory.live==0,"failed candidate releases its PMR allocations");
+        require(journey.editReport().phase==EditPhase::refused&&memory.live==originalBytes,"failed candidate releases its PMR allocations and preserves the original profile");
         require(journey.view().observation.source==original.source&&journey.physicalUsed()==0,"refusal has no physical grant/effects");
     }
     require(journey.requestEdit(geometry.definition(),settings),"valid request after resource refusals");journey.frame(0);
     require(journey.editReport().phase==EditPhase::published&&journey.view().observation.source.revision==original.source.revision+1,"no hidden rebuild/revision after failures");
-    const auto retained=memory.live;require(retained>0,"one published mesh uses supplied resource");
+    const auto retained=memory.live;require(retained>0,"published mesh and resolved profile use supplied resource");
     for(unsigned i=0;i<3;++i){require(journey.requestEdit(geometry.definition(),settings),"bounded repeated explicit edit");journey.frame(0);
         require(memory.live==retained,"retired candidate/world does not accumulate PMR meshes");}
     const auto current=journey.view().observation;memory.refuse=true;

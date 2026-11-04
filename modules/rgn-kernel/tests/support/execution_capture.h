@@ -2,7 +2,6 @@
 #pragma once
 #include "ground_scene.h"
 #include <rgn/navigation/execution.h>
-#include <rgn/movement/movement_registry.h>
 #include <fstream>
 #include <iomanip>
 #include <sstream>

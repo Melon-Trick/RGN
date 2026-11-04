@@ -13,5 +13,10 @@
   "navigationWork":30000000,"physicalWork":30000000,"searchExpansionsPerTick":4,
   "playbackRate":1,"maximumStepsPerFrame":4,"previewSamplesPerAction":16,"maximumPreviewBytes":131072,"maximumPathBytes":32768,
   "maximumSequencePhases":128,"maximumSequenceScratchBytes":4194304,"maximumSequenceRetainedBytes":1048576,
-  "strategy":"rgn.astar","maximumStrategyKeyLength":256
+  "strategy":"rgn.astar","maximumStrategyKeyLength":256,
+  "profile": {
+    "work":100000,
+    "catalogue":{"maximumEntries":16,"maximumKeyBytes":4096,"maximumDurations":64,"maximumBytes":65536},
+    "resolution":{"maximumEntries":16,"maximumKeyBytes":4096,"maximumDurations":64,"maximumBytes":65536}
+  }
 }

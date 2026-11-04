@@ -323,3 +323,17 @@ instrumentées sous Linux. Les tests Studio attendent leur migration réelle.
 En CTest direct sous Windows, préfixer PATH avec le bin du compilateur configuré
 (comme le fait Gradle) et passer `--timeout 30`, y compris pour le consommateur
 de package. buildNative ne modifie pas le PATH du shell qui l'a lancé.
+
+Migration Studio T13 et retrait de MovementRegistry : seize tests Studio,
+`^rgn\.(studio-(journey-|edit-|volume-|settings$))` en CTest direct : cinq
+parcours, cinq éditions, cinq Volume et les réglages. Compiler aussi le renderer,
+puis ses trois scénarios `forward`, `interruption`, `edited` pour chaque domaine.
+Linux instrumente les dix catégories parcours/éditions dans
+`rgn.studio-journey-sanitized` et les cinq Volume dans
+`rgn.studio-volume-sanitized`. Le retrait natif utilise seulement
+`^rgn\.(movement-|profile-|kernel-build-contract$)` (onze tests), avec les deux
+SDK/consommateurs existants. Aucun autre algorithme/provider inchangé n'est testé.
+Les allocations du profil persistent jusqu'à sa retraite ; les tests de refus
+du planner comparent au stockage de ce profil, puis vérifient la libération à
+la destruction de son propriétaire. Le grant de préparation du profil est public
+et distinct du grant physique ; une édition ne renouvelle jamais ce dernier.

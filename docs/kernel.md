@@ -1854,9 +1854,11 @@ compilation ; le scope portable documenté `^rgn[.][cmk]` corrige cet appel.
 
 **Suite T13.** Étendre NavigationConfigurationBuilder pour sélectionner les
 entrées, résoudre les surcharges autorisées et leur provenance ; raccorder le
-builder commun et Studio puis retirer MovementRegistry avec ses consommateurs.
-Il est encore utilisé par Studio et des tests : aucun retrait prématuré ou alias
-de compatibilité. Ce lot ne qualifie pas les profils/requêtes, le multi-agent,
+builder commun et Studio puis retirer MovementRegistry avec ses consommateurs
+(réalisé et qualifié en [fin de T13](studio.md#movement-profiles)).
+À cette unité, il était encore utilisé par Studio et des tests ; son retrait
+est maintenant documenté en fin de T13. Ce lot catalogue seul ne qualifiait pas
+les profils/requêtes, le multi-agent,
 les recherches restantes ou de nouveaux parcours Studio.
 
 <a id="movement-profile-resolution"></a>
@@ -1968,6 +1970,10 @@ Le premier lancement CTest Windows reste bloqué au package avec MinGW absent du
 PATH parent ; ses processus propres sont identifiés/arrêtés, puis les mêmes tests
 passent avec le runtime configuré. Cet essai ne compte pas comme validation.
 
-**Suite.** T13 reste ouverte : migration du profil Studio et retrait de
-MovementRegistry avec ses consommateurs/enregistrements. Aucun parcours Studio,
-multi-agent, algorithme absent ou binding n'est qualifié par ce lot natif.
+**Fin de T13.** La [migration Studio](studio.md#movement-profiles) qualifie ensuite
+la consommation des profils et les deux parcours. MovementRegistry, son header,
+sa source, installation et usages de tests sont retirés ensemble. Onze tests
+natifs passent par OS après retrait : cinq mouvements, cinq profils et package ;
+les consommateurs installés existants passent également. SearchRegistry reste
+le contrat de choix des algorithmes ; aucun alias du registre supprimé.
+Aucun multi-agent, algorithme absent ou binding n'est qualifié par T13.

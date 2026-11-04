@@ -26,10 +26,11 @@ du desktop Linux ou de la physique Minecraft.
 Le [catalogue immuable de mouvements](docs/kernel.md#movement-catalogue) possède
 les clés/durées et partage les modèles sous quotas. La [résolution des profils
 et requêtes](docs/kernel.md#movement-profile-resolution) est disponible dans le
-builder commun ; sa migration dans Studio reste la tâche T13.
+builder commun. [Studio consomme ces profils](docs/studio.md#movement-profiles)
+sans ancien registre parallèle ; T13 est qualifiée dans ce périmètre.
 
-Ce socle reste une refonte en cours. Migration des profils dans Studio,
-autres recherches, smoothing/steering/ORCA, multi-agent, couverture complète des
+Ce socle reste une refonte en cours. Autres recherches,
+smoothing/steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).
 Les anciens binaires, ABI, schémas et scores ne représentent pas ce nouveau produit.
 

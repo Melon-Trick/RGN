@@ -94,6 +94,17 @@ ViewCommand Workspace::draw(const Frame& frame) {
     ImGui::Text("Controle : %s",observed.owner?"tenu":"libre");
     ImGui::Text("Action : %zu",report.action);
     ImGui::Text("Modele : %.*s",static_cast<int>(report.model.size()),report.model.data()?report.model.data():"");
+    const auto& profile=journey_.configuration();
+    if(ImGui::TreeNode("Profil effectif")){
+        for(const auto& movement:profile.movements()){
+            const auto key=movement.entry->key();const auto revision=movement.entry->modelRevision();
+            ImGui::Text("%.*s | v%llu",static_cast<int>(key.size()),key.data(),static_cast<unsigned long long>(revision.revision));
+        }
+        const auto memory=profile.movementStatistics();
+        ImGui::TextWrapped("Table mouvements : %zu octets locaux ; pic preparation : %zu",memory.residentBytes,memory.peakBytes);
+        ImGui::TextWrapped("Les modeles partages et la geometrie ont leurs propres allocations.");
+        ImGui::TreePop();
+    }
     ImGui::TextWrapped("Travail nav / hote : %llu / %llu",static_cast<unsigned long long>(report.navigationWork),static_cast<unsigned long long>(report.physicalWork));
     ImGui::TextWrapped("Retard simule : %.4f s",report.backlog);
     if(!report.problem.empty())ImGui::TextWrapped("%.*s",static_cast<int>(report.problem.size()),report.problem.data());

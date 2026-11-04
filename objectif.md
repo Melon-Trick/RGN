@@ -349,6 +349,26 @@ executionV1.requestInterruption();
 
 ### Prochaine action — migration Studio et retrait
 
+**Décisions de portage.** SceneJourney possède une NavigationConfiguration
+résolue par scène/version ; suppression du tableau interne de quatre modèles et
+de la reconstruction des choix/résolution à chaque plan. Le catalogue de l'hôte
+déclare les données de démonstration, puis sélectionne explicitement les clés du
+domaine. Le style visuel reste une correspondance de clés de cet hôte, pas une
+limite du kernel. L'interface d'inspection expose la configuration effective.
+Les budgets work/catalogue/résolution de cette préparation sont publics dans
+JourneySettings et leur unique défaut vient de config/journey.json, dont
+journey.cmake est le catalogue du format de développement. Un nouveau profil
+est préparé sous son grant explicite ; l'édition ne renouvelle pas le grant
+physique déjà engagé. Publier la configuration seulement après l'arrêt observé,
+comme les autres données de scène. Fondements R1–R4/S18/S03/S55/S69/S70/S72/S73.
+
+Scopes : cinq parcours Ground, cinq éditions, cinq Volume, réglages Studio ;
+catégories instrumentées correspondantes sur Linux. Après retrait du registre,
+ses cinq consommateurs de tests mouvements et le package seulement, puis cinq
+profils pour le raccord direct. Compiler le renderer, trois scénarios visibles
+touchés dans chaque domaine, et un FlameGraph du parcours Volume réel ; preuves
+bornées et SDK/arbre réutilisés. Aucune campagne des autres algorithmes/providers.
+
 Le catalogue, les profils/requêtes et leur raccord au builder natif sont
 [qualifiés](docs/kernel.md#movement-profile-resolution). Réutiliser ces
 propriétaires dans SceneJourney : catalogue disponible puis sélection explicite

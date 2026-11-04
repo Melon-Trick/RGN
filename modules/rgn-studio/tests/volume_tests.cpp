@@ -57,8 +57,11 @@ void journeys(){
         if(variant==3)d.origin={1e9,-1e9,1e9};
         auto world=scene(d);Memory memory;
         {SceneJourney journey(world,{builder,volumeBuilder},settings,{1},memory);
+            require(journey.configuration().movements().size()==1&&journey.configuration().movements().front().entry->key()=="rgn.flight","Volume explicitly selects flight from the shared catalogue");
+            const auto* profileTable=journey.configuration().movementChoices().data();
             for(bool reverse:{false,true}){const auto before=journey.view().observation;
                 require(journey.plan(reverse),"Volume explicit plan");ready(journey);
+                require(journey.configuration().movementChoices().data()==profileTable,"Volume forward/return do not rebuild configured models");
                 require(journey.view().observation.state==before.state,"planning cannot move actual body");
                 require(!journey.view().prediction.empty(),"prepared curve visible");
                 for(const auto& p:journey.view().prediction)require(p.model==3,"host Volume declaration selected");
@@ -123,8 +126,8 @@ void edits(){
 void resources(){
     auto world=scene();for(unsigned cap=0;cap<5;++cap){auto settings=defaultVolumeJourneySettings();Memory memory;
         if(cap==0)settings.navigationWork=0;else if(cap==1)settings.maximumPreviewBytes=0;
-        else if(cap==2)settings.sequenceLimits.maximumPhases=0;else if(cap==3)settings.volume->source.maximumProposalsPerState=0;else memory.refuse=true;
-        {SceneJourney journey(world,{builder,volumeBuilder},settings,{1},memory);journey.plan();finish(journey);
+        else if(cap==2)settings.sequenceLimits.maximumPhases=0;else if(cap==3)settings.volume->source.maximumProposalsPerState=0;
+        {SceneJourney journey(world,{builder,volumeBuilder},settings,{1},memory);if(cap==4)memory.refuse=true;journey.plan();finish(journey);
             require(journey.phase()==JourneyPhase::failed&&journey.view().observation.time==0&&!journey.view().observation.owner,"resource refusal never becomes success or physical effect");
             require(journey.navigationUsed()<=settings.navigationWork,"no implicit navigation renewal");}
         require(memory.live==0,"refused plan frees owned storage");

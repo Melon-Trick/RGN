@@ -185,7 +185,9 @@ Le raccord des commandes et observations est réalisé par l'unité suivante.
 
 **Composition.** `navigation/GroundJourney` compose les contrats publics du kernel
 et l'[hôte de développement partagé](kernel.md#shared-development-host). Les trois
-modèles sont configurés puis enregistrés dans `MovementRegistry`. La source Ground,
+modèles étaient configurés puis enregistrés dans MovementRegistry au port T10.
+Le [port T13](#movement-profiles) remplace ce chemin par le catalogue et le profil
+résolu de SceneJourney. La source Ground,
 A*, la préparation et `MovementExecution` restent ceux du kernel ; aucune copie
 du solveur dans Studio. Départ et destination sont des ancrages exacts, sans
 téléportation vers une cellule. Chaque jonction est revalidée depuis l'observation.
@@ -787,3 +789,93 @@ gravité uniforme, force isotrope, graphe discret conservatif avec variantes
 déclarées, pas de réponse universelle aux collisions. Catalogue commun de mouvements,
 autres recherches, smoothing/steering/ORCA, multi-agent, toutes dimensions/transitions,
 streaming longue distance, Minecraft et bindings restent au backlog.
+
+<a id="movement-profiles"></a>
+
+## Profils résolus dans Studio — fin de T13
+
+**Contexte et composition.** Les profils/requêtes natifs sont
+[qualifiés séparément](kernel.md#movement-profile-resolution). SceneJourney
+conserve désormais une NavigationConfiguration résolue par scène/version :
+catalogue de déclarations hôtes disponible, sélection explicite des trois
+mouvements Ground ou du mouvement Volume, puis NavigationBuilder commun.
+Les quatre noms et leur correspondance de couleurs restent propres à cette
+démonstration ; le kernel accepte des clés extensibles. Ajouter le vol au
+catalogue n'active pas ce mouvement dans le profil Ground. Les modèles et la
+table sont réutilisés pour l'aller/retour ; plus de tableau parallèle de modèles,
+de choix bruts ni de résolution de configuration à chaque plan.
+
+JourneySettings expose le travail de préparation du profil, les limites du
+catalogue et de la résolution. Les défauts de développement viennent uniquement
+de config/journey.json, via son catalogue de format journey.cmake ; aucun parser
+de fichiers dans le runtime. La fenêtre lit la configuration effective par
+IJourneyControl : clés, versions et octets locaux de table dans « Profil effectif ».
+Les modèles partagés et la géométrie ont leurs propres propriétaires, exclus
+de ce compteur local. Ce panneau n'obtient aucune autorité physique.
+
+**Mises à jour et choix.** Construire un nouvel instantané sous son grant
+explicite, garder l'ancien pendant calcul/exécution, publier seulement après
+l'arrêt observé et les gardes existantes. Un refus de profil/ressources conserve
+la scène et le profil publiés ; une allocation amont refusée reste identifiée
+comme allocation. Aucune édition ne renouvelle le grant physique engagé. Les
+politiques de requête de cette démonstration interdisent les surcharges ; les
+politiques configurables du kernel sont testées dans leur propriétaire natif.
+Fondements approuvés R1–R4 : S69/S70/S18 pour résolution/ownership,
+S03/S11/S68 pour permission physique, S18/S55/S03 pour versions/interruption,
+S18/S72/S73 pour partage borné. Alternatives et limites dans
+[les contrats](navigation.md) et
+[le catalogue sourcé](research/refoundation_sources.md).
+
+Le style de chaque phase est résolu avant ses S échantillons : pour A phases
+et M mouvements sélectionnés, O(A×M) au lieu de O(A×S×M), O(1) temporaire.
+Le commentaire d'implémentation exclut échantillonnage physique et allocateurs ;
+aucun gain CPU global revendiqué. Les réglages par valeur sont déplacés dans
+leur propriétaire au lieu d'une seconde copie des variantes/clé de stratégie.
+
+**Qualification ciblée.** Seize CTests par OS : cinq parcours, cinq éditions,
+cinq Volume et réglages. Quinze catégories du modèle Studio passent sous
+ASan/UBSan Linux ; kernel importé non instrumenté dans ces exécutables,
+qualifié séparément dans T13. Tests ajoutés : table stable aller/retour,
+sélection/provenance, version précédente conservée après édition et refus
+des quotas de profil/travail ou de l'allocation amont. Les tests de refus du
+planner comparent à la résidence du profil ; la destruction finale libère
+tous ses octets. Les premiers tests supposaient zéro octet pendant la vie du
+profil : assertion corrigée, sans masquer une fuite ou relâcher la physique.
+
+MovementRegistry, source/header, installation et usages des tests sont retirés
+ensemble après inventaire builds/CI/scripts/tests. Onze tests natifs par OS
+(cinq mouvements, cinq profils, package) et les deux consommateurs C++ installés
+passent. Les seuls headers installés obsolètes sont supprimés dans les deux SDK
+existants, sans copie supplémentaire. SearchRegistry reste en place pour les
+algorithmes. Le pilote de qualification avait initialement mal nommé les
+exécutables consommateurs ; seuls les appels corrigés comptent comme passage.
+
+**Fenêtres et profil.** Six scénarios Windows/D3D11 : aller, interruption,
+édition puis arrivée, pour Ground et Volume. Captures inspectées : corps observé,
+état/revision/commande cohérents, destinations et vitesse finale vérifiées par
+le pilote. Ce sont des scénarios réels, pas des clics manuels ni une qualification
+desktop Linux. Preuves, logs et empreintes :
+[archive bornée de 1 165 539 octets](evidence/studio-profiles.zip).
+
+FlameGraph Linux/GCC 13.3 Debug inspecté, 64 parcours Volume indépendants avec
+huit ticks réels de maintien par arrivée. Trois temps natifs hors WSL :
+2,481120 / 2,366715 / 2,501721 s, médiane 2,481120 s. Compteurs identiques entre
+essais et capture : 7 234 624 crédits navigation, 147 584 physiques,
+28 672 ticks. Le travail de préparation du profil est séparé de ces compteurs.
+Pic PMR 20 056 octets comprenant désormais table résolue et modèles déclaratifs
+sélectionnés ; vecteurs ordinaires, chaîne de stratégie et métadonnées d'allocateur
+restent exclus. Les métriques de T12 excluaient ces modèles : aucune comparaison
+de mémoire totale ou promesse de vitesse n'est déduite de ces deux mesures.
+
+Capture : perf 6.8.12, cpu-clock:u 199 Hz, DWARF4096, 495 samples,
+poids 2 487 436 875 ns. Parts inclusives : prepareMovement 41,82 %,
+boundCubic 27,88 %, checkDomain 10,30 %, validateGeometry 14,75 %,
+préparation SceneJourney::profile 0,61 %. Elles s'imbriquent, ne s'additionnent
+pas ; l'absence de sample ne prouve pas un coût nul. Brut temporaire 2 167 324
+octets sous plafond 8 Mio, fichiers plafonnés à 16 Mio ; supprimé après conversion.
+SVG/PNG/piles pondérées et pilote conservés, pas de binaire ou SDK dans l'archive.
+
+**Périmètre clos.** T13 termine catalogue commun, sélection/surcharges typées,
+requêtes autorisées, instantanés, partage borné et consommation Studio. Les autres
+recherches, smoothing/steering/ORCA, multi-agent, dimensions/transitions restantes,
+longue distance, Minecraft et bindings gardent leurs propres entrées au backlog.

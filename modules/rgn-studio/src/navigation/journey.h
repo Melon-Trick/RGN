@@ -3,7 +3,6 @@
 #include "scene/preview.h"
 #include "simulation/scene_world.h"
 #include <rgn/movement/movement_builder.h>
-#include <rgn/movement/movement_registry.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <string>
@@ -12,6 +11,10 @@ namespace rgn::studio {
 struct VolumeJourneySettings {
     MovementDescription movement;double duration;VolumeMovementLimits source;
     std::vector<VolumeMovementVariant> variants;
+};
+struct JourneyProfileSettings {
+    std::uint64_t work;
+    MovementCatalogueLimits catalogue,resolution;
 };
 struct JourneySettings {
     MovementDescription walk,dash,jump;
@@ -25,6 +28,7 @@ struct JourneySettings {
     std::size_t maximumStepsPerFrame,previewSamplesPerAction,maximumPreviewBytes,maximumPathBytes;
     MovementSequenceLimits sequenceLimits;
     std::string strategy;std::size_t maximumStrategyKeyLength;
+    JourneyProfileSettings profile;
     std::optional<VolumeJourneySettings> volume;
 };
 JourneySettings defaultJourneySettings();
@@ -57,6 +61,7 @@ public:
     virtual bool requestEdit(const PreviewDefinition&,const JourneySettings&)=0;
     virtual EditReport editReport()const noexcept=0;
     virtual const JourneySettings& settings()const noexcept=0;
+    virtual const NavigationConfiguration& configuration()const noexcept=0;
 };
 // Private development composition. Kernel contracts choose/validate/track;
 // the shared development host alone owns physical effects. No GPU or IO.
@@ -79,6 +84,7 @@ public:
     bool requestEdit(const PreviewDefinition&,const JourneySettings&)override;
     EditReport editReport()const noexcept override{return {editPhase_,editIssue_,scene_.revision()};}
     const JourneySettings& settings()const noexcept override{return settings_;}
+    const NavigationConfiguration& configuration()const noexcept override{return configured_;}
     JourneyPhase phase()const noexcept{return phase_;}
     bool playing()const noexcept{return running();}
     double backlogSeconds()const noexcept{return accumulated_;}
@@ -93,19 +99,15 @@ private:
     Vec3 displayOrigin()const noexcept{return settings_.volume?scene_.definition().origin:Vec3{};}
     bool running()const noexcept{return playing_||(settings_.volume&&simulationRunning_&&(phase_==JourneyPhase::arrived||phase_==JourneyPhase::stopped));}
     static simulation::SceneWorld world(const PreviewScene&,const JourneySettings&,MovementBody);
-    struct Profile{
-        std::array<std::shared_ptr<const MovementModel>,4> models;
-    };
-    static Profile profile(const JourneySettings&,std::uint64_t revision);
-    static NavigationConfiguration configuration(const JourneySettings&,SourceRevision);
+    static NavigationConfiguration profile(const JourneySettings&,SourceRevision,std::pmr::memory_resource&);
     struct EditRequest{PreviewDefinition definition;JourneySettings settings;};
     struct EditCandidate;
     void stageEdit();void publishEdit();void retireRoute()noexcept;
     void advance();void found();void synchronize();void fail(const char*);
     std::size_t modelIndex(const MovementModel&)const;
     PreviewScene& scene_;SceneBuilders builders_;JourneySettings settings_;MovementBody body_;std::pmr::memory_resource& memory_;
+    NavigationConfiguration configured_;
     simulation::SceneWorld world_;simulation::ForceHost host_;
-    std::array<std::shared_ptr<const MovementModel>,4> configured_;
     std::optional<WorkBudget> navigation_,physical_;
     std::unique_ptr<NavigationPlan> plan_;
     std::vector<PredictionSegment> prediction_;

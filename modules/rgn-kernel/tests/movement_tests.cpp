@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
-#include <rgn/movement/movement_registry.h>
 #include "support/tracking_resource.h"
 #include "support/box_world.h"
 #include "simulation/movement_descriptions.h"
@@ -118,14 +117,7 @@ void extensions() {
     const auto old=prepare(*declared.model,world),updated=prepare(*builder.build({13,6}).model,world);
     expect(old,MovementStatus::ready);expect(updated,MovementStatus::ready);
     require(old.candidate->program().cost==4&&updated.candidate->program().cost==23,"built model freezes declaration, subsequent builder edits independent");
-    MovementRegistry registry;
-    require(!registry.find(demo::keys::walk),"registry starts empty");
-    require(!registry.add("",walk()) && !registry.add("null",{}),"invalid registration");
-    require(registry.add(std::string(demo::keys::walk),walk()),"walk registration");
-    require(registry.add(std::string(demo::keys::dash),dash()),"dash registration");
-    require(registry.add(std::string(demo::keys::jump),jump()),"jump registration");
-    require(registry.add(std::string(demo::keys::flight),flight()),"flight registration");
-    auto flying=prepare(*registry.find(demo::keys::flight),world,flightRequest());expect(flying,MovementStatus::ready);
+    auto flying=prepare(*flight(),world,flightRequest());expect(flying,MovementStatus::ready);
     require(flying.candidate->program().initialVelocityChange==Vec3{}&&flying.candidate->program().terminalVelocityChange==Vec3{},"flight has no launch/landing impulse");
     auto flightConfig=translation();flightConfig.objective.costPerSecond=3;flightConfig.objective.fixedCost=5;flightConfig.objective.priority=-2;
     auto configuredFlight=build(airborne(flightConfig,25),{13,5});
@@ -136,14 +128,11 @@ void extensions() {
         require(build(airborne(translation(),invalid),profile).status==MovementStatus::invalidSettings,"invalid public thrust limit");
     flightConfig.limits.maximumSpeed=-1;
     require(build(airborne(flightConfig,25),profile).status==MovementStatus::invalidSettings,"flight validates shared motion settings");
-    require(!registry.add(std::string(demo::keys::jump),jump()),"duplicate registration");
-    require(!registry.find("missing"),"unknown model");
-    std::shared_ptr<const MovementModel> retained;
-    {MovementRegistry host;host.add("host.cosine",std::make_shared<CosineModel>());retained=host.find("host.cosine");}
+    const auto retained=std::make_shared<CosineModel>();
     auto host=prepare(*retained,world);expect(host,MovementStatus::ready);
     require(host.candidate->program().extension==71 && host.candidate->program().priority==8,"custom metadata");
     close(at(*retained,*host.candidate,1).position,{2,0,0});
-    const auto native=registry.find(demo::keys::walk);
+    const auto native=walk();
     auto settings=translation();settings.objective.costPerSecond=5;settings.objective.priority=-7;
     auto expensive=buildSupported(settings,{13,3}).model;
     auto a=prepare(*native,world),b=prepare(*expensive,world);

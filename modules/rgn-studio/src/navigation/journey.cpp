@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "journey.h"
 #include "simulation/movement_descriptions.h"
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -33,7 +34,7 @@ simulation::SceneWorld SceneJourney::world(const PreviewScene& scene,const Journ
         if(!result.domain)throw std::invalid_argument("Physical Volume domain range");}
     return result;
 }
-SceneJourney::Profile SceneJourney::profile(const JourneySettings& settings,std::uint64_t revision){
+NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,SourceRevision revision,std::pmr::memory_resource& memory){
     const auto nonnegative=[](double value){return std::isfinite(value)&&value>=0;};
     const auto positive=[&](double value){return nonnegative(value)&&value>0;};
     const auto holdingForce=settings.gravity*(-settings.physics.mass);
@@ -51,33 +52,41 @@ SceneJourney::Profile SceneJourney::profile(const JourneySettings& settings,std:
             ||settings.volume->variants.size()>settings.volume->source.maximumRetainedBytes/sizeof(VolumeMovementVariant))throw std::invalid_argument("Invalid Volume variants/duration");
         for(const auto& variant:settings.volume->variants)if(!variant.velocity.finite()||variant.hostState!=0)throw std::invalid_argument("Unsupported physical Volume variant");
     }else for(const auto duration:settings.durations)if(!positive(duration))throw std::invalid_argument("Invalid movement duration");
-    configuration(settings,{revision,revision}); // Same typed validation before admitting a draft.
     const std::array descriptions{settings.walk,settings.jump,settings.dash};
-    Profile result;MovementRegistry registry;
-    const auto first=settings.volume?3u:0u,last=settings.volume?4u:3u;
-    for(std::size_t i=first;i<last;++i){
-        const auto created=MovementBuilder(i==3?settings.volume->movement:descriptions[i]).build({10+i,revision});
-        if(created.status!=MovementStatus::ready||!registry.add(std::string(modelKeys[i]),created.model))throw std::invalid_argument("Invalid development movement profile");
-        result.models[i]=registry.find(modelKeys[i]);
+    std::array<MovementCatalogueInput,4> declarations{};
+    for(std::size_t i=0;i<descriptions.size();++i){
+        declarations[i]={modelKeys[i],{10+i,revision.revision},descriptions[i],
+            {descriptions[i].limits.maximumRange,std::span<const double>(&settings.durations[i],1)}};
     }
-    return result;
-}
-NavigationConfiguration SceneJourney::configuration(const JourneySettings& settings,SourceRevision revision){
+    auto count=descriptions.size();
+    if(settings.volume){const auto& volume=*settings.volume;
+        declarations[count++]={modelKeys.back(),{13,revision.revision},volume.movement,
+            {volume.movement.limits.maximumRange,std::span<const double>(&volume.duration,1)}};
+    }
+    WorkBudget work(settings.profile.work);
+    auto available=MovementCatalogueBuilder().entries(std::span(declarations).first(count))
+        .build(revision,settings.profile.catalogue,work,memory);
+    if(available.status==MovementCatalogueStatus::allocationFailure)throw std::bad_alloc();
+    if(!available.catalogue)throw std::invalid_argument("Development movement catalogue refused");
+    const auto selected=settings.volume?std::span(modelKeys).last(1):std::span(modelKeys).first(descriptions.size());
     const NavigationSettings values{settings.strategy,settings.searchLimits,settings.checks,settings.sequenceLimits,
         settings.execution,settings.maximumPathBytes};
     auto resolved=NavigationConfigurationBuilder().common(values,revision).requestPolicy({})
-        .resolve(revision,settings.maximumStrategyKeyLength);
+        .movements(*available.catalogue,selected,revision).movementRequestPolicy({})
+        .resolve(revision,{settings.maximumStrategyKeyLength,settings.profile.resolution},work,memory);
+    if(resolved.status==ConfigurationStatus::allocationFailure||resolved.movementIssue==MovementCatalogueStatus::allocationFailure)throw std::bad_alloc();
     if(!resolved.configuration)throw std::invalid_argument("Invalid navigation configuration");
     return std::move(*resolved.configuration);
 }
+// Move the by-value settings into their owner: O(1) standard container moves,
+// instead of another O(V+K) payload copy for V variants/K strategy characters.
+// Caller argument construction and profile/geometry construction are separate.
 SceneJourney::SceneJourney(PreviewScene& scene,SceneBuilders builders,JourneySettings settings,MovementBody body,std::pmr::memory_resource& memory)
-    :scene_(scene),builders_(builders),settings_(settings),body_(body),memory_(memory),world_(world(scene,settings,body)),
-      host_(world_,world_,body,supported(world_,scene.definition().spawn+(settings.volume?Vec3{}:scene.definition().origin)),settings.physics){
-    auto configured=profile(settings,scene.revision().revision);
-    configured_=std::move(configured.models);
-}
+    :scene_(scene),builders_(builders),settings_(std::move(settings)),body_(body),memory_(memory),
+      configured_(profile(settings_,scene.revision(),memory)),world_(world(scene,settings_,body)),
+      host_(world_,world_,body,supported(world_,scene.definition().spawn+(settings_.volume?Vec3{}:scene.definition().origin)),settings_.physics){}
 struct SceneJourney::EditCandidate{
-    PreviewScene scene;JourneySettings settings;simulation::SceneWorld world;Profile profile;
+    PreviewScene scene;JourneySettings settings;simulation::SceneWorld world;NavigationConfiguration profile;
 };
 SceneJourney::~SceneJourney()=default;
 void SceneJourney::retireRoute()noexcept{
@@ -111,7 +120,7 @@ void SceneJourney::stageEdit(){
     }
     const SourceRevision revision{current.identity,current.revision+1};
     try{
-        editIssue_=EditIssue::settings;auto configured=profile(request.settings,revision.revision);
+        editIssue_=EditIssue::settings;auto configured=profile(request.settings,revision,memory_);
         if(request.definition.bodyHalf!=scene_.definition().bodyHalf){editPhase_=EditPhase::refused;editIssue_=EditIssue::bodyShape;return;}
         editIssue_=EditIssue::buildOrDefinition;
         PreviewScene candidate(std::move(request.definition),builders_,revision,memory_);
@@ -152,8 +161,9 @@ void SceneJourney::publishEdit(){
     static_assert(std::is_nothrow_move_assignable_v<PreviewScene>);
     static_assert(std::is_nothrow_move_assignable_v<simulation::SceneWorld>);
     static_assert(std::is_nothrow_move_assignable_v<JourneySettings>);
+    static_assert(std::is_nothrow_move_assignable_v<NavigationConfiguration>);
     retireRoute();scene_=std::move(candidate.scene);world_=std::move(candidate.world);
-    configured_=std::move(candidate.profile.models);settings_=std::move(candidate.settings);
+    modelName_={};configured_=std::move(candidate.profile);settings_=std::move(candidate.settings);
     host_.publishedScene(support,settings_.physics);
     pendingEdit_.reset();phase_=JourneyPhase::idle;playing_=false;simulationRunning_=false;accumulated_=0;next_=0;modelName_={};
     problem_.clear();executionProblem_={};navigationReport_={};
@@ -172,15 +182,11 @@ bool SceneJourney::plan(bool reverse){
         const auto initial=host_.snapshot().state;
         const auto destination=(reverse?scene_.definition().spawn:scene_.definition().goal)+(settings_.volume?Vec3{}:scene_.definition().origin);
         const auto terminal=supported(world_,destination);
-        const std::array horizons{settings_.walk.limits.maximumRange,settings_.jump.limits.maximumRange,settings_.dash.limits.maximumRange};
-        std::array<MovementChoice,4> choices;
-        for(std::size_t i=0;i<3;++i)choices[i]={configured_[i],horizons[i],std::span<const double>(&settings_.durations[i],1)};
-        const auto resolved=configuration(settings_,scene_.revision());SearchRegistry search;
-        NavigationBuilder composer;composer.body(body_,world_).configuration(resolved).search(search);
+        SearchRegistry search;
+        NavigationBuilder composer;composer.body(body_,world_).configuration(configured_).search(search);
         if(settings_.volume){const auto& volume=*settings_.volume;
-            choices[3]={configured_[3],volume.movement.limits.maximumRange,std::span<const double>(&volume.duration,1)};
-            composer.movements(std::span(choices).subspan(3,1)).volume(*scene_.volume().volume,volume.variants,volume.source);
-        }else composer.movements(std::span(choices).first(3)).ground(*scene_.ground().mesh,world_,settings_.generation,settings_.sourceLimits);
+            composer.volume(*scene_.volume().volume,volume.variants,volume.source);
+        }else composer.ground(*scene_.ground().mesh,world_,settings_.generation,settings_.sourceLimits);
         auto built=composer.build(initial,terminal,{attempt_,1},*navigation_,memory_);
         navigationReport_.problem=built.problem;
         if(!built.plan){fail("Navigation composition refused");return false;}
@@ -188,7 +194,10 @@ bool SceneJourney::plan(bool reverse){
     }catch(const std::exception& e){fail(e.what());return false;}
 }
 std::size_t SceneJourney::modelIndex(const MovementModel& model)const{
-    for(std::size_t i=0;i<configured_.size();++i)if(configured_[i].get()==&model)return i;
+    for(const auto& selected:configured_.movements())if(selected.entry->choice().model.get()==&model){
+        const auto style=std::find(modelKeys.begin(),modelKeys.end(),selected.entry->key());
+        if(style!=modelKeys.end())return static_cast<std::size_t>(style-modelKeys.begin());
+    }
     throw std::runtime_error("Unknown profile model");
 }
 void SceneJourney::found(){
@@ -204,12 +213,16 @@ void SceneJourney::found(){
     // validated these candidates: no second source/path/preparation pipeline.
     // Display data never drives physical position or establishes completion.
     for(const auto& phase:phases){
+        // A phases, M selected models, S samples: style lookup O(A*M), not
+        // O(A*S*M) inside sampling. O(1) temporary storage; physical sampling,
+        // refcount/allocator costs are additional. Same host key/style mapping.
+        const auto style=modelIndex(*phase.model);
         auto before=phase.candidate.request().initial.position;
         for(std::size_t i=1;i<=settings_.previewSamplesPerAction;++i){
             const auto time=phase.candidate.request().duration*(static_cast<double>(i)/settings_.previewSamplesPerAction);
             const auto sampled=sampleMovement(*phase.model,phase.candidate,time,world_,settings_.execution.maximumSamplingBytes,*navigation_,memory_);
             if(sampled.status!=MovementStatus::ready)throw std::runtime_error("Prediction sampling refused");
-            prediction_.push_back({before+displayOrigin(),sampled.sample.position+displayOrigin(),modelIndex(*phase.model)});before=sampled.sample.position;
+            prediction_.push_back({before+displayOrigin(),sampled.sample.position+displayOrigin(),style});before=sampled.sample.position;
         }
     }
     const auto& resolved=plan_->configuration().values();

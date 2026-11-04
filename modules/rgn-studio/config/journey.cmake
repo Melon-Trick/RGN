@@ -15,6 +15,13 @@ foreach(model walk jump dash)
     endforeach()
     string(JOIN "," ${model}Objective ${values})
 endforeach()
+string(JSON profileWork GET "${journeySettings}" profile work)
+# Owned catalogue of profile resource fields, shared by both development domains.
+foreach(section catalogue resolution)
+    foreach(field maximumEntries maximumKeyBytes maximumDurations maximumBytes)
+        string(JSON ${section}_${field} GET "${journeySettings}" profile ${section} ${field})
+    endforeach()
+endforeach()
 string(JSON jumpDeparture GET "${journeySettings}" jump launch)
 string(JSON jumpArrival GET "${journeySettings}" jump landing)
 foreach(key walkDuration jumpDuration dashDuration edgeSpacing projectionDistance maximumSourceStates maximumSourceBytes

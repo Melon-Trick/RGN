@@ -66,7 +66,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et de repères déclarées ; ni navigation multi-domaine ni naturalité qualifiée.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
-- [ ] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
+- [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.
   [Résolution des sections de navigation qualifiée](docs/kernel.md#navigation-composition) :
@@ -74,8 +74,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   commun des déclarations/capacités : sélection explicite et principes de
   surcharge/version/quotas approuvés dans T13. Le [catalogue immuable](docs/kernel.md#movement-catalogue)
   et la [résolution native des profils/requêtes](docs/kernel.md#movement-profile-resolution)
-  sont qualifiés. Migration Studio et retrait des consommateurs de MovementRegistry
-  restent ouverts ; ce catalogue n'est pas un property bag.
+  sont qualifiés. [Studio migré et ancien registre retiré](docs/studio.md#movement-profiles) :
+  fin de T13, dans les services Ground/Volume existants. Les futures familles
+  conservent leurs propres contrats ; ce catalogue n'est pas un property bag.
 - [x] Remplacer les factories publiques walk/jump/dash/flight par les builders
   et déclarations hôtes, interprétés/composés par des primitives génériques.
   Corriger les démonstrations pour consommer cette API ; supprimer les alias,
