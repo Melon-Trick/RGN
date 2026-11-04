@@ -15,7 +15,8 @@ bool valid(const NavigationOverrides& values,std::size_t maximum){
 bool keyLimit(const NavigationOverrides* layer,std::size_t maximum){return layer&&layer->strategy&&layer->strategy->size()>maximum;}
 bool forbidden(const NavigationOverrides& patch,NavigationOverridePolicy allowed){
     return (patch.strategy&&!allowed.strategy)||(patch.search&&!allowed.search)||(patch.checks&&!allowed.checks)
-        ||(patch.sequence&&!allowed.sequence)||(patch.execution&&!allowed.execution)||(patch.maximumPathBytes&&!allowed.path);
+        ||(patch.sequence&&!allowed.sequence)||(patch.execution&&!allowed.execution)||(patch.maximumPathBytes&&!allowed.path)
+        ||(patch.incremental&&!allowed.incremental);
 }
 void apply(NavigationSettings& values,NavigationOrigins& origins,const NavigationOverrides& patch,ConfigurationOrigin origin){
     if(patch.strategy){values.strategy=*patch.strategy;origins.strategy=origin;}
@@ -24,6 +25,7 @@ void apply(NavigationSettings& values,NavigationOrigins& origins,const Navigatio
     if(patch.sequence){values.sequence=*patch.sequence;origins.sequence=origin;}
     if(patch.execution){values.execution=*patch.execution;origins.execution=origin;}
     if(patch.maximumPathBytes){values.maximumPathBytes=*patch.maximumPathBytes;origins.path=origin;}
+    if(patch.incremental){values.incremental=*patch.incremental;origins.incremental=origin;}
 }
 }
 NavigationConfigurationBuilder& NavigationConfigurationBuilder::common(const NavigationSettings& v,SourceRevision r)noexcept{common_=&v;commonRevision_=r;return *this;}
@@ -47,14 +49,16 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
     if(!common||!policy)return {ConfigurationStatus::invalidSettings,{}};
     if(base_){const auto& p=*policy;const auto& allowed=base_->requestPolicy_;
         if((p.strategy&&!allowed.strategy)||(p.search&&!allowed.search)||(p.checks&&!allowed.checks)
-            ||(p.sequence&&!allowed.sequence)||(p.execution&&!allowed.execution)||(p.path&&!allowed.path))return {ConfigurationStatus::forbiddenOverride,{}};
+            ||(p.sequence&&!allowed.sequence)||(p.execution&&!allowed.execution)||(p.path&&!allowed.path)
+            ||(p.incremental&&!allowed.incremental))return {ConfigurationStatus::forbiddenOverride,{}};
     }
     if(common->strategy.size()>maximum||keyLimit(profile_,maximum)||keyLimit(request_,maximum))return {ConfigurationStatus::keyLimit,{}};
     if(common->strategy.empty()||!valid(common->checks)||!valid(common->execution)
         ||(profile_&&!valid(*profile_,maximum))||(request_&&!valid(*request_,maximum)))return {ConfigurationStatus::invalidSettings,{}};
     if(request_&&forbidden(*request_,*policy))return {ConfigurationStatus::forbiddenOverride,{}};
     auto values=*common;constexpr auto fromCommon=ConfigurationOrigin::common;
-    NavigationOrigins origins=base_?base_->origins_:NavigationOrigins{fromCommon,fromCommon,fromCommon,fromCommon,fromCommon,fromCommon};
+    NavigationOrigins origins=base_?base_->origins_:NavigationOrigins{fromCommon,fromCommon,fromCommon,fromCommon,fromCommon,fromCommon,
+        common->incremental?std::optional{fromCommon}:std::nullopt};
     if(profile_)apply(values,origins,*profile_,ConfigurationOrigin::profile);
     if(request_)apply(values,origins,*request_,ConfigurationOrigin::request);
     NavigationConfiguration result(std::move(values),origins,{revision,base_?base_->provenance_.common:commonRevision_,base_?base_->provenance_.profile:profileRevision_,requestRevision_});

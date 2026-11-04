@@ -6,6 +6,12 @@
 #include <string>
 
 namespace rgn {
+// Additional limits only: states/queue/retained bytes belong to SearchLimits.
+// Bytes of temporary solver storage and number of distinct changed states.
+// Zero is an explicit quota, never an automatic limit or an inherited default.
+struct NavigationIncrementalResources {
+    std::size_t maximumScratchBytes,maximumChangedStates;
+};
 struct NavigationSettings {
     std::string strategy;
     SearchLimits search;
@@ -13,6 +19,8 @@ struct NavigationSettings {
     MovementSequenceLimits sequence;
     MovementExecutionSettings execution;
     std::size_t maximumPathBytes;
+    // Missing is valid for static attempts; incremental composition requires it.
+    std::optional<NavigationIncrementalResources> incremental;
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -23,10 +31,16 @@ struct NavigationOverrides {
     std::optional<MovementSequenceLimits> sequence;
     std::optional<MovementExecutionSettings> execution;
     std::optional<std::size_t> maximumPathBytes;
+    // Whole-section replacement. nullopt inherits; no implicit clearing/merge.
+    std::optional<NavigationIncrementalResources> incremental;
 };
-struct NavigationOverridePolicy {bool strategy,search,checks,sequence,execution,path;};
+struct NavigationOverridePolicy {bool strategy,search,checks,sequence,execution,path;bool incremental{};};
 enum class ConfigurationOrigin { common,profile,request };
-struct NavigationOrigins {ConfigurationOrigin strategy,search,checks,sequence,execution,path;};
+struct NavigationOrigins {
+    ConfigurationOrigin strategy,search,checks,sequence,execution,path;
+    // No origin when no layer supplied incremental settings.
+    std::optional<ConfigurationOrigin> incremental;
+};
 struct NavigationProvenance {
     SourceRevision effective,common;
     std::optional<SourceRevision> profile,request;

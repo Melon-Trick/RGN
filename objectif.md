@@ -431,6 +431,27 @@ cinq quotas complets ; rejetées pour cohérence U04 et absence d'ambiguïté.
 S18/S70/S73 pour interfaces/validation/vies ; ni quota automatique ni temps réel
 dur déduits des sources. Aucun nouveau budget implicite de physique hôte.
 
+**D06 — Première unité P12 : résolution des deux ressources supplémentaires.**
+Ajouter NavigationIncrementalResources (octets scratch, nombre d'états modifiés)
+en section optionnelle, sans doublonner SearchLimits. Absence dans les settings
+= pas de configuration incrémentale ; absence d'override = héritage, présence
+avec zéro = quota zéro explicite. Comme les autres sections, remplacement atomique
+et permission de requête distincte, provenance optionnelle absente si aucune
+couche ne fournit la section. Une base peut restreindre, jamais élargir cette
+permission. Pas d'opérateur de suppression ou de double optional : l'absence
+d'override a déjà un sens, et retirer des données ne sélectionne pas une stratégie.
+Les trois quotas SearchLimits et les deux ressources seront raccordés au solveur
+par buildSession ; ajouter les données ne livre pas encore ce service.
+Coût supplémentaire constant en temps/stockage, sans allocation dynamique de la
+section ; résolution globale inchangée O(K) pour la clé, hors mouvements.
+Alternatives rejetées : cinq quotas dupliqués, sentinelle zéro = défaut, paramètres
+hors profils. Sources relues : S18 I.4/I.5 (contrat typé), S70 (groupes atomiques,
+validation et vies), S79 (présence distincte de valeur par défaut). Trois origines
+indépendantes ; Protobuf/ROS ne sont pas intégrés, leurs formats et politiques de
+merge ne sont pas importés. Qualification ciblée définie avant codage dans
+tools/test/DEVELOPMENT.md : résolution, permissions et snapshots, avec régressions
+directes du résolveur, profils, sélection statique et package.
+
 Usage proposé, illustratif (pas une API déjà disponible) :
 
 ```text
@@ -454,8 +475,9 @@ pas le propriétaire haut niveau désormais approuvé.
 
 ### Prochaine action
 
-**Priorité — réaliser le raccord haut niveau P09–P12 approuvé.** Commencer par
-la section de ressources incrémentales dans le résolveur existant (P12), puis
+**Priorité — réaliser le raccord haut niveau P09–P12 approuvé.** La
+[section de ressources incrémentales](docs/kernel.md#incremental-configuration)
+est résolue et qualifiée dans les mêmes couches (P12). Réaliser maintenant
 les inputs possédés et NavigationSession dans le builder commun. Ne plus
 subordonner ce travail à une revue d'architecture supplémentaire.
 Les défauts numériques indépendants reproduits dans LPA* et

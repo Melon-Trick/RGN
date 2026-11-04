@@ -2758,4 +2758,67 @@ la trajectoire point par point. Les [preuves bornées](evidence/static-rounding.
 conservent échec initial, contrôle Dijkstra, comparaisons, empreintes et commandes.
 Arbres/SDK réutilisés, aucun cache/binaire copié, campagne Studio ou gain CPU
 revendiqué. Ce correctif ne ferme pas la démonstration numérique générale de
-toutes les recherches, ni T15 ou la revue du raccord haut niveau P09–P12.
+toutes les recherches, ni T15 ou l'implémentation du raccord haut niveau P09–P12.
+
+<a id="incremental-configuration"></a>
+
+## Ressources incrémentales dans la configuration commune — première unité P12
+
+**Contexte.** Le 5 novembre, l'utilisateur approuve P09–P12 et retient la session
+conservant planning et autorité existante. Avant ce raccord, les cinq limites du
+solveur incrémental étaient seulement des arguments du registre bas niveau.
+Cette unité donne aux deux limites supplémentaires leur place dans le résolveur
+existant, sans créer de configurateur ou dupliquer les trois SearchLimits.
+
+**Contrat réalisé.** NavigationIncrementalResources contient maximumScratchBytes
+(octets temporaires du solveur) et maximumChangedStates (nombre d'états modifiés
+distincts). NavigationSettings et NavigationOverrides portent la section
+optionnelle incremental. Les trois limites communes états/file/octets restent
+SearchLimits ; leur mapping au solveur appartient au prochain raccord buildSession.
+
+- Aucune couche ne fournit la section : values().incremental et son origine sont
+  absentes ; aucune configuration ou provenance synthétique. Les plans statiques
+  restent utilisables. Le futur build incrémental devra refuser cette absence.
+- Un override absent hérite ; un override présent remplace les deux champs
+  atomiquement. Zéro est un quota zéro explicite. Aucun réglage automatique,
+  addition de plafonds, conversion ou allocation proportionnelle aux limites.
+- La permission incremental est distincte, refusée si elle n'est pas explicitement
+  accordée. Les anciens agrégats de six permissions ne l'autorisent pas. Une
+  requête interdite est refusée, même égale ou nulle ; une base peut restreindre
+  mais jamais élargir la permission. Aucun résultat partiel en cas de refus.
+- L'origine indique common/profile/request uniquement si la section existe.
+  Révisions et valeurs sont possédées dans le même snapshot. Les tables de
+  mouvements restent partagées : modifier ces deux ressources ne les reconstruit
+  pas. Les requêtes résolues ne deviennent pas des bases d'autorité.
+
+**Choix et limites.** Même remplacement de section que les réglages existants,
+plutôt que cinq quotas dupliqués, sentinelle zéro = défaut ou réglages hors profils.
+Pas d'override de suppression : nullopt signifie déjà héritage. Retirer une section
+n'est pas une sélection de stratégie. Tous les size_t sont admis comme valeurs de
+quota ; le service conserve ses propres refus de travail, mémoire et capacité.
+La résolution seule n'alloue ni workspace ni monde et n'exécute aucun solveur.
+Coût supplémentaire O(1) en temps/stockage, aucune allocation dynamique propre à
+la section ; résolution globale O(K) pour K caractères de clé, hors mouvements.
+
+Trois fondements indépendants relus : S18 I.4/I.5 pour les contrats typés et
+préconditions, S70 pour validation atomique et cycle de vie, S79 pour distinguer
+présence et valeur zéro. Aucun format, merge, framework ou dépendance ROS/Protobuf
+importé. Ces sources motivent le choix ; les tests ci-dessous qualifient RGN.
+
+**Qualification.** Trois catégories nouvelles : résolution (absence, héritage,
+remplacement complet, zéros et limites size_t), permissions (indépendance, refus
+même égal, restriction, escalade et atomicité), snapshots (entrées retirées,
+requêtes parallèles, provenance et configuration copiée par un plan statique).
+Régressions directes configuration/sélection statiques, profils résolution/vies/
+intégration et package : neuf CTests par OS ; sept catégories ASan/UBSan Linux ;
+deux consommateurs des SDK installés existants. Le consommateur vérifie la nouvelle
+section puis prépare un vrai trajet statique malgré ses quotas incrémentaux zéro.
+La variante profils vérifie le partage inchangé des mouvements avec ressource
+PMR refusant toute allocation. [Preuve bornée](evidence/incremental-config.zip),
+commandes et empreintes conservées ; cinq contrôles documentaires passent.
+
+**Suite.** NavigationSession/buildSession, inputs possédés et application de ces
+limites au solveur restent à réaliser dans T15. Cette unité ne qualifie ni le
+refus du futur service sans section, ni sa réparation/exécution, ni D* Lite/D*.
+Aucun gain CPU ou mémoire mesuré annoncé ; pas de campagne Studio, providers ou
+physique inchangés, pas de nouveau profil FlameGraph pour une résolution de valeurs.

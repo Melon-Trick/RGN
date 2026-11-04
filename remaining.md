@@ -121,6 +121,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   admission périmée, interruption observée, reçus, isolation et vies sur graphe
   physique de test. Le propriétaire public haut niveau P09–P12 est approuvé dans
   T15 ; son implémentation et sa qualification restent ouvertes.
+  Les [ressources incrémentales de configuration](docs/kernel.md#incremental-configuration)
+  sont résolues dans les couches existantes et qualifiées ; le service haut niveau
+  et le raccord de ces limites au solveur restent à réaliser.
   [Terminaison LPA* informée corrigée](docs/kernel.md#informed-rounding) après
   reproduction d'un surcoût scalaire sous arrondis ; contrôles h=0 inchangés,
   garanties numériques générales et autres familles toujours ouvertes.

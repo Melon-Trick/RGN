@@ -7,6 +7,7 @@
 #include "support/volume_scene.h"
 #include <charconv>
 #include <cstdio>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -79,6 +80,87 @@ struct Corrupt final:SearchQuery {
 void ready(NavigationPlan& plan){for(unsigned i=0;i<10000&&plan.report().phase==NavigationPhase::planning;++i)plan.advance(64);
     if(plan.report().phase!=NavigationPhase::ready)std::fprintf(stderr,"navigation failed issue=%d source=%d search=%d movement=%d refusal=%d\n",int(plan.report().problem.issue),int(plan.report().problem.source),int(plan.report().search.status),int(plan.report().problem.movement),int(plan.report().problem.refusal));
     require(plan.report().phase==NavigationPhase::ready,"whole path prepared");}
+void incrementalConfigurationResolution(){
+    auto common=settings();NavigationOverrides profile,request;
+    const auto resolve=[&]{return NavigationConfigurationBuilder().common(common,{1,1}).profile(profile,{2,1})
+        .request(request,{3,1}).requestPolicy({true,true,true,true,true,true,true}).resolve({4,1},256);};
+    auto absent=resolve();require(absent.configuration&&!absent.configuration->values().incremental
+        &&!absent.configuration->origins().incremental,"static configuration has no invented incremental values or origin");
+    common.incremental=NavigationIncrementalResources{4096,12};
+    auto shared=resolve();require(shared.configuration&&shared.configuration->values().incremental->maximumScratchBytes==4096
+        &&shared.configuration->values().incremental->maximumChangedStates==12
+        &&shared.configuration->origins().incremental==ConfigurationOrigin::common,"common incremental section inherited");
+    profile.incremental=NavigationIncrementalResources{0,5};
+    auto profiled=resolve();require(profiled.configuration&&profiled.configuration->values().incremental->maximumScratchBytes==0
+        &&profiled.configuration->values().incremental->maximumChangedStates==5
+        &&profiled.configuration->origins().incremental==ConfigurationOrigin::profile,"profile replaces complete section, including zero");
+    request.incremental=NavigationIncrementalResources{7,0};
+    auto requested=resolve();require(requested.configuration&&requested.configuration->values().incremental->maximumScratchBytes==7
+        &&requested.configuration->values().incremental->maximumChangedStates==0
+        &&requested.configuration->origins().incremental==ConfigurationOrigin::request,"request replaces whole section without nested inheritance");
+    require(requested.configuration->values().search.maximumStates==common.search.maximumStates
+        &&requested.configuration->values().search.maximumQueuedEntries==common.search.maximumQueuedEntries
+        &&requested.configuration->values().search.maximumBytes==common.search.maximumBytes,"additional resources do not duplicate/override search caps");
+    common.incremental.reset();profile.incremental.reset();
+    auto introduced=resolve();require(introduced.configuration&&introduced.configuration->origins().incremental==ConfigurationOrigin::request,
+        "authorized request can supply otherwise missing section");
+    request.incremental=NavigationIncrementalResources{std::numeric_limits<std::size_t>::max(),std::numeric_limits<std::size_t>::max()};
+    auto largest=resolve();require(largest.configuration
+        &&largest.configuration->values().incremental->maximumScratchBytes==std::numeric_limits<std::size_t>::max()
+        &&largest.configuration->values().incremental->maximumChangedStates==std::numeric_limits<std::size_t>::max(),
+        "resolution does not add quotas, allocate their sizes or narrow size_t");
+}
+void incrementalConfigurationPermissions(){
+    auto common=settings();common.incremental=NavigationIncrementalResources{4096,12};
+    NavigationOverrides patch;patch.incremental=common.incremental;
+    for(const auto value:{NavigationIncrementalResources{4096,12},NavigationIncrementalResources{0,0}}){
+        patch.incremental=value;
+        auto forbidden=NavigationConfigurationBuilder().common(common,{1,1}).request(patch,{3,1}).requestPolicy(allow).resolve({4,1},256);
+        require(forbidden.status==ConfigurationStatus::forbiddenOverride&&!forbidden.configuration,
+            "old six permissions do not silently authorize incremental override, even equal or zero");
+        auto permitted=NavigationConfigurationBuilder().common(common,{1,1}).request(patch,{3,1})
+            .requestPolicy({false,false,false,false,false,false,true}).resolve({4,1},256);
+        require(permitted.configuration&&permitted.configuration->origins().incremental==ConfigurationOrigin::request,
+            "incremental permission is independent of search and other permissions");
+    }
+    auto base=NavigationConfigurationBuilder().common(common,{1,1})
+        .requestPolicy({false,false,false,false,false,false,true}).resolve({4,1},256);
+    require(bool(base.configuration),"base profile with incremental permission");
+    auto restricted=NavigationConfigurationBuilder().base(*base.configuration).requestPolicy({}).resolve({4,2},256);
+    require(restricted.configuration&&!restricted.configuration->requestPolicy().incremental
+        &&restricted.configuration->values().incremental->maximumChangedStates==12,"restriction does not delete profile values");
+    auto escalated=NavigationConfigurationBuilder().base(*restricted.configuration)
+        .requestPolicy({false,false,false,false,false,false,true}).resolve({4,3},256);
+    require(escalated.status==ConfigurationStatus::forbiddenOverride&&!escalated.configuration,"base cannot escalate incremental permission");
+    auto refused=NavigationConfigurationBuilder().base(*restricted.configuration).request(patch,{3,1}).resolve({4,3},256);
+    require(refused.status==ConfigurationStatus::forbiddenOverride&&!refused.configuration,"restricted base rejects incremental patch");
+    auto mixed=patch;mixed.maximumPathBytes=0;
+    auto atomic=NavigationConfigurationBuilder().base(*base.configuration).request(mixed,{3,1}).resolve({4,3},256);
+    require(atomic.status==ConfigurationStatus::forbiddenOverride&&!atomic.configuration
+        &&base.configuration->values().maximumPathBytes==common.maximumPathBytes,"one forbidden section rejects whole immutable request");
+}
+void incrementalConfigurationSnapshot(){
+    auto base=[](){auto common=settings();NavigationOverrides profile;profile.incremental=NavigationIncrementalResources{256,3};
+        auto built=NavigationConfigurationBuilder().common(common,{1,1}).profile(profile,{2,1})
+            .requestPolicy({true,true,true,true,true,true,true}).resolve({4,1},256);
+        require(bool(built.configuration),"profile owns values after local setup dies");return std::move(*built.configuration);}();
+    NavigationOverrides patch;patch.incremental=NavigationIncrementalResources{512,7};
+    auto query=NavigationConfigurationBuilder().base(base).request(patch,{3,1}).resolve({4,2},256);
+    auto inherited=NavigationConfigurationBuilder().base(base).resolve({4,3},256);patch.incremental->maximumScratchBytes=999;
+    require(query.configuration&&inherited.configuration&&query.configuration->values().incremental->maximumScratchBytes==512
+        &&inherited.configuration->values().incremental->maximumScratchBytes==256
+        &&inherited.configuration->origins().incremental==ConfigurationOrigin::profile,"request/parallel inheritance preserve independent snapshots");
+    require(query.configuration->provenance().common==SourceRevision{1,1}&&query.configuration->provenance().profile==SourceRevision{2,1}
+        &&query.configuration->provenance().request==SourceRevision{3,1},"new section uses same revision provenance");
+    require(NavigationConfigurationBuilder().base(*query.configuration).resolve({4,4},256).status==ConfigurationStatus::invalidSettings,
+        "request-derived config cannot become a permission base");
+    // Static navigation must not consume unrelated incremental quotas, even zero.
+    Fixture f;auto staticValues=settings();staticValues.incremental=NavigationIncrementalResources{0,0};f.config=resolved(staticValues);
+    WorkBudget work(credits);auto plan=f.build(work);require(bool(plan.plan),"static builder accepts explicit incremental section");
+    f.config=resolved(settings());ready(*plan.plan);auto sequence=plan.plan->takeSequence();
+    require(sequence&&sequence->cost()==4&&plan.plan->configuration().values().incremental->maximumScratchBytes==0
+        &&!f.config.values().incremental,"live plan owns original config; static path does not use incremental zero caps");
+}
 void selection(){
     for(bool sourceFirst:{false,true})for(bool populated:{false,true}){
         Fixture invalid;WorkBudget budget(credits);unsigned calls{};
@@ -425,7 +507,11 @@ void profile(unsigned count){require(count>0,"positive independent trials");std:
 int main(int argc,char** argv){try{require(argc>=2,"navigation category");const std::string_view category=argv[1];
     if(category=="profile"){require(argc==3,"profile repetitions");unsigned count{};const std::string_view text=argv[2];const auto parsed=std::from_chars(text.data(),text.data()+text.size(),count);
         require(parsed.ec==std::errc{}&&parsed.ptr==text.data()+text.size(),"profile count syntax");profile(count);return 0;}
-    require(argc==2,"one category");if(category=="configuration")configuration();else if(category=="selection")selection();else if(category=="journeys")journeys();else if(category=="validity")validity();else if(category=="resources")resources();else if(category=="repaired-preparation")repairedPreparation();
+    require(argc==2,"one category");if(category=="configuration")configuration();
+    else if(category=="configuration-incremental-resolution")incrementalConfigurationResolution();
+    else if(category=="configuration-incremental-permissions")incrementalConfigurationPermissions();
+    else if(category=="configuration-incremental-snapshot")incrementalConfigurationSnapshot();
+    else if(category=="selection")selection();else if(category=="journeys")journeys();else if(category=="validity")validity();else if(category=="resources")resources();else if(category=="repaired-preparation")repairedPreparation();
     else if(category=="snapshot-admission")snapshotAdmission();else if(category=="snapshot-interruption")snapshotInterruption();
     else if(category=="snapshot-receipts")snapshotReceipts();else if(category=="snapshot-isolation")snapshotIsolation();
     else if(category=="snapshot-lifetime")snapshotLifetime();else throw std::runtime_error("unknown category");

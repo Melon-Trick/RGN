@@ -259,6 +259,33 @@ du vieux renderer (un million de sommets, etc.) ne deviennent pas des défauts d
 nouveau produit. Aucun ancien runner n'est une dépendance du build actif.
 
 
+## Raccord incrémental haut niveau — accord T15 P09–P12
+
+Le 5 novembre, l'utilisateur retient explicitement « Session conservant planning
++ autorité existante ». NavigationBuilder composera NavigationSession, les mêmes
+sources Ground/Volume et le registre incrémental réel. La session conserve le
+planning et au plus une MovementExecution existante ; elle délègue commandes,
+reçus et interruption. Pas de contrôleur ou de moteur supplémentaire.
+
+Monde courant et snapshot de planning ont des rôles distincts et des propriétaires
+explicites. Réparation, préparation physique et admission restent trois étapes :
+une réparation ne remplace pas l'autorité engagée ni ne renouvelle son grant.
+Sources canoniques, révisions, ancrages et changements complets sont explicites.
+LPA* garde ses ancrages fixes ; déplacer le départ demande un redémarrage, pas un
+alias D* Lite. Les durées de vie transitives des données hôtes/PMR restent à respecter.
+
+Les trois limites SearchLimits restent communes. Seuls scratch et états modifiés
+forment une section incrémentale optionnelle dans le résolveur commun/profil/requête,
+avec permission et provenance. Fondements et alternatives : S18/S03/S21 pour la
+composition ; S18/S73/S74 pour les propriétaires ; S01/S03/S55 pour l'autorité ;
+S18/S70/S79 pour la section typée et la présence explicite. Ces sources étayent les
+choix, sans qualifier le code. La [première unité de configuration](kernel.md#incremental-configuration)
+est qualifiée ; le raccord effectif reste dans [T15](../objectif.md).
+
+L'utilisateur demande ensuite de ne plus valider chaque étape d'architecture :
+les décisions dans le périmètre produit sont déléguées, documentées et fortement
+sourcées. Le [cycle de développement](developpement.md) décrit cette règle.
+
 ## Validation de la décision et suite
 
 Accord utilisateur explicite dans la conversation ; revue du périmètre, des

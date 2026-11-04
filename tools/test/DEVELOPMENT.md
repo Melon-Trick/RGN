@@ -425,3 +425,15 @@ graphes de mouvements déclarent h=0 ; pas de campagne de génération ou Studio
 Linux instrumente les cinq catégories search pour chaque stratégie. Réutiliser
 arbres et SDK/consommateurs installés ; conserver le refus initial et les
 comparaisons h=0 avant/après, sans promesse de performance CPU.
+
+Section de ressources incrémentales P12 T15 : trois catégories navigation
+`configuration-incremental-resolution`, `configuration-incremental-permissions`,
+`configuration-incremental-snapshot`. Régressions directes : navigation
+`configuration` et `selection`, profils `resolution lifetime integration`, package.
+Soit neuf CTests par OS, regex CTest direct :
+`^rgn\.(navigation-(configuration(-incremental-(resolution|permissions|snapshot))?|selection)$|profile-(resolution|lifetime|integration)$|kernel-build-contract$)`.
+Linux instrumente les quatre catégories de configuration avec
+`rgn.navigation-sanitized` et les trois profils avec `rgn.profile-sanitized`.
+Réutiliser les arbres, SDK et consommateurs installés. Aucune campagne des
+solveurs, physique, providers ou Studio inchangés ; ce lot ne qualifie pas encore
+buildSession ni les refus du service incrémental en l'absence de cette section.

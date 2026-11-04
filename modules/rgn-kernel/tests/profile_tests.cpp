@@ -116,10 +116,19 @@ void capabilities(){
     require(NavigationConfigurationBuilder().base(*extension.configuration).resolve({60,2},limits,work,f.memory).movementIssue==Issue::stale,"shared table cannot republish a changed opaque model");
 }
 void lifetime(){
-    Fixture f;WorkBudget work(credits);auto profile=f.builder(only).resolve({60,1},limits,work,f.memory);require(bool(profile.configuration),"resolved base profile");
+    Fixture f;f.navigation.incremental=NavigationIncrementalResources{128,3};WorkBudget work(credits);
+    auto profile=f.builder(only).requestPolicy({true,true,true,true,true,true,true}).resolve({60,1},limits,work,f.memory);require(bool(profile.configuration),"resolved base profile");
     std::weak_ptr<const CatalogueMovement> unselected=f.catalogue->find("host.other");f.catalogue.reset();require(unselected.expired(),"profile retains selected entries, not entire catalogue");
     const auto* originalChoices=profile.configuration->movementChoices().data();rgn_tests::TrackingResource memory;memory.refuse=true;
     auto shared=NavigationConfigurationBuilder().base(*profile.configuration).resolve({60,2},limits,work,memory);
+    NavigationOverrides resources;resources.incremental=NavigationIncrementalResources{0,7};
+    auto configured=NavigationConfigurationBuilder().base(*profile.configuration).request(resources,{51,1}).resolve({60,3},limits,work,memory);
+    require(configured.configuration&&configured.configuration->movementChoices().data()==originalChoices
+        &&configured.configuration->values().incremental->maximumScratchBytes==0
+        &&configured.configuration->origins().incremental==ConfigurationOrigin::request
+        &&shared.configuration&&shared.configuration->values().incremental->maximumChangedStates==3
+        &&shared.configuration->origins().incremental==ConfigurationOrigin::common&&memory.allocations==0,
+        "incremental config uses same resolver and provenance while sharing movement table without allocation");
     memory.refuse=false;require(shared.configuration&&shared.configuration->movementStatistics().sharedTable&&shared.configuration->movementChoices().data()==originalChoices&&memory.allocations==0,"profile reused without movement allocation or model reconstruction");
     MovementRequestOverrides empty{};auto query=NavigationConfigurationBuilder().base(*profile.configuration).movementRequest(empty,{50,1}).resolve({60,3},limits,work,memory);
     require(query.configuration&&query.configuration->movementProvenance()->request==SourceRevision{50,1},"empty request still records its provenance");

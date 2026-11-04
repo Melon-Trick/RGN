@@ -147,6 +147,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.navigation-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
     foreach(category configuration selection journeys validity resources repaired-preparation
+        configuration-incremental-resolution configuration-incremental-permissions configuration-incremental-snapshot
         snapshot-admission snapshot-interruption snapshot-receipts snapshot-isolation snapshot-lifetime)
         add_test(NAME "rgn.navigation-${category}" COMMAND rgn.navigation-contracts "${category}")
         set_tests_properties("rgn.navigation-${category}" PROPERTIES TIMEOUT 30)
