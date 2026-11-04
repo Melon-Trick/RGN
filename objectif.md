@@ -349,6 +349,99 @@ epsilon ou quantification cachée. L'oracle entier teste coût/transitions, le
 corpus flottant h=0 teste coût scalaire et actions. La preuve numérique générale
 reste à approfondir avant de qualifier toute la navigation incrémentale.
 
+### Raccord haut niveau — P09–P12 proposés, pas encore approuvés
+
+**Contexte de revue.** P01–P08 autorisent solveur et préparation commune. Le
+propriétaire haut niveau de l'autorité, la propriété des inputs natifs et la
+configuration des quotas supplémentaires n'ont pas encore leur contrat public.
+L'audit relève deux mondes de rôles différents : snapshots stables nécessaires
+aux réparations, et requêtes/observations actuelles nécessaires à l'exécution.
+Une unique instance hôte mutable ne peut fournir rétroactivement V1 après sa
+mutation en V2. MovementSearchGraph possède ses source/world, mais les inputs
+mesh/Volume/sampler/PMR/programmes de ces objets conservent leurs emprunts.
+
+**P09 — Une composition dans NavigationBuilder.** Proposer buildSession à côté
+du build d'une tentative ; surcharge search prenant le registre incrémental
+réel, même configuration résolue et mêmes générateurs Ground/Volume. Le produit
+NavigationSession conserve la session de planning et prépare son résultat par
+path_preparation, sans nouveau moteur ni copie des algorithmes. La stratégie
+choisie doit appartenir au registre fourni, sans fallback ou alias D*.
+Les IDs de source canonique/graphe/requête sont fournis explicitement : ni hash
+fabriqué ni réaffectation après remesh. Ancrages fixes dans la première tranche.
+Alternative : laisser le consommateur reconstruire générations/IDs/phases ;
+écartée pour U19. S18/S03/S21 pour composition/propriété/validité ; les capacités
+de réparation restent celles de S66/S67/S75 et de l'adaptation qualifiée RGN.
+
+**P10 — Propriété des inputs et deux rôles du monde.** Proposer des surcharges
+possédées shared_ptr pour monde courant, snapshot de planning et inputs natifs
+retenus (Ground mesh/sampler, Volume). Le builder reste une configuration
+empruntée jusqu'au build ; la session conserve les owners nécessaires, pas le
+builder ou le registre. Le générateur copie les variantes/options utiles une
+seule fois et partage les modèles/canoniques ; aucun monde copié par agent.
+Mesh, sampler et politique de génération restent fixes sous la même source.
+Chaque update reçoit le nouveau snapshot immuable, le lot complet et les
+révisions/grants explicites. Une vue qui partage un hôte mutable déjà modifié
+reste stale ; ne pas affaiblir ce refus. Les callbacks de programmes avancés,
+l'amont PMR et le grant de l'épisode conservent leurs durées de vie explicites ;
+un shared_ptr ne prouve pas leur propriété transitive. Les anciens emprunts de
+NavigationPlan restent valides, sans les présenter comme des owners.
+Alternatives : clone polymorphe implicite impossible en général ; doubles
+géométries par session coûteuses ; emprunts partout plus faciles à mal composer.
+S18/S73/S74 ; validité physique S03. Aucun partage ne rend les callbacks concurrents.
+
+**P11 — Une autorité existante, admission explicite.** Recommander que la
+NavigationSession conserve au plus un MovementExecution existant en place.
+Elle expose ses propositions/reçus/interruption en délégation, avec rapports
+de planning et d'exécution distincts ; aucun nouveau contrôleur. Après found,
+préparation physique commune dans le monde courant de même révision vérifiée,
+puis création explicite de l'autorité avec son identité et son grant propres.
+La première commande begin doit toujours être admise par l'hôte sur son état
+observé exact. Une réparation ne renouvelle pas l'exécution et ne remplace pas
+une action engagée. Un résultat nouveau peut être calculé, mais ne peut être
+engagé tant que l'autorité précédente ou un reçu inconnu n'est pas résolu et
+que le corps n'a pas l'état initial requis. Déplacement du départ LPA* = restart
+explicite ; ce raccord ne le transforme pas en D* Lite.
+Annuler le planning et demander l'interruption restent deux actes explicites.
+Destruction/annulation ne sont jamais une preuve de freinage ou de libération
+du corps ; l'hôte doit conserver et conduire l'autorité jusqu'au résultat observé.
+Alternative à arbitrer : session exclusivement planning, transfert explicite
+du plan/owners vers une autorité extérieure. Plus découplée pour la coordination,
+mais nécessite de définir aussi le propriétaire complet du transfert et expose
+plus de montage à l'hôte. S01/S03/S55 et ownership S18 ; ROS n'est compté qu'une
+fois. Ce choix de propriétaire, au-delà du solveur approuvé, demande revue.
+
+**P12 — Quotas dans la configuration existante.** Réutiliser les trois limites
+SearchLimits communes pour états/file/octets retenus. Proposer une section typée
+optionnelle pour maximumScratchBytes et maximumChangedStates incrémentaux,
+résolue par les mêmes couches commun/profil/requête, autorisations et provenance.
+Absente pour une session incrémentale = configuration manquante, jamais défaut
+ou conversion cachée. Pas de second configurateur ou de plafonds contradictoires.
+Chaque opération utilise le grant explicite de son propriétaire ; mémoire du
+graphe/inputs/profils, workspace du solveur, chemin, préparation et autorité sont
+rapportés séparément. Alternatives : paramètres hors profil ou duplication des
+cinq quotas complets ; rejetées pour cohérence U04 et absence d'ambiguïté.
+S18/S70/S73 pour interfaces/validation/vies ; ni quota automatique ni temps réel
+dur déduits des sources. Aucun nouveau budget implicite de physique hôte.
+
+Usage proposé, illustratif (pas une API déjà disponible) :
+
+```text
+NavigationBuilder : corps + monde courant possédé + snapshot V1
+  + configuration résolue + registre incrémental + inputs Ground/Volume possédés
+  → buildSession(ancrages, identités explicites, grant initial, PMR)
+session.advance : même grant → found/noPath/refus
+session.update(snapshot V2, lot complet, révisions, grant réparation)
+session.advance → chemin réparé → préparation physique commune
+admission explicite sous grant exécution → MovementExecution existant
+propose → application/reçu hôte → acknowledge → arrivée ou arrêt observé
+```
+
+**Qualification prévue.** Génération/réparation Ground et Volume ; profils et
+choix de stratégie ; ownership/quotas/refus ; révisions avant admission et pendant
+action/reçu inconnu ; deux sessions sur inputs communs sans coordination prétendue.
+Avant l'accord sur P09–P12, caractériser les frontières déjà approuvées avec les
+APIs existantes, sans ajouter d'API publique ou de politique d'admission nouvelle.
+
 ### Prochaine action
 
 La [redondance entrante Volume](docs/kernel.md#volume-incoming-variants) est
