@@ -129,6 +129,33 @@ ne pas supprimer ces exigences pour rendre la tâche artificiellement terminée.
   en conservant un sampler absolu sans borne de son erreur. S50/S51/S52.
   Garder rouge de translation, mesures Debug comparables et flammes avant/après ;
   aucune augmentation des budgets ou coarsening des contrôles physiques.
+- **D12 — Commande puis accusé, un seul propriétaire physique.** Un petit
+  protocole natif conserve au plus une commande en attente : début, intervalle
+  d'avancement ou interruption. L'hôte vérifie identité/version d'observation,
+  source, séquence et exclusivité du contrôle avant application. L'accusé distingue
+  appliqué, refusé sans nouvel effet et résultat inconnu ; aucun rejeu automatique
+  après un résultat inconnu. La dernière tranche inclut les effets physiques de
+  terminaison et la libération du contrôle. Seule son observation valide établit
+  l'arrivée. Alternative : supposer que publier une commande fait avancer le corps.
+  S01/S03/S55 ; contrôle des ressources hôtes S56 (même écosystème que S55).
+- **D13 — Observations et gardes partagées.** Réutiliser le contrôle borné des
+  callbacks modèles pour l'échantillonnage en suivi. Au début, le candidat part de
+  l'état réellement observé ; un réajustement doit être préparé explicitement et
+  revalidé par composition, pas caché dans le suivi. Après application, comparer
+  temps, position, vitesse et état hôte selon les tolérances publiques. Un quota
+  épuisé peut bloquer la navigation sans empêcher une demande d'interruption O(1),
+  sans callback/allocation comme `cancel` ; sa réalisation physique reste sous le
+  budget explicite de l'hôte. L'interruption ne libère aucun contrôle avant accusé
+  d'arrêt réalisé. Alternative : copier les gardes ou arrêter instantanément.
+  S18/S45/S03 ; cycle d'observation/action S01/S55/S03.
+- **D14 — Hôte physique de test, forces et contacts.** Le banc applique forces
+  d'accélération et impulsions, puis intègre indépendamment les équations de Newton
+  sous gravité uniforme. Les positions prédites ne sont jamais copiées dans le
+  corps. Il vérifie aussi le déplacement réel contre les boîtes et les supports ;
+  l'atterrissage relève de sa résolution de contact. Configuration physique,
+  pas/durées et tolérances sont explicites. Le noyau n'impose pas cette physique
+  à Minecraft ou aux modèles hôtes. Alternative : animer les échantillons du
+  modèle et appeler cela une exécution. S51/S57/S58 ; séparation S01/S03/S55.
 
 Les sources et leurs limites sont dans [le catalogue](docs/research/refoundation_sources.md).
 Ces décisions réalisent l'accord T05 ; ne pas demander à nouveau l'autorisation

@@ -445,7 +445,8 @@ peuvent refuser une primitive réalisable. Enveloppes de position par intervalle
 large peut nécessiter une subdivision hôte sous quota. L'erreur des endpoints
 est comparée aux tolérances publiques. Dépassements numériques refusent.
 Fondements/alternatives : S01/S02/S03, S50/S51/S52 et S18/S45/S03 dans
-[le catalogue](research/refoundation_sources.md), décisions D06–D08 de l'objectif.
+[le catalogue](research/refoundation_sources.md). Les décisions et leurs limites
+sont décrites dans cette section ; Git conserve le contexte actif T09 précédent.
 L'inclusion de la primitive numérique n'est pas une preuve de la physique d'un
 hôte arbitraire ; les implémentations hôtes doivent respecter ces contrats.
 
@@ -480,7 +481,7 @@ directs `--exec`, sans shell intermédiaire. Aucun seuil n'a été modifié pour
 
 L'unité initiale ci-dessus prépare/valide des mouvements. L'unité suivante ajoute
 leur génération Ground et la recherche mixte ; aucune commande n'est encore
-appliquée et aucune arrivée n'est observée. **T09 reste ouvert** jusqu'au parcours
+appliquée et aucune arrivée n'est observée par cette première unité. T09 restait ouvert jusqu'au parcours
 appliqué/observé. Studio, Minecraft, Volume, multi-agent et longue distance ne
 sont pas qualifiés par ces modèles.
 
@@ -571,7 +572,7 @@ vérifié élimine une arête. Les nouveaux statuts de source propagent les refu
 imbriqués à A*, sans les transformer en `noPath`. Les vues changées demandent un
 nouvel essai autorisé ; aucune reconstruction ou relance cachée.
 Sources, bornes et alternatives : S02/S03/S40, S18/S45/S03 et S02/S03/S53/S54,
-[décisions](../objectif.md) D09–D10.
+décrites dans cette section.
 
 [Preuves d'intégration](evidence/ground-movement-integration.zip) : **seize CTests
 par OS** (cinq graphe de mouvements, cinq mouvements, cinq A*, package), puis
@@ -604,5 +605,102 @@ voisinages et durées peuvent rater un mouvement continu réalisable. Les modèl
 Ground de ce lot utilisent des jonctions supportées ; aucune projection implicite
 de départ/but ou exécution depuis un état aérien n'est fournie. Le scan O(N·C)
 n'est pas une solution de navigation très longue distance déjà qualifiée.
-Application réelle des commandes, observations et perturbations restent la
-prochaine unité de T09 ; son profil représentatif devra inclure cette exécution.
+L'application réelle et les observations sont qualifiées par l'unité suivante.
+
+<a id="observed-execution"></a>
+
+### Commandes appliquées et observations — fin de T09
+
+**Contexte.** La recherche préparait des mouvements mais ne démontrait pas leur
+application. `navigation/MovementExecution` suit maintenant un candidat préparé,
+avec une cible hôte substituable `MovementCommandTarget`. La composition appelle
+la cible puis transmet ses accusés ; le kernel ne possède ni intégrateur physique,
+ni boucle cachée, ni publication directe dans le monde.
+
+**Protocole et propriété.** Trois commandes typées : début, avancement d'un
+intervalle et interruption. Une seule commande en attente, identité d'exécution
+unique par corps et séquence ordonnée. La cible vérifie source/modèle, observation
+et propriétaire avant effets ; elle assure l'exclusivité physique. Une commande
+refusée consomme sa séquence mais ne produit aucun nouvel effet. Un accusé appliqué
+peut porter une erreur après effets ; inconnu exige une réconciliation explicite,
+sans rejeu automatique. L'hôte conserve au plus les résultats annoncés par son
+contrat borné ; une ancienne issue non conservée reste inconnue. Un accusé étranger,
+mal formé ou tardif ne constitue pas une arrivée. Alternative écartée : déduire
+l'application de la simple publication d'une commande. S01/S03/S55 ; S56 précise
+le contrôle des ressources, sans compter son écosystème comme une quatrième source.
+
+**Suivi.** Le candidat commence à l'état réellement observé, avec égalité exacte.
+Aux jonctions du parcours, la composition prépare et revalide explicitement un
+nouveau candidat depuis l'observation ; aucun snap vers le graphe. Temps, position,
+vitesse, état hôte et support terminal sont comparés aux tolérances publiques.
+La dernière commande comprend contacts/impulsions de terminaison et libération ;
+elle seule peut mener à l'arrivée observée. Monde modifié, écart ou quota épuisé
+bloquent de nouvelles commandes d'avancement. La demande d'interruption est O(1),
+sans allocation/callback/crédit, comme l'annulation de recherche ; elle ne signifie
+pas arrêt physique. L'hôte utilise son budget explicite pour freiner ou atterrir,
+puis accuse l'arrêt et la libération. Détruire une session ne fait ni l'un ni
+l'autre. Alternative écartée : vitesse nulle ou contrôle libéré instantanément.
+S18/S45/S03 ; observation/action S01/S55/S03.
+
+**Mécanismes partagés.** Le sampling public borné réutilise les mêmes gardes
+privées que la préparation : révision, erreur latente, callback, crédit et PMR.
+Une allocation échouée avalée par un modèle ne devient pas `ready`. Session et
+commande ont un stockage O(1), hors modèle/données hôtes retenus. Une proposition
+ou un accusé effectue un nombre constant de contrôles et au plus un sampling ;
+le coût de ce callback et sa mémoire sont propres au modèle et à son quota public.
+L'arithmétique scalaire d'intervalles est partagée en support privé ; les identités
+exactes zéro préservent les plans constants sans epsilon géométrique ajouté.
+S18/S45/S03, garanties numériques S50/S51/S52.
+
+**Hôte de qualification.** Le banc applique forces/masse/gravité et impulsions,
+intègre indépendamment le polynôme de Newton, vérifie le corps sur le déplacement
+réel, et résout le contact avec le plan physique. Il ne copie jamais une position
+prédite dans le corps. Les accélérations initiale/finale du modèle fournissent
+les forces pour les trois primitives natives ; les enveloppes physiques utilisent
+le polynôme de Newton, pas le sampler Bézier. Supports horizontaux, gravité uniforme,
+commande d'accélération linéaire et corps boîte : cette physique de test est
+volontairement limitée, sans dépendance Box2D/MuJoCo/Minecraft. Son freinage et son
+atterrissage ne sont pas une politique universelle. S51/S57/S58 ; séparation
+S01/S03/S55. Une enveloppe trop large ne prouve pas un manque de sol : le vérificateur
+de support affine sous travail/mémoire, et ne refuse que sur témoin physique ;
+la profondeur de fixture atteinte rend `unsupported/coverage`.
+
+[Preuves ciblées](evidence/observed-execution.zip), le 4 novembre 2026 :
+
+1. **Protocole** : proposition sans effets, issue inconnue/malformée, réconciliation,
+   doublon, accusé tardif et second propriétaire refusé. L'arrivée exige les faits.
+2. **Parcours** : dix-huit variantes natives depuis Ground/A* : trois échelles,
+   trois pas et deux sens, coordonnées translatées et triangles réordonnés. Sept
+   actions utilisent les trois modèles, avec application physique et jonctions
+   revalidées. Les dix-huit arrivent ; pas de lien de scène codé en dur.
+3. **Observations** : gain d'actionnement perturbé détecté, monde révisé avec nouvel
+   obstacle, état initial déplacé refusé. L'écart n'est pas corrigé par téléportation.
+4. **Interruptions** : freinage sur sol durant un temps non nul et saut engagé
+   poursuivi jusqu'à l'atterrissage réel avant libération du propriétaire.
+5. **Ressources/intégration** : arrêt demandé malgré crédits de navigation épuisés,
+   mémoire de sampling nulle, allocation hôte refusée sans nouvel effet, puis arrêt
+   encore ordonné. Seize CTests passent par OS (exécution/parcours/mouvements/package),
+   quinze catégories ASan/UBSan Linux et les deux consommateurs CMake installés.
+   Aucun rejeu de campagne Ground/Studio ou de tous les tests du produit.
+
+La première exécution rouge et les logs finaux sont conservés. Elle a exposé le
+refus prématuré d'une enveloppe de support trop large et la séquence non consommée
+par une commande déclinée du banc ; ces deux contrats sont corrigés, sans relâcher
+tolérances, budgets ou contrôles du corps. La capture native optée contient les
+observations/prédictions de tous les cas (311 382 octets, plafond 1 Mio), avec
+rendu inspecté pour un cas ; elle n'est pas une appréciation humaine de naturalité.
+Les erreurs maximales de ce rendu sont environ 1,61e-13 en position et 4,44e-15 en
+vitesse ; la physique idéale ne permet aucune conclusion comparable sur Minecraft.
+
+**Profil.** Trois runs sans perf des dix-huit variantes, Linux/GCC 13.3 Debug :
+médiane **0,703 s**, incluant construction Ground, préparation/recherche et physique.
+FlameGraph réelle : `cpu-clock:u`, 199 Hz, DWARF 4 KiB, 139 samples, poids total
+698 492 375 ns. La validation des propositions domine ce petit profil ; la physique
+appliquée est présente mais peu échantillonnée. Piles inconnues conservées ; ni
+gain avant/après, ni exhaustivité des points chauds, ni performance Release revendiqués.
+L'archive garde commandes, SHA des entrées/binaires, pilote, piles repliées, SVG/PNG
+et captures ; aucun SDK/objet/binaire copié. Les arbres et SDK existants sont réutilisés.
+
+T09 est terminé pour cette tranche native observée. Ce résultat ne qualifie pas
+Studio 3D, Volume/vol, steering/smoothing, multi-agent, très longue distance,
+bindings ou physique Minecraft : ces propriétaires restent dans le backlog.

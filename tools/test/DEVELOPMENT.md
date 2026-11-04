@@ -14,6 +14,20 @@ Les graphes de contrat ne qualifient pas encore Ground/Volume ni les mouvements.
 Voir [la portée](../../docs/kernel.md).
 
 Backend Ground privé : `^rgn[.]backend-` sélectionne ses cinq catégories.
+Exécution observée : `^rgn[.]execution-` sélectionne protocole, parcours,
+observations, interruptions et ressources. Le lot qui partage les gardes de
+sampling et la scène utilise `"-Prgn.testRegex=^rgn[.][ejmk]"` : ces cinq tests,
+cinq graphe de mouvements, cinq mouvements et package (seize). Aucun test
+Ground/Studio/A* supplémentaire. Sous Linux, construire les trois cibles optées
+`rgn.execution-sanitized`, `rgn.movement-sanitized`, `rgn.journey-sanitized`
+dans le même arbre, puis leurs cinq catégories respectives. Elles partagent
+les objets instrumentés du kernel.
+`rgn.execution-contracts journeys --capture <chemin>` écrit, sur demande,
+les observations et prédictions des dix-huit variantes, plafonnées à 1 Mio ;
+une erreur d'écriture/flush échoue. Le renderer
+`tools/visualization/render_execution.py` exige une sortie, un cas, une limite
+d'entrée et un contexte explicites. Il lit les faits natifs, sans recalculer
+un mouvement. Ce banc d'application par forces n'est pas la physique Minecraft.
 Graphe de mouvements : `^rgn[.]journey-` sélectionne lattice, composition,
 validité, ressources et extensions. L'unité d'intégration utilise
 `"-Prgn.testRegex=^rgn[.][jksm]"` : ces cinq tests, cinq mouvements, cinq A*

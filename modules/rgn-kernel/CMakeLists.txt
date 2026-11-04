@@ -22,8 +22,9 @@ set(kernelSources src/world/geometry.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/translation.cpp
     src/movement/walk.cpp src/movement/dash.cpp src/movement/jump.cpp
-    src/movement/registry.cpp src/movement/preparation.cpp)
+    src/movement/registry.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp)
+list(APPEND kernelSources src/navigation/execution.cpp)
 add_library(rgn_kernel STATIC ${kernelSources} $<TARGET_OBJECTS:rgn_ground_backend>)
 target_include_directories(rgn_kernel PRIVATE src/world/ground/recast)
 add_library(RGN::Kernel ALIAS rgn_kernel)
@@ -56,6 +57,7 @@ install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revis
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
 install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_models.h
     include/rgn/movement/movement_registry.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
+install(FILES include/rgn/navigation/execution.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
@@ -92,6 +94,12 @@ if(BUILD_TESTING)
     foreach(category lattice composition validity resources extensions)
         add_test(NAME "rgn.journey-${category}" COMMAND rgn.journey-contracts "${category}")
         set_tests_properties("rgn.journey-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.execution-contracts tests/execution_tests.cpp)
+    target_link_libraries(rgn.execution-contracts PRIVATE RGN::Kernel)
+    foreach(category protocol journeys observations interruptions resources)
+        add_test(NAME "rgn.execution-${category}" COMMAND rgn.execution-contracts "${category}")
+        set_tests_properties("rgn.execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     find_package(Threads REQUIRED)
     add_executable(rgn.ground-contracts tests/ground_tests.cpp)
@@ -131,7 +139,9 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.journey-sanitized EXCLUDE_FROM_ALL tests/journey_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
-        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized)
+        add_executable(rgn.execution-sanitized EXCLUDE_FROM_ALL tests/execution_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized)
             target_compile_features(${target} PRIVATE cxx_std_20)
             target_include_directories(${target} PRIVATE include src/world/ground/recast src/world/ground)
             target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

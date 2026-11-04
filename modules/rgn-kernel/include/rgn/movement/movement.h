@@ -113,6 +113,17 @@ struct MovementChecks {
     double positionTolerance, velocityTolerance;
 };
 struct MovementStatistics { std::uint64_t work{}; std::size_t peakBytes{}; };
+struct MovementSampling {
+    MovementStatus status;
+    MovementSample sample;
+    MovementStatistics statistics;
+};
+// Bounded sampling of an already prepared program, NOT a new body validation.
+// Refuses stale model/source, ignored budget/allocation failures, exceptions and
+// non-finite samples. Scratch is attempt-local and cannot escape. Same source/
+// model/data lifetime contract as prepareMovement, with no IO or actuation.
+MovementSampling sampleMovement(const MovementModel&,const MovementCandidate&,double elapsed,MovementWorld&,
+    std::size_t scratchBytes,WorkBudget&,std::pmr::memory_resource&);
 struct MovementPreparation {
     MovementStatus status;
     MovementRefusal refusal;

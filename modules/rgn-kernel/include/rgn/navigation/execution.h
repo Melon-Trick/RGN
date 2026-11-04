@@ -1,0 +1,134 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include <rgn/movement/movement.h>
+#include <memory>
+
+namespace rgn {
+// Source covers environment/body definition; version covers observed body state.
+// Clock units/frame match the candidate. Owner is the exclusive control writer,
+// not ownership of the host physics engine. Versions are never reused while live.
+struct MovementObservation {
+    MovementBody body;
+    SourceRevision source;
+    std::uint64_t version;
+    double time;
+    MovementState state;
+    std::optional<SourceRevision> owner;
+};
+enum class ExecutionPhase { ready, active, awaitingReceipt, needsInterruption, completed, interrupted, failed };
+enum class ExecutionAuthority { notOwned, owned, unknown };
+enum class ExecutionIssue {
+    none, invalidSettings, invalidInput, staleObservation, deviation, ownership,
+    outcomeUnknown, invalidReceipt, movementFailure, declined
+};
+struct ExecutionProblem {
+    ExecutionIssue issue{ExecutionIssue::none};
+    MovementStatus movement{MovementStatus::ready}; // Preserves nested sampling/refusal cause.
+    MovementRefusal refusal{MovementRefusal::none};
+};
+struct ExecutionReport {
+    ExecutionPhase phase;
+    ExecutionAuthority authority;
+    ExecutionProblem problem;
+    double elapsed;
+    bool interruptionRequested;
+    std::uint64_t work;
+    std::size_t peakSamplingBytes;
+};
+enum class ExecutionEvent { none, commandReady, awaitingReceipt, began, advanced, completed, interruptionRequested, interrupted, declined, failed, ignored };
+struct ExecutionUpdate { ExecutionEvent event; ExecutionReport report; };
+enum class MovementCommandKind { begin, advance, interrupt };
+class MovementExecution;
+// Immutable, bounded value. The host may retain a copy while applying/reconciling
+// this command, keeping its model alive. Referenced host program data and source
+// still have explicit lifetimes. No per-command virtual object/heap allocation.
+class MovementCommand {
+public:
+    SourceRevision execution() const noexcept {return execution_;}
+    std::uint64_t sequence() const noexcept {return sequence_;}
+    MovementCommandKind kind() const noexcept {return kind_;}
+    const MovementObservation& before() const noexcept {return before_;}
+    const MovementCandidate& candidate() const noexcept {return candidate_;}
+    const std::shared_ptr<const MovementModel>& model() const noexcept {return model_;}
+    double begin() const noexcept {return begin_;}
+    double end() const noexcept {return end_;}
+    bool final() const noexcept {return kind_==MovementCommandKind::advance&&end_==candidate_.request().duration;}
+private:
+    friend class MovementExecution;
+    MovementCommand(SourceRevision execution,std::uint64_t sequence,MovementCommandKind kind,
+        MovementObservation before,MovementCandidate candidate,std::shared_ptr<const MovementModel> model,double begin,double end)
+        :execution_(execution),sequence_(sequence),kind_(kind),before_(before),candidate_(candidate),model_(std::move(model)),begin_(begin),end_(end) {}
+    SourceRevision execution_;std::uint64_t sequence_;MovementCommandKind kind_;
+    MovementObservation before_;MovementCandidate candidate_;std::shared_ptr<const MovementModel> model_;
+    double begin_,end_;
+};
+enum class ExecutionReceiptStatus { applied, declined, unknown };
+struct ExecutionReceipt {
+    SourceRevision execution;
+    std::uint64_t sequence;
+    ExecutionReceiptStatus status;
+    ExecutionProblem problem;
+    std::optional<MovementObservation> observation;
+};
+struct ExecutionProposal { ExecutionUpdate update;std::optional<MovementCommand> command; };
+struct MovementExecutionSettings {
+    MovementExecutionSettings(double positionError,double velocityError,double timeError,
+        double maximumStep,std::size_t samplingBytes) noexcept
+        :positionTolerance(positionError),velocityTolerance(velocityError),timeTolerance(timeError),
+        maximumStep(maximumStep),maximumSamplingBytes(samplingBytes) {}
+    double positionTolerance,velocityTolerance,timeTolerance,maximumStep;
+    std::size_t maximumSamplingBytes;
+};
+// Host boundary, synchronous calls with optional asynchronous outcome. submit
+// atomically checks owner, observation version, source/model and command order
+// before starting effects. It NEVER re-applies a duplicate. Uncached outcomes
+// are unknown. Ordered declined commands consume their sequence, not body effects.
+// Unknown is not proof of no effects. Retained receipts/commands are bounded.
+// Interrupt addresses this execution's grant using current physical state: it
+// need not trust an old environment/version. Applied interrupt means physically
+// completed interruption and released control; before then return unknown.
+// Applied can include a problem AFTER effects; declined promises no NEW effects.
+// Physics/actuation use the HOST's explicit budget, independent of navigation
+// credits. Dropping a kernel session is not a physical stop or grant release.
+class MovementCommandTarget {
+public:
+    virtual ~MovementCommandTarget()=default;
+    virtual MovementObservation observe(MovementBody,WorkContext&)=0;
+    virtual ExecutionReceipt submit(const MovementCommand&,WorkContext&)=0;
+    virtual ExecutionReceipt reconcile(SourceRevision execution,std::uint64_t sequence,WorkContext&)=0;
+};
+// Value state machine, single owner-thread, non-reentrant. One outstanding
+// command; no implicit resubmission, replan, renewal, IO or host application.
+// Model/world/program data, work and upstream outlive the session. Composition
+// supplies a unique execution identity for this body. At begin the candidate's
+// initial state must EXACTLY match observation: rebasing requires explicit fresh
+// preparation. Successful terminal receipt includes contact/velocity changes
+// and release; prediction/time alone never establish completion.
+class MovementExecution {
+public:
+    MovementExecution(std::shared_ptr<const MovementModel>,MovementCandidate,MovementWorld&,
+        MovementExecutionSettings,SourceRevision execution,WorkBudget&,std::pmr::memory_resource&) noexcept;
+    MovementExecution(const MovementExecution&)=delete;
+    MovementExecution& operator=(const MovementExecution&)=delete;
+    ExecutionReport report() const noexcept;
+    ExecutionProposal propose(const MovementObservation&,double requestedStep);
+    ExecutionUpdate acknowledge(const ExecutionReceipt&);
+    // O(1), no callback/allocation/credit: protocol cancellation, like search
+    // cancel(). Actual stopping remains pending under the host's physics budget.
+    ExecutionUpdate requestInterruption() noexcept;
+    const std::optional<MovementCommand>& pending() const noexcept {return pending_;}
+private:
+    bool validSettings() const noexcept;
+    ExecutionProblem coherent() const noexcept;
+    ExecutionProblem compare(const MovementObservation&,double elapsed,bool terminal);
+    ExecutionUpdate fail(ExecutionProblem) noexcept;
+    ExecutionUpdate update(ExecutionEvent event) const noexcept {return {event,report()};}
+    ExecutionProposal issue(MovementCommandKind,const MovementObservation&,double end);
+    std::shared_ptr<const MovementModel> model_;MovementCandidate candidate_;MovementWorld& world_;
+    MovementExecutionSettings settings_;SourceRevision execution_;WorkBudget& work_;std::pmr::memory_resource& upstream_;
+    std::optional<MovementCommand> pending_;std::optional<MovementObservation> observed_;
+    ExecutionPhase phase_{ExecutionPhase::ready};ExecutionAuthority authority_{ExecutionAuthority::notOwned};
+    ExecutionProblem problem_{};double elapsed_{},startTime_{};std::uint64_t sequence_{};
+    std::size_t peakSamplingBytes_{};bool interruptRequested_{},interruptIssued_{},busy_{};
+};
+} // namespace rgn

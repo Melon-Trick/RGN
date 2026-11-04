@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "cubic_motion.h"
+#include "../support/interval_arithmetic.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -11,22 +12,14 @@ namespace {
 // time and auxiliary space, no dynamic allocation. Bounds include rounded
 // arithmetic (IEC 559 binary doubles, no fast-math); no geometric epsilon is
 // invented. Broad intervals may need host subdivision under its public budget.
-double down(double x){return std::nextafter(x,-std::numeric_limits<double>::infinity());}
-double up(double x){return std::nextafter(x,std::numeric_limits<double>::infinity());}
-struct I {double lo,hi;bool valid()const{return std::isfinite(lo)&&std::isfinite(hi)&&lo<=hi;}};
-I invalid(){return {std::numeric_limits<double>::quiet_NaN(),std::numeric_limits<double>::quiet_NaN()};}
-I add(I a,I b){if(!a.valid()||!b.valid())return invalid();return {down(a.lo+b.lo),up(a.hi+b.hi)};}
-I translated(I value,double origin){
-    if(origin==0)return value;
-    if(value.lo==0&&value.hi==0)return {origin,origin}; // Exact addition identity.
-    return add(value,{origin,origin});
-}
-I mul(I a,I b){
-    if(!a.valid()||!b.valid())return invalid();
-    const std::array p{a.lo*b.lo,a.lo*b.hi,a.hi*b.lo,a.hi*b.hi};
-    if(!std::all_of(p.begin(),p.end(),[](double v){return std::isfinite(v);}))return invalid();
-    return {down(*std::min_element(p.begin(),p.end())),up(*std::max_element(p.begin(),p.end()))};
-}
+using I=interval_detail::Interval;
+using interval_detail::down;
+using interval_detail::up;
+using interval_detail::add;
+using interval_detail::mul;
+using interval_detail::translated;
+using interval_detail::invalid;
+
 double blend(double a,double b,double t){
     if(t==0||a==b)return a;if(t==1)return b;
     // Bounded convex interpolation is the curve's numerical definition.

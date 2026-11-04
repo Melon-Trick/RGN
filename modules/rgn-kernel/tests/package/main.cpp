@@ -6,6 +6,7 @@
 #include <rgn/movement/movement_models.h>
 #include <rgn/movement/movement_registry.h>
 #include <rgn/planning/ground_movement.h>
+#include <rgn/navigation/execution.h>
 
 #include <cstdio>
 #include <array>
@@ -80,6 +81,12 @@ int main() {
     const auto candidate=rgn::prepareMovement(*movements.find(rgn::movementModels::dash),
         {{{0,0,0},{},{},0},{{1,0,0},{},{},0},{1},1},empty,{0,1e-8,1e-8},movementWork,*std::pmr::new_delete_resource());
     if (candidate.status!=rgn::MovementStatus::ready || !candidate.candidate) return 7;
+    // Public linkage only: proposing a command is not physical application.
+    rgn::MovementExecution execution(model.model,*candidate.candidate,empty,{1e-8,1e-8,1e-8,.1,0},
+        {13,1},movementWork,*std::pmr::new_delete_resource());
+    const auto command=execution.propose({{1},empty.revision(),1,0,candidate.candidate->request().initial,{}},.1);
+    if (!command.command || command.command->kind()!=rgn::MovementCommandKind::begin
+        || command.update.report.phase!=rgn::ExecutionPhase::awaitingReceipt) return 10;
     MeshSampler sampler;
     const std::array<double,1> durations{1};
     const std::array<rgn::GroundMovementChoice,1> options{{{model.model,10,durations}}};
