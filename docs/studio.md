@@ -297,3 +297,74 @@ de révision pendant un parcours et leurs reprises explicites. Cette tranche
 qualifie l'hôte coplanaire/boîtes et les trois modèles natifs ; elle ne certifie
 pas une physique Minecraft, toutes les géométries, la naturalité, steering/smoothing,
 multi-agent, Volume/vol ou longue distance. Ces exigences ne sont pas supprimées.
+
+<a id="scene-edits"></a>
+
+## Édition admise — propriétaire de scène de T10
+
+**Contexte et choix.** Modifier un décor ne permet pas de détruire un corps
+engagé ni de le recréer au départ. `GroundJourney` possède désormais la publication
+de la scène à adresse stable, avec le builder injecté, un brouillon en attente
+ou un candidat au maximum. La façade reçoit une demande ; seule la composition
+construit Ground, monde de validation et modèles configurés. Un refus de cette
+préparation préserve le parcours en cours. Les mécanismes restent privés au
+Studio de développement, sans nouvelle API du SDK ou implémentation de recherche.
+Alternative rejetée : reconstruire l'actionneur pour chaque édition.
+Ownership/garantie d'exception S18, validité S03, annulation avec résultat S55
+([sources](research/refoundation_sources.md)), trois travaux indépendants.
+
+Un candidat préparé pendant un mouvement demande l'arrêt dans **l'ancien monde**,
+avec les anciens paramètres et crédits physiques. Il attend l'observation du
+contrôle libre et d'une vitesse nulle ; un grant insuffisant garde l'autorité
+tenue et interdit la publication. Le futur grant demandé ne finance pas cet arrêt.
+L'admission vérifie le support et l'enveloppe entière du corps réellement arrêté
+contre les nouveaux obstacles. Elle refuse une forme de corps différente, des
+plans de plateforme non coplanaires, un changement du plan de contact ou un état
+qui demanderait un snap. Elle n'invente pas une transition entre deux mondes.
+
+Après admission, les anciens emprunteurs sont retirés avant déplacement sans
+exception de scène/monde/modèles. L'actionneur reste le même : position, vitesse,
+identité du corps et horloge préservées ; révision du monde et version observée
+augmentées. Les supports étant des indices locaux à la révision, leur identité
+est recalculée au même point. Chemin/prédiction sont invalidés et une nouvelle
+planification doit être explicitement demandée. Les identités ne bouclent pas à
+l'épuisement. La cohérence de publication repose sur un seul thread propriétaire,
+pas sur un protocole atomique entre threads ou un rollback des effets physiques.
+
+**Ressources.** Le brouillon est contrôlé avant copie, puis les capacités retenues
+de géométrie et les quotas Ground s'appliquent normalement. Le pic comprend
+l'ancien monde et un candidat, chacun borné, plus le brouillon ; il n'est pas le
+quota d'une seule scène. Admission et contact sont linéaires dans les boîtes et
+plateformes, sans allocation ni recherche ; construction Ground et destruction
+ont des coûts distincts, commentés au code. Les modèles, contrôles d'allocateur,
+GPU et brouillons de l'interface ne sont pas un RSS borné par la mémoire Ground.
+Éditer ne renouvelle aucun budget de navigation/physique et n'écrit aucun fichier.
+
+**Qualification du modèle.** [Preuves ciblées](evidence/studio-edit-model.zip) :
+
+1. Admission : géométrie vide, collision ajoutée sur le corps, plateformes à
+   niveaux différents, forme et paramètres invalides ; observation/scène et
+   parcours préparé conservés, puis ancienne route réellement exécutée.
+2. Publication : une seule case, révision/observation cohérentes, supports
+   réordonnés, pas de replan automatique ; arrivée à une destination éditée et
+   refus de suppression de la surface sous le corps arrivé.
+3. Cycle : édition invalide pendant le saut sans interruption ; candidat valide
+   après arrêt/atterrissage sur l'ancien monde ; admission ou collision refusée
+   à la position finale, puis nouveau trajet depuis cette position physique.
+4. Profil et géométrie : dash trop court produit un `noPath` fini sans effets ;
+   édition conjointe de portée et plateforme rétablit une arrivée observée.
+5. Ressources : quotas du brouillon, travail/scratch/résidence, allocation refusée,
+   révisions épuisées, absence d'accumulation PMR après éditions répétées ; crédits
+   d'arrêt épuisés après effets gardent le contrôle et l'ancien monde publiés.
+
+Dix catégories parcours/édition passent sur Windows et Linux sans GPU ; les
+cinq catégories d'édition passent sous ASan/UBSan du modèle Studio, kernel importé
+non instrumenté. Après ajout des deux dernières variations de faute, seules les
+catégories cycle/ressources changées sont reconstruites et rejouées sur les deux
+OS et sous sanitizers. Aucun changement d'algorithme ni gain de performance annoncé.
+Le profil CPU de la composition précédente reste conservé ; les captures réelles
+de l'éditeur et du parcours édité constituent l'unité graphique suivante.
+
+Ce modèle ne termine pas T10 à lui seul : l'éditeur visible et sa qualification
+desktop restent à livrer. Les limites de physique et du produit exposées ci-dessus
+restent applicables, notamment Volume/vol et Minecraft non qualifiés.

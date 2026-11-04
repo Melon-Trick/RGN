@@ -55,6 +55,15 @@ public:
     double horizontalGain{1}; // Explicit test fault injection, not product configuration.
     std::uint64_t appliedCommands{},physicsSteps{},normalContacts{};
     MovementObservation snapshot() const{return {identity_,scene_.revision(),version_,clock_,body_,owner_};}
+    // Owner-thread scene publication only, after independently admitting the
+    // unchanged physical body in the replacement world. No pose/time reset and
+    // no active command can cross that boundary. Support IDs are world-local.
+    bool canPublishScene()const noexcept{
+        return !owner_&&!active_&&!stop_&&body_.velocity==Vec3{}&&version_!=std::numeric_limits<std::uint64_t>::max();
+    }
+    void publishedScene(MovementSupport support,ForceBodySettings settings)noexcept{
+        body_.support=support;settings_=settings;receipt_.reset();++version_;
+    }
     MovementObservation observe(MovementBody body,WorkContext& context) override {
         requirePhysics(body.value==identity_.value&&context.work.consume(1),"physical observation budget/body");return snapshot();
     }

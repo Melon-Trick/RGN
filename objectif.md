@@ -134,6 +134,25 @@ de bindings, multi-agent ou configuration produit pour des décisions déjà pri
   produit/SDK ou graphe de compilation dupliqué. Alternative : compiler un petit
   programme de benchmark hors CMake ou qualifier Windows depuis un skip Linux.
   S15/S16/S18 et artifact producteur S35 (même projet que S16, non compté deux fois).
+- **D13 — Une publication de scène, après arrêt observé.** Le propriétaire du
+  parcours garde la scène publiée à adresse stable et une seule demande/candidate
+  d'édition. La vue transmet un brouillon ; construction Ground, monde et modèles
+  candidats sont préparés avant de toucher l'état publié. Un candidat valide
+  demande l'interruption sur l'ancien monde ; sa publication attend l'autorité
+  libre et une vitesse nulle. Vérifier alors le corps entier et son support dans
+  le nouveau monde, sans changer position, vitesse ni horloge. Le support, dont
+  l'identité dépend de la révision, est recalculé au même point physique. Détruire
+  les anciens emprunteurs puis publier par déplacements sans exception, invalider
+  chemin/prédiction et attendre une nouvelle commande explicite. Le corps conserve
+  sa forme ; modifier ce corps ou introduire des supports non coplanaires reste
+  hors capacités. Alternative : reconstruire le simulateur, déplacer le corps au
+  nouveau départ ou continuer des commandes sous une géométrie périmée. Garantie
+  d'exception/ownership S18, validité S03 et annulation observée S55, trois travaux
+  indépendants ; aucune de ces sources ne rend une interruption physique atomique.
+  Le pic contient la scène publiée et au plus un candidat, chacun sous ses quotas,
+  plus un brouillon borné par son quota géométrique. L'admission linéaire des
+  boîtes/supports est bornée par cette taille ; le quota de travail Ground couvre
+  la construction, pas les destructions/allocateurs ni l'interface graphique.
 
 ### Prochaine action
 
@@ -142,15 +161,13 @@ observations, pause/pas/interruption, quotas et profil CPU. Le renderer dessine
 les observations du même hôte que les régressions natives, sans appliquer une
 position prédite. T10 n'est pas terminé : ses éditions/révisions restent à réaliser.
 
-Prochaine unité : définir et réaliser le propriétaire de la scène éditable et
-l'admission atomique d'un candidat de géométrie/configuration. Une édition invalide
-doit conserver la scène publiée ; une édition demandée pendant le mouvement doit
-demander l'arrêt physique, sans détruire son monde ni son propriétaire. Préserver
-position, horloge et observation du corps ; refuser une publication qui demanderait
-un snap ou une capacité hors du premier hôte. Construire explicitement en mode
-développement sous quotas, changer la révision après admission, puis préparer un
-nouveau parcours seulement sur demande. Varier obstacle/plateforme/portée et
-qualifier les catégories restantes, sans rétablir ancien document/runner/runtime.
+Le [propriétaire d'édition](docs/studio.md#scene-edits) admet maintenant un candidat
+après arrêt réel, sans remplacer l'actionneur ni remettre le corps au départ.
+Ses cinq catégories et les parcours directs sont qualifiés ; une édition seule
+ne renouvelle aucun grant et exige une nouvelle planification explicite.
+Prochaine unité : terminer l'inspecteur de brouillon et qualifier son parcours
+desktop modifié, en montrant les révisions et les refus, puis clôturer T10 seulement
+sur les cinq catégories prévues. Ne pas rétablir ancien document/runner/runtime.
 Conserver les limites de l'hôte coplanaire ; toute extension de sa physique demande
 ses propres preuves. Documenter dans `docs/` avant de remplacer le contexte T10.
 

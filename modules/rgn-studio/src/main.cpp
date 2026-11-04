@@ -21,7 +21,7 @@ int main(int argc, char* argv[]) {
         if (!parsed.settings) { std::fprintf(stderr, "%s\n", parsed.error.c_str()); return 1; }
         rgn::RecastGroundBuilder builder;
         rgn::studio::PreviewScene scene(rgn::studio::defaultPreview(),builder,{1,1},*std::pmr::new_delete_resource());
-        rgn::studio::GroundJourney journey(scene,rgn::studio::defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
+        rgn::studio::GroundJourney journey(scene,builder,rgn::studio::defaultJourneySettings(),{1},*std::pmr::new_delete_resource());
         rgn::studio::Workspace workspace(*parsed.settings,scene,journey);
         rgn::studio::ScenarioDriver driver(*parsed.settings,journey);
         const auto result=rgn::studio::runDesktop(*parsed.settings,workspace,[&](double elapsed){driver.advance(elapsed);});

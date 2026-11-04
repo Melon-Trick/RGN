@@ -125,3 +125,11 @@ modèle Studio et ses cinq catégories ; kernel importé non instrumenté, contr
 séparément par ses catégories ASan/UBSan. Le workload `rgn.studio-journey journeys`
 inclut toute la composition CPU et la physique, sans GPU ; ne pas confondre son
 profil avec celui de la fenêtre. Pas de nouvelle copie de SDK/graphes par essai.
+
+Éditions Studio : `-Prgn.testRegex=^rgn[.]studio-edit-` sélectionne les cinq
+catégories admission/publication/cycle/profils/ressources ; le filtre
+`^rgn[.]studio-[ej]` ajoute uniquement les cinq parcours directs, pas la campagne
+kernel ni les autres contrats Studio. Dans l'arbre Linux headless existant,
+la même cible `rgn.studio-journey-sanitized` accepte `edit-admission`,
+`edit-publication`, `edit-cycle`, `edit-profiles`, `edit-resources`. Ces tests
+qualifient le modèle d'édition ; ils ne constituent pas une inspection graphique.

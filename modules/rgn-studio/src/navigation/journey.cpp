@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <type_traits>
 
 namespace rgn::studio {
 namespace {
@@ -24,26 +25,119 @@ simulation::GroundWorld GroundJourney::world(const PreviewScene& scene,const Jou
         if(!bounds)throw std::invalid_argument("Development obstacle range");box.obstacles.push_back(*bounds);}
     return {std::move(box),std::move(surfaces)};
 }
-GroundJourney::GroundJourney(const PreviewScene& scene,JourneySettings settings,MovementBody body,std::pmr::memory_resource& memory)
-    :scene_(scene),settings_(settings),body_(body),memory_(memory),world_(world(scene,settings,body)),
-      host_(world_,world_,body,supported(world_,scene.definition().spawn+scene.definition().origin),settings.physics){
+GroundJourney::Profile GroundJourney::profile(const JourneySettings& settings,std::uint64_t revision){
+    const auto nonnegative=[](double value){return std::isfinite(value)&&value>=0;};
+    const auto positive=[&](double value){return nonnegative(value)&&value>0;};
     if(!std::isfinite(settings.physicalStep)||settings.physicalStep<=0||!std::isfinite(settings.playbackRate)||settings.playbackRate<=0
         ||!settings.maximumStepsPerFrame||!settings.searchExpansionsPerTick||!settings.previewSamplesPerAction
-        ||!settings.gravity.finite()||settings.gravity.x!=0||settings.gravity.z!=0||settings.gravity.y>=0)
-        throw std::invalid_argument("Invalid journey stepping/gravity settings");
-    const std::array creations{createWalkModel(settings.walk,{10,1}),createJumpModel(settings.jump,{11,1}),createDashModel(settings.dash,{12,1})};
+        ||!settings.gravity.finite()||settings.gravity.x!=0||settings.gravity.z!=0||settings.gravity.y>=0
+        ||!positive(settings.generation.edgeSpacing)||!nonnegative(settings.generation.maximumProjectionDistance)
+        ||!nonnegative(settings.checks.positionTolerance)||!nonnegative(settings.checks.velocityTolerance)
+        ||!nonnegative(settings.execution.positionTolerance)||!nonnegative(settings.execution.velocityTolerance)
+        ||!nonnegative(settings.execution.timeTolerance)||!positive(settings.execution.maximumStep)||settings.physicalStep>settings.execution.maximumStep
+        ||!positive(settings.physics.mass)||!nonnegative(settings.physics.maximumForce)||!nonnegative(settings.physics.maximumImpulseSpeed)
+        ||!positive(settings.physics.brakingAcceleration)||!nonnegative(settings.physics.contactTimeTolerance)
+        ||!nonnegative(settings.physics.contactPositionTolerance)||!nonnegative(settings.physics.impulseSpeedTolerance))
+        throw std::invalid_argument("Invalid journey settings");
+    for(const auto duration:settings.durations)if(!positive(duration))throw std::invalid_argument("Invalid movement duration");
+    const std::array creations{createWalkModel(settings.walk,{10,revision}),createJumpModel(settings.jump,{11,revision}),createDashModel(settings.dash,{12,revision})};
+    Profile result;
     for(std::size_t i=0;i<creations.size();++i){
-        if(creations[i].status!=MovementStatus::ready||!models_.add(std::string(modelKeys[i]),creations[i].model))throw std::invalid_argument("Invalid development movement profile");
-        configured_[i]=models_.find(modelKeys[i]);
+        if(creations[i].status!=MovementStatus::ready||!result.registry.add(std::string(modelKeys[i]),creations[i].model))throw std::invalid_argument("Invalid development movement profile");
+        result.models[i]=result.registry.find(modelKeys[i]);
     }
+    return result;
+}
+GroundJourney::GroundJourney(PreviewScene& scene,const GroundBuilder& builder,JourneySettings settings,MovementBody body,std::pmr::memory_resource& memory)
+    :scene_(scene),builder_(builder),settings_(settings),body_(body),memory_(memory),world_(world(scene,settings,body)),
+      host_(world_,world_,body,supported(world_,scene.definition().spawn+scene.definition().origin),settings.physics){
+    auto configured=profile(settings,scene.ground().mesh->revision().revision);
+    models_=std::move(configured.registry);configured_=std::move(configured.models);
+}
+struct GroundJourney::EditCandidate{
+    PreviewScene scene;JourneySettings settings;simulation::GroundWorld world;Profile profile;
+};
+GroundJourney::~GroundJourney()=default;
+void GroundJourney::retireRoute()noexcept{
+    // Destroy borrowers before their world/mesh/profile. O(S+Q+A+P) teardown
+    // for states, queue, actions, preview; allocator costs excluded. No refund.
+    query_.reset();execution_.reset();space_.reset();source_.source.reset();path_.clear();prediction_.clear();
+}
+bool GroundJourney::requestEdit(const PreviewDefinition& definition,const JourneySettings& settings){
+    if(queued_!=JourneyAction::none||requestedEdit_||pendingEdit_)return false;
+    // Bound the retained draft BEFORE copying external vectors. For B boxes,
+    // O(B) copy/O(B) payload; later scene construction separately caps triangles,
+    // Ground and retained capacities. Caller storage/allocator metadata excluded.
+    const auto boxes=definition.maximumGeometryBytes/sizeof(Aabb);
+    if(definition.platforms.size()>boxes||definition.obstacles.size()>boxes-definition.platforms.size()){
+        editPhase_=EditPhase::refused;editIssue_=EditIssue::geometryLimit;return false;
+    }
+    try{requestedEdit_.emplace(EditRequest{definition,settings});}
+    catch(const std::bad_alloc&){editPhase_=EditPhase::refused;editIssue_=EditIssue::allocation;return false;}
+    editPhase_=EditPhase::queued;editIssue_=EditIssue::none;return true;
+}
+void GroundJourney::stageEdit(){
+    auto request=std::move(*requestedEdit_);requestedEdit_.reset();
+    const auto current=scene_.ground().mesh->revision();
+    if(current.revision==std::numeric_limits<std::uint64_t>::max()){
+        editPhase_=EditPhase::refused;editIssue_=EditIssue::revisionExhausted;return;
+    }
+    const SourceRevision revision{current.identity,current.revision+1};
+    try{
+        editIssue_=EditIssue::settings;auto configured=profile(request.settings,revision.revision);
+        if(request.definition.bodyHalf!=scene_.definition().bodyHalf){editPhase_=EditPhase::refused;editIssue_=EditIssue::bodyShape;return;}
+        editIssue_=EditIssue::buildOrDefinition;
+        PreviewScene candidate(std::move(request.definition),builder_,revision,memory_);
+        if(candidate.ground().mesh->revision()!=revision)throw std::invalid_argument("Builder returned another revision");
+        editIssue_=EditIssue::bodyState;auto physical=world(candidate,request.settings,body_);
+        if(physical.plane()!=world_.plane())throw std::invalid_argument("Changing the physical contact plane requires another host capability");
+        supported(physical,candidate.definition().spawn+candidate.definition().origin);
+        supported(physical,candidate.definition().goal+candidate.definition().origin);
+        pendingEdit_=std::make_unique<EditCandidate>(EditCandidate{std::move(candidate),request.settings,std::move(physical),std::move(configured)});
+    }catch(const std::bad_alloc&){editPhase_=EditPhase::refused;editIssue_=EditIssue::allocation;return;}
+    catch(const std::exception&){editPhase_=EditPhase::refused;return;}
+    editPhase_=EditPhase::waitingForStop;editIssue_=EditIssue::none;
+    if(host_.snapshot().owner)interrupt(); // OLD world, commands and physical grant.
+    else publishEdit();
+}
+void GroundJourney::publishEdit(){
+    if(!pendingEdit_||host_.snapshot().owner)return;
+    auto& candidate=*pendingEdit_;const auto before=host_.snapshot();
+    const auto support=candidate.world.contact(before.state.position,before.state.velocity);
+    auto issue=EditIssue::none;
+    if(!host_.canPublishScene()||!support||before.state.hostState!=0)issue=EditIssue::bodyState;
+    else{
+        const auto half=candidate.scene.definition().bodyHalf;
+        const auto infinity=std::numeric_limits<double>::infinity();
+        const auto p=before.state.position;auto low=p-half,high=p+half;
+        low={std::nextafter(low.x,-infinity),std::nextafter(low.y,-infinity),std::nextafter(low.z,-infinity)};
+        high={std::nextafter(high.x,infinity),std::nextafter(high.y,infinity),std::nextafter(high.z,infinity)};
+        const auto body=Aabb::fromCorners(low,high);
+        if(!body)issue=EditIssue::bodyState;
+        else for(const auto& obstacle:candidate.world.physics.obstacles)if(body->overlaps(obstacle)){issue=EditIssue::collision;break;}
+    }
+    if(issue!=EditIssue::none){pendingEdit_.reset();editPhase_=EditPhase::refused;editIssue_=issue;return;}
+    // One owner-thread publication, no callbacks/allocations after admission.
+    // Move payloads, never reconstruct the actuator. O(Bold+Mold) destruction,
+    // O(1) moves, old borrowers retired first. Candidate build/check are separate;
+    // old+candidate payload peaks are bounded by their individual public quotas.
+    static_assert(std::is_nothrow_move_assignable_v<PreviewScene>);
+    static_assert(std::is_nothrow_move_assignable_v<simulation::GroundWorld>);
+    static_assert(std::is_nothrow_move_assignable_v<MovementRegistry>);
+    retireRoute();scene_=std::move(candidate.scene);world_=std::move(candidate.world);
+    models_=std::move(candidate.profile.registry);configured_=std::move(candidate.profile.models);settings_=candidate.settings;
+    host_.publishedScene(*support,settings_.physics);
+    pendingEdit_.reset();phase_=JourneyPhase::idle;playing_=false;accumulated_=0;next_=0;modelName_={};
+    problem_.clear();executionProblem_={};searchReport_={};source_.status=SearchSourceStatus::invalid;
+    editPhase_=EditPhase::published;editIssue_=EditIssue::none;
 }
 void GroundJourney::fail(const char* message){query_.reset();problem_=message;phase_=JourneyPhase::failed;playing_=false;} // Retire terminal workspace: A* teardown O(S+Q) in retained states/queue, allocator costs excluded; no credit refund.
 bool GroundJourney::plan(bool reverse){
-    if(host_.snapshot().owner||(execution_&&execution_->pending()))return false;
+    if(requestedEdit_||pendingEdit_||host_.snapshot().owner||(execution_&&execution_->pending()))return false;
     if(attempt_==std::numeric_limits<std::uint64_t>::max()){fail("Attempt identity exhausted");return false;}
     // Explicit user action creates ONE new attempt/grants. advance/frame never
     // renew them. Destroy borrowers before replacing their source or budgets.
-    query_.reset();execution_.reset();space_.reset();source_.source.reset();path_.clear();prediction_.clear();
+    retireRoute();
     navigation_.emplace(settings_.navigationWork);physical_.emplace(settings_.physicalWork);
     problem_.clear();executionProblem_={};searchReport_={};accumulated_=0;playing_=false;next_=1;modelName_={};++attempt_;
     try{
@@ -139,7 +233,7 @@ void GroundJourney::advance(){
         if(!began||!execution_||execution_->report().phase!=ExecutionPhase::active)break;
     }
 }
-void GroundJourney::step(){try{advance();}catch(const std::exception& e){fail(e.what());}}
+void GroundJourney::step(){try{advance();if(pendingEdit_&&!host_.snapshot().owner)publishEdit();}catch(const std::exception& e){fail(e.what());}}
 void GroundJourney::play()noexcept{if(phase_==JourneyPhase::ready||phase_==JourneyPhase::executing||phase_==JourneyPhase::stopping)playing_=true;}
 void GroundJourney::interrupt()noexcept{
     if(query_){query_->cancel();query_.reset();phase_=JourneyPhase::stopped;playing_=false;}
@@ -147,6 +241,7 @@ void GroundJourney::interrupt()noexcept{
     else if(phase_==JourneyPhase::ready){phase_=JourneyPhase::stopped;playing_=false;}
 }
 void GroundJourney::frame(double elapsed){
+    if(requestedEdit_)stageEdit();
     const auto action=queued_;queued_=JourneyAction::none;
     switch(action){case JourneyAction::none:break;case JourneyAction::planForward:plan(false);break;case JourneyAction::planReverse:plan(true);break;
         case JourneyAction::play:play();break;case JourneyAction::pause:pause();break;case JourneyAction::step:pause();step();return;case JourneyAction::interrupt:interrupt();break;}
@@ -162,14 +257,26 @@ void GroundJourney::frame(double elapsed){
     }
 }
 bool GroundJourney::request(JourneyAction action)noexcept{
-    if(action==JourneyAction::none||queued_!=JourneyAction::none)return false;queued_=action;return true;
+    if(action==JourneyAction::none||queued_!=JourneyAction::none||requestedEdit_||pendingEdit_)return false;queued_=action;return true;
 }
 JourneyReport GroundJourney::report()const noexcept{
-    return {phase_,playing_,queued_!=JourneyAction::none,navigationUsed(),physicalUsed(),accumulated_,next_,modelName_,problem_,searchReport_.status,source_.status,executionProblem_};
+    return {phase_,playing_,queued_!=JourneyAction::none||bool(requestedEdit_)||bool(pendingEdit_),navigationUsed(),physicalUsed(),accumulated_,next_,modelName_,problem_,searchReport_.status,source_.status,executionProblem_};
 }
 const char* journeyPhaseName(JourneyPhase phase)noexcept{
     switch(phase){case JourneyPhase::idle:return "Au depart";case JourneyPhase::planning:return "Recherche";case JourneyPhase::ready:return "Pret";
         case JourneyPhase::executing:return "Execution";case JourneyPhase::stopping:return "Arret physique";case JourneyPhase::arrived:return "Arrivee observee";
         case JourneyPhase::stopped:return "Interrompu";case JourneyPhase::failed:return "Refus / erreur";}return "Inconnu";
+}
+const char* editPhaseName(EditPhase phase)noexcept{
+    switch(phase){case EditPhase::none:return "Aucune edition";case EditPhase::queued:return "Edition demandee";
+        case EditPhase::waitingForStop:return "Edition : attente d'arret physique";case EditPhase::published:return "Edition publiee : planifier explicitement";
+        case EditPhase::refused:return "Edition refusee, scene conservee";}return "Inconnu";
+}
+const char* editIssueName(EditIssue issue)noexcept{
+    switch(issue){case EditIssue::none:return "";case EditIssue::geometryLimit:return "Quota du brouillon geometrique";
+        case EditIssue::buildOrDefinition:return "Definition ou construction Ground refusee";case EditIssue::settings:return "Reglages de parcours invalides";
+        case EditIssue::bodyShape:return "Changer la forme du corps n'est pas pris en charge";case EditIssue::bodyState:return "Etat physique non admissible dans le nouveau monde";
+        case EditIssue::collision:return "Le corps actuel chevauche un nouvel obstacle";case EditIssue::allocation:return "Allocation du candidat refusee";
+        case EditIssue::revisionExhausted:return "Identite de revision epuisee";}return "Inconnu";
 }
 } // namespace rgn::studio
