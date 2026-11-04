@@ -75,6 +75,10 @@ public:
     virtual Aabb bounds()const noexcept=0;
     virtual Vec3 origin()const noexcept=0;
     virtual VolumeSettings settings()const noexcept=0;
+    // Semantic metadata under revision: no unavailable cells IN THIS domain.
+    // Known mixed cells remain conservative at the selected resolution. This
+    // is not a free-space certificate or a statement about outside the domain.
+    virtual bool fullyKnown()const noexcept=0;
     virtual const VolumeBuildStatistics& statistics()const noexcept=0;
     virtual VolumeCellResult locate(Vec3 local,WorkContext&)const=0;
     virtual VolumeCellResult cell(VolumeCellId,std::size_t maximumScratchBytes,WorkContext&)const=0;

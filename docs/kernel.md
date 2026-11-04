@@ -855,10 +855,11 @@ restent incluses. Aucun gain avant/après, performance Release ou budget d'une
 application de vol revendiqué. Les données perf brutes étaient plafonnées à 8 Mio,
 les fichiers du pilote à 16 Mio ; temporaires supprimés après folding/rendu.
 
-T11 reste ouvert : voisinage et A* commun avec ancrages exacts à raccorder, en
-distinguant espace inconnu, graphes conservatifs et impossibilité physique.
-Le modèle/exécution de vol et leur scène Studio sont les unités suivantes ;
-les exigences multi-agent, très longue distance et bindings restent intactes.
+Cette première unité ne qualifiait pas le voisinage et A* avec ancrages exacts.
+Ils sont qualifiés dans [l'unité suivante](#volume-search), en distinguant espace
+inconnu, graphes conservatifs et impossibilité physique. Le modèle/exécution de
+vol et leur scène Studio restent ouverts ; les exigences multi-agent, très longue
+distance et bindings restent intactes.
 
 ### Épuisement d'une source partielle — recherche commune de T11
 
@@ -882,3 +883,112 @@ existantes. Les autres contrats de recherche restent couverts : oracle indépend
 coûts/identités, annulation et ressources. O(1) temps/mémoire propre au contrôle,
 hors coût metadata du client qui doit rester constant. Cela ne qualifie pas
 encore un graphe Volume ni une exécution de vol.
+
+<a id="volume-search"></a>
+
+## Graphe Volume et fin de T11
+
+**Contexte et périmètre.** Après le provider sparse, raccorder sa connectivité à
+la même recherche et aux mêmes ressources que Ground. `VolumeSearchSpace`, sous
+`planning/search`, emprunte un Volume immuable, deux positions locales exactes,
+un plafond de scratch et une révision de problème fournis par le consommateur.
+Le Volume vit plus longtemps que la source et la requête. Aucun solveur, budget,
+vecteur géométrique, graphe copié ou moteur de vol parallèle.
+
+**Modèle déclaré et choix.** Deux états représentent les ancrages exacts ; les
+autres sont les centres des feuilles libres. Deux feuilles sont voisines si elles
+partagent une face d'aire strictement positive, même de tailles différentes.
+Pas de liaison diagonale par arête/coin. Dans la même feuille, une arête relie
+directement les positions exactes ; sinon les centres relient les deux ancrages.
+Les actions identifient l'état d'arrivée. Coûts euclidiens et heuristique nulle :
+optimalité seulement dans ce graphe conservatif, pas parmi tous les mouvements
+physiquement possibles. Alternatives : snap aux centres, grille uniforme,
+matrice d'arêtes, diagonales ou heuristique liée à une locomotion non déclarée.
+Fondements indépendants S36/S63/S40 ; distinction topologie/mouvement S03/S02/S01
+dans le [catalogue](research/refoundation_sources.md). L'approbation T05 autorise
+ce raccord ; elle ne prouve pas sa performance optimale pour le futur vol.
+
+**Disponibilité et substitution.** `Volume::fullyKnown()` promet, sous révision,
+l'absence de données indisponibles dans le domaine représenté ; ni tout-libre,
+ni information hors domaine. Cette propriété ne se déduit pas des statistiques.
+Les identités uint32 du provider sont opaques : les états utilisent `2 + id`
+dans uint64, sans supposer une suite contiguë ni indexer un tableau de cellules.
+Un provider alternatif avec une seule cellule d'identité `UINT32_MAX` est couvert.
+Le cache fixe contient uniquement les deux preuves d'ancrage, pas une frontière,
+une visite ou une progression par requête dans le monde. Sources S18/S03/S62 ;
+alternative écartée : dépendre de l'encodage interne de l'unique octree livré.
+
+La fin de recherche utilise le contrat partagé décrit ci-dessus : une route
+connue peut être trouvée malgré de l'inconnu ailleurs ; une frontière épuisée dans
+un Volume partiellement disponible rend `missingData`. C'est volontairement
+conservatif, même si l'inconnu est éloigné de la région explorée. En domaine connu,
+`noPath` concerne le graphe à la résolution choisie : une fente peut être fermée
+dans une résolution et ouverte dans une autre. Aucun raffinement/retry automatique.
+Ancrage inconnu : `missingData` ; mixte connu : `unsupported` ; occupé/hors domaine :
+entrée invalide. Révision, callbacks, arrondi et budgets restent contrôlés après
+chaque appel, y compris avec les preuves d'ancrage déjà en cache.
+
+**Coûts et ownership.** Pour une profondeur D et Vface cellules visitées par face,
+une expansion prend O(D + somme Vface) travail de domaine et O(D) scratch borné,
+hors sink/allocateur et mémoire de recherche. Les six faces sont visitées avec
+élagage spatial ; aucune liste globale de cellules ou arête n'est retenue par agent.
+La préparation initiale des ancrages coûte O(Ddépart + Dbut), puis preuve O(1)
+sous la même révision. Contrôle fixe de source mesuré : 256 octets sur les deux
+ABI testées. Il n'est pas compris dans les allocations PMR, et sa taille n'est
+pas garantie universelle. Les quotas A* comptent aussi les allocations imbriquées
+de traversal et de réception ; aucun crédit n'est renouvelé/refinancé implicitement.
+Compromis : moins de stockage partagé des voisins, davantage de parcours ; pas
+de promesse que ce choix soit le plus rapide pour toute densité/résolution.
+
+**Qualification ciblée.** Les [preuves retenues](evidence/volume-search.zip)
+contiennent les logs, commandes, empreintes des sources/binaires et le pilote de
+profilage. Seize CTests sur Windows et Linux : cinq provider, cinq graphe, cinq
+recherche commune et package. Après extension des tests, les cinq graphe sont
+rejoués sur Windows ; la série Linux comprend la version finale. Dix catégories
+ASan/UBSan Linux (provider + graphe) passent ; les cinq recherche commune sont
+déjà conservées dans l'unité précédente. Consommateurs CMake des SDK installés
+sur les deux OS, sans nouvelle copie de SDK. Aucune campagne Ground/Studio.
+
+1. Routes : quatre détours horizontaux/verticaux, aller/retour, origine déclarée
+   éloignée ; oracle indépendant de collisions segment/boîtes pour le point,
+   optimum comparé à Dijkstra dense indépendant et voisinage comparé à toutes
+   les paires de feuilles, y compris tailles différentes et exclusion des coins.
+2. Ancrages : positions exactes dans la même feuille, départ égal au but,
+   provider alternatif et plus grande identité opaque représentable.
+3. Disponibilité : barrière connue versus inconnue, route connue avec inconnu
+   ailleurs, but absent ; fente ouverte/fermée selon résolution explicitement
+   choisie, corps trop grand refusé malgré une route de points.
+4. Validité : provider substitué fautif, statut sans cellule, mauvaise identité,
+   exceptions, révision modifiée, changement d'arrondi après cache, annulation,
+   copie périmée sans écriture, coordonnées non finies et coût non représentable.
+5. Ressources : carte partagée après destruction du workspace, un crédit sous la
+   fin, scratch/états/octets limités, allocation amont refusée, arrêt de sink sans
+   prétendre à une énumération complète, et consommateurs publics installés.
+
+Les quatre détours donnent chacun 16 états et coût `22.916079783099619` sur les
+deux OS, 243 646 crédits de recherche et pics 41 576/41 640 octets. Cas ressources :
+monde 1 584 octets, source fixe 256, pic requête 30 504, 349 états, 2 015 transitions
+générées et 167 833 crédits. Il s'agit d'allocations demandées, pas du RSS.
+
+**Profil réel de recherche.** Trois mondes résidents construits une fois, puis
+12 répétitions de trois recherches alternant aller/retour, avec copie et lecture
+des positions du chemin ; aucun oracle dense dans le workload. Total : 36 requêtes,
+40 536 expansions, 230 388 transitions générées, 600 positions de chemin,
+27 576 504 crédits de requêtes. Mondes : 17 976 octets ; pic workspace d'une requête :
+221 728 ; maximum 2 591 états. Mesures Linux/GCC 13.3 Debug, hors démarrage WSL :
+trois runs 4,153 / 4,058 / 4,180 s, médiane 4,153 s, compteurs identiques.
+FlameGraph à 199 Hz, 808 samples, poids total 4 060 301 000 ns ; PNG inspecté.
+`Tree::visit` apparaît dans 89,11 % du poids inclusif, reconstruction `subregion`
+34,65 %, `Aabb::fromCorners` 14,85 % ; ces parts ne s'ajoutent pas. Les piles
+inconnues sont conservées. Le profil désigne le coût du voisinage à surveiller
+quand les mouvements physiques seront raccordés ; il ne démontre aucun gain,
+temps Release, fréquence de simulation ou performance du futur SDK.
+Capture brute 3 527 296 octets sous plafond 8 Mio, fichiers du pilote sous 16 Mio ;
+les temporaires perf sont supprimés après folding/rendu, seule la preuve compacte
+est retenue. Aucune écriture implicite dans le runtime.
+
+**Clôture.** T11 est terminé pour la représentation et le graphe géométrique
+décrits. Une route de points ne certifie pas un mouvement d'un corps : validation
+des trajectoires, forces, arrêt aérien, observations et scène Studio de vol restent
+à réaliser dans T12 et la suite. Ni multi-agent, longue distance, hôte Minecraft,
+bindings ou produit entier ne sont qualifiés par cette clôture.

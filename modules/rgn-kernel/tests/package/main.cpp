@@ -2,6 +2,7 @@
 #include <rgn/version.h>
 #include <rgn/world/geometry.h>
 #include <rgn/world/volume.h>
+#include <rgn/planning/volume_search.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_models.h>
@@ -105,5 +106,8 @@ int main() {
     auto volume=volumes.build(geometry,{*bounds,{},{19,1}},rgn::VolumeSettings(4),{0,0,1},volumeWork,*std::pmr::new_delete_resource());
     rgn::WorkContext volumeContext{volumeWork,*std::pmr::new_delete_resource()};
     if(volume.status!=rgn::VolumeStatus::ready||!volume.volume||volume.volume->locate({},volumeContext).cell->region!=rgn::VolumeRegion::free)return 11;
+    rgn::VolumeSearchSpace geometric(*volume.volume,{-.5,0,0},{.5,0,0},0,{20,1});
+    auto volumeRoute=registry.create(rgn::searchAlgorithms::aStar,geometric,geometric.initialState(),volumeWork,{4,4,4096},*std::pmr::new_delete_resource());
+    if(!volumeRoute.query||volumeRoute.query->advance(4).status!=rgn::SearchStatus::found||volumeRoute.query->report().cost!=1)return 12;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

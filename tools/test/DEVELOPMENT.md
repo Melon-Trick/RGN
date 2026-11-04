@@ -82,16 +82,25 @@ de contrat de développement et inclut parsing, builds, oracle et A*.
 sur demande. Le rendu utilise `tools/visualization/render_ground_topology.py`,
 avec chemin de sortie, taille d'entrée maximale et contexte de run explicites.
 
-Provider Volume : `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][vk]"`
-sélectionne cinq catégories construction/requêtes/précision/validité/ressources
-et le consommateur de package modifié. Aucun parcours Ground ou Studio relancé.
-Le filtre `^rgn[.]volume-` limite aux cinq catégories du provider. La cible optée
+Provider Volume : `^rgn[.]volume-[cqpvr]` sélectionne ses cinq catégories
+construction/requêtes/précision/validité/ressources, sans l'adaptateur de recherche.
+Le lot de raccord A* utilise `./gradlew :rgn-kernel:check "-Prgn.testRegex=^rgn[.][vsk]"` :
+dix Volume (cinq provider, cinq graphe), cinq recherche commune et le package,
+soit seize. Aucun parcours Ground ou Studio relancé. La cible optée
 Linux `rgn.volume-sanitized` partage les objets instrumentés du kernel ; exécuter
 `construction queries precision validity resources`. Ces tests ne qualifient
 ni une recherche Volume, ni un mouvement de vol ou son application physique.
+`^rgn[.]volume-search-` sélectionne routes/ancrages/disponibilité/validité/ressources
+du graphe. La cible `rgn.volume-search-sanitized` utilise les mêmes objets
+instrumentés, catégories `routes anchors availability validity resources`.
+La topologie de points n'est pas une qualification du vol d'un corps.
 Le workload opté `rgn.volume-contracts profile <répétitions>` construit trois
 fixtures et exerce localisation/identité/enveloppes ; aucune écriture de fichier
 du binaire. Distinguer son profil de construction de celui d'un monde déjà résident.
+`rgn.volume-search-contracts profile <répétitions>` construit une fois trois mondes
+résidents puis alterne recherches aller/retour, copie du chemin et lecture de ses
+positions. Aucun oracle dense dans ce workload ; aucune application physique.
+Le pilote et le profil borné retenus sont dans `docs/evidence/volume-search.zip`.
 
 Vérification ciblée de cette suppression, sans build, réseau ni rapport implicite :
 

@@ -60,8 +60,11 @@ révisions/refus et parcours modifié. Ses preuves CPU/mémoire/FlameGraph et fe
 D3D11 sont conservées dans le propriétaire Studio ; les limites coplanaires et
 l'absence de clic manuel automatisé sont explicites. Le contexte et les décisions
 de cette tâche restent dans la documentation Studio, pas dans le contexte actif.
-T11 passe au provider Volume et à la recherche commune. Volume/vol observé et
-Minecraft restent ouverts ; aucune qualification multi-agent n'est déduite de Ground.
+T11 qualifie le [provider Volume et son graphe relié à A*](kernel.md#volume-search),
+avec ancrages exacts, données manquantes et ressources bornées. T12 passe aux
+mouvements de vol réellement validés et observés avant leur raccord Studio.
+Vol observé et Minecraft restent ouverts ; aucune qualification multi-agent
+n'est déduite de Ground ou d'un graphe de points.
 Le dépôt distant est privé, constaté avec `gh repo view Melon-Trick/RGN
 --json isPrivate,visibility,url`. Ce constat de visibilité ne modifie aucune
 licence existante et ne publie pas un nouveau kernel.

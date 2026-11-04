@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/world/volume.h>
 #include "support/tracking_resource.h"
+#include "support/volume_scene.h"
 #include <algorithm>
 #include <array>
 #include <cfenv>
@@ -19,23 +20,9 @@ using namespace rgn;using rgn_tests::TrackingResource;
 constexpr std::size_t scratchBytes=1<<20,retainedBytes=1<<22,maximumCells=1<<20;
 constexpr std::uint64_t credits=100000000;
 void require(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
-Aabb box(Vec3 low,Vec3 high){return *Aabb::fromCorners(low,high);}
+using rgn_tests::box;using rgn_tests::contains;using Boxes=rgn_tests::BoxVolumeGeometry;
 Aabb domain(){return box({0,0,0},{16,16,16});}
-bool contains(const Aabb& outer,const Aabb& inner){return outer.classify(inner.minimum())==PointRelation::inside&&outer.classify(inner.maximum())==PointRelation::inside;}
 bool same(const Aabb& a,const Aabb& b){return a.minimum()==b.minimum()&&a.maximum()==b.maximum();}
-struct Boxes final:VolumeGeometry{
-    SourceRevision version{11,1};std::vector<Aabb> solids,missing;
-    std::function<void(WorkContext&)> hook;
-    SourceRevision revision()const noexcept override{return version;}
-    VolumeCheck classify(const Aabb& region,WorkContext& context)override{
-        if(hook)hook(context);bool overlap=false,unknown=false;
-        for(const auto& solid:solids){if(!context.work.consume(1))return {VolumeStatus::workLimit,VolumeRegion::unknown};
-            if(contains(solid,region))return {VolumeStatus::ready,VolumeRegion::blocked};overlap=overlap||solid.overlaps(region);}
-        for(const auto& absent:missing){if(!context.work.consume(1))return {VolumeStatus::workLimit,VolumeRegion::unknown};
-            if(contains(absent,region))return {VolumeStatus::ready,VolumeRegion::unknown};unknown=unknown||absent.overlaps(region);}
-        return {VolumeStatus::ready,unknown?VolumeRegion::mixedUnknown:overlap?VolumeRegion::mixed:VolumeRegion::free};
-    }
-};
 Boxes geometry(){Boxes value;value.solids.push_back(box({6,6,6},{10,10,10}));return value;}
 VolumeBuildResult build(VolumeGeometry& geometry,std::pmr::memory_resource& memory,std::uint32_t depth=4,
     VolumeBuildLimits limits={scratchBytes,retainedBytes,maximumCells},Aabb bounds=domain(),Vec3 origin={},SourceRevision revision={22,1}){
@@ -60,6 +47,7 @@ void construction(){
     VolumeBuildResult saved{VolumeStatus::invalidInput,{},{}};
     {auto source=geometry();saved=build(source,memory,3);}
     require(saved.status==VolumeStatus::ready&&saved.volume,"candidate owns data independently of geometry callback lifetime");
+    require(saved.volume->fullyKnown(),"known mixed geometry is still fully available");
     const auto& volume=*saved.volume;const auto cells=leaves(volume);const auto& stats=volume.statistics();
     require(cells.size()==stats.leaves&&stats.cells==1+8*stats.branches&&stats.leaves==1+7*stats.branches,"complete adaptive subdivision");
     require(stats.classifications==stats.cells&&stats.freeLeaves&&stats.blockedLeaves&&stats.mixedLeaves,"classified every logical cell, including implicit leaves");
@@ -80,6 +68,7 @@ void construction(){
 void queries(){
     TrackingResource memory;auto source=geometry();source.missing.push_back(box({12,0,0},{16,16,16}));auto built=build(source,memory);
     require(built.status==VolumeStatus::ready&&built.statistics.unknownLeaves,"partial availability retained");const auto& volume=*built.volume;
+    require(!volume.fullyKnown(),"semantic availability metadata independent of graph search");
     const auto all=leaves(volume);WorkBudget work(credits);WorkContext context{work,memory};
     for(const auto query:{box({1,1,1},{3,3,3}),box({4,5,7},{11,9,9}),box({8,0,0},{8,16,16}),domain()}){
         Collect selected;const auto visited=volume.visit(query,selected,scratchBytes,context);require(visited.status==VolumeStatus::ready,"bounded regional traversal");

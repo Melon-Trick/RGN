@@ -54,6 +54,7 @@ public:
     Aabb bounds()const noexcept override{return input_.localBounds;}
     Vec3 origin()const noexcept override{return input_.origin;}
     VolumeSettings settings()const noexcept override{return settings_;}
+    bool fullyKnown()const noexcept override{return stats.unknownLeaves==0;}
     const VolumeBuildStatistics& statistics()const noexcept override{return stats;}
     VolumeCellResult locate(Vec3,WorkContext&)const override;
     VolumeCellResult cell(VolumeCellId,std::size_t,WorkContext&)const override;

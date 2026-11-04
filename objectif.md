@@ -126,6 +126,14 @@ vecteur géométrique, budget ou framework de publication par domaine.
   heuristique empruntée à une locomotion différente. S36/S63/S40 ; validation de
   mouvement distincte S03/S02/S01. Cache éventuel limité à la preuve des deux
   ancrages fixes sous révision, jamais à une progression de recherche dans Volume.
+- **D12 — Couverture et identités du provider substituable.** Volume expose une
+  métadonnée sémantique `fullyKnown` sous révision : aucune région indisponible
+  dans le domaine représenté, sans confondre cela avec « tout libre ». La source
+  n'infère pas cette promesse depuis des compteurs de diagnostic ni des IDs
+  supposés contigus ; elle garde les IDs uint32 opaques du provider. Statut final
+  global conservatif si de l'inconnu reste ailleurs, sans bloquer un chemin connu.
+  Alternatives : relire toutes les cellules à chaque évaluation ou rendre le
+  contrat dépendant d'un seul encodage d'octree. S18/S03/S62 ; voisinage S63/S36/S40.
 
 Ces décisions appliquent l'accord existant ; elles ne figent pas une nouvelle
 physique, un format produit de profil ou des bindings. Toute extension majeure
