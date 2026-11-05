@@ -400,6 +400,7 @@ public:
     // finish an airborne committed primitive, then brake on a supported surface.
     // No kernel grant renewal, target-position snap or instantaneous zero speed.
     void safetyTick(double step, WorkContext& context) {
+        requirePhysics(!group_, "group interruption requires a synchronized tick");
         state_.lastPhysicsProblem = {};
         checkPhysical(state_.stop && state_.active && std::isfinite(step) && step > 0,
                       {ExecutionIssue::invalidInput},
@@ -444,25 +445,8 @@ public:
                 state_.body.velocity = {}; // Analytic zero-speed event, after finite deceleration.
         }
         if ((state_.body.support || settings_.constraint == ForceConstraint::freeSpace)
-            && state_.body.velocity == Vec3{}) {
-            if (settings_.constraint == ForceConstraint::freeSpace)
-                state_.appliedForce = holdingForce();
-            checkPhysical(state_.version != std::numeric_limits<std::uint64_t>::max(),
-                          {ExecutionIssue::movementFailure, MovementStatus::numericRange},
-                          "physical version exhausted");
-            state_.owner.reset();
-            ++state_.version;
-            state_.receipt = ExecutionReceipt{state_.stop->execution(),
-                                              state_.stop->sequence(),
-                                              ExecutionReceiptStatus::applied,
-                                              {},
-                                              snapshot(),
-                                              state_.stop->coordination()};
-            state_.stop.reset();
-            state_.active.reset();
-            state_.brake.reset();
-            state_.branch.reset();
-        }
+            && state_.body.velocity == Vec3{})
+            completeStop();
     }
     // Explicit host simulation, not a hidden navigation command or timer.
     // The free actuator stabilizes after arrival/release using bounded real
@@ -552,8 +536,12 @@ private:
     }
 
     void continueForStop(double step, WorkContext& context) {
-        const auto requested =
-            std::min(state_.active->candidate().request().duration, state_.elapsed + step);
+        continueForStopUntil(
+            std::min(state_.active->candidate().request().duration, state_.elapsed + step),
+            context);
+    }
+
+    void continueForStopUntil(double requested, WorkContext& context) {
         auto end = requested;
         const bool final = requested == state_.active->candidate().request().duration;
         if (final)
@@ -573,6 +561,26 @@ private:
             if (coordination_)
                 coordination_->completed(*state_.active, snapshot());
         }
+    }
+
+    void completeStop() {
+        if (settings_.constraint == ForceConstraint::freeSpace)
+            state_.appliedForce = holdingForce();
+        checkPhysical(state_.version != std::numeric_limits<std::uint64_t>::max(),
+                      {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                      "physical version exhausted");
+        state_.owner.reset();
+        ++state_.version;
+        state_.receipt = ExecutionReceipt{state_.stop->execution(),
+                                          state_.stop->sequence(),
+                                          ExecutionReceiptStatus::applied,
+                                          {},
+                                          snapshot(),
+                                          state_.stop->coordination()};
+        state_.stop.reset();
+        state_.active.reset();
+        state_.brake.reset();
+        state_.branch.reset();
     }
 
     void checkPhysical(bool value, const ExecutionProblem& problem, const char* message) {
@@ -1019,6 +1027,7 @@ private:
         Vec3 appliedForce{};
         double clock{}, elapsed{};
         std::uint64_t version{1}, lastSequence{};
+        std::uint64_t settledBeginVersion{};
     } state_;
 };
 } // namespace rgn::studio::simulation

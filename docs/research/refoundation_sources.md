@@ -506,3 +506,8 @@ explique pourquoi un ordre fixe ne résout pas toutes les dépendances
 entre destinations. S123 distingue un horaire choisi des trajectoires
 réalisées. Le protocole D64 est une transaction locale de simulateur
 sérialisé, avec un même hôte et une horloge commune.
+
+D65 sépare le refus de préparation et son règlement par des reçus
+individuels selon S116. S118 et S119 motivent l'arrêt à un état admissible
+et la nécessité de borner tout freinage alternatif. La poursuite jusqu'à
+la frontière au repos conserve les occupations déjà vérifiées selon S113.

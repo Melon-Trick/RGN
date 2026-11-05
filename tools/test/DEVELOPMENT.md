@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T17c/D65 couvre l'abandon d'un départ et la fin d'une phase de groupe
+après demande d'arrêt. Cibler `rgn.coordination-group-` et les régressions
+de coordination, contingence, suivi, politique de phase et exécution.
+Rejouer le groupe et le pilote de suivi sous ASan/UBSan, ainsi que les
+cinq contrats `rgn.studio-force-` sur les deux OS. Vérifier le format
+et le nommage des unités touchées dans les arbres existants.
+
 T17c/D64 couvre l'adoption de phases et les pas synchronisés sur l'hôte
 de forces. Cibler `rgn.coordination-group-`, les régressions de suivi,
 d'exécution et d'évitement, puis les cinq contrats `rgn.studio-force-`.

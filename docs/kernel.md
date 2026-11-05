@@ -5459,8 +5459,8 @@ Cette tranche s'applique à une seule phase par corps, de durée identique,
 sans impulsion ni atterrissage, sur un hôte qui maîtrise toute l'horloge.
 Un refus avant effet laisse le lot en attente du traitement de l'hôte.
 Un reçu perdu après publication se réconcilie auprès du corps concerné.
-La terminaison explicite des commandes refusées, l'interruption en cours
-de lot et les autres modes d'horloge restent des travaux distincts.
+La [tranche D65](#coordination-group-lifecycle) règle l'abandon avant
+effet et l'interruption à une frontière au repos.
 
 Les cinq catégories D64 et 61 régressions ciblées passent sous Windows et
 Linux. Le groupe atteint les trois destinations sur support et en volume,
@@ -5479,3 +5479,65 @@ Le format et le nommage ciblé passent. Les
 [preuves D64](evidence/coordination-group.zip) contiennent 49 journaux,
 les scripts et le contexte en 41 108 octets, SHA256
 `9daefa552047fd47368e3bcb7fa43b755347fc51594011026d3b64e283df00cf`.
+
+<a id="coordination-group-lifecycle"></a>
+
+## Abandon et arrêt d'un groupe — T17c/D65
+
+Un échec de préparation laisse la tentative en attente, avec sa cause.
+`ForceGroup::abandon` règle explicitement un départ resté sans effet.
+Il vérifie chaque corps et prépare tous les reçus déclinés avant
+publication. La version du départ le plus récent réglé sert de frontière
+monotone par corps. Après remplacement d'un reçu, elle empêche de
+déclarer qu'un ancien départ est resté sans effet. L'abandon avance la
+version observée et conserve la pose, la vitesse et l'horloge. Une
+nouvelle proposition utilise l'observation et l'identité de départ
+fraîches. Les reçus ajoutent **O(G)** scratch pour G corps, avec une
+frontière de version de taille constante par corps.
+
+Un membre peut demander l'arrêt pendant une phase dont l'endpoint
+physique est au repos. Il continue sur la trajectoire déjà vérifiée.
+Le lot accepte les avances et les interruptions ensemble, sur un
+intervalle de phase explicite. La même commande d'arrêt reste en attente
+pendant les pas suivants. Son reçu inconnu contient la dernière
+observation physique, qui sert aussi de garde contre une perturbation
+avant le prochain pas. Le reçu devient appliqué lorsque le corps atteint
+le repos et libère son autorité à la frontière commune. Les autres
+propriétaires reçoivent leurs reçus d'avance ordinaires.
+
+Le dernier intervalle publié et le reçu de chaque corps rendent le rejeu
+idempotent, même quand tous les membres demandent l'arrêt. Un changement
+de révision, une observation périmée ou un quota épuisé refuse le pas
+entier. L'hôte groupé ne publie ses pas de sécurité que par le groupe.
+Le lot réutilise le contrôle physique, les copies d'état et l'horloge de
+D64. Le coût supplémentaire du suivi d'un arrêt est constant par corps,
+hors contrôle de la trajectoire et callbacks.
+
+Le périmètre couvre les phases D64 sur le simulateur sérialisé avec une
+frontière au repos pour les corps interrompus. Le délai dépend de la
+phase restante. Une bascule anticipée, une interruption d'un programme
+qui finit en mouvement et l'extension à des horloges indépendantes
+requièrent d'autres preuves.
+
+Les cinq catégories D65 et les 41 régressions directes passent sous
+Windows et Linux. Les essais valident une nouvelle proposition après
+abandon, la continuation physique avec un ou trois arrêts, le rejeu,
+le changement de révision et l'épuisement des ressources. Un arrêt
+demandé à 0,5 s conserve le programme jusqu'à 2 s sur support et en
+volume. Les deux essais observent 48 pas et un écart minimal de 1 unité
+entre les centres aux pas publiés. Ils consomment 1 106 et 952 crédits,
+montage et physique compris. L'hôte de forces occupe 1 864 octets dans
+les builds de test, dont huit pour la frontière de version.
+
+Les 36 scénarios sous ASan/UBSan et les cinq contrats physiques Studio
+sur chaque OS passent. Le format et le nommage ciblé passent aussi.
+Les [preuves D65](evidence/coordination-group-lifecycle.zip) regroupent
+le contexte, les scripts et 47 journaux en 36 057 octets, SHA256
+`a3c3cc30013b44751ad5ed3ce5aae412656fc84b74a0cac19df692f34b8093ba`.
+
+T17c qualifie ainsi l'admission ordonnée et l'adoption simultanée dans
+les limites des hôtes synchronisés décrites ci-dessus. La synthèse
+couvre le croisement, le goulet, les acteurs externes, la publication,
+les reçus, les arrêts et les ressources. Le choix en ligne des créneaux,
+les branches de freinage de groupe et les autres hôtes restent suivis
+dans [remaining.md](../remaining.md).

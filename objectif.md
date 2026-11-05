@@ -72,3 +72,38 @@ La couverture des [126 intentions steering](docs/steering_coverage.csv) et
 la composition multi-axes restent ouvertes dans le backlog global. La
 coordination ne clôt pas ces exigences, les autres dimensions, la longue
 distance ou les bindings. Aucun blocage externe identifié.
+
+**D65 — Abandon des départs et arrêt à la frontière du groupe.**
+
+Un refus de préparation reste réessayable tant que l'hôte ne l'a pas
+abandonné. L'abandon publie ensemble les reçus individuels déclinés.
+Une frontière monotone des versions de départ par corps exclut les
+commandes déjà réglées, y compris après remplacement de leur reçu.
+L'abandon avance la version de l'observation pour périmer les commandes
+de ce départ, sans changer la pose, la vitesse, l'horloge ou l'autorité.
+Les reçus sont préparés dans l'arène de l'appelant avant leur publication.
+
+Pendant une phase active, l'hôte conserve la trajectoire déjà vérifiée
+jusqu'à son endpoint au repos. Le propriétaire demande l'arrêt une fois.
+L'hôte reçoit des intervalles explicites pour faire progresser la commande
+en attente avec les avances des autres membres. La dernière observation
+de la commande en attente permet de détecter une perturbation. Le reçu
+d'arrêt devient appliqué à l'observation du repos et de la libération.
+Le dernier intervalle publié et les reçus par corps rendent sa répétition
+idempotente, même si tous les membres attendent un arrêt.
+
+Une branche d'arrêt anticipée peut réduire la durée de protection, mais
+exige une preuve de compatibilité avec toutes les autres branches.
+L'arrêt ordonné D61–D62 protège un engagement asymétrique. D65 conserve
+la trajectoire commune déjà prouvée. Il suppose un endpoint physiquement
+au repos pour le membre qui demande l'arrêt et une horloge sous maîtrise
+du simulateur. Une modification de révision ou un manque de crédits
+empêche la publication du pas entier. Les autres modes de freinage
+nécessitent leur propre occupation.
+
+S116 motive la distinction entre refus, publication et reçu manquant.
+S118 motive la vérification des conditions avant une bascule de commande.
+S119 motive la couverture du freinage jusqu'au repos et S113 la couverture
+continue des occupations. La préparation des reçus coûte O(G) temps et
+scratch pour G corps, hors vérification des identités du lot. Les pas
+réutilisent les copies D64, avec un seul intervalle retenu en plus.

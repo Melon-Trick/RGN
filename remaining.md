@@ -232,8 +232,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   cinq créneaux prescrits avec refuge et le refus sans dégagement.
   [D64](docs/kernel.md#coordination-group) qualifie le départ et les pas
   simultanés sur l'hôte synchronisé, avec observations et reçus individuels.
-  Le choix des créneaux, les fenêtres de bascule, la révocation générale
-  et l'interruption en cours de lot restent ouverts.
+  [D65](docs/kernel.md#coordination-group-lifecycle) qualifie l'abandon avant
+  effet et la demande d'arrêt en cours de phase avec règlement à l'endpoint
+  au repos. La tranche T17c est qualifiée sur l'hôte synchronisé. Le choix
+  des créneaux, les fenêtres de bascule, la révocation générale, le freinage
+  anticipé de groupe et les autres hôtes restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

@@ -59,6 +59,7 @@ struct Triangle {
     std::array<std::optional<MovementExecution>, 3> executions;
     std::array<std::optional<MovementCommand>, 3> commands;
     std::array<std::byte, 128 * 1024> scratch;
+    std::uint64_t nomination{}, populationRevision{};
 
     explicit Triangle(bool ground = true, CoordinationLimits grant = limits)
         : vertices{state({0, ground ? 0. : 2., 0}, ground),
@@ -77,6 +78,7 @@ struct Triangle {
     }
 
     void nominate(std::array<std::size_t, 3> goals = {1, 2, 0}) {
+        ++nomination;
         for (std::size_t i = 0; i < actors.size(); ++i) {
             const auto observed = actors[i].snapshot();
             auto prepared =
@@ -91,7 +93,7 @@ struct Triangle {
                                   *prepared.candidate,
                                   worlds[i],
                                   MovementExecutionSettings{1e-6, 1e-6, 1e-6, step, 65536},
-                                  SourceRevision{3, i + 1},
+                                  SourceRevision{3 + nomination, i + 1},
                                   work,
                                   context.memory);
         }
@@ -100,6 +102,11 @@ struct Triangle {
 
     void propose() {
         for (std::size_t i = 0; i < actors.size(); ++i) {
+            if (const auto& pending = executions[i]->pending();
+                pending && pending->kind() == MovementCommandKind::interrupt) {
+                commands[i] = *pending;
+                continue;
+            }
             commands[i] = executions[i]->propose(actors[i].snapshot(), step).command;
             require(commands[i].has_value(), "each existing owner stages one pending command");
         }
@@ -111,6 +118,7 @@ struct Triangle {
         const auto envelope = [](Vec3 center) {
             return *Aabb::fromCorners(center - half, center + half);
         };
+        const auto time = actors.front().snapshot().time;
         for (std::size_t i = 0; i < actors.size(); ++i) {
             const auto observed = actors[i].snapshot();
             input.push_back({observed,
@@ -119,12 +127,16 @@ struct Triangle {
                              {}});
         }
         if (external)
-            input.push_back({{{4}, {1, 1}, 1, 0, {*external, {}, {}, 0}, {}},
+            input.push_back({{{4}, {1, 1}, 1, time, {*external, {}, {}, 0}, {}},
                              envelope(*external),
                              NeighborKnowledge::positionOnly,
                              {}});
         const auto neighbors = NeighborPopulationBuilder().observations(input).build(
-            {{4, 1}, {5, 1}, 0, 0, Aabb::fromCorners({-32, -32, -32}, {32, 32, 32})},
+            {{4, ++populationRevision},
+             {5, 1},
+             time,
+             time,
+             Aabb::fromCorners({-32, -32, -32}, {32, 32, 32})},
             {4, 2, 65536},
             work,
             context.memory);
@@ -135,13 +147,31 @@ struct Triangle {
         return *result.population;
     }
 
+    static auto entries(const std::array<std::optional<MovementCommand>, 3>& batch) {
+        return std::array{ForceGroupCommand{*batch[0], 0, 1e-6},
+                          ForceGroupCommand{*batch[1], 1, 1e-6},
+                          ForceGroupCommand{*batch[2], 2, 1e-6}};
+    }
     auto entries() const {
-        return std::array{ForceGroupCommand{*commands[0], 0, 1e-6},
-                          ForceGroupCommand{*commands[1], 1, 1e-6},
-                          ForceGroupCommand{*commands[2], 2, 1e-6}};
+        return entries(commands);
     }
     ExecutionProblem apply(const AvoidancePopulation* neighbors = nullptr) {
         return group.apply(entries(), scratch, work, neighbors);
+    }
+    ExecutionProblem continueAt(unsigned index) {
+        return group.apply(
+            entries(), scratch, work, nullptr, ForceGroupStep{index * step, (index + 1) * step});
+    }
+    void begin() {
+        nominate();
+        const auto neighbors = population();
+        require(apply(&neighbors).issue == ExecutionIssue::none, "joint departure");
+        acknowledgeAll();
+    }
+    void advance() {
+        propose();
+        require(apply().issue == ExecutionIssue::none, "joint advance");
+        acknowledgeAll();
     }
     ExecutionReceipt receipt(std::size_t i) {
         return actors[i].reconcile(commands[i]->execution(), commands[i]->sequence(), context);
@@ -299,6 +329,188 @@ void resources() {
     require(capped.apply(&population).movement == MovementStatus::memoryLimit && capped.untouched(),
             "the continuous proof has an independent byte ceiling");
 }
+
+void abandonment() {
+    Triangle t;
+    t.nominate({1, 0, 2});
+    const auto incompatible = t.population();
+    require(t.apply(&incompatible).refusal == MovementRefusal::coverage && t.untouched(),
+            "a rejected departure remains pending without effect");
+    const auto rejected = t.commands;
+    t.actors.back().impulse({}); // Advance the observation version before settlement.
+    require(t.group.abandon(t.entries(), t.scratch, t.work).issue == ExecutionIssue::none
+                && t.untouched(),
+            "abandonment resolves a stale attempt before effect");
+    for (std::size_t i = 0; i < t.actors.size(); ++i) {
+        const auto receipt = t.receipt(i);
+        require(receipt.status == ExecutionReceiptStatus::declined && receipt.observation
+                    && receipt.observation->state == t.vertices[i] && receipt.observation->time == 0
+                    && receipt.observation->version > t.commands[i]->before().version,
+                "declined receipt carries the real observation without moving");
+        require(t.executions[i]->acknowledge(receipt).event == ExecutionEvent::declined
+                    && !t.executions[i]->pending(),
+                "the individual owner resolves the declined command");
+    }
+    const auto after = t.actors.front().snapshot();
+    require(t.group.abandon(t.entries(), {}, t.work).issue == ExecutionIssue::none
+                && t.actors.front().snapshot().version == after.version
+                && t.apply(&incompatible).issue == ExecutionIssue::staleObservation,
+            "duplicate abandonment is idempotent and the old start cannot take effect");
+
+    t.nominate();
+    const auto fresh = t.population();
+    const auto applied = t.commands;
+    require(t.apply(&fresh).issue == ExecutionIssue::none, "fresh attempt can start after refusal");
+    t.acknowledgeAll();
+    for (unsigned i = 0; i < steps; ++i)
+        t.advance();
+    require(t.group.abandon(Triangle::entries(applied), t.scratch, t.work).issue
+                    == ExecutionIssue::staleObservation
+                && t.group.abandon(Triangle::entries(rejected), t.scratch, t.work).issue
+                       == ExecutionIssue::staleObservation,
+            "a replaced receipt does not allow old departures to be falsely declined");
+}
+
+void deferredStop() {
+    constexpr unsigned cancelAt = 4;
+    for (const bool ground : {true, false}) {
+        Triangle t(ground);
+        t.begin();
+        for (unsigned i = 0; i < cancelAt; ++i)
+            t.advance();
+        const auto requested = t.actors.front().snapshot();
+        require(requested.state.velocity.length() > 0, "interruption requested while moving");
+        t.executions[0]->requestInterruption();
+        double minimum = std::numeric_limits<double>::max();
+        for (unsigned i = cancelAt; i < steps; ++i) {
+            t.propose();
+            require(t.commands[0]->kind() == MovementCommandKind::interrupt
+                        && t.commands[1]->kind() == MovementCommandKind::advance
+                        && t.continueAt(i).issue == ExecutionIssue::none,
+                    "the pending interrupt progresses with other owners' advances");
+            for (std::size_t j = 0; j < t.actors.size(); ++j) {
+                const auto a = t.actors[j].snapshot(),
+                           b = t.actors[(j + 1) % t.actors.size()].snapshot();
+                require(a.time == b.time && a.time == (i + 1) * step,
+                        "the interrupted body preserves the common clock");
+                minimum = std::min(minimum, (a.state.position - b.state.position).length());
+            }
+            const auto stopped = t.receipt(0);
+            if (i + 1 == steps) {
+                require(stopped.status == ExecutionReceiptStatus::applied && stopped.observation
+                            && stopped.observation->state.velocity == Vec3{}
+                            && !stopped.observation->owner,
+                        "the stop receipt appears at physical rest");
+            } else {
+                require(stopped.status == ExecutionReceiptStatus::unknown && stopped.observation
+                            && stopped.observation->owner,
+                        "an in-flight continuation cannot acknowledge physical stopping");
+            }
+            t.executions[0]->acknowledge(stopped);
+            t.acknowledge(1);
+            t.acknowledge(2);
+        }
+        const auto settled = t.actors.front().snapshot();
+        require(settled.time == duration && settled.state == t.vertices[1]
+                    && settled.state.position != requested.state.position && minimum > .95
+                    && t.executions[0]->report().phase == ExecutionPhase::interrupted
+                    && t.executions[1]->report().phase == ExecutionPhase::completed
+                    && t.executions[2]->report().phase == ExecutionPhase::completed,
+                "the stopped and uninterrupted owners settle the same physical phase");
+        std::printf("group stop %s protection=%.6f gap=%.6f ticks=%llu work=%llu\n",
+                    ground ? "support" : "volume",
+                    settled.time - requested.time,
+                    minimum,
+                    static_cast<unsigned long long>(t.actors[0].physicsSteps
+                                                    + t.actors[1].physicsSteps
+                                                    + t.actors[2].physicsSteps),
+                    static_cast<unsigned long long>(t.work.used()));
+    }
+}
+
+void allStop() {
+    Triangle t;
+    t.begin();
+    t.advance();
+    for (auto& execution : t.executions)
+        execution->requestInterruption();
+    t.propose();
+    require(t.continueAt(1).issue == ExecutionIssue::none,
+            "an explicit interval advances all stops");
+    const auto version = t.actors.front().snapshot().version;
+    bool refusedSolo = false;
+    try {
+        t.actors.front().safetyTick(step, t.context);
+    } catch (const std::runtime_error&) {
+        refusedSolo = true;
+    }
+    require(refusedSolo && t.actors.front().snapshot().version == version,
+            "individual safety ticks cannot bypass the group proof");
+    require(t.continueAt(1).issue == ExecutionIssue::none
+                && t.actors.front().snapshot().version == version
+                && t.actors.front().physicsSteps == 2
+                && t.receipt(0).status == ExecutionReceiptStatus::unknown,
+            "replaying an all-stop interval does not advance the group");
+    for (unsigned i = 2; i < steps; ++i)
+        require(t.continueAt(i).issue == ExecutionIssue::none,
+                "the same interrupt commands can protect distinct ticks");
+    require(t.continueAt(steps - 1).issue == ExecutionIssue::none, "terminal retry is idempotent");
+    t.acknowledgeAll();
+    for (std::size_t i = 0; i < t.actors.size(); ++i)
+        require(t.actors[i].physicsSteps == steps && !t.actors[i].snapshot().owner
+                    && t.executions[i]->report().phase == ExecutionPhase::interrupted,
+                "every interrupted owner reconciles its own final receipt");
+}
+
+void stopEpochs() {
+    Triangle t;
+    t.begin();
+    t.advance();
+    t.executions[0]->requestInterruption();
+    t.propose();
+    require(t.continueAt(1).issue == ExecutionIssue::none, "first protected stop tick applied");
+    t.acknowledge(1);
+    t.acknowledge(2);
+    t.propose();
+    const auto before = t.actors.front().snapshot();
+    t.worlds.back().physics.version = {1, 2};
+    require(t.continueAt(2).issue == ExecutionIssue::staleObservation
+                && t.actors.front().snapshot().version == before.version
+                && t.actors.front().snapshot().state == before.state
+                && t.actors.front().snapshot().time == before.time
+                && t.actors[1].snapshot().time == before.time
+                && t.receipt(0).status == ExecutionReceiptStatus::unknown
+                && t.receipt(1).status == ExecutionReceiptStatus::unknown,
+            "a changed late member prevents any new effects or applied receipts");
+}
+
+void stopResources() {
+    Triangle t;
+    t.nominate();
+    const auto initial = t.actors.front().snapshot();
+    require(t.group.abandon(t.entries(), {}, t.work).movement == MovementStatus::memoryLimit
+                && t.actors.front().snapshot().version == initial.version
+                && t.receipt(0).status == ExecutionReceiptStatus::unknown,
+            "abandonment cannot publish a partial result when scratch is exhausted");
+    const auto neighbors = t.population();
+    require(t.apply(&neighbors).issue == ExecutionIssue::none,
+            "original attempt remains retryable");
+    t.acknowledgeAll();
+    t.advance();
+    t.executions[0]->requestInterruption();
+    t.propose();
+    const auto before = t.actors.front().snapshot();
+    WorkBudget shortStep(16);
+    require(
+        t.group.apply(t.entries(), t.scratch, shortStep, nullptr, ForceGroupStep{step, 2 * step})
+                    .movement
+                == MovementStatus::workLimit
+            && t.actors.front().snapshot().version == before.version
+            && t.actors.front().snapshot().time == before.time && !t.actors.front().stopping(),
+        "exhausted staging credits publish neither a stop intent nor a physical step");
+    require(t.continueAt(1).issue == ExecutionIssue::none && t.actors.front().stopping(),
+            "a new explicit attempt can publish the protected continuation");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -314,6 +526,16 @@ int main(int argc, char** argv) {
             receipts();
         else if (mode == "resources")
             resources();
+        else if (mode == "abandon")
+            abandonment();
+        else if (mode == "deferred-stop")
+            deferredStop();
+        else if (mode == "all-stop")
+            allStop();
+        else if (mode == "stop-epochs")
+            stopEpochs();
+        else if (mode == "stop-resources")
+            stopResources();
         else
             return 2;
         std::printf("group %s passed\n", argv[1]);
