@@ -179,6 +179,14 @@ aucun rapport, compilation ou cache implicite en production.
 
 ### Sortie attendue puis suite
 
+T16a est réalisée et qualifiée dans [les preuves natives](docs/kernel.md#steering-preferences).
+Prochaine action : concevoir puis réaliser le premier smoothing de trajectoire
+avant admission, avec bornes de travail/mémoire, conservation explicite des
+jonctions imposées et des capacités hôtes, coût/provenance propres et validation
+complète du corps. Comparer les approches D05 ; consommer un vrai parcours sans
+muter ses IDs canoniques ou son rapport de recherche. La tâche T16 et l'objectif
+global restent actifs ; aucun nouvel accord d'architecture n'est attendu.
+
 Documenter les contrats retenus dans docs/navigation.md et leur réalisation/
 contexte/preuves dans les propriétaires docs existants, sans nouveau journal
 parallèle de dettes/stratégies/passation. Mettre remaining.md à jour seulement

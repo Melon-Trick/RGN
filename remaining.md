@@ -147,6 +147,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
+  [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
+  [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,
+  composition pondérée, quotas et configuration/profils qualifiés. La réalisation
+  physique hôte réutilise préparation et autorité existantes sur support/en vol.
+  Orientation, coordination, autres primitives/compositions, suivi de parcours,
+  smoothing de trajectoire et raccord Studio restent ouverts ; pas de clôture
+  des 126 intentions ou d'un produit complet déduite de ce premier lot.
 - [ ] Préparer et qualifier la composition multi-agent : observations/corps,
   résultats/validité temporelle, limites individuelles et partagées, état isolé,
   évitement et admission des commandes sous une autorité par corps. Cette cible

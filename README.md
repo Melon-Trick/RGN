@@ -60,8 +60,14 @@ fois. A*, Dijkstra, LPA* et préparation physique partagent ce calcul ; les anci
 gardes d'arrondis sont retirées. Mémoire et CPU supplémentaires sont mesurés,
 sans annoncer une coordination déjà disponible.
 
-Ce socle reste une refonte en cours. Recherches incrémentales,
-smoothing/steering/ORCA, multi-agent, couverture complète des
+Le premier [steering composable](docs/kernel.md#steering-preferences) fournit
+`stop/seek/arrive` et leurs préférences pondérées, configurables par profil,
+consommées par le builder commun et préparées/exécutées dans les tests physiques.
+Le [catalogue des 126 intentions](docs/navigation.md#steering-composition) est
+classé ; il ne représente pas 126 algorithmes déjà implémentés.
+
+Ce socle reste une refonte en cours. Autres contrats incrémentaux,
+smoothing de trajectoire, autres familles de steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).
 Les anciens binaires, ABI, schémas et scores ne représentent pas ce nouveau produit.
 

@@ -3543,3 +3543,87 @@ visités, remesh, départ arbitraire hors catalogue, géométrie continue compl�
 desktop Studio dynamique, Minecraft, très longue distance ou coordination.
 Ces périmètres restent au backlog. L'objectif global de refonte demeure actif ;
 la suite traite smoothing/steering composables, pas une nouvelle passe CBS.
+
+
+<a id="steering-preferences"></a>
+## T16a — préférences de steering composables
+
+**Contexte.** T15 fournit les cinq recherches et leurs séquences physiques. Les
+126 noms utilisateur n'impliquent ni 126 algorithmes indépendants, ni une nouvelle
+autorité de contrôle. Le [classement exhaustif et les contrats](navigation.md#steering-composition)
+conservent chaque intention et ses besoins hôtes. Les décisions D01–D05 sont
+fondées sur Reynolds, RVO2, Nav2, OMPL, Detour, Ruckig, C++/ROS/Protobuf pour les
+vies/ressources ; les regroupements de sources indépendantes sont explicités dans
+le [catalogue](research/refoundation_sources.md). Aucun code tiers nouveau importé.
+
+**Réalisation.** Un header `motion/steering.h` et une source `motion/steering.cpp`
+possèdent le registre et les trois primitives stop/seek/arrive. Le builder de
+navigation compose ce service et le résolveur existant possède sa section typée
+commune/profil/requête, permissions et provenance. Pas de mode/fichier par nom,
+de contrôleur concurrent, d'historique par agent ou de copie de géométrie.
+Le résultat est une vitesse préférée régulée depuis l'observation ; la vitesse
+de croisière ne justifie jamais de rabattre instantanément un corps en survitesse.
+Une composition pondérée peut annuler ses propres termes ; elle n'est pas un
+arbitre de sécurité ni ORCA. Les paramètres/rayons/intervalles et quotas restent
+explicites. Les callbacks d'extension configurés sont immuables et coopératifs.
+
+Avec N termes, R clés et K caractères comparés par lookup, le service coûte
+O(N K log R) hors callbacks ; O(1) données locales/résultat, scratch callback
+sous quota. Les lookups transparents n'allouent/copient aucune clé par évaluation.
+Les poids sont normalisés par leur maximum avant somme, sans stocker N sorties,
+pour éviter le débordement de poids finis DBL_MAX. Les builtins consomment zéro
+allocation PMR ; registre/closures/configuration/modèles et contrôles existants
+sont des propriétaires distincts, pas une revendication de RSS nul.
+
+**Qualification ciblée.** [Preuve et pilotes](evidence/steering.zip), 84 029 octets,
+SHA256 `91c42f186726a97d2eaa3864679253470d99782aea986c9834b9890b70e2bda0` : 15 CTests
+sur chacun de Windows GCC 13.1 et Linux GCC 13.3, cinq catégories steering sous
+ASan/UBSan, deux consommateurs des SDK installés réutilisés, cinq contrôles source.
+Les régressions directes portent sur les cinq catégories phases et les quatre
+configurations navigation ; aucune campagne des recherches inchangées.
+
+| Catégorie | Comportement vérifié |
+| --- | --- |
+| Composition | Stop progressif, seek spatial/planaire, arrive sur les rayons publics et cible superposée, moyenne pondérée/opposée, poids finis extrêmes, zéros explicites. |
+| Validité | Entrées/configuration/stratégie inconnue même de poids nul, extensions mal formées/NaN/statut inconnu/exception, refus numérique et observation en survitesse. |
+| Ressources | Chaque grant insuffisant du contrôle puis grant exact, terme/scratch sous quota et refus amont, latched errors ignorées, réentrance/mutation du registre refusées, scratch récupéré. |
+| Configuration | Remplacement par section, provenance et snapshot indépendants, permission requête/base sans escalade, couche invalide masquée refusée, profils intercalés partageant le même registre, builder réentrant refusé. |
+| Intégration | Corps sur support et vol 3D : seek, rampe arrive puis stop, endpoint COMPLET réalisé explicitement par l'hôte holonome, préparation commune et forces réellement intégrées par MovementExecution. Collision et modèle incapable refusés ; nouvelles préférences sans effet sur commande/autorité engagées. |
+
+Chaque corps applique trois horizons de 0,5 seconde avec quatre pas physiques par
+horizon. Les positions ne sont pas recopiées depuis les samples du modèle. Cette
+réalisation appartient à l'hôte de développement qui sait ici conserver son
+contact/posture ; le kernel n'infère pas de nouvelle sémantique walk/jump/dash.
+Les deux anciens headers générés navigation/steering.h de ce lot ont été retirés
+des SDK existants ; seul motion/steering.h est installé. L'entrée source et ses
+objets intermédiaires remplacés ont été retirés, sans effacer d'autres arbres.
+Le fichier steering utilisateur conserve son SHA256 initial et reste hors commit.
+
+**CPU/mémoire et FlameGraph.** Même binaire final Debug, 10 000 paires support/vol,
+avec refus physiques et contrôle de l'autorité, soit 36 évaluations/pair. Trois
+chronométrages natifs Linux (hors lancement WSL) : 4,773291314 / 4,918433760 /
+4,955739611 secondes ; médiane 4,918433760. Chaque répétition conserve exactement
+240 000 pas physiques, 300 000 commandes et 4 340 000 crédits de préparation/
+steering/exécution (grant de physique distinct). Pic PMR suivi : 1 400 octets pour
+la fixture composée, hors stockage configuration/registre/modèle/contrôles et
+métadonnées des allocateurs. Ce n'est ni du pur steering ni un budget par agent.
+
+Capture optée cpu-clock 199 Hz/DWARF4096 : 952 samples, périodes cumulées
+4,783919 secondes. Poids inclusifs, donc chevauchants : SteeringRegistry::evaluate
+8,82 %, builder steer 9,35 %, préparation de séquence 34,35 %, prepareMovement
+27,52 %, MovementExecution 23,32 %, hôte de forces 24,58 %. Les frames inconnues
+restent dans le dénominateur ; ces samples sont un contrôle de répartition, pas
+une mesure exacte des fonctions. Le temps reste largement réparti dans la
+validation et l'exécution ; aucune suppression de vérification n'en est déduite.
+Pas de gain annoncé sans comparaison, de promesse Release ou de rendu « humain »
+prouvé. SVG et PNG inspectés. Raw 4 152 956 octets sous la borne 8 MiB, supprimé
+avec son répertoire possédé et absence vérifiée ; dérivé PNG retiré. Sorties
+optées limitées à 16 MiB/fichier, entrées archivées à 4 MiB, archive à 256 KiB ;
+aucun fichier/runtime/SDK supplémentaire créé implicitement.
+
+**Limites et suite.** Ce lot réalise trois préférences et leur contrat de
+substitution, pas le suivi de chemin, des providers Ground/Volume nouveaux,
+l'évitement, l'orientation, la coordination, tous les 126 noms, Minecraft ou le
+raccord desktop Studio. Smoothing de trajectoire reste ouvert : il doit préparer
+un candidat distinct en respectant les jonctions/capacités nécessaires, son propre
+coût et la validation du corps. T16 et l'objectif global restent actifs.
