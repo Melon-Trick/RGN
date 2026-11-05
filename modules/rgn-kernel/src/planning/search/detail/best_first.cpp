@@ -1,8 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "builtins.h"
-#include "../source_status.h"
-#include "../../support/quota_resource.h"
-#include "../../support/binary_cost.h"
+#include "best_first.h"
+#include "../../source_status.h"
+#include "../../../support/quota_resource.h"
+#include "../../../support/binary_cost.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -33,16 +33,12 @@ struct Later {
         return a.sequence > b.sequence;
     }
 };
-enum class Ranking {
-    distance,
-    estimatedTotal
-};
 // One static-search owner for A* and Dijkstra: share all resource, callback and
 // result guards rather than a second copy of the solver. Ranking is fixed for
 // the lifetime of the query; no host option can silently switch it mid-search.
 class BestFirst final : public SearchQuery, private SearchTransitionSink {
 public:
-    BestFirst(Ranking ranking,
+    BestFirst(SearchRanking ranking,
               SearchSpace& source,
               SearchState start,
               WorkBudget& work,
@@ -288,14 +284,9 @@ private:
             fail(SearchStatus::invalidSource);
             return false;
         }
-        // Compact exact cost arithmetic (O(L), L<=33 words), no extra frontier or
-        // records. Dijkstra never adds the heuristic (even g+h overflow must
-        // not refuse its finite distance). Numeric source checks above remain
-        // common. Heap/hash/callback/allocation costs are separate, below/above.
-        const auto score =
-            ranking_ == Ranking::distance
-                ? std::optional{cost}
-                : detail::BinaryCost::sum(cost, detail::BinaryCost(evaluation.heuristic), memory_);
+        // The selected strategy owns its ranking calculation. Owner state,
+        // numeric source checks and all work/resource guards remain common.
+        const auto score = ranking_(cost, evaluation.heuristic, memory_);
         if (!score) {
             fail(SearchStatus::numericRange);
             return false;
@@ -325,7 +316,7 @@ private:
         result_.cost = records_.find(state.value)->second.cost.rounded();
         result_.status = SearchStatus::found;
     }
-    const Ranking ranking_;
+    const SearchRanking ranking_;
     SearchSpace& source_;
     SearchState start_;
     WorkBudget& work_;
@@ -340,19 +331,13 @@ private:
     bool initialized_{}, busy_{}, collecting_{};
 };
 } // namespace
-std::unique_ptr<SearchQuery> makeAStar(SearchSpace& source,
-                                       SearchState start,
-                                       WorkBudget& work,
-                                       SearchLimits limits,
-                                       std::pmr::memory_resource& upstream) {
-    return std::make_unique<BestFirst>(
-        Ranking::estimatedTotal, source, start, work, limits, upstream);
-}
-std::unique_ptr<SearchQuery> makeDijkstra(SearchSpace& source,
-                                          SearchState start,
-                                          WorkBudget& work,
-                                          SearchLimits limits,
-                                          std::pmr::memory_resource& upstream) {
-    return std::make_unique<BestFirst>(Ranking::distance, source, start, work, limits, upstream);
+std::unique_ptr<SearchQuery> makeBestFirst(SearchRanking ranking,
+                                           SearchSpace& source,
+                                           SearchState start,
+                                           WorkBudget& work,
+                                           SearchLimits limits,
+                                           std::pmr::memory_resource& upstream) {
+    assert(ranking);
+    return std::make_unique<BestFirst>(ranking, source, start, work, limits, upstream);
 }
 } // namespace rgn::search_detail

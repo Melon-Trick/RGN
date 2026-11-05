@@ -17,10 +17,11 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 # One native owner for the shared world geometry. Domain builders and consumers
 # link this target; they do not compile their own copies of kernel sources.
 set(kernelSources src/world/geometry.cpp
-    src/planning/search/best_first.cpp src/planning/search/registry.cpp
+    src/planning/search/detail/best_first.cpp src/planning/search/registry.cpp
+    src/planning/search/algorithms/a_star.cpp src/planning/search/algorithms/dijkstra.cpp
     src/planning/search/changes.cpp
-    src/planning/incremental/registry.cpp src/planning/incremental/lpa_star.cpp
-    src/planning/incremental/d_star_lite.cpp src/planning/incremental/d_star.cpp
+    src/planning/incremental/registry.cpp src/planning/incremental/algorithms/lpa_star.cpp
+    src/planning/incremental/algorithms/d_star_lite.cpp src/planning/incremental/algorithms/d_star.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp
@@ -28,13 +29,14 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp)
 list(APPEND kernelSources src/motion/steering/registry.cpp
-    src/motion/steering/stop.cpp src/motion/steering/seek.cpp src/motion/steering/arrive.cpp
-    src/motion/steering/flee.cpp src/motion/steering/match_velocity.cpp
-    src/motion/steering/pursue.cpp src/motion/steering/evade.cpp
-    src/motion/steering/maintain_range.cpp src/motion/steering/maintain_band.cpp)
+    src/motion/steering/algorithms/stop.cpp src/motion/steering/algorithms/seek.cpp src/motion/steering/algorithms/arrive.cpp
+    src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
+    src/motion/steering/algorithms/pursue.cpp src/motion/steering/algorithms/evade.cpp
+    src/motion/steering/algorithms/maintain_range.cpp src/motion/steering/algorithms/maintain_band.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
-list(APPEND kernelSources src/motion/avoidance/bvh_neighbors.cpp)
-list(APPEND kernelSources src/motion/smoothing/registry.cpp src/motion/smoothing/greedy_shortcut.cpp)
+list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
+    src/motion/avoidance/algorithms/bvh_neighbors.cpp)
+list(APPEND kernelSources src/motion/smoothing/registry.cpp src/motion/smoothing/algorithms/greedy_shortcut.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 add_library(rgn_kernel STATIC ${kernelSources} $<TARGET_OBJECTS:rgn_ground_backend>)

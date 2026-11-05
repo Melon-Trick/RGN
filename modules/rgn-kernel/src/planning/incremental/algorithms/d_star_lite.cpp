@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "builtins.h"
-#include "consistent.h"
+#include "../builtins.h"
+#include "../detail/consistent.h"
 
 namespace rgn::incremental_detail {
 namespace {

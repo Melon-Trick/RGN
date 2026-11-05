@@ -106,6 +106,11 @@ supersede all previous single-agent retirement and architecture mandates.
   registry/composition separate from their calculations. Share common kernels
   (e.g. best-first A*/Dijkstra, consistent LPA*/D* Lite); no files that merely
   alias factories, duplicated owner protocols or public header per preset.
+  Concrete implementations MUST live in the family's `algorithms/` subdirectory,
+  including steering modes, smoothing passes and search strategies. Keep shared
+  implementation mechanisms in `detail/`, and registry/builder composition at the
+  family root. A*/Dijkstra each own their ranking calculation in their .cpp;
+  sharing best-first never exempts them from the requested file separation.
 - No hard-coded behavioral settings. Public configuration owns speeds,
   tolerances, distances, weights, horizons and budgets. Defaults have one future
   owned source of truth; do not reuse the old schema as an implicit new decision.

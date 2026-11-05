@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "builtins.h"
-#include "prediction.h"
+#include "../builtins.h"
+#include "../detail/prediction.h"
 
 namespace rgn::steering_detail {
 SteeringStatus validateEvasion(const SteeringInput& input,

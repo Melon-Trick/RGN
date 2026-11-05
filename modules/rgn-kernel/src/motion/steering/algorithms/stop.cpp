@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "builtins.h"
+#include "../builtins.h"
 
 namespace rgn::steering_detail {
 SteeringVelocity stop(const SteeringInput&, const SteeringSettings&, WorkContext&) {

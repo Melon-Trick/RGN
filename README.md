@@ -101,8 +101,9 @@ Le [voisinage observé](docs/kernel.md#observed-neighbors) dispose d'un snapshot
 partagé, requêtes d'enveloppes sous quotas et refus sans résultats tronqués.
 Il prépare l'évitement ; aucun ORCA ou multi-agent coordonné n'est encore livré.
 Le diagnostic CPU des corpus denses est conservé avec ses compromis ; l'essai
-d'inlining n'a pas été retenu. La séparation des implémentations par famille
-est la priorité courante avant de poursuivre l'évitement.
+d'inlining n'a pas été retenu. Les [implémentations des familles](docs/architecture.md#séparation-des-stratégies-et-de-leur-backend--d54)
+sont séparées sous `algorithms/`, avec leurs backends partagés. L'évitement réel
+est la prochaine tranche.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des

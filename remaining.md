@@ -10,6 +10,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   cinq contrôles Windows/Linux, six tests bootstrap Linux et rendu SVG FlameGraph.
 - [x] Valider l’organisation des produits Gradle et propriétaires C++ :
   [accord utilisateur et alternatives sourcées](docs/architecture.md).
+  [Stratégies et backends séparés](docs/architecture.md#séparation-des-stratégies-et-de-leur-backend--d54) :
+  `.cpp` concrets sous `algorithms/`, mécanismes communs sous `detail/`, registres
+  et composition à la racine des familles, avec régressions ciblées qualifiées.
 - [x] Qualifier le [socle Gradle/CMake](docs/build.md) : consommateur C++20 et
   package autonome sur deux OS, incrémentalité, refus sans perte et clean borné.
 - [ ] Définir et qualifier les contrats d’exécution, de ressources et d’extensions

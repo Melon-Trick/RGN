@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T17a.1/D54 : séparation des implémentations sous algorithms/ et helpers sous
+detail/ ; classement A*/Dijkstra par fonction native immutable dans le même owner.
+Construire seulement search/incremental/original-D*/D*Lite, steering/targets/range,
+smoothing, neighbor et package. Scope CTest explicite de ces familles sur les
+deux OS ; mêmes familles instrumentées Linux (hors package), pas de campagne
+navigation/Studio graphique ou de tous les providers. Installer dans les SDK
+existants, consommateur installé puis relink desktop Windows/help. Formatter ;
+clang-tidy des fichiers déplacés/nouveaux et contrôle structurel des chemins,
+includes et source lists. Relever toute variation de controlBytes/quotas.
+
 T17a/D53 : déplacement inchangé de Aabb::overlaps en header après profil CPU.
 Dans l'arbre Linux existant, mesurer les 54 lignes du pilote neighbor en
 RelWithDebInfo AVANT le changement, puis mêmes lignes APRÈS, plus le profil dense

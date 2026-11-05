@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "builtins.h"
-#include "session.h"
+#include "../builtins.h"
+#include "../detail/session.h"
 
 namespace rgn::incremental_detail {
 namespace {

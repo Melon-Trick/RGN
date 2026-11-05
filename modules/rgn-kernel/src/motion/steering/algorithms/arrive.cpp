@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "builtins.h"
-#include "target_geometry.h"
+#include "../builtins.h"
+#include "../detail/target_geometry.h"
 
 namespace rgn::steering_detail {
 SteeringVelocity

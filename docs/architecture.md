@@ -121,9 +121,10 @@ de recherche. Aucun enum géant ni orchestrateur avec une branche par algorithme
 
 **Lisibilité des stratégies.** La question utilisateur du 5 novembre précise
 le besoin : retrouver un mode de steering ou un algorithme sans parcourir toute
-sa famille. Retenir un `.cpp` nommé par implémentation concrète dans le dossier
-de sa famille (`motion/steering`, `motion/smoothing`, `planning/search`,
-`planning/incremental`). Les registres composent ces implémentations ; ils ne
+sa famille. Retenir un `.cpp` nommé par implémentation concrète dans le sous-dossier
+`algorithms/` de sa famille (`motion/steering`, `motion/smoothing`, `planning/search`,
+`planning/incremental`). Les mécanismes partagés vont dans `detail/` ; registres
+et composition restent à la racine de la famille. Les registres composent les implémentations ; ils ne
 contiennent pas leurs calculs. Les headers publics restent les contrats de la
 famille ; les déclarations privées partagées restent près des sources.
 
@@ -143,9 +144,10 @@ de notre synthèse, pas d'une norme universelle. Alternative écartée : fichier
 monolithique par famille ; autre excès écarté : fichier qui ne fait que renommer
 une fabrique. Le découpage change les dépendances de compilation : rebuild et
 régressions directes de chaque famille avant de déclarer la migration réalisée.
-Les migrations motion et incrémentale sont qualifiées ci-dessous. A*/Dijkstra
-conservent intentionnellement leur implémentation best_first.cpp partagée :
-leurs deux fabriques ne justifient pas des fichiers alias supplémentaires.
+Les migrations initiales motion et incrémentale sont décrites ci-dessous.
+Le rappel utilisateur D54 impose aussi deux fichiers réels A*/Dijkstra : leurs
+calculs de classement sont séparés, le backend best-first reste partagé.
+L'ancienne exception qui les gardait ensemble est retirée.
 
 **Rappel du brainstorm le 4 novembre : builders et composition.** La surface
 habituelle est constituée de builders C++ haut niveau : corps/géométrie, requêtes
@@ -278,17 +280,30 @@ physique partagé. S18/S91/S92 et les alternatives ci-dessus fondent le découpa
 motion/
   steering/
     registry.cpp             mélange, régulation, crédits, erreurs et extensions
-    stop.cpp                 préférence nulle
-    seek.cpp                 vitesse de croisière vers la cible
-    arrive.cpp               ralentissement entre les rayons configurés
-    builtins.h               déclarations internes des trois calculs
-    target_geometry.h        offset/distance validés partagés, sans mode
+    builtins.h               déclarations internes des calculs
+    algorithms/
+      stop.cpp               préférence nulle
+      seek.cpp               vitesse de croisière vers la cible
+      arrive.cpp             ralentissement entre les rayons configurés
+      flee.cpp               éloignement
+      match_velocity.cpp     adaptation de vitesse
+      pursue.cpp             poursuite composée
+      evade.cpp              fuite prédictive composée
+      maintain_range.cpp     régulation relative
+      maintain_band.cpp      régulation de bande
+    detail/
+      target_geometry.h      offset/distance partagés, sans mode
+      prediction.h           anticipation partagée
+      range_correction.h     correction radiale commune
   smoothing/
     registry.cpp             pass physique, autorisations, ressources et publication
-    greedy_shortcut.cpp      ordre des essais de raccourcis
     builtins.h               déclaration interne de la stratégie
+    algorithms/
+      greedy_shortcut.cpp    ordre des essais de raccourcis
 ```
 
+Les sous-dossiers et les modes ajoutés ensuite reflètent D54 ; les preuves D33
+restent attachées à son rangement initial et à ses trois premiers modes.
 Chaque fichier de stratégie porte un calcul réel, pas un alias de fabrique.
 Le booléen towards(arrival) est retiré : seek et arrive possèdent leur règle de
 vitesse, sans recopier le contrôle géométrique. Le mélange/accélération et le
@@ -329,11 +344,13 @@ prétendre que les papiers prouvent notre adaptation aux coûts nuls ou le CRTP.
 
 ```text
 incremental/
-  lpa_star.cpp          sens avant, borne terminale et invariance de la borne
-  d_star_lite.cpp       sens arrière et borne relative au départ mobile
-  d_star.cpp            NEW/OPEN/CLOSED, INSERT/MODIFY/PROCESS-STATE propres
-  consistent.h          équations g/rhs, clés et incidences communes LPA*/D* Lite
-  session.h             snapshots, crédits/PMR, callbacks, copie, tas et records
+  algorithms/
+    lpa_star.cpp        sens avant, borne terminale et invariance de la borne
+    d_star_lite.cpp     sens arrière et borne relative au départ mobile
+    d_star.cpp          NEW/OPEN/CLOSED, INSERT/MODIFY/PROCESS-STATE propres
+  detail/
+    consistent.h       équations g/rhs, clés et incidences communes LPA*/D* Lite
+    session.h          snapshots, crédits/PMR, callbacks, copie, tas et records
   registry.cpp          sélection des trois implémentations
   builtins.h            déclarations privées pour cette composition
 source_status.h         une conversion partagée des erreurs source
@@ -381,3 +398,81 @@ Ce rangement n'est pas une optimisation CPU/mémoire annoncée. Les mesures
 identiques portent sur les corpus finis cités, pas tous les graphes ou remeshs.
 Pas de nouveau solveur, de multi-agent ou de qualification graphique déduit.
 Le raccord Studio du suivi commun reprend ensuite dans le lot T16d.4.
+
+## Séparation des stratégies et de leur backend — D54
+
+**Contexte utilisateur.** Le rappel du 5 novembre impose un fichier par
+implémentation concrète et un sous-package dédié, pour ne pas mélanger modes,
+registre et backend. L'exception A*/Dijkstra précédente était trop large :
+mutualiser leur moteur ne dispensait pas de rendre leurs calculs repérables.
+Les tableaux ci-dessus reflètent les chemins actuels ; les preuves historiques
+restent liées aux commits dont elles mesuraient le rangement initial.
+
+```text
+planning/
+  search/
+    registry.cpp, builtins.h
+    algorithms/a_star.cpp, algorithms/dijkstra.cpp
+    detail/best_first.cpp, detail/best_first.h
+    changes.cpp, ground_space.cpp, volume_space.cpp
+  incremental/
+    registry.cpp, builtins.h
+    algorithms/lpa_star.cpp, algorithms/d_star_lite.cpp, algorithms/d_star.cpp
+    detail/session.h, detail/consistent.h
+motion/
+  steering/
+    registry.cpp, builtins.h
+    algorithms/              les neuf modes nommés ci-dessus
+    detail/                  géométrie, prédiction et correction communes
+  smoothing/
+    registry.cpp, builtins.h
+    algorithms/greedy_shortcut.cpp
+  avoidance/
+    neighborhood.cpp, builtins.h
+    algorithms/bvh_neighbors.cpp
+```
+
+A* possède le classement exact g+h dans a_star.cpp ; Dijkstra possède le
+classement g dans dijkstra.cpp, sans additionner la borne. Une fonction native
+immutable sélectionne ce calcul dans l'unique backend best-first. Elle ne capture
+pas d'état, n'alloue rien et reste fixée pendant la requête. L'appel indirect par
+relaxation a un coût constant supplémentaire hors arithmétique ; aucun gain CPU
+n'est affirmé. Heap, coûts exacts, réouvertures, crédits, erreurs et résultats
+demeurent communs. Le builder de voisinage compose le BVH depuis sa racine,
+sans exposer ses records privés. Pas de nouveau header public ou clé de registre.
+
+Alternatives écartées : recopier les solveurs, instancier tout le propriétaire
+statique par stratégie, ou ne déplacer que des alias de factories. Les
+[Core Guidelines SF/I](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#S-source),
+[ISO dcl.fct](https://eel.is/c++draft/dcl.fct) et
+[CMake target_sources](https://cmake.org/cmake/help/latest/command/target_sources.html)
+sont trois sources indépendantes pour les frontières/dépendances, contrats de
+fonctions et propriété des unités compilées. Le layout est une exigence locale
+de l'utilisateur ; ces sources ne le prescrivent pas et ne prouvent pas le code.
+
+Vingt fichiers déplacés, cinq nouveaux fichiers privés utiles. Pour dix-huit
+déplacements, calculs strictement identiques après retrait des includes/espaces ;
+les deux adaptations fonctionnelles sont le classement statique séparé et la
+composition du builder de voisinage. Un même source list CMake sert le kernel
+normal et instrumenté. Anciens chemins retirés, includes résolus avec les chemins
+réels du compilateur, aucune nouvelle racine vide. Aucun header public modifié.
+
+Qualification ciblée : **51 CTests par OS**, cinq catégories pour chacune des
+dix stratégies/familles testées, plus package ; **50 catégories ASan/UBSan Linux**.
+SDK existants et consommateurs installés passent ; desktop Windows relinké/help
+vérifié. Formatage : 166 fichiers conformes. Clang-tidy vérifie les 18 unités
+déplacées/nouvelles et leurs headers dans les configurations normale/instrumentée.
+Contrôle best-first : 392 octets sur les deux OS, comme dans la sonde T14 ; les
+probes et limites des familles déplacées passent sans quota relâché. Aucune
+qualification générale de providers, physique Studio, ORCA ou performance déduite.
+
+Quarante-cinq anciens objets compilés devenus inutiles sont supprimés dans les
+seuls CMakeFiles concernés après vérification des chemins canoniques :
+46 066 245 octets libérés. Les arbres courants restent incrémentaux ; aucun SDK,
+arbre utilisateur, upstream, référence ou édition de steering supprimé.
+
+[Manifest, contexte D54, contrôles et logs](evidence/algorithm-packages.zip) :
+49 102 octets, base `60c0bdf12`, 74 membres, SHA256
+`8042fa7eebd2368a0ee8fe87a605d52c2f7930f147d43def22291ebd5930288a`.
+Le build reste sans travail après retrait des objets obsolètes sur les deux OS.
+Ce rangement est terminé ; la tranche suivante porte sur l'évitement réel.

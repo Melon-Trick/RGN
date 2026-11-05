@@ -1,7 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/neighborhood.h>
-#include "../../support/quota_resource.h"
-#include "../../support/shared_resource_allocator.h"
+#include "../builtins.h"
+#include "../../../support/quota_resource.h"
+#include "../../../support/shared_resource_allocator.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -170,15 +171,11 @@ std::size_t nodeCount(std::size_t count, std::size_t leaf, WorkBudget& work) {
     return 1 + nodeCount(count / 2, leaf, work) + nodeCount(count - count / 2, leaf, work);
 }
 } // namespace
-NeighborPopulationBuilder&
-NeighborPopulationBuilder::observations(std::span<const NeighborObservation> value) noexcept {
-    observations_ = value;
-    return *this;
-}
-NeighborBuild NeighborPopulationBuilder::build(const NeighborDescription& description,
-                                               NeighborLimits limits,
-                                               WorkBudget& work,
-                                               std::pmr::memory_resource& upstream) const noexcept {
+NeighborBuild neighbor_detail::buildBvhNeighbors(std::span<const NeighborObservation> observations,
+                                                 const NeighborDescription& description,
+                                                 NeighborLimits limits,
+                                                 WorkBudget& work,
+                                                 std::pmr::memory_resource& upstream) noexcept {
     NeighborBuild result{Status::invalidInput, {}, {}};
     const auto before = work.used();
     std::shared_ptr<detail::QuotaResource> memory;
@@ -189,7 +186,7 @@ NeighborBuild NeighborPopulationBuilder::build(const NeighborDescription& descri
                     && std::isfinite(description.sampledAt) && std::isfinite(description.validUntil)
                     && description.sampledAt <= description.validUntil,
                 Status::invalidInput);
-        const auto count = observations_.size();
+        const auto count = observations.size();
         require(count <= limits.maximumActors, Status::actorLimit);
         require(count <= (std::uint64_t(std::numeric_limits<std::uint32_t>::max()) + 1) / 2,
                 Status::numericRange);
@@ -215,7 +212,7 @@ NeighborBuild NeighborPopulationBuilder::build(const NeighborDescription& descri
         data->nodes_.reserve(nodes);
         for (std::size_t index = 0; index < count; ++index) {
             charge(work);
-            const auto& actor = observations_[index];
+            const auto& actor = observations[index];
             const auto& observed = actor.observation;
             require(observed.body.value && valid(observed.source) && observed.version
                         && observed.time == description.sampledAt
