@@ -4217,3 +4217,41 @@ déclarés. Le Ground est ici coplanaire, le Volume est l'espace 3D libre décla
 La consommation Studio, repères/dimensions supplémentaires, steering continu,
 ORCA/coordination et très longue distance restent ouverts ; cette tranche
 ne clôt ni naturalité universelle, ni toutes les intentions du steering.
+
+**Profilage et preuve conservée.** [Archive reproductible](evidence/owner-following.zip),
+implémentation `08a48e124`, 135 525 octets, SHA-256
+`c59f1909421485568aef99a754be3aac71b9e1540880bec0fd6edaba4ce4ac74`.
+Commandes/logs, pilotes, empreintes source/SDK et FlameGraph inclus. L'archive
+retient le dernier scope complet avec TOUTES ses cibles reconstruites ; les
+premières validations partielles sont exclues, sans gonfler le compteur de suites.
+
+GCC 13.3/Linux Debug : trois runs natifs de 32 lots × huit parcours = 256 arrivées
+par run. Temps 3,820120 / 3,483608 / 3,564274 s, médiane 3,564274 s.
+Chaque run produit `journeys=256 curved=256 smoothed=192 work=27635584
+steps=22528 peak_pmr=40902`. La charge inclut fixtures/providers/catalogues/
+profils, recherches statiques/incrémentales, préparation/smoothing/suivi et forces
+hôtes jusqu'à l'arrivée observée. Le compteur work exclut le grant physique
+séparé, inclus au temps mural. PMR exclut contrôles fixes, conteneurs standards,
+modèles/registre/programmes externes et métadonnées d'allocateur : pas du RSS
+par agent. Charge différente du lot natif sans providers, aucun gain comparatif
+CPU/mémoire ou résultat Release/temps réel dur annoncé.
+
+Poids cpu-clock 3 497 487 000 ns ; inclusifs détectés : MovementSearchSpace
+57,61 %, MovementSearchGraph 50,86 %, prepareMovement 31,47 %, SceneWorld::validate
+24,28 %, ForceHost 5,17 %, Following::evaluate 1,29 %. Piles inconnues/tronquées et
+recouvrements conservés ; pas une répartition additive ni le coût exact d'une
+boucle. L'absence d'un petit stage dans les échantillons ne prouve pas coût nul.
+Cette trace situe les coûts ; elle ne justifie pas à elle seule un nouveau cache
+ou une modification des solveurs avant la consommation Studio.
+
+L'audit confirme BestFirst, propriétaire incrémental, BinaryCost, compilateur de
+séquence, préparation/sampling physique, steering/smoothing et MovementExecution
+LF-identiques au lot natif précédent. Les owners de composition/configuration et
+le builder de suivi sont les surfaces changées. Les preuves précédentes, licences,
+Foxglove et l'édition steering utilisateur restent conservés.
+
+Brut perf 3 040 796 octets sous 8 MiB retiré avec son répertoire /tmp possédé ;
+absence vérifiée indépendamment. PNG inspecté puis retiré par chemin canonique
+et empreinte, SVG/folded conservés. Écritures optées ≤16 MiB/fichier APRÈS build,
+entrées archivées ≤4 MiB, archive ≤256 KiB. Arbres/SDK réutilisés ; aucune écriture,
+reconstruction ou collecte de rapports implicite dans le runtime.
