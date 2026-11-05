@@ -375,3 +375,14 @@ et les compositions arrival/leader following. S100 et S101 aident à comparer
 une correction relative sans état à PD/PID. Aucune formule RGN n'est qualifiée
 par ces lectures. La récurrence échantillonnée D46a est une déduction RGN à
 vérifier contre une intégration indépendante, avec hypothèses et exclusions.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S102 | van den Berg, Snape, Guy, Manocha, [Reciprocal Collision Avoidance with Acceleration-Velocity Obstacles, ICRA 2011](https://gamma-web.iacs.umd.edu/AVO/AVO.pdf) | Prend en compte une dynamique d'accélération avec réponse exponentielle de vitesse et hypothèses de réciprocité. Ce modèle n'est pas notre rampe constante par phase ; ne pas recopier ses garanties. Famille liée à ORCA, comptée conservativement comme un groupe avec S05/S06. |
+| S103 | Nav2, [Collision Monitor Node](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/collision_monitor/configuring_collision_monitor_node/) | Source timeout, repères et corrections temporelles explicites. La documentation a changé de chemin ; lien rolling vérifié. Pas une garantie sur nos observations ni un algorithme ORCA ; aucun code ROS importé. |
+
+Relecture T17a/D48 : trois groupes S01/Reynolds, S05–S06–S102/ORCA–RVO–AVO,
+S103/Nav2. La présence de voisins est une entrée de perception, pas une preuve
+de séparation future. Le paramètre de voisinage tronqué peut invalider les
+hypothèses de sécurité ; une autorité d'exécution observée ne prouve pas qu'un
+autre acteur respecte une responsabilité réciproque.
