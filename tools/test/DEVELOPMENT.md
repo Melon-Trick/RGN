@@ -475,3 +475,12 @@ et package, soit seize CTests par OS. Linux instrumente les cinq D* Lite,
 cinq incremental et les cinq navigation/session directement touchés.
 SDK et consommateurs existants réutilisés. Pas de campagne entière, pas de
 qualification du départ physique mobile par les seuls tests du solveur.
+
+Départ mobile NavigationSession T15 : cinq catégories `mobile-native`,
+`mobile-identities`, `mobile-resources`, `mobile-authority`, `mobile-composition`
+dans le binaire session existant. Régressions : ses six catégories antérieures,
+D* Lite moving-start/updates/resources, navigation repaired-preparation et package,
+soit seize CTests par OS. Linux instrumente les quinze catégories hors package.
+Pas de campagne providers/Studio ou des solveurs statiques inchangés ; réutiliser
+arbres/SDK/consommateurs. Les parcours natifs doivent réellement progresser,
+réparer depuis un autre état complet puis exécuter, sans projection de pose.

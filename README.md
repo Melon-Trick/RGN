@@ -42,14 +42,14 @@ Le [raccord NavigationSession](docs/kernel.md#navigation-session) compose ces
 services dans le builder commun : inputs possédés, profils et quotas résolus,
 réparation et unique autorité observée. Cinq catégories natives et leurs
 régressions sont qualifiées sur Windows/Linux. Les reçus inconnus et l'arrêt
-restent indépendants de l'annulation du planning ; remesh et départ mobile
-restent ouverts dans ce raccord.
+restent indépendants de l'annulation du planning.
 
 [D* Lite](docs/kernel.md#dstar-lite) est maintenant sélectionnable dans le même
 registre incrémental. Le solveur réutilise son état après changement de départ
-canonique et répare des graphes dirigés ; les parcours physiques Ground/Volume
-passent dans le builder à ancrages fixes. Le raccord du départ mobile à l'état
-physique de NavigationSession reste à terminer ; D* original reste absent.
+canonique et répare des graphes dirigés. Le [départ mobile de NavigationSession](docs/kernel.md#mobile-navigation)
+résout l'état complet depuis la source : progression réellement observée,
+réparation et exécution du suffixe Ground/Volume passent dans le builder commun.
+Remesh et D* original restent ouverts.
 
 Le [domaine de coût commun](docs/kernel.md#additive-cost) additionne exactement
 les valeurs binary64 fournies par l'hôte, puis arrondit les résultats publics une

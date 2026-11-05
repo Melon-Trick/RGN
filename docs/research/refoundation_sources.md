@@ -258,3 +258,12 @@ avec LPA* ne transforme pas D* original en un alias. Les coûts nuls, quotas et
 commits sont des adaptations RGN qualifiées par leurs oracles/refus propres.
 Sources et décisions n'attestent ni les triples de borne hôte non visités ni
 le raccord physique d'un départ déplacé : [périmètre livré](../kernel.md#dstar-lite).
+
+Raccord du départ physique T15 : S08 direction/départ relu, S03 State Validity
+Checking, S18 R.1/R.34 et I.23, S55 actions/CANCELING/CANCELED reconfrontés à la
+composition. Trois groupes indépendants par frontière : recherche/validité/
+propriété pour l'état canonique ; propriété/validité/autorité pour adoption et
+exécution. L'intention d'annulation ne prouve pas l'arrêt réel ; un shared_ptr
+ne reconstitue pas un snapshot déjà muté. Aucun import d'OMPL/ROS ou transposition
+de leur thread safety. Contrats, alternatives et preuves propres à RGN :
+[NavigationSession mobile](../kernel.md#mobile-navigation).

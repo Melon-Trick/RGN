@@ -111,8 +111,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   blocage/réouverture, réparation et arrivée physiquement observée sont testés.
   [D* Lite enregistré et qualifié](docs/kernel.md#dstar-lite) répare depuis un
   départ canonique mobile sur graphes dirigés, avec clés/km exacts. Les quatre
-  parcours physiques Ground/Volume passent à ancrages fixes dans le builder.
-  Raccord du départ physique mobile et remesh restent ouverts ;
+  parcours physiques Ground/Volume passent dans le builder ; le
+  [départ physique mobile](docs/kernel.md#mobile-navigation) est désormais raccordé :
+  ID/état complet, changement seul ou combiné au snapshot, arrêt observé puis
+  réparation et arrivée native, autorité existante conservée. Remesh reste ouvert ;
   D* original n'est pas enregistré. Les preuves flottantes générales ne sont
   pas déduites des oracles finis.
   [Assemblage physique commun](docs/kernel.md#path-preparation) extrait et testé
@@ -129,13 +131,14 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sont résolues dans les couches existantes et qualifiées ; le service haut niveau
   est désormais [raccordé au solveur et à l'autorité existante](docs/kernel.md#navigation-session) :
   cinq catégories natives avec snapshots, profils, reçus inconnus et interruptions
-  observées sont qualifiées. Départ mobile, remesh et autres familles restent ouverts.
+  observées sont qualifiées. Le départ mobile a sa qualification ciblée ci-dessus ;
+  remesh et autres familles restent ouverts.
   [Domaine additif commun qualifié](docs/kernel.md#additive-cost) : coûts d'arcs
   binary64 sommés exactement dans A*/Dijkstra/LPA* et préparation physique,
   résultats publics arrondis une fois. Il remplace la métrique d'accumulation
   arrondie et ses anciennes gardes de terminaison, retirées du code.
   Oracles indépendants, refus numériques/PMR et surcoûts mémoire/CPU mesurés ;
-  D* original, départ physique mobile et garanties générales restent ouverts.
+  D* original et garanties générales restent ouverts.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

@@ -242,7 +242,7 @@ int main() {
     auto sessionVolume=volumes.build(geometry,{*bounds,{},{54,1}},rgn::VolumeSettings(4),{0,0,1},sessionSetup,*std::pmr::new_delete_resource());
     if(!sessionVolume.volume)return 32;
     std::shared_ptr<const rgn::Volume> retainedVolume=std::move(sessionVolume.volume);
-    auto sessionValues=navigationOptions;sessionValues.strategy=rgn::searchAlgorithms::lpaStar;
+    auto sessionValues=navigationOptions;sessionValues.strategy=rgn::searchAlgorithms::dStarLite;
     sessionValues.incremental=rgn::NavigationIncrementalResources{8192,16};
     auto sessionConfig=rgn::NavigationConfigurationBuilder().common(sessionValues,{55,1}).requestPolicy({}).resolve({56,1},128);
     if(!sessionConfig.configuration)return 33;
@@ -257,7 +257,6 @@ int main() {
     if(navigationSession.session->admit({60,1},executionWork).status!=rgn::NavigationAdmissionStatus::ready)return 36;
     if(!navigationSession.session->requestInterruption()
         ||navigationSession.session->execution()->phase!=rgn::ExecutionPhase::interrupted)return 37;
-    navigationSession.session->cancel();
     AdditiveFixture additive;rgn::WorkBudget additiveWork(128);
     auto exact=registry.create(rgn::searchAlgorithms::dijkstra,additive,{0},additiveWork,{8,8,8192},*std::pmr::new_delete_resource());
     if(!exact.query||exact.query->advance(16).cost!=std::nextafter(1.,2.))return 38;
@@ -268,5 +267,12 @@ int main() {
     if(!dstar.session||dstar.session->advance(16).search.cost!=2)return 39;
     if(!dstar.session->reanchor({{1},{1},{63,2}},dstarMove).accepted()
         ||dstar.session->advance(16).search.pathSize!=1)return 40;
+    rgn::WorkBudget highLevelMove(10000);
+    if(!navigationSession.session->reanchor({1},{59,2},highLevelMove).accepted())return 41;
+    for(unsigned slice=0;slice<32&&navigationSession.session->report().phase==rgn::NavigationSessionPhase::planning;++slice)
+        navigationSession.session->advance(8);
+    if(navigationSession.session->report().phase!=rgn::NavigationSessionPhase::ready
+        ||navigationSession.session->report().initial!=rgn::SearchState{1})return 42;
+    navigationSession.session->cancel();
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

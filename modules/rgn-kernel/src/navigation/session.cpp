@@ -74,35 +74,93 @@ public:
     }
     NavigationSessionUpdate update(std::shared_ptr<MovementWorld> snapshot,const SearchChangeSet& changes,
         SourceRevision request,WorkBudget& work)override{
+        return change(std::move(snapshot),&changes,report_.initial,request,work);
+    }
+    NavigationSessionUpdate update(std::shared_ptr<MovementWorld> snapshot,const SearchChangeSet& changes,
+        SearchState initial,SourceRevision request,WorkBudget& work)override{
+        return change(std::move(snapshot),&changes,initial,request,work);
+    }
+    NavigationSessionUpdate reanchor(SearchState initial,SourceRevision request,WorkBudget& work)override{
+        return change(snapshot_,nullptr,initial,request,work);
+    }
+    NavigationSessionUpdate change(std::shared_ptr<MovementWorld> snapshot,const SearchChangeSet* changes,
+        SearchState initial,SourceRevision request,WorkBudget& work){
         using Status=IncrementalUpdateStatus;
         if(busy_){fault_=true;return {{Status::busy,SearchStatus::invalidSource,0},false,{NavigationIssue::invalidInput}};}
         if(cancelled_||fault_)return {{Status::terminal,SearchStatus::cancelled,0},false,{}};
         if(!owned(snapshot))return {{Status::invalidUpdate,SearchStatus::invalidSource,0},false,{NavigationIssue::invalidSettings}};
-        busy_=true;Leave leave{busy_};bool committed=false;std::uint64_t used{};
+        busy_=true;Leave leave{busy_};
+        const auto before=query_->report();
+        if(cancelled_||fault_){settle();return {{Status::terminal,cancelled_?SearchStatus::cancelled:SearchStatus::invalidSource,0},false,report_.problem};}
+        if(before.search.status==SearchStatus::inProgress)return {{Status::busy,SearchStatus::inProgress,0},false,{}};
+        if(before.search.status!=SearchStatus::found&&before.search.status!=SearchStatus::noPath)
+            return {{Status::terminal,before.search.status,0},false,{NavigationIssue::search}};
+        bool committed=false;const auto started=work.used();IncrementalSearchUpdate outcome{Status::refused,SearchStatus::invalidSource,0};
+        detail::QuotaResource scratch(configuration_.values().incremental->maximumScratchBytes,upstream_);
+        const auto settled=[&](IncrementalSearchUpdate result,NavigationProblem problem){
+            const auto used=work.used()-started;report_.peakUpdateBytes=std::max(report_.peakUpdateBytes,scratch.peak());
+            settle();if(cancelled_)result={Status::terminal,SearchStatus::cancelled,result.work};
+            else if(fault_)result={Status::terminal,SearchStatus::invalidSource,result.work};
+            return NavigationSessionUpdate{result,committed,cancelled_?report_.problem:problem,used};
+        };
         try{
-            auto next=std::make_shared<MovementSearchGraph>(source_,snapshot,configuration_.values().checks,changes.to());
-            const auto before=query_->report();
-            const auto result=query_->update(next,changes,{report_.initial,report_.terminal,request},work);
-            used=result.work;
+            const auto revision=changes?changes->to():revisions_.graph;
+            auto next=changes?std::make_shared<MovementSearchGraph>(source_,snapshot,configuration_.values().checks,revision):graph_;
+            const auto apply=[&]{const auto started=work.used();
+                try{outcome=changes?query_->update(next,*changes,{initial,report_.terminal,request},work)
+                    :query_->reanchor({initial,report_.terminal,request},work);return outcome;}
+                catch(...){outcome.work=work.used()-started;throw;}
+            };
+            if(source_->revision()!=revisions_.source||graph_->revision()!=revisions_.graph){
+                // A lost old snapshot is not a recoverable preflight refusal.
+                // Let the solver latch its stale-view check; never resolve more
+                // canonical data from this invalidated source.
+                auto result=apply();failed({NavigationIssue::stale});result.status=Status::terminal;result.problem=SearchStatus::stale;
+                return settled(result,report_.problem);
+            }
+            const auto staged=[&]{
+                require(!fault_&&!cancelled_,NavigationIssue::invalidInput);
+                require(!work.exhausted(),NavigationIssue::workLimit);
+                require(!scratch.exhausted(),NavigationIssue::memoryLimit);require(!scratch.allocationFailed(),NavigationIssue::allocationFailure);
+                require(source_->revision()==revisions_.source&&graph_->revision()==revisions_.graph&&next->revision()==revision,NavigationIssue::stale);
+            };
+            staged();auto state=request_.initial;
+            if(initial!=report_.initial){
+                // O(1) retained metadata, no copied world/directory. The source's
+                // resolution/callback/allocation costs are additional; all use
+                // this episode grant and bounded incremental scratch. Resolve
+                // before solver adoption, never infer a state from a nearby pose.
+                require(work.consume(1),NavigationIssue::workLimit);WorkContext context{work,scratch};
+                const auto found=source_->state(initial,context);staged();sourceStatus(found.status);
+                require(found.state&&found.state->position.finite()&&found.state->velocity.finite(),NavigationIssue::invalidInput);state=*found.state;
+            }
+            auto result=apply();
             const auto after=query_->report();
-            committed=after.graph!=before.graph&&after.graph==changes.to()&&after.search.revision==request;
+            committed=after.episode>before.episode&&after.graph==revision&&after.search.revision==request;
             if(committed){
                 // Commit metadata BEFORE retiring old owners: their destructors
-                // may call back. At most old+new views, no version ancestry.
+                // may call back. Episode/request detect SAME-graph adoption too.
+                // At most old+new views; no version ancestry or new controller.
                 auto oldGraph=std::move(graph_);auto oldSnapshot=std::move(snapshot_);
-                graph_=std::move(next);snapshot_=std::move(snapshot);revisions_.graph=changes.to();revisions_.request=request;work_=&work;
+                graph_=std::move(next);snapshot_=std::move(snapshot);revisions_.graph=revision;revisions_.request=request;work_=&work;
+                report_.initial=initial;request_.initial=state;
                 report_.phase=NavigationSessionPhase::planning;report_.problem={};report_.sequence={};sequence_.reset();clearPath();
                 oldGraph.reset();oldSnapshot.reset();health();
             }
             if(result.accepted()&&!committed){fault_=true;failed({NavigationIssue::invalidInput});}
             else if(result.status==Status::terminal)failed({NavigationIssue::search});
-            settle();return {result,committed,report_.problem};
-        }catch(Failure failure){failed(failure.problem);settle();
+            return settled(result,report_.problem);
+        }catch(Failure failure){const bool terminal=committed||cancelled_||fault_||failure.problem.issue==NavigationIssue::stale;
+            if(terminal)failed(failure.problem);
             const auto problem=cancelled_?SearchStatus::cancelled:failure.problem.issue==NavigationIssue::stale?SearchStatus::stale:
-                failure.problem.issue==NavigationIssue::workLimit?SearchStatus::workLimit:SearchStatus::invalidSource;
-            return {{Status::terminal,problem,used},committed,report_.problem};}
-        catch(const std::bad_alloc&){return {{Status::refused,SearchStatus::allocationFailure,used},committed,{NavigationIssue::allocationFailure}};}
-        catch(...){return {{Status::refused,SearchStatus::callbackFailure,used},committed,{NavigationIssue::callbackFailure}};}
+                failure.problem.issue==NavigationIssue::workLimit?SearchStatus::workLimit:
+                failure.problem.issue==NavigationIssue::memoryLimit?SearchStatus::memoryLimit:
+                failure.problem.issue==NavigationIssue::allocationFailure?SearchStatus::allocationFailure:SearchStatus::invalidSource;
+            return settled({terminal?Status::terminal:Status::refused,problem,outcome.work},failure.problem);}
+        catch(const std::bad_alloc&){const auto memory=scratch.exhausted();NavigationProblem p{memory?NavigationIssue::memoryLimit:NavigationIssue::allocationFailure};
+            if(committed)failed(p);return settled({committed?Status::terminal:Status::refused,memory?SearchStatus::memoryLimit:SearchStatus::allocationFailure,outcome.work},p);}
+        catch(...){NavigationProblem p{NavigationIssue::callbackFailure};if(committed)failed(p);
+            return settled({committed?Status::terminal:Status::refused,SearchStatus::callbackFailure,outcome.work},p);}
     }
     void cancel()noexcept override{cancelled_=true;if(busy_)return;busy_=true;Leave leave{busy_};settle();}
     SearchCopyStatus copyPath(std::span<SearchPathStep> output)noexcept override{

@@ -3276,3 +3276,125 @@ très longue distance ou Studio dynamique qualifié par cette unité. Le prochai
 raccord transporte un départ canonique et son état physique complet dans
 NavigationSession en préservant son unique autorité existante. Pas de remapping
 de pose arbitraire ou de remplacement silencieux de mouvement engagé.
+
+<a id="mobile-navigation"></a>
+
+## NavigationSession — départ physique canonique mobile
+
+**Contexte et décision D10.** D* Lite réparait depuis un autre ID, mais le
+propriétaire haut niveau gardait sa requête physique initiale. U03/U05/U19–U22
+demandent une composition utilisable par le builder, pas une réécriture hôte du
+planning. reanchor(ID, révision, grant) et la surcharge update(snapshot, lot,
+ID, révision, grant) raccordent maintenant cette capacité. L'ancien update sans
+ID conserve le départ courant. Les trois entrées utilisent la même mutation
+privée dans session.cpp ; préparation et MovementExecution restent partagées.
+
+**Choix sourcés.** S08 direction/départ, S03 validité spécifique à l'hôte et S18
+propriété/interfaces fondent la résolution depuis la source possédée, plutôt
+qu'une seconde MovementState fournie avec l'ID et pouvant le contredire.
+S18/S03/S55 fondent l'adoption séparée de l'autorité physique : la demande
+d'annulation d'une action n'en est pas le résultat. Lectures et limites dans
+[le catalogue](research/refoundation_sources.md) ; trois groupes indépendants,
+sans importer OMPL/ROS ou prétendre que leurs textes prouvent les commits RGN.
+Les choix sont délégués par l'utilisateur, pas soumis à une nouvelle validation.
+
+Alternatives rejetées : rapprocher la pose avec une tolérance, reconstruire le
+graphe/solveur à chaque déplacement, déplacer les données sous un ancien ID,
+adopter snapshot et départ dans deux appels exposant une requête incohérente,
+choisir les capacités en comparant le texte de la clé de stratégie. Le contrat
+substituable décide réellement : LPA* et une extension sans reanchor renvoient
+requiresRestart, sans fallback ou grant acheté en cachette.
+
+**Résolution et ressources.** Si l'ID change, source.state résout position,
+vitesse, support et hostState complets sous le nouveau grant et le scratch
+incrémental configuré ; position/vitesse doivent être finies. Révisions et
+fautes latentes sont vérifiées autour du callback. Le solveur vérifie présence,
+but/domaine, requête et capacité avant adoption. Une pose arbitraire absente
+de la source ne devient pas un état canonique : il faut des données et un
+redémarrage explicites. Source, but, profil et génération restent fixes.
+
+Résolution : O(1) métadonnées retenues, coûts du provider/callback/allocateur en
+plus, scratch explicitement plafonné. Aucun clone de monde, répertoire par agent
+ou autre contrôleur. peakUpdateBytes rapporte le pic de prévalidation ; work du
+résultat NavigationSessionUpdate mesure TOUT l'appel, search.work reste celui
+du solveur. planningWork rapporte le grant courant cumulatif, y compris les
+prévalidations ; aucune mesure ne rembourse les essais refusés. La mémoire
+technique fixe est distincte des payloads PMR et des propriétaires hôtes.
+
+**Commit et erreurs.** Détecter l'adoption par épisode/requête/graphe, même si
+le graphe reste inchangé. Après adoption, ancrage, état physique initial,
+révisions et grant sont installés avant le retrait des anciens owners et de
+l'ancienne proposition. Annulation ou faute de destructeur conserve le commit,
+les crédits consommés et l'épisode adopté ; jamais un faux rollback vers V1.
+Le résultat distingue committed/accepted du statut terminal éventuel.
+
+Un refus préalable garde les données anciennes, sans promettre leur validité
+dans un monde modifié. Un ancien snapshot perdu avant OU pendant la résolution
+retire la publication : ce n'est pas un simple échec récupérable conservant ready.
+Les appels aux extensions, y compris report, sont sous garde de réentrance ;
+une annulation ne peut détruire sa query au milieu de sa propre méthode.
+Les travaux du solveur déjà consommés restent rapportés lors d'une faute après
+adoption. Les rapports recherche et composition conservent leurs rôles distincts.
+
+**Physique et autorité.** La nouvelle requête passe dans path_preparation et
+MovementSequenceBuilder existants. Préparation et admission vérifient le monde
+courant ; le premier begin exige l'observation EXACTE du nouvel état initial.
+Une nouvelle route ready ne remplace pas une MovementExecution non terminale,
+un owner owned/unknown ou un reçu en attente. Cette réparation n'actue pas,
+ne renouvelle pas le grant de physique, ne transfère pas l'autorité et n'efface
+aucune commande dont l'effet doit encore être réconcilié.
+
+**Qualification ciblée en cinq catégories.**
+
+1. Natif : Ground ET Volume, détour multi-phase du provider réel ; forces jusqu'au
+   premier endpoint canonique, arrêt réel avec égalité exacte de l'état complet,
+   changement du départ seul OU combiné au nouveau snapshot bloquant le but,
+   noPath puis réouverture, préparation commune du suffixe et arrivée observée.
+   Aucun snap de pose/velocity n'est ajouté pour faire passer l'essai.
+2. Identités : autre ID, absence, domaine/révision/no-op, vitesse non nulle et
+   hostState conservés, observation incompatible refusée sans commande, LPA* et
+   extension incapable, snapshot perdu avant/pendant résolution. L'hôte Studio
+   ordinaire accepte hostState=0 ; le test du drapeau 7 le déclare explicitement
+   et conserve le validateur de corps/volume balayé, sans changer le kernel.
+3. Ressources/vies : chaque allocation PMR du contrôle refusée, quota scratch,
+   grant exact et un crédit de moins, grant zéro, annulation/réentrance avant
+   commit, anciennes données et payloads libérés sans retry ou accroissement.
+4. Autorité : effet appliqué avant reçu retardé, reçu unknown, route réparée ready
+   empêchée de remplacer l'autorité, réconciliation puis freinage/libération réels ;
+   un arrêt hors du nouveau canonique reste refusé au premier begin.
+5. Composition : même source/monde/lot partagés, deux sessions aux grants/états
+   isolés, retrait du snapshot après adoption provoquant l'annulation sans effacer
+   le nouveau départ ; consommateur installé passant par le builder réel.
+
+16 CTests par OS, 15 catégories ASan/UBSan Linux, deux consommateurs des SDK
+installés réutilisés et cinq contrôles foundation. Scope enregistré avant code,
+sans campagne complète ou test du rendu. [Preuve bornée](evidence/mobile-session.zip)
+avec commandes/empreintes et scripts, pas de copie de SDK/binaire.
+
+Le contrôle privé Session passe de 2 368 à 2 376 octets sur les compilateurs
+testés (compteur peakUpdateBytes). Contrôle de déplacement sur source avancée :
+71 crédits jusqu'à la préparation du suffixe, 10 allocations PMR, pic de
+prévalidation 64 octets demandé explicitement par le callback de test. Ces
+chiffres ne sont ni RSS, ni limites universelles, ni coûts du seul D* Lite.
+
+| Parcours natif | Mode | ID intermédiaire | Reanchor | Blocage combiné | Réouverture | Pas physiques totaux |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | même snapshot puis édition | 4 | 573 | 12 115 | 9 892 | 48 |
+| Volume | même snapshot puis édition | 13 | 2 841 | 283 184 | 239 690 | 144 |
+| Ground | départ + snapshot combinés | 4 | — | 12 117 | 9 892 | 48 |
+| Volume | départ + snapshot combinés | 13 | — | 283 192 | 239 690 | 144 |
+
+Les crédits incluent chaque épisode de composition/préparation et la source
+physique, pas seulement le solveur ; les pas comprennent préfixe, arrêt et suffixe.
+Même graphe discret et source fixe ne signifie pas même coût de réparation selon
+le départ. Aucun gain CPU comparatif revendiqué. Le
+[FlameGraph D* Lite conservé](#dstar-lite) reste une référence à ancrages fixes,
+pas un profil de cette nouvelle charge mobile ; pas de capture supplémentaire
+pour annoncer une optimisation inexistante. Sorties optées des pilotes ≤1 Mio
+par log, archive ≤96 Kio ; aucun writer ou cache implicite en production.
+
+**Suite et limites.** Départ vers un ID canonique existant seulement ; pas de
+remesh, matching de pose, physique Minecraft, Studio dynamique, très longue
+distance ou coordination multi-agent qualifiés. Le raccord mobile D* Lite est
+disponible dans ce périmètre. T15 continue par D* original, distinct de D* Lite,
+avec ses hypothèses/capacités propres et le même produit unifié.

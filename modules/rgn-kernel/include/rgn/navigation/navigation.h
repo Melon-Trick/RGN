@@ -52,21 +52,25 @@ struct NavigationSessionReport {
     // storage and allocator metadata are separate. Control sizes exclude shared
     // pointer control blocks. No per-agent copy of world geometry is implied.
     std::size_t peakPathBytes{},peakAssemblyBytes{},sourceResidentBytes{},sourcePeakBytes{},sourceControlBytes{},
-        graphControlBytes{},controlBytes{};
+        graphControlBytes{},controlBytes{},peakUpdateBytes{};
     std::uint64_t planningWork{};
 };
 enum class NavigationAdmissionStatus {ready,notReady,authorityUnresolved,refused};
 struct NavigationAdmission {NavigationAdmissionStatus status;NavigationProblem problem;};
 struct NavigationSessionUpdate {
     IncrementalSearchUpdate search;bool committed;NavigationProblem problem;
+    // Total work consumed by this composition call, including canonical-state
+    // prevalidation. search.work remains the underlying solver's update work.
+    std::uint64_t work{};
     // A committed update retains the supplied grant even if a subsequent
     // cancellation/callback fault terminates preparation. Never infer rollback
     // or reclaim its grant merely from a terminal disposition after commit.
     bool accepted()const noexcept{return committed;}
 };
 // Persistent planning composition, not a second execution state machine.
-// Source/anchors/profile/generation are fixed; update replaces only the immutable
-// planning world and complete graph change set. Snapshot/world revisions must
+// Source/terminal/profile/generation are fixed. A capable strategy may select
+// another canonical initial ID; its full physical state comes from the source.
+// update replaces the immutable planning world and complete changes. Snapshot/world revisions must
 // agree at physical preparation/admission; equality relies on honest host epochs.
 // Owner-thread, non-reentrant. PMR/programs outlive retained owners; episode work
 // outlives accepted replacement or completed cancellation; execution work outlives
@@ -82,6 +86,18 @@ public:
     virtual NavigationSessionReport advance(std::uint64_t maximumSteps)=0;
     virtual NavigationSessionUpdate update(std::shared_ptr<MovementWorld> snapshot,const SearchChangeSet&,
         SourceRevision request,WorkBudget&)=0;
+    // Same source/snapshot, explicit new request/grant. No pose projection or
+    // actuation; admission still requires the exact observed canonical state.
+    // Extensions lacking this capability keep an explicit restart requirement.
+    virtual NavigationSessionUpdate reanchor(SearchState,SourceRevision,WorkBudget&){
+        return {{IncrementalUpdateStatus::requiresRestart,SearchStatus::unsupported,0},false,{}};
+    }
+    // Atomically adopt snapshot+complete changes+canonical departure, or refuse.
+    // A post-commit failure remains committed, as in the fixed-start overload.
+    virtual NavigationSessionUpdate update(std::shared_ptr<MovementWorld>,const SearchChangeSet&,
+        SearchState,SourceRevision,WorkBudget&){
+        return {{IncrementalUpdateStatus::requiresRestart,SearchStatus::unsupported,0},false,{}};
+    }
     virtual void cancel()noexcept=0;
     // Copy revision-stamped planning data without actuation. prepared() is a
     // borrowed immutable proposal until the next mutation/admission, NOT proof
