@@ -3627,3 +3627,107 @@ l'évitement, l'orientation, la coordination, tous les 126 noms, Minecraft ou le
 raccord desktop Studio. Smoothing de trajectoire reste ouvert : il doit préparer
 un candidat distinct en respectant les jonctions/capacités nécessaires, son propre
 coût et la validation du corps. T16 et l'objectif global restent actifs.
+
+
+<a id="physical-shortcuts"></a>
+## T16b — shortcuts de trajectoires physiques
+
+**Contexte et décision.** Les recherches fournissent des actions canoniques et
+le premier steering des préférences ; aucun ne supprimait les arrêts artificiels
+d'une séquence. Le [contrat de smoothing](navigation.md#physical-shortcuts) décrit
+le choix déterministe, les alternatives de retiming/blends/Catmull–Rom, les trois
+sources indépendantes par décision et leurs limites. Le service natif possède
+un header et une source dans motion ; le builder/résolveur existants le composent.
+La première stratégie est un greedy shortcut : les extensions choisissent leurs
+essais dans la même passe bornée et le même validateur, sans moteur concurrent.
+
+Une permission hôte autorise explicitement les modèles sans événement
+intermédiaire obligatoire, fixe des jonctions et lie ces indices à la révision
+EXACTE de l'entrée. Des indices d'un ancien chemin sont refusés. Les phases non
+autorisées, objets modèles différents, changements de programme/contact/priorité
+et impulsions intérieures protègent les frontières. Les états complets et
+impulsions extérieures, ainsi que les bornes chronologiques représentables,
+restent identiques. prepareMovement puis MovementSequenceBuilder préparent
+le corps/la dynamique de toute la sortie ; le coût exact ne peut augmenter.
+La proposition sort avec une révision et un rapport propres : SearchReport et
+ses IDs/coûts restent ceux de la recherche initiale.
+
+**Qualification.** [Pilotes, logs, manifeste et FlameGraph](evidence/smoothing.zip),
+128 894 octets, SHA256
+`9f58b22de7ffad50949d808cc909953b22e06d16ca04aa67c5b00af984cfe738`,
+conservent 21 cas CTest DISTINCTS sur chacun de Windows/Linux : cinq smoothing,
+cinq phases, quatre configurations navigation, une configuration steering,
+un package, cinq Studio Volume. Dix catégories instrumentées passent : cinq
+kernel ASan/UBSan et cinq modèle Studio ASan/UBSan (kernel instrumenté séparément).
+Les deux consommateurs réutilisent les SDK installés. Cinq contrôles source
+complètent le lot ; aucune campagne des solveurs inchangés.
+
+| Catégorie smoothing | Preuve ciblée |
+| --- | --- |
+| Composition | Suppression physique d'un arrêt intermédiaire (vitesse échantillonnée non nulle), coût/durée/révisions, points obligatoires, modèles différents/non autorisés, impulsions, portée et zéro essai explicites ; extension locale substituée au greedy ; modèle possédé après retrait de l'entrée ; séquence vide et contrôle fixe séparés. |
+| Validité | Clés/configurations/indices invalides, ancien binding d'indices, epochs monde/modèle/requêtes, réentrance et sorties incomplètes ; exact price oracle : augmentation refusée même si coût public arrondi identique ; revalidation finale refuse aussi une partie originale devenue invalide. |
+| Ressources | Chaque grant inférieur au contrôle puis grant exact, chaque allocation PMR utile refusée, limites scratch/sortie exactes et juste insuffisantes, plafonds de collections, erreurs ignorées/latched et libération atomique. |
+| Configuration | Sections commune/profil/requête remplacées et copiées, clés/provenance, permissions et base sans escalade, couche invalide masquée, profils intercalés et builder réentrant refusé. |
+| Intégration | Quatre VRAIS parcours du builder : Ground/Volume × ouvert/obstacle, génération native et A*, séquence multiphase, smoothing puis forces indépendantes jusqu'à l'arrivée observée. Une nouvelle proposition sous autorité déjà détenue reste sans effet et ne peut acquérir ce corps. |
+
+Sur les scènes ouvertes, la séquence devient une seule phase ; sous obstacle,
+le corps empêche le raccourci direct et le parcours conserve plusieurs phases.
+Les modèles sont des déclarations hôtes de test, pas des branches du kernel.
+La portée de génération du graphe peut être plus petite que la capacité physique
+réelle du modèle : le shortcut doit donc revalider ce dernier au lieu de
+réétiqueter une action discrète inexistante. Cela ne prouve ni une optimalité
+continue ni toutes les géométries/capacités hôtes.
+
+L'intégration a également exposé une borne conservatrice du polynôme physique
+au voisinage de t=3,75 s en vol. Le [correctif de couverture](studio.md#domain-coverage-refinement)
+affine les intervalles inconclusifs sous profondeur/crédits/scratch existants,
+sans agrandir le monde et sans autoriser un mouvement par quelques points.
+Les régressions conservent refus du corps réellement dehors, zéro profondeur et
+zéro crédit ; l'inclusion immédiatement concluante reste sans allocation PMR.
+Le premier échec est retenu comme diagnostic dans l'archive, séparé des succès.
+
+**Ressources et CPU.** Pour P phases/M modèles/F jonctions/A essais de portée S,
+le contrat décrit O(M log(M+1)+P log(M+1)+P+F+A S L) travail propre et O(P+M)
+scratch, hors préparation/callbacks/allocateurs ; les prix exacts ont L mots
+structurellement bornés. Fins de runs en une passe, lookup O(1) de fenêtre,
+comparaisons de tri/recherche chargées ; aucun cache/matrice de paires par agent.
+Les scratch coexistant sont soustraits du même plafond et la sortie a un plafond
+supplémentaire explicite. L'entrée déjà détenue, les contrôles fixes, les owners
+configuration/registre/modèle et les métadonnées d'allocateurs restent séparés.
+
+Première référence Debug GCC 13.3 Linux, 256 ensembles × quatre parcours =
+1 024 parcours, incluant construction providers, recherche, refus, smoothing,
+proposition alternative sous autorité, préparation et exécution physique.
+Trois temps natifs hors lancement WSL : 4,326700842 / 4,427875670 / 4,652745284 s,
+médiane 4,427875670 s. Chaque répétition conserve exactement 90 112 pas
+physiques, 4 608 essais principaux, 3 840 phases retirées, 7 558 400 crédits
+principaux planning/smoothing/exécution. Les grants setup/physique/proposition
+alternative sont distincts et exclus de ce compteur de travail, mais inclus dans
+le temps total. Pic PMR de la fixture composée : 39 918 octets, pas du RSS ni un
+budget universel par agent ; contrôles/registre/configuration/modèles séparés.
+
+FlameGraph opté cpu-clock 199 Hz/DWARF4096 : 868 samples, périodes cumulées
+4,3618085 s. Symboles détectés, poids inclusifs INCOMPLETS et non additifs :
+prepareMovement 40,32 %, MovementSearchSpace 36,98 %, ForceHost 14,98 %,
+SceneWorld::checkDomain 10,60 %, Pass::shortcut 6,22 %,
+SmoothingRegistry::prepare 4,38 %. Les frames inconnues/tronquées restent dans le
+dénominateur ; un parent manquant peut même donner un poids détecté inférieur
+à celui de son enfant. Ce contrôle montre la répartition de cette fixture,
+pas le coût exact des fonctions, une comparaison avant/après ou un gain Release.
+Les mêmes vérifications de corps restent actives. SVG/PNG inspectés ; raw
+3 787 948 octets sous 8 MiB supprimé avec son dossier possédé et absence
+indépendamment vérifiée ; dérivé PNG retiré. Sorties optées ≤16 MiB/fichier,
+entrées archivées ≤4 MiB, archive ≤256 KiB ; aucune écriture/runtime ou copie SDK
+implicite. La limite de capture est posée APRÈS le build, dont la bibliothèque
+existante de 28 000 488 octets a été reconstruite dans le même arbre après une
+erreur initiale du pilote ; bibliothèques natives/SDK ensuite identiques en octets.
+
+**Audit et suite.** La preuve vérifie que BestFirst, le propriétaire incrémental,
+BinaryCost, MovementSequenceBuilder et path_preparation sont LF-identiques à la
+preuve T16a déjà conservée. L'édition steering utilisateur conserve son hash et
+reste hors commit ; Foxglove/licences/références sont préservés.
+Ce lot livre le service synchrone et sa consommation native réelle, pas sa
+publication par les owners de planning/admission, le desktop Studio ou le suivi
+de chemin piloté par steering. T16 reste active pour ces compositions ; les autres
+familles, 126 intentions, coordination, dimensions complètes, longue distance et
+bindings restent au backlog global.

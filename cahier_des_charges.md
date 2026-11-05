@@ -156,8 +156,9 @@ même quand un exemple Studio n'en exerce qu'une partie.
 
 Cette table relie les demandes ; elle ne déclare aucune capacité implémentée.
 [remaining.md](remaining.md) porte leur avancement et [objectif.md](objectif.md)
-la tranche en cours. Un nouveau choix technique majeur peut demander un arbitrage,
-mais il ne remet pas en discussion ces besoins déjà convenus.
+la tranche en cours. Les choix techniques dans ce périmètre sont délégués selon
+U14 ; seules une intention produit manquante ou une modification du périmètre
+nécessitent un arbitrage utilisateur.
 
 ## 2. Propositions initiales et périmètre retenu
 

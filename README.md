@@ -63,11 +63,15 @@ sans annoncer une coordination déjà disponible.
 Le premier [steering composable](docs/kernel.md#steering-preferences) fournit
 `stop/seek/arrive` et leurs préférences pondérées, configurables par profil,
 consommées par le builder commun et préparées/exécutées dans les tests physiques.
+Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit les
+séquences sous permission hôte, préserve les passages obligatoires et revalide
+corps/dynamique/coûts. Quatre parcours natifs Ground/Volume sont exécutés ; le
+raccord aux owners de planning/admission et au desktop Studio reste en cours.
 Le [catalogue des 126 intentions](docs/navigation.md#steering-composition) est
 classé ; il ne représente pas 126 algorithmes déjà implémentés.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
-smoothing de trajectoire, autres familles de steering/ORCA, multi-agent, couverture complète des
+autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).
 Les anciens binaires, ABI, schémas et scores ne représentent pas ce nouveau produit.
 
