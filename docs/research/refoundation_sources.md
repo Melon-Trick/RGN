@@ -320,3 +320,14 @@ raisonnement/adaptation, corpus indépendants, mesures et limites dans
 S18/Core Guidelines NL complète S90 et S91 : trois travaux distincts pour une
 présentation lisible et cohérente. Aucune dépendance de production nouvelle,
 aucun import de code ; clang-format est un outil local de développement.
+
+### Organisation des implémentations de stratégies
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S92 | Boost.Graph, [A* Heuristic Search](https://www.boost.org/doc/libs/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html) | Algorithme identifiable et contrats génériques de graphe, coûts et comparaison ; exemple concret de séparation algorithme/mécanismes. Ne prescrit ni un `.cpp` par stratégie ni l'organisation RGN. Même travail que S75, compté une seule fois. Anciennes URLs astar_search.html essayées renvoyaient 404 ; page courante relue. |
+
+Pour ce rangement, S18/Core Guidelines SF.3/SF.5/I et S91/Google File Names/
+Names and Order of Includes complètent S92 : trois travaux indépendants.
+Leurs apports motivent la synthèse dans architecture.md, pas une preuve de
+performance ou d'équivalence du futur découpage. Aucun code Boost repris.

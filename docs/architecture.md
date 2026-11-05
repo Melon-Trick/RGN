@@ -119,6 +119,32 @@ privée, plutôt que des fichiers alias sans responsabilité propre. Les modèle
 hôtes sont enregistrés via un contrat de mouvement, pas copiés dans chaque moteur
 de recherche. Aucun enum géant ni orchestrateur avec une branche par algorithme.
 
+**Lisibilité des stratégies.** La question utilisateur du 5 novembre précise
+le besoin : retrouver un mode de steering ou un algorithme sans parcourir toute
+sa famille. Retenir un `.cpp` nommé par implémentation concrète dans le dossier
+de sa famille (`motion/steering`, `motion/smoothing`, `planning/search`,
+`planning/incremental`). Les registres composent ces implémentations ; ils ne
+contiennent pas leurs calculs. Les headers publics restent les contrats de la
+famille ; les déclarations privées partagées restent près des sources.
+
+Cette granularité suit la responsabilité réelle : une composition peut avoir
+son fichier si elle possède une logique propre, mais chaque alias, préréglage ou
+clé de registre ne demande pas un fichier. A*/Dijkstra conservent le noyau
+best-first partagé ; LPA*/D* Lite peuvent partager leurs mécanismes cohérents,
+tandis que la récurrence originale de D* doit rester identifiable. Budgets,
+validation, coûts, files de priorité et protocole de session ne sont pas recopiés
+par algorithme. Aucun nouveau module Gradle ou header public par mode.
+
+Fondements relus : S18/Core Guidelines SF et I (interfaces/dépendances),
+S91/Google File Names et Names and Order of Includes (fichiers repérables),
+S92/Boost.Graph (algorithmes nommés sur contrats génériques partagés). Trois
+travaux indépendants ; aucun n'impose exactement cette arborescence. Il s'agit
+de notre synthèse, pas d'une norme universelle. Alternative écartée : fichier
+monolithique par famille ; autre excès écarté : fichier qui ne fait que renommer
+une fabrique. Le découpage change les dépendances de compilation : rebuild et
+régressions directes de chaque famille avant de déclarer la migration réalisée.
+Cette décision ne prétend pas que le rangement actuel est déjà migré.
+
 **Rappel du brainstorm le 4 novembre : builders et composition.** La surface
 habituelle est constituée de builders C++ haut niveau : corps/géométrie, requêtes
 hôtes, déclarations de mouvements, configuration et sélection des services.
