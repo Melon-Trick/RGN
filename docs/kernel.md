@@ -4754,6 +4754,27 @@ Release, ni une cible de produit. Aucun basculement/retry caché ajouté ;
 maximumLeafActors permet un choix explicite. Diagnostic CPU/profilage du cas
 dense à poursuivre avant clôture de T17a, pas d'optimisation arbitraire par fixture.
 
+**D51 — boucle de profilage isolée.** Le consommateur de développement expose
+`profile <leaf> <queries> <credits>`, trois entiers positifs obligatoires. Il
+construit le corpus dense explicite de 8 192 enveloppes, vérifie une requête
+contre l'oracle, puis mesure seulement les requêtes natives et leurs statuts.
+Pas de tri/oracle dans chaque itération, budget cumulatif sans renouvellement.
+Les cinq catégories neighbor et six refus du pilote passent sur chaque OS ;
+aucune modification du runtime. [GCC Optimize Options](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html),
+[CMake CMAKE_BUILD_TYPE](https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html)
+et [Google Benchmark](https://google.github.io/benchmark/user_guide.html)
+retenus dans D51 motivent séparation du setup, configurations et répétitions ;
+ce pilote ne qualifie pas une charge de production.
+
+Une première collecte Linux **Debug** conserve deux FlameGraph et les mesures
+de trois répétitions : médiane de 10 000 requêtes 3,629 s (feuilles 8) contre
+2,440 s (feuille unique), 6 272 résultats par requête identiques. La collecte
+est bornée, brute temporaire supprimée après conversion ; oracle/tri initiaux
+et setup existent dans le processus et sont distingués dans les piles.
+[Preuve et commandes](evidence/neighborhood-query-debug.zip). L'optimisé n'est
+pas encore comparé : ce constat Debug ne justifie aucune réorganisation des
+données ni une conclusion sur Release. Le diagnostic reste ouvert dans T17a.
+
 [Preuve native bornée](evidence/neighborhood-native.zip) : 52 119 octets,
 SHA-256 `9561acf1191257cc8476e1498c9cdf6fcc6c99e15c66d96fb3daddb59c744125`,
 base d1a8a1dbe, 52 membres : décisions avant code, sources/empreintes LF, étude

@@ -180,6 +180,25 @@ le contrat de requête d'enveloppes/IDs et son stockage. Tout reste un kernel.
 
 ### Prochaine action
 
+**D51 — Diagnostic avant optimisation.** Ajouter au seul consommateur de test
+un mode profile dense : taille de feuille, nombre de requêtes et crédits sont
+obligatoires. Préparer les données et vérifier une requête contre l'oracle avant
+la boucle mesurée ; celle-ci ne fait que requêtes natives/contrôles de statut,
+sans tri ou oracle par itération. Profiler ce processus avec perf/FlameGraph,
+collectes optées plafonnées ; distinguer le prologue dans l'interprétation.
+
+Comparer Debug et RelWithDebInfo Linux dans le même arbre configuré, puis
+restaurer Debug et reconstruire le consommateur avant fin du lot. Ne pas
+déduire d'un overhead Debug une réorganisation des données de production.
+Sources primaires indépendantes relues : [GCC Optimize Options](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html),
+[CMake CMAKE_BUILD_TYPE](https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html),
+[S99/Google Benchmark](https://google.github.io/benchmark/user_guide.html).
+Elles motivent configurations explicites, répétitions et setup séparé ; aucune
+latence Release de produit n'est prouvée par leurs exemples. S98/perf et le
+FlameGraph épinglé restent les outils de collecte, aucune dépendance nouvelle.
+Si l'optimisé ne montre pas de défaut justifiant un changement générique,
+conserver le compromis public de feuilles et clore T17a avec ses limites.
+
 Le [service natif D49/D50](docs/kernel.md#observed-neighbors) est implémenté et
 qualifié dans ses cinq catégories, sur les deux OS et sous instrumentation ;
 régressions sequence/package et consommateurs installés passent. Étude sur

@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T17a/D51 : ajout de `rgn.neighbor-contracts profile <leaf> <queries> <credits>`.
+Construire seulement neighbor, vérifier ses cinq catégories Windows/Linux et
+le refus des arguments/grants de ce pilote. Collecter perf hors oracle/tri de
+boucle avec plafonds explicites. Linux : comparer Debug/RelWithDebInfo dans
+l'arbre existant, cinq neighbor dans chaque configuration ; restaurer Debug et
+reconstruire neighbor. Pas d'installation du SDK optimisé ni campagne de solveurs.
+
 T17a/D49–50 : cinq catégories `rgn.neighbor-` data/geometry/ownership/composition/
 resources. Nouveau service uniquement ; régressions directes du déplacement de
 MovementObservation : cinq sequence et package, soit onze CTests par OS.

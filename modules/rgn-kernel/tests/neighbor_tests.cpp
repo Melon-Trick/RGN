@@ -5,6 +5,7 @@
 #include <array>
 #include <algorithm>
 #include <chrono>
+#include <charconv>
 #include <future>
 #include <cmath>
 #include <cstdio>
@@ -274,23 +275,25 @@ void resources() {
 // Opted-in bounded development comparison. Same exact input/query sets, two
 // configurations of the SAME native kernel. Oracle/setup/output sorting are
 // outside timed queries. Debug/OS timings are not product throughput claims.
+void fillCorpus(Fixture& f, std::size_t count, std::string_view corpus) {
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto point = corpus == "dense" ? Vec3{double(i % 8) * .125,
+                                                    double((i / 8) % 8) * .125,
+                                                    double((i / 64) % 8) * .125}
+                                             : Vec3{double(i % 32) * 3 - 48,
+                                                    double((i / 32) % 16) * 3 - 24,
+                                                    double(i / 512) * 3 - 24};
+        const auto half = corpus == "mixed" && i % 64 == 0 ? Vec3{12, 12, 12} : Vec3{.25, .25, .25};
+        f.actors.push_back(actor(i + 1, point, half));
+    }
+}
 void measure() {
     using Clock = std::chrono::steady_clock;
     for (std::size_t count : {256U, 2048U, 8192U}) {
         for (const auto corpus :
              {std::string_view("sparse"), std::string_view("dense"), std::string_view("mixed")}) {
             Fixture f;
-            for (std::size_t i = 0; i < count; ++i) {
-                const auto point = corpus == "dense" ? Vec3{double(i % 8) * .125,
-                                                            double((i / 8) % 8) * .125,
-                                                            double((i / 64) % 8) * .125}
-                                                     : Vec3{double(i % 32) * 3 - 48,
-                                                            double((i / 32) % 16) * 3 - 24,
-                                                            double(i / 512) * 3 - 24};
-                const auto half =
-                    corpus == "mixed" && i % 64 == 0 ? Vec3{12, 12, 12} : Vec3{.25, .25, .25};
-                f.actors.push_back(actor(i + 1, point, half));
-            }
+            fillCorpus(f, count, corpus);
             const auto indexed = f.build();
             f.limits.maximumLeafActors = count;
             const auto linear = f.build();
@@ -350,9 +353,59 @@ void measure() {
         }
     }
 }
+std::uint64_t positive(std::string_view raw) {
+    std::uint64_t value{};
+    const auto parsed = std::from_chars(raw.data(), raw.data() + raw.size(), value);
+    require(parsed.ec == std::errc{} && parsed.ptr == raw.data() + raw.size() && value > 0,
+            "explicit positive profile parameter");
+    return value;
+}
+void profile(std::uint64_t leaf, std::uint64_t iterations, std::uint64_t credits) {
+    require(leaf <= std::numeric_limits<std::size_t>::max(), "representable leaf size");
+    Fixture f;
+    fillCorpus(f, 8192, "dense");
+    f.limits.maximumLeafActors = static_cast<std::size_t>(leaf);
+    const auto population = f.build();
+    require(bool(population.source), "dense profile source built");
+    const auto query = f.query(box({.125, 0, 0}, {.625, .5, .5}));
+    std::vector<std::size_t> output(f.actors.size()), expected;
+    for (std::size_t i = 0; i < f.actors.size(); ++i)
+        if (intersects(f.actors[i].envelope, query.envelope))
+            expected.push_back(i);
+    const auto probe = population.source->query(query, output, f.work);
+    require(probe.status == NeighborStatus::ready && probe.count == expected.size(),
+            "dense probe complete");
+    std::sort(output.begin(), output.begin() + probe.count);
+    require(std::equal(expected.begin(), expected.end(), output.begin()),
+            "dense probe matches independent oracle");
+    WorkBudget work(credits);
+    const auto start = std::chrono::steady_clock::now();
+    for (std::uint64_t i = 0; i < iterations; ++i) {
+        const auto result = population.source->query(query, output, work);
+        require(result.status == NeighborStatus::ready && result.count == expected.size(),
+                "profile query refused; no implicit grant renewal");
+    }
+    const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                             std::chrono::steady_clock::now() - start)
+                             .count();
+    require(std::printf(
+                "neighbor_profile leaf=%llu queries=%llu work=%llu matches=%zu elapsed_ns=%llu\n",
+                static_cast<unsigned long long>(leaf),
+                static_cast<unsigned long long>(iterations),
+                static_cast<unsigned long long>(work.used()),
+                probe.count,
+                static_cast<unsigned long long>(elapsed))
+                    >= 0
+                && std::fflush(stdout) == 0 && !std::ferror(stdout),
+            "profile output write failure");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
+        if (argc == 5 && std::string_view(argv[1]) == "profile") {
+            profile(positive(argv[2]), positive(argv[3]), positive(argv[4]));
+            return 0;
+        }
         require(argc == 2, "one neighbor category");
         const std::string_view category = argv[1];
         if (category == "data")
