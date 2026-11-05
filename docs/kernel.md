@@ -6029,12 +6029,56 @@ invalide le plan avant publication.
 
 Le corpus distingue la descente au bord et la connexité du
 maillage. Il couvre des paliers plats et un transfert descendant.
-Le relief, la montée et le franchissement physique sous profils
-restent à traiter séparément.
+La [rampe et la marche](#ground-physical-relief) étendent la qualification.
 
 Les quatre catégories et cinq régressions directes passent
 sur Windows et Linux. Les quatre catégories passent aussi sous
 ASan/UBSan. Formatage et nommage contrôlés. Voir la
+[portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="ground-physical-relief"></a>
+
+## Rampe et marche Ground — T18c/D78
+
+La rampe du corpus monte de 0,5 unité par unité horizontale.
+Le sampler projette les points du maillage sur le plan de
+contact à l'intérieur du seuil configuré. Le point de
+référence du corps tient compte du coin amont de sa face
+inférieure. Le segment de repos à repos reste dans le
+domaine convexe de la surface. Le provider rejette la rampe
+au seuil de 15° et la construit à 45°. Sur ce même maillage,
+les ancres sont éloignées de 8 unités à l'horizontale et de
+8,94 unités dans l'espace. Une portée spatiale de 8,25
+impose deux phases. Le profil de portée 16 en utilise une.
+Les deux trajectoires intégrées suivent le plan avec la
+vitesse tangentielle attendue.
+
+Sur la marche d'une unité, le seuil de construction de 0,25
+sépare les deux côtés et celui de 1,25 relie les polygones.
+Sur le maillage connecté, le profil planaire et le profil
+limité à une vitesse de décollage de 8 renvoient `noPath`.
+Le transfert autorisé décolle à 8,5, franchit le riser et
+atteint le support haut. La validation exige que la première
+partie du mouvement reste en retrait du bord et que le
+reste du mouvement reste au-dessus du plan haut. Elle
+exploite la concavité de la trajectoire verticale. La
+réception et la libération de l'autorité sont observées.
+Sources sur le seuil du provider, les changements de contact,
+la non-pénétration et la gravité constante. [Recast rcConfig](https://recastnav.com/structrcConfig.html),
+[Tedrake](https://underactuated.mit.edu/contact.html),
+[Baraff](https://www.cs.cmu.edu/~baraff/sigcourse/notesd2.pdf),
+[NASA Glenn](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/ballistic-flight-equations/).
+
+Ces preuves couvrent un corps aligné, une rampe affine
+et une marche montée par transfert balistique. La preuve
+locale du contact affine est en O(1). Celle du dégagement
+du riser ajoute deux appels aux bornes du modèle, pour un
+seul bord. Le comportement sur d'autres reliefs dépend du
+modèle et des requêtes physiques fournis par l'hôte.
+
+Les cinq catégories de la suite et les cinq régressions directes
+passent sur Windows et Linux. Les cinq catégories passent aussi
+sous ASan/UBSan. Format et nommage vérifiés. Voir la
 [portée des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="compound-body-rotation"></a>

@@ -24,6 +24,8 @@ constexpr std::uint64_t credits = 1000000;
 constexpr SearchLimits searchLimits{256, 4096, 1 << 20};
 const GroundMovementLimits sourceLimits{128, 1 << 18};
 const MovementChecks checks{4096, 1e-7, 1e-7};
+constexpr MovementLimits groundLimits{64, 128, 16, 2};
+constexpr GravityTransfer ballistic{{0, 16}, {-16, 0}, {0, 16}, {0, 16}};
 
 void require(bool value, const char* message) {
     if (!value)
@@ -151,19 +153,51 @@ private:
     }
 };
 
-std::shared_ptr<const MovementModel> model(bool transfer) {
-    const GravityTransfer ballistic{{0, 16}, {-16, 0}, {0, 16}, {0, 16}};
+std::shared_ptr<const MovementModel> model(SourceRevision revision,
+                                           MovementLimits limits,
+                                           MovementMetric metric,
+                                           std::optional<GravityTransfer> transfer = {}) {
     auto built = MovementBuilder()
-                     .kinematics({64, 128, 16, 2}, MovementMetric::gravityPlane)
+                     .kinematics(limits, metric)
                      .objective({1, transfer ? 4. : 0., 0})
                      .contacts(transfer ? MovementContact::takeoffAndLanding
                                         : MovementContact::continuousSupport,
                                EndpointSupport::required)
-                     .velocityTransfer(transfer ? std::optional{ballistic} : std::nullopt)
+                     .velocityTransfer(transfer)
                      .controlAcceleration(128)
-                     .build(transfer ? transferRevision : walkRevision);
+                     .build(revision);
     require(bool(built.model), "fixture model");
     return std::move(built.model);
+}
+
+template <class Host>
+NavigationBuild planGround(Host& world,
+                           const GroundMesh& mesh,
+                           std::span<const MovementChoice> choices,
+                           MovementState start,
+                           MovementState goal,
+                           std::string_view strategy,
+                           WorkBudget& work,
+                           std::pmr::memory_resource& memory) {
+    const NavigationSettings settings{std::string(strategy),
+                                      searchLimits,
+                                      checks,
+                                      {16, 1 << 18, 1 << 18},
+                                      {1e-7, 1e-7, 1e-7, step, 4096},
+                                      1 << 16};
+    auto configuration = NavigationConfigurationBuilder()
+                             .common(settings, {23, 1})
+                             .requestPolicy({})
+                             .resolve({24, 1}, 256);
+    require(bool(configuration.configuration), "fixture profile");
+    SearchRegistry registry;
+    return NavigationBuilder()
+        .body(body, world)
+        .configuration(*configuration.configuration)
+        .search(registry)
+        .movements(choices)
+        .ground(mesh, world, {2, .5}, sourceLimits)
+        .build(start, goal, {25, 1}, work, memory);
 }
 
 struct Fixture {
@@ -173,7 +207,10 @@ struct Fixture {
     const MovementState start, goal;
     const std::array<double, 1> walkTime{1}, transferTime{2};
     const std::array<MovementChoice, 2> choices{
-        {{model(false), 16, walkTime}, {model(true), 16, transferTime}}};
+        {{model(walkRevision, groundLimits, MovementMetric::gravityPlane), 16, walkTime},
+         {model(transferRevision, groundLimits, MovementMetric::gravityPlane, ballistic),
+          16,
+          transferTime}}};
 
     explicit Fixture(GroundFrame frame = {{}, GroundUpAxis::positiveY})
         : world(frame), start(world.state({6, upper.referenceY(), 4}, highSupport)),
@@ -198,25 +235,14 @@ struct Fixture {
         mesh = std::move(result.mesh);
     }
     NavigationBuild plan(bool transfer, std::string_view strategy, WorkBudget& work) {
-        const NavigationSettings settings{std::string(strategy),
-                                          searchLimits,
-                                          checks,
-                                          {16, 1 << 18, 1 << 18},
-                                          {1e-7, 1e-7, 1e-7, step, 4096},
-                                          1 << 16};
-        auto configuration = NavigationConfigurationBuilder()
-                                 .common(settings, {23, 1})
-                                 .requestPolicy({})
-                                 .resolve({24, 1}, 256);
-        require(bool(configuration.configuration), "fixture profile");
-        SearchRegistry registry;
-        return NavigationBuilder()
-            .body(body, world)
-            .configuration(*configuration.configuration)
-            .search(registry)
-            .movements(std::span(choices).first(transfer ? 2U : 1U))
-            .ground(*mesh, world, {2, .5}, sourceLimits)
-            .build(start, goal, {25, 1}, work, memory);
+        return planGround(world,
+                          *mesh,
+                          std::span(choices).first(transfer ? 2U : 1U),
+                          start,
+                          goal,
+                          strategy,
+                          work,
+                          memory);
     }
 };
 
@@ -271,11 +297,13 @@ void separateDecks(Fixture& fixture) {
     require(samples[0] && samples[1], "physical states sampled on both decks");
 }
 
-void observeJourney(Fixture& fixture, NavigationPlan& plan) {
+template <class Host, class Check>
+void observeJourney(
+    Host& world, MovementState start, MovementState goal, NavigationPlan& plan, Check&& check) {
     auto execution = plan.execution({28, 1});
     require(bool(execution), "prepared route transfers to the existing authority");
-    MovementObservation observed{body, fixture.world.revision(), 1, 0, fixture.start, {}};
-    const auto frame = fixture.world.frame;
+    MovementObservation observed{body, world.revision(), 1, 0, start, {}};
+    const auto frame = world.frame;
     const GroundFrame axes{{}, frame.up};
     struct Trace {
         Vec3 origin, delta, launch;
@@ -283,7 +311,6 @@ void observeJourney(Fixture& fixture, NavigationPlan& plan) {
         bool flight;
     };
     std::optional<Trace> trace;
-    bool airborne = false, landed = false;
     WorkBudget physical(credits);
     for (unsigned tick = 0; tick < 128 && execution->report().phase != ExecutionPhase::completed;
          ++tick) {
@@ -333,23 +360,16 @@ void observeJourney(Fixture& fixture, NavigationPlan& plan) {
             if (trace->flight) {
                 p.y = trace->origin.y + trace->launch.y * t - .5 * acceleration * t * t;
                 v.y = trace->launch.y - acceleration * t;
-                require(p.y >= lower.referenceY()
-                            && (p.x > upper.xMax + half || p.y >= upper.referenceY()),
-                        "observed body never enters either deck");
-                if (!command.phaseFinal() && p.y > upper.referenceY())
-                    airborne = true;
             }
+            check(p, v, trace->flight, command.phaseFinal());
             observed.state.position = *frame.toWorld(p);
             observed.state.velocity = *axes.toWorld(v);
             if (command.phaseFinal()) {
-                observed.state.support = fixture.world.contact(p);
+                observed.state.support = world.contact(p);
                 require(observed.state.support == request.terminal.support,
                         "physical support is derived from the integrated endpoint");
-                if (trace->flight) {
-                    require(v.y < 0 && observed.state.support == lowSupport,
-                            "landing is a descending contact at the low deck");
-                    landed = true;
-                }
+                if (trace->flight)
+                    require(v.y < 0, "landing is a descending contact");
                 observed.state.velocity =
                     observed.state.velocity + candidate.program().terminalVelocityChange;
             }
@@ -364,9 +384,9 @@ void observeJourney(Fixture& fixture, NavigationPlan& plan) {
                                 {},
                                 observed});
     }
-    require(execution->report().phase == ExecutionPhase::completed && airborne && landed
-                && !observed.owner && observed.state == fixture.goal && observed.time > 0,
-            "observed launch, landing, and exact low destination under one authority");
+    require(execution->report().phase == ExecutionPhase::completed && !observed.owner
+                && observed.state == goal && observed.time > 0,
+            "observed exact destination under one authority");
 }
 
 void transfer(Fixture& fixture, std::string_view strategy) {
@@ -407,7 +427,21 @@ void transfer(Fixture& fixture, std::string_view strategy) {
     require(transfers == 1
                 && prepared->phases().back().candidate.request().terminal == fixture.goal,
             "one descent and exact low destination");
-    observeJourney(fixture, *built.plan);
+    bool airborne = false, landed = false;
+    observeJourney(fixture.world,
+                   fixture.start,
+                   fixture.goal,
+                   *built.plan,
+                   [&](Vec3 p, Vec3, bool flight, bool terminal) {
+                       if (!flight)
+                           return;
+                       require(p.y >= lower.referenceY()
+                                   && (p.x > upper.xMax + half || p.y >= upper.referenceY()),
+                               "observed body never enters either deck");
+                       airborne |= !terminal && p.y > upper.referenceY();
+                       landed |= terminal && fixture.world.contact(p) == lowSupport;
+                   });
+    require(airborne && landed, "observed launch and reception on the low deck");
     std::printf("Ground levels cost=%.9g work=%llu\n",
                 report.search.cost,
                 static_cast<unsigned long long>(work.used()));
@@ -430,6 +464,269 @@ void resources(Fixture& fixture) {
                 && !built.plan->prepared(),
             "a new support revision cannot reuse the old physical graph");
 }
+
+struct Surface {
+    MovementSupport support;
+    double firstX, lastX, base, grade;
+
+    double height(double x) const noexcept {
+        return base + x * grade;
+    }
+    double referenceY(double x) const noexcept {
+        return height(x + half) + half;
+    }
+    bool containsFootprint(Vec3 p) const noexcept {
+        return p.x >= firstX + half && p.x <= lastX - half && p.z >= half && p.z <= 8 - half;
+    }
+};
+constexpr Surface rampSurface{lowSupport, 0, 12, 0, .5};
+constexpr Surface stepLow{lowSupport, 0, 8, 0, 0}, stepHigh{highSupport, 8, 16, 1, 0};
+constexpr SourceRevision rampWide{54, 1}, rampNarrow{54, 2}, weakStep{54, 3};
+
+struct ReliefWorld final : MovementWorld, GroundStateSampler {
+    GroundFrame frame{{}, GroundUpAxis::positiveY};
+    std::span<const Surface> surfaces;
+    SourceRevision version;
+
+    ReliefWorld(std::span<const Surface> surfaces, SourceRevision version)
+        : surfaces(surfaces), version(version) {}
+    SourceRevision revision() const noexcept override {
+        return version;
+    }
+    Vec3 gravity() const noexcept override {
+        return {0, -acceleration, 0};
+    }
+    MovementState state(const Surface& surface, double x) const noexcept {
+        return {{x, surface.referenceY(x), 4}, {}, surface.support, 0};
+    }
+    std::optional<MovementSupport> contact(Vec3 p) const noexcept {
+        for (const auto& surface : surfaces)
+            if (surface.containsFootprint(p) && p.y == surface.referenceY(p.x))
+                return surface.support;
+        return {};
+    }
+    SearchSourceStatus sample(const GroundMesh&,
+                              std::uint32_t,
+                              Vec3 p,
+                              GroundStateSink& sink,
+                              WorkContext& context) override {
+        for (const auto& surface : surfaces) {
+            if (!context.work.consume(1))
+                return SearchSourceStatus::workLimit;
+            const auto height = surface.referenceY(p.x);
+            if (!surface.containsFootprint(p) || std::abs(height - p.y) > .5)
+                continue;
+            p.y = height;
+            return sink.offer({p, {}, surface.support, 0}) ? SearchSourceStatus::ready
+                                                           : SearchSourceStatus::invalid;
+        }
+        return SearchSourceStatus::ready;
+    }
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& path,
+                               WorkContext& context) override {
+        const auto answer = [&](MovementStatus status,
+                                MovementRefusal refusal = MovementRefusal::none) {
+            return MovementBodyCheck{status, refusal, MovementCoverage::wholeMovement, version};
+        };
+        if (!context.work.consume(1))
+            return answer(MovementStatus::workLimit);
+        const auto& a = candidate.request().initial;
+        const auto& b = candidate.request().terminal;
+        if (candidate.request().body.value != body.value || a.hostState != 0 || b.hostState != 0)
+            return answer(MovementStatus::unsupported, MovementRefusal::capability);
+        if (!a.support || !b.support || contact(a.position) != a.support
+            || contact(b.position) != b.support)
+            return answer(MovementStatus::refused, MovementRefusal::support);
+        if (a.velocity != Vec3{} || b.velocity != Vec3{})
+            return answer(MovementStatus::refused, MovementRefusal::velocity);
+        const auto revision = candidate.modelRevision();
+        const auto mode = candidate.program().contact;
+        if (mode == MovementContact::continuousSupport
+            && (revision == walkRevision || revision == rampWide || revision == rampNarrow)) {
+            // The supported reference region of each fixture surface is affine
+            // and convex. Every point of the rest-to-rest segment preserves it.
+            return a.support == b.support
+                       ? answer(MovementStatus::ready)
+                       : answer(MovementStatus::refused, MovementRefusal::support);
+        }
+        if (surfaces.size() != 2 || mode != MovementContact::takeoffAndLanding
+            || (revision != transferRevision && revision != weakStep) || a.support != lowSupport
+            || b.support != highSupport)
+            return answer(MovementStatus::refused, MovementRefusal::capability);
+        const auto split = path.duration() / 4;
+        const auto beforeRiser = path.bounds(0, split);
+        const auto overRiser = path.bounds(split, split);
+        if (beforeRiser.status != MovementStatus::ready)
+            return answer(beforeRiser.status);
+        if (overRiser.status != MovementStatus::ready)
+            return answer(overRiser.status);
+        if (!beforeRiser.bounds || !overRiser.bounds)
+            return answer(MovementStatus::invalidInput);
+        // Before the split the box stays on the low side. Concavity keeps
+        // its bottom over the upper plane from the split to touchdown.
+        // Two bounds calls and O(1) local time/scratch for this one riser.
+        if (beforeRiser.bounds->maximum().x >= stepHigh.firstX - half
+            || overRiser.bounds->minimum().y < stepHigh.referenceY(b.position.x))
+            return answer(MovementStatus::refused, MovementRefusal::capability);
+        return answer(MovementStatus::ready);
+    }
+};
+
+GroundBuildResult reliefMesh(const ReliefWorld& world,
+                             float slope,
+                             double climb,
+                             SourceRevision revision,
+                             std::pmr::memory_resource& memory) {
+    std::array<Triangle, 4> faces;
+    std::size_t count = 0;
+    for (const auto& s : world.surfaces) {
+        const auto left = s.height(s.firstX), right = s.height(s.lastX);
+        const Vec3 a{s.firstX, left, 0}, b{s.firstX, left, 8}, c{s.lastX, right, 8},
+            d{s.lastX, right, 0};
+        faces[count++] = {a, b, c};
+        faces[count++] = {a, c, d};
+    }
+    WorkBudget work(credits);
+    return RecastGroundBuilder().build({std::span(faces).first(count),
+                                        world.frame,
+                                        *Aabb::fromCorners({-1, -1, -1}, {17, 8, 9}),
+                                        revision},
+                                       {.5, .25, 1, .25, climb, slope, 1.3F, 12, 0, 0, 6, .0001},
+                                       {1 << 20, 1 << 20, 4096},
+                                       work,
+                                       memory);
+}
+
+void ramp() {
+    rgn_tests::TrackingResource memory;
+    ReliefWorld world(std::span(&rampSurface, 1), {51, 1});
+    const auto excluded = reliefMesh(world, 15, .5, {53, 1}, memory);
+    auto accepted = reliefMesh(world, 45, .5, {53, 2}, memory);
+    require(excluded.status == GroundBuildStatus::empty && accepted.mesh,
+            "provider slope threshold is independent of the movement profile");
+    const auto start = world.state(rampSurface, 2), goal = world.state(rampSurface, 10);
+    constexpr std::array<double, 1> times{1};
+    auto limits = groundLimits;
+    const std::array wide{
+        MovementChoice{model(rampWide, limits, MovementMetric::spatial), 16, times}};
+    limits.maximumRange = 8.25;
+    const std::array narrow{
+        MovementChoice{model(rampNarrow, limits, MovementMetric::spatial), 16, times}};
+    WorkBudget proof(credits);
+    const auto refused = prepareMovement(
+        *narrow.front().model, {start, goal, body, times.front()}, world, checks, proof, memory);
+    require(refused.status == MovementStatus::refused && refused.refusal == MovementRefusal::range,
+            "spatial range includes the ramp rise");
+    for (bool restricted : {false, true}) {
+        WorkBudget work(credits);
+        auto built = planGround(world,
+                                *accepted.mesh,
+                                restricted ? narrow : wide,
+                                start,
+                                goal,
+                                searchAlgorithms::aStar,
+                                work,
+                                memory);
+        require(built.plan && built.plan->advance(128).phase == NavigationPhase::ready
+                    && built.plan->prepared()
+                    && built.plan->prepared()->phases().size() == (restricted ? 2 : 1),
+                "the same mesh yields one or two phases according to spatial range");
+        observeJourney(world, start, goal, *built.plan, [](Vec3 p, Vec3 v, bool flight, bool) {
+            require(!flight
+                        && std::abs(p.y - rampSurface.referenceY(p.x)) <= checks.positionTolerance
+                        && std::abs(v.y - rampSurface.grade * v.x) <= checks.velocityTolerance,
+                    "observed pose and velocity follow the affine contact");
+        });
+    }
+    std::printf("Ground ramp direct_phases=1 restricted_phases=2\n");
+}
+
+SearchStatus topologyAcrossStep(const GroundMesh& mesh, std::pmr::memory_resource& memory) {
+    const auto polygons = mesh.polygons();
+    const auto extremes =
+        std::minmax_element(polygons.begin(), polygons.end(), [](const auto& a, const auto& b) {
+            return a.center.x < b.center.x;
+        });
+    require(extremes.first->center.x < stepHigh.firstX
+                && extremes.second->center.x > stepHigh.firstX,
+            "topology represents both sides of the step");
+    GroundSearchSpace graph(
+        mesh, static_cast<std::uint32_t>(extremes.second - polygons.begin()), {55, 1});
+    SearchRegistry registry;
+    WorkBudget work(credits);
+    auto search = registry.create(searchAlgorithms::aStar,
+                                  graph,
+                                  {static_cast<std::uint64_t>(extremes.first - polygons.begin())},
+                                  work,
+                                  searchLimits,
+                                  memory);
+    require(bool(search.query), "step topology query");
+    return search.query->advance(128).status;
+}
+
+void rise() {
+    rgn_tests::TrackingResource memory;
+    const std::array surfaces{stepLow, stepHigh};
+    ReliefWorld world(surfaces, {52, 1});
+    auto disconnected = reliefMesh(world, 45, .25, {53, 3}, memory);
+    auto connected = reliefMesh(world, 45, 1.25, {53, 4}, memory);
+    require(disconnected.mesh && connected.mesh
+                && topologyAcrossStep(*disconnected.mesh, memory) == SearchStatus::noPath
+                && topologyAcrossStep(*connected.mesh, memory) == SearchStatus::found,
+            "provider climb changes topological connectivity");
+    const auto start = world.state(stepLow, 6), goal = world.state(stepHigh, 10);
+    constexpr std::array<double, 1> walkTime{1}, transferTime{2};
+    const MovementChoice planar{
+        model(walkRevision, groundLimits, MovementMetric::gravityPlane), 16, walkTime};
+    auto reduced = ballistic;
+    reduced.departureVelocity.maximum = 8;
+    reduced.initialChange.maximum = 8;
+    const std::array weak{
+        planar,
+        MovementChoice{model(weakStep, groundLimits, MovementMetric::gravityPlane, reduced),
+                       16,
+                       transferTime}};
+    const std::array full{
+        planar,
+        MovementChoice{
+            model(transferRevision, groundLimits, MovementMetric::gravityPlane, ballistic),
+            16,
+            transferTime}};
+    WorkBudget proof(credits);
+    const auto limited = prepareMovement(*weak.back().model,
+                                         {start, goal, body, transferTime.front()},
+                                         world,
+                                         checks,
+                                         proof,
+                                         memory);
+    require(limited.status == MovementStatus::refused && limited.refusal == MovementRefusal::launch,
+            "transfer profile checks launch speed independently of climb");
+    for (const auto choices :
+         {std::span<const MovementChoice>(weak).first(1), std::span<const MovementChoice>(weak)}) {
+        WorkBudget work(credits);
+        auto built = planGround(
+            world, *connected.mesh, choices, start, goal, searchAlgorithms::aStar, work, memory);
+        require(built.plan && built.plan->advance(128).search.status == SearchStatus::noPath
+                    && !built.plan->prepared(),
+                "connected mesh alone cannot authorize the step");
+    }
+    WorkBudget work(credits);
+    auto built = planGround(
+        world, *connected.mesh, full, start, goal, searchAlgorithms::aStar, work, memory);
+    require(built.plan && built.plan->advance(128).phase == NavigationPhase::ready
+                && built.plan->prepared() && built.plan->prepared()->phases().size() == 1,
+            "full transfer admits one physical rise");
+    bool rose = false;
+    observeJourney(world, start, goal, *built.plan, [&](Vec3 p, Vec3, bool flight, bool terminal) {
+        require(flight && p.y >= stepLow.referenceY(p.x)
+                    && (p.x <= stepHigh.firstX - half || p.y >= stepHigh.referenceY(p.x)),
+                "observed body clears the riser");
+        rose |= !terminal && p.y > stepHigh.referenceY(p.x);
+    });
+    require(rose, "observed ascent and high support after reception");
+    std::printf("Ground step connected=1 planar=refused weak_launch=refused full=arrived\n");
+}
 }
 
 int main(int argc, char** argv) {
@@ -437,7 +734,10 @@ int main(int argc, char** argv) {
         if (argc != 2)
             return 2;
         const std::string_view category = argv[1];
-        if (category == "frame") {
+        if (category == "relief") {
+            ramp();
+            rise();
+        } else if (category == "frame") {
             Fixture fixture({{1024, -2048, 4096}, GroundUpAxis::negativeZ});
             separateDecks(fixture);
             transfer(fixture, searchAlgorithms::dijkstra);

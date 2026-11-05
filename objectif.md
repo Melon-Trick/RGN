@@ -89,21 +89,55 @@ distinct. Voir aussi [Baraff](https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.p
 pour la dynamique du corps et [LaValle](https://lavalle.pl/planning/ch13.pdf)
 pour la distinction entre état et commande en planification physique.
 
-### Prochaine action
+### Décision P02 — Rampe affine et franchissement d'une marche
+
+Le corpus de rampe projette les échantillons Ground sur le plan
+de contact hôte sous la limite de projection existante. La face
+inférieure du corps aligné touche le plan au bord amont. Une
+translation de repos à repos entre deux états de la même surface
+suit le segment inclus dans la région de contact convexe.
+La portée spatiale du modèle distingue la route directe d'une
+route en deux mouvements, avec le même maillage et la même
+portée de génération. La limite de pente du provider garde son
+propre essai. Prendre la hauteur discrétisée comme contact ou
+prendre la distance projetée comme portée spatiale masquerait
+une partie du problème.
+
+Sur la marche, le modèle sur support conserve le contact
+continu d'une même surface. Le transfert autorisé depuis le
+palier bas reste en retrait du riser jusqu'au premier quart.
+La concavité verticale assure ensuite le dégagement jusqu'à
+la réception sur le palier haut. Les reçus utilisent la même
+intégration indépendante que pour la descente. Le corpus
+exerce deux seuils de construction, un profil planaire et les
+limites d'impulsion du modèle. Les connexions du maillage
+restent des données de génération, avec contrôle physique
+par transition. Le franchissement à contact continu du riser
+exigerait un autre modèle hôte, notamment pour décrire les
+changements de contact du corps.
+
+Voir [Recast rcConfig](https://recastnav.com/structrcConfig.html)
+pour le seuil de marche du provider,
+[Tedrake](https://underactuated.mit.edu/contact.html) pour les
+changements de contact et
+[Baraff](https://www.cs.cmu.edu/~baraff/sigcourse/notesd2.pdf)
+pour la contrainte de non-pénétration. La composante balistique
+verticale suit les équations du [NASA Glenn Research Center](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/ballistic-flight-equations/).
+
+### Qualification et suite
 
 [D77](docs/kernel.md#ground-physical-levels) démontre les paliers
 superposés, le transfert descendant et le repère translaté à
 verticale −Z sous la même autorité. Neuf tests ciblés passent sur
 Windows et Linux, dont quatre également sous ASan/UBSan.
 
-Exercer une rampe de pente connue et une marche sur des scènes
-distinctes. Les régressions `ground-parameters` mesurent déjà
-l'effet de `maximumSlopeDegrees` et `maximumClimb` sur le maillage.
-Conserver cette preuve distincte d'un mouvement préparé. Choisir
-une projection de contact hôte avec preuve continue sur la rampe,
-puis comparer le profil qui accepte le mouvement et celui qui
-le refuse à provider inchangé. Pour la marche, établir ce que
-la connexité autorise à proposer et ce que le corps peut exécuter.
-Confronter [rcConfig](https://recastnav.com/structrcConfig.html),
-[la planification par contact de Tedrake](https://underactuated.mit.edu/contact.html)
-et [les contraintes de non-pénétration de Baraff](https://www.cs.cmu.edu/~baraff/sigcourse/notesd2.pdf).
+[D78](docs/kernel.md#ground-physical-relief) isole les seuils du
+maillage et les limites du modèle sur une rampe et une marche.
+Les reçus attestent le contact, les vitesses et l'arrivée.
+Dix tests ciblés passent sur Windows et Linux, dont cinq
+également sous ASan/UBSan. La qualification couvre les surfaces
+et capacités déclarées par le corpus.
+
+Examiner ensuite les transitions explicites entre les sources
+Ground et Volume, en conservant le même corps et la même
+autorité à travers les changements de support.

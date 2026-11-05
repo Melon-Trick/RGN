@@ -1,10 +1,10 @@
 # Validation pendant la conception de la refonte
 
-T18c/D77 couvre les paliers superposés, la descente physique, le repère
-cardinal et les ressources. Cibler
+T18c/D77–D78 couvre les paliers superposés, les transferts physiques,
+le relief, le repère cardinal et les ressources. Cibler
 `^rgn[.](ground-levels-|ground-(generation|parameters|precision)$|movement-graph-ground$|navigation-journeys$)`
-sur Windows et Linux. Rejouer `separation`, `transfer`, `frame` et `resources`
-dans `rgn.ground-levels-sanitized`. Le corpus utilise le builder Ground
+sur Windows et Linux. Rejouer `separation`, `transfer`, `frame`, `resources`
+et `relief` dans `rgn.ground-levels-sanitized`. Le corpus utilise le builder Ground
 natif et des observations intégrées indépendantes des échantillons du modèle.
 
 T18b/D76 couvre la forme composée canonique de scène, le changement de

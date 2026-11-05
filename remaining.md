@@ -158,7 +158,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   [sur paliers superposés](docs/kernel.md#ground-physical-levels) qualifient
   une descente physique au bord et un repère translaté à verticale −Z.
-  Le relief, la montée et les profils de franchissement restent ouverts.
+  Les essais de [rampe et de marche](docs/kernel.md#ground-physical-relief)
+  isolent les limites de génération et de profil, avec montée observée.
+  La qualification des transitions entre représentations reste ouverte.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,
