@@ -162,8 +162,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   isolent les limites de génération et de profil, avec montée observée.
   Le [parcours mixte Ground–Volume](docs/kernel.md#ground-volume-transitions)
   qualifie les liens physiques explicites, les vitesses aux jonctions et une
-  seule autorité sous translation. Restent la qualification du plan 2D,
-  les repères tournés et l'intégration des jonctions mixtes aux hôtes cibles.
+  seule autorité sous translation. Le [parcours 2D](docs/kernel.md#planar-physical-navigation)
+  qualifie les détours pour deux empreintes fixes et le refus hors plan.
+  Restent les rotations non qualifiées, les repères tournés et l'intégration
+  des jonctions mixtes aux hôtes cibles.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,

@@ -34,15 +34,51 @@ physique par le même pipeline, avec un corps et des limites déclarés.
 
 ### Sources à confronter
 
-[LaValle §4.2.2, configuration d'un corps dans le plan](https://lavalle.pl/planning/ch4.pdf),
+[LaValle §4.2.1 et §4.3, configurations planes et obstacles](https://lavalle.pl/planning/ch4.pdf),
 [Box2D, géométrie et shape cast](https://box2d.org/documentation/md_collision.html),
 [OMPL, espace de configuration SE(2)](https://ompl.kavrakilab.org/classompl_1_1base_1_1SE2StateSpace.html).
 Comparer les hypothèses de position, orientation, contact et balayage avant
 un choix d'architecture. Le premier corpus peut isoler une orientation fixe,
 avec une justification et une limite explicites.
 
+### P01 — Utiliser le provider Ground dans un repère physique plan
+
+La surface Recast décrit l'aire 2D utile dans le plan local XZ. Le sampler
+construit ses états dans le plan physique déclaré, à une cote normale unique,
+et l'hôte vérifie les ancres en entrée, les supports et les composantes
+normales des vitesses. Ground échantillonne des centres et bords en 2,5D,
+mais son adaptateur hôte fixe ici la dimension du monde à deux. Il n'y a
+pas de projection silencieuse d'une demande tridimensionnelle.
+
+Un monde test compare deux empreintes rectangulaires à orientation fixe sur
+la même topologie, avec une marge de génération inférieure aux deux corps. Les
+propositions suivent un cubique sans vitesse aux extrémités et sans impulsion,
+dont le lieu est le segment droit. Le validateur teste la cote normale sur
+toute la trajectoire, puis le segment contre chaque obstacle dilaté par les
+demi-dimensions du corps. Avec B obstacles rectangulaires, le contrôle coûte
+O(B) en temps et O(1) en scratch hors requête de bornes. Un second modèle à
+extrémités valides produit une excursion normale que le validateur doit
+refuser. LaValle §4.2.1 et OMPL SE(2) séparent deux degrés de translation
+et l'orientation. La tranche fixe cette dernière explicitement. La lecture
+de Box2D confirme la distinction entre balayage à orientation fixe et
+rotation. Ici, le segment fermé teste aussi le contact initial.
+
+Une source dédiée pourrait exploiter une carte 2D native sans rasteriser le
+sol et réduire le coût des très grandes cartes. Cette qualification mesure
+le besoin avec les contrats communs avant d'ajouter une représentation. Une
+tranche de Volume imposerait des ancres sans support et des centres cellulaires
+3D à filtrer. Ground garde O(N+C) états et options pour N états et C choix
+aplaties, avec jusqu'à O(N*C) travail par expansion, hors validation. Il
+n'offre pas de complétude continue ni de passage garanti sous la résolution
+de la triangulation et de l'échantillonnage. Aucun nouveau solveur ou contrat
+public n'est requis pour le premier hôte plan à corps fixe.
+
 ### Prochaine action
 
-Auditer Ground et le modèle physique pour identifier la représentation plane
-la plus simple qui conserve une preuve de balayage et un graphe suffisamment
-expressif. Définir le corpus et consigner le choix avant implémentation.
+Les cinq cas et huit régressions passent sur Windows et Linux. Les cinq cas
+passent aussi sous ASan/UBSan. Le premier réglage de génération a déclenché
+la limite d'états. Le corpus final emploie un espacement de deux mètres et
+512 états, et le test de refus exerce séparément la limite de deux états.
+Le résultat et ses limites sont documentés dans
+[D80](docs/kernel.md#planar-physical-navigation). Après le commit, reprendre
+le transport explicite des repères du parcours Ground–Volume.

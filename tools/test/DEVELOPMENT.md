@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T18e/D80 couvre le parcours physique dans un plan et le choix de passage
+selon l'empreinte. Cibler
+`^rgn[.](planar-movement-|ground-(generation|parameters)$|ground-levels-(relief|frame)$|joined-movement-(journey|frame)$|navigation-(journeys|snapshot-admission)$)`
+sur Windows et Linux. Rejouer `route`, `dimensions`, `plane`, `frame`
+et `resources` dans `rgn.planar-movement-sanitized`. Vérifier format et nommage
+du corpus. L'essai passe par la construction Ground et l'autorité communes.
+
 T18d/D79 couvre la composition physique Ground–Volume par liens explicites.
 Cibler `^rgn[.](joined-movement-|ground-levels-|volume-movement-(routes|validity)$|navigation-(journeys|snapshot-admission)$)`
 sur Windows et Linux. Rejouer `journey`, `frame`, `refusals`, `revisions`

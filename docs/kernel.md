@@ -6177,3 +6177,52 @@ sur Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
 Les consommateurs des deux SDK installés compilent, lient et exécutent le
 contrôle des IDs composés. Le nommage couvre les trois unités modifiées et
 le nouveau header. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="planar-physical-navigation"></a>
+
+## Navigation physique dans un plan 2D — T18e/D80
+
+Le builder commun utilise le provider Ground natif pour une aire plane
+triangulée autour d'un obstacle. L'hôte définit le plan local XZ et un seul
+support. Le sampler construit les poses à partir des deux coordonnées
+tangentes, et l'adaptateur refuse explicitement une ancre hors du plan,
+y compris lorsque le départ et le but sont identiques. Les mouvements
+conservent le même corps et l'autorité existante jusqu'à l'arrivée observée.
+
+La qualification fixe l'orientation et utilise des rectangles 2D, avec les
+configurations de translation correspondant à la partie plane de SE(2).
+Le monde valide le balayage entier. Pour le cubique à vitesse nulle aux deux
+extrémités, le lieu parcouru est le segment fermé entre les poses. Dilater
+l'obstacle par les demi-dimensions du corps ramène la collision à deux
+intervalles sur ce segment, en incluant le contact initial. Le calcul coûte
+**O(B)** en temps et **O(1)** en scratch pour B obstacles rectangulaires,
+hors requête des bornes du modèle. Le contrôle des bornes interdit également
+une excursion normale entre deux poses autorisées.
+[LaValle §4.2.1 et §4.3](https://lavalle.pl/planning/ch4.pdf),
+[Box2D, balayage à orientation fixe](https://box2d.org/documentation/md_collision.html),
+[OMPL, SE(2)](https://ompl.kavrakilab.org/classompl_1_1base_1_1SE2StateSpace.html).
+
+Sur le même maillage et avec le même mouvement, l'agent étroit prend le
+passage inférieur. L'agent large doit emprunter le passage supérieur, qui
+prend plus de temps. L'intégration indépendante du modèle vérifie le support
+et la vitesse à chaque observation. Un deuxième modèle produit un arc que
+le monde refuse malgré ses deux extrémités dans le plan. Dijkstra rejoue le
+trajet dans un repère translaté, avec le même refus d'arc. L'épuisement du
+travail en recherche et la limite d'états à la génération ont leurs propres
+statuts. Le premier échantillonnage à un mètre a effectivement rencontré le
+plafond de 256 états. La fixture finale déclare un espacement de deux mètres
+et 512 états, puis exerce séparément un plafond de deux états.
+
+Une source 2D spécialisée pourrait s'appuyer directement sur les données
+planes d'un hôte. La tranche utilise Ground pour conserver les ancres, le
+support, le builder et les limites existants. Une tranche de Volume aurait
+une topologie 3D à filtrer et des états sans support. L'échantillonnage
+Ground et sa rasterisation limitent la couverture des passages étroits.
+La validation qualifie le corps rectangulaire à orientation fixe et les
+modèles déclarés de cette fixture. Elle laisse ouverts la rotation continue
+en 2D, les autres empreintes et les cartes à plus grande échelle.
+
+**Validation.** Cinq catégories et huit régressions directes passent sur
+Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
+Le corpus est couvert par le formatter et l'audit de nommage ciblé.
+Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
