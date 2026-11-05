@@ -348,3 +348,9 @@ Pour D40, [LaValle chapitre 13](https://lavalle.pl/planning/ch13.pdf) complète
 S93 sur les modèles différentiels et l'intégration. Même ouvrage, jamais une
 source indépendante supplémentaire du chapitre 12. Ni ces sources ni nextafter
 ne prouvent notre contrôleur ; les preuves rouges/vertes restent nécessaires.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S95 | W3C WAI, [Labeling Controls](https://www.w3.org/WAI/tutorials/forms/labels/) | But visible et association label/contrôle. Référence web, pas une certification d'accessibilité du canvas natif ImGui. |
+| S96 | Microsoft, [Combo box and list box](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/combo-box) | Sélection compacte et en-tête lisible ; conseils Windows natifs, sans imposer WinUI ou qualifier notre rendu. |
+| S97 | Dear ImGui, [FAQ, ID Stack](https://github.com/ocornut/imgui/blob/master/docs/FAQ.md) | Identités stables avec ##/PushID et labels visibles séparés ; API primaire relue pour D41, sans modification du code tiers. |

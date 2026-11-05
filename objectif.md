@@ -15,8 +15,8 @@ identité, une autorité, diagnostics distincts et enveloppes de génération h�
 Contexte, décisions D35–D37, sept parcours positifs, refus à portée exacte,
 qualifications CPU et limites sont dans docs/. Le formulaire est raccordé et
 compilé ; les [scénarios graphiques et le freinage libre](docs/studio.md#freinage-et-temps-représentable--t16d40)
-ont leur preuve distincte. Cela ne qualifie ni les clics du formulaire, ni le
-coût CPU de ce nouveau pipeline. Finir ces preuves avant l'audit T16.
+ont leur preuve distincte. Les [contrôles manuels au sol](docs/studio.md#formulaire-du-suivi--t16d41)
+ont aussi leur preuve ; le coût CPU de ce pipeline reste à mesurer avant l'audit T16.
 
 ### Autorité et invariants
 
@@ -59,14 +59,34 @@ comparé à une charge différente ou de qualification générale depuis une fla
 
 ### Travail et qualification attendus
 
+**D41 — Profil opté.** Ajouter au pilote following existant `profile <ground|volume> <count>`.
+Compte positif explicite, refus syntaxe/overflow/zéro. Même SceneJourney que
+Studio : JSON compilé, smoothing et suivi activés explicitement, permissions
+hôtes existantes, préparation/guide/exécution réelle puis huit ticks de maintien
+Volume. Pas d'oracle de clearance du test dans la boucle chronométrée ; seules
+arrivée/autorité/maintien/libération et compteurs sont vérifiés. PMR de scène et
+journey comptée, allocations ordinaires/RSS exclues ; sortie stdout optée sans IO.
+S14/FlameGraph, perf-record officiel Linux et Google Benchmark User Guide
+(répétitions, compteurs, distinction CPU/temps écoulé) fondent la mesure ; aucun
+code ou dépendance supplémentaire repris. Trois temps non instrumentés et
+une capture CPU-clock par domaine, mêmes entrées/résultats, limites explicites
+des fichiers/temps et cache FlameGraph existant. Pas de gain comparé à une charge
+différente ou de qualification Release depuis le build Debug.
+
+La première capture sol de 64 parcours à 199 Hz atteint le plafond perf de
+8 Mio et termine par SIGTERM : conserver l'échec, ne pas le qualifier. Les trois
+temps non instrumentés complets et leurs compteurs sont utilisables. Fixer
+explicitement la prochaine capture à 99 Hz, même charge/configuration/binaire,
+sans augmenter le plafond ; réutiliser les timings seulement après vérification
+des empreintes du binaire, kernel et sources. Le plafond natif --max-size est
+un arrêt approximatif par enregistrements ; RLIMIT_FSIZE 16 Mio reste la borne
+fichier dure. Écart de collecte et métriques propres à chaque capture documentés.
+
 Le [correctif D40 et ses décisions/preuves](docs/studio.md#freinage-et-temps-représentable--t16d40)
 sont documentés chez leur propriétaire ; aucun travail de solveur n'en découle.
 
-1. Ouvrir le formulaire réel : vérifier activation, poids, permissions et édition
-   via le protocole existant, navigation des sections et lisibilité. Capturer
-   les faits utiles avec emplacements/plafonds explicites, sans surinterpréter
-   les deux captures finales déjà inspectées. Tester seulement les consommateurs
-   modifiés si une correction UI devient nécessaire.
+1. Conserver les preuves des contrôles manuels chez Studio ; pas de nouvelle
+   campagne UI ou d'algorithmes inchangés pour les seules mesures restantes.
 2. Profiler le pipeline CPU réel avec configuration identifiée et répétitions
    bornées. Éviter de mesurer un autre parcours ou les seuls validateurs du test.
    Réutiliser arbres/SDK/outils ; inspecter les piles et distinguer CPU, PMR,
@@ -80,7 +100,7 @@ sont documentés chez leur propriétaire ; aucun travail de solveur n'en découl
 
 ### Prochaine action
 
-Inspecter les contrôles du formulaire, puis finir le profil CPU/FlameGraph D39.
+Finir le profil CPU/FlameGraph D39/D41, puis auditer T16.
 L'objectif
 complet reste actif : autres primitives/compositions, orientation, évitement/ORCA,
 coordination, dimensions, longue distance et bindings demeurent au backlog global.

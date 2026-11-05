@@ -174,8 +174,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   portées de génération distinctes des capacités et refus physique conservé.
   Formulaire compilé ; [huit scénarios graphiques avec suivi](docs/studio.md#freinage-et-temps-représentable--t16d40)
   passent (aller/retour/interruption/édition sol et vol), avec captures inspectées
-  et correction physique d'un freinage sous-résolution du temps. Clics du
-  formulaire et profilage de ce pipeline restent ouverts, avec les autres limites.
+  et correction physique d'un freinage sous-résolution du temps. Les
+  [clics du formulaire](docs/studio.md#formulaire-du-suivi--t16d41) sont vérifiés
+  au sol à la largeur par défaut ; profilage de ce pipeline encore ouvert,
+  avec les autres limites.
   Orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

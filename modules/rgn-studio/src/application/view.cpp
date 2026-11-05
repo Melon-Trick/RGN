@@ -317,7 +317,9 @@ ViewCommand Workspace::draw(const Frame& frame) {
         countInput("Portee en phases", draftSettings_.smoothing.settings.maximumSpan);
         ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
         auto& following = draftSettings_.following;
-        if (ImGui::BeginCombo("Preference", following.settings.strategy.c_str())) {
+        ImGui::TextUnformatted("Preference");
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::BeginCombo("##following-preference", following.settings.strategy.c_str())) {
             for (const auto key :
                  {steeringAlgorithms::stop, steeringAlgorithms::seek, steeringAlgorithms::arrive})
                 if (ImGui::Selectable(key.data(), following.settings.strategy == key))
@@ -342,14 +344,13 @@ ViewCommand Workspace::draw(const Frame& frame) {
             auto found = std::find(following.models.begin(), following.models.end(), key);
             bool allowed = found != following.models.end();
             ImGui::PushID(key.data(), key.data() + key.size());
-            if (ImGui::Checkbox("Autoriser ce modele au suivi", &allowed)) {
+            ImGui::TextUnformatted(key.data(), key.data() + key.size());
+            if (ImGui::Checkbox("Autoriser au suivi", &allowed)) {
                 if (allowed)
                     following.models.emplace_back(key);
                 else
                     following.models.erase(found);
             }
-            ImGui::SameLine();
-            ImGui::TextUnformatted(key.data(), key.data() + key.size());
             ImGui::PopID();
         }
         if (ImGui::TreeNode("Quotas du suivi")) {

@@ -1215,3 +1215,33 @@ comme dans les captures précédentes ; aucun fallback de navigation.
 empreintes et égalité de tous les pixels avec les PNG conservés ; trace dans
 l'archive. Pas de copie SDK ou nouvel arbre de build. Clics du formulaire et
 profil CPU/FlameGraph du pipeline suivi restent à qualifier avant l'audit T16.
+
+### Formulaire du suivi — T16/D41
+
+L'inspection manuelle à la largeur par défaut (1280x800, panneau 0,27) montrait
+Preference et les identités des modèles coupées. Le combo reprend le motif
+label au-dessus, largeur disponible entière, identifiant interne stable.
+Chaque permission affiche l'identité de modèle sur sa propre ligne. Pas de
+nouvelle configuration, agrandissement forcé du panneau ou changement d'algorithme.
+S95/W3C WAI, S96/Microsoft ComboBox et S97/FAQ ImGui fondent lisibilité,
+association et identité ; ces trois travaux ne prouvent pas l'accessibilité
+générale du canvas. Alternative écartée : réduire la police pour masquer le défaut.
+
+[Preuve bornée](evidence/studio-following-ui.zip), 343 464 octets, SHA-256
+`ddc565ac1d4c189c42da1c3dd31c82f8fb01c7f1338022dc5f885615cccc5e5e` :
+source et binaire identifiés, build/help Windows et quatre captures natives JPEG.
+Cinq catégories de gestes : activation/sélection Arrive, saisie numérique d'un
+poids invalide et refus sans publication, permissions explicites, publication
+du brouillon sans mouvement, puis demandes/exécution/arrivée observée.
+Le premier poids mis à zéro refuse et conserve révision 1/corps/horloge.
+Après reconstruction, Arrive sans aucune permission de modification du suivi
+publie révision 2 puis arrive réellement à (16,0,0), temps 6,5, contrôle libre.
+Réautoriser seulement rgn.walk publie révision 3 sans déplacer le corps ; Retour
+puis Exécuter arrive à (1,0,0), temps 13, contrôle libre. Les deux vitesses
+finales affichées sont nulles. Labels et identités sont maintenant lisibles.
+
+Saisie testée par touches numériques natives ; l'injection Unicode type_text
+de l'outil n'a pas modifié ce champ natif, et n'est pas une preuve de collage
+ou d'entrée Unicode générale. Aucun clic manuel Volume ou contrôle de toutes
+les résolutions n'est annoncé. Les huit scénarios graphiques précédents restent
+leur preuve distincte. Le profil CPU/FlameGraph reste à terminer dans T16d.4.
