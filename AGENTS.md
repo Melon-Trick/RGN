@@ -31,7 +31,8 @@ supersede all previous single-agent retirement and architecture mandates.
   resolution, cost/permission separation, immutable versions with observed
   interruption, and bounded sharing through existing owners. Do not reopen
   these principles; catalogue implementation alone does not close profile work.
-- The user approved T15 P01-P08 in objectif.md: stable revisable graphs, shared
+- The user approved T15 P01-P08, now documented with the
+  [family audit](docs/kernel.md#incremental-family): stable revisable graphs, shared
   immutable change sets, bounded isolated sessions, LPA* first, exact scalar
   costs with transition-count tie breaking, and common physical preparation.
   Implement without reopening that agreement. Remesh without identity mapping

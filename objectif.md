@@ -5,122 +5,140 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T15 : réparation incrémentale et composition
+## Tâche courante — T16 : smoothing et steering composables
 
-### Contexte et périmètre restant
+### Contexte et résultat attendu
 
-U05 demande Dijkstra, A*, LPA*, D* Lite et D*. Les quatre premières stratégies
-sont disponibles dans leurs périmètres documentés ; **D* original reste absent**.
-Une capacité de solveur seule ne remplace pas sa composition physique. U02/U07/
-U18–U22 demandent des services sobres, substituables et accessibles par le builder,
-avec mouvements déclaratifs hôtes. Le partage de données n'est pas une coordination.
+U02/U06/U19–U22 demandent des déplacements naturels composant recherche,
+smoothing, steering, évitement et mouvements hôtes ; pas une IA de jeu générale.
+Le [socle des cinq recherches](docs/kernel.md#incremental-family) et le
+[départ physique canonique](docs/kernel.md#mobile-navigation) sont les entrées
+actuelles. Décisions/preuves de T15 restent dans docs/, pas dans ce contexte actif.
+Les parcours Ground/Volume fonctionnent, mais leurs modèles hôtes et recherches
+ne prouvent pas des services génériques de smoothing/steering encore absents.
 
-Entrées actuelles : [LPA*](docs/kernel.md#lpa-session),
-[graphes physiques natifs](docs/kernel.md#movement-graph),
-[NavigationSession](docs/kernel.md#navigation-session),
-[domaine additif exact](docs/kernel.md#additive-cost),
-[D* Lite](docs/kernel.md#dstar-lite) et
-[départ physique canonique mobile](docs/kernel.md#mobile-navigation).
-Décisions, alternatives, résultats et preuves des unités réalisées restent dans
-docs/ ; ce fichier garde uniquement le contexte de la tâche à poursuivre.
+Le [steering utilisateur](docs/edgn/steering.txt) annonce 126 entrées et des axes
+combinables. Le lire entièrement sans modifier/stager son édition. Vérifier le
+comptage actuel, classifier primitives/compositions/stratégies de niveau supérieur
+et capacités hôtes ; ne pas présenter les noms ou IDs historiques comme une ABI
+nouvelle déjà implémentée. Préserver le périmètre demandé, sans créer une classe,
+interface, fichier ou moteur par entrée.
 
-### Autorité et invariants applicables
+Réaliser un premier lot natif composable et qualifié dans les builders existants,
+puis le faire consommer par les parcours réels. Une classification seule ne
+termine pas cette tâche ; aucun menu/registre ne doit annoncer des algorithmes
+absents. La couverture complète et les autres familles restent visibles au backlog.
 
-- P01–P08 sont approuvés : IDs sémantiques stables, vues immuables et lots COMPLETS
-  partagés, sessions isolées bornées, changements/grants explicites, coûts nuls
-  conservés avec départage par transitions et préparation physique commune.
-  Remesh sans mapping de sens impose restart ; pas de correspondance par proximité.
-- P09–P12 sont approuvés : NavigationSession compose planning et au plus une
-  MovementExecution existante. Mondes de planning/courant et leurs owners ont des
-  rôles distincts ; configuration commune/profil/requête et quotas sont résolus.
-- L'utilisateur délègue les choix d'architecture dans le périmètre produit :
-  documenter contexte, choix, alternatives, limites et au moins trois sources
-  indépendantes pertinentes, puis réaliser sans validation étape par étape.
+### Autorité et invariants
+
+- L'utilisateur délègue les choix d'architecture dans le produit convenu :
+  expliquer contexte, décision, alternatives, limites et au moins trois sources
+  indépendantes pertinentes avant code ; réaliser sans validation étape par étape.
   Demander seulement une intention produit manquante ou un changement de périmètre.
-- D08 : somme exacte des valeurs binary64 non négatives fournies par les arcs ;
-  rapports/préfixes doubles arrondis une fois nearest/even, jamais clés exactes.
-  Overflow fini = refus explicite, pas de saturation, quantum, epsilon ou remise
-  à zéro. Chronologie physique et produits de tarification restent distincts.
-- D09 : D* Lite réel vers le but fixe, km/clés exacts et rekey différé. LPA* garde
-  ses ancrages fixes. Pas d'alias entre les algorithmes, pas de snapshot inventé.
-- D10 : départ = ID canonique dont l'état complet est résolu dans la source.
-  Changement seul ou combiné au snapshot/lot, même préparation et autorité.
-  Adoption par épisode/requête/graphe, métadonnées installées avant retrait des
-  owners, annulation après adoption ne signifie pas rollback. work mesure la
-  composition, search.work le solveur ; ni refund ni grant physique renouvelé.
-- Une proposition réparée n'efface pas un effet/reçu inconnu et ne remplace pas
-  une autorité engagée. Premier begin sur observation exacte, pas de téléportation,
-  snap de pose ou contrôleur supplémentaire. Les capacités sont décidées par les
-  contrats/registre réels, jamais par comparaison du texte d'une clé.
+- Kernel C++ générique, produits Gradle/CMake approuvés, fonctionnalités cohésives
+  et contrats substituables. Le support possède les mécanismes techniques, pas
+  les algorithmes de navigation. Pas de framework concurrent, classe par helper,
+  bus d'événements par appel ou reprise de l'ancien moteur/ABI/registries.
+- L'hôte fournit corps, mouvements déclaratifs, capacités et requêtes physiques.
+  Walk/jump/dash/flight ne sont pas des branches du kernel. Configurations
+  commune/profil/requête et sélection explicite du catalogue sont conservées.
+  Vitesses, horizons, distances, tolérances, poids et quotas sont publics ;
+  aucun réglage comportemental caché ou défaut recopié de l'ancien schéma.
+- Source/IDs désignent les états COMPLETS ; modifier vitesse/support/hostState
+  d'un état ne permet pas de publier l'ancien ID sous la même sémantique.
+  Les coûts exacts D08 et rapports/prefixes arrondis ont des rôles distincts.
+  Ne pas masquer une divergence entre coût recherché et candidat transformé.
+- Smoothing, préférences de steering et évitement doivent préserver le contrat
+  physique du mouvement. Une courbe jolie ne prouve pas un corps valide, ni une
+  vitesse souhaitée un contrôle exécutable. Préparation et admission restent
+  explicites ; pas de déplacement direct ou téléportation depuis un service.
+- Une MovementExecution existante conserve seule l'autorité ; saut engagé,
+  commande appliquée/reçu inconnu ou interruption ne sont pas effacés par une
+  nouvelle préférence. Observer/réconcilier/arrêter restent des faits physiques.
+  ORCA a ses propres hypothèses et ne valide pas des mouvements arbitraires.
+- Partage immuable de géométrie/configuration, état temporel éventuellement isolé
+  par agent sous quotas, grants explicites et callbacks sérialisés. Ni copie de
+  monde par agent, cache/historique illimité, retries ou budgets croissant cachés.
 
-### Prochaine unité prioritaire — D* original réel
+### Décisions à prendre à partir des sources et du code
 
-**Résultat attendu.** Réaliser la stratégie demandée D* original, puis la composer
-avec la même API incrémentale et NavigationSession. Ne pas enregistrer la clé avant
-que sa récurrence existe. D* Lite n'est pas une implémentation de D* sous un autre nom.
+1. Confronter le catalogue utilisateur aux fondements du steering. Séparer
+   une intention de translation, une orientation, un suivi de chemin, leur
+   composition et une décision tactique/observation hôte. Tracer chaque entrée
+   vers sa responsabilité/capacité plutôt que la supprimer comme « non simple ».
+2. Examiner MovementSource/MovementModel/MovementSequence, observations/autorité,
+   générateurs Ground/Volume, configuration et registres existants. Définir
+   précisément ce qu'un service reçoit et produit, les unités/dimensions,
+   identités/versions, erreurs, mémoire/travail et durées de vie. Préférer la
+   composition de primitives partagées à 126 copies de calculs ou un property bag.
+3. Comparer smoothing géométrique, transformation de trajectoire et adaptation
+   des états de jonction. Un shortcut absent de la source ou un état modifié
+   demande une proposition réellement générable/revalidée ; pas d'ancien ID ou
+   SearchReport coût/statut réutilisé pour faire passer un candidat différent.
+   Étudier courbure/dynamique, obstacles/corps et contraintes de domaine.
+4. Distinguer préférence de steering et réalisation physique. Définir la
+   temporalité d'une préférence pendant un mouvement déjà admis et les capacités
+   hôtes nécessaires. Ne pas transformer une sortie de steering en nouvelle
+   autorité ou altérer implicitement un programme non interruptible.
+5. Choisir le premier lot vertical après classification, avec trois à cinq
+   catégories significatives : stratégies réellement enregistrées, builders,
+   configuration par profil, préparation physique et consommation Ground/Volume.
+   Stop/seek/arrive et leurs compositions sont des candidats à étudier, pas
+   trois algorithmes annoncés livrés ni une réduction des 126 intentions demandées.
+   Qualifier aussi les refus/limites, pas seulement des vecteurs attendus.
 
-**Décisions à prendre à partir des sources et du code.**
+### Sources et alternatives à confronter avant réalisation
 
-1. Relire S67, définitions et PROCESS-STATE/MODIFY-COST/propagation, puis distinguer
-   D* original et sa variante focalisée. Déclarer précisément la variante réalisée,
-   ses conditions de terminaison/publication et le sens des arcs dirigés ; ne pas
-   attribuer à 1994 la récurrence D* Lite ou les performances d'une autre variante.
-2. Confronter tags NEW/OPEN/CLOSED, clés, distances et backpointers aux graphes
-   dirigés à actions parallèles, présences/suppressions, changements de coûts et
-   départ canonique mobile. Coûts nuls et prix binary64 suivent D08 ; démontrer les
-   invariants de l'adaptation coût/transitions et les tester contre un oracle
-   indépendant. Ni epsilon, interdiction cachée des zéros ou coût modifié.
-3. Réutiliser les mécanismes de propriété, quotas, callbacks et file quand ils
-   correspondent vraiment, sans forcer une récurrence dans un simple booléen.
-   Comparer propriétaire privé cohésif contre mécanismes communs limités ; éviter
-   une copie du contrôle de session ou une abstraction/classe par helper.
-   Les consommateurs haut niveau ne doivent pas connaître les tables du solveur.
-4. Respecter mises à jour/refus/adoption, révisions et grants existants. Résultat
-   complet avec actions originales et préfixes exacts, bornes et dépassements
-   explicites, copie tout-ou-rien. Aucun graphe inverse complet par agent, ancien
-   moteur, CBS ou ABI restauré. Source/monde restent partageables, état isolé.
-5. Raccorder la stratégie au registre, configuration résolue, builders/package
-   et parcours physiques Ground/Volume, y compris départ mobile réellement
-   observé. Toute capacité non supportée reste explicite ; pas de fallback.
+Relire S01/Reynolds (choix/steering/locomotion), S03/OMPL (validité), les sources
+primaires Recast/Detour et de lissage pertinentes au contrat retenu, S05/ORCA
+(hypothèses d'évitement), S18 (ownership/interfaces), S55 (intention/annulation
+contre résultat), S40 (formulation d'état) et les références de contrôle physique
+réellement nécessaires. [Catalogue](docs/research/refoundation_sources.md).
+Compléter par des travaux indépendants primaires lorsque le choix l'exige ;
+ni trois pages d'un projet ni une implémentation populaire ne prouvent RGN.
 
-**Sources à confronter avant code.** S67/Stentz 1994 (algorithme original),
-S08/S66 (alternative D* Lite/LPA*, une seule famille), S75 (ordre/addition et
-comparaison statique), S77 (numérique), S18 (propriété/ressources), S03/S55
-(validité et autorité). [Catalogue](docs/research/refoundation_sources.md).
-Trois travaux indépendants minimum par choix, alternatives et limites expliquées.
-Les papiers à coûts strictement positifs ne prouvent pas l'adaptation aux zéros,
-les quotas PMR, callbacks ou corps hôtes. Aucun code externe importé par défaut.
+Alternatives à comparer explicitement : préférence pure contre contrôleur,
+composition déclarative contre classe par mode, chemin géométrique contre
+séquence physique, transformation de proposition avant admission contre mutation
+active, mécanismes standards contre framework maison. Exposer coûts et capacités
+perdus/gagnés. Les décisions techniques sont déléguées ; les exigences utilisateur
+restent identifiées séparément. Aucune dépendance production distante/source
+GitHub récupérée au build ; licences/provenance conservées pour tout code dérivé.
 
-### Cinq catégories de qualification de cette unité
+### Cinq catégories de qualification de cette tâche
 
-1. **Réparation/coût** : graphes dirigés, actions parallèles, hausses/baisses,
-   ajouts/retraits, cycles nuls déconnectés/reconnectés, prix extrêmes et séries
-   aléatoires comparées à Bellman-Ford exact indépendant, pas seulement A* RGN.
-2. **Identités/capacités** : présence, départ mobile, but/domaine incompatibles,
-   révisions/deltas incomplets, refus explicites et clés de stratégie réellement
-   enregistrées. Pas de réutilisation d'un ID changeant de sens.
-3. **Ressources/vies** : états/file/résidence/scratch, grants exacts/refus,
-   chaque allocation utile et nettoyage, callbacks/réentrance/adoption/retrait
-   de versions sans historique illimité. Mesurer contrôles et payloads séparés.
-4. **Composition** : sessions isolées sur données/lots communs, annulation locale,
-   configuration/profils/registre/package et régressions directes LPA*/D* Lite.
-5. **Physique réelle** : Ground/Volume, préparation commune, obstacle changé,
-   départ observé canonique et suffixe exécuté jusqu'au but ; autorité/reçus
-   préservés, admission initiale exacte et refus hors capacités.
+1. **Sémantique et composition** : primitives/axes réellement retenus, cas limites
+   (cible superposée, immobile/mobile, continuité temporelle), mêmes unités et
+   sorties explicites, compositions réutilisant leurs primitives.
+2. **Validité physique** : corps/obstacles, jonctions et dynamique, Ground/Volume,
+   refus d'un shortcut ou d'une préférence inexécutable, préparation et arrivée
+   réellement observées dans l'hôte supporté. Aucun point projeté pour réussir.
+3. **Ressources et vies** : mémoire/temporels retenus bornés, grants exacts/refus,
+   chaque allocation utile, annulation/réentrance/stale et retrait des owners,
+   aucune publication partielle ou retry caché.
+4. **Isolation/configuration** : profils différents et données communes, versions
+   immuables/permissions, sessions intercalées et état par agent si nécessaire,
+   contrat de substitution clair entre stratégies/implémentations.
+5. **Consommation réelle** : registre et builder communs, SDK installé, parcours
+   natifs puis Studio dans leur périmètre ; autorité/commande/reçu/interruption
+   existants préservés. Un test de math seule ne qualifie pas ce pipeline.
 
-Fixer le scope dans tools/test/DEVELOPMENT.md avant code. Tester le composant et
-ses régressions directes seulement ; réutiliser arbres/SDK/consommateurs.
-Commenter les optimisations avec tailles/complexités/assumptions et mesurer
-avant de revendiquer un gain. Profilage FlameGraph opté/borné sur workload réel,
-pas une campagne ou des fichiers implicites en production. Préserver le steering
-utilisateur et Foxglove, supprimer les chemins remplacés et dossiers devenus vides.
+Fixer les scopes dans tools/test/DEVELOPMENT.md avant code : composant changé et
+régressions directes uniquement. Réutiliser arbres/SDK/consommateurs ; pas de
+campagne complète. Commenter les optimisations avec tailles/complexités/limites,
+mesurer CPU/mémoire et FlameGraph sur charge réelle quand pertinent. Captures
+optées/bornées, fichiers possédés/retention et refus disque plein explicites ;
+aucun rapport, compilation ou cache implicite en production.
 
 ### Sortie attendue puis suite
 
-Documenter dans docs/kernel.md les décisions, preuves, mesures et limites,
-mettre remaining.md à jour seulement dans les périmètres effectivement qualifiés,
-commit/push conventionnels par unités cohérentes. Auditer alors T15 entière avant
-de la clore : chaque stratégie et son raccord requis doivent être prouvés.
-La suite du backlog (smoothing/steering/évitement, coordination, dimensions,
-très longue distance, bindings) conserve son périmètre. Aucune tranche ciblée
-ne clôt l'objectif global par simple intention ou compatibilité supposée.
+Documenter les contrats retenus dans docs/navigation.md et leur réalisation/
+contexte/preuves dans les propriétaires docs existants, sans nouveau journal
+parallèle de dettes/stratégies/passation. Mettre remaining.md à jour seulement
+sur preuves, supprimer les chemins remplacés et dossiers devenus vides,
+commit/push conventionnels par unités cohérentes. Préserver steering utilisateur,
+Foxglove, licences, fixtures utiles, Studio et FlameGraph.
+
+Auditer les exigences de la tâche avant de la clore ; classifier ne suffit pas.
+La suite garde toute la cible smoothing/steering/évitement, multi-agent, dimensions,
+très longue distance et bindings. L'objectif global ne se termine pas par ce lot.

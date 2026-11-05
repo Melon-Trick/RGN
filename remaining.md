@@ -97,11 +97,14 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   contrats/qualifications ; ils ne sont pas annoncés disponibles par ce builder.
   Le [consommateur Studio Ground](docs/studio.md#shared-composition) utilise cette
   composition et son autorité de séquence ; son pipeline dupliqué est retiré.
-- [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,
+- [x] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,
   D*, avec contrats de mises à jour et mémoire incrémentale explicites.
   [A* et Dijkstra sélectionnables](docs/kernel.md#dijkstra) sont qualifiés dans
   le noyau statique partagé. LPA* dispose du raccord natif à sources fixes
-  décrit ci-dessous ; D* original reste absent et la famille reste ouverte.
+  décrit ci-dessous ; [D* original est réalisé](docs/kernel.md#original-dstar)
+  avec sa récurrence propre. [Audit final T15](docs/kernel.md#incremental-family) :
+  cinq stratégies réelles, contrats de ressources/versions et raccords natifs
+  dans leurs domaines déclarés ; aucun remesh ou multi-agent qualifié par cette ligne.
   Fractionner advance ne qualifie pas une réparation après modification du monde.
   [Contrat T15 approuvé](objectif.md) : graphe révisable, sessions isolées et lots
   partagés. [Contrat de graphe et lots natifs qualifiés](docs/kernel.md#search-changes) ;
@@ -115,7 +118,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [départ physique mobile](docs/kernel.md#mobile-navigation) est désormais raccordé :
   ID/état complet, changement seul ou combiné au snapshot, arrêt observé puis
   réparation et arrivée native, autorité existante conservée. Remesh reste ouvert ;
-  D* original n'est pas enregistré. Les preuves flottantes générales ne sont
+  D* original utilise les mêmes contrats et le même propriétaire de composition.
+  Les preuves flottantes générales ne sont
   pas déduites des oracles finis.
   [Assemblage physique commun](docs/kernel.md#path-preparation) extrait et testé
   avec chemins statiques/réparés, sans recopier leur préparation ou inventer des
@@ -138,7 +142,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   résultats publics arrondis une fois. Il remplace la métrique d'accumulation
   arrondie et ses anciennes gardes de terminaison, retirées du code.
   Oracles indépendants, refus numériques/PMR et surcoûts mémoire/CPU mesurés ;
-  D* original et garanties générales restent ouverts.
+  Les garanties générales hors des contrats/scopes déclarés restent ouvertes.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.
