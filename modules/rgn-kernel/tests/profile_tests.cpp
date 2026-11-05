@@ -576,7 +576,7 @@ void integration() {
     SparseVolumeBuilder provider;
     rgn_tests::BoxWorld world;
     world.field = {0, -10, 0};
-    world.half = {.2, .2, .2};
+    world.shape = studio::simulation::BodyBoxes({.2, .2, .2});
     auto volume = provider.build(geometry,
                                  {rgn_tests::box({0, 0, 0}, {16, 16, 16}), {}, {80, 1}},
                                  VolumeSettings(3),

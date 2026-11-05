@@ -914,6 +914,54 @@ parcours, interruptions, éditions et ressources existants restent vérifiés ;
 ce lot ne qualifie pas un nouveau desktop ou le smoothing dans son interface.
 
 
+<a id="studio-body-boxes"></a>
+
+## Balayage de plusieurs boîtes — T18b/D75
+
+`BodyBoxes` décrit des boîtes à orientation fixe, relatives au même
+point de référence. Une boîte est stockée en ligne. La liste d'un
+corps composé est immuable et partagée. Le plafond passé à la
+construction s'applique aux octets retenus des boîtes allouées.
+L'enveloppe fusionnée suffit pour l'inclusion dans le domaine
+rectangulaire connu. La collision traite séparément chaque partie
+pour conserver le passage libre entre elles. Le modèle reprend la
+distinction corps et formes de
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyCollision.html)
+et [Box2D](https://box2d.org/documentation/md_simulation.html), avec
+la couverture d'un segment décrite par
+[LaValle](https://lavalle.pl/planning/ch5.pdf).
+
+Les trajectoires proposées et les trajectoires intégrées par les
+forces passent dans le même vérificateur. Sur chaque intervalle,
+une borne extérieure disjointe suffit à prouver la séparation.
+Quand elle recoupe un obstacle, la borne intérieure au temps médian
+peut témoigner du contact. Sans preuve, la subdivision continue
+sous plafond de profondeur, scratch et crédits. Une tangence que
+les arrondis ne permettent pas de trancher refuse la couverture.
+Voir les sources S52, S114 et S126 du
+[catalogue](research/refoundation_sources.md).
+
+Pour P parties, B obstacles et une profondeur D, le pire cas
+est **O(2^D × P × (B+1))** en travail et **O(D)** en scratch,
+hors coût des bornes du modèle et de l'allocateur. Chaque intervalle,
+partie et paire effectivement examinés débitent le budget. Une borne
+concluante au premier intervalle ne demande aucun scratch. Le test de
+refus d'allocation force une subdivision et vérifie que la simulation
+conserve son état et son autorité.
+
+Le corpus compare une trajectoire préparée à une trajectoire de
+force indépendante. Une boîte décalée bloque les deux, et placer
+l'obstacle entre les boîtes les laisse passer. Le contrôle refuse
+un budget qui s'épuise avant la seconde forme et une marge incertaine.
+À cette étape, les scènes et leur rendu lisent encore la boîte unique
+du catalogue. Le raccord aux parcours composés, la publication et la
+visualisation restent dans la tâche T18b.
+
+Les 11 tests Studio et les 14 régressions des consommateurs directs
+passent sur Windows et Linux. Quatre cas Studio passent aussi sous
+ASan/UBSan. Le formatage et le nommage des huit unités modifiées
+passent. Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
 <a id="studio-smoothing"></a>
 ## Smoothing physique dans les parcours Studio — T16c.2
 

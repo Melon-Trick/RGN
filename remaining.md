@@ -21,8 +21,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Les [corps composés en translation](docs/kernel.md#compound-body-search) changent
   le chemin et l'admission dans le graphe d'essai. Le [balayage en
   rotation](docs/kernel.md#compound-body-rotation) y refuse un contact
-  entre deux poses libres. Le raccord des formes composées aux parcours
-  natifs et à l'hôte de démonstration reste à vérifier.
+  entre deux poses libres. L'hôte Studio partage désormais le
+  [balayage par forme](docs/studio.md#studio-body-boxes) entre préparation
+  et intégration. Le raccord aux scènes, au rendu et aux parcours natifs
+  de corps composés reste à vérifier.
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
   qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.

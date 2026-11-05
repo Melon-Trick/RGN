@@ -175,11 +175,13 @@ void composition() {
     const auto one = first.snapshot(), two = second.snapshot();
     Fixture f;
     f.actors = {{one,
-                 box(one.state.position - a.physics.half, one.state.position + a.physics.half),
+                 box(one.state.position + a.physics.shape.envelope().minimum(),
+                     one.state.position + a.physics.shape.envelope().maximum()),
                  NeighborKnowledge::linearVelocity,
                  {}},
                 {two,
-                 box(two.state.position - b.physics.half, two.state.position + b.physics.half),
+                 box(two.state.position + b.physics.shape.envelope().minimum(),
+                     two.state.position + b.physics.shape.envelope().maximum()),
                  NeighborKnowledge::linearVelocity,
                  {}}};
     auto population = f.build();

@@ -178,7 +178,7 @@ struct Fixture {
     std::shared_ptr<rgn_tests::BoxWorld> world(std::uint64_t epoch, bool blocked) const {
         auto value = std::make_shared<rgn_tests::BoxWorld>();
         value->version = {7, epoch};
-        value->half = {.1, .1, .1};
+        value->shape = studio::simulation::BodyBoxes({.1, .1, .1});
         value->field = flight ? Vec3{} : Vec3{0, -10, 0};
         if (detour)
             value->obstacles.push_back(obstacle());

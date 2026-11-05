@@ -1075,7 +1075,7 @@ Counts volumeCase(std::optional<double> stopAt,
     require(bool(built.volume), "Volume provider");
     rgn_tests::BoxWorld world;
     world.field = {0, -10, 0};
-    world.half = {.2, .2, .2};
+    world.shape = BodyBoxes({.2, .2, .2});
     world.obstacles = geometry.solids;
     auto model =
         MovementBuilder(demo::flying({100, 100, 100, 10}, {1, 0, 0}, 100)).build({61, 1}).model;

@@ -306,7 +306,7 @@ void incidence(MovementSource& source, std::span<const SearchState> ids, Memory&
 std::shared_ptr<rgn_tests::BoxWorld> world(std::uint64_t epoch, bool blocked) {
     auto result = std::make_shared<rgn_tests::BoxWorld>();
     result->version = {7, epoch};
-    result->half = {.1, .1, .1};
+    result->shape = BodyBoxes({.1, .1, .1});
     if (blocked)
         result->obstacles.push_back(*Aabb::fromCorners({3, -1, -1}, {5, 9, 9}));
     return result;

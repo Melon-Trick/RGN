@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T18b/D75 couvre le balayage partagé du corps à plusieurs boîtes dans l'hôte.
+Studio Windows/Linux : `^rgn[.]studio-(force-|journey-journeys$|volume-(geometry|journeys|interruption)$|edit-admission$)`.
+Sous ASan/UBSan, rejouer `compound-body`, `stopping`, `maintenance` et
+`resources` dans `rgn.studio-force-sanitized`.
+Régressions directes des fixtures du noyau :
+`^rgn[.](movement-(physical|resources)$|navigation-journeys$|volume-movement-(routes|validity)$|profile-integration$|neighbor-(geometry|composition)$|journey-(composition|validity)$|execution-journeys$|movement-graph-(ground|volume)$|navigation-session-mobile-native$)`.
+Le nouveau test compare préparation et trajectoire de force indépendante,
+avec forme décalée, vide entre formes, proximité ambiguë et quotas.
+
 T18a/D73–D74 couvre les corps composés en translation et en rotation. Cibler
 `^rgn[.](compound-body-|navigation-(journeys|selection|snapshot-admission)$)`
 sur Windows et Linux. Rejouer les cinq catégories `ground`, `volume`,

@@ -87,7 +87,8 @@ struct GroundScene {
                 7 * scale,
                 dashTimes}}},
           scale(scale), origin(origin) {
-        host.physics.half = host.physics.half * scale;
+        host.physics.shape =
+            studio::simulation::BodyBoxes(host.physics.shape.envelope().maximum() * scale);
         host.physics.field = host.physics.field * scale;
         for (auto& obstacle : host.physics.obstacles)
             obstacle = *Aabb::fromCorners(obstacle.minimum() * scale + origin,

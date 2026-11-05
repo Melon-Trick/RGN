@@ -53,8 +53,45 @@ du mouvement et l'intérêt des bornes adaptatives. Examiner les preuves
 existantes de [domaine Studio](docs/studio.md#couverture-physique-du-domaine--t16b)
 et les règles de révision d'un parcours avant de choisir les mécanismes.
 
+### Décision P01 — Géométrie locale immuable et balayage partagé
+
+Garder les boîtes locales sous un seul corps. Le stockage d'une boîte
+reste en ligne. Au-delà, la liste est copiée sous un plafond fourni
+par l'hôte et partagée en lecture entre les propriétaires. L'enveloppe
+fusionnée suffit au contrôle d'inclusion dans le domaine rectangulaire
+connu. Face aux obstacles, elle boucherait les vides entre formes.
+Réutiliser la subdivision par intervalles avec une boîte par forme.
+L'autre option serait un moteur de collision externe, adapté à d'autres
+formes et rotations, mais inutile pour les translations de Studio et
+contraire à son modèle physique de développement indépendant. Les trois
+sources ci-dessus motivent la séparation forme, corps et trajectoire.
+
+La même validation traite la demande et la trajectoire intégrée. À
+chaque intervalle, les bornes extérieures prouvent la séparation.
+Une borne intérieure au temps médian prouve le contact seulement si
+elle chevauche l'obstacle. Sinon, subdiviser sous les quotas existants.
+S126 motive les vérifications entre poses. S52 décrit les arrondis
+vers l'extérieur pour les inclusions, et S114 la séparation des
+filtres par intervalles et des tests fins. Voir le
+[catalogue des sources](docs/research/refoundation_sources.md).
+Un échantillon arrondi pris comme position exacte peut mal classer un
+contact à une ULP. Un chevauchement de la seule borne extérieure ne
+prouve rien. Une marge qui demeure indécidable produit un refus de
+couverture. Chaque forme et chaque paire testée ont un débit de travail.
+Ce premier lot garde la translation des boîtes alignées, sans rotation.
+
 ### Prochaine action
 
-Cartographier les consommateurs de `bodyHalf` et les contrôles du corps
-avant et après l'intégration. Définir la représentation bornée du corps
-et le partage des contrôles avec la scène à une boîte existante.
+[D75](docs/studio.md#studio-body-boxes) qualifie le stockage des formes,
+le balayage commun à la préparation et à l'intégration, ainsi que le
+refus de couverture et d'allocation. Les 25 tests ciblés passent par OS.
+Quatre cas Studio passent sous ASan/UBSan.
+
+Raccorder la forme canonique à PreviewDefinition puis à PreviewScene
+et SceneJourney. Les catalogues existants `preview` et `volume`
+construisent aujourd'hui leur `bodyHalf` via CMake. Le rendu, la
+pose initiale, les cibles de scénario, le plan de contact Ground
+et l'admission d'une édition utilisent aussi cette valeur. Réutiliser
+le contrôle du corps au moment de publier une édition. Vérifier la
+cohérence des anciennes scènes et du repère avant de qualifier un
+parcours composé Ground et un parcours Volume.

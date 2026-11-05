@@ -36,7 +36,8 @@ struct Host final : studio::simulation::BoxBodyWorld {
         const auto bounds = path.bounds(0, path.duration());
         if (bounds.status != MovementStatus::ready)
             return answer(bounds.status);
-        const auto body = box(bounds.bounds->minimum() - half, bounds.bounds->maximum() + half);
+        const auto body = box(bounds.bounds->minimum() + shape.envelope().minimum(),
+                              bounds.bounds->maximum() + shape.envelope().maximum());
         if (!rgn_tests::contains(domain, body))
             return answer(MovementStatus::refused, MovementRefusal::coverage);
         return validateBody(c, path, context);
@@ -280,8 +281,8 @@ unsigned reference(Scene& scene, Vec3 start, Vec3 goal) {
             for (const auto& obstacle : scene.geometry.solids)
                 if (intersects(position(from),
                                position(to),
-                               box(obstacle.minimum() - scene.host.half,
-                                   obstacle.maximum() + scene.host.half)))
+                               box(obstacle.minimum() - scene.host.shape.envelope().maximum(),
+                                   obstacle.maximum() - scene.host.shape.envelope().minimum())))
                     clear = false;
             if (clear) {
                 distance[to] = distance[from] + 1;
@@ -422,7 +423,7 @@ void routes() {
     Scene narrow;
     narrow.geometry.solids = {box({6, 0, 0}, {10, 7, 16}), box({6, 9, 0}, {10, 16, 16})};
     narrow.build(5);
-    narrow.host.half = {.2, 1.2, .2};
+    narrow.host.shape = studio::simulation::BodyBoxes({.2, 1.2, .2});
     WorkBudget work(credits);
     auto source = narrow.source(work);
     const auto blocked = solve(source, narrow.host, work, narrow.memory);

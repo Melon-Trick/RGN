@@ -401,7 +401,9 @@ void resources() {
         MovementStatus::workLimit);
     refused(
         [](auto& f) {
-            f.world.obstacles = {*Aabb::fromCorners({100, 100, 100}, {101, 101, 101})};
+            // The stopping sweep reaches x=2. The midpoint x=1.5 is clear,
+            // so this proof needs a subdivision and its bounded scratch.
+            f.world.obstacles = {*Aabb::fromCorners({1.85, 4, -1}, {2, 6, 1})};
             ++f.world.version.revision;
             f.memory.refuse = true;
         },
@@ -437,6 +439,70 @@ void resources() {
         sizeof(ForceHost),
         f.memory.peak);
 }
+void compoundBody() {
+    const auto box = [](Vec3 low, Vec3 high) { return *Aabb::fromCorners(low, high); };
+    const std::array parts{box({-.25, -.25, -.25}, {.25, .25, .25}),
+                           box({-.25, -.25, 1.25}, {.25, .25, 1.75})};
+    const BodyBoxes compound(parts, sizeof(parts));
+    const auto copy = compound;
+    require(copy.parts().data() == compound.parts().data()
+                && compound.retainedBytes() == sizeof(parts)
+                && compound.envelope().maximum() == parts.back().maximum(),
+            "bounded, shared local shapes and merged domain envelope");
+    bool storageRefused = false;
+    try {
+        static_cast<void>(BodyBoxes(parts, sizeof(parts) - 1));
+    } catch (const std::length_error&) {
+        storageRefused = true;
+    }
+    require(storageRefused, "compound shape checks the storage quota");
+    BoxBodyWorld world({1}, {114, 1}, {}, Vec3{.25, .25, .25}, false, 0, 0);
+    const ForceMotion motion{{}, {2, 0, 0}, {}, {}};
+    ForceTrajectory path(motion, 0, 2);
+    const auto model =
+        MovementBuilder(demonstration::flying({8, 8, 8, 8}, {1, 0, 0}, 8)).build({115, 1}).model;
+    const MovementRequest request{
+        {{}, motion.velocity, {}, 0}, {{4, 0, 0}, motion.velocity, {}, 0}, {1}, 2};
+    Memory memory;
+    WorkBudget work(credits);
+    WorkContext context{work, memory};
+    const auto predicted = [&] {
+        return prepareMovement(*model, request, world, {4096, 1e-7, 1e-7}, work, memory);
+    };
+    const auto actual = [&] { return world.validateActual({1}, path, context); };
+    world.obstacles = {box({1.75, -.125, 1.375}, {2.25, .125, 1.625})};
+    require(predicted().status == MovementStatus::ready && actual().status == MovementStatus::ready,
+            "center box alone clears offset obstacle");
+    world.shape = compound;
+    ++world.version.revision;
+    const auto plannedCollision = predicted();
+    const auto actualCollision = actual();
+    require(plannedCollision.refusal == MovementRefusal::collision && !plannedCollision.candidate
+                && actualCollision.status == MovementStatus::refused
+                && actualCollision.refusal == MovementRefusal::collision
+                && actualCollision.source == world.revision(),
+            "both paths witness contact on the offset part");
+
+    world.obstacles = {box({1.75, -.125, .625}, {2.25, .125, .875})};
+    ++world.version.revision;
+    require(predicted().status == MovementStatus::ready && actual().status == MovementStatus::ready,
+            "both paths clear obstacle in the gap");
+    memory.refuse = true;
+    require(actual().status == MovementStatus::ready && memory.live == 0,
+            "first conclusive interval does not allocate scratch");
+    memory.refuse = false;
+    WorkBudget tooFewCredits(5);
+    WorkContext shortContext{tooFewCredits, memory};
+    require(world.validateActual({1}, path, shortContext).status == MovementStatus::workLimit
+                && tooFewCredits.exhausted(),
+            "pair quota cannot skip a part");
+    world.obstacles = {box({1.75, -.125, .25}, {2.25, .125, .375})};
+    ++world.version.revision;
+    require(predicted().refusal == MovementRefusal::coverage
+                && actual().refusal == MovementRefusal::coverage && memory.live == 0,
+            "ambiguous touching bounds exhaust depth without declaring a collision or success");
+}
+
 void profile(unsigned count) {
     require(count > 0, "positive trials");
     std::uint64_t work{}, steps{};
@@ -481,6 +547,8 @@ int main(int argc, char** argv) {
             validity();
         else if (category == "resources")
             resources();
+        else if (category == "compound-body")
+            compoundBody();
         else
             throw std::runtime_error("unknown category");
         std::printf("force %s: passed\n", argv[1]);

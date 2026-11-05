@@ -1,9 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include "body_boxes.h"
 #include <rgn/movement/movement.h>
-#include <algorithm>
 #include <cmath>
-#include <limits>
+#include <numeric>
 #include <stdexcept>
 #include <vector>
 
@@ -18,7 +18,7 @@ class ForceWorld : public MovementWorld {
 public:
     virtual MovementBodyCheck validateActual(MovementBody, MovementTrajectory&, WorkContext&) = 0;
 };
-// Development-only box body, uniform gravity, horizontal center contact plane.
+// Development-only box assembly, uniform gravity, horizontal reference contact plane.
 // No GUI, navigation policy, fixture defaults or file IO. The supplied resource
 // and cooperative work budget own validation; subdivision never implies safety.
 struct BoxBodyWorld : ForceWorld {
@@ -29,10 +29,19 @@ struct BoxBodyWorld : ForceWorld {
                  bool impulses,
                  double plane,
                  unsigned depth)
-        : version(source), field(gravity), half(half), kicks(impulses), body(body), plane(plane),
-          maximumSubdivision(depth) {}
+        : BoxBodyWorld(body, source, gravity, BodyBoxes(half), impulses, plane, depth) {}
+    BoxBodyWorld(MovementBody body,
+                 SourceRevision source,
+                 Vec3 gravity,
+                 BodyBoxes shape,
+                 bool impulses,
+                 double plane,
+                 unsigned depth)
+        : version(source), field(gravity), shape(std::move(shape)), kicks(impulses), body(body),
+          plane(plane), maximumSubdivision(depth) {}
     SourceRevision version;
-    Vec3 field, half;
+    Vec3 field;
+    BodyBoxes shape;
     bool kicks;
     MovementBody body;
     double plane;
@@ -69,7 +78,7 @@ struct BoxBodyWorld : ForceWorld {
         if (c.program().contact == MovementContact::continuousSupport
             && (whole.bounds->minimum().y != plane || whole.bounds->maximum().y != plane))
             return answer(MovementStatus::refused, MovementRefusal::support);
-        return validateGeometry(path, context);
+        return validateGeometry(path, *whole.bounds, context);
     }
     MovementBodyCheck
     validateActual(MovementBody actual, MovementTrajectory& path, WorkContext& context) override {
@@ -77,67 +86,95 @@ struct BoxBodyWorld : ForceWorld {
             return answer(MovementStatus::workLimit);
         if (actual.value != body.value)
             return answer(MovementStatus::unsupported, MovementRefusal::capability);
-        if (!std::isfinite(path.duration()) || path.duration() < 0 || !half.finite() || half.x < 0
-            || half.y < 0 || half.z < 0)
+        if (!std::isfinite(path.duration()) || path.duration() < 0)
             return answer(MovementStatus::invalidInput);
         const auto whole = path.bounds(0, path.duration());
         if (whole.status != MovementStatus::ready)
             return answer(whole.status);
         if (!whole.bounds)
             return answer(MovementStatus::invalidInput);
-        return validateGeometry(path, context);
+        return validateGeometry(path, *whole.bounds, context);
     }
-    // Same geometry verifier for requested and independently integrated motion.
-    // No duplicate polynomial/collision implementation for hover or braking.
-    MovementBodyCheck validateGeometry(MovementTrajectory& path, WorkContext& context) {
+
+private:
+    std::optional<bool> overlapsObstacle(const Aabb& box, WorkContext& context) const {
+        for (const auto& obstacle : obstacles) {
+            if (!context.work.consume(1))
+                return {};
+            if (box.overlaps(obstacle))
+                return true;
+        }
+        return false;
+    }
+    // Same verifier for requested and independently integrated motion. For P
+    // parts, B obstacles and depth D, O(2^D * P * (B+1)) work and O(D) scratch
+    // worst case, excluding trajectory callbacks/allocator. A conclusive first
+    // interval needs no allocation. Each interval, part and tested pair is charged.
+    MovementBodyCheck
+    validateGeometry(MovementTrajectory& path, const Aabb& whole, WorkContext& context) {
         if (obstacles.empty())
             return answer(MovementStatus::ready);
         struct Interval {
-            double a, b;
+            double begin, end;
             unsigned depth;
         };
         std::pmr::vector<Interval> pending(&context.memory);
-        pending.push_back({0, path.duration(), 0});
-        while (!pending.empty()) {
+        Interval interval{0, path.duration(), 0};
+        auto bound = MovementBoundsResult{MovementStatus::ready, whole};
+        for (;;) {
             if (!context.work.consume(1))
                 return answer(MovementStatus::workLimit);
-            const auto interval = pending.back();
-            pending.pop_back();
-            const auto bound = path.bounds(interval.a, interval.b);
             if (bound.status != MovementStatus::ready)
                 return answer(bound.status);
-            auto low = bound.bounds->minimum() - half, high = bound.bounds->maximum() + half;
-            const auto infinity = std::numeric_limits<double>::infinity();
-            low = {std::nextafter(low.x, -infinity),
-                   std::nextafter(low.y, -infinity),
-                   std::nextafter(low.z, -infinity)};
-            high = {std::nextafter(high.x, infinity),
-                    std::nextafter(high.y, infinity),
-                    std::nextafter(high.z, infinity)};
-            const auto swept = Aabb::fromCorners(low, high);
-            requirePhysics(bool(swept), "body envelope representable");
-            if (std::none_of(obstacles.begin(), obstacles.end(), [&](const auto& box) {
-                    return swept->overlaps(box);
-                }))
-                continue;
-            const auto middle = interval.a + (interval.b - interval.a) / 2;
-            const auto sample = path.sample(middle);
-            if (sample.status != MovementStatus::ready)
-                return answer(sample.status);
-            const auto actual =
-                Aabb::fromCorners(sample.sample.position - half, sample.sample.position + half);
-            requirePhysics(bool(actual), "body sample representable");
-            if (std::any_of(obstacles.begin(), obstacles.end(), [&](const auto& box) {
-                    return actual->overlaps(box);
-                }))
-                return answer(MovementStatus::refused, MovementRefusal::collision);
-            if (interval.depth == maximumSubdivision || middle == interval.a
-                || middle == interval.b)
-                return answer(MovementStatus::unsupported, MovementRefusal::coverage);
-            pending.push_back({middle, interval.b, interval.depth + 1});
-            pending.push_back({interval.a, middle, interval.depth + 1});
+            if (!bound.bounds)
+                return answer(MovementStatus::invalidInput);
+            bool uncertain = false;
+            for (const auto& part : shape.parts()) {
+                if (!context.work.consume(1))
+                    return answer(MovementStatus::workLimit);
+                const auto swept = outerBodyBox(*bound.bounds, part);
+                if (!swept)
+                    return answer(MovementStatus::numericRange);
+                const auto overlap = overlapsObstacle(*swept, context);
+                if (!overlap)
+                    return answer(MovementStatus::workLimit);
+                if (*overlap) {
+                    uncertain = true;
+                    break;
+                }
+            }
+            if (uncertain) {
+                const auto middle = std::midpoint(interval.begin, interval.end);
+                const auto instant = path.bounds(middle, middle);
+                if (instant.status != MovementStatus::ready)
+                    return answer(instant.status);
+                if (!instant.bounds)
+                    return answer(MovementStatus::invalidInput);
+                for (const auto& part : shape.parts()) {
+                    if (!context.work.consume(1))
+                        return answer(MovementStatus::workLimit);
+                    const auto witness = innerBodyBox(*instant.bounds, part);
+                    if (!witness)
+                        continue;
+                    const auto overlap = overlapsObstacle(*witness, context);
+                    if (!overlap)
+                        return answer(MovementStatus::workLimit);
+                    if (*overlap)
+                        return answer(MovementStatus::refused, MovementRefusal::collision);
+                }
+                if (interval.depth == maximumSubdivision || middle == interval.begin
+                    || middle == interval.end)
+                    return answer(MovementStatus::unsupported, MovementRefusal::coverage);
+                pending.push_back({middle, interval.end, interval.depth + 1});
+                interval = {interval.begin, middle, interval.depth + 1};
+            } else {
+                if (pending.empty())
+                    return answer(MovementStatus::ready);
+                interval = pending.back();
+                pending.pop_back();
+            }
+            bound = path.bounds(interval.begin, interval.end);
         }
-        return answer(MovementStatus::ready);
     }
 };
 } // namespace rgn::studio::simulation

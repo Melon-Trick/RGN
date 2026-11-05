@@ -48,16 +48,9 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
                 return physics.answer(bound.status);
             if (!bound.bounds)
                 return physics.answer(MovementStatus::invalidInput);
-            auto low = bound.bounds->minimum() - physics.half,
-                 high = bound.bounds->maximum() + physics.half;
-            const auto infinity = std::numeric_limits<double>::infinity();
-            low = {std::nextafter(low.x, -infinity),
-                   std::nextafter(low.y, -infinity),
-                   std::nextafter(low.z, -infinity)};
-            high = {std::nextafter(high.x, infinity),
-                    std::nextafter(high.y, infinity),
-                    std::nextafter(high.z, infinity)};
-            const auto swept = Aabb::fromCorners(low, high);
+            if (!bound.bounds)
+                return physics.answer(MovementStatus::invalidInput);
+            const auto swept = outerBodyBox(*bound.bounds, physics.shape.envelope());
             if (!swept)
                 return physics.answer(MovementStatus::numericRange);
             if (admits(*swept)) {

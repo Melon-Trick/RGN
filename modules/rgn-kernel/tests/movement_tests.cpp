@@ -367,7 +367,7 @@ void physical() {
     // Reference curve is clear; the widened body's flank is not.
     world.obstacles = {*Aabb::fromCorners({1.9, -1, .4}, {2.1, 1, .6})};
     expect(prepare(*dash(), world), MovementStatus::ready);
-    world.half.z = .5;
+    world.shape = studio::simulation::BodyBoxes({.2, .5, .5});
     expect(prepare(*dash(), world), MovementStatus::refused, MovementRefusal::collision);
     world.obstacles.clear();
     r = request();
@@ -380,7 +380,8 @@ void physical() {
             for (bool rotate : {false, true}) {
                 BoxWorld changed;
                 changed.field = {0, -10 * scale, 0};
-                changed.half = changed.half * scale;
+                changed.shape =
+                    studio::simulation::BodyBoxes(changed.shape.envelope().maximum() * scale);
                 auto mapped = [&](Vec3 p) {
                     return (rotate ? Vec3{p.z, p.y, p.x} : p) * scale + Vec3{1000, 0, -1000};
                 };
