@@ -17,15 +17,25 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--maximum-input-bytes", type=int, required=True)
     parser.add_argument("--maximum-output-bytes", type=int, required=True)
+    parser.add_argument("--strategy", action="append", choices=(
+        "flee", "match-velocity", "pursue", "evade", "maintain-range", "maintain-band"))
+    parser.add_argument("--distance-band", type=float, nargs=3, metavar=("MIN", "PREFERRED", "MAX"))
     args = parser.parse_args()
     if args.maximum_input_bytes <= 0 or args.maximum_output_bytes <= 0:
         parser.error("byte limits must be positive")
     args.output.mkdir(parents=True, exist_ok=True)
+    strategies = args.strategy or ("flee", "match-velocity", "pursue", "evade")
+    if len(set(strategies)) != len(strategies):
+        parser.error("duplicate strategy")
+    if any(strategy.startswith("maintain-") for strategy in strategies):
+        if (args.distance_band is None or not all(map(math.isfinite, args.distance_band))
+                or not 0 <= args.distance_band[0] <= args.distance_band[1] <= args.distance_band[2]):
+            parser.error("relative plots require an explicit ordered finite distance band")
     spent = 0
     for domain in ("ground", "volume"):
-        fig = plt.figure(figsize=(15, 12), layout="constrained")
-        grid = fig.add_gridspec(4, 3)
-        for index, strategy in enumerate(("flee", "match-velocity", "pursue", "evade")):
+        fig = plt.figure(figsize=(15, 3 * len(strategies)), layout="constrained")
+        grid = fig.add_gridspec(len(strategies), 3)
+        for index, strategy in enumerate(strategies):
             source = args.traces / ("linux-" + domain + "-" + strategy + ".csv")
             if source.stat().st_size > args.maximum_input_bytes:
                 raise ValueError("trace input byte limit")
@@ -74,12 +84,19 @@ def main():
             distance = [math.dist(a, b) for a, b in zip(zip(x, y, z), zip(tx, ty, tz))]
             gap = fig.add_subplot(grid[index, 2])
             gap.plot(time, distance, color="#395b45")
+            if strategy == "maintain-range":
+                gap.axhline(args.distance_band[1], color="#775189", linestyle=":", label="Distance visée")
+                gap.legend(fontsize=8)
+            elif strategy == "maintain-band":
+                gap.axhspan(args.distance_band[0], args.distance_band[2], alpha=.15,
+                            color="#775189", label="Bande de préférence")
+                gap.legend(fontsize=8)
             gap.set(
                 xlabel="Temps physique (s)", ylabel="Distance corps–balise (unités hôte)"
             )
             gap.grid(alpha=.2)
         fig.suptitle(
-            "RGN — réalisation " + domain + " des quatre préférences\n"
+            "RGN — réalisation " + domain + " des préférences sélectionnées\n"
             "Forces réellement intégrées · balise cinématique sans corps ni collision · "
             "aucune garantie de capture/évitement",
             fontsize=12,

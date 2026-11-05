@@ -37,10 +37,12 @@ MovementStatus movementStatus(SteeringStatus s) {
             return MovementStatus::ready;
         case SteeringStatus::unknownStrategy:
         case SteeringStatus::missingTargetMotion:
+        case SteeringStatus::undefinedDirection:
             return MovementStatus::unsupported;
         case SteeringStatus::staleTarget:
             return MovementStatus::stale;
         case SteeringStatus::incompatibleFrame:
+        case SteeringStatus::incompatibleInterval:
             return MovementStatus::invalidInput;
         case SteeringStatus::invalidSettings:
             return MovementStatus::invalidSettings;

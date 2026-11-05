@@ -4489,3 +4489,159 @@ T16e.2 est terminée dans ce périmètre. Le prochain lot doit traiter la régul
 relative d'une cible mobile, avec hypothèses de stabilité et paramètres publics,
 plutôt que masquer les oscillations par un réglage propre à une scène. ORCA,
 coordination, orientation et autres intentions demeurent au backlog.
+
+<a id="steering-relative-range"></a>
+## Distances relatives et suivi de cible — T16f
+
+**Contexte D46/D47.** U03/U05/U06 demandent MAINTAIN_RANGE, MAINTAIN_BAND et
+FOLLOW, avec mouvements hôtes et configurations par profil. Les boucles de
+PURSUE observées dans T16e motivent une régulation distincte, sans changer cette
+heuristique d'interception ni créer un deuxième moteur. Choix consignés avant
+code dans objectif.md, contexte conservé ici et dans la preuve avant transition.
+
+**Trois fondements indépendants.** S01/[Reynolds](https://www.red3d.com/cwr/steer/gdc99/)
+distingue seek/arrival/pursuit ; S100/[ros2_control PID](https://control.ros.org/rolling/doc/api/classcontrol__toolbox_1_1Pid.html)
+et ses [interfaces](https://control.ros.org/rolling/doc/ros2_controllers/pid_controller/doc/userdoc.html)
+motivent erreurs, temps, feedforward et limites explicites ;
+S101/[WPILib](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/controllers/combining-feedforward-feedback.html)
+sépare anticipation/correction et décrit les [limites de saturation](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/common-control-issues.html).
+Deux pages d'un projet restent une source. Aucun contrôleur/code tiers importé ;
+ces sources ne prouvent pas notre stabilité ou une physique Minecraft.
+
+**Alternatives.** Seek/flee à seuil peut changer brutalement de préférence.
+Matching seul ne corrige pas la séparation. À erreur nulle, ARRIVE propose zéro
+et MATCH_VELOCITY propose la vitesse cible : leur moyenne à deux poids positifs
+ne reproduit qu'une fraction de cette vitesse. Retenir la vitesse cible additionnée
+à une correction d'erreur, sans intégrateur. PD pourrait utiliser la vitesse relative
+observée sans historique, mais ajoute un gain ; PID ajoute aussi un état intégral
+et ses conditions sous saturation. Ils ne sont pas réalisés ou déclarés inutiles.
+
+**Contrat.** SteeringRangeSettings contient minimumDistance, preferredDistance,
+maximumDistance et responseTime : distances hôtes finies non négatives ordonnées,
+temps hôte fini strictement positif. Bloc optionnel sans défaut comportemental,
+dans le résolveur commun/profil/requête existant : section atomiquement remplacée,
+permissions, provenance et snapshots immuables. Un bloc présent invalide refuse
+même masqué ou non sélectionné. Deux calculs nommés en .cpp, correction privée
+commune ; registre séparé, aucun fichier alias ou framework de contrôle ajouté.
+
+| Stratégie | Correction avant limites communes |
+| --- | --- |
+| rgn.maintain-range | vitesse cible + direction radiale × (distance - preferredDistance) / responseTime |
+| rgn.maintain-band | même calcul vers la borne la plus proche hors [minimumDistance, maximumDistance] ; zéro correction radiale dans la bande fermée |
+
+Point sans motion : point statique déjà contractualisé, vitesse nulle par
+définition. Avec motion : données/repère/temps validés, extrapolation vers maintenant
+avec âge inclus une fois et vitesse observée explicite, sans anticipation future
+ajoutée. Correction nulle conserve la vitesse cible. Coïncidence exigeant une
+correction sortante : undefinedDirection, aucun axe inventé. Géométrie/division/
+somme non représentable : numericRange. Le registre applique ensuite ses limites
+communes de croisière/accélération et sa priorité du freinage depuis une survitesse.
+
+SteeringInput.interval transmet aux calculs et validateurs la durée reçue par
+evaluate, ni âge ni validité de cible. Pour ces modes : bloc requis et interval
+< 2*responseTime, même à poids nul ; sinon incompatibleInterval. Le suivi de
+guide propage undefinedDirection en unsupported et incompatibleInterval en
+invalidInput, sans effet sur corps/horloge/commande. Les settings observés passent
+de 80 à 120 octets, input de 72 à 80 ; coûts de valeurs/configurations hors PMR
+par appel. Consommateurs C++ recompilés ; aucune compatibilité ABI avec d'anciens
+binaires annoncée. Aucun binding Java ou algorithme dupliqué.
+
+**D46a — Analyse du pas.** Cible à vitesse constante, direction fixe, aucune
+saturation/latence : e est l'erreur signée, w la vitesse relative, h la durée de
+phase, k=1/responseTime. La réalisation par rampe de vitesse donne :
+
+```text
+e_suivant = (1 - h*k/2)*e - h*w/2
+w_suivant = k*e
+a = h*k ; q = h*w
+[e_suivant ; q_suivant] = [[1-a/2, -1/2], [a, 0]] * [e ; q]
+lambda² - (1-a/2)*lambda + a/2 = 0
+```
+
+Déduction RGN : stabilité asymptotique de ce seul modèle pour 0<a<2. Racines
+réelles positives jusqu'à a=6-4*sqrt(2), puis complexes de module sqrt(a/2).
+À a=2, module 1 ; au-delà, produit des modules >1. Pas de monotonie pour toute
+vitesse initiale : e=0,1, w=4, h=0,5, k=0,5 donne e_suivant=-0,9125 malgré
+des racines positives. Saturation, latence, virage, rotation radiale 3D et autres
+mélanges sortent de ces hypothèses. Bande souple, jamais contrainte dure.
+[Étude indépendante](evidence/steering-relative-study.zip) : 2 864 octets,
+24 comparaisons récurrence/intégrale sur 64 phases, contre-exemple et résidu relatif
+maximal 8,24e-15. Le test natif compare aussi les préférences réelles à une intégrale
+par huit sous-intervalles pour trois pas (0,125/0,5/1), sans remplacer ForceHost.
+
+**Correction numérique.** Le contrôle initial h/2<T rejetait à tort
+h=3*denorm_min, T=2*denorm_min, par arrondi du demi-pas. Rouge conservé puis
+comparaison h<=T ou h-T<T, sans division ni doublement débordant. Sous-normaux
+graduels et différence exacte dans la zone limite :
+S77/[Goldberg, théorème 11](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)
+étaye ce seul point. Seuil, voisins représentables, sous-normaux, très grands
+temps et division débordante testés. O(1), aucune allocation ou promesse CPU.
+
+**Réalisation.** Même SceneWorld/ForceHost, builder configuré, préparation du
+corps entier et MovementExecution ; seule l'intégration physique déplace le corps.
+Vingt scènes positives, dont douze relatives : deux domaines × deux modes ×
+trois phases (0,125/0,25/0,5 s), huit secondes physiques et 64 pas. Fixtures :
+rayon préféré 1, bande [0,75 ; 1,25], réponse 2 s, vitesse 2, accélération 4.
+Balise sans corps/collision, virage à quatre secondes et latence 0,125 s.
+
+| Phase | Erreur finale RANGE Ground / Volume | Excès final hors BAND Ground / Volume |
+| --- | --- | --- |
+| 0,125 s | 0,024540 / 0,023868 | 0,019775 / 0,019064 |
+| 0,25 s | 0,002780 / 0,001681 | 0 / 0 |
+| 0,5 s | 0,019264 / 0,019618 | 0 / 0 |
+
+Deux cas BAND restent donc légèrement hors bande à huit secondes : aucune entrée
+garantie ou précision toujours meilleure avec un pas réduit. À phase 0,5 s,
+erreur moyenne RANGE 0,68176/0,68941, maximum 3,13876/3,17009, transitoire initial
+inclus ; vitesse relative finale 0,01385/0,01411. Métriques complètes par cas et
+variations discrètes de vitesse/accélération conservées. Une inversion de vitesses
+terminales par parcours relatif après virage ; accélération bornée n'implique
+ni jerk borné ni naturalité générale. Pas de capture ou coordination qualifiée.
+
+À phase 0,5 s : 80 commandes, Ground 832 crédits navigation/480 physique et pic
+PMR 1 400 octets ; Volume 768/352 et 312 octets. Phase 0,125 s : 128 commandes,
+Ground 2 176/768, Volume 1 920/640 ; mêmes pics. Crédits cumulatifs sans recharge.
+Au seul appel natif d'un terme : trois crédits, zéro allocation/pic PMR comptés.
+Registre/modèles/monde/configurations/snapshots et RSS exclus. Correction O(1)
+en dimension fixe, mémoire locale constante sans historique ; lookup/mélange/
+callbacks/physique/allocateur exclus. Aucun gain CPU ou profil FlameGraph annoncé.
+
+**FOLLOW, recette sans alias.** Observation mobile valide obligatoire, distance
+préférée configurée puis sélection maintainRange dans le builder existant :
+
+```cpp
+SteeringTerm follow{steeringAlgorithms::maintainRange, sampledPosition, 1, &motion};
+auto preference = builder.steer(registry, std::span(&follow, 1), observed,
+                                interval, work, memory, epoch);
+```
+
+Variables/données/services possédés par l'hôte ; préparer/exécuter ensuite avec
+les propriétaires existants. Un point statique est un autre usage de la primitive.
+Aucune factory rgn.follow, orientation derrière la cible, trail ou évitement ajouté.
+
+**Validation.** Cinq catégories range : géométrie, dynamique, configuration/
+composition, validité et ressources. Cinq catégories physiques communes pour
+réalisation, composition, refus, autorité/reçus/interruption et quotas. 35 CTests
+ciblés par OS et 25 catégories ASan/UBSan Linux au premier passage ; après le
+delta numérique, onze CTests par OS et dix catégories instrumentées rejoués.
+Dernier ajout de test : seule path-following selection rejouée sur Windows/Linux
+et sous instrumentation pour les deux nouveaux statuts. Packages/consommateurs
+installés dans les SDK existants passent, y compris le nouveau mode. Cinq
+following Studio CPU par OS et help Windows passent ; produits relinkés et help
+revérifié après le dernier delta runtime. Aucune nouvelle campagne graphique,
+des solveurs/providers ou de Studio cinématique interactif/Minecraft.
+
+Huit traces, quatre scènes par OS, 65 observations chacune : différence maximale
+nulle sur ce corpus, de même pour les douze lignes de métriques relatives.
+Figures Ground/Volume 1800×720 inspectées séparément, rayon/bande explicites et
+corps/balise/vitesse/séparation distingués : 637 580 octets PNG/SVG, plafond agrégé
+2 Mio et entrées 1 Mio. Bande absente/invalide ou stratégies dupliquées refusent.
+Rendu existant Python 3.12.3/matplotlib 3.6.3, sans installation ou requalification
+de la baseline. Formateur 22.1.8 : 158 fichiers, aucun restant ; steering préservé.
+
+[Preuve bornée](evidence/steering-range.zip) : 504 045 octets, SHA-256
+`a46b9bdb77cb480a72df302aa51e18b754b287e4eb51cbce9b66f09be6b26443`,
+base e049a7d09, 101 membres : contexte D46/D47, sources/empreintes LF, pilotes,
+rouge, validations par étape, métriques, traces et figures. T16f qualifiée dans
+ce périmètre ; [autres intentions](steering_coverage.csv), ORCA/coordination,
+orientation et couverture générale des dimensions restent ouvertes.

@@ -22,14 +22,24 @@ void require(bool value, const char* message) {
 constexpr std::array strategies{steeringAlgorithms::flee,
                                 steeringAlgorithms::matchVelocity,
                                 steeringAlgorithms::pursue,
-                                steeringAlgorithms::evade};
+                                steeringAlgorithms::evade,
+                                steeringAlgorithms::maintainRange,
+                                steeringAlgorithms::maintainBand};
 // Explicit development corpus, not production defaults. Same public data for
 // every strategy; the host declares holonomic support/free-space capabilities.
 struct Corpus {
-    SteeringSettings steering{
-        2, 4, .25, 2, 8, 8192, FleeSettings{3}, SteeringPredictionSettings{1}};
+    SteeringSettings steering{2,
+                              4,
+                              .25,
+                              2,
+                              8,
+                              8192,
+                              FleeSettings{3},
+                              SteeringPredictionSettings{1},
+                              SteeringRangeSettings{.75, 1, 1.25, 2}};
     double phase{.5}, step{.125}, latency{.125}, observationLifetime{.5};
     std::uint64_t phases{16}, maximumCommands{16}, credits{1000000};
+    double maximumFinalRangeError{.2}, maximumFinalRelativeSpeed{.2};
     MovementChecks checks{65536, 1e-7, 1e-7};
     MovementSequenceLimits sequence{4, 65536, 65536};
     MovementExecutionSettings execution{1e-6, 1e-6, 1e-6, .125, 65536};
@@ -115,6 +125,21 @@ struct Fixture {
     double maximumVelocityChange{}, largestAccelerationChange{};
     Vec3 previousAcceleration{};
     unsigned reversals{};
+    double sumRangeError{}, sumRelativeSpeed{}, maximumRangeError{};
+    std::uint64_t samples{};
+    bool relative() const {
+        return strategy == steeringAlgorithms::maintainRange
+               || strategy == steeringAlgorithms::maintainBand;
+    }
+    double rangeError(const MovementObservation& observed) const {
+        const auto distance = (beacon.position(observed.time) - observed.state.position).length();
+        const auto& limits = *data.steering.range;
+        const auto desired =
+            strategy == steeringAlgorithms::maintainBand
+                ? std::clamp(distance, limits.minimumDistance, limits.maximumDistance)
+                : limits.preferredDistance;
+        return std::abs(distance - desired);
+    }
     static NavigationConfiguration config(const Corpus& c) {
         NavigationSettings values{std::string(searchAlgorithms::aStar),
                                   {64, 64, 65536},
@@ -263,6 +288,14 @@ struct Fixture {
                     if (trace)
                         trace->row(
                             phaseRevision, after, beacon, static_cast<int>(next.command->kind()));
+                    if (relative()) {
+                        const auto error = rangeError(after);
+                        maximumRangeError = std::max(maximumRangeError, error);
+                        sumRangeError += error;
+                        sumRelativeSpeed +=
+                            (after.state.velocity - beacon.speed(after.time)).length();
+                        ++samples;
+                    }
                 }
             }
             require(execution.report().phase == ExecutionPhase::completed && !host.snapshot().owner,
@@ -309,6 +342,26 @@ struct Fixture {
         if (strategy == steeringAlgorithms::evade)
             require(finalGap > gap,
                     "finite corpus increases evasion distance, not collision avoidance");
+        if (relative()) {
+            const auto velocityError =
+                (observed.state.velocity - beacon.speed(observed.time)).length();
+            require(samples > 0 && rangeError(observed) < data.maximumFinalRangeError
+                        && velocityError < data.maximumFinalRelativeSpeed,
+                    "finite force-host corpus settles relative distance and velocity after turn");
+            if (!trace)
+                std::printf(
+                    "range_observed domain=%s strategy=%.*s interval=%g samples=%llu mean_error=%.9g maximum_error=%.9g final_error=%.9g mean_relative_speed=%.9g final_relative_speed=%.9g\n",
+                    ground ? "ground" : "volume",
+                    static_cast<int>(strategy.size()),
+                    strategy.data(),
+                    data.phase,
+                    static_cast<unsigned long long>(samples),
+                    sumRangeError / samples,
+                    maximumRangeError,
+                    rangeError(observed),
+                    sumRelativeSpeed / samples,
+                    velocityError);
+        }
         if (!trace)
             std::printf(
                 "realized domain=%s strategy=%.*s nav=%llu physics=%llu steps=%llu commands=%llu peak=%zu gap=%.9g final_gap=%.9g reversals=%u velocity_delta=%.9g acceleration_delta=%.9g\n",
@@ -333,6 +386,16 @@ void realization() {
             Fixture f(ground, key);
             f.run();
         }
+    // Same eight physical seconds and public response time, different phase
+    // sampling. Test fixture variants, never an implicit production retry.
+    for (bool ground : {true, false})
+        for (auto key : {steeringAlgorithms::maintainRange, steeringAlgorithms::maintainBand})
+            for (double phase : {.125, .25}) {
+                Fixture f(ground, key);
+                f.data.phase = phase;
+                f.data.phases = static_cast<std::uint64_t>(8 / phase);
+                f.run();
+            }
 }
 void composition() {
     auto shared = std::make_shared<SteeringRegistry>();
@@ -353,77 +416,86 @@ void composition() {
 }
 void refusals() {
     for (bool ground : {true, false}) {
-        Fixture f(ground, steeringAlgorithms::pursue);
-        const auto before = f.host.snapshot();
-        require(f.preference(false, true).preference.status == SteeringStatus::staleTarget,
-                "expired snapshot refuses before movement");
-        const auto p = f.preference();
-        f.world.physics.obstacles.push_back(
-            *Aabb::fromCorners(f.origin + Vec3{.3, -.5, -.5}, f.origin + Vec3{.4, .5, .5}));
-        ++f.world.physics.version.revision;
-        auto collision = f.prepare(p, f.navigation);
-        require(!collision.sequence && collision.refusal == MovementRefusal::collision,
-                "preference cannot bypass body collision");
-        f.world.physics.obstacles.clear();
-        ++f.world.physics.version.revision;
-        auto description = ground ? demo::walking({4, 1, 20, 4}, {1, 0, 0})
-                                  : demo::flying({4, 1, 20, 4}, {1, 0, 0}, 40);
-        const auto limited = MovementBuilder(description).build({350, 1}).model;
-        auto incapable = f.prepare(p, f.navigation, limited);
-        require(!incapable.sequence && incapable.refusal == MovementRefusal::acceleration,
-                "host can refuse an unrealizable acceleration");
-        require(f.host.snapshot().state == before.state && f.host.snapshot().time == before.time
-                    && !f.host.snapshot().owner,
-                "refused preparations have no applied effects");
+        for (auto key : {steeringAlgorithms::pursue,
+                         steeringAlgorithms::maintainRange,
+                         steeringAlgorithms::maintainBand}) {
+            Fixture f(ground, key);
+            const auto before = f.host.snapshot();
+            require(f.preference(false, true).preference.status == SteeringStatus::staleTarget,
+                    "expired snapshot refuses before movement");
+            const auto p = f.preference();
+            f.world.physics.obstacles.push_back(
+                *Aabb::fromCorners(f.origin + Vec3{.3, -.5, -.5}, f.origin + Vec3{.4, .5, .5}));
+            ++f.world.physics.version.revision;
+            auto collision = f.prepare(p, f.navigation);
+            require(!collision.sequence && collision.refusal == MovementRefusal::collision,
+                    "preference cannot bypass body collision");
+            f.world.physics.obstacles.clear();
+            ++f.world.physics.version.revision;
+            auto description = ground ? demo::walking({4, 1, 20, 4}, {1, 0, 0})
+                                      : demo::flying({4, 1, 20, 4}, {1, 0, 0}, 40);
+            const auto limited = MovementBuilder(description).build({350, 1}).model;
+            auto incapable = f.prepare(p, f.navigation, limited);
+            require(!incapable.sequence && incapable.refusal == MovementRefusal::acceleration,
+                    "host can refuse an unrealizable acceleration");
+            require(f.host.snapshot().state == before.state && f.host.snapshot().time == before.time
+                        && !f.host.snapshot().owner,
+                    "refused preparations have no applied effects");
+        }
     }
 }
 void authority() {
     for (bool ground : {true, false}) {
-        Fixture f(ground, steeringAlgorithms::pursue);
-        const auto p = f.preference();
-        auto prepared = f.prepare(p, f.navigation);
-        require(bool(prepared.sequence), "authority fixture prepares");
-        MovementExecution execution(std::move(prepared.sequence),
-                                    f.world,
-                                    nullptr,
-                                    f.data.execution,
-                                    f.data.checks,
-                                    {360, 1},
-                                    f.navigation,
-                                    f.memory);
-        auto begin = execution.propose(f.host.snapshot(), f.data.step);
-        require(bool(begin.command), "begin proposal exists");
-        const auto receipt = f.host.submit(*begin.command, f.physical);
-        execution.acknowledge(
-            {receipt.execution, receipt.sequence, ExecutionReceiptStatus::unknown, {}, {}});
-        require(execution.pending() && !execution.propose(f.host.snapshot(), f.data.step).command,
-                "unknown receipt prevents second command");
-        const auto owned = f.host.snapshot();
-        const auto commands = f.host.appliedCommands;
-        f.beacon.velocity = {-1, ground ? 0. : .25, 0};
-        static_cast<void>(f.preference());
-        require(f.host.snapshot().state == owned.state && f.host.snapshot().owner == owned.owner
-                    && f.host.appliedCommands == commands,
-                "new target preference cannot mutate engaged command");
-        execution.acknowledge(receipt);
-        auto advance = execution.propose(f.host.snapshot(), f.data.step);
-        require(bool(advance.command), "first finite interval");
-        execution.acknowledge(f.host.submit(*advance.command, f.physical));
-        const auto moving = f.host.snapshot();
-        require(moving.state.velocity.length() > 0, "interruption starts after real effects");
-        execution.requestInterruption();
-        auto stop = execution.propose(f.host.snapshot(), f.data.step);
-        require(stop.command && stop.command->kind() == MovementCommandKind::interrupt,
-                "explicit interruption command");
-        execution.acknowledge(f.host.submit(*stop.command, f.physical));
-        for (std::uint64_t i = 0; i < f.data.maximumCommands && f.host.stopping(); ++i)
-            f.host.safetyTick(f.data.step, f.physical);
-        execution.acknowledge(
-            f.host.reconcile(stop.command->execution(), stop.command->sequence(), f.physical));
-        require(execution.report().phase == ExecutionPhase::interrupted && !f.host.snapshot().owner
-                    && f.host.snapshot().time > moving.time
-                    && f.host.snapshot().state.velocity == Vec3{},
-                "physical braking resolves authority, not a target snap");
+        for (auto key : {steeringAlgorithms::pursue,
+                         steeringAlgorithms::maintainRange,
+                         steeringAlgorithms::maintainBand}) {
+            Fixture f(ground, key);
+            const auto p = f.preference();
+            auto prepared = f.prepare(p, f.navigation);
+            require(bool(prepared.sequence), "authority fixture prepares");
+            MovementExecution execution(std::move(prepared.sequence),
+                                        f.world,
+                                        nullptr,
+                                        f.data.execution,
+                                        f.data.checks,
+                                        {360, 1},
+                                        f.navigation,
+                                        f.memory);
+            auto begin = execution.propose(f.host.snapshot(), f.data.step);
+            require(bool(begin.command), "begin proposal exists");
+            const auto receipt = f.host.submit(*begin.command, f.physical);
+            execution.acknowledge(
+                {receipt.execution, receipt.sequence, ExecutionReceiptStatus::unknown, {}, {}});
+            require(execution.pending()
+                        && !execution.propose(f.host.snapshot(), f.data.step).command,
+                    "unknown receipt prevents second command");
+            const auto owned = f.host.snapshot();
+            const auto commands = f.host.appliedCommands;
+            f.beacon.velocity = {-1, ground ? 0. : .25, 0};
+            static_cast<void>(f.preference());
+            require(f.host.snapshot().state == owned.state && f.host.snapshot().owner == owned.owner
+                        && f.host.appliedCommands == commands,
+                    "new target preference cannot mutate engaged command");
+            execution.acknowledge(receipt);
+            auto advance = execution.propose(f.host.snapshot(), f.data.step);
+            require(bool(advance.command), "first finite interval");
+            execution.acknowledge(f.host.submit(*advance.command, f.physical));
+            const auto moving = f.host.snapshot();
+            require(moving.state.velocity.length() > 0, "interruption starts after real effects");
+            execution.requestInterruption();
+            auto stop = execution.propose(f.host.snapshot(), f.data.step);
+            require(stop.command && stop.command->kind() == MovementCommandKind::interrupt,
+                    "explicit interruption command");
+            execution.acknowledge(f.host.submit(*stop.command, f.physical));
+            for (std::uint64_t i = 0; i < f.data.maximumCommands && f.host.stopping(); ++i)
+                f.host.safetyTick(f.data.step, f.physical);
+            execution.acknowledge(
+                f.host.reconcile(stop.command->execution(), stop.command->sequence(), f.physical));
+            require(execution.report().phase == ExecutionPhase::interrupted
+                        && !f.host.snapshot().owner && f.host.snapshot().time > moving.time
+                        && f.host.snapshot().state.velocity == Vec3{},
+                    "physical braking resolves authority, not a target snap");
+        }
     }
 }
 void resources() {

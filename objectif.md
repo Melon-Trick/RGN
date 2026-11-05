@@ -76,6 +76,62 @@ Alternatives et limites à trancher avant code :
 
 ### Travail et critères de fin
 
+**D47 — Contrat retenu avant implémentation.** Après relecture S01/S100/S101,
+retenir une correction proportionnelle radiale ajoutée (pas moyennée) à la
+vitesse de cible. Sans intégrateur ni historique, sans seconde autorité : état
+temporaire constant. PD/PID restent des extensions possibles, pas nécessaires
+pour ce premier contrat : PD ajoute un gain d'amortissement (sans historique si
+la vitesse relative est observée), PID ajoute aussi un état intégral et ses
+conditions sous saturation.
+Le domaine linéaire de D46a justifie un refus explicite de pas incompatible,
+pas une promesse de stabilité physique universelle.
+
+- Bloc optionnel typé SteeringRangeSettings : minimumDistance, preferredDistance,
+  maximumDistance en unités hôtes et responseTime en secondes hôtes ; distances
+  finies non négatives ordonnées, responseTime fini strictement positif.
+  Section steering remplacée atomiquement par les couches existantes, tous les
+  blocs présents validés même masqués. Aucun défaut comportemental nouveau.
+- Deux clés réelles : rgn.maintain-range et rgn.maintain-band, un .cpp nommé par
+  mode et calcul radial commun privé. RANGE corrige distance - preferredDistance ;
+  BAND corrige vers la borne la plus proche hors bande, zéro correction dans
+  la bande fermée. Pas de ressort séparé, fichier alias FOLLOW ou framework.
+- Point statique sans motion : vitesse nulle par définition du point fixe déjà
+  contractualisé. Avec motion : mêmes données datées/repère, extrapolation de
+  l'âge une seule fois vers maintenant et vitesse explicitement fournie ; aucune
+  anticipation arbitraire ajoutée. FOLLOW compose RANGE avec observation mobile
+  obligatoire dans la recette documentée, pas alias global de stratégie.
+- Préférence = vitesse cible + direction(cible courante - corps) * erreur/responseTime,
+  puis bornes communes de croisière/variation appliquées par le registre existant.
+  Correction nulle : seulement vitesse cible. Si distance nulle et correction
+  non nulle, statut undefinedDirection ; aucun axe inventé ou faux rayon établi.
+  Géométrie/division/somme non représentable : numericRange avant publication.
+- SteeringInput reçoit interval, la même durée d'évaluation positive déjà
+  fournie au registre, jamais l'âge ou la validité de cible. Validateur du mode :
+  bloc requis et interval/2 < responseTime, sinon incompatibleInterval ; ces
+  préconditions sont vérifiées même à poids nul. La multiplication par 1/2 est
+  l'identité algébrique de D46a, pas un réglage caché ; pas de division overflow.
+  Nouveaux statuts connus/propagés ; corps et horloge restent inchangés au refus.
+- Cette condition ne qualifie ni monotonie, ni corps non holonome, ni jerk,
+  ni saturation/latence/rotation 3D arbitraires. Un mélange d'autres préférences
+  peut détruire l'équilibre ; une bande de préférence n'est pas un certificat
+  de distance dure. Aucun changement de PURSUE/EVADE, toujours utiles séparément.
+
+Comparaison algébrique : avec erreur nulle et cible mobile, ARRIVE fournit zéro
+et MATCH_VELOCITY fournit v_cible. Leur moyenne avec deux poids strictement
+positifs donne seulement une fraction de v_cible : elle ne maintient donc pas
+cette erreur nulle. Matching seul conserve une séparation initiale sans la
+corriger. La somme feedforward/correction retenue reproduit v_cible à erreur
+nulle ; bornes ou autres mélanges peuvent à nouveau supprimer cette propriété.
+
+**D47 — Garde numérique corrigée avant clôture.** La première écriture h/2<T
+rejette à tort h=3*denorm_min, T=2*denorm_min (arrondi du demi-pas à T).
+Régression rouge conservée. Employer h<=T ou h-T<T : équivalent à h<2T pour
+valeurs positives, sans doubler T ni diviser h. Dans la zone limite T<h<2T,
+la différence est exacte en arithmétique binaire à sous-normaux graduels ; S77/
+[Goldberg, théorème 11](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)
+complète les trois sources D47 sur ce seul point numérique. Même coût constant,
+aucun gain CPU revendiqué ni élargissement du domaine physique du modèle.
+
 **D46a — Première analyse, avant code runtime.** Pour une cible à vitesse
 constante, un seul axe (ou direction radiale fixe), sans saturation ni latence,
 noter e = cible - corps - décalage désiré, w = vitesse corps - vitesse cible,

@@ -10,8 +10,11 @@ SteeringVelocity flee(const SteeringInput&, const SteeringSettings&, WorkContext
 SteeringVelocity matchVelocity(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity pursue(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity evade(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity maintainRange(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity maintainBand(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateFlee(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateMotion(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validatePrediction(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateEvasion(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringStatus validateRange(const SteeringInput&, const SteeringSettings&, WorkContext&);
 } // namespace rgn::steering_detail

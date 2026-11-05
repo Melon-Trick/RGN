@@ -1,5 +1,26 @@
 # Validation pendant la conception de la refonte
 
+T16f/D47 : cinq catégories `rgn.steering-range-` geometry/dynamics/configuration/
+validity/resources. Étendre le consommateur physique existant (range/band,
+Ground/Volume et plusieurs pas), mêmes cinq catégories steering-realization.
+Régressions directes : steering/steering-target/path-following/navigation-following,
+quatre navigation-configuration et package, soit 35 CTests par OS. Scope :
+`^rgn\.(steering-|path-following-|navigation-following-|navigation-configuration($|-)|kernel-build-contract$)`.
+ASan/UBSan Linux : cinq range, cinq steering, cinq steering-target, cinq
+steering-realization et cinq path-following. Reconstruire seulement ces cibles,
+installer dans les SDK existants et vérifier les consommateurs installés.
+Header public changé : modèle Studio reconstruit/five following CPU sur les
+deux OS, desktop Windows reconstruit/help ; pas de campagne graphique/incrémentale.
+Captures range/band optées bornées et figures inspectées ; les anciens solveurs
+et providers n'ont pas de nouvelle campagne par défaut.
+Dernier delta limité à la garde numérique range/band : après le rouge subnormal,
+rejouer seulement les dix range/steering-realization et package (11 par OS),
+les dix instrumentés Linux correspondants ; actualiser SDK/consommateurs et
+relink Studio/help Windows. Les quinze autres catégories instrumentées et les
+régressions CPU Studio déjà passées ne sont pas relancées sans nouveau delta.
+Propagation des deux nouveaux statuts : étendre seulement path-following selection
+et rejouer cette catégorie sur les deux OS et sous instrumentation Linux.
+
 T16e.2/D44–45 : nouveau consommateur `rgn.steering-realization-contracts`, cinq
 catégories realization/composition/refusals/authority/resources. Construire cette
 cible et jouer seulement `^rgn[.]steering-realization-` sur Windows/Linux ; Linux

@@ -11,12 +11,23 @@ namespace steeringAlgorithms {
 inline constexpr std::string_view stop = "rgn.stop", seek = "rgn.seek", arrive = "rgn.arrive";
 inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-velocity",
                                   pursue = "rgn.pursue", evade = "rgn.evade";
+inline constexpr std::string_view maintainRange = "rgn.maintain-range",
+                                  maintainBand = "rgn.maintain-band";
 }
 struct FleeSettings {
     double safeDistance;
 };
 struct SteeringPredictionSettings {
     double maximumPredictionTime;
+};
+// Host length/time units; ordered nonnegative distances, strictly positive time.
+// Range uses preferredDistance; band corrects only outside [minimum, maximum].
+// A soft preference, not a hard separation or collision constraint.
+// responseTime must exceed half the evaluation interval. The underlying linear
+// model assumes a constant-velocity target and unsaturated, fixed-axis velocity
+// ramps. This condition does not certify stability of arbitrary host motion.
+struct SteeringRangeSettings {
+    double minimumDistance, preferredDistance, maximumDistance, responseTime;
 };
 // Motion service: isotropic translation, in the observed world's length/time units.
 // No defaults: zero speed/acceleration/quotas retain their literal meaning.
@@ -27,6 +38,7 @@ struct SteeringSettings {
     std::size_t maximumTerms, maximumScratchBytes;
     std::optional<FleeSettings> flee;
     std::optional<SteeringPredictionSettings> prediction;
+    std::optional<SteeringRangeSettings> range;
 };
 bool validSteeringSettings(const SteeringSettings&) noexcept;
 struct SteeringEpoch {
@@ -55,6 +67,8 @@ struct SteeringInput {
     Vec3 target;
     const SteeringTargetMotion* motion{};
     std::optional<SteeringEpoch> epoch;
+    // Evaluation/ramp duration from evaluate, NOT observation age/validity.
+    double interval{};
 };
 enum class SteeringStatus {
     ready,
@@ -69,7 +83,9 @@ enum class SteeringStatus {
     numericRange,
     missingTargetMotion,
     staleTarget,
-    incompatibleFrame
+    incompatibleFrame,
+    incompatibleInterval, // Range/band response time is too short for this interval.
+    undefinedDirection    // Coincidence with a nonzero outward distance correction.
 };
 struct SteeringVelocity {
     SteeringStatus status;

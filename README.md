@@ -69,7 +69,11 @@ et paramètres typés par profil. Leur [réalisation physique et traces observé
 sont qualifiées sur l'hôte de forces Ground/Volume : huit scènes, cinq catégories
 par OS. La poursuite présente encore des oscillations ; suivi stable, Studio
 interactif et Minecraft ne sont pas qualifiés par ces figures. La
-[couverture des 126 intentions](docs/steering_coverage.csv) distingue les sept
+[régulation de distance relative](docs/kernel.md#steering-relative-range) ajoute
+`maintain-range/maintain-band` et la recette FOLLOW : paramètres publics,
+contrôle d'intervalle et douze parcours physiques à trois pas. La bande reste
+une préférence souple, avec un excès fini observé dans deux cas. La
+[couverture des 126 intentions](docs/steering_coverage.csv) distingue les neuf
 primitives, recettes composées, responsabilités hôtes et capacités différées.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation

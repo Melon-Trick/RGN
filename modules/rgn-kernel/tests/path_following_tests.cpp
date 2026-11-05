@@ -233,6 +233,27 @@ struct Fixture {
     }
 };
 void selection() {
+    for (auto failure :
+         {SteeringStatus::incompatibleInterval, SteeringStatus::undefinedDirection}) {
+        Fixture f;
+        f.settings.strategy = "host.range-refusal";
+        require(f.registry->add(
+                    f.settings.strategy,
+                    [failure](auto&, auto&, auto&) { return SteeringVelocity{failure, {}}; }),
+                "typed range refusal extension");
+        auto guide = f.guide();
+        auto policy = f.policy(*guide);
+        const auto before = f.host.snapshot();
+        WorkBudget work(credits);
+        const auto refused = f.evaluate(*policy, *guide, work);
+        require(refused.target.endpoint.status
+                        == (failure == SteeringStatus::incompatibleInterval
+                                ? MovementStatus::invalidInput
+                                : MovementStatus::unsupported)
+                    && !refused.preference && f.host.snapshot().state == before.state
+                    && f.host.snapshot().time == before.time && !f.host.snapshot().owner,
+                "new typed steering refusals propagate without movement effects");
+    }
     {
         Fixture f;
         auto guide = f.guide();
