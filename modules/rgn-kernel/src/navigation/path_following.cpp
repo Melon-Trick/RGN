@@ -92,6 +92,41 @@ std::size_t neighborCapacity(const AvoidancePhaseInput& input,
                     input.population.source()->observations().size() - 1);
 }
 
+MovementStatus validatePermit(const AvoidancePhaseInput& input,
+                              const MovementObservation& observation,
+                              double duration,
+                              WorkBudget& work) {
+    const auto* permit = input.permit;
+    if (input.commitments.empty())
+        return permit ? MovementStatus::invalidInput : MovementStatus::ready;
+    if (!permit)
+        return MovementStatus::missingData;
+    if (!permit->revision.identity || !permit->revision.revision
+        || permit->peers.size() != input.commitments.size())
+        return MovementStatus::invalidInput;
+    const auto& source = input.population.source()->description();
+    if (permit->population != source.revision || permit->frame != source.frame
+        || permit->body.value != observation.body.value
+        || permit->observationVersion != observation.version
+        || permit->sampledAt != observation.time || permit->duration != duration)
+        return MovementStatus::stale;
+    // Both lists are borrowed. Compare C peers with O(C) charged work and O(1)
+    // scratch after the caller has matched the snapshot and bounded its size.
+    for (std::size_t i = 0; i < permit->peers.size(); ++i) {
+        if (!work.consume(1))
+            return MovementStatus::workLimit;
+        const auto& peer = permit->peers[i];
+        const auto& commitment = input.commitments[i];
+        const auto& applied = commitment.engagement.observation();
+        if (peer.body.value != applied.body.value || peer.execution != applied.owner
+            || peer.observationVersion != applied.version
+            || peer.receiptSequence != commitment.engagement.receiptSequence()
+            || peer.trackingError != commitment.trackingError)
+            return MovementStatus::stale;
+    }
+    return MovementStatus::ready;
+}
+
 class Following final : public PathFollowingPolicy {
 public:
     Following(std::shared_ptr<const SteeringRegistry> registry,
@@ -139,6 +174,10 @@ public:
         const auto capacity = neighborCapacity(input, *avoidance_);
         if (input.commitments.size() > capacity)
             return finish(MovementStatus::phaseLimit);
+        const auto admitted =
+            validatePermit(input, c.observation, trajectory.duration(), work.work);
+        if (admitted != MovementStatus::ready)
+            return finish(admitted);
         if (!work.work.consume(capacity))
             return finish(MovementStatus::workLimit);
         std::pmr::vector<std::size_t> indices(capacity, &work.memory);
@@ -219,6 +258,8 @@ public:
                     throw Failure{covered,
                                   covered == MovementStatus::unsupported ? MovementRefusal::duration
                                                                          : MovementRefusal::none};
+                const auto admitted = validatePermit(input, c.observation, duration, context.work);
+                require(admitted == MovementStatus::ready, admitted);
             }
             const auto allowed = [&](const MovementModel* model) {
                 const auto less = [&](const Model& a, const MovementModel* b) {
@@ -408,6 +449,8 @@ public:
             epochs();
             health();
             out.target.endpoint = {MovementStatus::ready, MovementRefusal::none, endpoint};
+            if (avoidance_ && c.avoidance && c.avoidance->permit)
+                out.target.coordination = c.avoidance->permit->revision;
         } catch (Failure failure) {
             out.target.endpoint = {failure.status, failure.refusal, {}};
         } catch (const std::bad_alloc&) {

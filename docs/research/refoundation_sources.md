@@ -463,3 +463,15 @@ T17c/D60 combine S115 pour l'ordre d'admission, S113 pour l'inclusion des
 occupations futures et S114 pour la séparation par intervalles. S116 éclaire
 l'alternative d'une décision de groupe. La preuve RGN dépend aussi du reçu,
 de l'horloge et de l'engagement physique que l'hôte maintient.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S117 | Gray et Cheriton, [Leases](https://web.stanford.edu/class/archive/cs/cs240/cs240.1106/readings/89-leases.pdf) | L'émetteur protège un engagement pendant son usage. Un lease de cache peut expirer à l'horloge. En simulation RGN, le franchissement de la borne exige aussi la fin observée de la phase dépendante. |
+| S118 | Slagel et al., [A Formal Verification Framework for Runtime Assurance](https://ntrs.nasa.gov/citations/20230017350) | La transition vers le contrôleur de sécurité doit conserver ses préconditions. Un freinage physique demande sa propre preuve si son occupation diffère de celle déjà vérifiée. |
+
+T17c/D61 utilise S117 pour les obligations de l'hôte, S116 pour distinguer
+permis, application et reçu inconnu, S113 pour l'occupation continue et S118
+pour la limite d'une interruption physique. La simulation synchronisée
+conserve le programme tant qu'il sert de preuve. L'alternative d'une
+occupation de contingence pourrait autoriser une divergence plus tôt, sous
+réserve de pouvoir borner et vérifier ce mouvement supplémentaire.

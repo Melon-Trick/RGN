@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T17c/D61 : permis avant effet, reçu corrélé et arrêt différé sous dépendance.
+Cibler `rgn.coordination-(permit|permit-receipt|protected-stop)`, les
+régressions D60 et les suites directes de suivi, de politique de phase,
+d'exécution et de projection/évitement. Rejouer le binaire de suivi sous
+ASan/UBSan et vérifier le package installé sur les deux OS. Utiliser les
+arbres existants et vérifier le format et le nommage des unités touchées.
+
 T17c/D60 : engagement extrait d'un reçu et admission ordonnée de deux corps.
 Cinq catégories `rgn.coordination-`, régressions directes de suivi,
 évitation, phase et exécution sur Windows/Linux. Instrumenter le pilote de

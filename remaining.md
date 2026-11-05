@@ -222,9 +222,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   observés sur support et en volume qualifient la première tranche T17b en
   responsabilité entière. [L'admission ordonnée D60](docs/kernel.md#ordered-coordination)
   qualifie des croisements sur support et en volume contre une phase déjà
-  appliquée, sous garantie de suivi et d'horloge par l'hôte. L'interruption
-  sous occupations dynamiques, la révocation et l'adoption réciproque
-  conjointe restent ouvertes.
+  appliquée, sous garantie de suivi et d'horloge par l'hôte. Le
+  [permis D61](docs/kernel.md#coordination-permits) qualifie l'application et
+  les reçus liés au permis, ainsi que l'arrêt après libération d'une phase
+  dépendante sur l'hôte synchronisé. L'arrêt avec occupation de contingence,
+  la révocation générale et l'adoption conjointe restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

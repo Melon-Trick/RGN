@@ -48,6 +48,21 @@ struct AvoidanceCommitment {
     const MovementEngagement& engagement;
     double trackingError;
 };
+struct MovementPhasePeer {
+    MovementBody body;
+    SourceRevision execution;
+    std::uint64_t observationVersion, receiptSequence;
+    double trackingError;
+};
+// Host-issued record. The host retains its own registration through physical
+// settlement. RGN verifies this borrowed record and carries only revision.
+struct MovementPhasePermit {
+    SourceRevision revision, population, frame;
+    MovementBody body;
+    std::uint64_t observationVersion;
+    double sampledAt, duration;
+    std::span<const MovementPhasePeer> peers;
+};
 
 // Synchronous borrow through propose. Index refers to this snapshot's
 // NeighborSource::observations(). No population is retained by the execution.
@@ -56,5 +71,6 @@ struct AvoidancePhaseInput {
     std::size_t selfIndex;
     // Strictly increasing neighbor indices. Borrowed for this attempt only.
     std::span<const AvoidanceCommitment> commitments{};
+    const MovementPhasePermit* permit{};
 };
 } // namespace rgn

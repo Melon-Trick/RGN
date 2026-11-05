@@ -215,7 +215,8 @@ ExecutionProblem MovementExecution::admit() {
 }
 MovementPreparation MovementExecution::preparePhase(std::size_t index,
                                                     const MovementObservation& observation,
-                                                    const AvoidancePhaseInput* avoidance) {
+                                                    const AvoidancePhaseInput* avoidance,
+                                                    std::optional<SourceRevision>& coordination) {
     const auto& base = movements_->phases()[index];
     auto request = base.candidate.request();
     request.initial = observation.state;
@@ -281,7 +282,9 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
                            > static_cast<unsigned>(MovementRefusal::endpoint)
                     || bool(endpoint.state) != (endpoint.status == MovementStatus::ready)
                     || (endpoint.status == MovementStatus::ready
-                        && endpoint.refusal != MovementRefusal::none))
+                        && endpoint.refusal != MovementRefusal::none)
+                    || (target.coordination
+                        && (!target.coordination->identity || !target.coordination->revision)))
                     result.status = MovementStatus::invalidInput;
                 else {
                     result.status = endpoint.status;
@@ -301,6 +304,7 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
                     else {
                         request.terminal = state;
                         policyReport_->targetChanged = state != original;
+                        coordination = target.coordination;
                     }
                 }
             }
@@ -398,13 +402,14 @@ ExecutionProblem MovementExecution::compare(const MovementObservation& observati
 }
 ExecutionProposal
 MovementExecution::issue(MovementCommandKind kind, const MovementObservation& before, double end) {
-    return issue(kind, before, end, model_, *candidate_);
+    return issue(kind, before, end, model_, *candidate_, coordination_);
 }
 ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                            const MovementObservation& before,
                                            double end,
                                            std::shared_ptr<const MovementModel> model,
-                                           MovementCandidate candidate) {
+                                           MovementCandidate candidate,
+                                           std::optional<SourceRevision> coordination) {
     if (sequence_ == std::numeric_limits<std::uint64_t>::max())
         return {fail(movement(MovementStatus::numericRange)), {}};
     const auto index = movementIndex_ + (kind == MovementCommandKind::transition ? 1 : 0);
@@ -417,7 +422,8 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                std::move(model),
                                kind == MovementCommandKind::transition ? 0 : elapsed_,
                                end,
-                               release);
+                               release,
+                               coordination);
     authority_ = ExecutionAuthority::unknown;
     phase_ = ExecutionPhase::awaitingReceipt;
     if (kind == MovementCommandKind::interrupt)
@@ -480,13 +486,19 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
             return {update(ExecutionEvent::completed), {}};
         }
         if (policy_) {
-            const auto prepared = preparePhase(0, observation, avoidance);
+            std::optional<SourceRevision> coordination;
+            const auto prepared = preparePhase(0, observation, avoidance, coordination);
             if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
                 return {update(ExecutionEvent::failed), {}};
             if (prepared.status != MovementStatus::ready)
                 return {fail({ExecutionIssue::movementFailure, prepared.status, prepared.refusal}),
                         {}};
-            return issue(MovementCommandKind::begin, observation, 0, model_, *prepared.candidate);
+            return issue(MovementCommandKind::begin,
+                         observation,
+                         0,
+                         model_,
+                         *prepared.candidate,
+                         coordination);
         }
         return issue(MovementCommandKind::begin, observation, 0);
     }
@@ -499,7 +511,9 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
         const auto& next = movements_->phases()[movementIndex_ + 1];
         if (next.model->revision() != next.candidate.modelRevision())
             return {fail(movement(MovementStatus::stale)), {}};
-        const auto prepared = preparePhase(movementIndex_ + 1, observation, avoidance);
+        std::optional<SourceRevision> coordination;
+        const auto prepared =
+            preparePhase(movementIndex_ + 1, observation, avoidance, coordination);
         peakPreparationBytes_ = std::max(peakPreparationBytes_, prepared.statistics.peakBytes);
         if (prepared.status != MovementStatus::ready)
             return {fail({ExecutionIssue::movementFailure, prepared.status, prepared.refusal}), {}};
@@ -511,8 +525,12 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
         if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
             return {update(ExecutionEvent::failed), {}};
         observed_ = observation;
-        return issue(
-            MovementCommandKind::transition, observation, 0, next.model, *prepared.candidate);
+        return issue(MovementCommandKind::transition,
+                     observation,
+                     0,
+                     next.model,
+                     *prepared.candidate,
+                     coordination);
     }
     const auto span = std::min(requestedStep, settings_.maximumStep);
     const auto end = std::min(candidate_->request().duration, elapsed_ + span);
@@ -540,6 +558,8 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     }
     if ((receipt.status != ExecutionReceiptStatus::applied
          && receipt.status != ExecutionReceiptStatus::declined)
+        || (receipt.status == ExecutionReceiptStatus::applied
+            && receipt.coordination != pending_->coordination())
         || !receipt.observation || !finite(*receipt.observation)
         || receipt.observation->body.value != candidate_->request().body.value
         || receipt.observation->version < pending_->before().version
@@ -573,9 +593,11 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
         candidate_ = command.candidate();
         elapsed_ = 0;
         phaseFinished_ = false;
+        coordination_ = command.coordination();
     } else if (command.kind() == MovementCommandKind::begin && policy_) {
         model_ = command.model();
         candidate_ = command.candidate();
+        coordination_ = command.coordination();
     }
     // Applied effects/authority are facts even when later checks fail. Never
     // claim rollback, release or stopping merely because navigation refused.
@@ -586,6 +608,7 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
             || observation.state.velocity.length() > settings_.velocityTolerance)
             return fail({ExecutionIssue::invalidReceipt});
         phase_ = ExecutionPhase::interrupted;
+        coordination_.reset();
         return update(ExecutionEvent::interrupted);
     }
     const auto expectedOwner = command.final() ? std::optional<SourceRevision>{}
@@ -602,6 +625,7 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     elapsed_ = command.end();
     if (command.final()) {
         phase_ = ExecutionPhase::completed;
+        coordination_.reset();
         return update(ExecutionEvent::completed);
     }
     phaseFinished_ = command.phaseFinal();

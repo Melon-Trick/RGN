@@ -49,6 +49,7 @@ struct MovementPhaseContext {
 struct MovementPhaseTarget {
     MovementEndpointResult endpoint;
     double maximumCost;
+    std::optional<SourceRevision> coordination{};
 };
 // A trusted admission policy, not an actuator/controller. Return the guide's
 // endpoint, possibly with a different velocity, and an explicit finite cost cap.
@@ -154,6 +155,9 @@ public:
     double end() const noexcept {
         return end_;
     }
+    std::optional<SourceRevision> coordination() const noexcept {
+        return coordination_;
+    }
     bool phaseFinal() const noexcept {
         return kind_ == MovementCommandKind::advance && end_ == candidate_.request().duration;
     }
@@ -171,10 +175,11 @@ private:
                     std::shared_ptr<const MovementModel> model,
                     double begin,
                     double end,
-                    bool release)
+                    bool release,
+                    std::optional<SourceRevision> coordination)
         : execution_(execution), sequence_(sequence), kind_(kind), before_(before),
           candidate_(candidate), model_(std::move(model)), begin_(begin), end_(end),
-          release_(release) {}
+          release_(release), coordination_(coordination) {}
     SourceRevision execution_;
     std::uint64_t sequence_;
     MovementCommandKind kind_;
@@ -183,6 +188,7 @@ private:
     std::shared_ptr<const MovementModel> model_;
     double begin_, end_;
     bool release_;
+    std::optional<SourceRevision> coordination_;
 };
 enum class ExecutionReceiptStatus {
     applied,
@@ -195,6 +201,8 @@ struct ExecutionReceipt {
     ExecutionReceiptStatus status;
     ExecutionProblem problem;
     std::optional<MovementObservation> observation;
+    // An applied coordinated command must echo the checked phase permit.
+    std::optional<SourceRevision> coordination{};
 };
 struct ExecutionProposal {
     ExecutionUpdate update;
@@ -227,6 +235,10 @@ struct MovementExecutionSettings {
 // transition is admitted under that SAME owner only after the previous endpoint;
 // validate/initialize its candidate atomically before applying initial effects.
 // A declined transition preserves prior control/state. No release/reacquire gap.
+// Coordinated commands require a host permit check within the physical effect
+// transaction. An unsupported host declines before effects. Do not let an
+// interruption invalidate a live protection. An applied receipt echoes the
+// command's permit only after the host enforced it.
 class MovementCommandTarget {
 public:
     virtual ~MovementCommandTarget() = default;
@@ -286,8 +298,10 @@ private:
     bool validSettings() const noexcept;
     ExecutionProblem coherent() const noexcept;
     ExecutionProblem admit();
-    MovementPreparation
-    preparePhase(std::size_t, const MovementObservation&, const AvoidancePhaseInput*);
+    MovementPreparation preparePhase(std::size_t,
+                                     const MovementObservation&,
+                                     const AvoidancePhaseInput*,
+                                     std::optional<SourceRevision>& coordination);
     ExecutionProblem compare(const MovementObservation&, double elapsed, bool terminal);
     ExecutionUpdate fail(ExecutionProblem) noexcept;
     ExecutionUpdate update(ExecutionEvent event) const noexcept {
@@ -298,7 +312,8 @@ private:
                             const MovementObservation&,
                             double end,
                             std::shared_ptr<const MovementModel>,
-                            MovementCandidate);
+                            MovementCandidate,
+                            std::optional<SourceRevision>);
     std::shared_ptr<const MovementModel> model_;
     std::optional<MovementCandidate> candidate_;
     std::unique_ptr<MovementSequence> movements_;
@@ -324,5 +339,6 @@ private:
     std::shared_ptr<const MovementPhasePolicy> policy_;
     SourceRevision policyRevision_{};
     std::optional<MovementPhasePolicyReport> policyReport_;
+    std::optional<SourceRevision> coordination_;
 };
 } // namespace rgn

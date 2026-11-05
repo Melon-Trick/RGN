@@ -111,8 +111,11 @@ refus d'une trajectoire accélérée. Le [suivi par profil](docs/kernel.md#follo
 utilise un snapshot à jour à chaque frontière dans Plan et Session. Le
 [premier raccord de coordination](docs/kernel.md#ordered-coordination) peut
 contrôler la trajectoire contre une phase déjà appliquée si l'hôte maintient
-son engagement physique. Les acteurs externes gardent leurs bornes de
-déplacement. L'adoption de groupe et la révocation sûre restent ouvertes.
+son engagement physique. Le [permis D61](docs/kernel.md#coordination-permits)
+lie cette preuve à l'application et au reçu. L'hôte de test synchronisé
+qualifie le refus avant effet et le freinage différé après un passage protégé.
+Les acteurs externes gardent leurs bornes de déplacement. L'adoption de
+groupe et les occupations de contingence restent ouvertes.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des

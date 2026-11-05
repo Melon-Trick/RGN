@@ -107,15 +107,30 @@ struct ForceTrajectory final : MovementTrajectory {
         return {MovementStatus::ready, motion.bounds(first + a, first + b)};
     }
 };
+// Owner-thread hooks. An accepted phase retains its dependencies before the
+// effect. Advance checks run after physical preparation, immediately before
+// writing state. Hooks must not reenter the host or change the world.
+class ForceCoordination {
+public:
+    virtual ~ForceCoordination() = default;
+    virtual ExecutionProblem
+    admit(const MovementCommand&, const MovementObservation&, WorkContext&) = 0;
+    virtual ExecutionProblem
+    advance(const MovementCommand&, const MovementObservation&, double, WorkContext&) = 0;
+    virtual std::optional<double> protectUntil(const MovementObservation&) const noexcept = 0;
+    virtual void completed(const MovementCommand&, const MovementObservation&) noexcept = 0;
+};
+
 class ForceHost final : public MovementCommandTarget {
 public:
     ForceHost(ForceWorld& scene,
               const GroundContacts& contacts,
               MovementBody body,
               MovementState initial,
-              ForceBodySettings settings)
-        : scene_(scene), contacts_(contacts), identity_(body), body_(initial), settings_(settings) {
-    }
+              ForceBodySettings settings,
+              ForceCoordination* coordination = nullptr)
+        : scene_(scene), contacts_(contacts), identity_(body), body_(initial), settings_(settings),
+          coordination_(coordination) {}
     double horizontalGain{1}; // Explicit test fault injection, not product configuration.
     std::uint64_t appliedCommands{}, physicsSteps{}, normalContacts{};
     MovementObservation snapshot() const {
@@ -131,7 +146,7 @@ public:
     // unchanged physical body in the replacement world. No pose/time reset and
     // no active command can cross that boundary. Support IDs are world-local.
     bool canPublishScene() const noexcept {
-        return !owner_ && !active_ && !stop_ && body_.velocity == Vec3{}
+        return !owner_ && !active_ && !stop_ && !protection() && body_.velocity == Vec3{}
                && version_ != std::numeric_limits<std::uint64_t>::max();
     }
     void publishedScene(std::optional<MovementSupport> support,
@@ -204,7 +219,8 @@ public:
         if (!context.work.consume(1))
             return declined(command, {ExecutionIssue::movementFailure, MovementStatus::workLimit});
         if (command.kind() == MovementCommandKind::interrupt) {
-            lastSequence_ = command.sequence();
+            if (!active_ || command.coordination() != active_->coordination())
+                return declined(command, {ExecutionIssue::invalidInput});
             stop_ = command;
             receipt_ = ExecutionReceipt{
                 command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}};
@@ -222,19 +238,22 @@ public:
         if (scene_.revision() != command.candidate().sourceRevision()
             || command.model()->revision() != command.candidate().modelRevision())
             return declined(command, {ExecutionIssue::movementFailure, MovementStatus::stale});
-        if (!active_ || command.begin() != elapsed_ || command.end() <= elapsed_
+        if (!active_ || command.coordination() != active_->coordination()
+            || command.begin() != elapsed_ || command.end() <= elapsed_
             || command.end() > active_->candidate().request().duration)
             return declined(command, {ExecutionIssue::invalidInput});
         auto end = command.end();
         if (command.phaseFinal() && !landingTime(end))
             return declined(command, {ExecutionIssue::movementFailure, MovementStatus::refused});
-        if (!advance(motion_, elapsed_, end, command.candidate(), context))
+        if (!advance(motion_, elapsed_, end, &command.candidate(), context, &command))
             return declined(command, lastPhysicsProblem_);
         elapsed_ = command.end();
         lastSequence_ = command.sequence();
         ++appliedCommands;
         if (command.phaseFinal() && !finishContact(command.candidate()))
             return appliedProblem(command, {ExecutionIssue::deviation});
+        if (command.phaseFinal() && coordination_)
+            coordination_->completed(command, snapshot());
         if (command.final()) {
             if (settings_.constraint == ForceConstraint::freeSpace)
                 appliedForce_ = holdingForce();
@@ -245,7 +264,8 @@ public:
                                     command.sequence(),
                                     ExecutionReceiptStatus::applied,
                                     {},
-                                    snapshot()};
+                                    snapshot(),
+                                    command.coordination()};
         return *receipt_;
     }
     // Host-owned physical continuation while cancellation is pending. It may
@@ -259,22 +279,21 @@ public:
         checkPhysical(context.work.consume(1),
                       {ExecutionIssue::movementFailure, MovementStatus::workLimit},
                       "physical safety budget");
+        const auto held = protection();
+        const auto duration = active_->candidate().request().duration;
+        if (held || (active_->coordination() && elapsed_ < duration)) {
+            const auto interval = held ? std::min(step, *held - clock_) : step;
+            if (interval > 0 && elapsed_ < duration)
+                continueForStop(interval, context);
+            return;
+        }
         if (settings_.constraint == ForceConstraint::freeSpace) {
             if (body_.velocity != Vec3{})
                 brakeStep(step, context);
             else
                 validateRest(context);
         } else if (!body_.support) {
-            auto end = std::min(active_->candidate().request().duration, elapsed_ + step);
-            const bool final = end == active_->candidate().request().duration;
-            if (final)
-                requirePhysics(landingTime(end), "physical interruption landing");
-            requirePhysics(advance(motion_, elapsed_, end, active_->candidate(), context),
-                           "physical interruption path");
-            elapsed_ = std::min(active_->candidate().request().duration, elapsed_ + step);
-            if (final)
-                requirePhysics(finishContact(active_->candidate()),
-                               "physical interruption contact");
+            continueForStop(step, context);
         } else if (body_.velocity.length() > 0) {
             const auto speed = body_.velocity.length();
             const auto direction = body_.velocity.unit();
@@ -305,7 +324,8 @@ public:
                                         stop_->sequence(),
                                         ExecutionReceiptStatus::applied,
                                         {},
-                                        snapshot()};
+                                        snapshot(),
+                                        stop_->coordination()};
             stop_.reset();
             active_.reset();
             brake_.reset();
@@ -325,6 +345,8 @@ public:
         checkPhysical(context.work.consume(1),
                       {ExecutionIssue::movementFailure, MovementStatus::workLimit},
                       "physical idle budget");
+        if (protection())
+            return;
         if (body_.velocity != Vec3{}) {
             brakeStep(step, context);
             return;
@@ -349,6 +371,27 @@ public:
     }
 
 private:
+    std::optional<double> protection() const noexcept {
+        return coordination_ ? coordination_->protectUntil(snapshot()) : std::nullopt;
+    }
+
+    void continueForStop(double step, WorkContext& context) {
+        const auto requested = std::min(active_->candidate().request().duration, elapsed_ + step);
+        auto end = requested;
+        const bool final = requested == active_->candidate().request().duration;
+        if (final)
+            requirePhysics(landingTime(end), "physical interruption landing");
+        checkPhysical(advance(motion_, elapsed_, end, &active_->candidate(), context, &*active_),
+                      lastPhysicsProblem_,
+                      "physical interruption path");
+        elapsed_ = requested;
+        if (final) {
+            requirePhysics(finishContact(active_->candidate()), "physical interruption contact");
+            if (coordination_)
+                coordination_->completed(*active_, snapshot());
+        }
+    }
+
     void checkPhysical(bool value, const ExecutionProblem& problem, const char* message) {
         if (value)
             return;
@@ -551,8 +594,12 @@ private:
         return result;
     }
     ExecutionReceipt appliedProblem(const MovementCommand& c, ExecutionProblem problem) {
-        receipt_ = ExecutionReceipt{
-            c.execution(), c.sequence(), ExecutionReceiptStatus::applied, problem, snapshot()};
+        receipt_ = ExecutionReceipt{c.execution(),
+                                    c.sequence(),
+                                    ExecutionReceiptStatus::applied,
+                                    problem,
+                                    snapshot(),
+                                    c.coordination()};
         return *receipt_;
     }
     std::optional<MovementSupport> support(Vec3 position, Vec3 velocity) const {
@@ -628,6 +675,17 @@ private:
         if (c.before().version != version_ || scene_.revision() != c.candidate().sourceRevision()
             || c.model()->revision() != c.candidate().modelRevision())
             return declined(c, {ExecutionIssue::staleObservation});
+        if (protection())
+            return declined(c, {ExecutionIssue::movementFailure, MovementStatus::stale});
+        if (coordination_) {
+            const auto admitted = coordination_->admit(c, snapshot(), context);
+            if (admitted.issue != ExecutionIssue::none)
+                return declined(c, admitted);
+        } else if (c.coordination())
+            return declined(c,
+                            {ExecutionIssue::movementFailure,
+                             MovementStatus::unsupported,
+                             MovementRefusal::capability});
         motion_ = {body_.position, initial, acceleration, jerk, 0};
         body_.velocity = initial;
         body_.support = initialSupport;
@@ -639,8 +697,12 @@ private:
         lastSequence_ = c.sequence();
         ++version_;
         ++appliedCommands;
-        receipt_ = ExecutionReceipt{
-            c.execution(), c.sequence(), ExecutionReceiptStatus::applied, {}, snapshot()};
+        receipt_ = ExecutionReceipt{c.execution(),
+                                    c.sequence(),
+                                    ExecutionReceiptStatus::applied,
+                                    {},
+                                    snapshot(),
+                                    c.coordination()};
         return *receipt_;
     }
     bool landingTime(double& end) const {
@@ -671,7 +733,8 @@ private:
                  double begin,
                  double end,
                  const MovementCandidate* candidate,
-                 WorkContext& context) {
+                 WorkContext& context,
+                 const MovementCommand* scheduled = nullptr) {
         const auto source = scene_.revision();
         const auto version = version_;
         const auto gravity = scene_.gravity();
@@ -701,6 +764,11 @@ private:
         if (scene_.revision() != source || version_ != version) {
             lastPhysicsProblem_ = {ExecutionIssue::movementFailure, MovementStatus::stale};
             return false;
+        }
+        if (scheduled && coordination_) {
+            lastPhysicsProblem_ = coordination_->advance(*scheduled, snapshot(), next, context);
+            if (lastPhysicsProblem_.issue != ExecutionIssue::none)
+                return false;
         }
         body_ = {state.position, state.velocity, currentSupport, state.hostState};
         clock_ = next;
@@ -734,6 +802,7 @@ private:
     MovementBody identity_;
     MovementState body_;
     ForceBodySettings settings_;
+    ForceCoordination* coordination_;
     ForceMotion motion_{};
     std::optional<SourceRevision> owner_;
     std::optional<MovementCommand> active_, stop_;

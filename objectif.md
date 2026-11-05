@@ -49,25 +49,29 @@ d'interruption et les mouvements d'acteurs externes ont leur propre preuve.
 
 ### Prochaine action
 
-L'[admission ordonnée D60](docs/kernel.md#ordered-coordination) vérifie la
-phase dépendante contre une trajectoire déjà appliquée. L'hôte maintient
-actuellement l'engagement. La prochaine tranche doit rendre les dépendances
-et leur révocation testables dans le protocole d'application.
+Le [permis D61](docs/kernel.md#coordination-permits) lie la preuve à
+l'application et aux reçus. Il permet de différer l'arrêt sur l'hôte
+synchronisé. La protection disparaît à la fin physique de la phase dépendante.
+Un hôte qui doit quitter son programme plus tôt a besoin d'une occupation
+de contingence explicite.
 
-1. Auditer l'intervalle où l'hôte peut encore faire attendre un corps et
-   les comportements possibles lors d'un refus, d'un reçu inconnu ou d'une
-   interruption. Distinguer maintien garanti, arrêt avec déplacement et
-   absence de nouvelle observation. Comparer une occupation de contingence,
-   une barrière de publication côté hôte et une adoption de groupe, avec
-   trois sources indépendantes pertinentes avant le code.
-2. Définir la plus petite capacité d'hôte qui permet d'empêcher l'application
-   d'une phase devenue incompatible entre proposition et effet, tout en
-   protégeant une phase déjà lancée. Préciser la fin des dépendances et
-   l'ordre de réconciliation sans annuler des effets déjà produits.
-3. Raccorder cette capacité aux commandes et à la preuve continue existantes.
-   Inclure un pair qui reste en attente, une perte de cohérence avant effet et
-   une interruption avec mouvement réel. Comparer l'occupation admise à
-   celle effectivement observée. Mesurer les limites de travail et de mémoire.
+1. Auditer les trajectoires d'arrêt et leurs bornes, à partir de l'état
+   observé, sur support et en volume. Distinguer un arrêt demandé sous
+   maîtrise de l'actuateur, un refus avant effet, un résultat inconnu et
+   une perte de capacité physique.
+2. Comparer une branche d'arrêt préparée à un instant de bascule défini,
+   une enveloppe couvrant un intervalle de déclenchement et le maintien
+   synchronisé D61. Évaluer le coût, les faux refus, la durée couverte et
+   la compatibilité avec les occupations des pairs. Examiner
+   [Kousik et al.](https://arxiv.org/abs/1809.06746) pour l'inclusion du
+   freinage dans l'ensemble atteignable, [Herbert et al.](https://arxiv.org/abs/2102.07039)
+   pour la borne de suivi et sa dépendance au contrôleur, et
+   [Slagel et al.](https://ntrs.nasa.gov/citations/20230017350) pour
+   l'admissibilité d'une bascule vers un contrôleur de sécurité.
+3. Définir et qualifier le raccord minimal avec la preuve continue et les
+   reçus existants. Tester une alternative physique réellement appliquée,
+   un conflit propre à l'arrêt, la cohérence de la bascule, le refus hors
+   couverture et les quotas. L'adoption conjointe reste une étape distincte.
 
 La couverture des [126 intentions steering](docs/steering_coverage.csv) et
 la composition multi-axes restent ouvertes dans le backlog global. La

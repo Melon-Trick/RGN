@@ -5211,11 +5211,9 @@ arrondis vers l'extérieur dans le domaine restant.
 L'hôte peut attacher à `AvoidancePhaseInput::commitments` une liste empruntée
 d'indices de voisins. Chaque entrée désigne un engagement et une borne de
 suivi continu. L'observation appliquée doit correspondre exactement au
-snapshot. L'hôte garantit la même horloge et l'occupation annoncée jusqu'à
-la fin de la phase dépendante. En particulier, une pause, une interruption
-ou un résultat inconnu ne doivent pas rendre faux un engagement utilisé.
-Le reçu établit le passé et l'hôte porte cette garantie pour le futur.
-L'absence d'engagement conserve la prédiction externe sous borne de déplacement.
+snapshot. Le reçu établit le passé. Le [permis D61](#coordination-permits)
+lie la preuve à l'obligation de l'hôte pour le futur. L'absence d'engagement
+conserve la prédiction externe sous borne de déplacement.
 
 Le calcul D57 construit ses plans pour les voisins sans engagement. Pour un
 voisin engagé, le contrôle D58 vérifie les boîtes de ses deux trajectoires
@@ -5264,3 +5262,53 @@ bornes des engagements. Les chiffres incluent la construction du scénario,
 la préparation et l'application physique. Les [preuves D60](evidence/ordered-coordination.zip)
 conservent les commandes, 31 journaux et la FlameGraph en 84 930 octets,
 SHA256 `354216af7bedc2d8f51151c1abe9a99dea136c7b84e83c0c4a92f83dbccdf7d6`.
+
+<a id="coordination-permits"></a>
+
+## Permis d'application et arrêt différé — T17c/D61
+
+Une tentative qui utilise des engagements emprunte un `MovementPhasePermit`
+émis par l'hôte. L'observation du corps dépendant, le repère, la révision de
+population, la durée et la liste ordonnée des preuves de pairs doivent
+correspondre à la tentative. Chaque preuve identifie le corps, l'exécution,
+la version d'observation, le numéro de reçu et la marge de suivi. Le contrôle
+est appliqué à la proposition et à la vérification physique. Pour C pairs,
+chaque passage coûte **O(C)** comparaisons sous crédits et **O(1)** scratch.
+Les listes empruntées restent chez l'appelant. Le noyau retient un seul
+identifiant par phase et commande, **O(1)**, sans table historique ni allocation
+supplémentaire pour le permis.
+
+Le destinataire doit vérifier et protéger le permis dans la même transaction
+hôte que le premier effet. Une commande coordonnée exige cette capacité et
+le reçu appliqué doit confirmer le même identifiant. Un écho absent ou
+différent laisse la commande en attente de réconciliation. Un refus avant
+effet préserve le corps et son propriétaire. Les avances et l'interruption
+portent l'identifiant de la phase en cours.
+
+Sur l'hôte de forces synchronisé, la politique de coordination est injectée
+séparément de la dynamique. Le pilote de test conserve un engagement à la
+fois. Il vérifie le reçu et l'observation du pair à l'application, puis
+l'ordre des pas physiques. Une interruption peut garder son reçu inconnu
+pendant que le pair continue son programme déjà appliqué. Si le pair atteint
+l'échéance et que le dépendant n'a pas atteint son endpoint physique, le
+simulateur n'effectue aucun pas supplémentaire. La fin physique observée
+du dépendant libère la protection. Le pair freine ensuite sous la validation
+physique existante et publie le reçu d'arrêt après le déplacement réel.
+
+Ces résultats supposent un hôte capable de maintenir le programme et une
+horloge synchronisée dont les pas sont contrôlés par l'hôte. Le Studio
+interactif ne fournit pas encore de planificateur de groupe pour cette
+capacité. Une perte d'actionneur, une modification externe du monde ou un
+freinage qui sort de l'occupation promise demandent une preuve de contingence.
+La fin de la protection d'une phase ne valide pas les occupations dynamiques
+après cette phase. L'adoption conjointe de nouveaux programmes reste ouverte.
+
+Trois nouvelles catégories et cinquante régressions ciblées passent sur
+Windows et Linux. Les trois catégories vérifient les refus avant effet,
+la corrélation des reçus et la continuation d'un croisement pendant un arrêt
+en attente. Le dernier cas vérifie la séparation observée et le freinage
+après libération, sur support et en volume. Dix-huit catégories passent
+sous ASan/UBSan. Les consommateurs CMake installés, le format et le nommage
+ciblé passent aussi. Les [preuves D61](evidence/coordination-permit.zip)
+contiennent le contexte, les scripts et 31 journaux. Archive de 29 782 octets,
+SHA256 `852bab1bc2b6d3c72e99034bb87290957cfd1ed395fd2deb97a0ea2bd9acc195`.
