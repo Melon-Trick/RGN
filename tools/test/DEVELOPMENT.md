@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T17a/D53 : déplacement inchangé de Aabb::overlaps en header après profil CPU.
+Dans l'arbre Linux existant, mesurer les 54 lignes du pilote neighbor en
+RelWithDebInfo AVANT le changement, puis mêmes lignes APRÈS, plus le profil dense
+isolé et ses FlameGraph. Tester geometry/neighbor/Volume (5 catégories chacun)
+et package, Windows/Linux ; Linux mêmes neighbor/Volume instrumentés. Installer
+dans les SDK existants et vérifier consommateurs ; Studio preview (5) et Volume
+(5), consommateurs directs des recouvrements, desktop Windows rebuild/help.
+Restaurer Debug et reconstruire les seules cibles testées avant fin du lot.
+Formatage et naming limités aux deux sources modifiées ; pas de campagne solveurs.
+
 D52/nommage : analyse des déclarations C++ propres à RGN kernel/Studio avec
 `tools/check_cpp_naming.py`, bases Linux et desktop Windows, couverture unifiée
 explicite et cas de contrôle valides/invalides. Aucun test d'algorithme général.

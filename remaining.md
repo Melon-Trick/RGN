@@ -203,8 +203,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   ne sont pas une qualification de coordination. Pas de moteur par provider.
   Le [premier service de voisinage observé](docs/kernel.md#observed-neighbors)
   partage un snapshot immutable et interroge les enveloppes sous quotas, avec
-  refus de couverture/troncature et lectures concurrentes qualifiées. T17a reste
-  ouverte pour le diagnostic CPU dense ; ni évitement/ORCA ni coordination cochés.
+  refus de couverture/troncature et lectures concurrentes qualifiées. T17a est
+  terminée : diagnostic dense conservé, essai d'inlining rejeté pour ses compromis.
+  Ni évitement/ORCA ni coordination cochés.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

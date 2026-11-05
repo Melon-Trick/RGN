@@ -4751,8 +4751,8 @@ Le dense est aussi moins favorable au BVH sous Windows (16,826 contre 9,946 ms).
 Les crédits BVH peuvent être moindres sans temps moindre : travail compté et coût
 CPU ne sont pas proportionnels. Trois répétitions Debug ne sont ni un résultat
 Release, ni une cible de produit. Aucun basculement/retry caché ajouté ;
-maximumLeafActors permet un choix explicite. Diagnostic CPU/profilage du cas
-dense à poursuivre avant clôture de T17a, pas d'optimisation arbitraire par fixture.
+maximumLeafActors permet un choix explicite. Ce constat a motivé le diagnostic
+CPU D51/D53 ci-dessous, sans optimisation arbitraire par fixture.
 
 **D51 — boucle de profilage isolée.** Le consommateur de développement expose
 `profile <leaf> <queries> <credits>`, trois entiers positifs obligatoires. Il
@@ -4771,9 +4771,46 @@ de trois répétitions : médiane de 10 000 requêtes 3,629 s (feuilles 8) contr
 2,440 s (feuille unique), 6 272 résultats par requête identiques. La collecte
 est bornée, brute temporaire supprimée après conversion ; oracle/tri initiaux
 et setup existent dans le processus et sont distingués dans les piles.
-[Preuve et commandes](evidence/neighborhood-query-debug.zip). L'optimisé n'est
-pas encore comparé : ce constat Debug ne justifie aucune réorganisation des
-données ni une conclusion sur Release. Le diagnostic reste ouvert dans T17a.
+[Preuve et commandes](evidence/neighborhood-query-debug.zip). Ce premier constat
+Debug ne justifiait aucune réorganisation des données ni conclusion sur Release.
+
+**D51/D53 — diagnostic terminé, essai rejeté.** Sous GCC 13.3 Linux,
+RelWithDebInfo (`-O2 -g -DNDEBUG`), médianes de trois fois 10 000 requêtes denses :
+**87,1 µs** par requête BVH feuilles 8, **60,7 µs** feuille unique ; mêmes 6 272
+résultats. Les deux FlameGraph pointent les comparaisons AABB (77,5 %/62,2 % des
+poids propres, 169/119 échantillons) ; les labels inlinés ne sont pas des comptes
+d'appels et aucun compteur matériel ne démontre une cause de cache précise.
+
+Essai D53 : rendre visible en header l'expression de six comparaisons inchangée,
+sans attribut forcé, nouvelle donnée ou tolérance. S18/Core Guidelines F.5,
+[S107/GCC](https://gcc.gnu.org/onlinedocs/gcc/Inline.html) et
+[S108/Abseil](https://abseil.io/fast/75) motivent l'essai, ses coûts de taille et
+ses limites. Copier cette logique dans le BVH, changer le stockage ou imposer
+LTO à tout le produit auraient élargi le changement. Le dense isolé descend à
+55,7/43,5 µs sous Linux optimisé, mais le lot mixte BVH de 8 192 corps passe de
+23,5 à 27,5 µs pour 32 requêtes. Windows Debug ralentit également : 11,37/7,49 ms
+avant contre 13,40/12,28 ms après, lot dense de 32 requêtes, seconde mesure après
+fin des compilations. **Essai retiré : le runtime final reste celui d'avant D53.**
+Ni les gains optimisés ni ces micro-mesures Debug ne sont généralisés au produit.
+
+Les 54 lignes comparées par OS conservent tous les résultats, crédits et octets
+hors temps. L'essai passe 16 tests geometry/neighbor/Volume/package par OS,
+16 en Linux optimisé et à la restauration Debug, dix catégories ASan/UBSan,
+SDK/consommateurs existants et dix catégories Studio preview/Volume par OS,
+plus desktop Windows/help. Cela qualifie la régression ciblée de l'essai,
+pas un nouveau runtime, tous les solveurs ou des déplacements multi-agent.
+Charge/fréquence de poste non contrôlées, trois répétitions, compilations Windows
+concomitantes à la collecte Linux candidate : pas d'intervalle de confiance ni
+de mesure de throughput sur machine isolée. Tailles de code non mesurées.
+
+[Comparaison, quatre FlameGraph et commandes](evidence/neighborhood-query-comparison.zip)
+bornés à 205 274 octets, SHA256
+`739f2717462755eab282cb90c4b994778f75a052d1a3680001c512fd8d5d6594`,
+base `89bb2e77a`. Arbre Linux restauré Debug ; pas de copie SDK de chaque essai,
+bruts perf temporaires supprimés, aucune collecte/écriture runtime implicite.
+Le compromis de feuilles reste public : pas de basculement caché, de budget
+augmenté ou de résultat tronqué. T17a est terminée dans son périmètre d'observations
+et de requêtes ; ORCA, réaction physique aux voisins et coordination restent ouverts.
 
 [Preuve native bornée](evidence/neighborhood-native.zip) : 52 119 octets,
 SHA-256 `9561acf1191257cc8476e1498c9cdf6fcc6c99e15c66d96fb3daddb59c744125`,

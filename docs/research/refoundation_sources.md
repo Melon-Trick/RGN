@@ -396,3 +396,13 @@ autre acteur respecte une responsabilité réciproque.
 T17a/D49 compare d'abord les ensembles/structures sur un prototype borné,
 puis les deux configurations du même noyau natif. Ces trois projets sont
 indépendants ; aucun ne désigne les médianes comme meilleur index universel.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S107 | GCC, [Inline](https://gcc.gnu.org/onlinedocs/gcc/Inline.html) et [Optimize Options](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html) | Visibilité d'une petite fonction, élimination possible des appels et propagation de constantes ; coût de taille et décision finale du compilateur. Un seul projet, pas deux sources indépendantes. Ni inline forcé ni preuve de gain RGN. |
+| S108 | Kennelly, Abseil, [Fast 75 — How to microbenchmark](https://abseil.io/fast/75) | Micro-mesures comme outil de décision, avec corpus et limites de représentativité. Ne remplace pas un profil applicatif ni une mesure sur tous les hôtes. |
+
+T17a/D53 : S18/Core Guidelines F.5, S107/GCC et S108/Abseil motivent l'essai
+de visibilité des six comparaisons AABB inchangées, après mesure optimisée.
+Trois groupes indépendants ; aucune réorganisation du BVH ou nouvelle garantie
+de performance déduite de ces textes. Les résultats natifs tranchent l'essai.
