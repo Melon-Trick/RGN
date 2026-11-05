@@ -14,8 +14,9 @@ smoothing, steering, évitement et mouvements hôtes ; pas une IA de jeu génér
 Le [socle des cinq recherches](docs/kernel.md#incremental-family) et le
 [départ physique canonique](docs/kernel.md#mobile-navigation) sont les entrées
 actuelles. Décisions/preuves de T15 restent dans docs/, pas dans ce contexte actif.
-Les parcours Ground/Volume fonctionnent, mais leurs modèles hôtes et recherches
-ne prouvent pas des services génériques de smoothing/steering encore absents.
+Les parcours Ground/Volume fonctionnent et le [premier steering](docs/kernel.md#steering-preferences)
+est qualifié. Le smoothing physique, le suivi de parcours et leur composition
+complète restent à réaliser ; ces préférences ne les prouvent pas.
 
 Le [steering utilisateur](docs/edgn/steering.txt) annonce 126 entrées et des axes
 combinables. Le lire entièrement sans modifier/stager son édition. Vérifier le
@@ -123,52 +124,76 @@ GitHub récupérée au build ; licences/provenance conservées pour tout code d�
    natifs puis Studio dans leur périmètre ; autorité/commande/reçu/interruption
    existants préservés. Un test de math seule ne qualifie pas ce pipeline.
 
-### Lot actif T16a — préférences de translation
+### Lot actif T16b — raccourcissement physique avant admission
 
-Décisions du 5 novembre, prises dans la délégation utilisateur, avant code :
+La tranche T16a et ses décisions/preuves sont dans docs/navigation.md et
+[docs/kernel.md](docs/kernel.md#steering-preferences), sans refaire son registre.
+Le tour précédent est un progrès vérifié : deux commits poussés, service natif,
+15 tests par OS, cinq catégories instrumentées, SDK et preuve FlameGraph.
 
-- D01 : les 126 intentions sont conservées et classées dans docs/navigation.md.
-  Reynolds S01 sépare sélection/steering/locomotion ; RVO2 S06 distingue préférence
-  et évitement ; Nav2 S82 sépare consigne, observation et contraintes. Ces trois
-  travaux indépendants motivent des primitives composables plutôt que 126 modes
-  autonomes. Orientation, perception, coordination et tactiques restent explicites.
-- D02 : premier service natif stateless `stop/seek/arrive`, registre local
-  dans le propriétaire `motion` convenu, avec composition fine dans `navigation`,
-  extensible et composition par moyenne pondérée positive, puis limitation de
-  variation de vitesse depuis l'observation sur un intervalle public. S01 motive
-  la composition (avec risque d'annulation) ; S82 les limites configurables et le
-  retour observé ; S18 les interfaces/ownership locaux. Une observation en survitesse
-  est ralentie plutôt que rabattue instantanément : l’accélération borne la variation,
-  la vitesse de croisière borne la préférence mélangée, et le modèle décide de la
-  faisabilité. Pas de priorité de sécurité
-  déduite d'un poids, ni garantie d'arrivée/évitement, jerk ou dynamique non holonome.
-  Alternative : contrôleur par comportement, qui dupliquerait autorité/état.
-- D03 : section steering optionnelle dans le résolveur existant, commune/profil/
-  requête et permission explicite ; `NavigationBuilder::steer` utilise ce snapshot.
-  Un résultat est une préférence, pas un SearchState/action/coût/certificat. S01,
-  S03/OMPL et S83/Ruckig distinguent intention, trajectoire valide et états/dynamique.
-  L'hôte réalise l'extrémité complète et choisit son modèle ; la préparation et
-  MovementExecution existantes valident/appliquent. Aucun endpoint/support inventé
-  par le kernel, mutation d'un mouvement engagé ou nouvelle autorité. Alternative :
-  intégrer directement la vitesse, insuffisant pour un mouvement hôte arbitraire.
-- D04 : bornes publiques de termes/scratch/credits, aucun historique par agent ;
-  registre/closures de composition hors quota par appel et durée de vie explicite.
-  S18/C++ Core Guidelines, S72/ROS temps réel et S73/Protobuf sur les vies d'arènes
-  motivent ownership, ressources et observation (S72/S82 ne comptent qu'une fois).
-  Les sources ne prouvent ni temps réel dur ni respect d'un callback
-  non coopératif. Préférer une passe bornée à un arbre/framework de comportements.
-- D05 : le smoothing de trajectoire est le lot suivant, pas renommé « livré »
-  parce que les préférences de vitesse sont régulées. OMPL PathSimplifier S03,
-  Detour PathCorridor S84 et S83/Ruckig : comparer shortcuts, corridor et états
-  cinématiques complets ; revalider tout remplacement avec coût/provenance distincts.
-  Pas de spline universelle, suppression de jonctions imposées ou ancien ID recyclé.
+Décisions du 5 novembre, documentées avant code dans la délégation utilisateur :
 
-Qualification T16a : cinq catégories `composition validity resources configuration
-integration` ; intégration prépare/applique avec les forces hôtes existantes sur
-support et en volume, conserve autorité et refuse obstacle/capacité. Régressions
-directes : configuration navigation et phases, puis linkage des deux SDK installés.
-T16 reste ouverte après ce premier lot : smoothing physique, autres intentions,
-suivi de parcours et consommation Studio ne sont pas implicitement qualifiés.
+- D06 : premier smoothing par shortcuts de séquences réellement préparées,
+  déterministe, plus long intervalle admissible d'abord, sous nombre d'essais et
+  portée publics. S03/OMPL PathSimplifier motive suppression validée et limites
+  d'objectifs non métriques ; S84/Detour distingue corridor/transitions ; S85/Kunz
+  distingue chemin et trajectoire temporelle/dynamique. Aucune inégalité
+  triangulaire ou simple visibilité n'est supposée pour les mouvements RGN.
+  Alternatives : Catmull–Rom S86 (paramétrage/cusps mais pas corps/dynamique),
+  modification des vitesses de jonction et retiming global S85/S83. Garder ces
+  possibilités pour la suite, sans importer leurs garanties ni des options vides.
+- D07 : permission HÔTE explicite par modèle, bornée et empruntée pendant l'appel,
+  plus jonctions obligatoires indexées dans la séquence d'entrée et version de
+  permission. Fusion uniquement d'un même modèle autorisé, sans impulsions
+  intérieures ni changement de contact/identité de programme/priorité. Préserver
+  les états complets des extrémités et les impulsions extérieures ; modèle et
+  validation corps peuvent refuser. S03, S84 et S83 sont trois travaux indépendants
+  motivant ces frontières. Une permission déclare aussi l'absence d'événement
+  sémantique intermédiaire à garder ; le kernel ne peut l'inférer d'un nom.
+- D08 : réutiliser MovementModel/prepareMovement/MovementSequenceBuilder puis
+  l'unique MovementExecution, sans moteur/simulateur propre au smoothing.
+  Durée couvrant les mêmes bornes chronologiques représentables, coût exact de
+  chaque remplacement non croissant (BinaryCost déjà qualifié), sortie à révision
+  distincte et rapport propre ; ne jamais réécrire coût/IDs/rapport de recherche.
+  S03 (validité/objectifs), S40 (domaine discret) et S85 (timing/capacités) fondent
+  cette séparation ; S80 justifie la somme exacte existante, pas une nouvelle
+  arithmétique. Pas de promesse d'optimalité continue ou de courbure/jerk universel.
+- D09 : registre local de stratégies de shortcuts, sink de passe borné partageant
+  la validation et les buffers ; extensions choisissent des essais, ne fabriquent
+  pas une séquence certifiée arbitraire. Quotas publics d'essais, portée, modèles,
+  jonctions, scratch et sortie ; état O(P+M), pas de matrice des paires ou cache
+  d'agent. S18/Core Guidelines, S72/ROS temps réel et S73/Protobuf arènes motivent
+  les responsabilités/vies/ressources. Pas de préemption d'un callback non
+  coopératif. Atteindre la limite d'essais produit un rapport limité explicite et
+  une séquence ENTIÈRE revalidée ; épuiser crédits/scratch ne publie rien.
+- D10 : configuration optionnelle dans le résolveur commun/profil/requête, mêmes
+  permissions/snapshots/provenances ; raccord synchrone NavigationBuilder::smooth
+  au monde courant explicitement choisi. Entrée/monde/modèles/requêtes hôtes
+  restent cohérents ; sortie possède ses modèles, sans retenir buffers/registre.
+  S18, S03 et S55 motivent propriété, validité et absence d'actuation implicite.
+  Tests consomment de vrais parcours du builder ; raccorder ensuite planning/
+  admission et Studio dans T16 sans annoncer ces étapes déjà terminées.
+- D11 : le premier parcours exécuté révèle un refus de couverture en vol à
+  t=3,75 s : la boîte d'intervalle du polynôme physique peut être plus large que
+  celle du modèle, alors que la trajectoire reste dans le domaine connu. Ne pas
+  agrandir/supprimer ce domaine de test. Faire préciser les bornes de couverture
+  dans SceneWorld par subdivision sous son maximumSubdivision et ses crédits/
+  scratch existants, comme les autres validations de corps. S03/OMPL distingue
+  preuve de mouvement et points échantillonnés ; S52/Boost décrit inclusion et
+  bissection ; S85 sépare chemin et dynamique réelle. Conserver les arrondis
+  extérieurs et refuser couverture inconnue/limites épuisées ; aucun point seul
+  n'autorise un intervalle. Régressions directes : cinq catégories Studio-volume,
+  dont corps sortant du monde, éditions et ressources ; pas le desktop complet.
+
+Qualification : cinq catégories `composition validity resources configuration
+integration`, mêmes scopes sur Windows/Linux et ASan/UBSan ; SDK installé. Entrées
+multiphases réelles Ground/Volume, coût/provenance propres, passages obligatoires,
+mouvements non autorisés/impulsions, collision et modèle incompatible ; refus
+atomiques, grants exacts, chaque allocation utile, stale/réentrance/callbacks,
+profils intercalés. Mesures/FlameGraph sur charge optée, bornée et réelle. Ajouter
+seulement les régressions directes phases/configuration et package ; pas de campagne
+recherche inchangée. Le succès de shortcuts ne clôt ni les autres familles de
+smoothing, ni les 126 intentions, ni T16/Studio/multi-agent.
 
 Fixer les scopes dans tools/test/DEVELOPMENT.md avant code : composant changé et
 régressions directes uniquement. Réutiliser arbres/SDK/consommateurs ; pas de

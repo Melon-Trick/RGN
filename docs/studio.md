@@ -879,3 +879,31 @@ SVG/PNG/piles pondérées et pilote conservés, pas de binaire ou SDK dans l'arc
 requêtes autorisées, instantanés, partage borné et consommation Studio. Les autres
 recherches, smoothing/steering/ORCA, multi-agent, dimensions/transitions restantes,
 longue distance, Minecraft et bindings gardent leurs propres entrées au backlog.
+
+
+<a id="domain-coverage-refinement"></a>
+## Couverture physique du domaine — T16b
+
+Le nouveau parcours de smoothing a révélé un refus conservateur en vol à
+3,75 secondes : l'enveloppe d'intervalle du polynôme intégré dépassait le monde
+connu, alors que le corps restait à l'intérieur. SceneWorld affine désormais
+les intervalles inconclusifs sous son maximumSubdivision, les crédits et le
+scratch existants. Chaque intervalle est accepté par inclusion de la boîte du
+CORPS entière avec arrondis extérieurs, jamais par des points seuls. Le domaine
+n'est ni agrandi, ni désactivé. Profondeur/temps non représentable, crédit ou
+mémoire épuisés et corps réellement hors domaine continuent de refuser.
+
+Une première enveloppe concluante reste O(1) et sans allocation PMR. Si un
+raffinement de profondeur D est nécessaire : O(2^D) requêtes de bornes au pire,
+O(D) scratch de parcours en profondeur ; coûts des callbacks/allocateurs séparés.
+Les sources indépendantes S03/OMPL, S52/Boost.Interval et S85/Kunz sont confrontées
+à ces limites dans le [catalogue](research/refoundation_sources.md) et objectif.md.
+Il ne s'agit pas d'une reprise de leur implémentation ni d'une preuve de toute
+physique hôte.
+
+Les cinq catégories Studio Volume passent sur Windows/Linux et sous ASan/UBSan
+pour le modèle Studio (kernel instrumenté qualifié séparément). La régression
+ajoutée couvre le cubic tardif avec profondeur zéro puis affinée, crédit zéro,
+corps sortant réellement du domaine et inclusion immédiate sous refus PMR. Les
+parcours, interruptions, éditions et ressources existants restent vérifiés ;
+ce lot ne qualifie pas un nouveau desktop ou le smoothing dans son interface.

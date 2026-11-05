@@ -49,6 +49,24 @@ void geometry(){
     const simulation::ForceMotion motion{{.1,4,4},{},{},{},0};
     simulation::ForceTrajectory actual(motion,0,0);WorkBudget work(100);WorkContext context{work,memory};
     require(physical.validateActual({1},actual,context).refusal==MovementRefusal::coverage,"center inside is insufficient when body exits known world");
+    // This independently integrated cubic stays in x=[1,7], y=2, z=1.
+    // Its late-time interval enclosure is wider than the actual body sweep.
+    // Domain refinement must prove inclusion, while zero depth/credits and
+    // an actually escaping body still refuse; no point-only admission.
+    physical.domain=Aabb::fromCorners({0,0,0},{8,8,8});
+    const simulation::ForceMotion still{{4,4,4},{},{},{},0};simulation::ForceTrajectory contained(still,0,1);
+    memory.refuse=true;require(physical.checkDomain(contained,context).status==MovementStatus::ready,"successful initial enclosure needs no PMR allocation");memory.refuse=false;
+    const simulation::ForceMotion cubic{{1,2,1},{},{2.25,0,0},{-1.125,0,0},0};
+    simulation::ForceTrajectory late(cubic,3.75,3.875);
+    WorkBudget refined(1000);WorkContext checked{refined,memory};
+    physical.physics.maximumSubdivision=0;
+    require(physical.validateActual({1},late,checked).refusal==MovementRefusal::coverage,"one broad enclosure cannot certify the late cubic");
+    physical.physics.maximumSubdivision=20;
+    require(physical.validateActual({1},late,checked).status==MovementStatus::ready,"bounded interval subdivision proves the whole late sweep inside");
+    WorkBudget noWork(0);WorkContext exhausted{noWork,memory};
+    require(physical.validateActual({1},late,exhausted).status==MovementStatus::workLimit,"domain refinement cannot renew credits");
+    const simulation::ForceMotion escapes{{7.9,2,1},{},{},{},0};simulation::ForceTrajectory outside(escapes,0,1);
+    require(physical.validateActual({1},outside,checked).refusal==MovementRefusal::coverage,"subdivision never admits a body actually outside");
 }
 void journeys(){
     for(unsigned variant=0;variant<4;++variant){auto d=defaultVolumePreview();auto settings=defaultVolumeJourneySettings();

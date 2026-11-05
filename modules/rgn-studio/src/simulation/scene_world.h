@@ -15,22 +15,37 @@ struct SceneWorld : GroundStateSampler,ForceWorld,GroundContacts {
     bool admits(const Aabb& body)const noexcept{return !domain||(domain->classify(body.minimum())==PointRelation::inside
         &&domain->classify(body.maximum())==PointRelation::inside);}
     MovementBodyCheck checkDomain(MovementTrajectory& path,WorkContext& context){
-        // Fixed 3D domain/body check: O(1) arithmetic/storage, no allocation.
-        // Trajectory-bound callback cost is additional. Reject unsupported
-        // coverage instead of clipping a body to the known world.
+        // Whole-body domain inclusion, not point sampling. A conservative bound
+        // crossing the boundary may be inconclusive (not actual escape), notably
+        // for a late interval of an independently integrated cubic polynomial.
+        // A successful first enclosure is O(1), allocation-free. Depth D:
+        // O(2^D) bound queries worst case, O(D) DFS scratch under the
+        // callback quota, plus bound/allocator costs. Every visited interval is
+        // charged; unchanged outward padding and explicit depth/credits bound
+        // refinement. No clipping, expanded domain or success at exhausted depth.
         if(!domain)return physics.answer(MovementStatus::ready);
-        if(!context.work.consume(1))return physics.answer(MovementStatus::workLimit);
-        const auto bound=path.bounds(0,path.duration());if(bound.status!=MovementStatus::ready)return physics.answer(bound.status);
-        if(!bound.bounds)return physics.answer(MovementStatus::invalidInput);
-        auto low=bound.bounds->minimum()-physics.half,high=bound.bounds->maximum()+physics.half;
-        const auto infinity=std::numeric_limits<double>::infinity();
-        low={std::nextafter(low.x,-infinity),std::nextafter(low.y,-infinity),std::nextafter(low.z,-infinity)};
-        high={std::nextafter(high.x,infinity),std::nextafter(high.y,infinity),std::nextafter(high.z,infinity)};
-        const auto swept=Aabb::fromCorners(low,high);
-        if(!swept)return physics.answer(MovementStatus::numericRange);
-        const auto inside=admits(*swept);
-        return physics.answer(inside?MovementStatus::ready:MovementStatus::unsupported,
-            inside?MovementRefusal::none:MovementRefusal::coverage);
+        if(!std::isfinite(path.duration())||path.duration()<0)return physics.answer(MovementStatus::invalidInput);
+        struct Interval{double a,b;unsigned depth;};std::pmr::vector<Interval> pending(&context.memory);
+        Interval interval{0,path.duration(),0};
+        for(;;){
+            if(!context.work.consume(1))return physics.answer(MovementStatus::workLimit);
+            const auto bound=path.bounds(interval.a,interval.b);
+            if(bound.status!=MovementStatus::ready)return physics.answer(bound.status);
+            if(!bound.bounds)return physics.answer(MovementStatus::invalidInput);
+            auto low=bound.bounds->minimum()-physics.half,high=bound.bounds->maximum()+physics.half;
+            const auto infinity=std::numeric_limits<double>::infinity();
+            low={std::nextafter(low.x,-infinity),std::nextafter(low.y,-infinity),std::nextafter(low.z,-infinity)};
+            high={std::nextafter(high.x,infinity),std::nextafter(high.y,infinity),std::nextafter(high.z,infinity)};
+            const auto swept=Aabb::fromCorners(low,high);if(!swept)return physics.answer(MovementStatus::numericRange);
+            if(admits(*swept)){
+                if(pending.empty())return physics.answer(MovementStatus::ready);
+                interval=pending.back();pending.pop_back();continue;
+            }
+            const auto middle=interval.a+(interval.b-interval.a)/2;
+            if(interval.depth==physics.maximumSubdivision||middle==interval.a||middle==interval.b)
+                return physics.answer(MovementStatus::unsupported,MovementRefusal::coverage);
+            pending.push_back({middle,interval.b,interval.depth+1});interval={interval.a,middle,interval.depth+1};
+        }
     }
     SourceRevision revision()const noexcept override{return physics.version;}
     Vec3 gravity()const noexcept override{return physics.field;}

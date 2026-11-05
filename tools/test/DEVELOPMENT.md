@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+T16b smoothing : `^rgn[.]smoothing-` sélectionne `composition validity resources
+configuration integration` ; ajouter seulement `^rgn\.(phase-|navigation-configuration($|-)|kernel-build-contract$)`.
+Cibles `rgn.smoothing-contracts`, `rgn.phase-contracts`, `rgn.navigation-contracts`,
+`rgn.kernel-build-contract` ; Linux `rgn.smoothing-sanitized` dans les cinq mêmes
+catégories. SDK/consommateurs et arbres existants, pas de campagne recherche ou
+Studio inchangés. Les parcours natifs passent par builder et préparation physiques ;
+le raccord desktop et l'admission persistante ne sont pas qualifiés implicitement.
+Le raffinement de couverture SceneWorld exige aussi `^rgn[.]studio-volume-`
+(cinq catégories et modèle instrumenté Linux) et `rgn.steering-configuration`,
+régression directe du résolveur partagé. Pas de nouvelle campagne des solveurs.
+
 T16a steering : `^rgn[.]steering-` sélectionne cinq catégories `composition
 validity resources configuration integration`. Ajouter seulement
 `^rgn\.(phase-|navigation-configuration|kernel-build-contract$)` pour les régressions directes
