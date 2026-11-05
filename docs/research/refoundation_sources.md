@@ -437,3 +437,12 @@ S113 pour la portée d'une prédiction ensembliste et S111 pour les bornes
 numériques. Les quatre travaux sont indépendants. La portée locale et le
 support de la boule grandissante sont dérivés dans le noyau et vérifiés par
 des oracles sur le modèle déclaré.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S114 | Redon, Kim, Lin, Manocha, [Fast Continuous Collision Detection for Articulated Models](https://gamma-web.iacs.umd.edu/ARTICULATE/) | Leur pipeline utilise des bornes par intervalles avant les tests fins. RGN reprend le principe de séparation par enveloppes, avec des sphères et des trajectoires de référence fournies par le modèle. Aucun calcul de premier contact ni code importé. |
+
+T17b/D58 relie trois travaux indépendants, S03 sur la validation continue,
+S113 sur les occupations bornées et S114 sur l'élimination par enveloppes.
+S102 compare l'alternative à accélération proportionnelle et ne certifie pas
+les programmes physiques des hôtes RGN.

@@ -215,8 +215,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   est qualifié pour les sphères initialement séparées à vitesses constantes.
   Le [raccord de population D57](docs/kernel.md#orca-population) qualifie la
   sélection locale, la couverture complète et la prédiction externe sous borne
-  de déplacement déclarée. Admission physique, adoption réciproque effective
-  et coordination restent ouvertes.
+  de déplacement déclarée. Le [contrôle continu D58](docs/kernel.md#avoidance-admission)
+  s'exécute avant commande avec la trajectoire physique préparée. Deux phases
+  positives sol/volume et un refus malgré une proposition D57 sont vérifiés.
+  Intégration par profils, renouvellement des snapshots, adoption réciproque
+  effective et coordination restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

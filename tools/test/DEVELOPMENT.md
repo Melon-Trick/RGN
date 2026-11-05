@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T17b/D58 : vérifier la trajectoire préparée contre les occupations du voisinage
+dans la préparation de phase. Cinq catégories D58, régressions directes
+`rgn.phase-policy-`, `rgn.path-following-`, `rgn.orca-`,
+`rgn.velocity-projection-` et `rgn.execution-` sur Windows/Linux.
+Instrumentation ASan/UBSan Linux du
+pilote D58 et des régressions phase-policy. Ciblage CMake dans les arbres
+existants, format/nommage des unités touchées, preuves bornées.
+Profil optionnel `rgn.phase-policy-contracts profile-avoidance 4096` des deux
+scènes D58. Capture CPU bornée et contrôles du pilote dans son scope.
+
 T17b/D57 : composition ORCA sur NeighborSource. Cinq catégories ciblées
 `rgn.orca-population-` (coverage, external, reciprocal, validity, resources)
 sur Windows/Linux et ASan/UBSan. Rejouer les cinq catégories D56 et D55 dans

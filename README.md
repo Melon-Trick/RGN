@@ -105,7 +105,10 @@ sont séparées sous `algorithms/`, avec leurs backends partagés.
 Le [service privé ORCA](docs/kernel.md#orca-population) réutilise le voisinage
 pour calculer une vitesse dans le modèle linéaire. Il traite les acteurs
 externes par une borne de déplacement et vérifie la couverture des voisins
-atteignables. L'admission physique et la coordination restent ouvertes.
+atteignables. Le [contrôle continu D58](docs/kernel.md#avoidance-admission)
+qualifie l'admission de phases préparées sur les hôtes de test, y compris le
+refus d'une trajectoire accélérée. La composition publique par profils,
+l'actualisation des snapshots et la coordination restent ouvertes.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des

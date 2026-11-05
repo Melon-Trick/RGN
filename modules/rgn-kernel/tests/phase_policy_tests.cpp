@@ -1,9 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/steering.h>
+#include "motion/avoidance/detail/orca_population.h"
 #include "simulation/scene_world.h"
 #include "simulation/movement_descriptions.h"
 #include "support/tracking_resource.h"
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstdio>
@@ -44,6 +46,9 @@ struct Policy final : MovementPhasePolicy {
     mutable std::size_t calls{};
     mutable std::vector<MovementObservation> seen;
     std::function<MovementPhaseTarget(const MovementPhaseContext&, WorkContext&)> hook;
+    std::function<MovementBodyCheck(
+        const MovementPhaseContext&, const MovementCandidate&, MovementTrajectory&, WorkContext&)>
+        preparedCheck;
     SourceRevision revision() const noexcept override {
         return version;
     }
@@ -74,6 +79,14 @@ struct Policy final : MovementPhasePolicy {
         }
         return {{MovementStatus::ready, MovementRefusal::none, terminal},
                 phase.candidate.program().cost};
+    }
+    MovementBodyCheck validatePrepared(const MovementPhaseContext& phase,
+                                       const MovementCandidate& candidate,
+                                       MovementTrajectory& trajectory,
+                                       WorkContext& work) const override {
+        return preparedCheck
+                   ? preparedCheck(phase, candidate, trajectory, work)
+                   : MovementPhasePolicy::validatePrepared(phase, candidate, trajectory, work);
     }
 };
 struct Model final : MovementModel {
@@ -149,21 +162,26 @@ struct Fixture {
                           .model;
         require(bool(model->base), "declarative host model");
     }
-    std::unique_ptr<MovementSequence> guide() {
+    std::unique_ptr<MovementSequence> guide(bool single = false) {
         const std::array<MovementPhase, 3> phases{
             {{model, {}, 2, states[1]}, {model, {}, 2, states[2]}, {model, {}, 2, states[3]}}};
-        auto result =
-            MovementSequenceBuilder()
-                .phases(phases)
-                .checks({65536, 1e-7, 1e-7})
-                .limits({3, 1 << 18, 1 << 18})
-                .prepare({states[0], states[3], {1}}, world, nullptr, {61, 1}, preparation, memory);
+        auto result = MovementSequenceBuilder()
+                          .phases(std::span{phases}.first(single ? 1 : phases.size()))
+                          .checks({65536, 1e-7, 1e-7})
+                          .limits({3, 1 << 18, 1 << 18})
+                          .prepare({states[0], states[single ? 1 : 3], {1}},
+                                   world,
+                                   nullptr,
+                                   {61, 1},
+                                   preparation,
+                                   memory);
         require(result.status == MovementStatus::ready && result.sequence,
                 "physical guide prepared");
         return std::move(result.sequence);
     }
-    MovementExecution execution(WorkBudget& work, MovementChecks checks = {65536, 1e-7, 1e-7}) {
-        return MovementExecution(guide(),
+    MovementExecution
+    execution(WorkBudget& work, MovementChecks checks = {65536, 1e-7, 1e-7}, bool single = false) {
+        return MovementExecution(guide(single),
                                  world,
                                  nullptr,
                                  {1e-6, 1e-6, 1e-6, .125, 65536},
@@ -546,16 +564,260 @@ void integration() {
                 && stale.policy->calls == 0,
             "permission bound to exact guide before callbacks");
 }
+
+namespace avoidance = rgn::avoidance_detail;
+constexpr SourceRevision crowdId{75, 1}, crowdFrame{76, 1}, crowdPolicy{77, 1};
+constexpr Vec3 bodyHalf{.1, .1, .1};
+
+avoidance::OrcaPopulation population(Fixture& fixture,
+                                     std::optional<Vec3> peer,
+                                     double speed,
+                                     bool cooperative = false,
+                                     bool staleSelf = false) {
+    auto self = fixture.host.observe({1}, fixture.actual);
+    if (staleSelf)
+        ++self.version;
+    const auto envelope = [](Vec3 p) { return *Aabb::fromCorners(p - bodyHalf, p + bodyHalf); };
+    std::vector<NeighborObservation> observations{
+        {self, envelope(self.state.position), NeighborKnowledge::linearVelocity, crowdPolicy}};
+    if (peer) {
+        const auto knowledge =
+            cooperative ? NeighborKnowledge::linearVelocity : NeighborKnowledge::positionOnly;
+        observations.push_back({{{2}, self.source, 1, self.time, {*peer, {}, {}, 0}, {}},
+                                envelope(*peer),
+                                knowledge,
+                                cooperative ? std::optional{crowdPolicy} : std::nullopt});
+    }
+    const auto source = NeighborPopulationBuilder()
+                            .observations(observations)
+                            .build({crowdId,
+                                    crowdFrame,
+                                    self.time,
+                                    self.time + 1,
+                                    Aabb::fromCorners({-20, -20, -20}, {20, 20, 20})},
+                                   {2, 2, 65536},
+                                   fixture.preparation,
+                                   fixture.memory);
+    require(source.status == NeighborStatus::ready && source.source,
+            "immutable avoidance fixture snapshot");
+    const auto view = avoidance::OrcaPopulation::prepare(
+        source.source,
+        {crowdPolicy, 2, speed, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
+        fixture.preparation);
+    require(view.status == avoidance::OrcaPopulationStatus::ready && view.population,
+            "prepared avoidance population");
+    return *view.population;
+}
+
+void setGuard(Fixture& fixture,
+              avoidance::OrcaPopulation view,
+              unsigned depth,
+              std::size_t capacity = 1,
+              double trackingError = 1e-6) {
+    fixture.policy->preparedCheck =
+        [view = std::move(view), depth, capacity, trackingError](const MovementPhaseContext& c,
+                                                                 const MovementCandidate& candidate,
+                                                                 MovementTrajectory& path,
+                                                                 WorkContext& work) {
+            std::array<std::size_t, 1> indices{};
+            return view.validatePrepared({crowdId, crowdFrame, 0, trackingError, depth},
+                                         c.observation,
+                                         candidate,
+                                         path,
+                                         std::span{indices}.first(capacity),
+                                         work);
+        };
+}
+
+Vec3 diagonal(Fixture& fixture) {
+    fixture.states[1].position = {2, fixture.flight ? 3. : 0., 2};
+    return {0, fixture.states[0].position.y, 2};
+}
+
+void refusedBeforeBegin(Fixture& fixture,
+                        MovementExecution& execution,
+                        MovementStatus status,
+                        MovementRefusal refusal = MovementRefusal::none) {
+    const auto before = fixture.host.snapshot();
+    const auto result = fixture.propose(execution);
+    const auto after = fixture.host.snapshot();
+    require(!result.command && result.update.report.phase == ExecutionPhase::failed
+                && result.update.report.problem.movement == status
+                && result.update.report.problem.refusal == refusal && before.state == after.state
+                && before.time == after.time && !after.owner,
+            "failed continuous check publishes no begin or body effect");
+}
+
+void avoidanceSweep(bool reportMetrics = true) {
+    for (bool flight : {false, true}) {
+        Fixture fixture(flight);
+        const auto peer = diagonal(fixture);
+        const auto view = population(fixture, peer, .25);
+        setGuard(fixture, view, 0);
+        WorkBudget first(credits);
+        auto rootOnly = fixture.execution(first, {65536, 1e-7, 1e-7}, true);
+        refusedBeforeBegin(
+            fixture, rootOnly, MovementStatus::unsupported, MovementRefusal::coverage);
+
+        setGuard(fixture, view, 12);
+        WorkBudget refined(credits);
+        auto allowed = fixture.execution(refined, {65536, 1e-7, 1e-7}, true);
+        const auto initial = fixture.states[0].position;
+        const auto segment = fixture.states[1].position - initial;
+        const auto ratio = std::clamp(dot(peer - initial, segment) / dot(segment, segment), 0., 1.);
+        // The zero-end-velocity cubic lies on this segment. Its geometric
+        // minimum distance also bounds the worst peer advance of 0.25*2.
+        const auto gap = (peer - (initial + segment * ratio)).length();
+        require(gap > 2 * bodyHalf.length() + .04 + .25 * 2,
+                "independent diagonal distance proves the fixture is separated");
+        for (unsigned step = 0; step < 40 && allowed.report().phase != ExecutionPhase::completed;
+             ++step)
+            fixture.tick(allowed);
+        const auto observed = fixture.host.snapshot();
+        require(allowed.report().phase == ExecutionPhase::completed
+                    && (observed.state.position - fixture.states[1].position).length() < 1e-6
+                    && !observed.owner && observed.time == 2,
+                "verified phase executes on the real Ground or Volume test host");
+        if (reportMetrics)
+            std::printf("swept %s work=%llu preparation_bytes=%zu\n",
+                        flight ? "volume" : "ground",
+                        static_cast<unsigned long long>(refined.used()),
+                        allowed.report().peakPreparationBytes);
+    }
+}
+
+void avoidanceCandidate() {
+    Fixture fixture;
+    const auto view = population(fixture, Vec3{1, 0, 0}, 2);
+    std::array<std::size_t, 1> indices{};
+    std::array<avoidance::VelocityPlane, 1> planes{};
+    WorkBudget proposalWork(1000);
+    const auto proposal =
+        view.propose({crowdId, crowdFrame, 0, 0, {2, 0, 0}, 2}, indices, planes, proposalWork);
+    require(proposal.status == avoidance::OrcaPopulationStatus::ready && proposal.velocity
+                && proposal.velocity->x < -1.5,
+            "the D57 instantaneous proposal can retreat from the peer");
+    const auto chosen = *proposal.velocity;
+    fixture.policy->hook = [chosen](const MovementPhaseContext& c, WorkContext&) {
+        require(c.adjustableVelocity, "first phase allows velocity composition");
+        auto endpoint = c.guide.phases()[c.phase].candidate.request().terminal;
+        endpoint.velocity = chosen;
+        return MovementPhaseTarget{{MovementStatus::ready, MovementRefusal::none, endpoint}, 1000};
+    };
+    setGuard(fixture, view, 12);
+    auto verify = std::move(fixture.policy->preparedCheck);
+    bool prepared{};
+    fixture.policy->preparedCheck = [&,
+                                     verify = std::move(verify)](const MovementPhaseContext& c,
+                                                                 const MovementCandidate& candidate,
+                                                                 MovementTrajectory& path,
+                                                                 WorkContext& work) {
+        prepared = true;
+        // The real trajectory starts left of x=1 and ends to its right on
+        // the same line, so it crosses the stationary peer even while its
+        // terminal velocity points away.
+        const auto first = path.sample(0), last = path.sample(path.duration());
+        require(first.status == MovementStatus::ready && last.status == MovementStatus::ready
+                    && first.sample.position == Vec3{} && last.sample.position == Vec3{2, 0, 0}
+                    && candidate.request().terminal.velocity == chosen
+                    && (last.sample.velocity - chosen).length() < 1e-7
+                    && first.sample.acceleration.x > 0,
+                "guard sees the final accelerated model, not just the requested velocity");
+        return verify(c, candidate, path, work);
+    };
+    WorkBudget executionWork(credits);
+    auto execution = fixture.execution(executionWork);
+    refusedBeforeBegin(fixture, execution, MovementStatus::unsupported, MovementRefusal::coverage);
+    require(prepared, "static world prepared the candidate before the neighbor check");
+}
+
+void avoidanceExternal() {
+    Fixture fixture;
+    const auto peer = diagonal(fixture);
+    WorkBudget work(credits);
+    // A bounded peer can reach the terminal point at t=2. A group tag on
+    // that peer is not evidence that it has adopted a reciprocal command.
+    const auto view = population(fixture, peer, 2, true);
+    setGuard(fixture, view, 12);
+    auto conflict = fixture.execution(work, {65536, 1e-7, 1e-7}, true);
+    refusedBeforeBegin(fixture, conflict, MovementStatus::unsupported, MovementRefusal::coverage);
+
+    const auto stationary = population(fixture, peer, 0);
+    setGuard(fixture, stationary, 12, 1, 1.25);
+    auto drift = fixture.execution(work, {65536, 1e-7, 1e-7}, true);
+    refusedBeforeBegin(fixture, drift, MovementStatus::unsupported, MovementRefusal::coverage);
+    setGuard(fixture, stationary, 12);
+    auto accurate = fixture.execution(work, {65536, 1e-7, 1e-7}, true);
+    require(fixture.propose(accurate).command.has_value(),
+            "a tighter, explicit continuous tracking bound restores admission");
+}
+
+void avoidanceEpochs() {
+    Fixture fixture;
+    WorkBudget work(credits);
+    setGuard(fixture, population(fixture, {}, 0, false, true), 12);
+    auto stale = fixture.execution(work);
+    refusedBeforeBegin(fixture, stale, MovementStatus::stale);
+
+    setGuard(fixture, population(fixture, {}, 0), 12);
+    auto advancing = fixture.execution(work);
+    fixture.boundary(advancing);
+    const auto atBoundary = fixture.host.snapshot();
+    const auto refused = fixture.propose(advancing);
+    require(!refused.command && refused.update.report.phase == ExecutionPhase::needsInterruption
+                && refused.update.report.problem.movement == MovementStatus::stale
+                && fixture.host.snapshot().state == atBoundary.state
+                && fixture.host.snapshot().owner == atBoundary.owner,
+            "the old snapshot cannot admit a transition under existing ownership");
+    fixture.stop(advancing);
+}
+
+void avoidanceResources() {
+    Fixture fixture;
+    const auto peer = diagonal(fixture);
+    const auto view = population(fixture, peer, .25);
+    WorkBudget work(credits);
+    setGuard(fixture, view, 12, 0);
+    auto noRoom = fixture.execution(work, {65536, 1e-7, 1e-7}, true);
+    refusedBeforeBegin(fixture, noRoom, MovementStatus::phaseLimit);
+
+    setGuard(fixture, view, 12);
+    auto noScratch = fixture.execution(work, {0, 1e-7, 1e-7}, true);
+    refusedBeforeBegin(fixture, noScratch, MovementStatus::memoryLimit);
+    WorkBudget sufficient(credits);
+    auto probe = fixture.execution(sufficient, {65536, 1e-7, 1e-7}, true);
+    require(fixture.propose(probe).command.has_value(), "measure a complete admission");
+    WorkBudget oneShort(sufficient.used() - 1);
+    auto exhausted = fixture.execution(oneShort, {65536, 1e-7, 1e-7}, true);
+    refusedBeforeBegin(fixture, exhausted, MovementStatus::workLimit);
+    WorkBudget exact(sufficient.used());
+    auto admission = fixture.execution(exact, {65536, 1e-7, 1e-7}, true);
+    require(fixture.propose(admission).command.has_value() && exact.used() == sufficient.used(),
+            "exact cumulative grant admits the same phase");
+    std::printf("admission credits=%llu peak_preparation_bytes=%zu\n",
+                static_cast<unsigned long long>(exact.used()),
+                admission.report().peakPreparationBytes);
+}
 }
 int main(int argc, char** argv) {
     try {
-        if (argc == 3 && std::string_view(argv[1]) == "profile") {
+        const std::string_view mode = argc > 1 ? argv[1] : "";
+        if (argc == 3 && (mode == "profile" || mode == "profile-avoidance")) {
             std::size_t count{};
             const std::string_view text = argv[2];
             const auto value = std::from_chars(text.data(), text.data() + text.size(), count);
             if (value.ec != std::errc{} || value.ptr != text.data() + text.size() || !count
                 || count > 1000000)
                 return 2;
+            if (mode == "profile-avoidance") {
+                for (std::size_t i = 0; i < count; ++i)
+                    avoidanceSweep(false);
+                std::printf("sets=%zu observed_phases=%zu root_refusals=%zu\n",
+                            count,
+                            2 * count,
+                            2 * count);
+                return 0;
+            }
             Metrics total;
             for (std::size_t i = 0; i < count; ++i) {
                 const auto m = composition();
@@ -589,6 +851,16 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "integration")
             integration();
+        else if (category == "avoidance-sweep")
+            avoidanceSweep();
+        else if (category == "avoidance-candidate")
+            avoidanceCandidate();
+        else if (category == "avoidance-external")
+            avoidanceExternal();
+        else if (category == "avoidance-epochs")
+            avoidanceEpochs();
+        else if (category == "avoidance-resources")
+            avoidanceResources();
         else
             return 2;
         std::printf("phase policy %s passed\n", argv[1]);

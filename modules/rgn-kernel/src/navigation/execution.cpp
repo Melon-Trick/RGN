@@ -51,6 +51,45 @@ struct Leave {
         busy = false;
     }
 };
+
+// Scoped composition for preparation only. Source/physics remain the host's,
+// and the common preparation attempt owns trajectory callbacks and its quota.
+class PhaseWorld final : public MovementWorld {
+public:
+    PhaseWorld(MovementWorld& world,
+               const MovementPhasePolicy& policy,
+               const MovementPhaseContext& phase)
+        : world_(world), policy_(policy), phase_(phase) {}
+    SourceRevision revision() const noexcept override {
+        return world_.revision();
+    }
+    Vec3 gravity() const noexcept override {
+        return world_.gravity();
+    }
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& trajectory,
+                               WorkContext& work) override {
+        const auto body = world_.validate(candidate, trajectory, work);
+        if (body.status != MovementStatus::ready || body.refusal != MovementRefusal::none
+            || body.coverage != MovementCoverage::wholeMovement
+            || body.source != candidate.sourceRevision() || revision() != body.source
+            || work.work.exhausted())
+            return body;
+        const auto admitted = policy_.validatePrepared(phase_, candidate, trajectory, work);
+        if (static_cast<unsigned>(admitted.status)
+                > static_cast<unsigned>(MovementStatus::phaseLimit)
+            || static_cast<unsigned>(admitted.refusal)
+                   > static_cast<unsigned>(MovementRefusal::endpoint))
+            return {
+                MovementStatus::invalidInput, MovementRefusal::none, body.coverage, body.source};
+        return admitted;
+    }
+
+private:
+    MovementWorld& world_;
+    const MovementPhasePolicy& policy_;
+    const MovementPhaseContext& phase_;
+};
 }
 MovementExecution::MovementExecution(std::shared_ptr<const MovementModel> model,
                                      MovementCandidate candidate,
@@ -175,6 +214,10 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
     const auto before = work_.used();
     std::size_t policyPeak = 0;
     double maximumCost = base.candidate.program().cost;
+    const MovementPhaseContext phase{*movements_,
+                                     observation,
+                                     index,
+                                     detail::editablePhaseVelocity(movements_->phases(), index)};
     const auto health = [&] {
         if (const auto p = coherent(); p.issue != ExecutionIssue::none)
             return p.movement == MovementStatus::ready ? MovementStatus::invalidInput : p.movement;
@@ -204,12 +247,7 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
                     else {
                         std::pmr::monotonic_buffer_resource scratch(&quota);
                         WorkContext context{work_, scratch};
-                        target = policy_->target(
-                            {*movements_,
-                             observation,
-                             index,
-                             detail::editablePhaseVelocity(movements_->phases(), index)},
-                            context);
+                        target = policy_->target(phase, context);
                     }
                 } catch (const std::bad_alloc&) {
                     result.status = MovementStatus::allocationFailure;
@@ -245,8 +283,7 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
                     if (!state.velocity.finite() || state.position != original.position
                         || state.support != original.support
                         || state.hostState != original.hostState
-                        || (!detail::editablePhaseVelocity(movements_->phases(), index)
-                            && state != original)
+                        || (!phase.adjustableVelocity && state != original)
                         || !std::isfinite(maximumCost) || maximumCost < 0)
                         result.status = MovementStatus::invalidInput;
                     else {
@@ -259,8 +296,9 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
         if (const auto status = health(); status != MovementStatus::ready)
             result.status = status;
         if (result.status == MovementStatus::ready) {
+            PhaseWorld checked(world_, *policy_, phase);
             result =
-                prepareMovement(*base.model, request, world_, *junctionChecks_, work_, upstream_);
+                prepareMovement(*base.model, request, checked, *junctionChecks_, work_, upstream_);
             if (result.status == MovementStatus::ready
                 && (!result.candidate
                     || result.candidate->modelRevision() != base.candidate.modelRevision()))

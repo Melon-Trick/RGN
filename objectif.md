@@ -97,29 +97,27 @@ laisser explicitement ouverts les domaines et mouvements non qualifiés.
 
 ### Prochaine action
 
-Le [service de population D57](docs/kernel.md#orca-population) assemble le
-voisinage et rend une proposition cinématique. La prochaine tranche doit
-relier cette proposition à la trajectoire préparée et à son admission.
+Le [contrôle continu D58](docs/kernel.md#avoidance-admission) utilise le
+candidat réellement préparé avant publication. Le prochain lot doit rendre
+la composition utilisable par les builders et profils existants.
 
-1. Auditer `MovementPhasePolicy`, `MovementExecution::preparePhase`,
-   `MovementTrajectory` et les vérificateurs continus existants. Localiser
-   la frontière entre une préférence de vitesse, la trajectoire que le modèle
-   prépare et la première commande susceptible d'être appliquée.
-2. Comparer la vérification continue de la trajectoire préparée contre des
-   occupations bornées, une enveloppe d'écart par rapport à la vitesse D57
-   et un modèle qui applique immédiatement la vitesse. Spécifier les domaines,
-   les bornes de repères/temps, la précision et les refus sous crédits avant
-   le code, avec au moins trois sources indépendantes. Garder le traitement
-   d'un acteur externe distinct d'un engagement réciproque.
-3. Raccorder une tranche physique via les propriétaires existants. Préserver
-   la version du snapshot, les permissions et la validation du corps, les
-   phases verrouillées, les interruptions et les reçus. Un refus ne publie
-   aucune proposition non vérifiée. La simultanéité de deux adoptions doit être
-   démontrée avant d'en utiliser la garantie.
-4. Qualifier trois à cinq catégories ciblées. Inclure un mouvement que D57
-   proposerait mais que sa réalisation physique doit refuser, un voisin
-   externe sous borne et des scénarios physiquement observés dans les domaines
-   supportés. Mesurer ressources et performance dans ce pipeline consommé.
+1. Auditer la résolution de configuration, les permissions de suivi et les
+   entrées de Plan/Session. Définir la politique publique d'activation et la
+   source qui fournit un snapshot préparé pour l'observation courante.
+2. Comparer un snapshot emprunté par tentative, une source hôte de versions
+   immuables et une mutation de politique. Préserver la même version entre
+   choix de cible et validation d'une tentative, sans changer une exécution
+   engagée. Spécifier propriété, temps, frais de préparation partagée,
+   scratch et refus avant code, avec au moins trois sources indépendantes.
+3. Relier préférence de steering/suivi, calcul D57 et vérification D58 par
+   l'autorité existante. La configuration doit être effectivement consommée.
+   Les phases verrouillées gardent leur mouvement prévu et sa validation.
+   L'admission d'un mouvement reste liée aux bornes hôtes jusqu'à la fin de
+   la phase. Une garantie réciproque demande un protocole d'adoption démontré.
+4. Qualifier des scènes avec choix de vitesse réellement modifié, nouvelle
+   observation à la transition, refus de géométrie/ressources et reçus
+   observés. Vérifier la cohérence en plan, sur support et en volume dans les
+   domaines annoncés, puis documenter les limites de la coordination.
 
 La couverture des **126 intentions steering** demeure ouverte : 9 primitives,
 6 recettes composées, 28 responsabilités hôtes, 83 capacités différées dans

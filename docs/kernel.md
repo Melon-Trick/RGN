@@ -5043,6 +5043,84 @@ Les [preuves D57](evidence/orca-population.zip) incluent le contexte, les
 commandes et 22 journaux. Archive de 22 292 octets, SHA256
 `4e2f7d3fe8a54a20899ae352ca07af5f15d45557a7a96c6e61a8eaa77ff7df76`.
 
-Le prochain raccord doit valider la trajectoire réellement préparée et la
-publication par l'autorité existante, notamment sous accélération. La
-proposition D57 porte sur le modèle de vitesse instantanée et constante.
+La proposition D57 porte sur le modèle de vitesse instantanée et constante.
+Le [contrôle de phase](#avoidance-admission) vérifie la trajectoire préparée
+par l'autorité existante.
+
+<a id="avoidance-admission"></a>
+
+## Séparation continue avant commande — T17b/D58
+
+La sélection d'une vitesse et la vérification de sa réalisation ont deux
+frontières. La politique propose une vitesse de jonction si la phase l'autorise.
+`MovementExecution` prépare le programme réel depuis l'observation. Un
+adaptateur local transmet la validation du monde hôte puis appelle
+`MovementPhasePolicy::validatePrepared` avec le même `MovementTrajectory`
+et le même budget. Les politiques sans règle supplémentaire gardent la
+validation du monde. La couverture entière, les événements, les coûts,
+les révisions et le protocole de commandes et reçus de l'autorité continuent
+de décider si la phase peut commencer. Une phase verrouillée passe aussi
+par la vérification de sa trajectoire.
+
+Le vérificateur privé prend la vue D57 et exige le même corps, état, propriétaire,
+instant, repère, version du corps et snapshot que l'observation de préparation.
+La durée doit tenir dans l'horizon de prédiction. Le corps doit rester dans
+sa sphère centrée sur sa référence. L'hôte déclare une borne de suivi continu
+de la trajectoire à temps aligné, ajoutée à la marge géométrique. Les tolérances
+d'observation de l'exécution ne fournissent pas cette borne. Une phase préparée
+peut accélérer ou s'écarter de la droite initialement proposée.
+
+La requête unique dilate la boîte de référence de la phase de
+`r_self + 2M + V*durée + marge + écart`. La couverture complète du cube de
+recherche de D57 devient celle de cette boîte dilatée. Pour chaque voisin,
+le centre futur appartient à une boule de rayon `Vt`, y compris pour un
+membre réciproque dont la commande n'est pas encore appliquée.
+Sur un intervalle fermé `[a,b]`, la distance minimale entre la boîte de
+référence fournie par le modèle et le centre initial du voisin doit dépasser
+`r_self + r_peer + marge + écart + V*b`. Les intervalles numériques vérifient
+strictement cette comparaison sur les carrés. Si elle est indécise,
+la vérification subdivise en deux intervalles fermés, puis exige une preuve
+pour tous les intervalles visités. Un chevauchement d'enveloppes à profondeur
+maximale donne `unsupported/coverage`, car le test n'a pas prouvé la séparation.
+
+Avec K voisins et B intervalles traités, le vérificateur effectue au pire
+**O(BK)** comparaisons et B−1 appels supplémentaires aux bornes du modèle.
+Le BVH est interrogé une seule fois. Les K sphères locales et la pile de
+profondeur D occupent **O(K+D)** enregistrements temporaires, plus le scratch
+du modèle et les frais de l'allocateur. Ils restent sous le quota de
+préparation et sont libérés avec la tentative. Un refus de capacité,
+mémoire, travail ou révision ne rend aucune commande de phase.
+
+Une vérification par échantillons pourrait manquer un contact entre
+échantillons. Une enveloppe d'écart à la droite D57 pourrait être plus
+resserrée, au prix d'une nouvelle borne propre à chaque modèle. Le mécanisme
+retenu vérifie les bornes existantes de la trajectoire effectivement préparée.
+Sources et comparaison dans [le catalogue D58](research/refoundation_sources.md).
+
+Cinq catégories D58 et 30 régressions directes passent sur Windows et Linux.
+D58 et les cinq tests de politique passent sous ASan/UBSan. Les phases
+Ground et Volume des hôtes de test atteignent leur position et libèrent
+l'autorité. Le contrôle à profondeur zéro refuse le même trajet diagonal
+dont la subdivision prouve la séparation. Un autre cas choisit effectivement
+une vitesse ORCA de recul, puis refuse la courbe accélérée préparée qui
+traverse le voisin. Les tests couvrent aussi l'incertitude d'un acteur et du
+suivi, la péremption à une transition déjà possédée et le refus sous quotas.
+Une admission mesurée exige 67 crédits et 1 088 octets de pic de préparation.
+Les parcours complets consomment 164 crédits au sol et 152 en volume.
+
+Profil opté Linux Debug, 4 096 ensembles de deux phases observées et de
+deux refus de contrôle à profondeur zéro. Médiane de trois exécutions
+2,553 s, 462 échantillons dans la FlameGraph cpu-clock à 199 Hz.
+`validatePrepared` représente 14,7 % du poids inclusif, dont 10,6 % pour
+`verifySweptClearance`. Le pilote inclut construction des fixtures, préparation
+et application par l'hôte de test. Les piles et la charge restent propres à
+ce corpus. Les données brutes temporaires sont retirées après la capture.
+L'[archive D58](evidence/orca-admission.zip) conserve commandes, 34 journaux,
+contexte et FlameGraph en 81 472 octets, SHA256
+`724bd3292ea3ab75f709dd286c845336a611f22ba352a51ecfc3c8b41d1eaa6e`.
+
+La vérification est qualifiée pour la phase préparée et les bornes hôtes
+déclarées, avec une application au temps prévu. Le renouvellement des
+snapshots, le raccord des profils et la coordination des adoptions restent
+à implémenter. L'interruption conserve son protocole physique existant et
+demande son propre traitement des occupations dynamiques.

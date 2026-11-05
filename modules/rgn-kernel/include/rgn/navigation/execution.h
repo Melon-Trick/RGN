@@ -62,6 +62,18 @@ public:
     virtual SourceRevision revision() const noexcept = 0;
     virtual SourceRevision inputRevision() const noexcept = 0;
     virtual MovementPhaseTarget target(const MovementPhaseContext&, WorkContext&) const = 0;
+    // Additional whole-phase admission after the world's own check. Borrows
+    // the already prepared trajectory and the same bounded physical context.
+    // Applies to locked phases as well. No actuation or retained references.
+    virtual MovementBodyCheck validatePrepared(const MovementPhaseContext&,
+                                               const MovementCandidate& candidate,
+                                               MovementTrajectory&,
+                                               WorkContext&) const {
+        return {MovementStatus::ready,
+                MovementRefusal::none,
+                MovementCoverage::wholeMovement,
+                candidate.sourceRevision()};
+    }
 };
 struct MovementPhasePolicyReport {
     SourceRevision revision;

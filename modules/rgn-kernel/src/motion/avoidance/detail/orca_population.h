@@ -49,6 +49,13 @@ struct OrcaProposal {
     std::optional<Vec3> velocity;
     OrcaProposalStatistics statistics;
 };
+struct OrcaPhaseCheck {
+    SourceRevision population, frame;
+    std::size_t selfIndex;
+    // Host bound on continuous position tracking error at the same time.
+    double trackingError;
+    unsigned maximumSubdivision;
+};
 struct OrcaPopulationBuild;
 
 // One immutable view over an existing shared index. Ready proposals are
@@ -66,6 +73,16 @@ public:
                          std::span<std::size_t> neighbors,
                          std::span<VelocityPlane> planes,
                          WorkBudget&) const noexcept;
+    // Verify the actual model trajectory against all bounded peer motions,
+    // including policy members that have yet to apply a reciprocal proposal.
+    // Uses only the supplied scratch and work. The owner still validates the
+    // host world and applies at the matching phase start time.
+    MovementBodyCheck validatePrepared(const OrcaPhaseCheck&,
+                                       const MovementObservation&,
+                                       const MovementCandidate&,
+                                       MovementTrajectory&,
+                                       std::span<std::size_t> neighbors,
+                                       WorkContext&) const;
 
 private:
     OrcaPopulation(std::shared_ptr<const NeighborSource>, const OrcaPopulationSettings&) noexcept;

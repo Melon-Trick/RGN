@@ -37,6 +37,7 @@ list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/algorithms/bvh_neighbors.cpp
     src/motion/avoidance/algorithms/orca.cpp
+    src/motion/avoidance/algorithms/trajectory_clearance.cpp
     src/motion/avoidance/orca_population.cpp
     src/motion/avoidance/detail/velocity_projection.cpp)
 list(APPEND kernelSources src/motion/smoothing/registry.cpp src/motion/smoothing/algorithms/greedy_shortcut.cpp)
@@ -134,10 +135,14 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.phase-policy-contracts tests/phase_policy_tests.cpp)
     target_link_libraries(rgn.phase-policy-contracts PRIVATE RGN::Kernel)
-    target_include_directories(rgn.phase-policy-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+    target_include_directories(rgn.phase-policy-contracts PRIVATE src "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
     foreach(category composition barriers authority resources integration)
         add_test(NAME "rgn.phase-policy-${category}" COMMAND rgn.phase-policy-contracts "${category}")
         set_tests_properties("rgn.phase-policy-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    foreach(category sweep candidate external epochs resources)
+        add_test(NAME "rgn.avoidance-admission-${category}" COMMAND rgn.phase-policy-contracts "avoidance-${category}")
+        set_tests_properties("rgn.avoidance-admission-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.navigation-smoothing-contracts tests/navigation_smoothing_tests.cpp)
     target_link_libraries(rgn.navigation-smoothing-contracts PRIVATE RGN::Kernel)
@@ -355,7 +360,7 @@ if(BUILD_TESTING)
         add_executable(rgn.phase-policy-sanitized EXCLUDE_FROM_ALL tests/phase_policy_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         target_compile_features(rgn.phase-policy-sanitized PRIVATE cxx_std_20)
-        target_include_directories(rgn.phase-policy-sanitized PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+        target_include_directories(rgn.phase-policy-sanitized PRIVATE include src "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
         target_compile_options(rgn.phase-policy-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(rgn.phase-policy-sanitized PRIVATE -fsanitize=address,undefined)
         add_executable(rgn.path-following-sanitized EXCLUDE_FROM_ALL tests/path_following_tests.cpp

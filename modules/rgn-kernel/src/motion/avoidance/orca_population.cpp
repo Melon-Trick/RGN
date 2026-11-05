@@ -1,8 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/orca_population.h"
+#include "detail/trajectory_clearance.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <vector>
 
 namespace rgn::avoidance_detail {
 namespace {
@@ -53,8 +55,8 @@ Interval combinedRadius(Vec3 a, Vec3 b, Vec3 displacement, double rA, double rB,
     return add(add(add(point(rA), point(rB)), point(clearance)), error);
 }
 
-std::optional<Aabb>
-queryBounds(Vec3 center, double radius, Interval travel, const OrcaPopulationSettings& settings) {
+std::optional<Aabb> queryBounds(
+    Vec3 low, Vec3 high, double radius, Interval travel, const OrcaPopulationSettings& settings) {
     const auto otherDiameter = mul(point(2), point(settings.maximumActorRadius));
     const auto reach =
         add(add(add(point(radius), otherDiameter), travel), point(settings.clearance));
@@ -64,8 +66,8 @@ queryBounds(Vec3 center, double radius, Interval travel, const OrcaPopulationSet
     // AABB even when the center lies outside it. Outward bounds preserve closed
     // overlaps at large coordinate offsets and at the coverage boundary.
     return Aabb::fromCorners(
-        {down(center.x - reach.hi), down(center.y - reach.hi), down(center.z - reach.hi)},
-        {up(center.x + reach.hi), up(center.y + reach.hi), up(center.z + reach.hi)});
+        {down(low.x - reach.hi), down(low.y - reach.hi), down(low.z - reach.hi)},
+        {up(high.x + reach.hi), up(high.y + reach.hi), up(high.z + reach.hi)});
 }
 
 bool outOfReach(Vec3 displacement, Interval radius, Interval travel) {
@@ -129,7 +131,7 @@ OrcaPopulationBuild OrcaPopulation::prepare(std::shared_ptr<const NeighborSource
         || settings.sideAxis == Vec3{} || !nonnegative(settings.perpendicularTolerance)
         || !nonnegative(settings.normalInset) || !nonnegative(settings.maximumViolation))
         return {Status::invalidSettings, {}};
-    if (!source)
+    if (!source || source.use_count() == 0)
         return {Status::invalidSource, {}};
     const auto& description = source->description();
     if (!valid(description.revision) || !valid(description.frame)
@@ -198,7 +200,8 @@ OrcaProposal OrcaPopulation::propose(const OrcaProposalRequest& request,
     const auto radius = radiusUpper(self);
     const auto travel = mul(point(settings_.horizon),
                             add(point(request.maximumSpeed), point(settings_.maximumActorSpeed)));
-    const auto bounds = radius ? queryBounds(center, *radius, travel, settings_) : std::nullopt;
+    const auto bounds =
+        radius ? queryBounds(center, center, *radius, travel, settings_) : std::nullopt;
     if (!bounds)
         return finish(Status::numericRange);
     const auto workspace = neighbors.first(std::min(neighbors.size(), planes.size()));
@@ -266,5 +269,108 @@ OrcaProposal OrcaPopulation::propose(const OrcaProposalRequest& request,
     if (!result.velocity)
         return finish(projectionStatus(result.status));
     return finish(Status::ready, result.velocity);
+}
+
+MovementBodyCheck OrcaPopulation::validatePrepared(const OrcaPhaseCheck& check,
+                                                   const MovementObservation& observation,
+                                                   const MovementCandidate& candidate,
+                                                   MovementTrajectory& trajectory,
+                                                   std::span<std::size_t> neighbors,
+                                                   WorkContext& context) const {
+    const auto finish = [&](MovementStatus status,
+                            MovementRefusal refusal = MovementRefusal::none) {
+        return MovementBodyCheck{
+            status, refusal, MovementCoverage::wholeMovement, candidate.sourceRevision()};
+    };
+    if (!context.work.consume(1))
+        return finish(MovementStatus::workLimit);
+    if (!source_ || !nonnegative(check.trackingError))
+        return finish(MovementStatus::invalidInput);
+    const auto& description = source_->description();
+    if (description.revision != check.population || description.sampledAt != observation.time
+        || candidate.sourceRevision() != observation.source)
+        return finish(MovementStatus::stale);
+    const auto observed = source_->observations();
+    const auto& request = candidate.request();
+    const auto duration = trajectory.duration();
+    if (description.frame != check.frame || check.selfIndex >= observed.size()
+        || request.body.value != observation.body.value || request.initial != observation.state
+        || !std::isfinite(duration) || duration <= 0 || duration != request.duration)
+        return finish(MovementStatus::invalidInput);
+    const auto& self = observed[check.selfIndex];
+    const auto& snapshot = self.observation;
+    if (snapshot.body.value != observation.body.value || snapshot.source != observation.source
+        || snapshot.version != observation.version || snapshot.state != observation.state
+        || snapshot.owner != observation.owner)
+        return finish(MovementStatus::stale);
+    if (duration > settings_.horizon)
+        return finish(MovementStatus::unsupported, MovementRefusal::duration);
+    const auto root = trajectory.bounds(0, duration);
+    if (root.status != MovementStatus::ready)
+        return finish(root.status);
+    if (!root.bounds)
+        return finish(MovementStatus::invalidInput);
+    const auto radius = radiusUpper(self);
+    if (!radius)
+        return finish(MovementStatus::numericRange);
+    const auto selfHull = add(point(*radius), point(check.trackingError));
+    const auto travel = mul(point(duration), point(settings_.maximumActorSpeed));
+    const auto bounds =
+        selfHull.valid()
+            ? queryBounds(
+                  root.bounds->minimum(), root.bounds->maximum(), selfHull.hi, travel, settings_)
+            : std::nullopt;
+    if (!bounds)
+        return finish(MovementStatus::numericRange);
+    const auto found =
+        source_->query({check.population, check.frame, observation.time, *bounds, observation.body},
+                       neighbors,
+                       context.work);
+    if (context.work.exhausted())
+        return finish(MovementStatus::workLimit);
+    switch (found.status) {
+        case NeighborStatus::ready:
+            break;
+        case NeighborStatus::missingCoverage:
+            return finish(MovementStatus::unsupported, MovementRefusal::coverage);
+        case NeighborStatus::outputLimit:
+            return finish(MovementStatus::phaseLimit);
+        case NeighborStatus::numericRange:
+            return finish(MovementStatus::numericRange);
+        case NeighborStatus::workLimit:
+            return finish(MovementStatus::workLimit);
+        default:
+            return finish(MovementStatus::invalidInput);
+    }
+    if (found.count > neighbors.size())
+        return finish(MovementStatus::invalidInput);
+    // Build only K selected sphere records, O(K) time/scratch. Reuse them
+    // across all time slabs. Query traversal and model bounds cost separately.
+    std::pmr::vector<SweptPeer> peers(&context.memory);
+    peers.reserve(found.count);
+    for (const auto index : neighbors.first(found.count)) {
+        if (!context.work.consume(1))
+            return finish(MovementStatus::workLimit);
+        if (index >= observed.size() || index == check.selfIndex)
+            return finish(MovementStatus::invalidInput);
+        const auto& other = observed[index];
+        const auto peerRadius = radiusUpper(other);
+        if (!peerRadius)
+            return finish(MovementStatus::numericRange);
+        const auto distance =
+            add(add(point(selfHull.hi), point(*peerRadius)), point(settings_.clearance));
+        if (!distance.valid())
+            return finish(MovementStatus::numericRange);
+        peers.push_back({other.observation.state.position, distance.hi});
+    }
+    const auto status = verifySweptClearance(trajectory,
+                                             *root.bounds,
+                                             peers,
+                                             settings_.maximumActorSpeed,
+                                             check.maximumSubdivision,
+                                             context);
+    return finish(status,
+                  status == MovementStatus::unsupported ? MovementRefusal::coverage
+                                                        : MovementRefusal::none);
 }
 } // namespace rgn::avoidance_detail
