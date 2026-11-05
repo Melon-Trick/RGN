@@ -3916,4 +3916,44 @@ les cinq catégories concernées, sans compter une seconde fois les mêmes suite
 Les scènes de ce lot sont des hôtes de forces sur support/en espace libre ;
 elles ne reconstruisent pas de providers Recast/SVO. Aucun nouveau menu Studio,
 service complet de suivi, évitement/ORCA ou coordination n'est qualifié ici.
+
+**Profilage et preuve conservée.** [Archive reproductible](evidence/phase-policy.zip),
+implémentation `96812a71f`, 57 981 octets, SHA-256
+`c19bf9ebd1cce2b599a9c2a2f8001f15d9a75e9a7e129c700d5fae16f8d962c7`.
+Elle contient commandes/logs, manifeste des sources/SDK, pilotes et FlameGraph.
+La vérification des cinq catégories enrichies ne gonfle pas le total de 18 CTests
+par OS ; dix catégories instrumentées et deux consommateurs installés restent
+identifiés. Les cinq contrôles de sources passent ; l'écriture d'un regex de
+scope a été corrigée pour ne pas ressembler à un lien Markdown, sans modifier
+le vérificateur.
+
+Debug GCC 13.3/Linux, trois runs de 1024 lots × deux corps sur guides finis de
+trois phases : 1,337961 / 1,366317 / 1,393007 s, médiane 1,366317 s. Chaque run
+produit `nav=724992 physics=528384 ticks=98304 peak_pmr=2024` ; contrôle
+MovementExecution 1224 octets et ExecutionReport 136 octets, mesurés séparément.
+Le temps inclut préparation du fixture/modèle/guide, registre seek existant,
+réalisation physique et forces jusqu'à l'arrivée. Les crédits de préparation du
+guide sont séparés des compteurs nav/physics, inclus au temps mural. PMR exclut
+registre/modèle, diagnostics de la policy de test, vecteurs standards, contrôle
+fixe et métadonnées d'allocateur : pas du RSS par agent. Aucun provider
+Recast/SVO, recherche ou GUI dans cette charge ; aucune comparaison de vitesse
+à un lot différent, qualification Release ou temps réel dur déduite.
+
+Poids cpu-clock 1 246 231 000 ns ; inclusifs détectés : ForceHost 43,15 %,
+SceneWorld::validate 41,53 %, MovementExecution::propose 22,18 %,
+prepareMovement 16,13 %, acknowledge 14,52 %, preparePhase 9,27 %.
+Piles inconnues/tronquées et recouvrements conservés, aucune répartition additive
+ni coût exact d'une boucle ; absence de symbole ne signifie pas coût nul.
+Le brut 1 094 492 octets sous 8 MiB a été supprimé avec son répertoire /tmp possédé,
+absence indépendamment vérifiée ; PNG dérivé inspecté puis retiré. Écritures
+optées ≤16 MiB/fichier APRÈS build, entrées archivées ≤4 MiB, archive ≤256 KiB.
+Arbres et SDK réutilisés ; aucune écriture/reconstruction/report runtime implicite.
+
+L'audit confirme que BestFirst, propriétaire incrémental, BinaryCost, compilateur
+de séquence, path_preparation, propriétaires NavigationPlan/Session et registre
+steering sont LF-identiques à la preuve Studio précédente. Seuls le propriétaire
+d'exécution/son contrat et leurs tests changent. Cela ne requalifie pas tout le
+produit ; les preuves antérieures, licences, Foxglove et l'édition steering
+utilisateur sont conservés.
+
 T16d reste active pour le service natif/configuration/builders et sa consommation.
