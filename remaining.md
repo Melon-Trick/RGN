@@ -151,6 +151,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,
   composition pondérée, quotas et configuration/profils qualifiés. La réalisation
   physique hôte réutilise préparation et autorité existantes sur support/en vol.
+  [Cibles cinématiques T16e.1](docs/kernel.md#steering-kinematic-targets) qualifiées
+  en calcul/configuration/builder : quatre primitives supplémentaires
+  flee/match-velocity/pursue/evade, snapshots et paramètres explicites sous quotas.
+  Leur réalisation physique/visuelle dédiée reste ouverte. La
+  [couverture par intention](docs/steering_coverage.csv) est explicite : 7 natives,
+  5 recettes composées, 28 responsabilités hôtes et 86 capacités différées ;
+  les classer ne clôt pas leurs implémentations ou leurs compositions.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

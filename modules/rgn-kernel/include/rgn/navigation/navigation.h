@@ -255,7 +255,8 @@ public:
                              const MovementState&,
                              double interval,
                              WorkBudget&,
-                             std::pmr::memory_resource&) const noexcept;
+                             std::pmr::memory_resource&,
+                             std::optional<SteeringEpoch> = {}) const noexcept;
     // Explicit proposal transformation before admission. Requires current body/
     // world and configured smoothing. No mutation of input/search or authority.
     SmoothingPreparation smooth(const SmoothingRegistry&,

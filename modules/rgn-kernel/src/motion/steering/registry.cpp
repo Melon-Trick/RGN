@@ -35,6 +35,9 @@ bool known(SteeringStatus status) {
         case SteeringStatus::allocationFailure:
         case SteeringStatus::callbackFailure:
         case SteeringStatus::numericRange:
+        case SteeringStatus::missingTargetMotion:
+        case SteeringStatus::staleTarget:
+        case SteeringStatus::incompatibleFrame:
             return true;
     }
     return false;
@@ -43,27 +46,45 @@ bool known(SteeringStatus status) {
 bool validSteeringSettings(const SteeringSettings& v) noexcept {
     return nonnegative(v.maximumSpeed) && nonnegative(v.maximumAcceleration)
            && nonnegative(v.arrivalRadius) && std::isfinite(v.slowingRadius)
-           && v.slowingRadius > v.arrivalRadius;
+           && v.slowingRadius > v.arrivalRadius && (!v.flee || nonnegative(v.flee->safeDistance))
+           && (!v.prediction || nonnegative(v.prediction->maximumPredictionTime));
 }
 SteeringRegistry::SteeringRegistry() {
-    functions_.emplace(steeringAlgorithms::stop, steering_detail::stop);
-    functions_.emplace(steeringAlgorithms::seek, steering_detail::seek);
-    functions_.emplace(steeringAlgorithms::arrive, steering_detail::arrive);
+    add(std::string(steeringAlgorithms::stop), steering_detail::stop);
+    add(std::string(steeringAlgorithms::seek), steering_detail::seek);
+    add(std::string(steeringAlgorithms::arrive), steering_detail::arrive);
+    add(std::string(steeringAlgorithms::flee),
+        steering_detail::flee,
+        steering_detail::validateFlee);
+    add(std::string(steeringAlgorithms::matchVelocity),
+        steering_detail::matchVelocity,
+        steering_detail::validateMotion);
+    add(std::string(steeringAlgorithms::pursue),
+        steering_detail::pursue,
+        steering_detail::validatePrediction);
+    add(std::string(steeringAlgorithms::evade),
+        steering_detail::evade,
+        steering_detail::validateEvasion);
 }
-bool SteeringRegistry::add(std::string key, SteeringFunction function) {
+bool SteeringRegistry::add(std::string key,
+                           SteeringFunction function,
+                           SteeringValidation validation) {
     if (busy_) {
         fault_ = true;
         return false;
     }
     return !key.empty() && function
-           && functions_.emplace(std::move(key), std::move(function)).second;
+           && functions_
+                  .emplace(std::move(key), Strategy{std::move(function), std::move(validation)})
+                  .second;
 }
 SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> terms,
                                               const MovementState& observed,
                                               double interval,
                                               const SteeringSettings& settings,
                                               WorkBudget& work,
-                                              std::pmr::memory_resource& upstream) const noexcept {
+                                              std::pmr::memory_resource& upstream,
+                                              std::optional<SteeringEpoch> epoch) const noexcept {
     if (busy_) {
         fault_ = true;
         return {SteeringStatus::invalidInput, {}};
@@ -81,6 +102,7 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
     std::pmr::monotonic_buffer_resource scratch(&quota);
     WorkContext context{work, scratch};
     SteeringEvaluation result{SteeringStatus::ready, {}};
+    result.epoch = epoch;
     const auto health = [&] {
         require(!fault_, SteeringStatus::invalidInput);
         require(!work.exhausted(), SteeringStatus::workLimit);
@@ -90,6 +112,10 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
     try {
         health();
         require(validSteeringSettings(settings), SteeringStatus::invalidSettings);
+        require(
+            !epoch
+                || (epoch->frame.identity && epoch->frame.revision && std::isfinite(epoch->time)),
+            SteeringStatus::invalidInput);
         require(observed.position.finite() && observed.velocity.finite() && std::isfinite(interval)
                     && interval > 0,
                 SteeringStatus::invalidInput);
@@ -107,8 +133,29 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
         for (const auto& term : terms) {
             require(work.consume(1), SteeringStatus::workLimit);
             require(term.target.finite() && nonnegative(term.weight), SteeringStatus::invalidInput);
-            require(functions_.find(term.strategy) != functions_.end(),
-                    SteeringStatus::unknownStrategy);
+            const auto found = functions_.find(term.strategy);
+            require(found != functions_.end(), SteeringStatus::unknownStrategy);
+            if (term.motion) {
+                const auto& motion = *term.motion;
+                require(epoch && motion.velocity.finite() && motion.frame.identity
+                            && motion.frame.revision && motion.observation.identity
+                            && motion.observation.revision && std::isfinite(motion.sampledAt)
+                            && std::isfinite(motion.validUntil)
+                            && motion.validUntil >= motion.sampledAt,
+                        SteeringStatus::invalidInput);
+                require(motion.frame == epoch->frame, SteeringStatus::incompatibleFrame);
+                require(motion.sampledAt <= epoch->time && epoch->time <= motion.validUntil,
+                        SteeringStatus::staleTarget);
+                require(std::isfinite(epoch->time - motion.sampledAt),
+                        SteeringStatus::numericRange);
+            }
+            if (found->second.validate) {
+                const auto status = found->second.validate(
+                    {observed, term.target, term.motion, epoch}, settings, context);
+                health();
+                require(known(status), SteeringStatus::invalidInput);
+                require(status == SteeringStatus::ready, status);
+            }
             largest = std::max(largest, term.weight);
         }
         require(largest > 0, SteeringStatus::invalidInput);
@@ -120,8 +167,10 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
             if (term.weight == 0)
                 continue;
             require(work.consume(1), SteeringStatus::workLimit);
-            const auto value =
-                functions_.find(term.strategy)->second({observed, term.target}, settings, context);
+            const auto value = functions_.find(term.strategy)
+                                   ->second.calculate({observed, term.target, term.motion, epoch},
+                                                      settings,
+                                                      context);
             health();
             require(known(value.status)
                         && bool(value.velocity) == (value.status == SteeringStatus::ready),

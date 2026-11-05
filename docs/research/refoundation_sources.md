@@ -356,3 +356,11 @@ ne prouvent notre contrôleur ; les preuves rouges/vertes restent nécessaires.
 | S97 | Dear ImGui, [FAQ, ID Stack](https://github.com/ocornut/imgui/blob/master/docs/FAQ.md) | Identités stables avec ##/PushID et labels visibles séparés ; API primaire relue pour D41, sans modification du code tiers. |
 | S98 | Linux perf, [perf-record(1)](https://www.man7.org/linux/man-pages/man1/perf-record.1.html), manuel du projet reproduit par man7 | Événement/fréquence, piles DWARF et limite de taille. La version exécutée est identifiée séparément ; le plafond par collecte n'est pas une limite dure à l'octet. Aucune garantie de piles complètes ou d'exactitude de notre mesure. |
 | S99 | Google Benchmark, [User Guide](https://google.github.io/benchmark/user_guide.html) | Répétitions, compteurs et distinction temps CPU/écoulé ; référence méthodologique, bibliothèque non importée. Les mesures RGN Debug/WSL ne deviennent pas un benchmark de produit Release. |
+
+Relecture D42 : S01/Reynolds seek/flee, pursuit/evasion et combinaison ;
+S05–S06/RVO2 Using (positions/vitesses observées, préférence avant simulation) ;
+S82 complété par [l'API primaire Nav2 Controller rolling](https://api.nav2.org/nav2-rolling/html/classnav2__core_1_1Controller.html)
+(pose/vitesse courantes séparées du chemin/but). Trois projets indépendants.
+L'API rolling actuelle a cinq arguments de calcul : ni dépendance RGN ni contrat
+copié de ROS. Prédiction linéaire = hypothèse explicite, pas borne d'incertitude
+ou preuve d'évitement d'un acteur inconnu.

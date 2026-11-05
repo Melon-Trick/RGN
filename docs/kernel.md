@@ -4277,3 +4277,101 @@ cinq catégories ASan/UBSan phase-policy Linux et SDK existants mis à jour.
 Les cinq catégories de suivi physique natif sont les seules régressions ajoutées
 au protocole directement concerné ; ni Studio, ni tous les solveurs ne sont
 qualifiés par ce passage. Le portage Studio reste dans objectif.md.
+
+<a id="steering-kinematic-targets"></a>
+## Cibles cinématiques et préférences — T16e.1
+
+U05/U06 demandent des stratégies composables sans état d'agent dans le registre
+partagé. Le contrat initial ne portait qu'une position cible. S01/[Reynolds,
+seek/flee et pursuit/evasion](https://www.red3d.com/cwr/steer/gdc99/),
+S05–S06/[RVO2, Using](https://gamma-web.iacs.umd.edu/RVO2/documentation/2.0/using.html)
+et S82/[Nav2 Controller](https://api.nav2.org/nav2-rolling/html/classnav2__core_1_1Controller.html)
+étayent la séparation observation/préférence/réalisation. Trois projets distincts,
+aucun code repris. Nav2 reçoit pose/vitesse courantes et chemin séparément ; ses
+types ROS ne sont pas importés. Ces sources ne prouvent pas une interception,
+la réalisation physique ou la sécurité de notre formule.
+
+**D42 — Données et propriété.** SteeringTerm conserve une position et peut
+emprunter un SteeringTargetMotion immutable : vitesse, repère versionné,
+révision d'observation, sampledAt, validUntil. Avec motion, la position est celle
+de sampledAt ; sans motion, c'est un point fixe déjà dans le repère observé.
+SteeringEpoch fournit le repère/temps de l'évaluation, facultatif pour les seuls
+points fixes, obligatoire pour une observation cinématique. Identités/révisions
+non nulles, valeurs finies et sampledAt <= now <= validUntil sont exigés ;
+repère incompatible, donnée absente ou observation future/expirée ont des erreurs
+explicites. Le contexte du résultat n'est pas un certificat de monde. Les révisions
+sont de la provenance : aucun état caché ne détecte à la place de l'hôte un recul
+de son horloge ou de ses observations.
+
+Le pointeur const est emprunté pendant l'appel synchrone, comme les clés/termes ;
+il ne doit pas changer ni disparaître pendant cet appel. Registre, callbacks et
+résultat n'en retiennent aucune référence. L'hôte possède cohérence et mémoire
+des snapshots. Alternative écartée : recopier 72 octets de motion dans chaque
+terme ou capturer l'état d'une cible dans une closure partagée. Pas de nouvelle
+base d'acteurs/index spatial dans le service de préférence.
+
+**D42 — Paramètres et extension.** SteeringSettings contient les blocs typés
+facultatifs FleeSettings.safeDistance et SteeringPredictionSettings.maximumPredictionTime.
+Tous les blocs présents sont validés, même masqués par un autre profil. La section
+entière suit la résolution commune/profil/requête, permissions, snapshots et
+provenance existants. Absence ne crée pas de défaut comportemental ; sélectionner
+une stratégie exigeant un bloc absent refuse. MATCH_VELOCITY réutilise les limites
+communes de vitesse/accélération. Pas de catalogue universel de paramètres,
+enum fermé de stratégies, fusion implicite ou nouveau résolveur.
+
+Chaque entrée peut fournir un SteeringValidation sous les mêmes crédits/scratch/
+contrats de non-réentrance que son calcul. Les préconditions sont vérifiées même
+pour poids nul ; le calcul pondéré reste omis pour ce poids. Données cinématiques
+fournies, clés et configuration sont toujours validées. Pas de branchement du
+registre sur les noms d'algorithmes. Les callbacks existants sans validateur
+gardent leur protocole ; leur configuration capturée reste immutable et sous
+responsabilité hôte. Un callback bloqué n'est pas préempté.
+
+| Préférence | Calcul et conditions |
+| --- | --- |
+| rgn.flee | Direction opposée au décalage tant que distance < safeDistance ; préférence nulle au seuil/au-delà ou en coïncidence, sans direction inventée. |
+| rgn.match-velocity | Vitesse de cible explicitement observée, puis bornes communes de croisière et variation depuis la vitesse réelle ; aucune vitesse nulle supposée faute de donnée. |
+| rgn.pursue | SEEK sur la position prédite, âge inclus une fois et anticipation min(horizon, distance/maxSpeed), zéro si maxSpeed=0. |
+| rgn.evade | Même prédicteur puis FLEE ; exige les deux blocs et une observation cinématique valide. |
+
+Ces poursuites/évasions légères sont des heuristiques à vitesse cible constante,
+pas des interceptions optimales. validUntil borne l'utilisation actuelle du
+snapshot, pas l'exactitude d'une prédiction future. Horizons/distances nuls sont
+littéraux. La division est mise à l'échelle avant saturation ; les résultats
+réellement non représentables refusent. Prédiction/géométrie partagées, calculs
+concrets dans flee.cpp, match_velocity.cpp, pursue.cpp, evade.cpp. Alternative
+écartée : quatre contrôleurs et historiques dupliqués.
+
+NavigationBuilder::steer transmet le contexte par le propriétaire configuré,
+sans recherche, requête monde ou effet physique. PathFollowing fournit des points,
+pas une observation de cible : MATCH_VELOCITY y refuse sans inventer de vitesse
+(MovementStatus::unsupported), corps et temps conservés. Les statuts cible
+expirée/repère incompatible sont propagés vers les statuts de mouvement adéquats.
+Le formulaire Studio conserve les trois stratégies de suivi démontrées.
+
+**Qualification.** [Preuve bornée](evidence/steering-kinematic-targets.zip),
+21 847 octets, SHA-256
+`b149e58b9ed76f0e7eda1d471438cdaf44fcf8fa29b1fb2abc5be71e721d1509` :
+base `0aa75e390`, sources, pilote et logs. Cinq catégories configuration/géométrie/
+composition/validité/ressources et régressions directes : 25 CTests natifs par OS,
+dix catégories ASan/UBSan Linux ; cinq following Studio CPU par OS, desktop/help
+Windows reconstruits. Dernier delta : commentaires du contrat public et essai
+de cible cinématique du package ; package et consommateurs installés reconstruits/
+revérifiés sur les deux OS. Pas de campagne solveurs/providers inchangés ou de
+nouveau SDK/arbre copié.
+
+Cas couverts : seuils, âge/horizon, zéros, ratio extrême, overflow, données futures/
+expirées/repères, poids nul sans masquage, composition sans effets, configurations
+immutables, validateur réentrant/exception/erreur de crédits, quotas et allocation.
+À un terme natif : trois crédits, pic PMR zéro et zéro allocation de la ressource
+comptée. Tailles observées sur les deux OS : terme 56, settings 80, motion 72,
+input 72 octets. Setup registre/clés/closures et mémoire des snapshots hôtes hors
+compteur ; pas zéro RSS ni gain CPU annoncé. N termes, R entrées, K caractères
+comparés : O(N*K*log(R)) plus validateurs/calculs/allocateur ; builtins O(1) en
+dimension fixe, scratch/état local constant.
+
+**T16e reste ouverte** : aucune démonstration physique/visuelle dédiée aux quatre
+nouvelles préférences. Les tests physiques historiques des trois premières ne
+la remplacent pas. Aucun évitement garanti, coordination, orientation, monde
+général 2D/2,5D/3D ou arrivée vers un acteur imprévisible qualifié par ce lot.
+La [couverture par intention](steering_coverage.csv) garde ces limites visibles.

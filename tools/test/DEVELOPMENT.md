@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+T16e/D42 : `rgn.steering-target-contracts` couvre configuration/geometry/
+composition/validity/resources. Régressions directes : les cinq steering,
+cinq path-following, cinq navigation-following, configuration navigation et
+ses trois variantes incrémentales, package/consommateur installé. Scope
+`^rgn[.](steering-|path-following-|navigation-following-|navigation-configuration($|-)|kernel-build-contract$)`.
+Windows/Linux ; Linux ajoute cinq steering-target et cinq steering instrumentés.
+API/paramètres changés : reconstruire modèle Studio et desktop/help Windows,
+modèle Linux avec cinq following (les modes Studio restent les trois existants).
+Pas de campagne solveurs/providers ou relance de profilage du lot précédent
+sans modification de charge à comparer. Réutiliser arbres/SDK/consommateurs.
+
 T16/D41 : UI = build/help desktop Windows et clics des seuls contrôles de suivi
 affectés à la largeur par défaut. Pilote profile = construire following sur
 Windows/Linux, cinq catégories existantes + profil unitaire Ground/Volume et

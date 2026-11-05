@@ -9,7 +9,15 @@
 namespace rgn {
 namespace steeringAlgorithms {
 inline constexpr std::string_view stop = "rgn.stop", seek = "rgn.seek", arrive = "rgn.arrive";
+inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-velocity",
+                                  pursue = "rgn.pursue", evade = "rgn.evade";
 }
+struct FleeSettings {
+    double safeDistance;
+};
+struct SteeringPredictionSettings {
+    double maximumPredictionTime;
+};
 // Motion service: isotropic translation, in the observed world's length/time units.
 // No defaults: zero speed/acceleration/quotas retain their literal meaning.
 // maximumSpeed bounds the blended cruise preference. Acceleration regulation
@@ -17,16 +25,36 @@ inline constexpr std::string_view stop = "rgn.stop", seek = "rgn.seek", arrive =
 struct SteeringSettings {
     double maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
     std::size_t maximumTerms, maximumScratchBytes;
+    std::optional<FleeSettings> flee;
+    std::optional<SteeringPredictionSettings> prediction;
 };
 bool validSteeringSettings(const SteeringSettings&) noexcept;
+struct SteeringEpoch {
+    SourceRevision frame;
+    double time;
+    friend bool operator==(const SteeringEpoch&, const SteeringEpoch&) = default;
+};
+// Target position in the term is sampledAt, in this versioned coordinate frame.
+// validUntil bounds HOST permission to use this observation at the current time,
+// not a proof of constant velocity or prediction accuracy. Units match observed.
+struct SteeringTargetMotion {
+    Vec3 velocity;
+    SourceRevision frame, observation;
+    double sampledAt, validUntil;
+};
 struct SteeringTerm {
     std::string_view strategy;
     Vec3 target;
     double weight;
+    // Immutable borrow for this evaluate/steer call only; never retained. When
+    // present, target is position AT sampledAt, not position at evaluation time.
+    const SteeringTargetMotion* motion{};
 };
 struct SteeringInput {
     const MovementState& observed;
     Vec3 target;
+    const SteeringTargetMotion* motion{};
+    std::optional<SteeringEpoch> epoch;
 };
 enum class SteeringStatus {
     ready,
@@ -38,7 +66,10 @@ enum class SteeringStatus {
     memoryLimit,
     allocationFailure,
     callbackFailure,
-    numericRange
+    numericRange,
+    missingTargetMotion,
+    staleTarget,
+    incompatibleFrame
 };
 struct SteeringVelocity {
     SteeringStatus status;
@@ -51,6 +82,10 @@ struct SteeringVelocity {
 // the same inputs/settings. Agent history cannot live in a shared closure.
 using SteeringFunction =
     std::function<SteeringVelocity(const SteeringInput&, const SteeringSettings&, WorkContext&)>;
+// Optional per-strategy preconditions, including for zero-weight terms. Same
+// immutable inputs, quota/credit/reentrancy rules as the calculation callback.
+using SteeringValidation =
+    std::function<SteeringStatus(const SteeringInput&, const SteeringSettings&, WorkContext&)>;
 struct SteeringEvaluation {
     SteeringStatus status;
     std::optional<Vec3> velocity;
@@ -58,17 +93,23 @@ struct SteeringEvaluation {
     // Populated by NavigationBuilder; absent for direct registry evaluations.
     // A configuration revision is NOT a world/body validity certificate.
     std::optional<SourceRevision> configuration;
+    // Evaluation context, not a certificate of environment/target validity later.
+    std::optional<SteeringEpoch> epoch;
 };
 // Host-owned setup registry/closures, outside per-evaluation quotas. No global
 // state or agent history. Serialized owner-thread calls, no replacement of keys.
 // Inputs immutable through evaluate. Returned values retain no registry/PMR/
 // observation references; callback-local scratch cannot escape.
+// Static points are already in the observed frame, at evaluation time. Any
+// supplied motion requires an epoch and matching nonzero frame/observation IDs;
+// sampledAt <= epoch.time <= validUntil. No transform, refresh or clock tracking
+// occurs here. Host owns coherent inputs and their lifetime throughout the call.
 class SteeringRegistry {
 public:
     SteeringRegistry();
     SteeringRegistry(const SteeringRegistry&) = delete;
     SteeringRegistry& operator=(const SteeringRegistry&) = delete;
-    bool add(std::string, SteeringFunction);
+    bool add(std::string, SteeringFunction, SteeringValidation = {});
     bool contains(std::string_view key) const noexcept {
         return functions_.find(key) != functions_.end();
     }
@@ -77,10 +118,15 @@ public:
                                 double interval,
                                 const SteeringSettings&,
                                 WorkBudget&,
-                                std::pmr::memory_resource&) const noexcept;
+                                std::pmr::memory_resource&,
+                                std::optional<SteeringEpoch> = {}) const noexcept;
 
 private:
-    std::map<std::string, SteeringFunction, std::less<>> functions_;
+    struct Strategy {
+        SteeringFunction calculate;
+        SteeringValidation validate;
+    };
+    std::map<std::string, Strategy, std::less<>> functions_;
     mutable bool busy_{}, fault_{};
 };
 } // namespace rgn

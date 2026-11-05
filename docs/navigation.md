@@ -607,3 +607,27 @@ fixe restent résolues depuis l'état réel sous les tolérances déjà admises.
 Fondements et preuves : [raccord d'admission](kernel.md#phase-admission-policy).
 Ce point d'extension est disponible ; le suivi natif configurable, ses builders
 et sa consommation Studio restent dans T16d.
+
+### Couverture par intention — T16e/D43
+
+Le [catalogue documentaire](steering_coverage.csv) associe une disponibilité
+explicite à chacun des 126 IDs historiques, sans modifier le fichier utilisateur
+ou en faire un enum ABI. Colonnes possédées : id, intent, family, placement,
+mechanism, limitations, proof. Les familles/exigences restent ici ; les statuts
+par entrée sont dans ce seul CSV, pas dans un second backlog.
+
+- native : préférence implémentée/testée ; pas certificat de mouvement physique.
+- composee : recette avec des mécanismes existants, limites et preuve explicites.
+- hote : tactique/objectif appartenant à l'application ; ne signifie pas que tous
+  ses services nécessaires sont déjà disponibles.
+- differee : capacité absente ou insuffisamment qualifiée, sans succès supposé.
+
+État : **7 natives, 5 recettes composées, 28 responsabilités hôtes, 86 différées**.
+Les quatre nouvelles primitives ont leurs [preuves de calcul/builder](kernel.md#steering-kinematic-targets),
+leur démonstration physique dédiée reste ouverte. Les recettes BRAKE/COAST/
+LIMIT_SPEED réutilisent la régulation existante ; PATH_FOLLOW compose le service
+de suivi et l'autorité ; RETURN_HOME exige un but home explicite de l'hôte et
+la navigation vers ce but. Aucune factory/fichier alias pour chaque recette.
+S01/S05–S06/S82 fondent les responsabilités ; sources/tests RGN prouvent seuls
+les disponibilités indiquées. Le total de lignes classées n'est pas un compteur
+d'algorithmes terminés. Multi-agent/ORCA et orientation restent à réaliser.

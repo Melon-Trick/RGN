@@ -235,6 +235,19 @@ struct Fixture {
 void selection() {
     {
         Fixture f;
+        auto guide = f.guide();
+        f.settings.strategy = steeringAlgorithms::matchVelocity;
+        const auto policy = f.policy(*guide);
+        const auto before = f.host.snapshot();
+        WorkBudget work(credits);
+        const auto refused = f.evaluate(*policy, *guide, work);
+        require(refused.target.endpoint.status == MovementStatus::unsupported && !refused.preference
+                    && f.host.snapshot().state == before.state
+                    && f.host.snapshot().time == before.time,
+                "a position-only guide never invents target velocity for a kinematic strategy");
+    }
+    {
+        Fixture f;
         auto g = f.guide();
         auto p = f.policy(*g);
         WorkBudget work(credits);

@@ -594,6 +594,22 @@ int main() {
     if (preference.status != rgn::SteeringStatus::ready || preference.velocity != rgn::Vec3{1, 0, 0}
         || preference.configuration != rgn::SourceRevision{65, 1})
         return 44;
+    const rgn::SteeringTargetMotion observedTarget{{.5, 0, 0}, {71, 1}, {72, 1}, 0, 1};
+    const rgn::SteeringEpoch targetEpoch{{71, 1}, .25};
+    const std::array<rgn::SteeringTerm, 1> kineticTerms{
+        {{rgn::steeringAlgorithms::matchVelocity, {}, 1, &observedTarget}}};
+    const auto matched = rgn::NavigationBuilder()
+                             .configuration(*steeringConfig.configuration)
+                             .steer(steering,
+                                    kineticTerms,
+                                    {{}, {}, {}, 0},
+                                    .25,
+                                    steeringWork,
+                                    *std::pmr::new_delete_resource(),
+                                    targetEpoch);
+    if (matched.status != rgn::SteeringStatus::ready || matched.velocity != rgn::Vec3{.5, 0, 0}
+        || matched.epoch != targetEpoch || matched.configuration != rgn::SourceRevision{65, 1})
+        return 101;
     auto smoothingValues = navigationOptions;
     smoothingValues.smoothing = rgn::SmoothingSettings{
         std::string(rgn::smoothingAlgorithms::greedyShortcut), 4, 4, 1, 0, 8192, 8192};

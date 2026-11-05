@@ -1,0 +1,334 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/navigation/navigation.h>
+#include "support/tracking_resource.h"
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <limits>
+#include <stdexcept>
+
+namespace {
+using namespace rgn;
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+bool near(Vec3 a, Vec3 b) {
+    return (a - b).length() < 1e-12;
+}
+void status(const SteeringEvaluation& result, SteeringStatus expected) {
+    require(result.status == expected
+                && bool(result.velocity) == (expected == SteeringStatus::ready),
+            "expected status with no partial preference");
+}
+struct Fixture {
+    rgn_tests::TrackingResource memory;
+    SteeringRegistry registry;
+    MovementState observed{{}, {}, {}, 0};
+    SteeringSettings settings{
+        2, 4, .25, 2, 8, 8192, FleeSettings{5}, SteeringPredictionSettings{1}};
+    SteeringEpoch epoch{{7, 1}, 2};
+    SteeringTargetMotion motion{{0, 2, 0}, {7, 1}, {42, 1}, 1, 3};
+    std::array<SteeringTerm, 1> terms{{{steeringAlgorithms::pursue, {10, 0, 0}, 1, &motion}}};
+    SteeringEvaluation evaluate(WorkBudget& work, double interval = 1) {
+        return registry.evaluate(terms, observed, interval, settings, work, memory, epoch);
+    }
+};
+NavigationSettings common(SteeringSettings settings) {
+    return {std::string(searchAlgorithms::aStar),
+            {64, 64, 65536},
+            {65536, 1e-7, 1e-7},
+            {4, 65536, 65536},
+            {1e-6, 1e-6, 1e-6, .125, 65536},
+            65536,
+            {},
+            settings};
+}
+void configuration() {
+    Fixture f;
+    auto values = common(f.settings);
+    NavigationOverrides profile, request;
+    profile.steering = f.settings;
+    profile.steering->flee->safeDistance = 12;
+    request.steering = f.settings;
+    request.steering->prediction->maximumPredictionTime = 0;
+    NavigationOverridePolicy allowed{};
+    allowed.steering = true;
+    auto builder = NavigationConfigurationBuilder()
+                       .common(values, {1, 1})
+                       .profile(profile, {2, 1})
+                       .requestPolicy(allowed);
+    auto first = builder.resolve({3, 1}, 256);
+    require(bool(first.configuration), "typed profile resolves");
+    auto second = builder.request(request, {4, 1}).resolve({5, 1}, 256);
+    require(second.configuration
+                && second.configuration->values().steering->prediction->maximumPredictionTime == 0
+                && first.configuration->values().steering->flee->safeDistance == 12
+                && first.configuration->origins().steering == ConfigurationOrigin::profile
+                && second.configuration->origins().steering == ConfigurationOrigin::request,
+            "profile/request values and provenance isolated");
+    request.steering->flee.reset();
+    auto replaced = builder.request(request, {6, 1}).resolve({7, 1}, 256);
+    require(replaced.configuration && !replaced.configuration->values().steering->flee,
+            "whole section replacement never invents missing settings");
+    require(builder.requestPolicy({}).resolve({8, 1}, 256).status
+                == ConfigurationStatus::forbiddenOverride,
+            "strategy settings still require request permission");
+    values.steering->flee->safeDistance = -1;
+    require(builder.requestPolicy(allowed).resolve({9, 1}, 256).status
+                == ConfigurationStatus::invalidSettings,
+            "masked invalid common optional settings still refuse");
+    for (auto key : {steeringAlgorithms::flee,
+                     steeringAlgorithms::matchVelocity,
+                     steeringAlgorithms::pursue,
+                     steeringAlgorithms::evade})
+        require(f.registry.contains(key), "concrete strategy registered");
+    WorkBudget work(1000);
+    const auto configured = NavigationBuilder()
+                                .configuration(*first.configuration)
+                                .steer(f.registry, f.terms, f.observed, 1, work, f.memory, f.epoch);
+    status(configured, SteeringStatus::ready);
+    require(configured.configuration == first.configuration->provenance().effective
+                && configured.epoch == f.epoch,
+            "common builder propagates context and effective configuration");
+}
+void geometry() {
+    Fixture f;
+    WorkBudget work(1000);
+    auto expected = *Vec3{10, 4, 0}.unit() * 2;
+    auto result = f.evaluate(work);
+    status(result, SteeringStatus::ready);
+    require(near(*result.velocity, expected),
+            "pursuit includes observation age exactly once and bounded anticipation");
+    f.terms[0].strategy = steeringAlgorithms::seek;
+    require(near(*f.evaluate(work).velocity, *Vec3{10, 2, 0}.unit() * 2),
+            "seek uses current extrapolated target, no lookahead");
+    f.terms[0].strategy = steeringAlgorithms::evade;
+    f.settings.flee->safeDistance = 100;
+    require(near(*f.evaluate(work).velocity, expected * (-1)),
+            "evasion reuses bounded prediction and flee");
+    f.terms[0].strategy = steeringAlgorithms::matchVelocity;
+    f.motion.velocity = {3, 4, 0};
+    require(near(*f.evaluate(work).velocity, {1.2, 1.6, 0}),
+            "target velocity is capped by common cruise bound");
+    f.observed.velocity = {};
+    require(near(*f.evaluate(work, .25).velocity, {.6, .8, 0}),
+            "matching also respects actual acceleration interval");
+    f.terms[0] = {steeringAlgorithms::flee, {1, 0, 0}, 1};
+    f.settings.flee->safeDistance = 5;
+    require(near(*f.evaluate(work).velocity, {-2, 0, 0}),
+            "flee points away inside explicit radius");
+    for (Vec3 point : {Vec3{}, Vec3{5, 0, 0}, Vec3{6, 0, 0}}) {
+        f.terms[0].target = point;
+        require(*f.evaluate(work).velocity == Vec3{},
+                "coincidence and safe-distance boundary never invent direction");
+    }
+    f.settings.flee->safeDistance = 0;
+    f.terms[0].target = {1, 0, 0};
+    require(*f.evaluate(work).velocity == Vec3{}, "zero safe distance remains literal");
+    f.settings.prediction->maximumPredictionTime = 0;
+    f.terms[0] = {steeringAlgorithms::pursue, {10, 0, 0}, 1, &f.motion};
+    require(near(*f.evaluate(work).velocity, *Vec3{13, 4, 0}.unit() * 2),
+            "zero horizon retains age compensation");
+    f.settings.maximumSpeed = std::numeric_limits<double>::denorm_min();
+    f.settings.prediction->maximumPredictionTime = 1;
+    f.terms[0].target = {1e300, 0, 0};
+    status(f.evaluate(work), SteeringStatus::ready);
+    f.settings.maximumSpeed = 0;
+    require(*f.evaluate(work).velocity == Vec3{}, "zero speed requires no prediction division");
+}
+void composition() {
+    Fixture f;
+    WorkBudget work(1000);
+    f.motion.velocity = {2, 0, 0};
+    std::array<SteeringTerm, 2> pair{{{steeringAlgorithms::flee, {1, 0, 0}, 1},
+                                      {steeringAlgorithms::matchVelocity, {}, 1, &f.motion}}};
+    const auto result =
+        f.registry.evaluate(pair, f.observed, 1, f.settings, work, f.memory, f.epoch);
+    require(result.velocity && *result.velocity == Vec3{},
+            "opposed flee/matching preferences can cancel, no safety guarantee");
+    const auto before = f.observed;
+    const auto first = f.evaluate(work);
+    f.motion.velocity = {0, 0, 2};
+    ++f.motion.observation.revision;
+    const auto second = f.evaluate(work);
+    require(first.velocity && second.velocity && first.velocity != second.velocity
+                && f.observed == before && first.epoch == f.epoch && second.epoch == f.epoch,
+            "per-call target changes produce independent values without physical effects/history");
+    f.motion.velocity = {2, 0, 0};
+    --f.motion.observation.revision;
+    require(f.evaluate(work).velocity == first.velocity,
+            "restored explicit input reproduces preference");
+    f.terms[0] = {steeringAlgorithms::seek, {0, 0, 10}, 1};
+    require(near(*f.evaluate(work).velocity, {0, 0, 2}),
+            "static planar terms still share the same registry");
+    f.terms[0].target = {1, 1, 1};
+    require(near(*f.evaluate(work).velocity, *Vec3{1, 1, 1}.unit() * 2),
+            "same contract supports spatial directions");
+}
+void validity() {
+    Fixture f;
+    WorkBudget work(10000);
+    f.terms[0].strategy = steeringAlgorithms::matchVelocity;
+    f.terms[0].motion = nullptr;
+    status(f.evaluate(work), SteeringStatus::missingTargetMotion);
+    f.terms[0].motion = &f.motion;
+    status(f.registry.evaluate(f.terms, f.observed, 1, f.settings, work, f.memory),
+           SteeringStatus::invalidInput);
+    auto changed = f.motion;
+    changed.frame.revision = 2;
+    f.terms[0].motion = &changed;
+    status(f.evaluate(work), SteeringStatus::incompatibleFrame);
+    changed = f.motion;
+    changed.sampledAt = 2.5;
+    status(f.evaluate(work), SteeringStatus::staleTarget);
+    changed = f.motion;
+    changed.validUntil = 1.5;
+    status(f.evaluate(work), SteeringStatus::staleTarget);
+    changed = f.motion;
+    changed.validUntil = 2;
+    status(f.evaluate(work), SteeringStatus::ready);
+    changed.observation = {};
+    status(f.evaluate(work), SteeringStatus::invalidInput);
+    changed = f.motion;
+    changed.velocity.x = std::numeric_limits<double>::infinity();
+    status(f.evaluate(work), SteeringStatus::invalidInput);
+    f.terms[0].motion = &f.motion;
+    f.terms[0].strategy = steeringAlgorithms::pursue;
+    f.settings.prediction.reset();
+    status(f.evaluate(work), SteeringStatus::invalidSettings);
+    f.settings.prediction = SteeringPredictionSettings{-1};
+    status(f.evaluate(work), SteeringStatus::invalidSettings);
+    f.settings.prediction = SteeringPredictionSettings{1};
+    f.terms[0].strategy = steeringAlgorithms::flee;
+    f.settings.flee.reset();
+    status(f.evaluate(work), SteeringStatus::invalidSettings);
+    std::array<SteeringTerm, 2> pair{{{steeringAlgorithms::seek, {10, 0, 0}, 1}, f.terms[0]}};
+    pair[1].weight = 0;
+    status(f.registry.evaluate(pair, f.observed, 1, f.settings, work, f.memory, f.epoch),
+           SteeringStatus::invalidSettings);
+    f.settings.flee = FleeSettings{5};
+    changed = f.motion;
+    changed.frame.revision = 2;
+    pair[1].motion = &changed;
+    status(f.registry.evaluate(pair, f.observed, 1, f.settings, work, f.memory, f.epoch),
+           SteeringStatus::incompatibleFrame);
+    f.terms[0] = {
+        steeringAlgorithms::pursue, {std::numeric_limits<double>::max(), 0, 0}, 1, &f.motion};
+    f.motion.velocity = {std::numeric_limits<double>::max(), 0, 0};
+    status(f.evaluate(work), SteeringStatus::numericRange);
+    f.epoch.frame = {};
+    status(f.evaluate(work), SteeringStatus::invalidInput);
+}
+void resources() {
+    Fixture f;
+    WorkBudget work(1000);
+    const auto result = f.evaluate(work);
+    status(result, SteeringStatus::ready);
+    require(result.statistics.work > 0 && f.memory.allocations == 0
+                && result.statistics.peakBytes == 0,
+            "kinematic builtins borrow observations without per-call heap");
+    std::printf(
+        "target resources work=%llu term_bytes=%zu settings_bytes=%zu motion_bytes=%zu input_bytes=%zu peak=%zu allocations=%zu\n",
+        static_cast<unsigned long long>(result.statistics.work),
+        sizeof(SteeringTerm),
+        sizeof(SteeringSettings),
+        sizeof(SteeringTargetMotion),
+        sizeof(SteeringInput),
+        result.statistics.peakBytes,
+        f.memory.allocations);
+    for (std::uint64_t cap = 0; cap < result.statistics.work; ++cap) {
+        WorkBudget limited(cap);
+        status(f.evaluate(limited), SteeringStatus::workLimit);
+        require(limited.used() <= cap, "validation/calculation never renews credits");
+    }
+    WorkBudget exact(result.statistics.work);
+    status(f.evaluate(exact), SteeringStatus::ready);
+    unsigned validations{}, calculations{};
+    require(f.registry.add(
+                "host.checked",
+                [&](auto&, auto&, auto&) {
+                    ++calculations;
+                    return SteeringVelocity{SteeringStatus::ready, Vec3{}};
+                },
+                [&](auto&, auto&, auto& context) {
+                    ++validations;
+                    std::pmr::vector<int> scratch(&context.memory);
+                    scratch.resize(8);
+                    return SteeringStatus::ready;
+                }),
+            "typed extension with bounded validator");
+    std::array<SteeringTerm, 2> pair{
+        {{steeringAlgorithms::seek, {10, 0, 0}, 1}, {"host.checked", {}, 0}}};
+    auto checked = f.registry.evaluate(pair, f.observed, 1, f.settings, work, f.memory, f.epoch);
+    status(checked, SteeringStatus::ready);
+    require(validations == 1 && calculations == 0 && checked.statistics.peakBytes > 0
+                && f.memory.live == 0,
+            "zero weight validates extension, never computes it, scratch is retired");
+    f.settings.maximumScratchBytes = 0;
+    status(f.registry.evaluate(pair, f.observed, 1, f.settings, work, f.memory, f.epoch),
+           SteeringStatus::memoryLimit);
+    f.settings.maximumScratchBytes = 8192;
+    f.memory.refuse = true;
+    status(f.registry.evaluate(pair, f.observed, 1, f.settings, work, f.memory, f.epoch),
+           SteeringStatus::allocationFailure);
+    f.memory.refuse = false;
+    require(f.registry.add(
+                "host.ignored",
+                [](auto&, auto&, auto&) { return SteeringVelocity{SteeringStatus::ready, Vec3{}}; },
+                [](auto&, auto&, auto& context) {
+                    static_cast<void>(context.work.consume(context.work.limit()));
+                    return SteeringStatus::ready;
+                }),
+            "validator credit fault fixture");
+    pair[1].strategy = "host.ignored";
+    WorkBudget tiny(4);
+    status(f.registry.evaluate(pair, f.observed, 1, f.settings, tiny, f.memory, f.epoch),
+           SteeringStatus::workLimit);
+    require(f.memory.live == 0, "no validation workspace retained on failures");
+    require(f.registry.add(
+                "host.reentry",
+                [](auto&, auto&, auto&) { return SteeringVelocity{SteeringStatus::ready, Vec3{}}; },
+                [&](auto&, auto&, auto& context) {
+                    static_cast<void>(f.registry.evaluate(
+                        f.terms, f.observed, 1, f.settings, context.work, context.memory, f.epoch));
+                    return SteeringStatus::ready;
+                }),
+            "reentrant validator fixture");
+    pair[1].strategy = "host.reentry";
+    status(f.registry.evaluate(pair, f.observed, 1, f.settings, work, f.memory, f.epoch),
+           SteeringStatus::invalidInput);
+    require(
+        f.registry.add(
+            "host.throw",
+            [](auto&, auto&, auto&) { return SteeringVelocity{SteeringStatus::ready, Vec3{}}; },
+            [](auto&, auto&, auto&) -> SteeringStatus { throw std::runtime_error("validator"); }),
+        "throwing validator fixture");
+    pair[1].strategy = "host.throw";
+    status(f.registry.evaluate(pair, f.observed, 1, f.settings, work, f.memory, f.epoch),
+           SteeringStatus::callbackFailure);
+}
+}
+int main(int argc, char** argv) {
+    try {
+        require(argc == 2, "one target category");
+        const std::string_view name = argv[1];
+        if (name == "configuration")
+            configuration();
+        else if (name == "geometry")
+            geometry();
+        else if (name == "composition")
+            composition();
+        else if (name == "validity")
+            validity();
+        else if (name == "resources")
+            resources();
+        else
+            return 2;
+        std::printf("steering target %s passed\n", argv[1]);
+        return 0;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "steering target: %s\n", error.what());
+        return 1;
+    }
+}

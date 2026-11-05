@@ -51,7 +51,8 @@ SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,
                                             const MovementState& observed,
                                             double interval,
                                             WorkBudget& work,
-                                            std::pmr::memory_resource& memory) const noexcept {
+                                            std::pmr::memory_resource& memory,
+                                            std::optional<SteeringEpoch> epoch) const noexcept {
     if (busy_) {
         fault_ = true;
         return {SteeringStatus::invalidInput, {}};
@@ -61,7 +62,7 @@ SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,
     busy_ = true;
     fault_ = false;
     auto result = registry.evaluate(
-        terms, observed, interval, *configuration_->values().steering, work, memory);
+        terms, observed, interval, *configuration_->values().steering, work, memory, epoch);
     busy_ = false;
     if (fault_) {
         result.status = SteeringStatus::invalidInput;
