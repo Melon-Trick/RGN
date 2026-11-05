@@ -9,7 +9,14 @@
 #include <optional>
 
 namespace rgn {
-enum class GroundUpAxis { positiveX, positiveY, positiveZ, negativeX, negativeY, negativeZ };
+enum class GroundUpAxis {
+    positiveX,
+    positiveY,
+    positiveZ,
+    negativeX,
+    negativeY,
+    negativeZ
+};
 // Right-handed cardinal frame; backend local Y is up. No implicit world-up,
 // normalization or arbitrary-axis approximation. Units are the host's units.
 struct GroundFrame {
@@ -20,20 +27,32 @@ struct GroundFrame {
     [[nodiscard]] std::optional<Vec3> toWorld(Vec3 local) const noexcept;
 };
 struct GroundSettings {
-    GroundSettings(double cellSize, double cellHeight, double bodyHeight, double bodyRadius,
-        double maximumClimb, float maximumSlopeDegrees, float maximumContourErrorCells,
-        int maximumEdgeLengthCells, int minimumRegionAreaCells, int mergeRegionAreaCells,
-        int maximumVerticesPerPolygon, double maximumInputError) noexcept;
+    GroundSettings(double cellSize,
+                   double cellHeight,
+                   double bodyHeight,
+                   double bodyRadius,
+                   double maximumClimb,
+                   float maximumSlopeDegrees,
+                   float maximumContourErrorCells,
+                   int maximumEdgeLengthCells,
+                   int minimumRegionAreaCells,
+                   int mergeRegionAreaCells,
+                   int maximumVerticesPerPolygon,
+                   double maximumInputError) noexcept;
     double cellSize, cellHeight, bodyHeight, bodyRadius, maximumClimb;
     float maximumSlopeDegrees, maximumContourErrorCells;
-    int maximumEdgeLengthCells, minimumRegionAreaCells, mergeRegionAreaCells, maximumVerticesPerPolygon;
+    int maximumEdgeLengthCells, minimumRegionAreaCells, mergeRegionAreaCells,
+        maximumVerticesPerPolygon;
     // Maximum component error of the double -> local float -> world conversion.
     // Does not include voxel/contour discretization or unknown host physics.
     double maximumInputError;
 };
 struct GroundBuildLimits {
-    GroundBuildLimits(std::size_t temporaryBytes, std::size_t retainedBytes, std::size_t cells) noexcept
-        : maximumTemporaryBytes(temporaryBytes), maximumRetainedBytes(retainedBytes), maximumCells(cells) {}
+    GroundBuildLimits(std::size_t temporaryBytes,
+                      std::size_t retainedBytes,
+                      std::size_t cells) noexcept
+        : maximumTemporaryBytes(temporaryBytes), maximumRetainedBytes(retainedBytes),
+          maximumCells(cells) {}
     std::size_t maximumTemporaryBytes, maximumRetainedBytes, maximumCells;
 };
 struct GroundBuildInput {
@@ -45,8 +64,14 @@ struct GroundBuildInput {
     // Covers geometry, frame and effective profile/build semantics; caller-owned identity.
     SourceRevision revision;
 };
-struct GroundCorner { std::uint32_t vertex; std::optional<std::uint32_t> neighbor; };
-struct GroundPolygon { std::size_t firstCorner, cornerCount; Vec3 center; };
+struct GroundCorner {
+    std::uint32_t vertex;
+    std::optional<std::uint32_t> neighbor;
+};
+struct GroundPolygon {
+    std::size_t firstCorner, cornerCount;
+    Vec3 center;
+};
 // Immutable, owned topology. Vertices and polygon centers use the declared
 // LOCAL frame in double; origin is never added into retained coordinates.
 // Bounds/clearance are discretized by Recast;
@@ -65,8 +90,20 @@ public:
     virtual SourceRevision revision() const noexcept = 0;
 };
 enum class GroundBuildStatus {
-    built, empty, invalidInput, invalidSettings, precisionLoss, numericRange, workLimit,
-    cellLimit, temporaryMemoryLimit, retainedMemoryLimit, allocationFailure, resourceFailure, backendFailure, reentrant
+    built,
+    empty,
+    invalidInput,
+    invalidSettings,
+    precisionLoss,
+    numericRange,
+    workLimit,
+    cellLimit,
+    temporaryMemoryLimit,
+    retainedMemoryLimit,
+    allocationFailure,
+    resourceFailure,
+    backendFailure,
+    reentrant
 };
 struct GroundBuildStatistics {
     std::uint64_t work{};
@@ -88,12 +125,18 @@ struct GroundBuildResult {
 class GroundBuilder {
 public:
     virtual ~GroundBuilder() = default;
-    virtual GroundBuildResult build(const GroundBuildInput&, const GroundSettings&,
-        GroundBuildLimits, WorkBudget&, std::pmr::memory_resource&) const = 0;
+    virtual GroundBuildResult build(const GroundBuildInput&,
+                                    const GroundSettings&,
+                                    GroundBuildLimits,
+                                    WorkBudget&,
+                                    std::pmr::memory_resource&) const = 0;
 };
 class RecastGroundBuilder final : public GroundBuilder {
 public:
-    GroundBuildResult build(const GroundBuildInput&, const GroundSettings&,
-        GroundBuildLimits, WorkBudget&, std::pmr::memory_resource&) const override;
+    GroundBuildResult build(const GroundBuildInput&,
+                            const GroundSettings&,
+                            GroundBuildLimits,
+                            WorkBudget&,
+                            std::pmr::memory_resource&) const override;
 };
 } // namespace rgn

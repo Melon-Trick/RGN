@@ -7,19 +7,28 @@ namespace rgn {
 // Canonical state at every free-leaf center, in the Volume LOCAL frame. No
 // support is inferred. Variants are distinct even at the same position; their
 // velocity/host-state semantics belong to the profile/host under source revision.
-struct VolumeMovementVariant {Vec3 velocity;std::uint64_t hostState;};
+struct VolumeMovementVariant {
+    Vec3 velocity;
+    std::uint64_t hostState;
+};
 struct VolumeMovementLimits {
-    constexpr VolumeMovementLimits(std::size_t retained,std::size_t scratch,std::uint64_t proposals)noexcept
-        :maximumRetainedBytes(retained),maximumScratchBytes(scratch),maximumProposalsPerState(proposals){}
-    std::size_t maximumRetainedBytes,maximumScratchBytes;
+    constexpr VolumeMovementLimits(std::size_t retained,
+                                   std::size_t scratch,
+                                   std::uint64_t proposals) noexcept
+        : maximumRetainedBytes(retained), maximumScratchBytes(scratch),
+          maximumProposalsPerState(proposals) {}
+    std::size_t maximumRetainedBytes, maximumScratchBytes;
     std::uint64_t maximumProposalsPerState;
 };
 struct VolumeMovementStatistics {
-    std::uint64_t work{};std::size_t variants{},choices{},residentBytes{},peakBytes{},controlBytes{};
+    std::uint64_t work{};
+    std::size_t variants{}, choices{}, residentBytes{}, peakBytes{}, controlBytes{};
 };
 struct VolumeMovementBuild {
-    SearchSourceStatus status;std::unique_ptr<MovementSource> source;
-    SearchState initialState,goalState;VolumeMovementStatistics statistics;
+    SearchSourceStatus status;
+    std::unique_ptr<MovementSource> source;
+    SearchState initialState, goalState;
+    VolumeMovementStatistics statistics;
 };
 // Shared implicit graph, NOT a body validator or flight executor. Exact local
 // anchor states + configured variants at free-leaf centers. Same-leaf direct
@@ -33,7 +42,14 @@ struct VolumeMovementBuild {
 // Source owns copied config and model references. Models stay immutable; Volume
 // and upstream resource outlive source/query. Revision covers body/profile/frame.
 // initialState==goalState only when FULL anchor states equal, not position alone.
-VolumeMovementBuild buildVolumeMovementSource(const Volume&,MovementState initial,MovementState terminal,
-    std::span<const VolumeMovementVariant>,std::span<const MovementChoice>,MovementBody,
-    VolumeMovementLimits,SourceRevision,WorkBudget&,std::pmr::memory_resource&);
+VolumeMovementBuild buildVolumeMovementSource(const Volume&,
+                                              MovementState initial,
+                                              MovementState terminal,
+                                              std::span<const VolumeMovementVariant>,
+                                              std::span<const MovementChoice>,
+                                              MovementBody,
+                                              VolumeMovementLimits,
+                                              SourceRevision,
+                                              WorkBudget&,
+                                              std::pmr::memory_resource&);
 } // namespace rgn

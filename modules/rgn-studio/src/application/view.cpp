@@ -10,45 +10,78 @@
 
 namespace rgn::studio {
 namespace {
-bool vectorInput(const char* label,Vec3& value){
-    double components[]{value.x,value.y,value.z};
-    ImGui::TextUnformatted(label);ImGui::PushID(label);ImGui::SetNextItemWidth(-FLT_MIN);
-    const auto changed=ImGui::InputScalarN("##value",ImGuiDataType_Double,components,3,nullptr,nullptr,"%.9g");ImGui::PopID();
-    if(!changed)return false;
-    value={components[0],components[1],components[2]};return true;
+bool vectorInput(const char* label, Vec3& value) {
+    double components[]{value.x, value.y, value.z};
+    ImGui::TextUnformatted(label);
+    ImGui::PushID(label);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    const auto changed = ImGui::InputScalarN(
+        "##value", ImGuiDataType_Double, components, 3, nullptr, nullptr, "%.9g");
+    ImGui::PopID();
+    if (!changed)
+        return false;
+    value = {components[0], components[1], components[2]};
+    return true;
 }
-void scalarInput(const char* label,double& value){
-    ImGui::TextUnformatted(label);ImGui::PushID(label);ImGui::SetNextItemWidth(-FLT_MIN);
-    ImGui::InputDouble("##value",&value,0,0,"%.9g");ImGui::PopID();
-}
-void countInput(const char* label,std::size_t& value){
-    auto candidate=static_cast<std::uint64_t>(value);
-    ImGui::TextUnformatted(label);ImGui::PushID(label);ImGui::SetNextItemWidth(-FLT_MIN);
-    if(ImGui::InputScalar("##value",ImGuiDataType_U64,&candidate)&&candidate<=std::numeric_limits<std::size_t>::max())value=static_cast<std::size_t>(candidate);
+void scalarInput(const char* label, double& value) {
+    ImGui::TextUnformatted(label);
+    ImGui::PushID(label);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::InputDouble("##value", &value, 0, 0, "%.9g");
     ImGui::PopID();
 }
-void boxesInput(const char* label,std::vector<Aabb>& boxes,bool& invalid){
-    if(!ImGui::TreeNode(label))return;
-    for(std::size_t i=0;i<boxes.size();++i){ImGui::PushID(static_cast<int>(i));
-        if(ImGui::TreeNode("box","Boite %zu",i+1)){
-            auto low=boxes[i].minimum(),high=boxes[i].maximum();
-            const auto lower=vectorInput("Minimum",low),upper=vectorInput("Maximum",high);
-            if(lower||upper){const auto candidate=Aabb::fromCorners(low,high);invalid=!candidate;if(candidate)boxes[i]=*candidate;}
+void countInput(const char* label, std::size_t& value) {
+    auto candidate = static_cast<std::uint64_t>(value);
+    ImGui::TextUnformatted(label);
+    ImGui::PushID(label);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::InputScalar("##value", ImGuiDataType_U64, &candidate)
+        && candidate <= std::numeric_limits<std::size_t>::max())
+        value = static_cast<std::size_t>(candidate);
+    ImGui::PopID();
+}
+void boxesInput(const char* label, std::vector<Aabb>& boxes, bool& invalid) {
+    if (!ImGui::TreeNode(label))
+        return;
+    for (std::size_t i = 0; i < boxes.size(); ++i) {
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::TreeNode("box", "Boite %zu", i + 1)) {
+            auto low = boxes[i].minimum(), high = boxes[i].maximum();
+            const auto lower = vectorInput("Minimum", low), upper = vectorInput("Maximum", high);
+            if (lower || upper) {
+                const auto candidate = Aabb::fromCorners(low, high);
+                invalid = !candidate;
+                if (candidate)
+                    boxes[i] = *candidate;
+            }
             ImGui::TreePop();
-        }ImGui::PopID();
-    }ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
+    ImGui::TreePop();
 }
 }
-void Workspace::initializeGraphics(){renderer_=createViewportRenderer(settings_.viewport);}
-void Workspace::releaseGraphics()noexcept{renderer_.reset();}
+void Workspace::initializeGraphics() {
+    renderer_ = createViewportRenderer(settings_.viewport);
+}
+void Workspace::releaseGraphics() noexcept {
+    renderer_.reset();
+}
 ViewCommand Workspace::draw(const Frame& frame) {
-    const auto volume=scene_.definition().domain==SceneDomain::volume;
-    const auto revision=scene_.revision();
-    if(revision!=draftRevision_){draft_=scene_.definition();draftSettings_=journey_.settings();draftRevision_=revision;framed_=false;invalidBox_=false;}
+    const auto volume = scene_.definition().domain == SceneDomain::volume;
+    const auto revision = scene_.revision();
+    if (revision != draftRevision_) {
+        draft_ = scene_.definition();
+        draftSettings_ = journey_.settings();
+        draftRevision_ = revision;
+        framed_ = false;
+        invalidBox_ = false;
+    }
     ViewCommand command = ViewCommand::none;
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("Fichier")) {
-            if (ImGui::MenuItem("Quitter")) command = ViewCommand::close;
+            if (ImGui::MenuItem("Quitter"))
+                command = ViewCommand::close;
             ImGui::EndMenu();
         }
         ImGui::Text("RGN | Navigation Studio");
@@ -59,133 +92,219 @@ ViewCommand Workspace::draw(const Frame& frame) {
         // Reuse the former Studio's split/dock composition, with state owned by
         // this workspace and the split chosen through public settings.
         auto center = dock;
-        const auto inspector = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, settings_.inspectorShare, nullptr, &center);
+        const auto inspector = ImGui::DockBuilderSplitNode(
+            center, ImGuiDir_Right, settings_.inspectorShare, nullptr, &center);
         ImGui::DockBuilderDockWindow("Espace de travail", center);
         ImGui::DockBuilderDockWindow("Inspection", inspector);
         ImGui::DockBuilderFinish(dock);
         layoutInitialized_ = true;
     }
     ImGui::Begin("Espace de travail");
-    ImGui::TextUnformatted(volume?"Volume | espace libre 3D et obstacles":"Ground | geometrie physique et topologie");
-    ImGui::Checkbox(volume?"Domaine connu":"Contours Ground",&showGround_);ImGui::SameLine();
-    if(ImGui::Button("Cadrer"))framed_=false;
-    const auto report=journey_.report();
-    ImGui::BeginDisabled(settings_.scenario!=Scenario::none||report.pending);
-    if(ImGui::Button("Planifier"))journey_.request(JourneyAction::planForward);ImGui::SameLine();
-    if(ImGui::Button("Retour"))journey_.request(JourneyAction::planReverse);ImGui::SameLine();
-    if(ImGui::Button(report.playing?"Pause":"Executer"))journey_.request(report.playing?JourneyAction::pause:JourneyAction::play);ImGui::SameLine();
-    if(ImGui::Button("Pas"))journey_.request(JourneyAction::step);ImGui::SameLine();
-    if(ImGui::Button("Interrompre"))journey_.request(JourneyAction::interrupt);
+    ImGui::TextUnformatted(volume ? "Volume | espace libre 3D et obstacles"
+                                  : "Ground | geometrie physique et topologie");
+    ImGui::Checkbox(volume ? "Domaine connu" : "Contours Ground", &showGround_);
+    ImGui::SameLine();
+    if (ImGui::Button("Cadrer"))
+        framed_ = false;
+    const auto report = journey_.report();
+    ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
+    if (ImGui::Button("Planifier"))
+        journey_.request(JourneyAction::planForward);
+    ImGui::SameLine();
+    if (ImGui::Button("Retour"))
+        journey_.request(JourneyAction::planReverse);
+    ImGui::SameLine();
+    if (ImGui::Button(report.playing ? "Pause" : "Executer"))
+        journey_.request(report.playing ? JourneyAction::pause : JourneyAction::play);
+    ImGui::SameLine();
+    if (ImGui::Button("Pas"))
+        journey_.request(JourneyAction::step);
+    ImGui::SameLine();
+    if (ImGui::Button("Interrompre"))
+        journey_.request(JourneyAction::interrupt);
     ImGui::EndDisabled();
-    const auto available=ImGui::GetContentRegionAvail();
-    if(available.x>=1&&available.y>=1){
-        const auto size=admitViewport(static_cast<int>(available.x),static_cast<int>(available.y),settings_.viewport);
-        if(!size)throw std::length_error("Viewport attachment budget/dimension exceeded");
-        const auto aspect=static_cast<double>(size->width)/size->height;
-        if(!framed_){if(!camera_.frame(scene_.bounds(),aspect))throw std::runtime_error("Scene outside configured camera frustum");framed_=true;}
-        const auto matrices=camera_.matrices(aspect);if(!matrices)throw std::runtime_error("Invalid camera matrices");
-        const auto image=renderer_->render(scene_,journey_.view(),*matrices,*size,showGround_);
-        const auto flip=renderer_->flipVertical();
-        ImGui::Image(image,ImVec2(static_cast<float>(size->width),static_cast<float>(size->height)),
-            ImVec2(0,flip?1.F:0.F),ImVec2(1,flip?0.F:1.F));
+    const auto available = ImGui::GetContentRegionAvail();
+    if (available.x >= 1 && available.y >= 1) {
+        const auto size = admitViewport(
+            static_cast<int>(available.x), static_cast<int>(available.y), settings_.viewport);
+        if (!size)
+            throw std::length_error("Viewport attachment budget/dimension exceeded");
+        const auto aspect = static_cast<double>(size->width) / size->height;
+        if (!framed_) {
+            if (!camera_.frame(scene_.bounds(), aspect))
+                throw std::runtime_error("Scene outside configured camera frustum");
+            framed_ = true;
+        }
+        const auto matrices = camera_.matrices(aspect);
+        if (!matrices)
+            throw std::runtime_error("Invalid camera matrices");
+        const auto image =
+            renderer_->render(scene_, journey_.view(), *matrices, *size, showGround_);
+        const auto flip = renderer_->flipVertical();
+        ImGui::Image(image,
+                     ImVec2(static_cast<float>(size->width), static_cast<float>(size->height)),
+                     ImVec2(0, flip ? 1.F : 0.F),
+                     ImVec2(1, flip ? 0.F : 1.F));
     }
     ImGui::End();
     ImGui::Begin("Inspection");
     ImGui::Text("Noyau %s", rgn::version::text);
-    const auto observed=journey_.view().observation;
+    const auto observed = journey_.view().observation;
     ImGui::TextWrapped("Corps vert : observation physique. Lignes colorees : prediction preparee.");
     ImGui::TextUnformatted(journeyPhaseName(report.phase));
-    ImGui::TextWrapped("Temps physique : %.3f s",observed.time);
-    ImGui::TextWrapped("Position : %.3f %.3f %.3f",observed.state.position.x,observed.state.position.y,observed.state.position.z);
-    ImGui::Text("Vitesse : %.3f",observed.state.velocity.length());
-    ImGui::Text("Controle : %s",observed.owner?"tenu":"libre");
-    ImGui::Text("Action : %zu",report.action);
-    ImGui::Text("Modele : %.*s",static_cast<int>(report.model.size()),report.model.data()?report.model.data():"");
-    if(report.search.status==SearchStatus::found)ImGui::TextWrapped("Recherche : cout %.6g, %zu etats",report.search.cost,report.search.pathSize);
-    if(report.proposal){const auto& proposal=*report.proposal;
-        ImGui::TextWrapped("Proposition : cout %.6g, %zu phases",proposal.cost,proposal.phases);
-        ImGui::TextWrapped("Revision : %llu:%llu",static_cast<unsigned long long>(proposal.revision.identity),static_cast<unsigned long long>(proposal.revision.revision));
+    ImGui::TextWrapped("Temps physique : %.3f s", observed.time);
+    ImGui::TextWrapped("Position : %.3f %.3f %.3f",
+                       observed.state.position.x,
+                       observed.state.position.y,
+                       observed.state.position.z);
+    ImGui::Text("Vitesse : %.3f", observed.state.velocity.length());
+    ImGui::Text("Controle : %s", observed.owner ? "tenu" : "libre");
+    ImGui::Text("Action : %zu", report.action);
+    ImGui::Text("Modele : %.*s",
+                static_cast<int>(report.model.size()),
+                report.model.data() ? report.model.data() : "");
+    if (report.search.status == SearchStatus::found)
+        ImGui::TextWrapped(
+            "Recherche : cout %.6g, %zu etats", report.search.cost, report.search.pathSize);
+    if (report.proposal) {
+        const auto& proposal = *report.proposal;
+        ImGui::TextWrapped("Proposition : cout %.6g, %zu phases", proposal.cost, proposal.phases);
+        ImGui::TextWrapped("Revision : %llu:%llu",
+                           static_cast<unsigned long long>(proposal.revision.identity),
+                           static_cast<unsigned long long>(proposal.revision.revision));
     }
-    if(report.smoothing){const auto& stage=*report.smoothing;
-        ImGui::TextWrapped("Lissage physique : %s (statut %d)",stage.committed?"publie":"refuse",static_cast<int>(stage.report.status));
-        ImGui::TextWrapped("Tentatives : %zu ; raccourcis : %zu%s",stage.report.statistics.attempts,stage.report.statistics.shortcuts,
-            stage.report.statistics.attemptLimited?" ; plafond atteint":"");
-        ImGui::TextWrapped("Travail lissage : %llu",static_cast<unsigned long long>(stage.work));
-    }else ImGui::TextWrapped("Lissage physique : %s",journey_.settings().smoothing.enabled?"en attente":"desactive");
-    const auto& profile=journey_.configuration();
-    if(ImGui::TreeNode("Profil effectif")){
-        for(const auto& movement:profile.movements()){
-            const auto key=movement.entry->key();const auto revision=movement.entry->modelRevision();
-            ImGui::Text("%.*s | v%llu",static_cast<int>(key.size()),key.data(),static_cast<unsigned long long>(revision.revision));
+    if (report.smoothing) {
+        const auto& stage = *report.smoothing;
+        ImGui::TextWrapped("Lissage physique : %s (statut %d)",
+                           stage.committed ? "publie" : "refuse",
+                           static_cast<int>(stage.report.status));
+        ImGui::TextWrapped("Tentatives : %zu ; raccourcis : %zu%s",
+                           stage.report.statistics.attempts,
+                           stage.report.statistics.shortcuts,
+                           stage.report.statistics.attemptLimited ? " ; plafond atteint" : "");
+        ImGui::TextWrapped("Travail lissage : %llu", static_cast<unsigned long long>(stage.work));
+    } else
+        ImGui::TextWrapped("Lissage physique : %s",
+                           journey_.settings().smoothing.enabled ? "en attente" : "desactive");
+    const auto& profile = journey_.configuration();
+    if (ImGui::TreeNode("Profil effectif")) {
+        for (const auto& movement : profile.movements()) {
+            const auto key = movement.entry->key();
+            const auto revision = movement.entry->modelRevision();
+            ImGui::Text("%.*s | v%llu",
+                        static_cast<int>(key.size()),
+                        key.data(),
+                        static_cast<unsigned long long>(revision.revision));
         }
-        const auto memory=profile.movementStatistics();
-        ImGui::TextWrapped("Table mouvements : %zu octets locaux ; pic preparation : %zu",memory.residentBytes,memory.peakBytes);
+        const auto memory = profile.movementStatistics();
+        ImGui::TextWrapped("Table mouvements : %zu octets locaux ; pic preparation : %zu",
+                           memory.residentBytes,
+                           memory.peakBytes);
         ImGui::TextWrapped("Les modeles partages et la geometrie ont leurs propres allocations.");
         ImGui::TreePop();
     }
-    ImGui::TextWrapped("Travail nav / hote : %llu / %llu",static_cast<unsigned long long>(report.navigationWork),static_cast<unsigned long long>(report.physicalWork));
-    ImGui::TextWrapped("Retard simule : %.4f s",report.backlog);
-    if(!report.problem.empty())ImGui::TextWrapped("%.*s",static_cast<int>(report.problem.size()),report.problem.data());
-    if(report.execution.issue!=ExecutionIssue::none)ImGui::Text("Cause : %d / mouvement %d",static_cast<int>(report.execution.issue),static_cast<int>(report.execution.movement));
-    ImGui::TextWrapped("Pause gele le monde de test. Interrompre attend un freinage ou un atterrissage.");
+    ImGui::TextWrapped("Travail nav / hote : %llu / %llu",
+                       static_cast<unsigned long long>(report.navigationWork),
+                       static_cast<unsigned long long>(report.physicalWork));
+    ImGui::TextWrapped("Retard simule : %.4f s", report.backlog);
+    if (!report.problem.empty())
+        ImGui::TextWrapped("%.*s", static_cast<int>(report.problem.size()), report.problem.data());
+    if (report.execution.issue != ExecutionIssue::none)
+        ImGui::Text("Cause : %d / mouvement %d",
+                    static_cast<int>(report.execution.issue),
+                    static_cast<int>(report.execution.movement));
+    ImGui::TextWrapped(
+        "Pause gele le monde de test. Interrompre attend un freinage ou un atterrissage.");
     ImGui::Separator();
-    ImGui::TextWrapped("%s",volume?"Bleu : limites du domaine connu, pas une preuve de passage du corps.":"Bleu : topologie Ground, pas une trajectoire physique.");
+    ImGui::TextWrapped("%s",
+                       volume
+                           ? "Bleu : limites du domaine connu, pas une preuve de passage du corps."
+                           : "Bleu : topologie Ground, pas une trajectoire physique.");
     ImGui::Separator();
-    const auto edit=journey_.editReport();
-    ImGui::Text("Revision scene : %llu",static_cast<unsigned long long>(edit.revision.revision));
-    ImGui::TextWrapped("%s",editPhaseName(edit.phase));
-    if(edit.issue!=EditIssue::none)ImGui::TextWrapped("%s",editIssueName(edit.issue));
-    if(settings_.scenario==Scenario::edit)ImGui::SetNextItemOpen(true,ImGuiCond_Once);
-    if(ImGui::TreeNode("Editer scene / profil")){
-        ImGui::TextWrapped("Brouillon de developpement. Appliquer construit sous quotas, attend l'arret puis admet le corps actuel. Planifier reste explicite.");
-        ImGui::BeginDisabled(settings_.scenario!=Scenario::none||report.pending);
-        vectorInput("Depart",draft_.spawn);vectorInput("Destination",draft_.goal);
-        if(!volume)boxesInput("Plateformes coplanaires",draft_.platforms,invalidBox_);boxesInput("Obstacles",draft_.obstacles,invalidBox_);
-        if(volume){scalarInput("Portee du mouvement",draftSettings_.volume->movement.limits.maximumRange);
-            scalarInput("Duree par transition",draftSettings_.volume->duration);
-            vectorInput("Gravite hote",draftSettings_.gravity);
-        }else{scalarInput("Portee marche",draftSettings_.walk.limits.maximumRange);
-            scalarInput("Portee saut",draftSettings_.jump.limits.maximumRange);
-            scalarInput("Portee dash",draftSettings_.dash.limits.maximumRange);}
-        ImGui::Checkbox("Lissage physique",&draftSettings_.smoothing.enabled);
-        countInput("Tentatives de raccourci",draftSettings_.smoothing.settings.maximumAttempts);
-        countInput("Portee en phases",draftSettings_.smoothing.settings.maximumSpan);
-        ImGui::TextWrapped("Applique au prochain plan apres publication de l'edition. Les mouvements autorises viennent du profil hote.");
-        if(invalidBox_)ImGui::TextWrapped("Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");
+    const auto edit = journey_.editReport();
+    ImGui::Text("Revision scene : %llu", static_cast<unsigned long long>(edit.revision.revision));
+    ImGui::TextWrapped("%s", editPhaseName(edit.phase));
+    if (edit.issue != EditIssue::none)
+        ImGui::TextWrapped("%s", editIssueName(edit.issue));
+    if (settings_.scenario == Scenario::edit)
+        ImGui::SetNextItemOpen(true, ImGuiCond_Once);
+    if (ImGui::TreeNode("Editer scene / profil")) {
+        ImGui::TextWrapped(
+            "Brouillon de developpement. Appliquer construit sous quotas, attend l'arret puis admet le corps actuel. Planifier reste explicite.");
+        ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
+        vectorInput("Depart", draft_.spawn);
+        vectorInput("Destination", draft_.goal);
+        if (!volume)
+            boxesInput("Plateformes coplanaires", draft_.platforms, invalidBox_);
+        boxesInput("Obstacles", draft_.obstacles, invalidBox_);
+        if (volume) {
+            scalarInput("Portee du mouvement", draftSettings_.volume->movement.limits.maximumRange);
+            scalarInput("Duree par transition", draftSettings_.volume->duration);
+            vectorInput("Gravite hote", draftSettings_.gravity);
+        } else {
+            scalarInput("Portee marche", draftSettings_.walk.limits.maximumRange);
+            scalarInput("Portee saut", draftSettings_.jump.limits.maximumRange);
+            scalarInput("Portee dash", draftSettings_.dash.limits.maximumRange);
+        }
+        ImGui::Checkbox("Lissage physique", &draftSettings_.smoothing.enabled);
+        countInput("Tentatives de raccourci", draftSettings_.smoothing.settings.maximumAttempts);
+        countInput("Portee en phases", draftSettings_.smoothing.settings.maximumSpan);
+        ImGui::TextWrapped(
+            "Applique au prochain plan apres publication de l'edition. Les mouvements autorises viennent du profil hote.");
+        if (invalidBox_)
+            ImGui::TextWrapped(
+                "Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");
         ImGui::BeginDisabled(invalidBox_);
-        if(ImGui::Button("Appliquer edition"))journey_.requestEdit(draft_,draftSettings_);
+        if (ImGui::Button("Appliquer edition"))
+            journey_.requestEdit(draft_, draftSettings_);
         ImGui::EndDisabled();
-        if(ImGui::Button("Recharger brouillon")){draft_=scene_.definition();draftSettings_=journey_.settings();invalidBox_=false;}
+        if (ImGui::Button("Recharger brouillon")) {
+            draft_ = scene_.definition();
+            draftSettings_ = journey_.settings();
+            invalidBox_ = false;
+        }
         ImGui::EndDisabled();
-        ImGui::TextWrapped("%s",volume?"Corps et horloge conserves. Controle libre sous gravite, boites sans rotation.":"Corps et horloge conserves. Supports horizontaux au meme niveau uniquement.");
+        ImGui::TextWrapped(
+            "%s",
+            volume
+                ? "Corps et horloge conserves. Controle libre sous gravite, boites sans rotation."
+                : "Corps et horloge conserves. Supports horizontaux au meme niveau uniquement.");
         ImGui::TreePop();
     }
     ImGui::Separator();
-    double yaw=camera_.settings().yaw,pitch=camera_.settings().pitch;
-    const auto cameraOpen=ImGui::TreeNode("Camera");
-    if(cameraOpen){
-    ImGui::TextWrapped("Radians, Y vertical");
-    const auto yawChanged=ImGui::InputDouble("Azimut",&yaw);
-    const auto pitchChanged=ImGui::InputDouble("Elevation",&pitch);
-    if((yawChanged||pitchChanged)&&!camera_.setAngles(yaw,pitch))ImGui::TextUnformatted("Angle refuse : valeur non finie ou pole.");
-    ImGui::Text("Distance : %.3f",camera_.distance());
-    ImGui::Text("FOV : %.3f",settings_.camera.fieldOfView);
-    ImGui::Text("Plans : %.3f / %.3f",settings_.camera.nearPlane,settings_.camera.farPlane);
-    ImGui::TreePop();}
+    double yaw = camera_.settings().yaw, pitch = camera_.settings().pitch;
+    const auto cameraOpen = ImGui::TreeNode("Camera");
+    if (cameraOpen) {
+        ImGui::TextWrapped("Radians, Y vertical");
+        const auto yawChanged = ImGui::InputDouble("Azimut", &yaw);
+        const auto pitchChanged = ImGui::InputDouble("Elevation", &pitch);
+        if ((yawChanged || pitchChanged) && !camera_.setAngles(yaw, pitch))
+            ImGui::TextUnformatted("Angle refuse : valeur non finie ou pole.");
+        ImGui::Text("Distance : %.3f", camera_.distance());
+        ImGui::Text("FOV : %.3f", settings_.camera.fieldOfView);
+        ImGui::Text("Plans : %.3f / %.3f", settings_.camera.nearPlane, settings_.camera.farPlane);
+        ImGui::TreePop();
+    }
     ImGui::Separator();
-    ImGui::Text("Triangles : %zu",scene_.triangles().size());
-    if(volume){const auto& statistics=scene_.volume().statistics;
-        ImGui::TextWrapped("Volume : %zu feuilles, %zu libres",statistics.leaves,statistics.freeLeaves);
-        ImGui::TextWrapped("Travail construction : %llu",static_cast<unsigned long long>(statistics.work));
-        ImGui::TextWrapped("Pic scratch : %zu octets",statistics.peakTemporaryBytes);
-        ImGui::TextWrapped("Topologie : %zu octets",statistics.retainedBytes);
-    }else{const auto& ground=scene_.ground();
-        ImGui::Text("Polygones : %zu",ground.mesh->polygons().size());
-        ImGui::Text("Travail Ground : %llu",static_cast<unsigned long long>(ground.statistics.work));
-        ImGui::Text("Pic scratch : %zu octets",ground.statistics.peakTemporaryBytes);
-        ImGui::Text("Topologie : %zu octets",ground.statistics.retainedBytes);}
-    ImGui::Text("Quota cible : %zu octets",settings_.viewport.maximumTargetBytes);
-    ImGui::Text("Quota sommets : %d",settings_.viewport.maximumVertices);
+    ImGui::Text("Triangles : %zu", scene_.triangles().size());
+    if (volume) {
+        const auto& statistics = scene_.volume().statistics;
+        ImGui::TextWrapped(
+            "Volume : %zu feuilles, %zu libres", statistics.leaves, statistics.freeLeaves);
+        ImGui::TextWrapped("Travail construction : %llu",
+                           static_cast<unsigned long long>(statistics.work));
+        ImGui::TextWrapped("Pic scratch : %zu octets", statistics.peakTemporaryBytes);
+        ImGui::TextWrapped("Topologie : %zu octets", statistics.retainedBytes);
+    } else {
+        const auto& ground = scene_.ground();
+        ImGui::Text("Polygones : %zu", ground.mesh->polygons().size());
+        ImGui::Text("Travail Ground : %llu",
+                    static_cast<unsigned long long>(ground.statistics.work));
+        ImGui::Text("Pic scratch : %zu octets", ground.statistics.peakTemporaryBytes);
+        ImGui::Text("Topologie : %zu octets", ground.statistics.retainedBytes);
+    }
+    ImGui::Text("Quota cible : %zu octets", settings_.viewport.maximumTargetBytes);
+    ImGui::Text("Quota sommets : %d", settings_.viewport.maximumVertices);
     ImGui::Separator();
     ImGui::Text("Surface : %d x %d", frame.width, frame.height);
     ImGui::Text("Image : %llu", static_cast<unsigned long long>(frame.index));

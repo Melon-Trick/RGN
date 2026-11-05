@@ -33,8 +33,14 @@ struct Vec3 {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 
-struct Triangle { Vec3 a, b, c; };
-enum class PointRelation { inside, outside, invalid };
+struct Triangle {
+    Vec3 a, b, c;
+};
+enum class PointRelation {
+    inside,
+    outside,
+    invalid
+};
 
 // Always finite and ordered. Degenerate boxes are allowed as envelopes; this
 // does not certify a solid, triangle area, collision-free motion or a nav region.
@@ -43,12 +49,17 @@ class Aabb {
 public:
     [[nodiscard]] static std::optional<Aabb> fromCorners(Vec3 minimum, Vec3 maximum) noexcept;
     [[nodiscard]] static std::optional<Aabb> fromTriangle(const Triangle& triangle) noexcept;
-    [[nodiscard]] Vec3 minimum() const noexcept { return minimum_; }
-    [[nodiscard]] Vec3 maximum() const noexcept { return maximum_; }
+    [[nodiscard]] Vec3 minimum() const noexcept {
+        return minimum_;
+    }
+    [[nodiscard]] Vec3 maximum() const noexcept {
+        return maximum_;
+    }
     [[nodiscard]] Vec3 center() const noexcept;
     [[nodiscard]] PointRelation classify(Vec3 point) const noexcept;
     [[nodiscard]] bool overlaps(const Aabb& other) const noexcept;
     [[nodiscard]] Aabb merged(const Aabb& other) const noexcept;
+
 private:
     Aabb(Vec3 minimum, Vec3 maximum) noexcept : minimum_(minimum), maximum_(maximum) {}
     Vec3 minimum_, maximum_;

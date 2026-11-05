@@ -7,12 +7,15 @@
 #include <string_view>
 
 namespace rgn {
-namespace smoothingAlgorithms {inline constexpr std::string_view greedyShortcut="rgn.greedy-shortcut";}
+namespace smoothingAlgorithms {
+inline constexpr std::string_view greedyShortcut = "rgn.greedy-shortcut";
+}
 struct SmoothingSettings {
     std::string strategy;
-    std::size_t maximumAttempts,maximumSpan,maximumModels,maximumFixedJunctions,maximumScratchBytes,maximumOutputBytes;
+    std::size_t maximumAttempts, maximumSpan, maximumModels, maximumFixedJunctions,
+        maximumScratchBytes, maximumOutputBytes;
 };
-bool validSmoothingSettings(const SmoothingSettings&)noexcept;
+bool validSmoothingSettings(const SmoothingSettings&) noexcept;
 // Trusted HOST permission, not an untrusted request adding physical capabilities.
 // Listed models may replace repeated traversal phases without hidden intermediate
 // events. Model identity is the object, not a behavior name or coincident revision.
@@ -21,15 +24,20 @@ bool validSmoothingSettings(const SmoothingSettings&)noexcept;
 // permissions after replanning requires an explicit new binding, not old indices.
 // All inputs/configuration are immutable and borrowed through prepare only.
 struct SmoothingPermissions {
-    SmoothingPermissions(SourceRevision revision,std::span<const std::shared_ptr<const MovementModel>> models,
-        std::span<const std::size_t> fixed,SourceRevision input)noexcept
-        :revision(revision),models(models),fixedJunctions(fixed),input(input){}
+    SmoothingPermissions(SourceRevision revision,
+                         std::span<const std::shared_ptr<const MovementModel>> models,
+                         std::span<const std::size_t> fixed,
+                         SourceRevision input) noexcept
+        : revision(revision), models(models), fixedJunctions(fixed), input(input) {}
     SourceRevision revision;
     std::span<const std::shared_ptr<const MovementModel>> models;
     std::span<const std::size_t> fixedJunctions;
     SourceRevision input;
 };
-struct SmoothingTrial {MovementStatus status;bool accepted;};
+struct SmoothingTrial {
+    MovementStatus status;
+    bool accepted;
+};
 // Strategy selects trials; the shared service owns eligibility, physical
 // preparation, exact objective checks, atomic buffers and publication. Shortcut
 // ranges start at position() and have an EXCLUSIVE end. keep() advances one phase.
@@ -37,17 +45,18 @@ struct SmoothingTrial {MovementStatus status;bool accepted;};
 // references/reentrancy; use cumulative credits and callback-local scratch.
 class SmoothingPass {
 public:
-    virtual ~SmoothingPass()=default;
-    virtual std::span<const PreparedMovementPhase> phases()const noexcept=0;
-    virtual std::size_t position()const noexcept=0;
-    virtual std::size_t windowEnd()const noexcept=0;
-    virtual std::size_t attemptsRemaining()const noexcept=0;
-    virtual SmoothingTrial shortcut(std::size_t exclusiveEnd)=0;
-    virtual MovementStatus keep()=0;
+    virtual ~SmoothingPass() = default;
+    virtual std::span<const PreparedMovementPhase> phases() const noexcept = 0;
+    virtual std::size_t position() const noexcept = 0;
+    virtual std::size_t windowEnd() const noexcept = 0;
+    virtual std::size_t attemptsRemaining() const noexcept = 0;
+    virtual SmoothingTrial shortcut(std::size_t exclusiveEnd) = 0;
+    virtual MovementStatus keep() = 0;
 };
-using SmoothingFunction=std::function<MovementStatus(SmoothingPass&,WorkContext&)>;
+using SmoothingFunction = std::function<MovementStatus(SmoothingPass&, WorkContext&)>;
 struct SmoothingStatistics {
-    std::uint64_t work{};std::size_t attempts{},shortcuts{},peakScratchBytes{};
+    std::uint64_t work{};
+    std::size_t attempts{}, shortcuts{}, peakScratchBytes{};
     bool attemptLimited{};
     // Output sequence only. The input already belongs to the caller and remains
     // live during preparation. Added output has its own explicit byte cap; these
@@ -55,12 +64,18 @@ struct SmoothingStatistics {
     MovementSequenceStatistics sequence{};
 };
 struct SmoothingReport {
-    MovementStatus status{MovementStatus::invalidSettings};MovementRefusal refusal{MovementRefusal::none};
-    SourceRevision input{},output{},permissions{};
+    MovementStatus status{MovementStatus::invalidSettings};
+    MovementRefusal refusal{MovementRefusal::none};
+    SourceRevision input{}, output{}, permissions{};
     std::optional<SourceRevision> configuration;
-    double inputCost{},outputCost{};bool changed{};SmoothingStatistics statistics{};
+    double inputCost{}, outputCost{};
+    bool changed{};
+    SmoothingStatistics statistics{};
 };
-struct SmoothingPreparation {SmoothingReport report;std::unique_ptr<MovementSequence> sequence;};
+struct SmoothingPreparation {
+    SmoothingReport report;
+    std::unique_ptr<MovementSequence> sequence;
+};
 // Local owner-thread registry, immutable closures and serialized non-reentrant
 // calls. No key replacement, agent history, geometry copy, IO or new authority.
 // Registered keys/closures are setup storage outside per-call quotas. Strategies
@@ -73,14 +88,23 @@ struct SmoothingPreparation {SmoothingReport report;std::unique_ptr<MovementSequ
 class SmoothingRegistry {
 public:
     SmoothingRegistry();
-    SmoothingRegistry(const SmoothingRegistry&)=delete;
-    SmoothingRegistry& operator=(const SmoothingRegistry&)=delete;
+    SmoothingRegistry(const SmoothingRegistry&) = delete;
+    SmoothingRegistry& operator=(const SmoothingRegistry&) = delete;
     bool add(std::string, SmoothingFunction);
-    SmoothingPreparation prepare(const MovementSequence&,SmoothingPermissions,const SmoothingSettings&,
-        MovementWorld&,MovementEndpointQueries*,MovementChecks,MovementSequenceLimits,SourceRevision,
-        WorkBudget&,std::pmr::memory_resource&)const;
+    SmoothingPreparation prepare(const MovementSequence&,
+                                 SmoothingPermissions,
+                                 const SmoothingSettings&,
+                                 MovementWorld&,
+                                 MovementEndpointQueries*,
+                                 MovementChecks,
+                                 MovementSequenceLimits,
+                                 SourceRevision,
+                                 WorkBudget&,
+                                 std::pmr::memory_resource&) const;
+
 private:
-    std::map<std::string,SmoothingFunction,std::less<>> functions_;
-    mutable bool busy_{};mutable MovementStatus fault_{MovementStatus::ready};
+    std::map<std::string, SmoothingFunction, std::less<>> functions_;
+    mutable bool busy_{};
+    mutable MovementStatus fault_{MovementStatus::ready};
 };
 } // namespace rgn

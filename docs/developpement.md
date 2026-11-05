@@ -34,6 +34,41 @@ son bloc dans `objectif.md` par la prochaine tâche. Ce fichier ne devient ni
 un journal ni une liste de tâches closes. Regrouper les réalisations par sujet,
 sans nouveau Markdown par essai. Git conserve les versions précédentes.
 
+## Formatage C++ commun
+
+À la demande de l'utilisateur, le style LLVM existant du dépôt est appliqué par
+**clang-format 22.1.8**, version épinglée dans `.clang-format-version` : quatre
+espaces, 100 colonnes, méthodes/contrôles dépliés. L'ordre des includes/using et
+le contenu des commentaires/littéraux sont préservés. S90/LLVM, S91/Google et
+S18/Core Guidelines NL motivent l'outillage uniforme, sans adopter toutes leurs
+conventions ni considérer le formateur comme une preuve sémantique.
+
+```text
+python tools/format_cpp.py --write
+python tools/format_cpp.py --check
+./gradlew formatCpp
+./gradlew checkCppFormat
+```
+
+Sous Windows : `gradlew.bat`. L'outil utilise le binaire installé, ou le même
+script/configuration dans WSL si aucun formateur Windows n'est disponible.
+Chemin explicite : `--formatter`, variable `RGN_CLANG_FORMAT` ou propriété Gradle
+`rgn.clangFormat`. Version différente refusée ; aucun téléchargement automatique.
+Ces tâches de développement ne sont pas une dépendance du build du produit.
+
+Périmètre : include/src/tests C++ RGN des deux produits. Recast repris, vendor,
+références, intégrations, templates et fichiers générés sont exclus. Parmi 132
+fichiers sélectionnés, 129 sont reformattés ; leur séquence de caractères non
+blancs reste identique à Git. Ce garde-fou et l'idempotence ne prouvent pas à eux
+seuls la sémantique C++. Compilation/package/consommateur SDK kernel et modèle
+Studio passent sur Windows/Linux ; desktop Windows reconstruit et help vérifié.
+Aucune campagne de solveurs ou nouvelle qualification graphique n'est déduite.
+L'édition utilisateur de steering est conservée hors commit. Les preuves de
+navigation antérieures restent liées à leurs commits, avant changement de lignes.
+Preuve bornée : [manifest et quatorze logs de validation](evidence/format-cpp.zip)
+(24 806 octets), base `92ce2212a`, empreintes avant/après pour les 129 fichiers.
+Les commandes Gradle write/check passent ; write est ensuite idempotent.
+
 ## T01 réalisée — mise en place du pilotage
 
 **Contexte.** Le moteur ancien est retiré. L’utilisateur demande un objectif

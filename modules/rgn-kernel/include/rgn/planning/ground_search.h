@@ -15,9 +15,12 @@ class GroundSearchSpace final : public SearchSpace {
 public:
     GroundSearchSpace(const GroundMesh& mesh, std::uint32_t goal, SourceRevision revision) noexcept
         : mesh_(mesh), goal_(goal), revision_(revision) {}
-    SourceRevision revision() const noexcept override { return revision_; }
+    SourceRevision revision() const noexcept override {
+        return revision_;
+    }
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
+
 private:
     const GroundMesh& mesh_;
     std::uint32_t goal_;

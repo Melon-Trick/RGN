@@ -17,217 +17,635 @@
 #include <vector>
 
 namespace {
-using namespace rgn;using Memory=rgn_tests::TrackingResource;
+using namespace rgn;
+using Memory = rgn_tests::TrackingResource;
 using namespace rgn::studio::simulation;
-constexpr std::uint64_t credits=100000000;
-const MovementChecks checks{1<<20,1e-7,1e-7};
-void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
-NavigationSettings settings(){return {std::string(searchAlgorithms::aStar),{1024,1024,1<<22},checks,
-    {1024,1<<22,1<<20},{1e-6,1e-6,1e-6,.125,1<<16},1<<20};}
-struct Sampler final:GroundStateSampler {
-    SourceRevision version{10,1};SourceRevision revision()const noexcept override{return version;}
-    SearchSourceStatus sample(const GroundMesh& mesh,std::uint32_t,Vec3 local,GroundStateSink& sink,WorkContext&)override{
-        const auto point=mesh.frame().toWorld(local);if(!point)return SearchSourceStatus::numericRange;
-        return sink.offer({*point,{},MovementSupport{1},0})?SearchSourceStatus::ready:SearchSourceStatus::invalid;
+constexpr std::uint64_t credits = 100000000;
+const MovementChecks checks{1 << 20, 1e-7, 1e-7};
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+NavigationSettings settings() {
+    return {std::string(searchAlgorithms::aStar),
+            {1024, 1024, 1 << 22},
+            checks,
+            {1024, 1 << 22, 1 << 20},
+            {1e-6, 1e-6, 1e-6, .125, 1 << 16},
+            1 << 20};
+}
+struct Sampler final : GroundStateSampler {
+    SourceRevision version{10, 1};
+    SourceRevision revision() const noexcept override {
+        return version;
+    }
+    SearchSourceStatus sample(const GroundMesh& mesh,
+                              std::uint32_t,
+                              Vec3 local,
+                              GroundStateSink& sink,
+                              WorkContext&) override {
+        const auto point = mesh.frame().toWorld(local);
+        if (!point)
+            return SearchSourceStatus::numericRange;
+        return sink.offer({*point, {}, MovementSupport{1}, 0}) ? SearchSourceStatus::ready
+                                                               : SearchSourceStatus::invalid;
     }
 };
-std::shared_ptr<const MovementModel> model(bool flight){
-    auto builder=MovementBuilder().kinematics({100,100,100,10},flight?MovementMetric::spatial:MovementMetric::gravityPlane)
-        .objective({1,0,0}).contacts(flight?MovementContact::endpointSupport:MovementContact::continuousSupport,
-            flight?EndpointSupport::forbidden:EndpointSupport::required).velocityTransfer({}).controlAcceleration(100);
-    auto result=builder.build({20,flight?2U:1U});require(bool(result.model),"fixture declarative model");return result.model;
+std::shared_ptr<const MovementModel> model(bool flight) {
+    auto builder = MovementBuilder()
+                       .kinematics({100, 100, 100, 10},
+                                   flight ? MovementMetric::spatial : MovementMetric::gravityPlane)
+                       .objective({1, 0, 0})
+                       .contacts(flight ? MovementContact::endpointSupport
+                                        : MovementContact::continuousSupport,
+                                 flight ? EndpointSupport::forbidden : EndpointSupport::required)
+                       .velocityTransfer({})
+                       .controlAcceleration(100);
+    auto result = builder.build({20, flight ? 2U : 1U});
+    require(bool(result.model), "fixture declarative model");
+    return result.model;
 }
 struct GroundFixture {
-    Memory memory;Sampler sampler;std::unique_ptr<GroundMesh> mesh;std::shared_ptr<GroundMovementSource> source;
-    const MovementState initial{{1,0,1},{},MovementSupport{1},0},terminal{{7,0,1},{},MovementSupport{1},0};
+    Memory memory;
+    Sampler sampler;
+    std::unique_ptr<GroundMesh> mesh;
+    std::shared_ptr<GroundMovementSource> source;
+    const MovementState initial{{1, 0, 1}, {}, MovementSupport{1}, 0},
+        terminal{{7, 0, 1}, {}, MovementSupport{1}, 0};
     std::vector<SearchState> ids;
-    GroundFixture(){
-        const std::array<Triangle,2> floor{{{{0,0,0},{0,0,8},{8,0,8}},{{0,0,0},{8,0,8},{8,0,0}}}};
-        WorkBudget work(credits);auto built=RecastGroundBuilder().build({floor,{{},GroundUpAxis::positiveY},
-            *Aabb::fromCorners({-1,-1,-1},{9,3,9}),{21,1}},
-            {.5,.25,1,.2,.5,45,1.3F,12,0,0,6,.0001},{1<<22,1<<20,1024},work,memory);
-        require(bool(built.mesh),"native Ground mesh");mesh=std::move(built.mesh);
-        const std::array<double,2> times{2,3};const std::array<MovementChoice,1> choices{{{model(false),100,times}}};
-        const std::array anchors{initial,terminal};auto generated=buildGroundMovementSource(*mesh,sampler,choices,{1},{8,1},
-            {128,1<<20},{22,1},work,memory,anchors);require(bool(generated.source),"native Ground proposals");
-        source=std::move(generated.source);for(std::size_t i=0;i<source->states().size();++i)ids.push_back({i});
+    GroundFixture() {
+        const std::array<Triangle, 2> floor{
+            {{{0, 0, 0}, {0, 0, 8}, {8, 0, 8}}, {{0, 0, 0}, {8, 0, 8}, {8, 0, 0}}}};
+        WorkBudget work(credits);
+        auto built = RecastGroundBuilder().build({floor,
+                                                  {{}, GroundUpAxis::positiveY},
+                                                  *Aabb::fromCorners({-1, -1, -1}, {9, 3, 9}),
+                                                  {21, 1}},
+                                                 {.5, .25, 1, .2, .5, 45, 1.3F, 12, 0, 0, 6, .0001},
+                                                 {1 << 22, 1 << 20, 1024},
+                                                 work,
+                                                 memory);
+        require(bool(built.mesh), "native Ground mesh");
+        mesh = std::move(built.mesh);
+        const std::array<double, 2> times{2, 3};
+        const std::array<MovementChoice, 1> choices{{{model(false), 100, times}}};
+        const std::array anchors{initial, terminal};
+        auto generated = buildGroundMovementSource(
+            *mesh, sampler, choices, {1}, {8, 1}, {128, 1 << 20}, {22, 1}, work, memory, anchors);
+        require(bool(generated.source), "native Ground proposals");
+        source = std::move(generated.source);
+        for (std::size_t i = 0; i < source->states().size(); ++i)
+            ids.push_back({i});
     }
 };
 // Conservative coarse classification, resolved into free leaves at unequal
 // levels. No solids; native SparseVolumeBuilder still owns the actual tree.
-struct RefinedEmpty final:VolumeGeometry {
-    SourceRevision revision()const noexcept override{return {30,1};}
-    VolumeCheck classify(const Aabb& box,WorkContext&)override{
-        const auto width=box.maximum().x-box.minimum().x;
-        return {VolumeStatus::ready,width>4||(box.minimum().x>=4&&width>2)?VolumeRegion::mixed:VolumeRegion::free};
+struct RefinedEmpty final : VolumeGeometry {
+    SourceRevision revision() const noexcept override {
+        return {30, 1};
+    }
+    VolumeCheck classify(const Aabb& box, WorkContext&) override {
+        const auto width = box.maximum().x - box.minimum().x;
+        return {VolumeStatus::ready,
+                width > 4 || (box.minimum().x >= 4 && width > 2) ? VolumeRegion::mixed
+                                                                 : VolumeRegion::free};
     }
 };
-struct OpaqueVolume final:Volume {
-    const Volume& base;std::uint32_t mask;bool variableOrder{true};mutable bool reverse{};
-    OpaqueVolume(const Volume& base,std::uint32_t mask):base(base),mask(mask){}
-    SourceRevision revision()const noexcept override{return base.revision();}Aabb bounds()const noexcept override{return base.bounds();}
-    Vec3 origin()const noexcept override{return base.origin();}VolumeSettings settings()const noexcept override{return base.settings();}
-    bool fullyKnown()const noexcept override{return base.fullyKnown();}const VolumeBuildStatistics& statistics()const noexcept override{return base.statistics();}
-    VolumeCellResult mapped(VolumeCellResult result)const{if(result.cell)result.cell->id.value^=mask;return result;}
-    VolumeCellResult locate(Vec3 p,WorkContext& c)const override{return mapped(base.locate(p,c));}
-    VolumeCellResult cell(VolumeCellId id,std::size_t bytes,WorkContext& c)const override{return mapped(base.cell({id.value^mask},bytes,c));}
-    VolumeRegionResult classify(const Aabb& box,std::size_t bytes,WorkContext& c)const override{return base.classify(box,bytes,c);}
-    VolumeVisitResult visit(const Aabb& box,VolumeCellSink& sink,std::size_t bytes,WorkContext& c)const override{
-        struct Collect final:VolumeCellSink{std::vector<VolumeCell> values;bool offer(const VolumeCell& cell)override{values.push_back(cell);return true;}} collected;
-        auto result=base.visit(box,collected,bytes,c);if(result.status!=VolumeStatus::ready)return result;
-        if(variableOrder){reverse=!reverse;if(reverse)std::reverse(collected.values.begin(),collected.values.end());}
-        for(auto item:collected.values){item.id.value^=mask;if(!sink.offer(item)){result.status=VolumeStatus::stopped;break;}}return result;
+struct OpaqueVolume final : Volume {
+    const Volume& base;
+    std::uint32_t mask;
+    bool variableOrder{true};
+    mutable bool reverse{};
+    OpaqueVolume(const Volume& base, std::uint32_t mask) : base(base), mask(mask) {}
+    SourceRevision revision() const noexcept override {
+        return base.revision();
+    }
+    Aabb bounds() const noexcept override {
+        return base.bounds();
+    }
+    Vec3 origin() const noexcept override {
+        return base.origin();
+    }
+    VolumeSettings settings() const noexcept override {
+        return base.settings();
+    }
+    bool fullyKnown() const noexcept override {
+        return base.fullyKnown();
+    }
+    const VolumeBuildStatistics& statistics() const noexcept override {
+        return base.statistics();
+    }
+    VolumeCellResult mapped(VolumeCellResult result) const {
+        if (result.cell)
+            result.cell->id.value ^= mask;
+        return result;
+    }
+    VolumeCellResult locate(Vec3 p, WorkContext& c) const override {
+        return mapped(base.locate(p, c));
+    }
+    VolumeCellResult cell(VolumeCellId id, std::size_t bytes, WorkContext& c) const override {
+        return mapped(base.cell({id.value ^ mask}, bytes, c));
+    }
+    VolumeRegionResult classify(const Aabb& box, std::size_t bytes, WorkContext& c) const override {
+        return base.classify(box, bytes, c);
+    }
+    VolumeVisitResult
+    visit(const Aabb& box, VolumeCellSink& sink, std::size_t bytes, WorkContext& c) const override {
+        struct Collect final : VolumeCellSink {
+            std::vector<VolumeCell> values;
+            bool offer(const VolumeCell& cell) override {
+                values.push_back(cell);
+                return true;
+            }
+        } collected;
+        auto result = base.visit(box, collected, bytes, c);
+        if (result.status != VolumeStatus::ready)
+            return result;
+        if (variableOrder) {
+            reverse = !reverse;
+            if (reverse)
+                std::reverse(collected.values.begin(), collected.values.end());
+        }
+        for (auto item : collected.values) {
+            item.id.value ^= mask;
+            if (!sink.offer(item)) {
+                result.status = VolumeStatus::stopped;
+                break;
+            }
+        }
+        return result;
     }
 };
 struct VolumeFixture {
-    Memory memory;RefinedEmpty geometry;std::unique_ptr<Volume> volume;std::unique_ptr<OpaqueVolume> opaque;
-    std::shared_ptr<MovementSource> source;std::vector<SearchState> ids;
-    const MovementState initial{{1,2,2},{},{},0},terminal{{7,2,2},{},{},0};
-    explicit VolumeFixture(std::uint32_t mask=0,std::span<const VolumeMovementVariant> declared={},std::span<const double> horizons={}){
-        WorkBudget work(credits);auto built=SparseVolumeBuilder().build(geometry,{*Aabb::fromCorners({0,0,0},{8,8,8}),{}, {31,1}},
-            VolumeSettings(2),{1<<20,1<<22,1024},work,memory);require(bool(built.volume),"native sparse Volume");volume=std::move(built.volume);
-        opaque=std::make_unique<OpaqueVolume>(*volume,mask);
-        const std::array<VolumeMovementVariant,2> defaults{{{{},0},{{.25,0,0},0}}};
-        const auto variants=declared.empty()?std::span<const VolumeMovementVariant>(defaults):declared;
-        const std::array<double,1> defaultHorizon{100};if(horizons.empty())horizons=defaultHorizon;
-        const std::array<double,2> times{2,3};std::vector<MovementChoice> choices;const auto profile=model(true);
-        for(const auto horizon:horizons)choices.push_back({profile,horizon,times});
-        auto generated=buildVolumeMovementSource(*opaque,initial,terminal,variants,choices,{1},{1<<20,1<<20,1024},{32,1},work,memory);
-        require(bool(generated.source),"native Volume proposals");source=std::move(generated.source);ids={{0},{1}};
-        struct Collect final:VolumeCellSink{std::vector<SearchState>& ids;std::uint64_t variants;
-            Collect(std::vector<SearchState>& ids,std::uint64_t variants):ids(ids),variants(variants){}
-            bool offer(const VolumeCell& cell)override{if(cell.region==VolumeRegion::free)for(std::uint64_t v=0;v<variants;++v)ids.push_back({2+std::uint64_t(cell.id.value)*variants+v});return true;}} collected{ids,variants.size()};
-        WorkContext context{work,memory};require(opaque->visit(opaque->bounds(),collected,1<<20,context).status==VolumeStatus::ready,"fixture canonical Volume IDs");
+    Memory memory;
+    RefinedEmpty geometry;
+    std::unique_ptr<Volume> volume;
+    std::unique_ptr<OpaqueVolume> opaque;
+    std::shared_ptr<MovementSource> source;
+    std::vector<SearchState> ids;
+    const MovementState initial{{1, 2, 2}, {}, {}, 0}, terminal{{7, 2, 2}, {}, {}, 0};
+    explicit VolumeFixture(std::uint32_t mask = 0,
+                           std::span<const VolumeMovementVariant> declared = {},
+                           std::span<const double> horizons = {}) {
+        WorkBudget work(credits);
+        auto built =
+            SparseVolumeBuilder().build(geometry,
+                                        {*Aabb::fromCorners({0, 0, 0}, {8, 8, 8}), {}, {31, 1}},
+                                        VolumeSettings(2),
+                                        {1 << 20, 1 << 22, 1024},
+                                        work,
+                                        memory);
+        require(bool(built.volume), "native sparse Volume");
+        volume = std::move(built.volume);
+        opaque = std::make_unique<OpaqueVolume>(*volume, mask);
+        const std::array<VolumeMovementVariant, 2> defaults{{{{}, 0}, {{.25, 0, 0}, 0}}};
+        const auto variants =
+            declared.empty() ? std::span<const VolumeMovementVariant>(defaults) : declared;
+        const std::array<double, 1> defaultHorizon{100};
+        if (horizons.empty())
+            horizons = defaultHorizon;
+        const std::array<double, 2> times{2, 3};
+        std::vector<MovementChoice> choices;
+        const auto profile = model(true);
+        for (const auto horizon : horizons)
+            choices.push_back({profile, horizon, times});
+        auto generated = buildVolumeMovementSource(*opaque,
+                                                   initial,
+                                                   terminal,
+                                                   variants,
+                                                   choices,
+                                                   {1},
+                                                   {1 << 20, 1 << 20, 1024},
+                                                   {32, 1},
+                                                   work,
+                                                   memory);
+        require(bool(generated.source), "native Volume proposals");
+        source = std::move(generated.source);
+        ids = {{0}, {1}};
+        struct Collect final : VolumeCellSink {
+            std::vector<SearchState>& ids;
+            std::uint64_t variants;
+            Collect(std::vector<SearchState>& ids, std::uint64_t variants)
+                : ids(ids), variants(variants) {}
+            bool offer(const VolumeCell& cell) override {
+                if (cell.region == VolumeRegion::free)
+                    for (std::uint64_t v = 0; v < variants; ++v)
+                        ids.push_back({2 + std::uint64_t(cell.id.value) * variants + v});
+                return true;
+            }
+        } collected{ids, variants.size()};
+        WorkContext context{work, memory};
+        require(opaque->visit(opaque->bounds(), collected, 1 << 20, context).status
+                    == VolumeStatus::ready,
+                "fixture canonical Volume IDs");
     }
 };
-struct Proposals final:MovementTransitionSink{std::vector<MovementTransition> values;bool offer(const MovementTransition& item)override{values.push_back(item);return true;}};
-struct Arcs final:SearchArcSink{std::vector<SearchArc> values;bool offer(const SearchArc& item)override{values.push_back(item);return true;}};
-using Key=std::tuple<std::uint64_t,std::uint64_t,std::uint64_t>;
-Key key(const MovementTransition& e){return {e.from.value,e.target.value,e.action.value};}
-Key key(const SearchArc& e){return {e.from.value,e.target.value,e.action.value};}
-void incidence(MovementSource& source,std::span<const SearchState> ids,Memory& memory){
-    WorkBudget work(credits);WorkContext context{work,memory};std::map<Key,MovementTransition> expected;
-    const auto resident=memory.live;
-    for(auto id:ids){require(source.presence(id,context).present,"native presence of canonical ID");Proposals out;
-        require(source.expand(id,out,context)==SearchSourceStatus::ready,"complete native outgoing");
-        for(const auto& e:out.values)require(expected.emplace(key(e),e).second,"unique outgoing semantic action");}
-    std::map<Key,MovementTransition> actual;
-    for(auto id:ids){Proposals incoming;require(source.incoming(id,incoming,context)==SearchSourceStatus::ready,"complete native incoming");
-        for(const auto& e:incoming.values){require(e.target==id&&actual.emplace(key(e),e).second,"incoming target and uniqueness");
-            const auto old=expected.find(key(e));require(old!=expected.end()&&e.model==old->second.model&&e.request.initial==old->second.request.initial
-                &&e.request.terminal==old->second.request.terminal&&e.request.duration==old->second.request.duration,"original orientation/model/duration preserved");
-            const auto decoded=source.describe(e.action,context);require(decoded.transition&&key(*decoded.transition)==key(e),"incoming action reproduces via original describe");}}
-    require(actual.size()==expected.size()&&!actual.empty(),"all and only forward proposals appear in reverse incidence");
-    require(memory.live==resident,"no retained inverse matrix/cache");
-    std::printf("native incidence states=%zu proposals=%zu work=%llu retained=%zu peak=%zu\n",ids.size(),actual.size(),static_cast<unsigned long long>(work.used()),resident,memory.peak);
-}
-std::shared_ptr<rgn_tests::BoxWorld> world(std::uint64_t epoch,bool blocked){
-    auto result=std::make_shared<rgn_tests::BoxWorld>();result->version={7,epoch};result->half={.1,.1,.1};
-    if(blocked)result->obstacles.push_back(*Aabb::fromCorners({3,-1,-1},{5,9,9}));return result;
-}
-void ground(){GroundFixture fixture;incidence(*fixture.source,fixture.ids,fixture.memory);
-    WorkBudget work(100);WorkContext context{work,fixture.memory};require(!fixture.source->presence({UINT64_MAX},context).present,"absent Ground ID");}
-void volume(){for(auto mask:{0U,0x40000000U}){VolumeFixture fixture(mask);incidence(*fixture.source,fixture.ids,fixture.memory);
-    WorkBudget work(credits);WorkContext context{work,fixture.memory};Proposals empty;
-    require(fixture.source->incoming({0},empty,context)==SearchSourceStatus::ready&&empty.values.empty(),"initial anchor has no predecessors");
-    require(fixture.source->expand({1},empty,context)==SearchSourceStatus::ready&&empty.values.empty(),"terminal anchor has no successors");
-    if(mask)require(fixture.source->presence({2},context).status==SearchSourceStatus::invalid,"opaque resolution failure is not silently absence");}
-    const std::array<VolumeMovementVariant,4> variants{{{{},0},{{.25,0,0},1},{{0,.5,0},2},{{0,0,-.5},42}}};
-    const std::array<double,3> horizons{0,2,100};
-    for(const auto count:{1U,4U}){VolumeFixture varied(0x40000000U,std::span(variants).first(count),horizons);incidence(*varied.source,varied.ids,varied.memory);}
-}
-struct Contacts final:GroundContacts{
-    bool flight;explicit Contacts(bool flight):flight(flight){}double plane()const noexcept override{return flight?-100:0;}
-    std::optional<MovementSupport> contact(Vec3,Vec3)const override{return flight?std::nullopt:std::optional(MovementSupport{1});}
-    bool covers(const Aabb&)const override{return !flight;}
+struct Proposals final : MovementTransitionSink {
+    std::vector<MovementTransition> values;
+    bool offer(const MovementTransition& item) override {
+        values.push_back(item);
+        return true;
+    }
 };
-template<class Fixture>void repaired(Fixture& fixture,bool flight){
-    auto liveWorld=world(1,false);auto view=std::make_shared<MovementSearchGraph>(fixture.source,liveWorld,checks,SourceRevision{40,1});
-    auto grant=std::make_unique<WorkBudget>(credits);IncrementalSearchRegistry registry;
-    auto created=registry.create(searchAlgorithms::lpaStar,view,{{0},{1},{41,1}},{1024,1024,1<<23,1<<22,1024},*grant,fixture.memory);
-    require(bool(created.session),"native physical graph LPA* session");
-    const auto finish=[&]{for(unsigned i=0;i<10000;++i){const auto report=created.session->advance(4);
-        if(report.search.status!=SearchStatus::inProgress)return report;}throw std::runtime_error("native physical repair did not finish");};
-    const auto verify=[&](SearchStatus expected){const auto report=finish();
-        if(report.search.status!=expected)std::fprintf(stderr,"native repair status=%d expected=%d work=%llu\n",int(report.search.status),int(expected),static_cast<unsigned long long>(grant->used()));
-        require(report.search.status==expected,"native physical repair outcome");
-        WorkBudget staticWork(credits);MovementSearchSpace stat(*fixture.source,*liveWorld,{1},checks,report.search.revision);SearchRegistry ordinary;
-        auto fresh=ordinary.create(searchAlgorithms::dijkstra,stat,{0},staticWork,{1024,4096,1<<23},fixture.memory);
-        require(bool(fresh.query),"fresh static oracle");SearchReport oracle;do{oracle=fresh.query->advance(64);}while(oracle.status==SearchStatus::inProgress);
-        require(oracle.status==report.search.status&&(expected!=SearchStatus::found||oracle.cost==report.search.cost),"repair agrees with fresh Dijkstra physical graph");return report;
+struct Arcs final : SearchArcSink {
+    std::vector<SearchArc> values;
+    bool offer(const SearchArc& item) override {
+        values.push_back(item);
+        return true;
+    }
+};
+using Key = std::tuple<std::uint64_t, std::uint64_t, std::uint64_t>;
+Key key(const MovementTransition& e) {
+    return {e.from.value, e.target.value, e.action.value};
+}
+Key key(const SearchArc& e) {
+    return {e.from.value, e.target.value, e.action.value};
+}
+void incidence(MovementSource& source, std::span<const SearchState> ids, Memory& memory) {
+    WorkBudget work(credits);
+    WorkContext context{work, memory};
+    std::map<Key, MovementTransition> expected;
+    const auto resident = memory.live;
+    for (auto id : ids) {
+        require(source.presence(id, context).present, "native presence of canonical ID");
+        Proposals out;
+        require(source.expand(id, out, context) == SearchSourceStatus::ready,
+                "complete native outgoing");
+        for (const auto& e : out.values)
+            require(expected.emplace(key(e), e).second, "unique outgoing semantic action");
+    }
+    std::map<Key, MovementTransition> actual;
+    for (auto id : ids) {
+        Proposals incoming;
+        require(source.incoming(id, incoming, context) == SearchSourceStatus::ready,
+                "complete native incoming");
+        for (const auto& e : incoming.values) {
+            require(e.target == id && actual.emplace(key(e), e).second,
+                    "incoming target and uniqueness");
+            const auto old = expected.find(key(e));
+            require(old != expected.end() && e.model == old->second.model
+                        && e.request.initial == old->second.request.initial
+                        && e.request.terminal == old->second.request.terminal
+                        && e.request.duration == old->second.request.duration,
+                    "original orientation/model/duration preserved");
+            const auto decoded = source.describe(e.action, context);
+            require(decoded.transition && key(*decoded.transition) == key(e),
+                    "incoming action reproduces via original describe");
+        }
+    }
+    require(actual.size() == expected.size() && !actual.empty(),
+            "all and only forward proposals appear in reverse incidence");
+    require(memory.live == resident, "no retained inverse matrix/cache");
+    std::printf("native incidence states=%zu proposals=%zu work=%llu retained=%zu peak=%zu\n",
+                ids.size(),
+                actual.size(),
+                static_cast<unsigned long long>(work.used()),
+                resident,
+                memory.peak);
+}
+std::shared_ptr<rgn_tests::BoxWorld> world(std::uint64_t epoch, bool blocked) {
+    auto result = std::make_shared<rgn_tests::BoxWorld>();
+    result->version = {7, epoch};
+    result->half = {.1, .1, .1};
+    if (blocked)
+        result->obstacles.push_back(*Aabb::fromCorners({3, -1, -1}, {5, 9, 9}));
+    return result;
+}
+void ground() {
+    GroundFixture fixture;
+    incidence(*fixture.source, fixture.ids, fixture.memory);
+    WorkBudget work(100);
+    WorkContext context{work, fixture.memory};
+    require(!fixture.source->presence({UINT64_MAX}, context).present, "absent Ground ID");
+}
+void volume() {
+    for (auto mask : {0U, 0x40000000U}) {
+        VolumeFixture fixture(mask);
+        incidence(*fixture.source, fixture.ids, fixture.memory);
+        WorkBudget work(credits);
+        WorkContext context{work, fixture.memory};
+        Proposals empty;
+        require(fixture.source->incoming({0}, empty, context) == SearchSourceStatus::ready
+                    && empty.values.empty(),
+                "initial anchor has no predecessors");
+        require(fixture.source->expand({1}, empty, context) == SearchSourceStatus::ready
+                    && empty.values.empty(),
+                "terminal anchor has no successors");
+        if (mask)
+            require(fixture.source->presence({2}, context).status == SearchSourceStatus::invalid,
+                    "opaque resolution failure is not silently absence");
+    }
+    const std::array<VolumeMovementVariant, 4> variants{
+        {{{}, 0}, {{.25, 0, 0}, 1}, {{0, .5, 0}, 2}, {{0, 0, -.5}, 42}}};
+    const std::array<double, 3> horizons{0, 2, 100};
+    for (const auto count : {1U, 4U}) {
+        VolumeFixture varied(0x40000000U, std::span(variants).first(count), horizons);
+        incidence(*varied.source, varied.ids, varied.memory);
+    }
+}
+struct Contacts final : GroundContacts {
+    bool flight;
+    explicit Contacts(bool flight) : flight(flight) {}
+    double plane() const noexcept override {
+        return flight ? -100 : 0;
+    }
+    std::optional<MovementSupport> contact(Vec3, Vec3) const override {
+        return flight ? std::nullopt : std::optional(MovementSupport{1});
+    }
+    bool covers(const Aabb&) const override {
+        return !flight;
+    }
+};
+template <class Fixture>
+void repaired(Fixture& fixture, bool flight) {
+    auto liveWorld = world(1, false);
+    auto view = std::make_shared<MovementSearchGraph>(
+        fixture.source, liveWorld, checks, SourceRevision{40, 1});
+    auto grant = std::make_unique<WorkBudget>(credits);
+    IncrementalSearchRegistry registry;
+    auto created = registry.create(searchAlgorithms::lpaStar,
+                                   view,
+                                   {{0}, {1}, {41, 1}},
+                                   {1024, 1024, 1 << 23, 1 << 22, 1024},
+                                   *grant,
+                                   fixture.memory);
+    require(bool(created.session), "native physical graph LPA* session");
+    const auto finish = [&] {
+        for (unsigned i = 0; i < 10000; ++i) {
+            const auto report = created.session->advance(4);
+            if (report.search.status != SearchStatus::inProgress)
+                return report;
+        }
+        throw std::runtime_error("native physical repair did not finish");
+    };
+    const auto verify = [&](SearchStatus expected) {
+        const auto report = finish();
+        if (report.search.status != expected)
+            std::fprintf(stderr,
+                         "native repair status=%d expected=%d work=%llu\n",
+                         int(report.search.status),
+                         int(expected),
+                         static_cast<unsigned long long>(grant->used()));
+        require(report.search.status == expected, "native physical repair outcome");
+        WorkBudget staticWork(credits);
+        MovementSearchSpace stat(*fixture.source, *liveWorld, {1}, checks, report.search.revision);
+        SearchRegistry ordinary;
+        auto fresh = ordinary.create(searchAlgorithms::dijkstra,
+                                     stat,
+                                     {0},
+                                     staticWork,
+                                     {1024, 4096, 1 << 23},
+                                     fixture.memory);
+        require(bool(fresh.query), "fresh static oracle");
+        SearchReport oracle;
+        do {
+            oracle = fresh.query->advance(64);
+        } while (oracle.status == SearchStatus::inProgress);
+        require(oracle.status == report.search.status
+                    && (expected != SearchStatus::found || oracle.cost == report.search.cost),
+                "repair agrees with fresh Dijkstra physical graph");
+        return report;
     };
     verify(SearchStatus::found);
-    for(bool blocked:{true,false}){
-        auto nextWorld=world(view->revision().revision+1,blocked);
-        auto next=std::make_shared<MovementSearchGraph>(fixture.source,nextWorld,checks,SourceRevision{40,nextWorld->version.revision});
-        WorkBudget producer(credits);auto changes=SearchChangeSetBuilder().states(fixture.ids).build(view->revision(),next->revision(),
-            {1024,1<<20},producer,fixture.memory);require(bool(changes.changes),"complete native-source world change set");
-        auto nextGrant=std::make_unique<WorkBudget>(credits);require(created.session->update(next,*changes.changes,{{0},{1},{41,nextWorld->version.revision}},*nextGrant).accepted(),"explicit native view replacement");
-        grant=std::move(nextGrant);view=next;liveWorld=nextWorld;verify(blocked?SearchStatus::noPath:SearchStatus::found);
+    for (bool blocked : {true, false}) {
+        auto nextWorld = world(view->revision().revision + 1, blocked);
+        auto next = std::make_shared<MovementSearchGraph>(
+            fixture.source, nextWorld, checks, SourceRevision{40, nextWorld->version.revision});
+        WorkBudget producer(credits);
+        auto changes =
+            SearchChangeSetBuilder()
+                .states(fixture.ids)
+                .build(
+                    view->revision(), next->revision(), {1024, 1 << 20}, producer, fixture.memory);
+        require(bool(changes.changes), "complete native-source world change set");
+        auto nextGrant = std::make_unique<WorkBudget>(credits);
+        require(created.session
+                    ->update(next,
+                             *changes.changes,
+                             {{0}, {1}, {41, nextWorld->version.revision}},
+                             *nextGrant)
+                    .accepted(),
+                "explicit native view replacement");
+        grant = std::move(nextGrant);
+        view = next;
+        liveWorld = nextWorld;
+        verify(blocked ? SearchStatus::noPath : SearchStatus::found);
     }
-    const auto report=created.session->report();std::vector<SearchPathStep> path(report.search.pathSize);
-    require(created.session->copyPath(path)==SearchCopyStatus::copied,"native repaired path");
-    auto prepared=navigation_detail::preparePath(path,report.search,{0},{1},*view,*liveWorld,
-        MovementSequenceRequest{fixture.initial,fixture.terminal,{1}},report.search.revision,settings(),*grant,fixture.memory,[&]{
-            navigation_detail::require(!grant->exhausted(),NavigationIssue::workLimit);
-            navigation_detail::require(view->revision()==report.graph,NavigationIssue::stale);});
-    require(bool(prepared.sequence),"native repaired actions use common physical assembler");
-    Contacts contacts(flight);ForceHost host(*liveWorld,contacts,{1},fixture.initial,
-        {2,1000,20,20,1e-7,1e-7,1e-7,1<<16,flight?ForceConstraint::freeSpace:ForceConstraint::support,1e-7});
-    MovementExecution execution(std::move(prepared.sequence),*liveWorld,nullptr,settings().execution,checks,{42,1},*grant,fixture.memory);
-    WorkBudget physics(credits);WorkContext context{physics,fixture.memory};
-    for(unsigned tick=0;tick<10000&&execution.report().phase!=ExecutionPhase::completed;++tick){
-        auto proposed=execution.propose(host.observe({1},context),.125);require(bool(proposed.command),"repaired execution command");
-        const auto receipt=host.submit(*proposed.command,context);require(receipt.status==ExecutionReceiptStatus::applied,"repaired command physically applied");execution.acknowledge(receipt);
+    const auto report = created.session->report();
+    std::vector<SearchPathStep> path(report.search.pathSize);
+    require(created.session->copyPath(path) == SearchCopyStatus::copied, "native repaired path");
+    auto prepared = navigation_detail::preparePath(
+        path,
+        report.search,
+        {0},
+        {1},
+        *view,
+        *liveWorld,
+        MovementSequenceRequest{fixture.initial, fixture.terminal, {1}},
+        report.search.revision,
+        settings(),
+        *grant,
+        fixture.memory,
+        [&] {
+            navigation_detail::require(!grant->exhausted(), NavigationIssue::workLimit);
+            navigation_detail::require(view->revision() == report.graph, NavigationIssue::stale);
+        });
+    require(bool(prepared.sequence), "native repaired actions use common physical assembler");
+    Contacts contacts(flight);
+    ForceHost host(*liveWorld,
+                   contacts,
+                   {1},
+                   fixture.initial,
+                   {2,
+                    1000,
+                    20,
+                    20,
+                    1e-7,
+                    1e-7,
+                    1e-7,
+                    1 << 16,
+                    flight ? ForceConstraint::freeSpace : ForceConstraint::support,
+                    1e-7});
+    MovementExecution execution(std::move(prepared.sequence),
+                                *liveWorld,
+                                nullptr,
+                                settings().execution,
+                                checks,
+                                {42, 1},
+                                *grant,
+                                fixture.memory);
+    WorkBudget physics(credits);
+    WorkContext context{physics, fixture.memory};
+    for (unsigned tick = 0; tick < 10000 && execution.report().phase != ExecutionPhase::completed;
+         ++tick) {
+        auto proposed = execution.propose(host.observe({1}, context), .125);
+        require(bool(proposed.command), "repaired execution command");
+        const auto receipt = host.submit(*proposed.command, context);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "repaired command physically applied");
+        execution.acknowledge(receipt);
     }
-    require(execution.report().phase==ExecutionPhase::completed&&!host.snapshot().owner
-        &&(host.snapshot().state.position-fixture.terminal.position).length()<=1e-6,"repaired native route reaches observed destination");
-    std::printf("native repaired %s states=%zu episode=%llu work=%llu physics_steps=%llu peak_bytes=%zu cost=%a path=",flight?"Volume":"Ground",fixture.ids.size(),
-        static_cast<unsigned long long>(report.episode),static_cast<unsigned long long>(grant->used()),static_cast<unsigned long long>(host.physicsSteps),fixture.memory.peak,report.search.cost);
-    for(const auto& step:path){std::printf("%llu/",static_cast<unsigned long long>(step.state.value));
-        if(step.action)std::printf("%llu",static_cast<unsigned long long>(step.action->value));else std::printf("root");std::printf("/%a;",step.cost);}
+    require(execution.report().phase == ExecutionPhase::completed && !host.snapshot().owner
+                && (host.snapshot().state.position - fixture.terminal.position).length() <= 1e-6,
+            "repaired native route reaches observed destination");
+    std::printf(
+        "native repaired %s states=%zu episode=%llu work=%llu physics_steps=%llu peak_bytes=%zu cost=%a path=",
+        flight ? "Volume" : "Ground",
+        fixture.ids.size(),
+        static_cast<unsigned long long>(report.episode),
+        static_cast<unsigned long long>(grant->used()),
+        static_cast<unsigned long long>(host.physicsSteps),
+        fixture.memory.peak,
+        report.search.cost);
+    for (const auto& step : path) {
+        std::printf("%llu/", static_cast<unsigned long long>(step.state.value));
+        if (step.action)
+            std::printf("%llu", static_cast<unsigned long long>(step.action->value));
+        else
+            std::printf("root");
+        std::printf("/%a;", step.cost);
+    }
     std::puts("");
 }
-void repair(){GroundFixture ground;repaired(ground,false);VolumeFixture volume;repaired(volume,true);}
-void resources(){
-    VolumeFixture fixture;fixture.opaque->variableOrder=false;auto host=world(1,false);MovementSearchGraph graph(fixture.source,host,checks,{50,1});
-    WorkBudget setup(credits);WorkContext warmed{setup,fixture.memory};require(graph.presence({1},warmed).present,"explicit setup of immutable anchor proofs");
-    const auto initial=fixture.memory.live;WorkBudget reference(credits);WorkContext base{reference,fixture.memory};Arcs edges;
-    require(graph.arcs({1},SearchAdjacency::incoming,edges,base)==SearchSourceStatus::ready&&!edges.values.empty(),"incoming resource baseline");
-    const auto used=reference.used();
-    for(std::uint64_t limit=0;limit<used;++limit){WorkBudget cut(limit);WorkContext context{cut,fixture.memory};Arcs output;
-        require(graph.arcs({1},SearchAdjacency::incoming,output,context)==SearchSourceStatus::workLimit&&cut.used()<=limit,"every incoming work prefix refuses completion");
-        require(fixture.memory.live==initial,"work refusal releases all transient incidence/physics buffers");}
-    fixture.memory.refuse=true;WorkBudget generous(credits);WorkContext context{generous,fixture.memory};Arcs output;
-    require(graph.arcs({1},SearchAdjacency::incoming,output,context)==SearchSourceStatus::allocationFailure,"incoming allocation failure visible");fixture.memory.refuse=false;
-    require(fixture.memory.live==initial,"allocation failure releases temporary buffers");
-    require(graph.arcs({1},SearchAdjacency::incoming,output,context)==SearchSourceStatus::ready,"another explicit caller is not contaminated by a failed grant");
-    struct Stop final:MovementTransitionSink{unsigned calls{};bool offer(const MovementTransition&)override{++calls;return false;}} stopped;
-    require(fixture.source->incoming({1},stopped,context)!=SearchSourceStatus::ready&&stopped.calls==1,"incoming stops immediately after downstream false");
-    std::printf("native incoming work prefixes=%llu graph_control=%zu\n",static_cast<unsigned long long>(used),sizeof(MovementSearchGraph));
+void repair() {
+    GroundFixture ground;
+    repaired(ground, false);
+    VolumeFixture volume;
+    repaired(volume, true);
 }
-void validity(){
-    GroundFixture fixture;auto host=world(1,false);auto graph=std::make_shared<MovementSearchGraph>(fixture.source,host,checks,SourceRevision{60,1});
-    WorkBudget work(credits);WorkContext context{work,fixture.memory};Arcs output;
-    ++host->version.revision;require(graph->arcs({0},SearchAdjacency::outgoing,output,context)==SearchSourceStatus::stale,"captured world mutation invalidates native view");
-    auto fresh=std::make_shared<MovementSearchGraph>(fixture.source,host,checks,SourceRevision{60,2});
-    host->hook=[&](auto&,auto&,auto& c)->std::optional<MovementBodyCheck>{static_cast<void>(fresh->presence({0},c));return {};};
-    require(fresh->arcs({0},SearchAdjacency::outgoing,output,context)==SearchSourceStatus::invalid,"ignored graph reentrance latched");host->hook={};
-    MovementSearchGraph empty({},host,checks,{61,1});require(empty.presence({0},context).status==SearchSourceStatus::invalid,"null source explicit invalid");
-    struct StaticOnly final:MovementSource{mutable unsigned revisions{};SourceRevision revision()const noexcept override{++revisions;return {62,1};}
-        MovementNodeResult state(SearchState,WorkContext&)override{return {SearchSourceStatus::ready,MovementState{}};}
-        SearchSourceStatus expand(SearchState,MovementTransitionSink&,WorkContext&)override{return SearchSourceStatus::ready;}
-        MovementLookup describe(SearchAction,WorkContext&)override{return {SearchSourceStatus::invalid,{}};}};
-    MovementSearchGraph unsupported(std::make_shared<StaticOnly>(),host,checks,{63,1});
-    require(unsupported.presence({0},context).status==SearchSourceStatus::unsupported,"static-only source never pretends to be revisable");
-    auto invalidChecks=checks;invalidChecks.positionTolerance=std::numeric_limits<double>::quiet_NaN();
-    auto counted=std::make_shared<StaticOnly>();MovementSearchGraph malformed(counted,host,invalidChecks,{64,1});
-    require(malformed.estimate({0},{1},context).status==SearchSourceStatus::invalid&&counted->revisions==0,"invalid checks touch no source metadata and are not a successful zero-bound fallback");
-    std::weak_ptr<MovementSource> sourceOwner=fixture.source;std::weak_ptr<MovementWorld> worldOwner=host;
-    fixture.source.reset();host.reset();require(!sourceOwner.expired()&&!worldOwner.expired(),"graph owns source/world across caller release");
+void resources() {
+    VolumeFixture fixture;
+    fixture.opaque->variableOrder = false;
+    auto host = world(1, false);
+    MovementSearchGraph graph(fixture.source, host, checks, {50, 1});
+    WorkBudget setup(credits);
+    WorkContext warmed{setup, fixture.memory};
+    require(graph.presence({1}, warmed).present, "explicit setup of immutable anchor proofs");
+    const auto initial = fixture.memory.live;
+    WorkBudget reference(credits);
+    WorkContext base{reference, fixture.memory};
+    Arcs edges;
+    require(graph.arcs({1}, SearchAdjacency::incoming, edges, base) == SearchSourceStatus::ready
+                && !edges.values.empty(),
+            "incoming resource baseline");
+    const auto used = reference.used();
+    for (std::uint64_t limit = 0; limit < used; ++limit) {
+        WorkBudget cut(limit);
+        WorkContext context{cut, fixture.memory};
+        Arcs output;
+        require(graph.arcs({1}, SearchAdjacency::incoming, output, context)
+                        == SearchSourceStatus::workLimit
+                    && cut.used() <= limit,
+                "every incoming work prefix refuses completion");
+        require(fixture.memory.live == initial,
+                "work refusal releases all transient incidence/physics buffers");
+    }
+    fixture.memory.refuse = true;
+    WorkBudget generous(credits);
+    WorkContext context{generous, fixture.memory};
+    Arcs output;
+    require(graph.arcs({1}, SearchAdjacency::incoming, output, context)
+                == SearchSourceStatus::allocationFailure,
+            "incoming allocation failure visible");
+    fixture.memory.refuse = false;
+    require(fixture.memory.live == initial, "allocation failure releases temporary buffers");
+    require(graph.arcs({1}, SearchAdjacency::incoming, output, context)
+                == SearchSourceStatus::ready,
+            "another explicit caller is not contaminated by a failed grant");
+    struct Stop final : MovementTransitionSink {
+        unsigned calls{};
+        bool offer(const MovementTransition&) override {
+            ++calls;
+            return false;
+        }
+    } stopped;
+    require(fixture.source->incoming({1}, stopped, context) != SearchSourceStatus::ready
+                && stopped.calls == 1,
+            "incoming stops immediately after downstream false");
+    std::printf("native incoming work prefixes=%llu graph_control=%zu\n",
+                static_cast<unsigned long long>(used),
+                sizeof(MovementSearchGraph));
+}
+void validity() {
+    GroundFixture fixture;
+    auto host = world(1, false);
+    auto graph =
+        std::make_shared<MovementSearchGraph>(fixture.source, host, checks, SourceRevision{60, 1});
+    WorkBudget work(credits);
+    WorkContext context{work, fixture.memory};
+    Arcs output;
+    ++host->version.revision;
+    require(graph->arcs({0}, SearchAdjacency::outgoing, output, context)
+                == SearchSourceStatus::stale,
+            "captured world mutation invalidates native view");
+    auto fresh =
+        std::make_shared<MovementSearchGraph>(fixture.source, host, checks, SourceRevision{60, 2});
+    host->hook = [&](auto&, auto&, auto& c) -> std::optional<MovementBodyCheck> {
+        static_cast<void>(fresh->presence({0}, c));
+        return {};
+    };
+    require(fresh->arcs({0}, SearchAdjacency::outgoing, output, context)
+                == SearchSourceStatus::invalid,
+            "ignored graph reentrance latched");
+    host->hook = {};
+    MovementSearchGraph empty({}, host, checks, {61, 1});
+    require(empty.presence({0}, context).status == SearchSourceStatus::invalid,
+            "null source explicit invalid");
+    struct StaticOnly final : MovementSource {
+        mutable unsigned revisions{};
+        SourceRevision revision() const noexcept override {
+            ++revisions;
+            return {62, 1};
+        }
+        MovementNodeResult state(SearchState, WorkContext&) override {
+            return {SearchSourceStatus::ready, MovementState{}};
+        }
+        SearchSourceStatus expand(SearchState, MovementTransitionSink&, WorkContext&) override {
+            return SearchSourceStatus::ready;
+        }
+        MovementLookup describe(SearchAction, WorkContext&) override {
+            return {SearchSourceStatus::invalid, {}};
+        }
+    };
+    MovementSearchGraph unsupported(std::make_shared<StaticOnly>(), host, checks, {63, 1});
+    require(unsupported.presence({0}, context).status == SearchSourceStatus::unsupported,
+            "static-only source never pretends to be revisable");
+    auto invalidChecks = checks;
+    invalidChecks.positionTolerance = std::numeric_limits<double>::quiet_NaN();
+    auto counted = std::make_shared<StaticOnly>();
+    MovementSearchGraph malformed(counted, host, invalidChecks, {64, 1});
+    require(malformed.estimate({0}, {1}, context).status == SearchSourceStatus::invalid
+                && counted->revisions == 0,
+            "invalid checks touch no source metadata and are not a successful zero-bound fallback");
+    std::weak_ptr<MovementSource> sourceOwner = fixture.source;
+    std::weak_ptr<MovementWorld> worldOwner = host;
+    fixture.source.reset();
+    host.reset();
+    require(!sourceOwner.expired() && !worldOwner.expired(),
+            "graph owns source/world across caller release");
 }
 }
-int main(int argc,char** argv){try{if(argc!=2)return 2;const std::string_view category=argv[1];
-    if(category=="ground")ground();else if(category=="volume")volume();else if(category=="repair")repair();else if(category=="resources")resources();else if(category=="validity")validity();else return 2;
-    std::printf("PASS movement graph %s\n",argv[1]);return 0;
-}catch(const std::exception& error){std::fprintf(stderr,"movement graph: %s\n",error.what());return 1;}}
+int main(int argc, char** argv) {
+    try {
+        if (argc != 2)
+            return 2;
+        const std::string_view category = argv[1];
+        if (category == "ground")
+            ground();
+        else if (category == "volume")
+            volume();
+        else if (category == "repair")
+            repair();
+        else if (category == "resources")
+            resources();
+        else if (category == "validity")
+            validity();
+        else
+            return 2;
+        std::printf("PASS movement graph %s\n", argv[1]);
+        return 0;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "movement graph: %s\n", error.what());
+        return 1;
+    }
+}

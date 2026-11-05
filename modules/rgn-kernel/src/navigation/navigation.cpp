@@ -7,273 +7,676 @@
 #include <vector>
 
 namespace rgn {
-SmoothingPreparation NavigationBuilder::smooth(const SmoothingRegistry& registry,const MovementSequence& input,SmoothingPermissions permissions,
-    MovementEndpointQueries* queries,SourceRevision revision,WorkBudget& work,std::pmr::memory_resource& memory)const{
+SmoothingPreparation NavigationBuilder::smooth(const SmoothingRegistry& registry,
+                                               const MovementSequence& input,
+                                               SmoothingPermissions permissions,
+                                               MovementEndpointQueries* queries,
+                                               SourceRevision revision,
+                                               WorkBudget& work,
+                                               std::pmr::memory_resource& memory) const {
     SmoothingPreparation result;
-    if(busy_){fault_=true;result.report.status=MovementStatus::invalidInput;return result;}
-    if(!configuration_||!configuration_->values().smoothing||!world_||!body_)return result;
-    if(body_->value!=input.request().body.value){result.report.status=MovementStatus::invalidInput;return result;}
-    busy_=true;fault_=false;struct Leave{bool& busy;~Leave(){busy=false;}}leave{busy_};
-    result=navigation_detail::prepareSmoothing(*configuration_,registry,input,permissions,*world_,queries,revision,work,memory);
-    if(fault_){result.report.status=MovementStatus::invalidInput;result.report.changed=false;result.sequence.reset();
-        result.report.statistics.sequence.residentBytes=result.report.statistics.sequence.controlBytes=0;}
-    result.report.configuration=configuration_->provenance().effective;return result;
+    if (busy_) {
+        fault_ = true;
+        result.report.status = MovementStatus::invalidInput;
+        return result;
+    }
+    if (!configuration_ || !configuration_->values().smoothing || !world_ || !body_)
+        return result;
+    if (body_->value != input.request().body.value) {
+        result.report.status = MovementStatus::invalidInput;
+        return result;
+    }
+    busy_ = true;
+    fault_ = false;
+    struct Leave {
+        bool& busy;
+        ~Leave() {
+            busy = false;
+        }
+    } leave{busy_};
+    result = navigation_detail::prepareSmoothing(
+        *configuration_, registry, input, permissions, *world_, queries, revision, work, memory);
+    if (fault_) {
+        result.report.status = MovementStatus::invalidInput;
+        result.report.changed = false;
+        result.sequence.reset();
+        result.report.statistics.sequence.residentBytes =
+            result.report.statistics.sequence.controlBytes = 0;
+    }
+    result.report.configuration = configuration_->provenance().effective;
+    return result;
 }
-SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,std::span<const SteeringTerm> terms,
-    const MovementState& observed,double interval,WorkBudget& work,std::pmr::memory_resource& memory)const noexcept{
-    if(busy_){fault_=true;return {SteeringStatus::invalidInput,{}};}
-    if(!configuration_||!configuration_->values().steering)return {SteeringStatus::invalidSettings,{}};
-    busy_=true;fault_=false;
-    auto result=registry.evaluate(terms,observed,interval,*configuration_->values().steering,work,memory);
-    busy_=false;
-    if(fault_){result.status=SteeringStatus::invalidInput;result.velocity.reset();}
-    result.configuration=configuration_->provenance().effective;return result;
+SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,
+                                            std::span<const SteeringTerm> terms,
+                                            const MovementState& observed,
+                                            double interval,
+                                            WorkBudget& work,
+                                            std::pmr::memory_resource& memory) const noexcept {
+    if (busy_) {
+        fault_ = true;
+        return {SteeringStatus::invalidInput, {}};
+    }
+    if (!configuration_ || !configuration_->values().steering)
+        return {SteeringStatus::invalidSettings, {}};
+    busy_ = true;
+    fault_ = false;
+    auto result = registry.evaluate(
+        terms, observed, interval, *configuration_->values().steering, work, memory);
+    busy_ = false;
+    if (fault_) {
+        result.status = SteeringStatus::invalidInput;
+        result.velocity.reset();
+    }
+    result.configuration = configuration_->provenance().effective;
+    return result;
 }
 namespace {
-using navigation_detail::Failure;using navigation_detail::require;using navigation_detail::sourceStatus;
-struct Leave {bool& busy;~Leave(){busy=false;}};
-class Plan final:public NavigationPlan {
+using navigation_detail::Failure;
+using navigation_detail::require;
+using navigation_detail::sourceStatus;
+struct Leave {
+    bool& busy;
+    ~Leave() {
+        busy = false;
+    }
+};
+class Plan final : public NavigationPlan {
 public:
-    Plan(NavigationConfiguration configuration,MovementWorld& world,MovementSequenceRequest request,SourceRevision revision,
-        WorkBudget& work,std::pmr::memory_resource& upstream)
-        :configuration_(std::move(configuration)),world_(world),request_(request),revision_(revision),worldRevision_(world.revision()),
-         work_(work),upstream_(upstream),pathMemory_(configuration_.values().maximumPathBytes,upstream),path_(&pathMemory_) {
-        report_.phase=NavigationPhase::planning;report_.search.revision=revision;report_.controlBytes=sizeof(Plan);
+    Plan(NavigationConfiguration configuration,
+         MovementWorld& world,
+         MovementSequenceRequest request,
+         SourceRevision revision,
+         WorkBudget& work,
+         std::pmr::memory_resource& upstream)
+        : configuration_(std::move(configuration)), world_(world), request_(request),
+          revision_(revision), worldRevision_(world.revision()), work_(work), upstream_(upstream),
+          pathMemory_(configuration_.values().maximumPathBytes, upstream), path_(&pathMemory_) {
+        report_.phase = NavigationPhase::planning;
+        report_.search.revision = revision;
+        report_.controlBytes = sizeof(Plan);
     }
-    const NavigationConfiguration& configuration()const noexcept override{return configuration_;}
-    NavigationReport report()const noexcept override{return report_;}
-    bool current()const noexcept{return world_.revision()==worldRevision_&&source_->revision()==sourceRevision_;}
+    const NavigationConfiguration& configuration() const noexcept override {
+        return configuration_;
+    }
+    NavigationReport report() const noexcept override {
+        return report_;
+    }
+    bool current() const noexcept {
+        return world_.revision() == worldRevision_ && source_->revision() == sourceRevision_;
+    }
     void health() {
-        require(!cancelled_,NavigationIssue::invalidInput);require(!fault_,NavigationIssue::invalidInput);
-        require(!work_.exhausted(),NavigationIssue::workLimit);require(current(),NavigationIssue::stale);
-        require(!pathMemory_.exhausted(),NavigationIssue::memoryLimit);require(!pathMemory_.allocationFailed(),NavigationIssue::allocationFailure);
+        require(!cancelled_, NavigationIssue::invalidInput);
+        require(!fault_, NavigationIssue::invalidInput);
+        require(!work_.exhausted(), NavigationIssue::workLimit);
+        require(current(), NavigationIssue::stale);
+        require(!pathMemory_.exhausted(), NavigationIssue::memoryLimit);
+        require(!pathMemory_.allocationFailed(), NavigationIssue::allocationFailure);
     }
-    void retire()noexcept {query_.reset();space_.reset();ownedSource_.reset();source_=nullptr;
-        std::pmr::vector<SearchPathStep> empty(&pathMemory_);path_.swap(empty);}
-    NavigationReport advance(std::uint64_t maximum)override {
-        if(busy_){fault_=true;return report_;}
-        busy_=true;Leave leave{busy_};if(report_.phase!=NavigationPhase::planning)return report_;
+    void retire() noexcept {
+        query_.reset();
+        space_.reset();
+        ownedSource_.reset();
+        source_ = nullptr;
+        std::pmr::vector<SearchPathStep> empty(&pathMemory_);
+        path_.swap(empty);
+    }
+    NavigationReport advance(std::uint64_t maximum) override {
+        if (busy_) {
+            fault_ = true;
+            return report_;
+        }
+        busy_ = true;
+        Leave leave{busy_};
+        if (report_.phase != NavigationPhase::planning)
+            return report_;
         try {
-            health();report_.search=query_->advance(maximum);health();
-            require(report_.search.revision==revision_,NavigationIssue::invalidInput);
-            if(report_.search.status==SearchStatus::found)assemble();
-            else if(report_.search.status!=SearchStatus::inProgress){report_.problem.issue=NavigationIssue::search;report_.phase=NavigationPhase::failed;}
-        }catch(Failure failure){report_.problem=failure.problem;report_.phase=NavigationPhase::failed;}
-        catch(const std::bad_alloc&){report_.problem.issue=pathMemory_.exhausted()?NavigationIssue::memoryLimit:NavigationIssue::allocationFailure;report_.phase=NavigationPhase::failed;}
-        catch(...){report_.problem.issue=NavigationIssue::callbackFailure;report_.phase=NavigationPhase::failed;}
-        report_.peakPathBytes=pathMemory_.peak();
-        if(cancelled_){report_.phase=NavigationPhase::cancelled;report_.problem={};sequence_.reset();}
-        if(report_.phase!=NavigationPhase::planning)retire();return report_;
+            health();
+            report_.search = query_->advance(maximum);
+            health();
+            require(report_.search.revision == revision_, NavigationIssue::invalidInput);
+            if (report_.search.status == SearchStatus::found)
+                assemble();
+            else if (report_.search.status != SearchStatus::inProgress) {
+                report_.problem.issue = NavigationIssue::search;
+                report_.phase = NavigationPhase::failed;
+            }
+        } catch (Failure failure) {
+            report_.problem = failure.problem;
+            report_.phase = NavigationPhase::failed;
+        } catch (const std::bad_alloc&) {
+            report_.problem.issue = pathMemory_.exhausted() ? NavigationIssue::memoryLimit
+                                                            : NavigationIssue::allocationFailure;
+            report_.phase = NavigationPhase::failed;
+        } catch (...) {
+            report_.problem.issue = NavigationIssue::callbackFailure;
+            report_.phase = NavigationPhase::failed;
+        }
+        report_.peakPathBytes = pathMemory_.peak();
+        if (cancelled_) {
+            report_.phase = NavigationPhase::cancelled;
+            report_.problem = {};
+            sequence_.reset();
+        }
+        if (report_.phase != NavigationPhase::planning)
+            retire();
+        return report_;
     }
-    void cancel()noexcept override {
-        cancelled_=true;if(busy_)return;
-        if(report_.phase==NavigationPhase::planning||report_.phase==NavigationPhase::ready){
-            report_.phase=NavigationPhase::cancelled;sequence_.reset();retire();
+    void cancel() noexcept override {
+        cancelled_ = true;
+        if (busy_)
+            return;
+        if (report_.phase == NavigationPhase::planning || report_.phase == NavigationPhase::ready) {
+            report_.phase = NavigationPhase::cancelled;
+            sequence_.reset();
+            retire();
         }
     }
-    const MovementSequence* prepared()const noexcept override{return sequence_.get();}
-    NavigationSmoothing smooth(const SmoothingRegistry& registry,SmoothingPermissions permissions,SourceRevision revision,WorkBudget& work)override{
+    const MovementSequence* prepared() const noexcept override {
+        return sequence_.get();
+    }
+    NavigationSmoothing smooth(const SmoothingRegistry& registry,
+                               SmoothingPermissions permissions,
+                               SourceRevision revision,
+                               WorkBudget& work) override {
         NavigationSmoothing result;
-        if(busy_){fault_=true;navigation_detail::smoothingFailure(result,{NavigationIssue::invalidInput});return result;}
-        if(report_.phase!=NavigationPhase::ready||!sequence_){navigation_detail::smoothingFailure(result,{NavigationIssue::invalidInput});return result;}
-        busy_=true;Leave leave{busy_};bool stale=false;
+        if (busy_) {
+            fault_ = true;
+            navigation_detail::smoothingFailure(result, {NavigationIssue::invalidInput});
+            return result;
+        }
+        if (report_.phase != NavigationPhase::ready || !sequence_) {
+            navigation_detail::smoothingFailure(result, {NavigationIssue::invalidInput});
+            return result;
+        }
+        busy_ = true;
+        Leave leave{busy_};
+        bool stale = false;
         // Search/source have already retired. This operation owns a separate
         // grant; never dereference the retired source or renew planning work.
-        result=navigation_detail::smoothPrepared(sequence_,report_.sequence,report_.smoothing,configuration_,world_,registry,
-            permissions,revision,work,upstream_,[&]{
-                require(!cancelled_&&!fault_,NavigationIssue::invalidInput);
-                stale=world_.revision()!=worldRevision_;require(!stale,NavigationIssue::stale);
-                require(!work.exhausted(),NavigationIssue::workLimit);
+        result = navigation_detail::smoothPrepared(
+            sequence_,
+            report_.sequence,
+            report_.smoothing,
+            configuration_,
+            world_,
+            registry,
+            permissions,
+            revision,
+            work,
+            upstream_,
+            [&] {
+                require(!cancelled_ && !fault_, NavigationIssue::invalidInput);
+                stale = world_.revision() != worldRevision_;
+                require(!stale, NavigationIssue::stale);
+                require(!work.exhausted(), NavigationIssue::workLimit);
             });
-        if(cancelled_||fault_||stale
-            ||(result.committed&&result.problem.issue!=NavigationIssue::none)){
-            report_.phase=cancelled_?NavigationPhase::cancelled:NavigationPhase::failed;
-            report_.problem=cancelled_?NavigationProblem{}:fault_?NavigationProblem{NavigationIssue::invalidInput}:result.problem;
+        if (cancelled_ || fault_ || stale
+            || (result.committed && result.problem.issue != NavigationIssue::none)) {
+            report_.phase = cancelled_ ? NavigationPhase::cancelled : NavigationPhase::failed;
+            report_.problem = cancelled_ ? NavigationProblem{}
+                              : fault_   ? NavigationProblem{NavigationIssue::invalidInput}
+                                         : result.problem;
             sequence_.reset();
-            if(cancelled_){report_.phase=NavigationPhase::cancelled;report_.problem={};}
-            else if(fault_){report_.phase=NavigationPhase::failed;report_.problem={NavigationIssue::invalidInput};}
+            if (cancelled_) {
+                report_.phase = NavigationPhase::cancelled;
+                report_.problem = {};
+            } else if (fault_) {
+                report_.phase = NavigationPhase::failed;
+                report_.problem = {NavigationIssue::invalidInput};
+            }
         }
         return result;
     }
-    std::unique_ptr<MovementSequence> takeSequence()noexcept override {
-        if(busy_){fault_=true;return {};}
-        return report_.phase==NavigationPhase::ready?std::move(sequence_):nullptr;
+    std::unique_ptr<MovementSequence> takeSequence() noexcept override {
+        if (busy_) {
+            fault_ = true;
+            return {};
+        }
+        return report_.phase == NavigationPhase::ready ? std::move(sequence_) : nullptr;
     }
-    std::optional<MovementExecution> execution(SourceRevision identity)override {
-        if(busy_){fault_=true;return {};}
-        if(report_.phase!=NavigationPhase::ready||!sequence_)return {};
-        return std::optional<MovementExecution>(std::in_place,std::move(sequence_),world_,nullptr,
-            configuration_.values().execution,configuration_.values().checks,identity,work_,upstream_);
+    std::optional<MovementExecution> execution(SourceRevision identity) override {
+        if (busy_) {
+            fault_ = true;
+            return {};
+        }
+        if (report_.phase != NavigationPhase::ready || !sequence_)
+            return {};
+        return std::optional<MovementExecution>(std::in_place,
+                                                std::move(sequence_),
+                                                world_,
+                                                nullptr,
+                                                configuration_.values().execution,
+                                                configuration_.values().checks,
+                                                identity,
+                                                work_,
+                                                upstream_);
     }
-    bool execution(std::optional<MovementExecution>& destination,SourceRevision identity)override {
-        if(busy_){fault_=true;return false;}
-        if(destination||report_.phase!=NavigationPhase::ready||!sequence_)return false;
-        destination.emplace(std::move(sequence_),world_,nullptr,configuration_.values().execution,
-            configuration_.values().checks,identity,work_,upstream_);return true;
+    bool execution(std::optional<MovementExecution>& destination,
+                   SourceRevision identity) override {
+        if (busy_) {
+            fault_ = true;
+            return false;
+        }
+        if (destination || report_.phase != NavigationPhase::ready || !sequence_)
+            return false;
+        destination.emplace(std::move(sequence_),
+                            world_,
+                            nullptr,
+                            configuration_.values().execution,
+                            configuration_.values().checks,
+                            identity,
+                            work_,
+                            upstream_);
+        return true;
     }
-    NavigationAdmission follow(std::optional<MovementExecution>& destination,SourceRevision identity,
-        NavigationFollowingInput input,WorkBudget& preparationWork)override{
-        NavigationAdmission result{NavigationAdmissionStatus::refused,{}};
-        if(busy_){fault_=true;result.problem.issue=NavigationIssue::invalidInput;return result;}
-        if(destination){result.status=NavigationAdmissionStatus::authorityUnresolved;return result;}
-        if(report_.phase!=NavigationPhase::ready||!sequence_){result.status=NavigationAdmissionStatus::notReady;return result;}
-        busy_=true;Leave leave{busy_};bool stale=false;
-        const auto guard=[&]{
-            require(!cancelled_&&!fault_,NavigationIssue::invalidInput);
-            stale=world_.revision()!=worldRevision_;require(!stale,NavigationIssue::stale);
-            require(!work_.exhausted(),NavigationIssue::workLimit);
-            require(!preparationWork.exhausted(),NavigationIssue::workLimit);
+    NavigationAdmission follow(std::optional<MovementExecution>& destination,
+                               SourceRevision identity,
+                               NavigationFollowingInput input,
+                               WorkBudget& preparationWork) override {
+        NavigationAdmission result{NavigationAdmissionStatus::refused, {}};
+        if (busy_) {
+            fault_ = true;
+            result.problem.issue = NavigationIssue::invalidInput;
+            return result;
+        }
+        if (destination) {
+            result.status = NavigationAdmissionStatus::authorityUnresolved;
+            return result;
+        }
+        if (report_.phase != NavigationPhase::ready || !sequence_) {
+            result.status = NavigationAdmissionStatus::notReady;
+            return result;
+        }
+        busy_ = true;
+        Leave leave{busy_};
+        bool stale = false;
+        const auto guard = [&] {
+            require(!cancelled_ && !fault_, NavigationIssue::invalidInput);
+            stale = world_.revision() != worldRevision_;
+            require(!stale, NavigationIssue::stale);
+            require(!work_.exhausted(), NavigationIssue::workLimit);
+            require(!preparationWork.exhausted(), NavigationIssue::workLimit);
         };
         { // Retire every uncommitted policy BEFORE the final owner guards.
-            try{
-                guard();auto prepared=navigation_detail::prepareFollowing(configuration_,*sequence_,input,world_,preparationWork,upstream_);
-                result.following=navigation_detail::followingReport(configuration_,*sequence_,input,prepared);guard();
-                result.problem=navigation_detail::movementProblem(prepared.status,MovementRefusal::none);
-                if(prepared.status==MovementStatus::ready){
-                    require(bool(prepared.policy),NavigationIssue::invalidInput);
-                    destination.emplace(std::move(sequence_),world_,nullptr,configuration_.values().execution,
-                        configuration_.values().checks,identity,work_,upstream_,std::move(prepared.policy));
-                    result.committed=true;result.status=NavigationAdmissionStatus::ready;
+            try {
+                guard();
+                auto prepared = navigation_detail::prepareFollowing(
+                    configuration_, *sequence_, input, world_, preparationWork, upstream_);
+                result.following =
+                    navigation_detail::followingReport(configuration_, *sequence_, input, prepared);
+                guard();
+                result.problem =
+                    navigation_detail::movementProblem(prepared.status, MovementRefusal::none);
+                if (prepared.status == MovementStatus::ready) {
+                    require(bool(prepared.policy), NavigationIssue::invalidInput);
+                    destination.emplace(std::move(sequence_),
+                                        world_,
+                                        nullptr,
+                                        configuration_.values().execution,
+                                        configuration_.values().checks,
+                                        identity,
+                                        work_,
+                                        upstream_,
+                                        std::move(prepared.policy));
+                    result.committed = true;
+                    result.status = NavigationAdmissionStatus::ready;
                 }
-            }catch(Failure failure){result.problem=failure.problem;}
-            catch(const std::bad_alloc&){result.problem.issue=NavigationIssue::allocationFailure;}
-            catch(...){result.problem.issue=NavigationIssue::callbackFailure;}
+            } catch (Failure failure) {
+                result.problem = failure.problem;
+            } catch (const std::bad_alloc&) {
+                result.problem.issue = NavigationIssue::allocationFailure;
+            } catch (...) {
+                result.problem.issue = NavigationIssue::callbackFailure;
+            }
         }
         input.registry.reset(); // Retire an uncommitted last setup owner while still guarded.
-        try{guard();}catch(Failure failure){result.problem=failure.problem;result.status=NavigationAdmissionStatus::refused;}
-        if(cancelled_||fault_||stale){
-            report_.phase=cancelled_?NavigationPhase::cancelled:NavigationPhase::failed;
-            report_.problem=cancelled_?NavigationProblem{}:fault_?NavigationProblem{NavigationIssue::invalidInput}:NavigationProblem{NavigationIssue::stale};
-            sequence_.reset();if(result.committed)destination->requestInterruption();
-            if(cancelled_){report_.phase=NavigationPhase::cancelled;report_.problem={};}
-            result.status=NavigationAdmissionStatus::refused;
+        try {
+            guard();
+        } catch (Failure failure) {
+            result.problem = failure.problem;
+            result.status = NavigationAdmissionStatus::refused;
+        }
+        if (cancelled_ || fault_ || stale) {
+            report_.phase = cancelled_ ? NavigationPhase::cancelled : NavigationPhase::failed;
+            report_.problem = cancelled_ ? NavigationProblem{}
+                              : fault_   ? NavigationProblem{NavigationIssue::invalidInput}
+                                         : NavigationProblem{NavigationIssue::stale};
+            sequence_.reset();
+            if (result.committed)
+                destination->requestInterruption();
+            if (cancelled_) {
+                report_.phase = NavigationPhase::cancelled;
+                report_.problem = {};
+            }
+            result.status = NavigationAdmissionStatus::refused;
         }
         return result;
     }
     void assemble() {
-        const auto& settings=configuration_.values();
-        static_cast<void>(navigation_detail::pathTransitions(report_.search.pathSize,settings));
-        require(report_.search.pathSize<=path_.max_size(),NavigationIssue::path);
+        const auto& settings = configuration_.values();
+        static_cast<void>(navigation_detail::pathTransitions(report_.search.pathSize, settings));
+        require(report_.search.pathSize <= path_.max_size(), NavigationIssue::path);
         path_.resize(report_.search.pathSize);
-        const auto copied=query_->copyPath(path_);health();
-        require(copied==SearchCopyStatus::copied,NavigationIssue::path);query_.reset();
-        auto prepared=navigation_detail::preparePath(path_,report_.search,start_,goal_,*space_,world_,request_,revision_,settings,
-            work_,upstream_,[this]{health();});
-        report_.sequence=prepared.statistics;report_.peakAssemblyBytes=prepared.peakScratchBytes;health();
-        if(prepared.problem.issue!=NavigationIssue::none)throw Failure{prepared.problem};
-        sequence_=std::move(prepared.sequence);report_.phase=NavigationPhase::ready;
+        const auto copied = query_->copyPath(path_);
+        health();
+        require(copied == SearchCopyStatus::copied, NavigationIssue::path);
+        query_.reset();
+        auto prepared = navigation_detail::preparePath(path_,
+                                                       report_.search,
+                                                       start_,
+                                                       goal_,
+                                                       *space_,
+                                                       world_,
+                                                       request_,
+                                                       revision_,
+                                                       settings,
+                                                       work_,
+                                                       upstream_,
+                                                       [this] { health(); });
+        report_.sequence = prepared.statistics;
+        report_.peakAssemblyBytes = prepared.peakScratchBytes;
+        health();
+        if (prepared.problem.issue != NavigationIssue::none)
+            throw Failure{prepared.problem};
+        sequence_ = std::move(prepared.sequence);
+        report_.phase = NavigationPhase::ready;
     }
     // Owners precede borrowers: generated sources and prepared data die first.
     // Transferred execution STILL borrows its world/PMR/grant; keep their root
     // alive separately or keep this plan alive through execution, as documented.
-    std::shared_ptr<MovementWorld> worldOwner_;std::shared_ptr<const GroundMesh> meshOwner_;
-    std::shared_ptr<GroundStateSampler> samplerOwner_;std::shared_ptr<const Volume> volumeOwner_;
+    std::shared_ptr<MovementWorld> worldOwner_;
+    std::shared_ptr<const GroundMesh> meshOwner_;
+    std::shared_ptr<GroundStateSampler> samplerOwner_;
+    std::shared_ptr<const Volume> volumeOwner_;
     std::shared_ptr<MovementSource> sourceOwner_;
-    NavigationConfiguration configuration_;MovementWorld& world_;MovementSequenceRequest request_;
-    SourceRevision revision_,worldRevision_,sourceRevision_{};SearchState start_{},goal_{};
-    WorkBudget& work_;std::pmr::memory_resource& upstream_;
-    detail::QuotaResource pathMemory_;std::pmr::vector<SearchPathStep> path_;
-    std::unique_ptr<MovementSource> ownedSource_;MovementSource* source_{};
-    std::optional<MovementSearchSpace> space_;std::unique_ptr<SearchQuery> query_;
-    std::unique_ptr<MovementSequence> sequence_;NavigationReport report_{};
-    bool busy_{},fault_{},cancelled_{};
+    NavigationConfiguration configuration_;
+    MovementWorld& world_;
+    MovementSequenceRequest request_;
+    SourceRevision revision_, worldRevision_, sourceRevision_{};
+    SearchState start_{}, goal_{};
+    WorkBudget& work_;
+    std::pmr::memory_resource& upstream_;
+    detail::QuotaResource pathMemory_;
+    std::pmr::vector<SearchPathStep> path_;
+    std::unique_ptr<MovementSource> ownedSource_;
+    MovementSource* source_{};
+    std::optional<MovementSearchSpace> space_;
+    std::unique_ptr<SearchQuery> query_;
+    std::unique_ptr<MovementSequence> sequence_;
+    NavigationReport report_{};
+    bool busy_{}, fault_{}, cancelled_{};
 };
 } // namespace
-NavigationBuilder& NavigationBuilder::body(MovementBody body,MovementWorld& world)noexcept{if(!configuring())return *this;body_=body;world_=&world;worldOwner_.reset();return *this;}
-NavigationBuilder& NavigationBuilder::body(MovementBody body,std::shared_ptr<MovementWorld> world)noexcept{
-    if(!configuring())return *this;body_=body;worldOwner_=std::move(world);world_=worldOwner_.get();return *this;
+NavigationBuilder& NavigationBuilder::body(MovementBody body, MovementWorld& world) noexcept {
+    if (!configuring())
+        return *this;
+    body_ = body;
+    world_ = &world;
+    worldOwner_.reset();
+    return *this;
 }
-NavigationBuilder& NavigationBuilder::planning(std::shared_ptr<MovementWorld> snapshot)noexcept{if(!configuring())return *this;snapshot_=std::move(snapshot);return *this;}
-NavigationBuilder& NavigationBuilder::configuration(const NavigationConfiguration& value)noexcept{if(!configuring())return *this;configuration_=&value;return *this;}
-NavigationBuilder& NavigationBuilder::search(const SearchRegistry& value)noexcept{if(!configuring())return *this;search_=&value;incremental_=nullptr;return *this;}
-NavigationBuilder& NavigationBuilder::search(const IncrementalSearchRegistry& value)noexcept{if(!configuring())return *this;incremental_=&value;search_=nullptr;return *this;}
-NavigationBuilder& NavigationBuilder::movements(std::span<const MovementChoice> value)noexcept{if(!configuring())return *this;choices_=value;movementsSelected_=true;return *this;}
-NavigationBuilder& NavigationBuilder::ground(const GroundMesh& mesh,GroundStateSampler& sampler,GroundMovementSettings settings,GroundMovementLimits limits)noexcept{
-    if(!configuring())return *this;
-    ground_=GroundInput{&mesh,&sampler,settings,limits};volume_.reset();source_.reset();
-    meshOwner_.reset();samplerOwner_.reset();volumeOwner_.reset();sourceOwner_.reset();return *this;
+NavigationBuilder& NavigationBuilder::body(MovementBody body,
+                                           std::shared_ptr<MovementWorld> world) noexcept {
+    if (!configuring())
+        return *this;
+    body_ = body;
+    worldOwner_ = std::move(world);
+    world_ = worldOwner_.get();
+    return *this;
 }
-NavigationBuilder& NavigationBuilder::ground(std::shared_ptr<const GroundMesh> mesh,std::shared_ptr<GroundStateSampler> sampler,GroundMovementSettings settings,GroundMovementLimits limits)noexcept{
-    if(!configuring())return *this;
-    ground_=GroundInput{mesh.get(),sampler.get(),settings,limits};volume_.reset();source_.reset();
-    meshOwner_=std::move(mesh);samplerOwner_=std::move(sampler);volumeOwner_.reset();sourceOwner_.reset();return *this;
+NavigationBuilder& NavigationBuilder::planning(std::shared_ptr<MovementWorld> snapshot) noexcept {
+    if (!configuring())
+        return *this;
+    snapshot_ = std::move(snapshot);
+    return *this;
 }
-NavigationBuilder& NavigationBuilder::volume(const Volume& volume,std::span<const VolumeMovementVariant> variants,VolumeMovementLimits limits)noexcept{
-    if(!configuring())return *this;
-    volume_=VolumeInput{&volume,variants,limits};ground_.reset();source_.reset();
-    meshOwner_.reset();samplerOwner_.reset();volumeOwner_.reset();sourceOwner_.reset();return *this;
+NavigationBuilder& NavigationBuilder::configuration(const NavigationConfiguration& value) noexcept {
+    if (!configuring())
+        return *this;
+    configuration_ = &value;
+    return *this;
 }
-NavigationBuilder& NavigationBuilder::volume(std::shared_ptr<const Volume> volume,std::span<const VolumeMovementVariant> variants,VolumeMovementLimits limits)noexcept{
-    if(!configuring())return *this;
-    volume_=VolumeInput{volume.get(),variants,limits};ground_.reset();source_.reset();
-    volumeOwner_=std::move(volume);meshOwner_.reset();samplerOwner_.reset();sourceOwner_.reset();return *this;
+NavigationBuilder& NavigationBuilder::search(const SearchRegistry& value) noexcept {
+    if (!configuring())
+        return *this;
+    search_ = &value;
+    incremental_ = nullptr;
+    return *this;
 }
-NavigationBuilder& NavigationBuilder::source(MovementSource& source,SearchState initial,SearchState terminal)noexcept{
-    if(!configuring())return *this;
-    source_=SourceInput{&source,initial,terminal};ground_.reset();volume_.reset();
-    meshOwner_.reset();samplerOwner_.reset();volumeOwner_.reset();sourceOwner_.reset();return *this;
+NavigationBuilder& NavigationBuilder::search(const IncrementalSearchRegistry& value) noexcept {
+    if (!configuring())
+        return *this;
+    incremental_ = &value;
+    search_ = nullptr;
+    return *this;
 }
-NavigationBuilder& NavigationBuilder::source(std::shared_ptr<MovementSource> source,SearchState initial,SearchState terminal)noexcept{
-    if(!configuring())return *this;
-    source_=SourceInput{source.get(),initial,terminal};ground_.reset();volume_.reset();
-    sourceOwner_=std::move(source);meshOwner_.reset();samplerOwner_.reset();volumeOwner_.reset();return *this;
+NavigationBuilder& NavigationBuilder::movements(std::span<const MovementChoice> value) noexcept {
+    if (!configuring())
+        return *this;
+    choices_ = value;
+    movementsSelected_ = true;
+    return *this;
 }
-NavigationBuild NavigationBuilder::build(MovementState initial,MovementState terminal,SourceRevision revision,
-    WorkBudget& work,std::pmr::memory_resource& upstream)const {
-    if(busy_){fault_=true;return {{NavigationIssue::invalidInput},{}};}
-    busy_=true;Leave leave{busy_};
+NavigationBuilder& NavigationBuilder::ground(const GroundMesh& mesh,
+                                             GroundStateSampler& sampler,
+                                             GroundMovementSettings settings,
+                                             GroundMovementLimits limits) noexcept {
+    if (!configuring())
+        return *this;
+    ground_ = GroundInput{&mesh, &sampler, settings, limits};
+    volume_.reset();
+    source_.reset();
+    meshOwner_.reset();
+    samplerOwner_.reset();
+    volumeOwner_.reset();
+    sourceOwner_.reset();
+    return *this;
+}
+NavigationBuilder& NavigationBuilder::ground(std::shared_ptr<const GroundMesh> mesh,
+                                             std::shared_ptr<GroundStateSampler> sampler,
+                                             GroundMovementSettings settings,
+                                             GroundMovementLimits limits) noexcept {
+    if (!configuring())
+        return *this;
+    ground_ = GroundInput{mesh.get(), sampler.get(), settings, limits};
+    volume_.reset();
+    source_.reset();
+    meshOwner_ = std::move(mesh);
+    samplerOwner_ = std::move(sampler);
+    volumeOwner_.reset();
+    sourceOwner_.reset();
+    return *this;
+}
+NavigationBuilder& NavigationBuilder::volume(const Volume& volume,
+                                             std::span<const VolumeMovementVariant> variants,
+                                             VolumeMovementLimits limits) noexcept {
+    if (!configuring())
+        return *this;
+    volume_ = VolumeInput{&volume, variants, limits};
+    ground_.reset();
+    source_.reset();
+    meshOwner_.reset();
+    samplerOwner_.reset();
+    volumeOwner_.reset();
+    sourceOwner_.reset();
+    return *this;
+}
+NavigationBuilder& NavigationBuilder::volume(std::shared_ptr<const Volume> volume,
+                                             std::span<const VolumeMovementVariant> variants,
+                                             VolumeMovementLimits limits) noexcept {
+    if (!configuring())
+        return *this;
+    volume_ = VolumeInput{volume.get(), variants, limits};
+    ground_.reset();
+    source_.reset();
+    volumeOwner_ = std::move(volume);
+    meshOwner_.reset();
+    samplerOwner_.reset();
+    sourceOwner_.reset();
+    return *this;
+}
+NavigationBuilder& NavigationBuilder::source(MovementSource& source,
+                                             SearchState initial,
+                                             SearchState terminal) noexcept {
+    if (!configuring())
+        return *this;
+    source_ = SourceInput{&source, initial, terminal};
+    ground_.reset();
+    volume_.reset();
+    meshOwner_.reset();
+    samplerOwner_.reset();
+    volumeOwner_.reset();
+    sourceOwner_.reset();
+    return *this;
+}
+NavigationBuilder& NavigationBuilder::source(std::shared_ptr<MovementSource> source,
+                                             SearchState initial,
+                                             SearchState terminal) noexcept {
+    if (!configuring())
+        return *this;
+    source_ = SourceInput{source.get(), initial, terminal};
+    ground_.reset();
+    volume_.reset();
+    sourceOwner_ = std::move(source);
+    meshOwner_.reset();
+    samplerOwner_.reset();
+    volumeOwner_.reset();
+    return *this;
+}
+NavigationBuild NavigationBuilder::build(MovementState initial,
+                                         MovementState terminal,
+                                         SourceRevision revision,
+                                         WorkBudget& work,
+                                         std::pmr::memory_resource& upstream) const {
+    if (busy_) {
+        fault_ = true;
+        return {{NavigationIssue::invalidInput}, {}};
+    }
+    busy_ = true;
+    Leave leave{busy_};
     std::optional<detail::QuotaResource> scratch;
     try {
-        require(!fault_,NavigationIssue::invalidInput);
-        require(body_&&world_&&configuration_&&search_&&(ground_||volume_||source_),NavigationIssue::invalidSettings);
-        require((!worldOwner_||worldOwner_.use_count()>0)&&(!meshOwner_||meshOwner_.use_count()>0)
-            &&(!samplerOwner_||samplerOwner_.use_count()>0)&&(!volumeOwner_||volumeOwner_.use_count()>0)
-            &&(!sourceOwner_||sourceOwner_.use_count()>0),NavigationIssue::invalidSettings);
+        require(!fault_, NavigationIssue::invalidInput);
+        require(body_ && world_ && configuration_ && search_ && (ground_ || volume_ || source_),
+                NavigationIssue::invalidSettings);
+        require((!worldOwner_ || worldOwner_.use_count() > 0)
+                    && (!meshOwner_ || meshOwner_.use_count() > 0)
+                    && (!samplerOwner_ || samplerOwner_.use_count() > 0)
+                    && (!volumeOwner_ || volumeOwner_.use_count() > 0)
+                    && (!sourceOwner_ || sourceOwner_.use_count() > 0),
+                NavigationIssue::invalidSettings);
         // An advanced source owns its transitions/models already. Separate
         // choices cannot reconfigure it; reject instead of silently ignoring
         // even an explicit empty selection. Check before any source callback.
-        const auto resolvedMovements=configuration_->hasMovements();
-        require(!resolvedMovements||!movementsSelected_,NavigationIssue::invalidSettings);
-        require(!source_||!movementsSelected_,NavigationIssue::invalidSettings);
-        require(!source_||!resolvedMovements,NavigationIssue::unsupported);
-        require(initial.position.finite()&&initial.velocity.finite()&&terminal.position.finite()&&terminal.velocity.finite(),NavigationIssue::invalidInput);
-        require(!work.exhausted(),NavigationIssue::workLimit);
-        auto plan=std::make_unique<Plan>(*configuration_,*world_,MovementSequenceRequest{initial,terminal,*body_},revision,work,upstream);
-        plan->worldOwner_=worldOwner_;plan->meshOwner_=meshOwner_;plan->samplerOwner_=samplerOwner_;
-        plan->volumeOwner_=volumeOwner_;plan->sourceOwner_=sourceOwner_;
-        require((!ground_||(ground_->mesh&&ground_->sampler))&&(!volume_||volume_->volume)&&(!source_||source_->source),NavigationIssue::invalidSettings);
-        const auto choices=resolvedMovements?plan->configuration_.movementChoices():choices_;
-        SearchState start,goal;const auto& settings=plan->configuration_.values();
-        if(ground_) {
-            require(movementsSelected_||resolvedMovements,NavigationIssue::invalidSettings);const std::array anchors{initial,terminal};
-            auto built=buildGroundMovementSource(*ground_->mesh,*ground_->sampler,choices,*body_,ground_->settings,ground_->limits,revision,work,upstream,anchors);
-            sourceStatus(built.status);require(bool(built.source),NavigationIssue::invalidInput);
-            plan->report_.sourceResidentBytes=built.statistics.residentBytes;plan->report_.sourceControlBytes=built.statistics.controlBytes;
-            plan->report_.sourcePeakBytes=built.statistics.peakBytes;
-            plan->ownedSource_=std::move(built.source);start={0};goal=initial==terminal?SearchState{0}:SearchState{1};
-        }else if(volume_) {
-            require(movementsSelected_||resolvedMovements,NavigationIssue::invalidSettings);
-            auto built=buildVolumeMovementSource(*volume_->volume,initial,terminal,volume_->variants,choices,*body_,volume_->limits,revision,work,upstream);
-            sourceStatus(built.status);require(bool(built.source),NavigationIssue::invalidInput);
-            plan->report_.sourceResidentBytes=built.statistics.residentBytes;plan->report_.sourceControlBytes=built.statistics.controlBytes;
-            plan->report_.sourcePeakBytes=built.statistics.peakBytes;
-            plan->ownedSource_=std::move(built.source);start=built.initialState;goal=built.goalState;
-        }else {plan->source_=source_->source;start=source_->initial;goal=source_->terminal;}
-        if(plan->ownedSource_)plan->source_=plan->ownedSource_.get();plan->sourceRevision_=plan->source_->revision();
-        scratch.emplace(settings.sequence.maximumScratchBytes,upstream);WorkContext context{work,*scratch};
-        const auto healthy=[&]{plan->health();require(!scratch->exhausted(),NavigationIssue::memoryLimit);
-            require(!scratch->allocationFailed(),NavigationIssue::allocationFailure);};
-        const auto from=plan->source_->state(start,context);healthy();sourceStatus(from.status);
-        const auto to=plan->source_->state(goal,context);healthy();sourceStatus(to.status);
-        require(from.state&&to.state&&*from.state==initial&&*to.state==terminal,NavigationIssue::invalidInput);
-        plan->start_=start;plan->goal_=goal;
-        plan->space_.emplace(*plan->source_,*world_,goal,settings.checks,revision);
-        auto created=search_->create(settings.strategy,*plan->space_,start,work,settings.search,upstream);
-        plan->health();require(!fault_,NavigationIssue::invalidInput);
-        if(created.status!=SearchCreationStatus::ready)return {{NavigationIssue::strategy,SearchSourceStatus::ready,created.status},{}};
-        require(bool(created.query),NavigationIssue::invalidInput);plan->query_=std::move(created.query);return {{},std::move(plan)};
-    }catch(Failure failure){return {failure.problem,{}};}
-    catch(const std::bad_alloc&){return {{scratch&&scratch->exhausted()?NavigationIssue::memoryLimit:NavigationIssue::allocationFailure},{}};}
-    catch(...){return {{NavigationIssue::callbackFailure},{}};}
+        const auto resolvedMovements = configuration_->hasMovements();
+        require(!resolvedMovements || !movementsSelected_, NavigationIssue::invalidSettings);
+        require(!source_ || !movementsSelected_, NavigationIssue::invalidSettings);
+        require(!source_ || !resolvedMovements, NavigationIssue::unsupported);
+        require(initial.position.finite() && initial.velocity.finite() && terminal.position.finite()
+                    && terminal.velocity.finite(),
+                NavigationIssue::invalidInput);
+        require(!work.exhausted(), NavigationIssue::workLimit);
+        auto plan = std::make_unique<Plan>(*configuration_,
+                                           *world_,
+                                           MovementSequenceRequest{initial, terminal, *body_},
+                                           revision,
+                                           work,
+                                           upstream);
+        plan->worldOwner_ = worldOwner_;
+        plan->meshOwner_ = meshOwner_;
+        plan->samplerOwner_ = samplerOwner_;
+        plan->volumeOwner_ = volumeOwner_;
+        plan->sourceOwner_ = sourceOwner_;
+        require((!ground_ || (ground_->mesh && ground_->sampler)) && (!volume_ || volume_->volume)
+                    && (!source_ || source_->source),
+                NavigationIssue::invalidSettings);
+        const auto choices = resolvedMovements ? plan->configuration_.movementChoices() : choices_;
+        SearchState start, goal;
+        const auto& settings = plan->configuration_.values();
+        if (ground_) {
+            require(movementsSelected_ || resolvedMovements, NavigationIssue::invalidSettings);
+            const std::array anchors{initial, terminal};
+            auto built = buildGroundMovementSource(*ground_->mesh,
+                                                   *ground_->sampler,
+                                                   choices,
+                                                   *body_,
+                                                   ground_->settings,
+                                                   ground_->limits,
+                                                   revision,
+                                                   work,
+                                                   upstream,
+                                                   anchors);
+            sourceStatus(built.status);
+            require(bool(built.source), NavigationIssue::invalidInput);
+            plan->report_.sourceResidentBytes = built.statistics.residentBytes;
+            plan->report_.sourceControlBytes = built.statistics.controlBytes;
+            plan->report_.sourcePeakBytes = built.statistics.peakBytes;
+            plan->ownedSource_ = std::move(built.source);
+            start = {0};
+            goal = initial == terminal ? SearchState{0} : SearchState{1};
+        } else if (volume_) {
+            require(movementsSelected_ || resolvedMovements, NavigationIssue::invalidSettings);
+            auto built = buildVolumeMovementSource(*volume_->volume,
+                                                   initial,
+                                                   terminal,
+                                                   volume_->variants,
+                                                   choices,
+                                                   *body_,
+                                                   volume_->limits,
+                                                   revision,
+                                                   work,
+                                                   upstream);
+            sourceStatus(built.status);
+            require(bool(built.source), NavigationIssue::invalidInput);
+            plan->report_.sourceResidentBytes = built.statistics.residentBytes;
+            plan->report_.sourceControlBytes = built.statistics.controlBytes;
+            plan->report_.sourcePeakBytes = built.statistics.peakBytes;
+            plan->ownedSource_ = std::move(built.source);
+            start = built.initialState;
+            goal = built.goalState;
+        } else {
+            plan->source_ = source_->source;
+            start = source_->initial;
+            goal = source_->terminal;
+        }
+        if (plan->ownedSource_)
+            plan->source_ = plan->ownedSource_.get();
+        plan->sourceRevision_ = plan->source_->revision();
+        scratch.emplace(settings.sequence.maximumScratchBytes, upstream);
+        WorkContext context{work, *scratch};
+        const auto healthy = [&] {
+            plan->health();
+            require(!scratch->exhausted(), NavigationIssue::memoryLimit);
+            require(!scratch->allocationFailed(), NavigationIssue::allocationFailure);
+        };
+        const auto from = plan->source_->state(start, context);
+        healthy();
+        sourceStatus(from.status);
+        const auto to = plan->source_->state(goal, context);
+        healthy();
+        sourceStatus(to.status);
+        require(from.state && to.state && *from.state == initial && *to.state == terminal,
+                NavigationIssue::invalidInput);
+        plan->start_ = start;
+        plan->goal_ = goal;
+        plan->space_.emplace(*plan->source_, *world_, goal, settings.checks, revision);
+        auto created = search_->create(
+            settings.strategy, *plan->space_, start, work, settings.search, upstream);
+        plan->health();
+        require(!fault_, NavigationIssue::invalidInput);
+        if (created.status != SearchCreationStatus::ready)
+            return {{NavigationIssue::strategy, SearchSourceStatus::ready, created.status}, {}};
+        require(bool(created.query), NavigationIssue::invalidInput);
+        plan->query_ = std::move(created.query);
+        return {{}, std::move(plan)};
+    } catch (Failure failure) {
+        return {failure.problem, {}};
+    } catch (const std::bad_alloc&) {
+        return {{scratch && scratch->exhausted() ? NavigationIssue::memoryLimit
+                                                 : NavigationIssue::allocationFailure},
+                {}};
+    } catch (...) {
+        return {{NavigationIssue::callbackFailure}, {}};
+    }
 }
 } // namespace rgn

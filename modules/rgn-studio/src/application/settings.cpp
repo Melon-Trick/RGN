@@ -9,13 +9,16 @@ bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
            && std::isfinite(inspectorShare) && inspectorShare > 0 && inspectorShare < 1
            && maximumCaptureBytes > 0 && (capturePath.empty() || maximumFrames > 0)
-           &&camera.valid()&&viewport.valid()
-           &&(domain==SceneDomain::ground||domain==SceneDomain::volume)
-           &&(scenario==Scenario::none||maximumFrames>0)
-           &&(!simulationDelta||(scenario!=Scenario::none&&std::isfinite(*simulationDelta)&&*simulationDelta>0));
+           && camera.valid() && viewport.valid()
+           && (domain == SceneDomain::ground || domain == SceneDomain::volume)
+           && (scenario == Scenario::none || maximumFrames > 0)
+           && (!simulationDelta
+               || (scenario != Scenario::none && std::isfinite(*simulationDelta)
+                   && *simulationDelta > 0));
 }
 namespace {
-template <class T> bool parse(std::string_view text, T& output) {
+template <class T>
+bool parse(std::string_view text, T& output) {
     const auto result = std::from_chars(text.data(), text.data() + text.size(), output);
     return result.ec == std::errc{} && result.ptr == text.data() + text.size();
 }
@@ -26,41 +29,66 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
     Settings settings = defaultSettings();
     for (std::size_t i = 0; i < arguments.size(); ++i) {
         const auto option = arguments[i];
-        if (++i == arguments.size()) return {.error = "Option sans valeur"};
+        if (++i == arguments.size())
+            return {.error = "Option sans valeur"};
         const auto value = arguments[i];
         bool accepted{};
-        if (option == "--width") accepted = parse(value, settings.width);
-        else if (option == "--height") accepted = parse(value, settings.height);
-        else if (option == "--font-size") accepted = parse(value, settings.fontSize);
-        else if (option == "--inspector-share") accepted = parse(value, settings.inspectorShare);
-        else if (option == "--frames") accepted = parse(value, settings.maximumFrames);
-        else if (option == "--capture-bytes") accepted = parse(value, settings.maximumCaptureBytes);
-        else if (option == "--yaw") accepted = parse(value, settings.camera.yaw);
-        else if (option == "--pitch") accepted = parse(value, settings.camera.pitch);
-        else if (option == "--field-of-view") accepted = parse(value, settings.camera.fieldOfView);
-        else if (option == "--target-bytes") accepted = parse(value, settings.viewport.maximumTargetBytes);
-        else if (option == "--render-vertices") accepted = parse(value, settings.viewport.maximumVertices);
-        else if (option == "--render-commands") accepted = parse(value, settings.viewport.maximumCommands);
-        else if(option=="--simulation-delta"){
-            double delta{};accepted=parse(value,delta);if(accepted)settings.simulationDelta=delta;
-        }
-        else if(option=="--domain"){
-            accepted=true;if(value=="ground")settings.domain=SceneDomain::ground;
-            else if(value=="volume")settings.domain=SceneDomain::volume;else accepted=false;
-        }
-        else if(option=="--scenario"){
-            accepted=true;
-            if(value=="forward")settings.scenario=Scenario::forward;
-            else if(value=="roundtrip")settings.scenario=Scenario::roundtrip;
-            else if(value=="interrupt")settings.scenario=Scenario::interrupt;
-            else if(value=="edit")settings.scenario=Scenario::edit;
-            else accepted=false;
-        }
-        else if (option == "--capture") {
+        if (option == "--width")
+            accepted = parse(value, settings.width);
+        else if (option == "--height")
+            accepted = parse(value, settings.height);
+        else if (option == "--font-size")
+            accepted = parse(value, settings.fontSize);
+        else if (option == "--inspector-share")
+            accepted = parse(value, settings.inspectorShare);
+        else if (option == "--frames")
+            accepted = parse(value, settings.maximumFrames);
+        else if (option == "--capture-bytes")
+            accepted = parse(value, settings.maximumCaptureBytes);
+        else if (option == "--yaw")
+            accepted = parse(value, settings.camera.yaw);
+        else if (option == "--pitch")
+            accepted = parse(value, settings.camera.pitch);
+        else if (option == "--field-of-view")
+            accepted = parse(value, settings.camera.fieldOfView);
+        else if (option == "--target-bytes")
+            accepted = parse(value, settings.viewport.maximumTargetBytes);
+        else if (option == "--render-vertices")
+            accepted = parse(value, settings.viewport.maximumVertices);
+        else if (option == "--render-commands")
+            accepted = parse(value, settings.viewport.maximumCommands);
+        else if (option == "--simulation-delta") {
+            double delta{};
+            accepted = parse(value, delta);
+            if (accepted)
+                settings.simulationDelta = delta;
+        } else if (option == "--domain") {
+            accepted = true;
+            if (value == "ground")
+                settings.domain = SceneDomain::ground;
+            else if (value == "volume")
+                settings.domain = SceneDomain::volume;
+            else
+                accepted = false;
+        } else if (option == "--scenario") {
+            accepted = true;
+            if (value == "forward")
+                settings.scenario = Scenario::forward;
+            else if (value == "roundtrip")
+                settings.scenario = Scenario::roundtrip;
+            else if (value == "interrupt")
+                settings.scenario = Scenario::interrupt;
+            else if (value == "edit")
+                settings.scenario = Scenario::edit;
+            else
+                accepted = false;
+        } else if (option == "--capture") {
             accepted = !value.empty();
             settings.capturePath = value;
-        } else return {.error = "Option inconnue : " + std::string(option)};
-        if (!accepted) return {.error = "Valeur invalide pour " + std::string(option)};
+        } else
+            return {.error = "Option inconnue : " + std::string(option)};
+        if (!accepted)
+            return {.error = "Valeur invalide pour " + std::string(option)};
     }
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};

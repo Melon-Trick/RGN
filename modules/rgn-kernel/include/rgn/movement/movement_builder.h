@@ -4,24 +4,39 @@
 #include <memory>
 
 namespace rgn {
-enum class MovementMetric { spatial,gravityPlane };
-enum class EndpointSupport { any,required,forbidden };
-struct MovementLimits {
-    double maximumSpeed,maximumAcceleration,maximumRange,maximumDuration;
+enum class MovementMetric {
+    spatial,
+    gravityPlane
 };
-struct MovementObjective {double costPerSecond,fixedCost;int priority;};
+enum class EndpointSupport {
+    any,
+    required,
+    forbidden
+};
+struct MovementLimits {
+    double maximumSpeed, maximumAcceleration, maximumRange, maximumDuration;
+};
+struct MovementObjective {
+    double costPerSecond, fixedCost;
+    int priority;
+};
 // Signed axis quantities; infinite bounds explicitly mean unbounded. Observed
 // values must still be finite. NaN/reversed intervals are invalid configuration.
-struct MovementInterval {double minimum,maximum;};
+struct MovementInterval {
+    double minimum, maximum;
+};
 struct GravityTransfer {
     // Axis points against the world's uniform gravity. Velocity intervals bound
     // actual departure/arrival speeds, NOT just impulse deltas. Changes are
     // separate constraints; the host must approve/apply their physical effects.
-    MovementInterval departureVelocity,arrivalVelocity,initialChange,terminalChange;
+    MovementInterval departureVelocity, arrivalVelocity, initialChange, terminalChange;
 };
 struct MovementDescription {
-    MovementLimits limits;MovementMetric metric;MovementObjective objective;
-    MovementContact contact;EndpointSupport endpoints;
+    MovementLimits limits;
+    MovementMetric metric;
+    MovementObjective objective;
+    MovementContact contact;
+    EndpointSupport endpoints;
     // nullopt explicitly preserves both requested endpoint velocities, with no
     // impulse. Otherwise solve the gravity-axis transfer and retain cubic
     // interpolation in its orthogonal plane. No behavior names or reserved keys.
@@ -30,7 +45,10 @@ struct MovementDescription {
     // it never disables the kinematic limits or whole-body validation.
     std::optional<double> maximumControlAcceleration;
 };
-struct MovementCreation {MovementStatus status;std::shared_ptr<const MovementModel> model;};
+struct MovementCreation {
+    MovementStatus status;
+    std::shared_ptr<const MovementModel> model;
+};
 // First declarative interpreter: one cubic segment, uniform gravity and constant
 // opaque hostState. The host retains body/geometry/contact/actuation semantics.
 // No takeoff/locomotion type is inferred from a registry key. Complex movement
@@ -39,19 +57,24 @@ struct MovementCreation {MovementStatus status;std::shared_ptr<const MovementMod
 // allocation/IO; build copies an immutable configured model into shared ownership.
 class MovementBuilder {
 public:
-    MovementBuilder()=default;
-    explicit MovementBuilder(const MovementDescription&)noexcept;
-    MovementBuilder& kinematics(MovementLimits,MovementMetric)noexcept;
-    MovementBuilder& objective(MovementObjective)noexcept;
-    MovementBuilder& contacts(MovementContact,EndpointSupport)noexcept;
-    MovementBuilder& velocityTransfer(std::optional<GravityTransfer>)noexcept;
-    MovementBuilder& controlAcceleration(std::optional<double>)noexcept;
-    std::optional<MovementDescription> description()const noexcept;
-    MovementCreation build(SourceRevision)const noexcept;
+    MovementBuilder() = default;
+    explicit MovementBuilder(const MovementDescription&) noexcept;
+    MovementBuilder& kinematics(MovementLimits, MovementMetric) noexcept;
+    MovementBuilder& objective(MovementObjective) noexcept;
+    MovementBuilder& contacts(MovementContact, EndpointSupport) noexcept;
+    MovementBuilder& velocityTransfer(std::optional<GravityTransfer>) noexcept;
+    MovementBuilder& controlAcceleration(std::optional<double>) noexcept;
+    std::optional<MovementDescription> description() const noexcept;
+    MovementCreation build(SourceRevision) const noexcept;
+
 private:
-    std::optional<MovementLimits> limits_;std::optional<MovementMetric> metric_;
-    std::optional<MovementObjective> objective_;std::optional<MovementContact> contact_;
-    std::optional<EndpointSupport> endpoints_;std::optional<GravityTransfer> transfer_;
-    std::optional<double> control_;bool transferSelected_{},controlSelected_{};
+    std::optional<MovementLimits> limits_;
+    std::optional<MovementMetric> metric_;
+    std::optional<MovementObjective> objective_;
+    std::optional<MovementContact> contact_;
+    std::optional<EndpointSupport> endpoints_;
+    std::optional<GravityTransfer> transfer_;
+    std::optional<double> control_;
+    bool transferSelected_{}, controlSelected_{};
 };
 } // namespace rgn

@@ -11,7 +11,13 @@
 #include "scene/preview.h"
 
 namespace rgn::studio {
-enum class Scenario{none,forward,roundtrip,interrupt,edit};
+enum class Scenario {
+    none,
+    forward,
+    roundtrip,
+    interrupt,
+    edit
+};
 struct Settings {
     int width{};
     int height{};

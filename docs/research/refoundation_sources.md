@@ -309,3 +309,14 @@ groupes indépendants, complétés par S18 pour les propriétaires. Ni ces lectu
 ni le pilote Fraction ne prouvent le programme C++ ou l'extension aux coûts nuls :
 raisonnement/adaptation, corpus indépendants, mesures et limites dans
 [le lot original](../kernel.md#original-dstar) et [l'audit T15](../kernel.md#incremental-family).
+
+### Formatage natif demandé par l'utilisateur
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S90 | LLVM, [ClangFormat](https://clang.llvm.org/docs/ClangFormat.html) et [options de style](https://clang.llvm.org/docs/ClangFormatStyleOptions.html) | Style de fichier et options du formateur. Deux pages du même outil, une seule source. Le dépôt épingle l'exécutable 22.1.8 réellement vérifié ; la documentation vivante peut évoluer. Le formatage ne prouve pas l'équivalence sémantique. |
+| S91 | Google, [C++ Style Guide — Formatting](https://google.github.io/styleguide/cppguide.html#Formatting) | Cohérence de présentation et usage d'outils ; ne pas importer automatiquement leurs choix d'indentation ou de langage. RGN conserve son style LLVM à quatre espaces déjà défini. |
+
+S18/Core Guidelines NL complète S90 et S91 : trois travaux distincts pour une
+présentation lisible et cohérente. Aucune dépendance de production nouvelle,
+aucun import de code ; clang-format est un outil local de développement.

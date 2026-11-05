@@ -9,8 +9,13 @@
 #include <span>
 
 namespace rgn {
-struct MovementSupport { std::uint64_t value{}; friend bool operator==(MovementSupport,MovementSupport)=default; };
-struct MovementBody { std::uint64_t value{}; };
+struct MovementSupport {
+    std::uint64_t value{};
+    friend bool operator==(MovementSupport, MovementSupport) = default;
+};
+struct MovementBody {
+    std::uint64_t value{};
+};
 // Positions/velocities use the source's declared navigation frame and units.
 // hostState identifies extra host state (orientation/posture/resources, etc.)
 // under the source revision. Its owner guarantees semantic identity/lifetime;
@@ -19,15 +24,47 @@ struct MovementState {
     Vec3 position, velocity;
     std::optional<MovementSupport> support;
     std::uint64_t hostState{};
-    friend bool operator==(const MovementState&,const MovementState&)=default;
+    friend bool operator==(const MovementState&, const MovementState&) = default;
 };
-struct MovementRequest { MovementState initial, terminal; MovementBody body; double duration; };
+struct MovementRequest {
+    MovementState initial, terminal;
+    MovementBody body;
+    double duration;
+};
 enum class MovementStatus {
-    ready, refused, unsupported, invalidInput, invalidSettings, stale, workLimit,
-    memoryLimit, allocationFailure, callbackFailure, numericRange, missingData, phaseLimit
+    ready,
+    refused,
+    unsupported,
+    invalidInput,
+    invalidSettings,
+    stale,
+    workLimit,
+    memoryLimit,
+    allocationFailure,
+    callbackFailure,
+    numericRange,
+    missingData,
+    phaseLimit
 };
-enum class MovementRefusal { none, duration, range, velocity, acceleration, launch, landing, support, collision, capability, coverage, endpoint };
-enum class MovementContact { continuousSupport, endpointSupport, takeoffAndLanding };
+enum class MovementRefusal {
+    none,
+    duration,
+    range,
+    velocity,
+    acceleration,
+    launch,
+    landing,
+    support,
+    collision,
+    capability,
+    coverage,
+    endpoint
+};
+enum class MovementContact {
+    continuousSupport,
+    endpointSupport,
+    takeoffAndLanding
+};
 // Plain program data, no per-action virtual object/heap allocation. extension
 // is model-owned program data/seed identity under model/source revisions. Any
 // referenced extension storage remains explicitly owned/bounded by the host.
@@ -38,7 +75,11 @@ struct MovementProgram {
     MovementContact contact;
     std::uint64_t extension{};
 };
-struct MovementPrediction { MovementStatus status; MovementRefusal refusal; MovementProgram program; };
+struct MovementPrediction {
+    MovementStatus status;
+    MovementRefusal refusal;
+    MovementProgram program;
+};
 class MovementModel;
 // Finite model/duration generation choices, independent of Ground/Volume or
 // search. Horizon does not replace physical model/body validation. Builders
@@ -53,24 +94,49 @@ struct MovementChecks;
 struct MovementPreparation;
 class MovementCandidate {
 public:
-    MovementCandidate(const MovementCandidate&)=default;
-    MovementCandidate& operator=(const MovementCandidate&)=default;
-    const MovementRequest& request() const noexcept {return request_;}
-    const MovementProgram& program() const noexcept {return program_;}
-    SourceRevision sourceRevision() const noexcept {return source_;}
-    SourceRevision modelRevision() const noexcept {return model_;}
+    MovementCandidate(const MovementCandidate&) = default;
+    MovementCandidate& operator=(const MovementCandidate&) = default;
+    const MovementRequest& request() const noexcept {
+        return request_;
+    }
+    const MovementProgram& program() const noexcept {
+        return program_;
+    }
+    SourceRevision sourceRevision() const noexcept {
+        return source_;
+    }
+    SourceRevision modelRevision() const noexcept {
+        return model_;
+    }
+
 private:
-    friend MovementPreparation prepareMovement(const MovementModel&,const MovementRequest&,MovementWorld&,
-        MovementChecks,WorkBudget&,std::pmr::memory_resource&);
-    MovementCandidate(MovementRequest request,SourceRevision source,SourceRevision model,MovementProgram program)
-        :request_(request),source_(source),model_(model),program_(program){}
+    friend MovementPreparation prepareMovement(const MovementModel&,
+                                               const MovementRequest&,
+                                               MovementWorld&,
+                                               MovementChecks,
+                                               WorkBudget&,
+                                               std::pmr::memory_resource&);
+    MovementCandidate(MovementRequest request,
+                      SourceRevision source,
+                      SourceRevision model,
+                      MovementProgram program)
+        : request_(request), source_(source), model_(model), program_(program) {}
     MovementRequest request_;
-    SourceRevision source_,model_;
+    SourceRevision source_, model_;
     MovementProgram program_;
 };
-struct MovementSample { Vec3 position, velocity, acceleration; std::uint64_t hostState{}; };
-struct MovementSampleResult { MovementStatus status; MovementSample sample; };
-struct MovementBoundsResult { MovementStatus status; std::optional<Aabb> bounds; };
+struct MovementSample {
+    Vec3 position, velocity, acceleration;
+    std::uint64_t hostState{};
+};
+struct MovementSampleResult {
+    MovementStatus status;
+    MovementSample sample;
+};
+struct MovementBoundsResult {
+    MovementStatus status;
+    std::optional<Aabb> bounds;
+};
 // Configured model is immutable during preparation/use. Metadata is O(1).
 // Callbacks are synchronous, cooperate with context credits/scratch, and never
 // apply movement or mutate published state. sample/bounds interpret only this
@@ -84,20 +150,26 @@ struct MovementBoundsResult { MovementStatus status; std::optional<Aabb> bounds;
 // checks these boundaries; later execution must revalidate its own authority.
 class MovementModel {
 public:
-    virtual ~MovementModel()=default;
-    virtual SourceRevision revision() const noexcept=0;
-    virtual MovementPrediction predict(const MovementRequest&,Vec3 gravity,WorkContext&) const=0;
-    virtual MovementSampleResult sample(const MovementCandidate&,double elapsed,WorkContext&) const=0;
-    virtual MovementBoundsResult bounds(const MovementCandidate&,double begin,double end,WorkContext&) const=0;
+    virtual ~MovementModel() = default;
+    virtual SourceRevision revision() const noexcept = 0;
+    virtual MovementPrediction
+    predict(const MovementRequest&, Vec3 gravity, WorkContext&) const = 0;
+    virtual MovementSampleResult
+    sample(const MovementCandidate&, double elapsed, WorkContext&) const = 0;
+    virtual MovementBoundsResult
+    bounds(const MovementCandidate&, double begin, double end, WorkContext&) const = 0;
 };
 class MovementTrajectory {
 public:
-    virtual ~MovementTrajectory()=default;
-    virtual double duration() const noexcept=0;
-    virtual MovementSampleResult sample(double elapsed)=0;
-    virtual MovementBoundsResult bounds(double begin,double end)=0;
+    virtual ~MovementTrajectory() = default;
+    virtual double duration() const noexcept = 0;
+    virtual MovementSampleResult sample(double elapsed) = 0;
+    virtual MovementBoundsResult bounds(double begin, double end) = 0;
 };
-enum class MovementCoverage { endpoints, wholeMovement };
+enum class MovementCoverage {
+    endpoints,
+    wholeMovement
+};
 struct MovementBodyCheck {
     MovementStatus status;
     MovementRefusal refusal;
@@ -111,18 +183,23 @@ struct MovementBodyCheck {
 // recurse into preparation. The host keeps actual command application/physics.
 class MovementWorld {
 public:
-    virtual ~MovementWorld()=default;
-    virtual SourceRevision revision() const noexcept=0;
-    virtual Vec3 gravity() const noexcept=0;
-    virtual MovementBodyCheck validate(const MovementCandidate&,MovementTrajectory&,WorkContext&)=0;
+    virtual ~MovementWorld() = default;
+    virtual SourceRevision revision() const noexcept = 0;
+    virtual Vec3 gravity() const noexcept = 0;
+    virtual MovementBodyCheck
+    validate(const MovementCandidate&, MovementTrajectory&, WorkContext&) = 0;
 };
 struct MovementChecks {
-    MovementChecks(std::size_t scratchBytes,double positionError,double velocityError) noexcept
-        : maximumBytes(scratchBytes),positionTolerance(positionError),velocityTolerance(velocityError) {}
+    MovementChecks(std::size_t scratchBytes, double positionError, double velocityError) noexcept
+        : maximumBytes(scratchBytes), positionTolerance(positionError),
+          velocityTolerance(velocityError) {}
     std::size_t maximumBytes;
     double positionTolerance, velocityTolerance;
 };
-struct MovementStatistics { std::uint64_t work{}; std::size_t peakBytes{}; };
+struct MovementStatistics {
+    std::uint64_t work{};
+    std::size_t peakBytes{};
+};
 struct MovementSampling {
     MovementStatus status;
     MovementSample sample;
@@ -132,8 +209,13 @@ struct MovementSampling {
 // Refuses stale model/source, ignored budget/allocation failures, exceptions and
 // non-finite samples. Scratch is attempt-local and cannot escape. Same source/
 // model/data lifetime contract as prepareMovement, with no IO or actuation.
-MovementSampling sampleMovement(const MovementModel&,const MovementCandidate&,double elapsed,MovementWorld&,
-    std::size_t scratchBytes,WorkBudget&,std::pmr::memory_resource&);
+MovementSampling sampleMovement(const MovementModel&,
+                                const MovementCandidate&,
+                                double elapsed,
+                                MovementWorld&,
+                                std::size_t scratchBytes,
+                                WorkBudget&,
+                                std::pmr::memory_resource&);
 struct MovementPreparation {
     MovementStatus status;
     MovementRefusal refusal;
@@ -144,6 +226,10 @@ struct MovementPreparation {
 // Budget/resource live through this call. Model/world and any referenced host
 // program data must survive subsequent candidate use. Scratch must not escape.
 // Upstream deallocation is nonthrowing; no IO, implicit retry or budget renewal.
-MovementPreparation prepareMovement(const MovementModel&,const MovementRequest&,MovementWorld&,
-    MovementChecks,WorkBudget&,std::pmr::memory_resource&);
+MovementPreparation prepareMovement(const MovementModel&,
+                                    const MovementRequest&,
+                                    MovementWorld&,
+                                    MovementChecks,
+                                    WorkBudget&,
+                                    std::pmr::memory_resource&);
 } // namespace rgn

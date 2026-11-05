@@ -12,537 +12,1353 @@
 #include <string_view>
 
 namespace {
-using namespace rgn;using namespace rgn::studio::simulation;
-namespace demo=rgn::studio::simulation::demonstration;
-constexpr std::uint64_t credits=100000000;
-constexpr NavigationOverridePolicy allow{true,true,true,true,true,true};
-void require(bool value,const char* text){if(!value)throw std::runtime_error(text);}
-NavigationSettings settings(){return {std::string(searchAlgorithms::aStar),{10000,20000,4<<20},{1<<20,1e-7,1e-7},
-    {256,4<<20,1<<20},{1e-6,1e-6,1e-6,.125,1<<16},1<<20};}
-NavigationConfiguration resolved(const NavigationSettings& value){auto built=NavigationConfigurationBuilder().common(value,{40,1}).requestPolicy(allow).resolve({41,1},256);
-    require(built.configuration.has_value(),"configuration resolved");return std::move(*built.configuration);}
-void configuration(){
-    auto common=settings();NavigationOverrides profile,request;profile.search=SearchLimits{12,24,4096};profile.execution=MovementExecutionSettings{.1,.2,.3,.25,8192};
-    request.search=SearchLimits{4,8,2048};request.maximumPathBytes=0;
-    auto builder=NavigationConfigurationBuilder().common(common,{1,1}).profile(profile,{2,1}).request(request,{3,1}).requestPolicy(allow);
-    auto result=builder.resolve({4,1},256);require(result.status==ConfigurationStatus::ready&&result.configuration,"all layers resolve");
-    const auto& c=*result.configuration;require(c.values().search.maximumStates==4&&c.values().maximumPathBytes==0,"order and explicit zero");
-    require(c.origins().search==ConfigurationOrigin::request&&c.origins().execution==ConfigurationOrigin::profile&&c.origins().checks==ConfigurationOrigin::common,"section provenance");
-    require(c.provenance().common==SourceRevision{1,1}&&c.provenance().profile==SourceRevision{2,1}&&c.provenance().request==SourceRevision{3,1},"all source revisions");
-    common.strategy="changed";profile.execution->maximumStep=9;request.search=SearchLimits{99,99,99};
-    require(c.values().strategy==searchAlgorithms::aStar&&c.values().execution.maximumStep==.25&&c.values().search.maximumStates==4,"owned frozen values");
-    require(NavigationConfigurationBuilder().resolve({0,0},256).status==ConfigurationStatus::invalidSettings,"required common/policy");
-    common=settings();NavigationOverrides equal;equal.maximumPathBytes=common.maximumPathBytes;
-    require(NavigationConfigurationBuilder().common(common,{1,1}).request(equal,{2,1}).requestPolicy({}).resolve({3,1},256).status==ConfigurationStatus::forbiddenOverride,"forbidden even equal");
-    require(NavigationConfigurationBuilder().common(common,{1,1}).requestPolicy(allow).resolve({2,1},0).status==ConfigurationStatus::keyLimit,"explicit key bound");
-    common.execution.maximumStep=0;
-    require(builder.resolve({4,2},256).status==ConfigurationStatus::invalidSettings,"invalid common not masked by valid later layer");
+using namespace rgn;
+using namespace rgn::studio::simulation;
+namespace demo = rgn::studio::simulation::demonstration;
+constexpr std::uint64_t credits = 100000000;
+constexpr NavigationOverridePolicy allow{true, true, true, true, true, true};
+void require(bool value, const char* text) {
+    if (!value)
+        throw std::runtime_error(text);
 }
-struct Line final:MovementSource {
-    SourceRevision version{10,1};std::vector<MovementState> states{{{0,0,0},{},{},0},{{2,0,0},{},{},0},{{4,0,0},{},{},0}};
+NavigationSettings settings() {
+    return {std::string(searchAlgorithms::aStar),
+            {10000, 20000, 4 << 20},
+            {1 << 20, 1e-7, 1e-7},
+            {256, 4 << 20, 1 << 20},
+            {1e-6, 1e-6, 1e-6, .125, 1 << 16},
+            1 << 20};
+}
+NavigationConfiguration resolved(const NavigationSettings& value) {
+    auto built = NavigationConfigurationBuilder()
+                     .common(value, {40, 1})
+                     .requestPolicy(allow)
+                     .resolve({41, 1}, 256);
+    require(built.configuration.has_value(), "configuration resolved");
+    return std::move(*built.configuration);
+}
+void configuration() {
+    auto common = settings();
+    NavigationOverrides profile, request;
+    profile.search = SearchLimits{12, 24, 4096};
+    profile.execution = MovementExecutionSettings{.1, .2, .3, .25, 8192};
+    request.search = SearchLimits{4, 8, 2048};
+    request.maximumPathBytes = 0;
+    auto builder = NavigationConfigurationBuilder()
+                       .common(common, {1, 1})
+                       .profile(profile, {2, 1})
+                       .request(request, {3, 1})
+                       .requestPolicy(allow);
+    auto result = builder.resolve({4, 1}, 256);
+    require(result.status == ConfigurationStatus::ready && result.configuration,
+            "all layers resolve");
+    const auto& c = *result.configuration;
+    require(c.values().search.maximumStates == 4 && c.values().maximumPathBytes == 0,
+            "order and explicit zero");
+    require(c.origins().search == ConfigurationOrigin::request
+                && c.origins().execution == ConfigurationOrigin::profile
+                && c.origins().checks == ConfigurationOrigin::common,
+            "section provenance");
+    require(c.provenance().common == SourceRevision{1, 1}
+                && c.provenance().profile == SourceRevision{2, 1}
+                && c.provenance().request == SourceRevision{3, 1},
+            "all source revisions");
+    common.strategy = "changed";
+    profile.execution->maximumStep = 9;
+    request.search = SearchLimits{99, 99, 99};
+    require(c.values().strategy == searchAlgorithms::aStar
+                && c.values().execution.maximumStep == .25 && c.values().search.maximumStates == 4,
+            "owned frozen values");
+    require(NavigationConfigurationBuilder().resolve({0, 0}, 256).status
+                == ConfigurationStatus::invalidSettings,
+            "required common/policy");
+    common = settings();
+    NavigationOverrides equal;
+    equal.maximumPathBytes = common.maximumPathBytes;
+    require(NavigationConfigurationBuilder()
+                    .common(common, {1, 1})
+                    .request(equal, {2, 1})
+                    .requestPolicy({})
+                    .resolve({3, 1}, 256)
+                    .status
+                == ConfigurationStatus::forbiddenOverride,
+            "forbidden even equal");
+    require(NavigationConfigurationBuilder()
+                    .common(common, {1, 1})
+                    .requestPolicy(allow)
+                    .resolve({2, 1}, 0)
+                    .status
+                == ConfigurationStatus::keyLimit,
+            "explicit key bound");
+    common.execution.maximumStep = 0;
+    require(builder.resolve({4, 2}, 256).status == ConfigurationStatus::invalidSettings,
+            "invalid common not masked by valid later layer");
+}
+struct Line final : MovementSource {
+    SourceRevision version{10, 1};
+    std::vector<MovementState> states{
+        {{0, 0, 0}, {}, {}, 0}, {{2, 0, 0}, {}, {}, 0}, {{4, 0, 0}, {}, {}, 0}};
     std::vector<std::shared_ptr<const MovementModel>> edgeModels;
-    std::shared_ptr<const MovementModel> model=MovementBuilder(demo::dashing({20,40,20,10},{1,0,0})).build({11,1}).model;
-    std::function<void(WorkContext&)> callback,stateCallback;
-    SourceRevision revision()const noexcept override{return version;}
-    MovementNodeResult state(SearchState id,WorkContext& c)override{
-        if(stateCallback)stateCallback(c);
-        if(!c.work.consume(1))return {SearchSourceStatus::workLimit,{}};
-        return id.value<states.size()?MovementNodeResult{SearchSourceStatus::ready,states[id.value]}:MovementNodeResult{SearchSourceStatus::invalid,{}};
+    std::shared_ptr<const MovementModel> model =
+        MovementBuilder(demo::dashing({20, 40, 20, 10}, {1, 0, 0})).build({11, 1}).model;
+    std::function<void(WorkContext&)> callback, stateCallback;
+    SourceRevision revision() const noexcept override {
+        return version;
     }
-    MovementLookup describe(SearchAction id,WorkContext& c)override{
-        if(!c.work.consume(1))return {SearchSourceStatus::workLimit,{}};
-        if(id.value>=states.size()-1)return {SearchSourceStatus::invalid,{}};
-        return {SearchSourceStatus::ready,MovementTransition{{id.value},{id.value+1},id,edgeModels.empty()?model:edgeModels[id.value],{states[id.value],states[id.value+1],{1},2}}};
+    MovementNodeResult state(SearchState id, WorkContext& c) override {
+        if (stateCallback)
+            stateCallback(c);
+        if (!c.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        return id.value < states.size()
+                   ? MovementNodeResult{SearchSourceStatus::ready, states[id.value]}
+                   : MovementNodeResult{SearchSourceStatus::invalid, {}};
     }
-    SearchSourceStatus expand(SearchState id,MovementTransitionSink& sink,WorkContext& c)override{
-        if(callback)callback(c);if(id.value>=states.size()-1)return SearchSourceStatus::ready;auto edge=describe({id.value},c);
-        if(edge.status!=SearchSourceStatus::ready)return edge.status;
-        return sink.offer(*edge.transition)?SearchSourceStatus::ready:SearchSourceStatus::invalid;
+    MovementLookup describe(SearchAction id, WorkContext& c) override {
+        if (!c.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        if (id.value >= states.size() - 1)
+            return {SearchSourceStatus::invalid, {}};
+        return {SearchSourceStatus::ready,
+                MovementTransition{{id.value},
+                                   {id.value + 1},
+                                   id,
+                                   edgeModels.empty() ? model : edgeModels[id.value],
+                                   {states[id.value], states[id.value + 1], {1}, 2}}};
     }
-    SearchPresence presence(SearchState id,WorkContext&)override{return {SearchSourceStatus::ready,id.value<states.size()};}
-    SearchSourceStatus incoming(SearchState id,MovementTransitionSink& sink,WorkContext& c)override{
-        if(id.value==0)return SearchSourceStatus::ready;auto edge=describe({id.value-1},c);
-        if(edge.status!=SearchSourceStatus::ready)return edge.status;
-        return sink.offer(*edge.transition)?SearchSourceStatus::ready:SearchSourceStatus::invalid;
+    SearchSourceStatus
+    expand(SearchState id, MovementTransitionSink& sink, WorkContext& c) override {
+        if (callback)
+            callback(c);
+        if (id.value >= states.size() - 1)
+            return SearchSourceStatus::ready;
+        auto edge = describe({id.value}, c);
+        if (edge.status != SearchSourceStatus::ready)
+            return edge.status;
+        return sink.offer(*edge.transition) ? SearchSourceStatus::ready
+                                            : SearchSourceStatus::invalid;
+    }
+    SearchPresence presence(SearchState id, WorkContext&) override {
+        return {SearchSourceStatus::ready, id.value < states.size()};
+    }
+    SearchSourceStatus
+    incoming(SearchState id, MovementTransitionSink& sink, WorkContext& c) override {
+        if (id.value == 0)
+            return SearchSourceStatus::ready;
+        auto edge = describe({id.value - 1}, c);
+        if (edge.status != SearchSourceStatus::ready)
+            return edge.status;
+        return sink.offer(*edge.transition) ? SearchSourceStatus::ready
+                                            : SearchSourceStatus::invalid;
     }
 };
 struct Fixture {
-    rgn_tests::TrackingResource memory;rgn_tests::BoxWorld world;Line line;SearchRegistry registry;
-    NavigationConfiguration config=resolved(settings());
-    NavigationBuilder builder(){return NavigationBuilder().body({1},world).configuration(config).search(registry).source(line,{0},{2});}
-    NavigationBuild build(WorkBudget& work){return builder().build(line.states.front(),line.states.back(),{12,1},work,memory);}
+    rgn_tests::TrackingResource memory;
+    rgn_tests::BoxWorld world;
+    Line line;
+    SearchRegistry registry;
+    NavigationConfiguration config = resolved(settings());
+    NavigationBuilder builder() {
+        return NavigationBuilder()
+            .body({1}, world)
+            .configuration(config)
+            .search(registry)
+            .source(line, {0}, {2});
+    }
+    NavigationBuild build(WorkBudget& work) {
+        return builder().build(line.states.front(), line.states.back(), {12, 1}, work, memory);
+    }
 };
-struct Corrupt final:SearchQuery {
-    std::unique_ptr<SearchQuery> inner;unsigned mode;
-    Corrupt(std::unique_ptr<SearchQuery> inner,unsigned mode):inner(std::move(inner)),mode(mode){}
-    SearchReport changed(SearchReport report)const{if(mode==0)++report.revision.revision;if(mode==2)report.cost+=1;return report;}
-    SearchReport advance(std::uint64_t n)override{return changed(inner->advance(n));}
-    SearchReport report()const noexcept override{return changed(inner->report());}
-    void cancel()noexcept override{inner->cancel();}
-    SearchCopyStatus copyPath(std::span<SearchPathStep> output)noexcept override{
-        const auto copied=inner->copyPath(output);if(copied==SearchCopyStatus::copied){
-            if(mode==1)output.front().state={99};if(mode==3&&output.size()>2)output[1].cost+=1;}
+struct Corrupt final : SearchQuery {
+    std::unique_ptr<SearchQuery> inner;
+    unsigned mode;
+    Corrupt(std::unique_ptr<SearchQuery> inner, unsigned mode)
+        : inner(std::move(inner)), mode(mode) {}
+    SearchReport changed(SearchReport report) const {
+        if (mode == 0)
+            ++report.revision.revision;
+        if (mode == 2)
+            report.cost += 1;
+        return report;
+    }
+    SearchReport advance(std::uint64_t n) override {
+        return changed(inner->advance(n));
+    }
+    SearchReport report() const noexcept override {
+        return changed(inner->report());
+    }
+    void cancel() noexcept override {
+        inner->cancel();
+    }
+    SearchCopyStatus copyPath(std::span<SearchPathStep> output) noexcept override {
+        const auto copied = inner->copyPath(output);
+        if (copied == SearchCopyStatus::copied) {
+            if (mode == 1)
+                output.front().state = {99};
+            if (mode == 3 && output.size() > 2)
+                output[1].cost += 1;
+        }
         return copied;
     }
 };
-void ready(NavigationPlan& plan){for(unsigned i=0;i<10000&&plan.report().phase==NavigationPhase::planning;++i)plan.advance(64);
-    if(plan.report().phase!=NavigationPhase::ready)std::fprintf(stderr,"navigation failed issue=%d source=%d search=%d movement=%d refusal=%d\n",int(plan.report().problem.issue),int(plan.report().problem.source),int(plan.report().search.status),int(plan.report().problem.movement),int(plan.report().problem.refusal));
-    require(plan.report().phase==NavigationPhase::ready,"whole path prepared");}
-void incrementalConfigurationResolution(){
-    auto common=settings();NavigationOverrides profile,request;
-    const auto resolve=[&]{return NavigationConfigurationBuilder().common(common,{1,1}).profile(profile,{2,1})
-        .request(request,{3,1}).requestPolicy({true,true,true,true,true,true,true}).resolve({4,1},256);};
-    auto absent=resolve();require(absent.configuration&&!absent.configuration->values().incremental
-        &&!absent.configuration->origins().incremental,"static configuration has no invented incremental values or origin");
-    common.incremental=NavigationIncrementalResources{4096,12};
-    auto shared=resolve();require(shared.configuration&&shared.configuration->values().incremental->maximumScratchBytes==4096
-        &&shared.configuration->values().incremental->maximumChangedStates==12
-        &&shared.configuration->origins().incremental==ConfigurationOrigin::common,"common incremental section inherited");
-    profile.incremental=NavigationIncrementalResources{0,5};
-    auto profiled=resolve();require(profiled.configuration&&profiled.configuration->values().incremental->maximumScratchBytes==0
-        &&profiled.configuration->values().incremental->maximumChangedStates==5
-        &&profiled.configuration->origins().incremental==ConfigurationOrigin::profile,"profile replaces complete section, including zero");
-    request.incremental=NavigationIncrementalResources{7,0};
-    auto requested=resolve();require(requested.configuration&&requested.configuration->values().incremental->maximumScratchBytes==7
-        &&requested.configuration->values().incremental->maximumChangedStates==0
-        &&requested.configuration->origins().incremental==ConfigurationOrigin::request,"request replaces whole section without nested inheritance");
-    require(requested.configuration->values().search.maximumStates==common.search.maximumStates
-        &&requested.configuration->values().search.maximumQueuedEntries==common.search.maximumQueuedEntries
-        &&requested.configuration->values().search.maximumBytes==common.search.maximumBytes,"additional resources do not duplicate/override search caps");
-    common.incremental.reset();profile.incremental.reset();
-    auto introduced=resolve();require(introduced.configuration&&introduced.configuration->origins().incremental==ConfigurationOrigin::request,
-        "authorized request can supply otherwise missing section");
-    request.incremental=NavigationIncrementalResources{std::numeric_limits<std::size_t>::max(),std::numeric_limits<std::size_t>::max()};
-    auto largest=resolve();require(largest.configuration
-        &&largest.configuration->values().incremental->maximumScratchBytes==std::numeric_limits<std::size_t>::max()
-        &&largest.configuration->values().incremental->maximumChangedStates==std::numeric_limits<std::size_t>::max(),
-        "resolution does not add quotas, allocate their sizes or narrow size_t");
+void ready(NavigationPlan& plan) {
+    for (unsigned i = 0; i < 10000 && plan.report().phase == NavigationPhase::planning; ++i)
+        plan.advance(64);
+    if (plan.report().phase != NavigationPhase::ready)
+        std::fprintf(stderr,
+                     "navigation failed issue=%d source=%d search=%d movement=%d refusal=%d\n",
+                     int(plan.report().problem.issue),
+                     int(plan.report().problem.source),
+                     int(plan.report().search.status),
+                     int(plan.report().problem.movement),
+                     int(plan.report().problem.refusal));
+    require(plan.report().phase == NavigationPhase::ready, "whole path prepared");
 }
-void incrementalConfigurationPermissions(){
-    auto common=settings();common.incremental=NavigationIncrementalResources{4096,12};
-    NavigationOverrides patch;patch.incremental=common.incremental;
-    for(const auto value:{NavigationIncrementalResources{4096,12},NavigationIncrementalResources{0,0}}){
-        patch.incremental=value;
-        auto forbidden=NavigationConfigurationBuilder().common(common,{1,1}).request(patch,{3,1}).requestPolicy(allow).resolve({4,1},256);
-        require(forbidden.status==ConfigurationStatus::forbiddenOverride&&!forbidden.configuration,
+void incrementalConfigurationResolution() {
+    auto common = settings();
+    NavigationOverrides profile, request;
+    const auto resolve = [&] {
+        return NavigationConfigurationBuilder()
+            .common(common, {1, 1})
+            .profile(profile, {2, 1})
+            .request(request, {3, 1})
+            .requestPolicy({true, true, true, true, true, true, true})
+            .resolve({4, 1}, 256);
+    };
+    auto absent = resolve();
+    require(absent.configuration && !absent.configuration->values().incremental
+                && !absent.configuration->origins().incremental,
+            "static configuration has no invented incremental values or origin");
+    common.incremental = NavigationIncrementalResources{4096, 12};
+    auto shared = resolve();
+    require(shared.configuration
+                && shared.configuration->values().incremental->maximumScratchBytes == 4096
+                && shared.configuration->values().incremental->maximumChangedStates == 12
+                && shared.configuration->origins().incremental == ConfigurationOrigin::common,
+            "common incremental section inherited");
+    profile.incremental = NavigationIncrementalResources{0, 5};
+    auto profiled = resolve();
+    require(profiled.configuration
+                && profiled.configuration->values().incremental->maximumScratchBytes == 0
+                && profiled.configuration->values().incremental->maximumChangedStates == 5
+                && profiled.configuration->origins().incremental == ConfigurationOrigin::profile,
+            "profile replaces complete section, including zero");
+    request.incremental = NavigationIncrementalResources{7, 0};
+    auto requested = resolve();
+    require(requested.configuration
+                && requested.configuration->values().incremental->maximumScratchBytes == 7
+                && requested.configuration->values().incremental->maximumChangedStates == 0
+                && requested.configuration->origins().incremental == ConfigurationOrigin::request,
+            "request replaces whole section without nested inheritance");
+    require(requested.configuration->values().search.maximumStates == common.search.maximumStates
+                && requested.configuration->values().search.maximumQueuedEntries
+                       == common.search.maximumQueuedEntries
+                && requested.configuration->values().search.maximumBytes
+                       == common.search.maximumBytes,
+            "additional resources do not duplicate/override search caps");
+    common.incremental.reset();
+    profile.incremental.reset();
+    auto introduced = resolve();
+    require(introduced.configuration
+                && introduced.configuration->origins().incremental == ConfigurationOrigin::request,
+            "authorized request can supply otherwise missing section");
+    request.incremental = NavigationIncrementalResources{std::numeric_limits<std::size_t>::max(),
+                                                         std::numeric_limits<std::size_t>::max()};
+    auto largest = resolve();
+    require(largest.configuration
+                && largest.configuration->values().incremental->maximumScratchBytes
+                       == std::numeric_limits<std::size_t>::max()
+                && largest.configuration->values().incremental->maximumChangedStates
+                       == std::numeric_limits<std::size_t>::max(),
+            "resolution does not add quotas, allocate their sizes or narrow size_t");
+}
+void incrementalConfigurationPermissions() {
+    auto common = settings();
+    common.incremental = NavigationIncrementalResources{4096, 12};
+    NavigationOverrides patch;
+    patch.incremental = common.incremental;
+    for (const auto value :
+         {NavigationIncrementalResources{4096, 12}, NavigationIncrementalResources{0, 0}}) {
+        patch.incremental = value;
+        auto forbidden = NavigationConfigurationBuilder()
+                             .common(common, {1, 1})
+                             .request(patch, {3, 1})
+                             .requestPolicy(allow)
+                             .resolve({4, 1}, 256);
+        require(
+            forbidden.status == ConfigurationStatus::forbiddenOverride && !forbidden.configuration,
             "old six permissions do not silently authorize incremental override, even equal or zero");
-        auto permitted=NavigationConfigurationBuilder().common(common,{1,1}).request(patch,{3,1})
-            .requestPolicy({false,false,false,false,false,false,true}).resolve({4,1},256);
-        require(permitted.configuration&&permitted.configuration->origins().incremental==ConfigurationOrigin::request,
-            "incremental permission is independent of search and other permissions");
+        auto permitted = NavigationConfigurationBuilder()
+                             .common(common, {1, 1})
+                             .request(patch, {3, 1})
+                             .requestPolicy({false, false, false, false, false, false, true})
+                             .resolve({4, 1}, 256);
+        require(permitted.configuration
+                    && permitted.configuration->origins().incremental
+                           == ConfigurationOrigin::request,
+                "incremental permission is independent of search and other permissions");
     }
-    auto base=NavigationConfigurationBuilder().common(common,{1,1})
-        .requestPolicy({false,false,false,false,false,false,true}).resolve({4,1},256);
-    require(bool(base.configuration),"base profile with incremental permission");
-    auto restricted=NavigationConfigurationBuilder().base(*base.configuration).requestPolicy({}).resolve({4,2},256);
-    require(restricted.configuration&&!restricted.configuration->requestPolicy().incremental
-        &&restricted.configuration->values().incremental->maximumChangedStates==12,"restriction does not delete profile values");
-    auto escalated=NavigationConfigurationBuilder().base(*restricted.configuration)
-        .requestPolicy({false,false,false,false,false,false,true}).resolve({4,3},256);
-    require(escalated.status==ConfigurationStatus::forbiddenOverride&&!escalated.configuration,"base cannot escalate incremental permission");
-    auto refused=NavigationConfigurationBuilder().base(*restricted.configuration).request(patch,{3,1}).resolve({4,3},256);
-    require(refused.status==ConfigurationStatus::forbiddenOverride&&!refused.configuration,"restricted base rejects incremental patch");
-    auto mixed=patch;mixed.maximumPathBytes=0;
-    auto atomic=NavigationConfigurationBuilder().base(*base.configuration).request(mixed,{3,1}).resolve({4,3},256);
-    require(atomic.status==ConfigurationStatus::forbiddenOverride&&!atomic.configuration
-        &&base.configuration->values().maximumPathBytes==common.maximumPathBytes,"one forbidden section rejects whole immutable request");
+    auto base = NavigationConfigurationBuilder()
+                    .common(common, {1, 1})
+                    .requestPolicy({false, false, false, false, false, false, true})
+                    .resolve({4, 1}, 256);
+    require(bool(base.configuration), "base profile with incremental permission");
+    auto restricted = NavigationConfigurationBuilder()
+                          .base(*base.configuration)
+                          .requestPolicy({})
+                          .resolve({4, 2}, 256);
+    require(restricted.configuration && !restricted.configuration->requestPolicy().incremental
+                && restricted.configuration->values().incremental->maximumChangedStates == 12,
+            "restriction does not delete profile values");
+    auto escalated = NavigationConfigurationBuilder()
+                         .base(*restricted.configuration)
+                         .requestPolicy({false, false, false, false, false, false, true})
+                         .resolve({4, 3}, 256);
+    require(escalated.status == ConfigurationStatus::forbiddenOverride && !escalated.configuration,
+            "base cannot escalate incremental permission");
+    auto refused = NavigationConfigurationBuilder()
+                       .base(*restricted.configuration)
+                       .request(patch, {3, 1})
+                       .resolve({4, 3}, 256);
+    require(refused.status == ConfigurationStatus::forbiddenOverride && !refused.configuration,
+            "restricted base rejects incremental patch");
+    auto mixed = patch;
+    mixed.maximumPathBytes = 0;
+    auto atomic = NavigationConfigurationBuilder()
+                      .base(*base.configuration)
+                      .request(mixed, {3, 1})
+                      .resolve({4, 3}, 256);
+    require(atomic.status == ConfigurationStatus::forbiddenOverride && !atomic.configuration
+                && base.configuration->values().maximumPathBytes == common.maximumPathBytes,
+            "one forbidden section rejects whole immutable request");
 }
-void incrementalConfigurationSnapshot(){
-    auto base=[](){auto common=settings();NavigationOverrides profile;profile.incremental=NavigationIncrementalResources{256,3};
-        auto built=NavigationConfigurationBuilder().common(common,{1,1}).profile(profile,{2,1})
-            .requestPolicy({true,true,true,true,true,true,true}).resolve({4,1},256);
-        require(bool(built.configuration),"profile owns values after local setup dies");return std::move(*built.configuration);}();
-    NavigationOverrides patch;patch.incremental=NavigationIncrementalResources{512,7};
-    auto query=NavigationConfigurationBuilder().base(base).request(patch,{3,1}).resolve({4,2},256);
-    auto inherited=NavigationConfigurationBuilder().base(base).resolve({4,3},256);patch.incremental->maximumScratchBytes=999;
-    require(query.configuration&&inherited.configuration&&query.configuration->values().incremental->maximumScratchBytes==512
-        &&inherited.configuration->values().incremental->maximumScratchBytes==256
-        &&inherited.configuration->origins().incremental==ConfigurationOrigin::profile,"request/parallel inheritance preserve independent snapshots");
-    require(query.configuration->provenance().common==SourceRevision{1,1}&&query.configuration->provenance().profile==SourceRevision{2,1}
-        &&query.configuration->provenance().request==SourceRevision{3,1},"new section uses same revision provenance");
-    require(NavigationConfigurationBuilder().base(*query.configuration).resolve({4,4},256).status==ConfigurationStatus::invalidSettings,
-        "request-derived config cannot become a permission base");
+void incrementalConfigurationSnapshot() {
+    auto base = []() {
+        auto common = settings();
+        NavigationOverrides profile;
+        profile.incremental = NavigationIncrementalResources{256, 3};
+        auto built = NavigationConfigurationBuilder()
+                         .common(common, {1, 1})
+                         .profile(profile, {2, 1})
+                         .requestPolicy({true, true, true, true, true, true, true})
+                         .resolve({4, 1}, 256);
+        require(bool(built.configuration), "profile owns values after local setup dies");
+        return std::move(*built.configuration);
+    }();
+    NavigationOverrides patch;
+    patch.incremental = NavigationIncrementalResources{512, 7};
+    auto query =
+        NavigationConfigurationBuilder().base(base).request(patch, {3, 1}).resolve({4, 2}, 256);
+    auto inherited = NavigationConfigurationBuilder().base(base).resolve({4, 3}, 256);
+    patch.incremental->maximumScratchBytes = 999;
+    require(query.configuration && inherited.configuration
+                && query.configuration->values().incremental->maximumScratchBytes == 512
+                && inherited.configuration->values().incremental->maximumScratchBytes == 256
+                && inherited.configuration->origins().incremental == ConfigurationOrigin::profile,
+            "request/parallel inheritance preserve independent snapshots");
+    require(query.configuration->provenance().common == SourceRevision{1, 1}
+                && query.configuration->provenance().profile == SourceRevision{2, 1}
+                && query.configuration->provenance().request == SourceRevision{3, 1},
+            "new section uses same revision provenance");
+    require(NavigationConfigurationBuilder().base(*query.configuration).resolve({4, 4}, 256).status
+                == ConfigurationStatus::invalidSettings,
+            "request-derived config cannot become a permission base");
     // Static navigation must not consume unrelated incremental quotas, even zero.
-    Fixture f;auto staticValues=settings();staticValues.incremental=NavigationIncrementalResources{0,0};f.config=resolved(staticValues);
-    WorkBudget work(credits);auto plan=f.build(work);require(bool(plan.plan),"static builder accepts explicit incremental section");
-    f.config=resolved(settings());ready(*plan.plan);auto sequence=plan.plan->takeSequence();
-    require(sequence&&sequence->cost()==4&&plan.plan->configuration().values().incremental->maximumScratchBytes==0
-        &&!f.config.values().incremental,"live plan owns original config; static path does not use incremental zero caps");
+    Fixture f;
+    auto staticValues = settings();
+    staticValues.incremental = NavigationIncrementalResources{0, 0};
+    f.config = resolved(staticValues);
+    WorkBudget work(credits);
+    auto plan = f.build(work);
+    require(bool(plan.plan), "static builder accepts explicit incremental section");
+    f.config = resolved(settings());
+    ready(*plan.plan);
+    auto sequence = plan.plan->takeSequence();
+    require(sequence && sequence->cost() == 4
+                && plan.plan->configuration().values().incremental->maximumScratchBytes == 0
+                && !f.config.values().incremental,
+            "live plan owns original config; static path does not use incremental zero caps");
 }
-void selection(){
-    for(bool sourceFirst:{false,true})for(bool populated:{false,true}){
-        Fixture invalid;WorkBudget budget(credits);unsigned calls{};
-        invalid.line.stateCallback=[&](auto&){++calls;};
-        const std::array<double,1> durations{2};
-        const auto other=MovementBuilder(demo::dashing({20,40,20,10},{9,0,0})).build({88,1}).model;
-        const std::array<MovementChoice,1> supplied{{{other,20,durations}}};
-        const auto choices=populated?std::span<const MovementChoice>(supplied):std::span<const MovementChoice>{};
-        NavigationBuilder mixed;mixed.body({1},invalid.world).configuration(invalid.config).search(invalid.registry);
-        if(sourceFirst)mixed.source(invalid.line,{0},{2}).movements(choices);
-        else mixed.movements(choices).source(invalid.line,{0},{2});
-        const auto built=mixed.build(invalid.line.states.front(),invalid.line.states.back(),{89,1},budget,invalid.memory);
-        require(!built.plan&&built.problem.issue==NavigationIssue::invalidSettings,"advanced source cannot silently ignore explicit empty/foreign movement choices");
-        require(calls==0&&budget.used()==0&&invalid.memory.allocations==0,"ambiguous inputs rejected before source callbacks, credits or payload allocations");
+void selection() {
+    for (bool sourceFirst : {false, true})
+        for (bool populated : {false, true}) {
+            Fixture invalid;
+            WorkBudget budget(credits);
+            unsigned calls{};
+            invalid.line.stateCallback = [&](auto&) { ++calls; };
+            const std::array<double, 1> durations{2};
+            const auto other =
+                MovementBuilder(demo::dashing({20, 40, 20, 10}, {9, 0, 0})).build({88, 1}).model;
+            const std::array<MovementChoice, 1> supplied{{{other, 20, durations}}};
+            const auto choices = populated ? std::span<const MovementChoice>(supplied)
+                                           : std::span<const MovementChoice>{};
+            NavigationBuilder mixed;
+            mixed.body({1}, invalid.world).configuration(invalid.config).search(invalid.registry);
+            if (sourceFirst)
+                mixed.source(invalid.line, {0}, {2}).movements(choices);
+            else
+                mixed.movements(choices).source(invalid.line, {0}, {2});
+            const auto built = mixed.build(invalid.line.states.front(),
+                                           invalid.line.states.back(),
+                                           {89, 1},
+                                           budget,
+                                           invalid.memory);
+            require(
+                !built.plan && built.problem.issue == NavigationIssue::invalidSettings,
+                "advanced source cannot silently ignore explicit empty/foreign movement choices");
+            require(
+                calls == 0 && budget.used() == 0 && invalid.memory.allocations == 0,
+                "ambiguous inputs rejected before source callbacks, credits or payload allocations");
+        }
+    Fixture f;
+    WorkBudget work(credits);
+    auto values = settings();
+    values.strategy = "host.missing";
+    f.config = resolved(values);
+    auto unknown = f.build(work);
+    require(!unknown.plan && unknown.problem.issue == NavigationIssue::strategy
+                && unknown.problem.strategy == SearchCreationStatus::unknownStrategy,
+            "no strategy fallback");
+    values.strategy = "host.empty";
+    f.config = resolved(values);
+    require(f.registry.add(
+                "host.empty",
+                [](auto&, auto, auto&, auto, auto&) -> std::unique_ptr<SearchQuery> { return {}; }),
+            "custom factory");
+    require(f.build(work).problem.strategy == SearchCreationStatus::invalidFactory,
+            "invalid extension not success");
+    f.config = resolved(settings());
+    auto built = f.build(work);
+    require(bool(built.plan), "common source composition");
+    ready(*built.plan);
+    auto sequence = built.plan->takeSequence();
+    require(sequence && sequence->phases().size() == 2 && sequence->cost() == 4,
+            "real registry search and prepared transitions");
+    require(sequence->phases()[0].candidate.request().terminal
+                == sequence->phases()[1].candidate.request().initial,
+            "full canonical junction");
+    require(!built.plan->takeSequence() && !built.plan->execution({20, 1}),
+            "one owned output transfer");
+    built.plan.reset();
+    require(sequence->phases()[0].model == f.line.model,
+            "result survives plan, shared profile model retained");
+    values = settings();
+    values.strategy = searchAlgorithms::dijkstra;
+    f.config = resolved(values);
+    auto dijkstra = f.build(work);
+    require(bool(dijkstra.plan), "resolved Dijkstra selection reaches registry");
+    ready(*dijkstra.plan);
+    auto selected = dijkstra.plan->takeSequence();
+    require(selected && selected->cost() == sequence->cost() && selected->phases().size() == 2,
+            "Dijkstra prepares the same valid source cost without fallback");
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        Fixture invalid;
+        auto values = settings();
+        values.strategy = "host.corrupt";
+        invalid.config = resolved(values);
+        require(
+            invalid.registry.add(
+                "host.corrupt",
+                [&invalid, mode](auto& source, auto start, auto& work, auto limits, auto& memory)
+                    -> std::unique_ptr<SearchQuery> {
+                    auto native = invalid.registry.create(
+                        searchAlgorithms::aStar, source, start, work, limits, memory);
+                    return std::make_unique<Corrupt>(std::move(native.query), mode);
+                }),
+            "extension fixture registration");
+        WorkBudget budget(credits);
+        auto built = invalid.build(budget);
+        require(bool(built.plan), "factory constructed");
+        for (unsigned i = 0; i < 100 && built.plan->report().phase == NavigationPhase::planning;
+             ++i)
+            built.plan->advance(64);
+        require(
+            built.plan->report().phase == NavigationPhase::failed && !built.plan->takeSequence(),
+            "wrong revision/root/final or intermediate cost never becomes an executable result");
     }
-    Fixture f;WorkBudget work(credits);auto values=settings();values.strategy="host.missing";f.config=resolved(values);
-    auto unknown=f.build(work);require(!unknown.plan&&unknown.problem.issue==NavigationIssue::strategy&&unknown.problem.strategy==SearchCreationStatus::unknownStrategy,"no strategy fallback");
-    values.strategy="host.empty";f.config=resolved(values);require(f.registry.add("host.empty",[](auto&,auto,auto&,auto,auto&)->std::unique_ptr<SearchQuery>{return {};}),"custom factory");
-    require(f.build(work).problem.strategy==SearchCreationStatus::invalidFactory,"invalid extension not success");
-    f.config=resolved(settings());auto built=f.build(work);require(bool(built.plan),"common source composition");ready(*built.plan);
-    auto sequence=built.plan->takeSequence();require(sequence&&sequence->phases().size()==2&&sequence->cost()==4,"real registry search and prepared transitions");
-    require(sequence->phases()[0].candidate.request().terminal==sequence->phases()[1].candidate.request().initial,"full canonical junction");
-    require(!built.plan->takeSequence()&&!built.plan->execution({20,1}),"one owned output transfer");built.plan.reset();
-    require(sequence->phases()[0].model==f.line.model,"result survives plan, shared profile model retained");
-    values=settings();values.strategy=searchAlgorithms::dijkstra;f.config=resolved(values);
-    auto dijkstra=f.build(work);require(bool(dijkstra.plan),"resolved Dijkstra selection reaches registry");ready(*dijkstra.plan);
-    auto selected=dijkstra.plan->takeSequence();require(selected&&selected->cost()==sequence->cost()&&selected->phases().size()==2,"Dijkstra prepares the same valid source cost without fallback");
-    for(unsigned mode=0;mode<4;++mode){Fixture invalid;auto values=settings();values.strategy="host.corrupt";invalid.config=resolved(values);
-        require(invalid.registry.add("host.corrupt",[&invalid,mode](auto& source,auto start,auto& work,auto limits,auto& memory)->std::unique_ptr<SearchQuery>{
-            auto native=invalid.registry.create(searchAlgorithms::aStar,source,start,work,limits,memory);return std::make_unique<Corrupt>(std::move(native.query),mode);}),"extension fixture registration");
-        WorkBudget budget(credits);auto built=invalid.build(budget);require(bool(built.plan),"factory constructed");
-        for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
-        require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"wrong revision/root/final or intermediate cost never becomes an executable result");}
 }
 // Test-only three-state topology. Stable IDs/actions are defined explicitly;
 // incoming enumeration reuses ORIGINAL physical proposals, never reversed
 // movement. This fixture is not a production Ground/Volume revision adapter.
-struct PhysicalLineGraph final:RevisableSearchGraph {
-    SourceRevision version;mutable Line source;mutable rgn_tests::BoxWorld world;
+struct PhysicalLineGraph final : RevisableSearchGraph {
+    SourceRevision version;
+    mutable Line source;
+    mutable rgn_tests::BoxWorld world;
     mutable std::optional<MovementSearchSpace> space;
-    PhysicalLineGraph(std::uint64_t epoch,const Line& base,bool blocked):version{80,epoch},source(base){
-        source.version={10,epoch};world.version={7,epoch};
-        if(blocked)world.obstacles.push_back(*Aabb::fromCorners({.8,-1,-1},{1.2,1,1}));
-        space.emplace(source,world,SearchState{2},settings().checks,SourceRevision{81,epoch});
+    PhysicalLineGraph(std::uint64_t epoch, const Line& base, bool blocked)
+        : version{80, epoch}, source(base) {
+        source.version = {10, epoch};
+        world.version = {7, epoch};
+        if (blocked)
+            world.obstacles.push_back(*Aabb::fromCorners({.8, -1, -1}, {1.2, 1, 1}));
+        space.emplace(source, world, SearchState{2}, settings().checks, SourceRevision{81, epoch});
     }
-    SourceRevision revision()const noexcept override{return version;}
-    SearchPresence presence(SearchState state,WorkContext& context)const override{
-        if(state.value>=source.states.size())return {SearchSourceStatus::ready,false};
-        const auto result=source.state(state,context);return {result.status,bool(result.state)};
+    SourceRevision revision() const noexcept override {
+        return version;
     }
-    SearchBound estimate(SearchState,SearchState,WorkContext&)const override{return {SearchSourceStatus::ready,0};}
-    SearchSourceStatus arcs(SearchState state,SearchAdjacency direction,SearchArcSink& sink,WorkContext& context)const override{
-        if(direction==SearchAdjacency::incoming&&state.value==0)return SearchSourceStatus::ready;
-        const auto from=direction==SearchAdjacency::outgoing?state:SearchState{state.value-1};
-        struct Forward final:SearchTransitionSink {
-            SearchState from;SearchArcSink& sink;
-            Forward(SearchState f,SearchArcSink& s):from(f),sink(s){}
-            bool offer(const SearchTransition& edge)override{return sink.offer({from,edge.target,edge.action,edge.cost,edge.priority});}
-        } forward{from,sink};
-        return space->expand(from,forward,context);
+    SearchPresence presence(SearchState state, WorkContext& context) const override {
+        if (state.value >= source.states.size())
+            return {SearchSourceStatus::ready, false};
+        const auto result = source.state(state, context);
+        return {result.status, bool(result.state)};
     }
-    SearchSourceStatus exhaustionStatus()const noexcept override{return space->exhaustionStatus();}
+    SearchBound estimate(SearchState, SearchState, WorkContext&) const override {
+        return {SearchSourceStatus::ready, 0};
+    }
+    SearchSourceStatus arcs(SearchState state,
+                            SearchAdjacency direction,
+                            SearchArcSink& sink,
+                            WorkContext& context) const override {
+        if (direction == SearchAdjacency::incoming && state.value == 0)
+            return SearchSourceStatus::ready;
+        const auto from =
+            direction == SearchAdjacency::outgoing ? state : SearchState{state.value - 1};
+        struct Forward final : SearchTransitionSink {
+            SearchState from;
+            SearchArcSink& sink;
+            Forward(SearchState f, SearchArcSink& s) : from(f), sink(s) {}
+            bool offer(const SearchTransition& edge) override {
+                return sink.offer({from, edge.target, edge.action, edge.cost, edge.priority});
+            }
+        } forward{from, sink};
+        return space->expand(from, forward, context);
+    }
+    SearchSourceStatus exhaustionStatus() const noexcept override {
+        return space->exhaustionStatus();
+    }
 };
-void repairedPreparation(){
-    for(const auto tiny:{std::ldexp(1.,-53),std::numeric_limits<double>::denorm_min()}){
-        auto source=std::make_shared<Line>();source->states.push_back({{6,0,0},{},{},0});const std::array costs{1.,tiny,tiny};
-        for(std::size_t i=0;i<costs.size();++i)source->edgeModels.push_back(MovementBuilder(demo::dashing({20,40,20,10},{0,costs[i],0})).build({111,i+1}).model);
-        rgn_tests::TrackingResource memory;WorkBudget work(credits);auto current=std::make_shared<rgn_tests::BoxWorld>();
-        auto snapshot=std::make_shared<rgn_tests::BoxWorld>();const auto expected=tiny==std::numeric_limits<double>::denorm_min()?1.:std::nextafter(1.,2.);
+void repairedPreparation() {
+    for (const auto tiny : {std::ldexp(1., -53), std::numeric_limits<double>::denorm_min()}) {
+        auto source = std::make_shared<Line>();
+        source->states.push_back({{6, 0, 0}, {}, {}, 0});
+        const std::array costs{1., tiny, tiny};
+        for (std::size_t i = 0; i < costs.size(); ++i)
+            source->edgeModels.push_back(
+                MovementBuilder(demo::dashing({20, 40, 20, 10}, {0, costs[i], 0}))
+                    .build({111, i + 1})
+                    .model);
+        rgn_tests::TrackingResource memory;
+        WorkBudget work(credits);
+        auto current = std::make_shared<rgn_tests::BoxWorld>();
+        auto snapshot = std::make_shared<rgn_tests::BoxWorld>();
+        const auto expected =
+            tiny == std::numeric_limits<double>::denorm_min() ? 1. : std::nextafter(1., 2.);
         SearchRegistry ordinary;
-        for(auto strategy:{searchAlgorithms::aStar,searchAlgorithms::dijkstra}){auto values=settings();values.strategy=strategy;auto config=resolved(values);
-            auto built=NavigationBuilder().body({1},*current).configuration(config).search(ordinary).source(*source,{0},{3})
-                .build(source->states.front(),source->states.back(),{112,1},work,memory);
-            require(bool(built.plan),"fractional static path composed");ready(*built.plan);auto sequence=built.plan->takeSequence();
-            require(sequence&&sequence->cost()==expected&&sequence->phases().size()==3,"static path and physical phases share exact additive objective");
+        for (auto strategy : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+            auto values = settings();
+            values.strategy = strategy;
+            auto config = resolved(values);
+            auto built =
+                NavigationBuilder()
+                    .body({1}, *current)
+                    .configuration(config)
+                    .search(ordinary)
+                    .source(*source, {0}, {3})
+                    .build(source->states.front(), source->states.back(), {112, 1}, work, memory);
+            require(bool(built.plan), "fractional static path composed");
+            ready(*built.plan);
+            auto sequence = built.plan->takeSequence();
+            require(sequence && sequence->cost() == expected && sequence->phases().size() == 3,
+                    "static path and physical phases share exact additive objective");
         }
-        auto values=settings();values.strategy=searchAlgorithms::lpaStar;values.incremental=NavigationIncrementalResources{1<<20,64};
-        auto config=resolved(values);IncrementalSearchRegistry registry;
-        auto built=NavigationBuilder().body({1},current).planning(snapshot).configuration(config).search(registry).source(source,{0},{3})
-            .buildSession(source->states.front(),source->states.back(),{{10,1},{113,1},{114,1}},work,memory);
-        require(bool(built.session),"fractional incremental path composed");
-        for(unsigned slice=0;slice<100&&built.session->report().phase==NavigationSessionPhase::planning;++slice)built.session->advance(16);
-        require(built.session->prepared()&&built.session->prepared()->cost()==expected
-            &&built.session->prepared()->phases().size()==3,"LPA* and common physical prefix preparation agree through compact/wide sums");
+        auto values = settings();
+        values.strategy = searchAlgorithms::lpaStar;
+        values.incremental = NavigationIncrementalResources{1 << 20, 64};
+        auto config = resolved(values);
+        IncrementalSearchRegistry registry;
+        auto built = NavigationBuilder()
+                         .body({1}, current)
+                         .planning(snapshot)
+                         .configuration(config)
+                         .search(registry)
+                         .source(source, {0}, {3})
+                         .buildSession(source->states.front(),
+                                       source->states.back(),
+                                       {{10, 1}, {113, 1}, {114, 1}},
+                                       work,
+                                       memory);
+        require(bool(built.session), "fractional incremental path composed");
+        for (unsigned slice = 0;
+             slice < 100 && built.session->report().phase == NavigationSessionPhase::planning;
+             ++slice)
+            built.session->advance(16);
+        require(built.session->prepared() && built.session->prepared()->cost() == expected
+                    && built.session->prepared()->phases().size() == 3,
+                "LPA* and common physical prefix preparation agree through compact/wide sums");
     }
-    rgn_tests::TrackingResource memory;Line base;IncrementalSearchRegistry registry;
-    auto graph=std::make_shared<PhysicalLineGraph>(1,base,false);auto work=std::make_unique<WorkBudget>(credits);
-    auto made=registry.create(searchAlgorithms::lpaStar,graph,{{0},{2},{81,1}},{64,64,1<<20,1<<20,3},*work,memory);
-    require(bool(made.session),"physical fixture LPA* session");
-    const auto finish=[&]{for(unsigned i=0;i<1000;++i){const auto report=made.session->advance(1);
-        if(report.search.status!=SearchStatus::inProgress)return report;}throw std::runtime_error("physical repair did not finish");};
-    const auto prepare=[&](const auto& view,const SearchReport& search){
-        std::vector<SearchPathStep> path(search.pathSize);require(made.session->copyPath(path)==SearchCopyStatus::copied,"repaired whole path copied");
-        return navigation_detail::preparePath(path,search,{0},{2},*view->space,view->world,
-            MovementSequenceRequest{base.states.front(),base.states.back(),{1}},search.revision,settings(),*work,memory,[&]{
-                navigation_detail::require(!work->exhausted(),NavigationIssue::workLimit);
-                navigation_detail::require(view->revision()==made.session->report().graph,NavigationIssue::stale);
+    rgn_tests::TrackingResource memory;
+    Line base;
+    IncrementalSearchRegistry registry;
+    auto graph = std::make_shared<PhysicalLineGraph>(1, base, false);
+    auto work = std::make_unique<WorkBudget>(credits);
+    auto made = registry.create(searchAlgorithms::lpaStar,
+                                graph,
+                                {{0}, {2}, {81, 1}},
+                                {64, 64, 1 << 20, 1 << 20, 3},
+                                *work,
+                                memory);
+    require(bool(made.session), "physical fixture LPA* session");
+    const auto finish = [&] {
+        for (unsigned i = 0; i < 1000; ++i) {
+            const auto report = made.session->advance(1);
+            if (report.search.status != SearchStatus::inProgress)
+                return report;
+        }
+        throw std::runtime_error("physical repair did not finish");
+    };
+    const auto prepare = [&](const auto& view, const SearchReport& search) {
+        std::vector<SearchPathStep> path(search.pathSize);
+        require(made.session->copyPath(path) == SearchCopyStatus::copied,
+                "repaired whole path copied");
+        return navigation_detail::preparePath(
+            path,
+            search,
+            {0},
+            {2},
+            *view->space,
+            view->world,
+            MovementSequenceRequest{base.states.front(), base.states.back(), {1}},
+            search.revision,
+            settings(),
+            *work,
+            memory,
+            [&] {
+                navigation_detail::require(!work->exhausted(), NavigationIssue::workLimit);
+                navigation_detail::require(view->revision() == made.session->report().graph,
+                                           NavigationIssue::stale);
             });
     };
-    const auto initial=finish();require(initial.search.status==SearchStatus::found,"initial physically valid graph");
-    auto prepared=prepare(graph,initial.search);require(prepared.sequence&&prepared.sequence->phases().size()==2
-        &&prepared.sequence->cost()==4,"same physical assembler prepares LPA* actions");
-    const auto update=[&](bool blocked){auto next=std::make_shared<PhysicalLineGraph>(graph->version.revision+1,base,blocked);
-        WorkBudget producer(1000);const std::array<SearchState,3> dirty{{{0},{1},{2}}};
-        auto batch=SearchChangeSetBuilder().states(dirty).build(graph->version,next->version,{3,4096},producer,memory);
-        auto nextWork=std::make_unique<WorkBudget>(credits);require(batch.changes&&made.session->update(next,*batch.changes,
-            {{0},{2},{81,next->version.revision}},*nextWork).accepted(),"explicit complete physical fixture update");
-        work=std::move(nextWork);graph=next;return finish();};
-    require(update(true).search.status==SearchStatus::noPath,"collision removes a forward physical edge, including incoming view");
-    const auto rejectedWorld=graph; // Borrowed world outlives its authority.
-    WorkBudget authority(credits);MovementExecution obsolete(std::move(prepared.sequence),rejectedWorld->world,nullptr,
-        settings().execution,settings().checks,{82,1},authority,memory);
-    const auto refused=obsolete.propose({{1},graph->world.revision(),1,0,base.states.front(),{}},.125);
-    require(!refused.command&&refused.update.report.problem.movement==MovementStatus::stale,"old prepared route cannot be admitted in revised world");
-    const auto repaired=update(false);require(repaired.search.status==SearchStatus::found&&repaired.episode==3,"same session repairs reconnected physical edge");
-    auto current=prepare(graph,repaired.search);require(current.sequence&&current.sequence->sourceRevision()==graph->world.revision(),"repaired result physically revalidated in new world");
-    MovementExecution executable(std::move(current.sequence),graph->world,nullptr,settings().execution,settings().checks,{82,2},authority,memory);
-    const auto admitted=executable.propose({{1},graph->world.revision(),1,0,base.states.front(),{}},.125);
-    require(admitted.command&&admitted.command->kind()==MovementCommandKind::begin,"existing authority admits revalidated repaired proposal");
+    const auto initial = finish();
+    require(initial.search.status == SearchStatus::found, "initial physically valid graph");
+    auto prepared = prepare(graph, initial.search);
+    require(prepared.sequence && prepared.sequence->phases().size() == 2
+                && prepared.sequence->cost() == 4,
+            "same physical assembler prepares LPA* actions");
+    const auto update = [&](bool blocked) {
+        auto next = std::make_shared<PhysicalLineGraph>(graph->version.revision + 1, base, blocked);
+        WorkBudget producer(1000);
+        const std::array<SearchState, 3> dirty{{{0}, {1}, {2}}};
+        auto batch = SearchChangeSetBuilder().states(dirty).build(
+            graph->version, next->version, {3, 4096}, producer, memory);
+        auto nextWork = std::make_unique<WorkBudget>(credits);
+        require(batch.changes
+                    && made.session
+                           ->update(next,
+                                    *batch.changes,
+                                    {{0}, {2}, {81, next->version.revision}},
+                                    *nextWork)
+                           .accepted(),
+                "explicit complete physical fixture update");
+        work = std::move(nextWork);
+        graph = next;
+        return finish();
+    };
+    require(update(true).search.status == SearchStatus::noPath,
+            "collision removes a forward physical edge, including incoming view");
+    const auto rejectedWorld = graph; // Borrowed world outlives its authority.
+    WorkBudget authority(credits);
+    MovementExecution obsolete(std::move(prepared.sequence),
+                               rejectedWorld->world,
+                               nullptr,
+                               settings().execution,
+                               settings().checks,
+                               {82, 1},
+                               authority,
+                               memory);
+    const auto refused =
+        obsolete.propose({{1}, graph->world.revision(), 1, 0, base.states.front(), {}}, .125);
+    require(!refused.command && refused.update.report.problem.movement == MovementStatus::stale,
+            "old prepared route cannot be admitted in revised world");
+    const auto repaired = update(false);
+    require(repaired.search.status == SearchStatus::found && repaired.episode == 3,
+            "same session repairs reconnected physical edge");
+    auto current = prepare(graph, repaired.search);
+    require(current.sequence && current.sequence->sourceRevision() == graph->world.revision(),
+            "repaired result physically revalidated in new world");
+    MovementExecution executable(std::move(current.sequence),
+                                 graph->world,
+                                 nullptr,
+                                 settings().execution,
+                                 settings().checks,
+                                 {82, 2},
+                                 authority,
+                                 memory);
+    const auto admitted =
+        executable.propose({{1}, graph->world.revision(), 1, 0, base.states.front(), {}}, .125);
+    require(admitted.command && admitted.command->kind() == MovementCommandKind::begin,
+            "existing authority admits revalidated repaired proposal");
     // Proposal only: no host application or physical stop is inferred here.
 }
-struct Counts{std::uint64_t navigation,physics,steps;};
-Counts apply(NavigationPlan& plan,ForceHost& host,WorkBudget& work,std::pmr::memory_resource& memory,
-    std::optional<double> stopAt={},std::function<void()> edit={},bool maintain=false){
-    ready(plan);auto execution=plan.execution({99,1});require(bool(execution),"same execution authority from builder");
-    WorkBudget physics(credits);WorkContext context{physics,memory};
-    const auto expected=stopAt?ExecutionPhase::interrupted:ExecutionPhase::completed;bool requested=false;
-    for(unsigned tick=0;tick<10000&&execution->report().phase!=expected;++tick){
-        if(execution->pending()){
-            if(host.stopping())host.safetyTick(.125,context);
-            const auto& pending=*execution->pending();execution->acknowledge(host.reconcile(pending.execution(),pending.sequence(),context));continue;
+struct Counts {
+    std::uint64_t navigation, physics, steps;
+};
+Counts apply(NavigationPlan& plan,
+             ForceHost& host,
+             WorkBudget& work,
+             std::pmr::memory_resource& memory,
+             std::optional<double> stopAt = {},
+             std::function<void()> edit = {},
+             bool maintain = false) {
+    ready(plan);
+    auto execution = plan.execution({99, 1});
+    require(bool(execution), "same execution authority from builder");
+    WorkBudget physics(credits);
+    WorkContext context{physics, memory};
+    const auto expected = stopAt ? ExecutionPhase::interrupted : ExecutionPhase::completed;
+    bool requested = false;
+    for (unsigned tick = 0; tick < 10000 && execution->report().phase != expected; ++tick) {
+        if (execution->pending()) {
+            if (host.stopping())
+                host.safetyTick(.125, context);
+            const auto& pending = *execution->pending();
+            execution->acknowledge(
+                host.reconcile(pending.execution(), pending.sequence(), context));
+            continue;
         }
-        if(stopAt&&!requested&&host.snapshot().time>=*stopAt){
-            if(edit){edit();const auto stale=execution->propose(host.observe({1},context),.125);
-                require(!stale.command&&stale.update.report.problem.movement==MovementStatus::stale,"Volume edit requests physical interruption");}
-            else execution->requestInterruption();requested=true;
+        if (stopAt && !requested && host.snapshot().time >= *stopAt) {
+            if (edit) {
+                edit();
+                const auto stale = execution->propose(host.observe({1}, context), .125);
+                require(!stale.command
+                            && stale.update.report.problem.movement == MovementStatus::stale,
+                        "Volume edit requests physical interruption");
+            } else
+                execution->requestInterruption();
+            requested = true;
         }
-        auto p=execution->propose(host.observe({1},context),.125);require(bool(p.command),"builder execution command");
-        auto receipt=host.submit(*p.command,context);require(receipt.status==ExecutionReceiptStatus::applied||
-            (p.command->kind()==MovementCommandKind::interrupt&&receipt.status==ExecutionReceiptStatus::unknown),"builder forces applied or physical stop pending");execution->acknowledge(receipt);
+        auto p = execution->propose(host.observe({1}, context), .125);
+        require(bool(p.command), "builder execution command");
+        auto receipt = host.submit(*p.command, context);
+        require(receipt.status == ExecutionReceiptStatus::applied
+                    || (p.command->kind() == MovementCommandKind::interrupt
+                        && receipt.status == ExecutionReceiptStatus::unknown),
+                "builder forces applied or physical stop pending");
+        execution->acknowledge(receipt);
     }
-    require(execution->report().phase==expected&&!host.snapshot().owner,"builder observed arrival/interruption");
-    if(stopAt)require(requested&&host.snapshot().state.velocity==Vec3{},"requested stop actually occurred");
-    if(maintain){const auto actual=host.snapshot();for(unsigned step=0;step<8;++step)host.idleTick(.125,context);
-        require(host.snapshot().state==actual.state&&host.snapshot().time>actual.time,"actual Volume arrival/stop remains stable under the SAME physical grant");}
-    return {work.used(),physics.used(),host.physicsSteps};
+    require(execution->report().phase == expected && !host.snapshot().owner,
+            "builder observed arrival/interruption");
+    if (stopAt)
+        require(requested && host.snapshot().state.velocity == Vec3{},
+                "requested stop actually occurred");
+    if (maintain) {
+        const auto actual = host.snapshot();
+        for (unsigned step = 0; step < 8; ++step)
+            host.idleTick(.125, context);
+        require(host.snapshot().state == actual.state && host.snapshot().time > actual.time,
+                "actual Volume arrival/stop remains stable under the SAME physical grant");
+    }
+    return {work.used(), physics.used(), host.physicsSteps};
 }
-Counts groundUsing(std::string_view strategy){
-    rgn_tests::GroundScene scene;WorkBudget work(credits);auto values=settings();values.strategy=strategy;auto config=resolved(values);SearchRegistry registry;
-    MovementState initial{{1,0,0},{},MovementSupport{1},0},terminal{{7,0,0},{},MovementSupport{2},0};
-    auto built=NavigationBuilder().body({1},scene.host).configuration(config).search(registry).movements(scene.choices)
-        .ground(*scene.mesh,scene.host,{.75,1},{1000,1<<22}).build(initial,terminal,{50,1},work,scene.memory);
-    require(bool(built.plan),"Ground provider composed");ForceHost host(scene.host,scene.host,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::support,1e-7});
-    auto count=apply(*built.plan,host,work,scene.memory);require((host.snapshot().state.position-terminal.position).length()<=1e-6,"Ground terminal from forces");return count;
+Counts groundUsing(std::string_view strategy) {
+    rgn_tests::GroundScene scene;
+    WorkBudget work(credits);
+    auto values = settings();
+    values.strategy = strategy;
+    auto config = resolved(values);
+    SearchRegistry registry;
+    MovementState initial{{1, 0, 0}, {}, MovementSupport{1}, 0},
+        terminal{{7, 0, 0}, {}, MovementSupport{2}, 0};
+    auto built = NavigationBuilder()
+                     .body({1}, scene.host)
+                     .configuration(config)
+                     .search(registry)
+                     .movements(scene.choices)
+                     .ground(*scene.mesh, scene.host, {.75, 1}, {1000, 1 << 22})
+                     .build(initial, terminal, {50, 1}, work, scene.memory);
+    require(bool(built.plan), "Ground provider composed");
+    ForceHost host(scene.host,
+                   scene.host,
+                   {1},
+                   initial,
+                   {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::support, 1e-7});
+    auto count = apply(*built.plan, host, work, scene.memory);
+    require((host.snapshot().state.position - terminal.position).length() <= 1e-6,
+            "Ground terminal from forces");
+    return count;
 }
-Counts ground(){return groundUsing(searchAlgorithms::aStar);}
-struct NoContacts final:GroundContacts {double plane()const noexcept override{return -100;}
-    std::optional<MovementSupport> contact(Vec3,Vec3)const override{return {};}
-    bool covers(const Aabb&)const override{return false;}};
+Counts ground() {
+    return groundUsing(searchAlgorithms::aStar);
+}
+struct NoContacts final : GroundContacts {
+    double plane() const noexcept override {
+        return -100;
+    }
+    std::optional<MovementSupport> contact(Vec3, Vec3) const override {
+        return {};
+    }
+    bool covers(const Aabb&) const override {
+        return false;
+    }
+};
 // Characterization through CURRENT APIs, not a substitute NavigationSession.
 // The planning view is frozen; only liveWorld is edited. Physics integrates
 // real forces using the existing host. PMR/grants precede every borrower.
 struct SnapshotFixture {
     rgn_tests::TrackingResource memory;
-    WorkBudget authority{credits},physics{credits};
-    std::unique_ptr<WorkBudget> planning=std::make_unique<WorkBudget>(credits);
-    Line base;std::shared_ptr<PhysicalLineGraph> view=std::make_shared<PhysicalLineGraph>(1,base,false);
-    rgn_tests::BoxWorld liveWorld;NoContacts contacts;
-    ForceHost host{liveWorld,contacts,{1},base.states.front(),
-        {2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::freeSpace,1e-7}};
-    IncrementalSearchRegistry registry;std::unique_ptr<IncrementalSearchSession> search;
-    SnapshotFixture(){
-        auto made=registry.create(searchAlgorithms::lpaStar,view,{{0},{2},{81,1}},
-            {64,64,1<<20,1<<20,3},*planning,memory);
-        require(bool(made.session),"snapshot fixture creates real incremental session");search=std::move(made.session);
+    WorkBudget authority{credits}, physics{credits};
+    std::unique_ptr<WorkBudget> planning = std::make_unique<WorkBudget>(credits);
+    Line base;
+    std::shared_ptr<PhysicalLineGraph> view = std::make_shared<PhysicalLineGraph>(1, base, false);
+    rgn_tests::BoxWorld liveWorld;
+    NoContacts contacts;
+    ForceHost host{liveWorld,
+                   contacts,
+                   {1},
+                   base.states.front(),
+                   {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7}};
+    IncrementalSearchRegistry registry;
+    std::unique_ptr<IncrementalSearchSession> search;
+    SnapshotFixture() {
+        auto made = registry.create(searchAlgorithms::lpaStar,
+                                    view,
+                                    {{0}, {2}, {81, 1}},
+                                    {64, 64, 1 << 20, 1 << 20, 3},
+                                    *planning,
+                                    memory);
+        require(bool(made.session), "snapshot fixture creates real incremental session");
+        search = std::move(made.session);
     }
-    static IncrementalSearchReport finish(IncrementalSearchSession& search){
-        for(unsigned i=0;i<1000;++i){const auto report=search.advance(1);
-            if(report.search.status!=SearchStatus::inProgress)return report;}
+    static IncrementalSearchReport finish(IncrementalSearchSession& search) {
+        for (unsigned i = 0; i < 1000; ++i) {
+            const auto report = search.advance(1);
+            if (report.search.status != SearchStatus::inProgress)
+                return report;
+        }
         throw std::runtime_error("bounded fixture search did not terminate");
     }
-    std::unique_ptr<MovementSequence> prepared(){
-        const auto report=finish(*search);require(report.search.status==SearchStatus::found,"snapshot path found");
+    std::unique_ptr<MovementSequence> prepared() {
+        const auto report = finish(*search);
+        require(report.search.status == SearchStatus::found, "snapshot path found");
         std::vector<SearchPathStep> path(report.search.pathSize);
-        require(search->copyPath(path)==SearchCopyStatus::copied,"whole snapshot path copied");
-        auto result=navigation_detail::preparePath(path,report.search,{0},{2},*view->space,view->world,
-            {base.states.front(),base.states.back(),{1}},report.search.revision,settings(),*planning,memory,[&]{
-                navigation_detail::require(view->revision()==search->report().graph,NavigationIssue::stale);
-                navigation_detail::require(!planning->exhausted(),NavigationIssue::workLimit);
+        require(search->copyPath(path) == SearchCopyStatus::copied, "whole snapshot path copied");
+        auto result = navigation_detail::preparePath(
+            path,
+            report.search,
+            {0},
+            {2},
+            *view->space,
+            view->world,
+            {base.states.front(), base.states.back(), {1}},
+            report.search.revision,
+            settings(),
+            *planning,
+            memory,
+            [&] {
+                navigation_detail::require(view->revision() == search->report().graph,
+                                           NavigationIssue::stale);
+                navigation_detail::require(!planning->exhausted(), NavigationIssue::workLimit);
             });
-        require(bool(result.sequence),"snapshot physically prepared through common path pipeline");return std::move(result.sequence);
+        require(bool(result.sequence), "snapshot physically prepared through common path pipeline");
+        return std::move(result.sequence);
     }
-    std::unique_ptr<MovementExecution> executable(){
-        return std::make_unique<MovementExecution>(prepared(),liveWorld,nullptr,settings().execution,settings().checks,
-            SourceRevision{82,1},authority,memory);
+    std::unique_ptr<MovementExecution> executable() {
+        return std::make_unique<MovementExecution>(prepared(),
+                                                   liveWorld,
+                                                   nullptr,
+                                                   settings().execution,
+                                                   settings().checks,
+                                                   SourceRevision{82, 1},
+                                                   authority,
+                                                   memory);
     }
-    void changeLive(bool blocking=false){
-        liveWorld.obstacles.push_back(blocking?*Aabb::fromCorners({.8,-1,-1},{1.2,1,1})
-            :*Aabb::fromCorners({100,100,100},{101,101,101}));++liveWorld.version.revision;
+    void changeLive(bool blocking = false) {
+        liveWorld.obstacles.push_back(blocking
+                                          ? *Aabb::fromCorners({.8, -1, -1}, {1.2, 1, 1})
+                                          : *Aabb::fromCorners({100, 100, 100}, {101, 101, 101}));
+        ++liveWorld.version.revision;
     }
-    IncrementalSearchReport blockPlanning(){
-        auto next=std::make_shared<PhysicalLineGraph>(view->version.revision+1,base,true);
-        WorkBudget producer(1000);const std::array<SearchState,3> dirty{{{0},{1},{2}}};
-        auto changes=SearchChangeSetBuilder().states(dirty).build(view->revision(),next->revision(),{3,4096},producer,memory);
-        auto work=std::make_unique<WorkBudget>(credits);
-        require(changes.changes&&search->update(next,*changes.changes,{{0},{2},{81,next->version.revision}},*work).accepted(),
+    IncrementalSearchReport blockPlanning() {
+        auto next = std::make_shared<PhysicalLineGraph>(view->version.revision + 1, base, true);
+        WorkBudget producer(1000);
+        const std::array<SearchState, 3> dirty{{{0}, {1}, {2}}};
+        auto changes = SearchChangeSetBuilder().states(dirty).build(
+            view->revision(), next->revision(), {3, 4096}, producer, memory);
+        auto work = std::make_unique<WorkBudget>(credits);
+        require(
+            changes.changes
+                && search
+                       ->update(
+                           next, *changes.changes, {{0}, {2}, {81, next->version.revision}}, *work)
+                       .accepted(),
             "planning update accepted under its OWN explicit grant");
-        planning=std::move(work);view=std::move(next);return finish(*search);
+        planning = std::move(work);
+        view = std::move(next);
+        return finish(*search);
     }
-    void step(MovementExecution& execution){
-        WorkContext context{physics,memory};auto proposal=execution.propose(host.observe({1},context),.125);
-        require(proposal.command.has_value(),"real physical command proposed");
-        const auto update=execution.acknowledge(host.submit(*proposal.command,context));
-        require(update.report.phase==ExecutionPhase::active,"physical begin/advance acknowledged");
+    void step(MovementExecution& execution) {
+        WorkContext context{physics, memory};
+        auto proposal = execution.propose(host.observe({1}, context), .125);
+        require(proposal.command.has_value(), "real physical command proposed");
+        const auto update = execution.acknowledge(host.submit(*proposal.command, context));
+        require(update.report.phase == ExecutionPhase::active,
+                "physical begin/advance acknowledged");
     }
-    void moving(MovementExecution& execution){step(execution);step(execution);step(execution);
-        require(host.snapshot().state.velocity.length()>0&&host.physicsSteps>0,"body actually moving under applied forces");}
-    void stop(MovementExecution& execution){
-        WorkContext context{physics,memory};const auto old=host.snapshot();
-        const auto proposal=execution.propose(host.observe({1},context),.125);
-        require(proposal.command&&proposal.command->kind()==MovementCommandKind::interrupt,"existing authority proposes current-state stop");
-        const auto receipt=host.submit(*proposal.command,context);
-        require(receipt.status==ExecutionReceiptStatus::unknown&&host.snapshot().owner,"accepted interruption not yet physically complete");
+    void moving(MovementExecution& execution) {
+        step(execution);
+        step(execution);
+        step(execution);
+        require(host.snapshot().state.velocity.length() > 0 && host.physicsSteps > 0,
+                "body actually moving under applied forces");
+    }
+    void stop(MovementExecution& execution) {
+        WorkContext context{physics, memory};
+        const auto old = host.snapshot();
+        const auto proposal = execution.propose(host.observe({1}, context), .125);
+        require(proposal.command && proposal.command->kind() == MovementCommandKind::interrupt,
+                "existing authority proposes current-state stop");
+        const auto receipt = host.submit(*proposal.command, context);
+        require(receipt.status == ExecutionReceiptStatus::unknown && host.snapshot().owner,
+                "accepted interruption not yet physically complete");
         execution.acknowledge(receipt);
-        for(unsigned i=0;i<100&&execution.pending();++i){host.safetyTick(.125,context);
-            execution.acknowledge(host.reconcile(proposal.command->execution(),proposal.command->sequence(),context));}
-        const auto actual=host.snapshot();
-        require(execution.report().phase==ExecutionPhase::interrupted&&!actual.owner&&actual.state.velocity==Vec3{},
-            "independently observed zero velocity and owner release");
-        require(actual.time>old.time&&actual.state.position!=base.states.back().position,"stop uses actual dynamics, not destination snap");
+        for (unsigned i = 0; i < 100 && execution.pending(); ++i) {
+            host.safetyTick(.125, context);
+            execution.acknowledge(host.reconcile(
+                proposal.command->execution(), proposal.command->sequence(), context));
+        }
+        const auto actual = host.snapshot();
+        require(execution.report().phase == ExecutionPhase::interrupted && !actual.owner
+                    && actual.state.velocity == Vec3{},
+                "independently observed zero velocity and owner release");
+        require(actual.time > old.time && actual.state.position != base.states.back().position,
+                "stop uses actual dynamics, not destination snap");
     }
 };
-void snapshotAdmission(){
-    for(bool bindFrozen:{false,true}){SnapshotFixture f;auto sequence=f.prepared();const auto frozen=f.view;
-        f.changeLive();const auto before=f.host.snapshot();
-        require(f.search->report().search.status==SearchStatus::found&&frozen->world.revision()==SourceRevision{7,1},
-            "immutable planning result remains a V1 fact, not a V2 admission");
-        MovementExecution execution(std::move(sequence),bindFrozen?frozen->world:f.liveWorld,nullptr,
-            settings().execution,settings().checks,{82,1},f.authority,f.memory);
-        WorkContext context{f.physics,f.memory};const auto proposal=execution.propose(f.host.observe({1},context),.125);
-        require(!proposal.command&&proposal.update.report.problem.movement==MovementStatus::stale,
-            "current world OR current observation rejects frozen proposal before begin");
-        require(f.host.appliedCommands==0&&!f.host.snapshot().owner&&f.host.snapshot().state==before.state,
-            "stale rejection has no physical effects");}
+void snapshotAdmission() {
+    for (bool bindFrozen : {false, true}) {
+        SnapshotFixture f;
+        auto sequence = f.prepared();
+        const auto frozen = f.view;
+        f.changeLive();
+        const auto before = f.host.snapshot();
+        require(f.search->report().search.status == SearchStatus::found
+                    && frozen->world.revision() == SourceRevision{7, 1},
+                "immutable planning result remains a V1 fact, not a V2 admission");
+        MovementExecution execution(std::move(sequence),
+                                    bindFrozen ? frozen->world : f.liveWorld,
+                                    nullptr,
+                                    settings().execution,
+                                    settings().checks,
+                                    {82, 1},
+                                    f.authority,
+                                    f.memory);
+        WorkContext context{f.physics, f.memory};
+        const auto proposal = execution.propose(f.host.observe({1}, context), .125);
+        require(!proposal.command
+                    && proposal.update.report.problem.movement == MovementStatus::stale,
+                "current world OR current observation rejects frozen proposal before begin");
+        require(f.host.appliedCommands == 0 && !f.host.snapshot().owner
+                    && f.host.snapshot().state == before.state,
+                "stale rejection has no physical effects");
+    }
 }
-void snapshotInterruption(){
-    SnapshotFixture f;auto execution=f.executable();f.moving(*execution);const auto planning=f.planning->used();f.changeLive();
-    WorkContext context{f.physics,f.memory};const auto stale=execution->propose(f.host.observe({1},context),.125);
-    require(!stale.command&&stale.update.report.phase==ExecutionPhase::needsInterruption
-        &&stale.update.report.problem.movement==MovementStatus::stale&&f.host.snapshot().owner,
-        "live revision change cannot roll back an engaged body");
-    f.stop(*execution);require(f.planning->used()==planning&&f.view->world.revision()==SourceRevision{7,1},
-        "stopping neither mutates frozen planning data nor consumes its grant");
-}
-void snapshotReceipts(){
-    SnapshotFixture f;auto execution=f.executable();f.moving(*execution);WorkContext context{f.physics,f.memory};
-    const auto proposal=execution->propose(f.host.observe({1},context),.125);require(bool(proposal.command),"next real advance");
-    const auto applied=f.host.submit(*proposal.command,context);require(applied.status==ExecutionReceiptStatus::applied,"effects occurred before delivery");
-    const auto actual=f.host.snapshot();f.changeLive(true);
-    require(f.blockPlanning().search.status==SearchStatus::noPath,"independent planning repair while physical receipt is pending");
-    f.search->cancel();execution->acknowledge({proposal.command->execution(),proposal.command->sequence(),ExecutionReceiptStatus::unknown,{},{}});
-    const auto waiting=execution->propose(f.host.observe({1},context),.125);
-    require(!waiting.command&&waiting.update.report.phase==ExecutionPhase::awaitingReceipt
-        &&execution->pending()->sequence()==proposal.command->sequence()&&f.host.snapshot().state==actual.state,
-        "planning cancellation/unknown receipt does not replay, replace or erase physical effects");
-    const auto reconciled=execution->acknowledge(f.host.reconcile(proposal.command->execution(),proposal.command->sequence(),context));
-    require(reconciled.report.phase==ExecutionPhase::needsInterruption&&reconciled.report.authority==ExecutionAuthority::owned,
-        "actual receipt resolves ownership despite a now-stale world");
-    require(f.authority.consume(f.authority.limit()-f.authority.used())&&!f.authority.consume(1),
-        "old navigation execution grant deliberately exhausted before physical stop");
+void snapshotInterruption() {
+    SnapshotFixture f;
+    auto execution = f.executable();
+    f.moving(*execution);
+    const auto planning = f.planning->used();
+    f.changeLive();
+    WorkContext context{f.physics, f.memory};
+    const auto stale = execution->propose(f.host.observe({1}, context), .125);
+    require(!stale.command && stale.update.report.phase == ExecutionPhase::needsInterruption
+                && stale.update.report.problem.movement == MovementStatus::stale
+                && f.host.snapshot().owner,
+            "live revision change cannot roll back an engaged body");
     f.stop(*execution);
-    require(f.authority.exhausted()&&f.authority.used()==f.authority.limit(),
+    require(f.planning->used() == planning && f.view->world.revision() == SourceRevision{7, 1},
+            "stopping neither mutates frozen planning data nor consumes its grant");
+}
+void snapshotReceipts() {
+    SnapshotFixture f;
+    auto execution = f.executable();
+    f.moving(*execution);
+    WorkContext context{f.physics, f.memory};
+    const auto proposal = execution->propose(f.host.observe({1}, context), .125);
+    require(bool(proposal.command), "next real advance");
+    const auto applied = f.host.submit(*proposal.command, context);
+    require(applied.status == ExecutionReceiptStatus::applied, "effects occurred before delivery");
+    const auto actual = f.host.snapshot();
+    f.changeLive(true);
+    require(f.blockPlanning().search.status == SearchStatus::noPath,
+            "independent planning repair while physical receipt is pending");
+    f.search->cancel();
+    execution->acknowledge({proposal.command->execution(),
+                            proposal.command->sequence(),
+                            ExecutionReceiptStatus::unknown,
+                            {},
+                            {}});
+    const auto waiting = execution->propose(f.host.observe({1}, context), .125);
+    require(
+        !waiting.command && waiting.update.report.phase == ExecutionPhase::awaitingReceipt
+            && execution->pending()->sequence() == proposal.command->sequence()
+            && f.host.snapshot().state == actual.state,
+        "planning cancellation/unknown receipt does not replay, replace or erase physical effects");
+    const auto reconciled = execution->acknowledge(
+        f.host.reconcile(proposal.command->execution(), proposal.command->sequence(), context));
+    require(reconciled.report.phase == ExecutionPhase::needsInterruption
+                && reconciled.report.authority == ExecutionAuthority::owned,
+            "actual receipt resolves ownership despite a now-stale world");
+    require(f.authority.consume(f.authority.limit() - f.authority.used())
+                && !f.authority.consume(1),
+            "old navigation execution grant deliberately exhausted before physical stop");
+    f.stop(*execution);
+    require(
+        f.authority.exhausted() && f.authority.used() == f.authority.limit(),
         "repair supplies no replacement navigation grant; physical stop still completes under the independent host grant");
 }
-void snapshotIsolation(){
-    SnapshotFixture f;WorkBudget otherWork(credits);const auto shared=f.view;
-    auto other=f.registry.create(searchAlgorithms::lpaStar,shared,{{0},{2},{81,1}},
-        {64,64,1<<20,1<<20,3},otherWork,f.memory);
-    require(bool(other.session),"second session shares same immutable physical view");
-    auto execution=f.executable();f.moving(*execution);f.changeLive(true);
-    require(f.blockPlanning().search.status==SearchStatus::noPath,"first session repaired to blocked snapshot");
-    const auto result=SnapshotFixture::finish(*other.session);const auto otherCredits=otherWork.used();
-    require(result.search.status==SearchStatus::found&&result.graph==shared->revision()&&result.search.cost==4,
-        "second session still solves original snapshot with separate workspace and grant");
-    f.search->cancel();WorkContext context{f.physics,f.memory};execution->propose(f.host.observe({1},context),.125);f.stop(*execution);
-    require(other.session->report().search.status==SearchStatus::found&&otherWork.used()==otherCredits,
+void snapshotIsolation() {
+    SnapshotFixture f;
+    WorkBudget otherWork(credits);
+    const auto shared = f.view;
+    auto other = f.registry.create(searchAlgorithms::lpaStar,
+                                   shared,
+                                   {{0}, {2}, {81, 1}},
+                                   {64, 64, 1 << 20, 1 << 20, 3},
+                                   otherWork,
+                                   f.memory);
+    require(bool(other.session), "second session shares same immutable physical view");
+    auto execution = f.executable();
+    f.moving(*execution);
+    f.changeLive(true);
+    require(f.blockPlanning().search.status == SearchStatus::noPath,
+            "first session repaired to blocked snapshot");
+    const auto result = SnapshotFixture::finish(*other.session);
+    const auto otherCredits = otherWork.used();
+    require(result.search.status == SearchStatus::found && result.graph == shared->revision()
+                && result.search.cost == 4,
+            "second session still solves original snapshot with separate workspace and grant");
+    f.search->cancel();
+    WorkContext context{f.physics, f.memory};
+    execution->propose(f.host.observe({1}, context), .125);
+    f.stop(*execution);
+    require(
+        other.session->report().search.status == SearchStatus::found
+            && otherWork.used() == otherCredits,
         "first cancellation and physical stop cannot consume another session's grant or result");
     // Two planning sessions, ONE body authority: no coordination is claimed.
 }
-void snapshotLifetime(){
-    auto root=std::make_shared<SnapshotFixture>();std::weak_ptr<SnapshotFixture> weak=root;
-    std::weak_ptr<PhysicalLineGraph> graph=root->view;auto execution=root->executable();
+void snapshotLifetime() {
+    auto root = std::make_shared<SnapshotFixture>();
+    std::weak_ptr<SnapshotFixture> weak = root;
+    std::weak_ptr<PhysicalLineGraph> graph = root->view;
+    auto execution = root->executable();
     // Standard aliasing owner: pins the entire root, including this world,
     // grants and PMR. It does not infer ownership from a naked pointer.
-    std::shared_ptr<MovementWorld> worldOwner(root,&root->liveWorld);
-    auto* borrowed=root.get();root->search.reset();root->view.reset();
-    require(graph.expired(),"prepared result/execution does not retain retired search graph");root.reset();
-    require(!weak.expired(),"explicit root owner outlives all borrowed inputs");
-    borrowed->moving(*execution);execution->requestInterruption();borrowed->stop(*execution);
-    execution.reset();require(borrowed->memory.live==0,"all prepared/session payload released before PMR owner");
-    worldOwner.reset();require(weak.expired(),"last root pin releases all dependencies without owner cycle");
+    std::shared_ptr<MovementWorld> worldOwner(root, &root->liveWorld);
+    auto* borrowed = root.get();
+    root->search.reset();
+    root->view.reset();
+    require(graph.expired(), "prepared result/execution does not retain retired search graph");
+    root.reset();
+    require(!weak.expired(), "explicit root owner outlives all borrowed inputs");
+    borrowed->moving(*execution);
+    execution->requestInterruption();
+    borrowed->stop(*execution);
+    execution.reset();
+    require(borrowed->memory.live == 0, "all prepared/session payload released before PMR owner");
+    worldOwner.reset();
+    require(weak.expired(), "last root pin releases all dependencies without owner cycle");
 }
-Counts volumeCase(std::optional<double> stopAt,bool edited,std::string_view strategy=searchAlgorithms::aStar){
-    rgn_tests::TrackingResource memory;rgn_tests::BoxVolumeGeometry geometry;geometry.solids={rgn_tests::box({7,0,0},{9,12,12})};
-    WorkBudget work(credits);SparseVolumeBuilder provider;auto built=provider.build(geometry,{rgn_tests::box({0,0,0},{16,16,16}),{}, {60,1}},VolumeSettings(3),{1<<20,1<<22,1<<20},work,memory);
-    require(bool(built.volume),"Volume provider");rgn_tests::BoxWorld world;world.field={0,-10,0};world.half={.2,.2,.2};world.obstacles=geometry.solids;
-    auto model=MovementBuilder(demo::flying({100,100,100,10},{1,0,0},100)).build({61,1}).model;
-    const std::array<double,1> times{2};const std::array<MovementChoice,1> choices{{{model,100,times}}};const std::array<VolumeMovementVariant,1> variants{{{{},0}}};
-    auto values=settings();values.strategy=strategy;auto config=resolved(values);SearchRegistry registry;MovementState initial{{2,4,4},{},{},0},terminal{{14,4,4},{},{},0};
-    auto planned=NavigationBuilder().body({1},world).configuration(config).search(registry).movements(choices)
-        .volume(*built.volume,variants,{1<<20,1<<20,1024}).build(initial,terminal,{62,1},work,memory);
-    require(bool(planned.plan),"Volume movement provider composed");NoContacts contacts;ForceHost host(world,contacts,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<16,ForceConstraint::freeSpace,1e-7});
-    std::function<void()> edit;if(edited)edit=[&world]{world.obstacles.push_back(*Aabb::fromCorners({100,100,100},{101,101,101}));++world.version.revision;};
-    auto count=apply(*planned.plan,host,work,memory,stopAt,edit,true);
-    if(!stopAt)require((host.snapshot().state.position-terminal.position).length()<=1e-6,"Volume physical detour, no point teleport");
-    else require((host.snapshot().state.position-terminal.position).length()>1,"interruption does not claim the destination");
+Counts volumeCase(std::optional<double> stopAt,
+                  bool edited,
+                  std::string_view strategy = searchAlgorithms::aStar) {
+    rgn_tests::TrackingResource memory;
+    rgn_tests::BoxVolumeGeometry geometry;
+    geometry.solids = {rgn_tests::box({7, 0, 0}, {9, 12, 12})};
+    WorkBudget work(credits);
+    SparseVolumeBuilder provider;
+    auto built = provider.build(geometry,
+                                {rgn_tests::box({0, 0, 0}, {16, 16, 16}), {}, {60, 1}},
+                                VolumeSettings(3),
+                                {1 << 20, 1 << 22, 1 << 20},
+                                work,
+                                memory);
+    require(bool(built.volume), "Volume provider");
+    rgn_tests::BoxWorld world;
+    world.field = {0, -10, 0};
+    world.half = {.2, .2, .2};
+    world.obstacles = geometry.solids;
+    auto model =
+        MovementBuilder(demo::flying({100, 100, 100, 10}, {1, 0, 0}, 100)).build({61, 1}).model;
+    const std::array<double, 1> times{2};
+    const std::array<MovementChoice, 1> choices{{{model, 100, times}}};
+    const std::array<VolumeMovementVariant, 1> variants{{{{}, 0}}};
+    auto values = settings();
+    values.strategy = strategy;
+    auto config = resolved(values);
+    SearchRegistry registry;
+    MovementState initial{{2, 4, 4}, {}, {}, 0}, terminal{{14, 4, 4}, {}, {}, 0};
+    auto planned = NavigationBuilder()
+                       .body({1}, world)
+                       .configuration(config)
+                       .search(registry)
+                       .movements(choices)
+                       .volume(*built.volume, variants, {1 << 20, 1 << 20, 1024})
+                       .build(initial, terminal, {62, 1}, work, memory);
+    require(bool(planned.plan), "Volume movement provider composed");
+    NoContacts contacts;
+    ForceHost host(world,
+                   contacts,
+                   {1},
+                   initial,
+                   {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7});
+    std::function<void()> edit;
+    if (edited)
+        edit = [&world] {
+            world.obstacles.push_back(*Aabb::fromCorners({100, 100, 100}, {101, 101, 101}));
+            ++world.version.revision;
+        };
+    auto count = apply(*planned.plan, host, work, memory, stopAt, edit, true);
+    if (!stopAt)
+        require((host.snapshot().state.position - terminal.position).length() <= 1e-6,
+                "Volume physical detour, no point teleport");
+    else
+        require((host.snapshot().state.position - terminal.position).length() > 1,
+                "interruption does not claim the destination");
     return count;
 }
-Counts volume(){return volumeCase({},false);}
-void journeys(){for(const auto strategy:{searchAlgorithms::aStar,searchAlgorithms::dijkstra}){const auto a=groundUsing(strategy),b=volumeCase({},false,strategy);
-    std::printf("navigation %.*s ground work=%llu physics=%llu steps=%llu; volume work=%llu physics=%llu steps=%llu\n",static_cast<int>(strategy.size()),strategy.data(),
-    static_cast<unsigned long long>(a.navigation),static_cast<unsigned long long>(a.physics),static_cast<unsigned long long>(a.steps),
-    static_cast<unsigned long long>(b.navigation),static_cast<unsigned long long>(b.physics),static_cast<unsigned long long>(b.steps));}
-    for(double time:{.25,4.25,10.25})volumeCase(time,time==4.25);}
-void validity(){
-    {Fixture f;WorkBudget work(credits);auto built=f.build(work);++f.world.version.revision;built.plan->advance(1);
-        require(built.plan->report().problem.issue==NavigationIssue::stale&&!built.plan->takeSequence(),"world invalidation never publishes");}
-    {Fixture f;WorkBudget work(credits);auto built=f.build(work);++f.line.version.revision;built.plan->advance(1);require(built.plan->report().problem.issue==NavigationIssue::stale,"source invalidation");}
-    {Fixture f;WorkBudget work(credits);auto built=f.build(work);const auto before=work.used();built.plan->cancel();
-        require(built.plan->advance(1).phase==NavigationPhase::cancelled&&work.used()==before&&!built.plan->execution({1,1}),"cancel never actuates or renews work");}
-    {Fixture f;WorkBudget work(credits);auto built=f.build(work);f.line.callback=[&](auto&){built.plan->advance(1);};built.plan->advance(64);
-        require(built.plan->report().problem.issue==NavigationIssue::invalidInput&&!built.plan->takeSequence(),"ignored reentrance latched without deleting a live callback");}
-    {Fixture f;WorkBudget work(credits);auto changed=f.line.states.back();changed.velocity.x=1;
-        require(f.builder().build(f.line.states.front(),changed,{12,1},work,f.memory).problem.issue==NavigationIssue::invalidInput,"exact complete source anchors");}
+Counts volume() {
+    return volumeCase({}, false);
 }
-struct Measure {std::uint64_t work;std::size_t allocations,path,assembly,retained,control;};
-Measure measured(){Fixture f;WorkBudget work(credits);auto built=f.build(work);ready(*built.plan);const auto r=built.plan->report();
-    require(r.peakPathBytes<=f.config.values().maximumPathBytes&&r.peakAssemblyBytes<=f.config.values().sequence.maximumScratchBytes
-        &&r.sequence.residentBytes<=f.config.values().sequence.maximumRetainedBytes,"all component memory caps observable and respected");
-    require(f.memory.live==r.sequence.residentBytes,"planning workspace and source borrowers retired before ready");
-    return {work.used(),f.memory.allocations,r.peakPathBytes,r.peakAssemblyBytes,r.sequence.residentBytes,r.controlBytes};}
-void resources(){
-    const auto needed=measured();
-    {Fixture f;WorkBudget work(needed.work);auto built=f.build(work);ready(*built.plan);require(work.used()==needed.work,"exact cumulative composition grant");}
-    {Fixture f;WorkBudget work(needed.work-1);auto built=f.build(work);require(bool(built.plan),"one-less builds before exhaustion");
-        for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
-        require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"no partial sequence when one credit short");}
-    for(unsigned cap=0;cap<3;++cap){Fixture f;auto values=settings();if(cap==0)values.maximumPathBytes=0;if(cap==1)values.sequence.maximumScratchBytes=0;if(cap==2)values.sequence.maximumRetainedBytes=0;
-        f.config=resolved(values);WorkBudget work(credits);auto built=f.build(work);require(bool(built.plan),"source state access needs no scratch");
-        for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
-        require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"path/assembly/result caps do not silently grow");built.plan.reset();require(f.memory.live==0,"failed attempt releases workspace");}
-    for(std::size_t index=0;index<needed.allocations;++index){Fixture f;f.memory.successfulLimit=index;WorkBudget work(credits);auto built=f.build(work);
-        if(built.plan){for(unsigned i=0;i<100&&built.plan->report().phase==NavigationPhase::planning;++i)built.plan->advance(64);
-            require(built.plan->report().phase==NavigationPhase::failed&&!built.plan->takeSequence(),"allocation failure never retries");}
-        built.plan.reset();require(f.memory.live==0,"every allocator failure releases borrowers and owners");}
-    {Fixture f;WorkBudget work(credits);f.line.stateCallback=[](auto& context){try{std::pmr::vector<int> temporary(&context.memory);temporary.resize(2<<20);}catch(const std::bad_alloc&) {}};
-        auto built=f.build(work);require(!built.plan&&built.problem.issue==NavigationIssue::memoryLimit&&f.memory.live==0,"source cannot hide exhausted temporary memory during admission");}
-    std::printf("navigation composed work=%llu allocations=%zu configuration_bytes=%zu path=%zu assembly=%zu retained=%zu control=%zu\n",
-        static_cast<unsigned long long>(needed.work),needed.allocations,sizeof(NavigationConfiguration),needed.path,needed.assembly,needed.retained,needed.control);
+void journeys() {
+    for (const auto strategy : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+        const auto a = groundUsing(strategy), b = volumeCase({}, false, strategy);
+        std::printf(
+            "navigation %.*s ground work=%llu physics=%llu steps=%llu; volume work=%llu physics=%llu steps=%llu\n",
+            static_cast<int>(strategy.size()),
+            strategy.data(),
+            static_cast<unsigned long long>(a.navigation),
+            static_cast<unsigned long long>(a.physics),
+            static_cast<unsigned long long>(a.steps),
+            static_cast<unsigned long long>(b.navigation),
+            static_cast<unsigned long long>(b.physics),
+            static_cast<unsigned long long>(b.steps));
+    }
+    for (double time : {.25, 4.25, 10.25})
+        volumeCase(time, time == 4.25);
 }
-void profile(unsigned count){require(count>0,"positive independent trials");std::uint64_t nav{},physics{},steps{};
-    for(unsigned i=0;i<count;++i)for(auto run:{ground,volume}){const auto c=run();nav+=c.navigation;physics+=c.physics;steps+=c.steps;}
-    std::printf("navigation profile pairs=%u navigation=%llu physics=%llu steps=%llu\n",count,static_cast<unsigned long long>(nav),static_cast<unsigned long long>(physics),static_cast<unsigned long long>(steps));}
+void validity() {
+    {
+        Fixture f;
+        WorkBudget work(credits);
+        auto built = f.build(work);
+        ++f.world.version.revision;
+        built.plan->advance(1);
+        require(built.plan->report().problem.issue == NavigationIssue::stale
+                    && !built.plan->takeSequence(),
+                "world invalidation never publishes");
+    }
+    {
+        Fixture f;
+        WorkBudget work(credits);
+        auto built = f.build(work);
+        ++f.line.version.revision;
+        built.plan->advance(1);
+        require(built.plan->report().problem.issue == NavigationIssue::stale,
+                "source invalidation");
+    }
+    {
+        Fixture f;
+        WorkBudget work(credits);
+        auto built = f.build(work);
+        const auto before = work.used();
+        built.plan->cancel();
+        require(built.plan->advance(1).phase == NavigationPhase::cancelled && work.used() == before
+                    && !built.plan->execution({1, 1}),
+                "cancel never actuates or renews work");
+    }
+    {
+        Fixture f;
+        WorkBudget work(credits);
+        auto built = f.build(work);
+        f.line.callback = [&](auto&) { built.plan->advance(1); };
+        built.plan->advance(64);
+        require(built.plan->report().problem.issue == NavigationIssue::invalidInput
+                    && !built.plan->takeSequence(),
+                "ignored reentrance latched without deleting a live callback");
+    }
+    {
+        Fixture f;
+        WorkBudget work(credits);
+        auto changed = f.line.states.back();
+        changed.velocity.x = 1;
+        require(
+            f.builder().build(f.line.states.front(), changed, {12, 1}, work, f.memory).problem.issue
+                == NavigationIssue::invalidInput,
+            "exact complete source anchors");
+    }
 }
-int main(int argc,char** argv){try{require(argc>=2,"navigation category");const std::string_view category=argv[1];
-    if(category=="profile"){require(argc==3,"profile repetitions");unsigned count{};const std::string_view text=argv[2];const auto parsed=std::from_chars(text.data(),text.data()+text.size(),count);
-        require(parsed.ec==std::errc{}&&parsed.ptr==text.data()+text.size(),"profile count syntax");profile(count);return 0;}
-    require(argc==2,"one category");if(category=="configuration")configuration();
-    else if(category=="configuration-incremental-resolution")incrementalConfigurationResolution();
-    else if(category=="configuration-incremental-permissions")incrementalConfigurationPermissions();
-    else if(category=="configuration-incremental-snapshot")incrementalConfigurationSnapshot();
-    else if(category=="selection")selection();else if(category=="journeys")journeys();else if(category=="validity")validity();else if(category=="resources")resources();else if(category=="repaired-preparation")repairedPreparation();
-    else if(category=="snapshot-admission")snapshotAdmission();else if(category=="snapshot-interruption")snapshotInterruption();
-    else if(category=="snapshot-receipts")snapshotReceipts();else if(category=="snapshot-isolation")snapshotIsolation();
-    else if(category=="snapshot-lifetime")snapshotLifetime();else throw std::runtime_error("unknown category");
-    std::printf("navigation %s: passed\n",argv[1]);return 0;
-}catch(const std::exception& error){std::fprintf(stderr,"navigation: %s\n",error.what());return 1;}}
+struct Measure {
+    std::uint64_t work;
+    std::size_t allocations, path, assembly, retained, control;
+};
+Measure measured() {
+    Fixture f;
+    WorkBudget work(credits);
+    auto built = f.build(work);
+    ready(*built.plan);
+    const auto r = built.plan->report();
+    require(r.peakPathBytes <= f.config.values().maximumPathBytes
+                && r.peakAssemblyBytes <= f.config.values().sequence.maximumScratchBytes
+                && r.sequence.residentBytes <= f.config.values().sequence.maximumRetainedBytes,
+            "all component memory caps observable and respected");
+    require(f.memory.live == r.sequence.residentBytes,
+            "planning workspace and source borrowers retired before ready");
+    return {work.used(),
+            f.memory.allocations,
+            r.peakPathBytes,
+            r.peakAssemblyBytes,
+            r.sequence.residentBytes,
+            r.controlBytes};
+}
+void resources() {
+    const auto needed = measured();
+    {
+        Fixture f;
+        WorkBudget work(needed.work);
+        auto built = f.build(work);
+        ready(*built.plan);
+        require(work.used() == needed.work, "exact cumulative composition grant");
+    }
+    {
+        Fixture f;
+        WorkBudget work(needed.work - 1);
+        auto built = f.build(work);
+        require(bool(built.plan), "one-less builds before exhaustion");
+        for (unsigned i = 0; i < 100 && built.plan->report().phase == NavigationPhase::planning;
+             ++i)
+            built.plan->advance(64);
+        require(built.plan->report().phase == NavigationPhase::failed
+                    && !built.plan->takeSequence(),
+                "no partial sequence when one credit short");
+    }
+    for (unsigned cap = 0; cap < 3; ++cap) {
+        Fixture f;
+        auto values = settings();
+        if (cap == 0)
+            values.maximumPathBytes = 0;
+        if (cap == 1)
+            values.sequence.maximumScratchBytes = 0;
+        if (cap == 2)
+            values.sequence.maximumRetainedBytes = 0;
+        f.config = resolved(values);
+        WorkBudget work(credits);
+        auto built = f.build(work);
+        require(bool(built.plan), "source state access needs no scratch");
+        for (unsigned i = 0; i < 100 && built.plan->report().phase == NavigationPhase::planning;
+             ++i)
+            built.plan->advance(64);
+        require(built.plan->report().phase == NavigationPhase::failed
+                    && !built.plan->takeSequence(),
+                "path/assembly/result caps do not silently grow");
+        built.plan.reset();
+        require(f.memory.live == 0, "failed attempt releases workspace");
+    }
+    for (std::size_t index = 0; index < needed.allocations; ++index) {
+        Fixture f;
+        f.memory.successfulLimit = index;
+        WorkBudget work(credits);
+        auto built = f.build(work);
+        if (built.plan) {
+            for (unsigned i = 0; i < 100 && built.plan->report().phase == NavigationPhase::planning;
+                 ++i)
+                built.plan->advance(64);
+            require(built.plan->report().phase == NavigationPhase::failed
+                        && !built.plan->takeSequence(),
+                    "allocation failure never retries");
+        }
+        built.plan.reset();
+        require(f.memory.live == 0, "every allocator failure releases borrowers and owners");
+    }
+    {
+        Fixture f;
+        WorkBudget work(credits);
+        f.line.stateCallback = [](auto& context) {
+            try {
+                std::pmr::vector<int> temporary(&context.memory);
+                temporary.resize(2 << 20);
+            } catch (const std::bad_alloc&) {}
+        };
+        auto built = f.build(work);
+        require(!built.plan && built.problem.issue == NavigationIssue::memoryLimit
+                    && f.memory.live == 0,
+                "source cannot hide exhausted temporary memory during admission");
+    }
+    std::printf(
+        "navigation composed work=%llu allocations=%zu configuration_bytes=%zu path=%zu assembly=%zu retained=%zu control=%zu\n",
+        static_cast<unsigned long long>(needed.work),
+        needed.allocations,
+        sizeof(NavigationConfiguration),
+        needed.path,
+        needed.assembly,
+        needed.retained,
+        needed.control);
+}
+void profile(unsigned count) {
+    require(count > 0, "positive independent trials");
+    std::uint64_t nav{}, physics{}, steps{};
+    for (unsigned i = 0; i < count; ++i)
+        for (auto run : {ground, volume}) {
+            const auto c = run();
+            nav += c.navigation;
+            physics += c.physics;
+            steps += c.steps;
+        }
+    std::printf("navigation profile pairs=%u navigation=%llu physics=%llu steps=%llu\n",
+                count,
+                static_cast<unsigned long long>(nav),
+                static_cast<unsigned long long>(physics),
+                static_cast<unsigned long long>(steps));
+}
+}
+int main(int argc, char** argv) {
+    try {
+        require(argc >= 2, "navigation category");
+        const std::string_view category = argv[1];
+        if (category == "profile") {
+            require(argc == 3, "profile repetitions");
+            unsigned count{};
+            const std::string_view text = argv[2];
+            const auto parsed = std::from_chars(text.data(), text.data() + text.size(), count);
+            require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size(),
+                    "profile count syntax");
+            profile(count);
+            return 0;
+        }
+        require(argc == 2, "one category");
+        if (category == "configuration")
+            configuration();
+        else if (category == "configuration-incremental-resolution")
+            incrementalConfigurationResolution();
+        else if (category == "configuration-incremental-permissions")
+            incrementalConfigurationPermissions();
+        else if (category == "configuration-incremental-snapshot")
+            incrementalConfigurationSnapshot();
+        else if (category == "selection")
+            selection();
+        else if (category == "journeys")
+            journeys();
+        else if (category == "validity")
+            validity();
+        else if (category == "resources")
+            resources();
+        else if (category == "repaired-preparation")
+            repairedPreparation();
+        else if (category == "snapshot-admission")
+            snapshotAdmission();
+        else if (category == "snapshot-interruption")
+            snapshotInterruption();
+        else if (category == "snapshot-receipts")
+            snapshotReceipts();
+        else if (category == "snapshot-isolation")
+            snapshotIsolation();
+        else if (category == "snapshot-lifetime")
+            snapshotLifetime();
+        else
+            throw std::runtime_error("unknown category");
+        std::printf("navigation %s: passed\n", argv[1]);
+        return 0;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "navigation: %s\n", error.what());
+        return 1;
+    }
+}

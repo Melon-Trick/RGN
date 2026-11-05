@@ -37,7 +37,10 @@ struct WindowState {
         graphicsSettings.logger.func = slog_func;
         sg_setup(graphicsSettings);
         graphics = sg_isvalid();
-        if (!graphics) { fail("Initialisation graphique impossible"); return; }
+        if (!graphics) {
+            fail("Initialisation graphique impossible");
+            return;
+        }
         simgui_desc_t guiSettings{};
         guiSettings.no_default_font = true;
         guiSettings.ini_filename = nullptr;
@@ -55,7 +58,8 @@ struct WindowState {
     void frame() {
         // A quit request is asynchronous: Sokol can call frame again before
         // cleanup. Once ending, never draw or publish another capture.
-        if (ending || !gui) return;
+        if (ending || !gui)
+            return;
         simgui_frame_desc_t descriptor{};
         descriptor.width = sapp_width();
         descriptor.height = sapp_height();
@@ -63,7 +67,8 @@ struct WindowState {
         descriptor.dpi_scale = sapp_dpi_scale();
         update(descriptor.delta_time);
         simgui_new_frame(descriptor);
-        const auto command = view.draw({descriptor.width, descriptor.height, frames, descriptor.delta_time});
+        const auto command =
+            view.draw({descriptor.width, descriptor.height, frames, descriptor.delta_time});
         sg_pass pass{};
         pass.swapchain = sglue_swapchain();
         pass.action.colors[0].load_action = SG_LOADACTION_CLEAR;
@@ -81,51 +86,77 @@ struct WindowState {
                 sapp_request_quit();
             }
         }
-        if (command == ViewCommand::close) { ending = true; sapp_request_quit(); }
+        if (command == ViewCommand::close) {
+            ending = true;
+            sapp_request_quit();
+        }
         sg_commit();
     }
     void cleanup() noexcept {
         // Sokol does not promise a return from sapp_run on every platform.
         // Publish terminal observations once BEFORE backend destruction, under
         // this same owner. O(1) state; callback/stream costs are additional.
-        if(!reported){
-            reported=true;
-            try{
-                std::printf("RGN Studio: frames=%llu\n",static_cast<unsigned long long>(frames));
+        if (!reported) {
+            reported = true;
+            try {
+                std::printf("RGN Studio: frames=%llu\n", static_cast<unsigned long long>(frames));
                 terminal();
-                if(std::fflush(stdout)!=0||std::ferror(stdout))throw std::runtime_error("Sortie terminale Studio impossible");
-            }catch(const std::exception& exception){failed=true;std::fprintf(stderr,"%s\n",exception.what());}
-            catch(...){failed=true;std::fprintf(stderr,"Observation terminale Studio impossible\n");}
+                if (std::fflush(stdout) != 0 || std::ferror(stdout))
+                    throw std::runtime_error("Sortie terminale Studio impossible");
+            } catch (const std::exception& exception) {
+                failed = true;
+                std::fprintf(stderr, "%s\n", exception.what());
+            } catch (...) {
+                failed = true;
+                std::fprintf(stderr, "Observation terminale Studio impossible\n");
+            }
         }
         view.releaseGraphics();
-        if (gui) { simgui_shutdown(); gui = false; }
-        if (graphics) { sg_shutdown(); graphics = false; }
+        if (gui) {
+            simgui_shutdown();
+            gui = false;
+        }
+        if (graphics) {
+            sg_shutdown();
+            graphics = false;
+        }
     }
 };
-template <void (WindowState::*Operation)()> void invoke(void* data) noexcept {
+template <void (WindowState::*Operation)()>
+void invoke(void* data) noexcept {
     auto& owner = *static_cast<WindowState*>(data);
-    try { (owner.*Operation)(); }
-    catch (const std::exception& exception) { owner.fail(exception.what()); }
-    catch (...) { owner.fail("Erreur inconnue du Studio"); }
+    try {
+        (owner.*Operation)();
+    } catch (const std::exception& exception) {
+        owner.fail(exception.what());
+    } catch (...) {
+        owner.fail("Erreur inconnue du Studio");
+    }
 }
 } // namespace
-int runDesktop(const Settings& settings,IStudioView& view,const std::function<void(double)>& update,const std::function<void()>& terminal) {
-    if (!settings.valid()) return 1;
-    WindowState owner{settings,view,update,terminal};
+int runDesktop(const Settings& settings,
+               IStudioView& view,
+               const std::function<void(double)>& update,
+               const std::function<void()>& terminal) {
+    if (!settings.valid())
+        return 1;
+    WindowState owner{settings, view, update, terminal};
     sapp_desc descriptor{};
     descriptor.user_data = &owner;
     descriptor.init_userdata_cb = invoke<&WindowState::initialize>;
     descriptor.frame_userdata_cb = invoke<&WindowState::frame>;
     descriptor.cleanup_userdata_cb = [](void* data) { static_cast<WindowState*>(data)->cleanup(); };
     descriptor.event_userdata_cb = [](const sapp_event* event, void* data) {
-        if (static_cast<WindowState*>(data)->gui) static_cast<void>(simgui_handle_event(event));
+        if (static_cast<WindowState*>(data)->gui)
+            static_cast<void>(simgui_handle_event(event));
     };
     descriptor.width = settings.width;
     descriptor.height = settings.height;
     descriptor.window_title = "RGN | Navigation Studio";
     descriptor.logger.func = slog_func;
     sapp_run(&descriptor);
-    if (owner.failed) return 1;
+    if (owner.failed)
+        return 1;
     return 0;
 }
 } // namespace rgn::studio

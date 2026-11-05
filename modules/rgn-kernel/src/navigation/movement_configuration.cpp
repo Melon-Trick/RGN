@@ -9,120 +9,259 @@
 namespace rgn {
 namespace navigation_detail {
 struct MovementConfiguration {
-    explicit MovementConfiguration(std::pmr::memory_resource& memory):entries(&memory),choices(&memory){}
+    explicit MovementConfiguration(std::pmr::memory_resource& memory)
+        : entries(&memory), choices(&memory) {}
     std::pmr::vector<ResolvedMovement> entries;
     std::pmr::vector<MovementChoice> choices;
 };
 }
-std::span<const ResolvedMovement> NavigationConfiguration::movements()const noexcept{return movements_?std::span<const ResolvedMovement>(movements_->entries):std::span<const ResolvedMovement>{};}
-std::span<const MovementChoice> NavigationConfiguration::movementChoices()const noexcept{return movements_?std::span<const MovementChoice>(movements_->choices):std::span<const MovementChoice>{};}
+std::span<const ResolvedMovement> NavigationConfiguration::movements() const noexcept {
+    return movements_ ? std::span<const ResolvedMovement>(movements_->entries)
+                      : std::span<const ResolvedMovement>{};
+}
+std::span<const MovementChoice> NavigationConfiguration::movementChoices() const noexcept {
+    return movements_ ? std::span<const MovementChoice>(movements_->choices)
+                      : std::span<const MovementChoice>{};
+}
 namespace {
-using Issue=MovementCatalogueStatus;
-struct Failure{ConfigurationStatus status;Issue issue;};
-void require(bool value,Issue issue){if(!value)throw Failure{ConfigurationStatus::movement,issue};}
-void permit(bool value,Issue issue=Issue::invalidSettings){if(!value)throw Failure{ConfigurationStatus::forbiddenOverride,issue};}
-bool nonnegative(double value){return std::isfinite(value)&&value>=0;}
-bool same(SourceRevision a,SourceRevision b){return a==b;}
-bool lessRevision(SourceRevision a,SourceRevision b){return a.identity<b.identity||(a.identity==b.identity&&a.revision<b.revision);}
+using Issue = MovementCatalogueStatus;
+struct Failure {
+    ConfigurationStatus status;
+    Issue issue;
+};
+void require(bool value, Issue issue) {
+    if (!value)
+        throw Failure{ConfigurationStatus::movement, issue};
+}
+void permit(bool value, Issue issue = Issue::invalidSettings) {
+    if (!value)
+        throw Failure{ConfigurationStatus::forbiddenOverride, issue};
+}
+bool nonnegative(double value) {
+    return std::isfinite(value) && value >= 0;
+}
+bool same(SourceRevision a, SourceRevision b) {
+    return a == b;
+}
+bool lessRevision(SourceRevision a, SourceRevision b) {
+    return a.identity < b.identity || (a.identity == b.identity && a.revision < b.revision);
+}
 struct Working {
-    std::optional<MovementDescription> description;std::shared_ptr<const MovementModel> model;
-    SourceRevision revision;MovementGeneration generation;MovementOrigins origins;bool changed{};
-    explicit Working(const ResolvedMovement& source):description(source.entry->description()),model(source.entry->choice().model),
-        revision(source.entry->modelRevision()),generation{source.entry->choice().maximumDistance,source.entry->choice().durations},origins(source.origins){}
+    std::optional<MovementDescription> description;
+    std::shared_ptr<const MovementModel> model;
+    SourceRevision revision;
+    MovementGeneration generation;
+    MovementOrigins origins;
+    bool changed{};
+    explicit Working(const ResolvedMovement& source)
+        : description(source.entry->description()), model(source.entry->choice().model),
+          revision(source.entry->modelRevision()),
+          generation{source.entry->choice().maximumDistance, source.entry->choice().durations},
+          origins(source.origins) {}
 };
 class Resolution {
 public:
-    Resolution(MovementCatalogueLimits limits,WorkBudget& work,const std::shared_ptr<detail::QuotaResource>& memory)
-        :limits(limits),work(work),memory(memory),profile(memory.get()),profileIndex(memory.get()),requested(memory.get()),
-         requestIndex(memory.get()),profilePatches(memory.get()),requestPatches(memory.get()){}
-    void charge(std::uint64_t amount=1){require(work.consume(amount),Issue::workLimit);}
-    bool less(std::string_view a,std::string_view b){charge(std::min(a.size(),b.size()));charge();return a<b;}
-    void generation(MovementGeneration value,std::size_t& count){
-        require(nonnegative(value.maximumDistance)&&!value.durations.empty(),Issue::invalidSettings);
-        require(value.durations.size()<=limits.maximumDurations-count,Issue::durationLimit);count+=value.durations.size();
-        for(const auto duration:value.durations){charge();require(std::isfinite(duration)&&duration>0,Issue::invalidSettings);}
+    Resolution(MovementCatalogueLimits limits,
+               WorkBudget& work,
+               const std::shared_ptr<detail::QuotaResource>& memory)
+        : limits(limits), work(work), memory(memory), profile(memory.get()),
+          profileIndex(memory.get()), requested(memory.get()), requestIndex(memory.get()),
+          profilePatches(memory.get()), requestPatches(memory.get()) {}
+    void charge(std::uint64_t amount = 1) {
+        require(work.consume(amount), Issue::workLimit);
     }
-    void index(std::pmr::vector<const ResolvedMovement*>& output,std::span<const ResolvedMovement> values){
-        output.reserve(values.size());for(const auto& value:values){charge();output.push_back(&value);}sortIndex(output);
+    bool less(std::string_view a, std::string_view b) {
+        charge(std::min(a.size(), b.size()));
+        charge();
+        return a < b;
     }
-    void sortIndex(std::pmr::vector<const ResolvedMovement*>& output){
-        std::sort(output.begin(),output.end(),[&](auto* a,auto* b){return less(a->entry->key(),b->entry->key());});
-        for(std::size_t i=1;i<output.size();++i){charge();require(output[i-1]->entry->key()!=output[i]->entry->key(),Issue::duplicateKey);}
-    }
-    const ResolvedMovement* find(const std::pmr::vector<const ResolvedMovement*>& values,std::string_view key){
-        const auto found=std::lower_bound(values.begin(),values.end(),key,[&](auto* entry,auto name){return less(entry->entry->key(),name);});
-        return found!=values.end()&&(*found)->entry->key()==key?*found:nullptr;
-    }
-    const MovementOverride* patch(const std::pmr::vector<const MovementOverride*>& values,std::string_view key){
-        const auto found=std::lower_bound(values.begin(),values.end(),key,[&](auto* entry,auto name){return less(entry->key,name);});
-        return found!=values.end()&&(*found)->key==key?*found:nullptr;
-    }
-    void validateProfile(){
-        require(profile.size()<=limits.maximumEntries,Issue::entryLimit);std::size_t keys{},durations{};
-        for(const auto& value:profile){charge();const auto& entry=*value.entry;
-            require(entry.key().size()<=limits.maximumKeyBytes-keys,Issue::keyLimit);keys+=entry.key().size();charge(entry.key().size());
-            generation({entry.choice().maximumDistance,entry.choice().durations},durations);
-            require(entry.choice().model->revision()==entry.modelRevision(),Issue::stale);
+    void generation(MovementGeneration value, std::size_t& count) {
+        require(nonnegative(value.maximumDistance) && !value.durations.empty(),
+                Issue::invalidSettings);
+        require(value.durations.size() <= limits.maximumDurations - count, Issue::durationLimit);
+        count += value.durations.size();
+        for (const auto duration : value.durations) {
+            charge();
+            require(std::isfinite(duration) && duration > 0, Issue::invalidSettings);
         }
-        index(profileIndex,profile);
     }
-    void select(const MovementRequestOverrides* request,MovementRequestPolicy policy){
-        if(request&&request->selection){
-            permit(policy.selection);require(request->selection->size()<=limits.maximumEntries,Issue::entryLimit);
-            requested.reserve(request->selection->size());
-            for(const auto key:*request->selection){charge();const auto* entry=find(profileIndex,key);permit(entry,Issue::unknownKey);requested.push_back(entry);}
-        }else{requested.reserve(profile.size());for(const auto& entry:profile){charge();requested.push_back(&entry);}}
-        requestIndex=requested;sortIndex(requestIndex);
-    }
-    void patches(std::span<const MovementOverride> values,std::pmr::vector<const MovementOverride*>& output,
-        bool request,MovementRequestPolicy policy){
-        require(values.size()<=limits.maximumEntries,Issue::entryLimit);output.reserve(values.size());std::size_t keys{},durations{};
-        for(const auto& value:values){charge();
-            require(!value.key.empty()&&(value.definition||value.objective||value.generation)&&!(value.definition&&value.objective),Issue::invalidSettings);
-            require(value.key.size()<=limits.maximumKeyBytes-keys,Issue::keyLimit);keys+=value.key.size();charge(value.key.size());
-            const auto* selected=find(request?requestIndex:profileIndex,value.key);require(selected,Issue::unknownKey);
-            if(request){permit(!value.definition&&(!value.objective||policy.objective)&&(!value.generation||policy.generation));}
-            if(value.definition){
-                if(const auto* d=std::get_if<MovementDescription>(&value.definition->value))require(bool(MovementBuilder(*d).description()),Issue::invalidSettings);
-                else{const auto& model=std::get<std::shared_ptr<const MovementModel>>(value.definition->value);
-                    require(bool(model),Issue::invalidSettings);require(model->revision()==value.definition->modelRevision,Issue::stale);}
-            }
-            if(value.objective){require(nonnegative(value.objective->value.costPerSecond)&&nonnegative(value.objective->value.fixedCost),Issue::invalidSettings);}
-            if(value.generation)generation(*value.generation,durations);
+    void index(std::pmr::vector<const ResolvedMovement*>& output,
+               std::span<const ResolvedMovement> values) {
+        output.reserve(values.size());
+        for (const auto& value : values) {
+            charge();
             output.push_back(&value);
         }
-        std::sort(output.begin(),output.end(),[&](auto* a,auto* b){return less(a->key,b->key);});
-        for(std::size_t i=1;i<output.size();++i){charge();require(output[i-1]->key!=output[i]->key,Issue::duplicateKey);}
+        sortIndex(output);
     }
-    void apply(Working& value,const MovementOverride* patch,ConfigurationOrigin origin){
-        if(!patch)return;charge();
-        if(patch->definition){
-            const auto& replacement=*patch->definition;
-            if(const auto* description=std::get_if<MovementDescription>(&replacement.value)){
-                require(replacement.modelRevision!=value.revision,Issue::revisionConflict);value.description=*description;value.model.reset();
-            }else{value.model=std::get<std::shared_ptr<const MovementModel>>(replacement.value);value.description.reset();}
-            value.revision=replacement.modelRevision;value.origins.definition=origin;value.origins.objective=origin;
+    void sortIndex(std::pmr::vector<const ResolvedMovement*>& output) {
+        std::sort(output.begin(), output.end(), [&](auto* a, auto* b) {
+            return less(a->entry->key(), b->entry->key());
+        });
+        for (std::size_t i = 1; i < output.size(); ++i) {
+            charge();
+            require(output[i - 1]->entry->key() != output[i]->entry->key(), Issue::duplicateKey);
         }
-        if(patch->objective){
-            require(bool(value.description),Issue::unsupported);require(patch->objective->modelRevision!=value.revision,Issue::revisionConflict);
-            value.description->objective=patch->objective->value;value.model.reset();value.revision=patch->objective->modelRevision;value.origins.objective=origin;
+    }
+    const ResolvedMovement* find(const std::pmr::vector<const ResolvedMovement*>& values,
+                                 std::string_view key) {
+        const auto found =
+            std::lower_bound(values.begin(), values.end(), key, [&](auto* entry, auto name) {
+                return less(entry->entry->key(), name);
+            });
+        return found != values.end() && (*found)->entry->key() == key ? *found : nullptr;
+    }
+    const MovementOverride* patch(const std::pmr::vector<const MovementOverride*>& values,
+                                  std::string_view key) {
+        const auto found =
+            std::lower_bound(values.begin(), values.end(), key, [&](auto* entry, auto name) {
+                return less(entry->key, name);
+            });
+        return found != values.end() && (*found)->key == key ? *found : nullptr;
+    }
+    void validateProfile() {
+        require(profile.size() <= limits.maximumEntries, Issue::entryLimit);
+        std::size_t keys{}, durations{};
+        for (const auto& value : profile) {
+            charge();
+            const auto& entry = *value.entry;
+            require(entry.key().size() <= limits.maximumKeyBytes - keys, Issue::keyLimit);
+            keys += entry.key().size();
+            charge(entry.key().size());
+            generation({entry.choice().maximumDistance, entry.choice().durations}, durations);
+            require(entry.choice().model->revision() == entry.modelRevision(), Issue::stale);
         }
-        if(patch->generation){value.generation=*patch->generation;value.origins.generation=origin;}
-        value.changed=true;
+        index(profileIndex, profile);
     }
-    void restrictive(MovementGeneration requested,MovementGeneration allowed){
-        permit(requested.maximumDistance<=allowed.maximumDistance);
-        permit(requested.durations.size()<=allowed.durations.size());
-        std::pmr::vector<double> sorted(allowed.durations.begin(),allowed.durations.end(),memory.get());
-        std::pmr::vector<double> subset(requested.durations.begin(),requested.durations.end(),memory.get());
-        std::sort(sorted.begin(),sorted.end(),[&](double a,double b){charge();return a<b;});
-        std::sort(subset.begin(),subset.end(),[&](double a,double b){charge();return a<b;});
-        permit(std::includes(sorted.begin(),sorted.end(),subset.begin(),subset.end(),[&](double a,double b){charge();return a<b;}));
+    void select(const MovementRequestOverrides* request, MovementRequestPolicy policy) {
+        if (request && request->selection) {
+            permit(policy.selection);
+            require(request->selection->size() <= limits.maximumEntries, Issue::entryLimit);
+            requested.reserve(request->selection->size());
+            for (const auto key : *request->selection) {
+                charge();
+                const auto* entry = find(profileIndex, key);
+                permit(entry, Issue::unknownKey);
+                requested.push_back(entry);
+            }
+        } else {
+            requested.reserve(profile.size());
+            for (const auto& entry : profile) {
+                charge();
+                requested.push_back(&entry);
+            }
+        }
+        requestIndex = requested;
+        sortIndex(requestIndex);
     }
-    std::shared_ptr<navigation_detail::MovementConfiguration> run(const MovementCatalogue* catalogue,
-        std::span<const std::string_view> selection,std::span<const ResolvedMovement> inherited,
-        std::span<const MovementOverride> overrides,const MovementRequestOverrides* request,MovementRequestPolicy policy,
-        MovementConfigurationStatistics& statistics){
+    void patches(std::span<const MovementOverride> values,
+                 std::pmr::vector<const MovementOverride*>& output,
+                 bool request,
+                 MovementRequestPolicy policy) {
+        require(values.size() <= limits.maximumEntries, Issue::entryLimit);
+        output.reserve(values.size());
+        std::size_t keys{}, durations{};
+        for (const auto& value : values) {
+            charge();
+            require(!value.key.empty() && (value.definition || value.objective || value.generation)
+                        && !(value.definition && value.objective),
+                    Issue::invalidSettings);
+            require(value.key.size() <= limits.maximumKeyBytes - keys, Issue::keyLimit);
+            keys += value.key.size();
+            charge(value.key.size());
+            const auto* selected = find(request ? requestIndex : profileIndex, value.key);
+            require(selected, Issue::unknownKey);
+            if (request) {
+                permit(!value.definition && (!value.objective || policy.objective)
+                       && (!value.generation || policy.generation));
+            }
+            if (value.definition) {
+                if (const auto* d = std::get_if<MovementDescription>(&value.definition->value))
+                    require(bool(MovementBuilder(*d).description()), Issue::invalidSettings);
+                else {
+                    const auto& model =
+                        std::get<std::shared_ptr<const MovementModel>>(value.definition->value);
+                    require(bool(model), Issue::invalidSettings);
+                    require(model->revision() == value.definition->modelRevision, Issue::stale);
+                }
+            }
+            if (value.objective) {
+                require(nonnegative(value.objective->value.costPerSecond)
+                            && nonnegative(value.objective->value.fixedCost),
+                        Issue::invalidSettings);
+            }
+            if (value.generation)
+                generation(*value.generation, durations);
+            output.push_back(&value);
+        }
+        std::sort(
+            output.begin(), output.end(), [&](auto* a, auto* b) { return less(a->key, b->key); });
+        for (std::size_t i = 1; i < output.size(); ++i) {
+            charge();
+            require(output[i - 1]->key != output[i]->key, Issue::duplicateKey);
+        }
+    }
+    void apply(Working& value, const MovementOverride* patch, ConfigurationOrigin origin) {
+        if (!patch)
+            return;
+        charge();
+        if (patch->definition) {
+            const auto& replacement = *patch->definition;
+            if (const auto* description = std::get_if<MovementDescription>(&replacement.value)) {
+                require(replacement.modelRevision != value.revision, Issue::revisionConflict);
+                value.description = *description;
+                value.model.reset();
+            } else {
+                value.model = std::get<std::shared_ptr<const MovementModel>>(replacement.value);
+                value.description.reset();
+            }
+            value.revision = replacement.modelRevision;
+            value.origins.definition = origin;
+            value.origins.objective = origin;
+        }
+        if (patch->objective) {
+            require(bool(value.description), Issue::unsupported);
+            require(patch->objective->modelRevision != value.revision, Issue::revisionConflict);
+            value.description->objective = patch->objective->value;
+            value.model.reset();
+            value.revision = patch->objective->modelRevision;
+            value.origins.objective = origin;
+        }
+        if (patch->generation) {
+            value.generation = *patch->generation;
+            value.origins.generation = origin;
+        }
+        value.changed = true;
+    }
+    void restrictive(MovementGeneration requested, MovementGeneration allowed) {
+        permit(requested.maximumDistance <= allowed.maximumDistance);
+        permit(requested.durations.size() <= allowed.durations.size());
+        std::pmr::vector<double> sorted(
+            allowed.durations.begin(), allowed.durations.end(), memory.get());
+        std::pmr::vector<double> subset(
+            requested.durations.begin(), requested.durations.end(), memory.get());
+        std::sort(sorted.begin(), sorted.end(), [&](double a, double b) {
+            charge();
+            return a < b;
+        });
+        std::sort(subset.begin(), subset.end(), [&](double a, double b) {
+            charge();
+            return a < b;
+        });
+        permit(std::includes(
+            sorted.begin(), sorted.end(), subset.begin(), subset.end(), [&](double a, double b) {
+                charge();
+                return a < b;
+            }));
+    }
+    std::shared_ptr<navigation_detail::MovementConfiguration>
+    run(const MovementCatalogue* catalogue,
+        std::span<const std::string_view> selection,
+        std::span<const ResolvedMovement> inherited,
+        std::span<const MovementOverride> overrides,
+        const MovementRequestOverrides* request,
+        MovementRequestPolicy policy,
+        MovementConfigurationStatistics& statistics) {
         // C available entries, M profile choices, R overrides (R <= 2*M), K
         // maximum key length and D input durations: setup time is
         // O(K*(M*log(C+1)+(M+R)*log(M+1))+D*log(D+1)+C*log(M+1)).
@@ -131,98 +270,236 @@ public:
         // Host metadata callbacks, upstream allocation/reclamation and navigation
         // string/value copying have separately bounded inputs/costs; no speedup
         // or per-agent constant-memory claim. Shared profiles keep one table.
-        require((catalogue?selection.size():inherited.size())<=limits.maximumEntries,Issue::entryLimit);
-        profile.reserve(catalogue?selection.size():inherited.size());
-        if(catalogue){
-            const auto entries=catalogue->entries();constexpr auto common=ConfigurationOrigin::common;
-            for(const auto key:selection){charge();
-                const auto found=std::lower_bound(entries.begin(),entries.end(),key,[&](const auto& entry,auto name){return less(entry->key(),name);});
-                require(found!=entries.end()&&(*found)->key()==key,Issue::unknownKey);profile.push_back({*found,{common,common,common}});
+        require((catalogue ? selection.size() : inherited.size()) <= limits.maximumEntries,
+                Issue::entryLimit);
+        profile.reserve(catalogue ? selection.size() : inherited.size());
+        if (catalogue) {
+            const auto entries = catalogue->entries();
+            constexpr auto common = ConfigurationOrigin::common;
+            for (const auto key : selection) {
+                charge();
+                const auto found = std::lower_bound(
+                    entries.begin(), entries.end(), key, [&](const auto& entry, auto name) {
+                        return less(entry->key(), name);
+                    });
+                require(found != entries.end() && (*found)->key() == key, Issue::unknownKey);
+                profile.push_back({*found, {common, common, common}});
             }
-        }else for(const auto& value:inherited){charge();profile.push_back(value);}
-        validateProfile();select(request,policy);patches(overrides,profilePatches,false,policy);
+        } else
+            for (const auto& value : inherited) {
+                charge();
+                profile.push_back(value);
+            }
+        validateProfile();
+        select(request, policy);
+        patches(overrides, profilePatches, false, policy);
         // Validate every profile override, including movements later excluded by
         // a request. Applying to a fixed-size descriptor allocates no model.
-        for(const auto* patch:profilePatches){Working value(*find(profileIndex,patch->key));apply(value,patch,ConfigurationOrigin::profile);}
-        patches(request?request->overrides:std::span<const MovementOverride>{},requestPatches,true,policy);
-        auto output=std::allocate_shared<navigation_detail::MovementConfiguration>(detail::SharedResourceAllocator<navigation_detail::MovementConfiguration>(memory),*memory);
-        output->entries.reserve(requested.size());output->choices.reserve(requested.size());std::size_t keys{},durations{};
-        for(const auto* original:requested){charge();Working value(*original);
-            apply(value,patch(profilePatches,original->entry->key()),ConfigurationOrigin::profile);
-            const auto* change=patch(requestPatches,original->entry->key());
-            if(change&&change->generation)restrictive(*change->generation,value.generation);
-            apply(value,change,ConfigurationOrigin::request);
-            require(original->entry->key().size()<=limits.maximumKeyBytes-keys,Issue::keyLimit);keys+=original->entry->key().size();
-            generation(value.generation,durations);
-            std::shared_ptr<const CatalogueMovement> entry=original->entry;
-            if(value.changed){
-                if(!value.model)value.model=movement_detail::allocateDeclaration(*value.description,value.revision,memory);
-                entry=movement_detail::CatalogueAccess::create(original->entry->key(),value.description,std::move(value.model),value.revision,value.generation,memory);++statistics.changedEntries;
-            }else ++statistics.sharedEntries;
-            require(entry->choice().model->revision()==entry->modelRevision(),Issue::stale);
-            output->choices.push_back(entry->choice());output->entries.push_back({std::move(entry),value.origins});
+        for (const auto* patch : profilePatches) {
+            Working value(*find(profileIndex, patch->key));
+            apply(value, patch, ConfigurationOrigin::profile);
         }
-        std::pmr::vector<const CatalogueMovement*> identities(memory.get());identities.reserve(output->entries.size()+profile.size());
-        for(const auto& value:profile){charge();identities.push_back(value.entry.get());}
-        for(const auto& value:output->entries){charge();identities.push_back(value.entry.get());}
-        std::sort(identities.begin(),identities.end(),[&](const auto* a,const auto* b){charge();return lessRevision(a->modelRevision(),b->modelRevision());});
-        for(std::size_t i=1;i<identities.size();++i){charge();const auto* a=identities[i-1];const auto* b=identities[i];
-            require(!same(a->modelRevision(),b->modelRevision())||a->choice().model==b->choice().model,Issue::revisionConflict);}
+        patches(request ? request->overrides : std::span<const MovementOverride>{},
+                requestPatches,
+                true,
+                policy);
+        auto output = std::allocate_shared<navigation_detail::MovementConfiguration>(
+            detail::SharedResourceAllocator<navigation_detail::MovementConfiguration>(memory),
+            *memory);
+        output->entries.reserve(requested.size());
+        output->choices.reserve(requested.size());
+        std::size_t keys{}, durations{};
+        for (const auto* original : requested) {
+            charge();
+            Working value(*original);
+            apply(
+                value, patch(profilePatches, original->entry->key()), ConfigurationOrigin::profile);
+            const auto* change = patch(requestPatches, original->entry->key());
+            if (change && change->generation)
+                restrictive(*change->generation, value.generation);
+            apply(value, change, ConfigurationOrigin::request);
+            require(original->entry->key().size() <= limits.maximumKeyBytes - keys,
+                    Issue::keyLimit);
+            keys += original->entry->key().size();
+            generation(value.generation, durations);
+            std::shared_ptr<const CatalogueMovement> entry = original->entry;
+            if (value.changed) {
+                if (!value.model)
+                    value.model = movement_detail::allocateDeclaration(
+                        *value.description, value.revision, memory);
+                entry = movement_detail::CatalogueAccess::create(original->entry->key(),
+                                                                 value.description,
+                                                                 std::move(value.model),
+                                                                 value.revision,
+                                                                 value.generation,
+                                                                 memory);
+                ++statistics.changedEntries;
+            } else
+                ++statistics.sharedEntries;
+            require(entry->choice().model->revision() == entry->modelRevision(), Issue::stale);
+            output->choices.push_back(entry->choice());
+            output->entries.push_back({std::move(entry), value.origins});
+        }
+        std::pmr::vector<const CatalogueMovement*> identities(memory.get());
+        identities.reserve(output->entries.size() + profile.size());
+        for (const auto& value : profile) {
+            charge();
+            identities.push_back(value.entry.get());
+        }
+        for (const auto& value : output->entries) {
+            charge();
+            identities.push_back(value.entry.get());
+        }
+        std::sort(identities.begin(), identities.end(), [&](const auto* a, const auto* b) {
+            charge();
+            return lessRevision(a->modelRevision(), b->modelRevision());
+        });
+        for (std::size_t i = 1; i < identities.size(); ++i) {
+            charge();
+            const auto* a = identities[i - 1];
+            const auto* b = identities[i];
+            require(!same(a->modelRevision(), b->modelRevision())
+                        || a->choice().model == b->choice().model,
+                    Issue::revisionConflict);
+        }
         // Stream the common catalogue against O(M) sorted references instead of
         // copying its C entries per profile: O(C log(M+1)) checks, O(M) scratch.
-        if(catalogue&&!identities.empty())for(const auto& entry:catalogue->entries()){charge();
-            const auto found=std::lower_bound(identities.begin(),identities.end(),entry->modelRevision(),[&](const auto* value,auto revision){charge();return lessRevision(value->modelRevision(),revision);});
-            if(found!=identities.end()&&same((*found)->modelRevision(),entry->modelRevision()))require((*found)->choice().model==entry->choice().model,Issue::revisionConflict);
-        }
-        statistics.selected=output->entries.size();return output;
+        if (catalogue && !identities.empty())
+            for (const auto& entry : catalogue->entries()) {
+                charge();
+                const auto found =
+                    std::lower_bound(identities.begin(),
+                                     identities.end(),
+                                     entry->modelRevision(),
+                                     [&](const auto* value, auto revision) {
+                                         charge();
+                                         return lessRevision(value->modelRevision(), revision);
+                                     });
+                if (found != identities.end()
+                    && same((*found)->modelRevision(), entry->modelRevision()))
+                    require((*found)->choice().model == entry->choice().model,
+                            Issue::revisionConflict);
+            }
+        statistics.selected = output->entries.size();
+        return output;
     }
+
 private:
-    MovementCatalogueLimits limits;WorkBudget& work;std::shared_ptr<detail::QuotaResource> memory;
+    MovementCatalogueLimits limits;
+    WorkBudget& work;
+    std::shared_ptr<detail::QuotaResource> memory;
     std::pmr::vector<ResolvedMovement> profile;
-    std::pmr::vector<const ResolvedMovement*> profileIndex,requested,requestIndex;
-    std::pmr::vector<const MovementOverride*> profilePatches,requestPatches;
+    std::pmr::vector<const ResolvedMovement*> profileIndex, requested, requestIndex;
+    std::pmr::vector<const MovementOverride*> profilePatches, requestPatches;
 };
 }
-NavigationConfigurationResult NavigationConfigurationBuilder::resolve(SourceRevision revision,NavigationResolutionLimits limits,
-    WorkBudget& work,std::pmr::memory_resource& upstream)const{
-    if(busy_){fault_=true;return {ConfigurationStatus::invalidSettings,{}};}busy_=true;fault_=false;
-    struct Leave{bool& busy;~Leave(){busy=false;}}leave{busy_};
-    const auto before=work.used();std::shared_ptr<detail::QuotaResource> memory;
-    try{
-        if(!work.consume(1))return {ConfigurationStatus::workLimit,{},Issue::workLimit};
-        auto result=resolveNavigation(revision,limits.maximumStrategyKeyLength,&limits,&work,&upstream);if(!result.configuration)return result;
-        auto& output=*result.configuration;
-        const bool inherited=base_&&base_->hasMovements();
-        if(!catalogue_&&!inherited){require(!movementRequest_&&!movementPolicy_,Issue::invalidSettings);if(fault_)return {ConfigurationStatus::invalidSettings,{}};return result;}
-        const auto policy=movementPolicy_?movementPolicy_:(inherited?base_->movementPolicy_:std::nullopt);require(bool(policy),Issue::invalidSettings);
-        if(inherited){const auto& allowed=*base_->movementPolicy_;
-            permit((!policy->selection||allowed.selection)&&(!policy->objective||allowed.objective)&&(!policy->generation||allowed.generation));}
-        output.movementPolicy_=policy;
-        const auto catalogueRevision=catalogue_?catalogue_->revision():base_->movementProvenance_->catalogue;
-        const auto profileRevision=catalogue_?movementProfileRevision_:base_->movementProvenance_->profile;
-        output.movementProvenance_=MovementConfigurationProvenance{revision,catalogueRevision,profileRevision,movementRequestRevision_};
-        if(movementRequest_&&movementRequest_->selection)output.movementProvenance_->selection=ConfigurationOrigin::request;
-        auto& statistics=output.movementStatistics_;
-        if(inherited&&(!movementRequest_||(!movementRequest_->selection&&movementRequest_->overrides.empty()))){
-            std::size_t keys{},durations{};require(base_->movements().size()<=limits.movements.maximumEntries,Issue::entryLimit);
-            for(const auto& value:base_->movements()){require(work.consume(1),Issue::workLimit);const auto choice=value.entry->choice();
-                require(value.entry->key().size()<=limits.movements.maximumKeyBytes-keys,Issue::keyLimit);keys+=value.entry->key().size();
-                require(choice.durations.size()<=limits.movements.maximumDurations-durations,Issue::durationLimit);durations+=choice.durations.size();
-                require(choice.model->revision()==value.entry->modelRevision(),Issue::stale);
-            }
-            output.movements_=base_->movements_;statistics.sharedTable=true;statistics.selected=base_->movements().size();statistics.sharedEntries=statistics.selected;
-        }else{
-            memory=std::allocate_shared<detail::QuotaResource>(std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),limits.movements.maximumBytes,upstream);
-            {
-                Resolution resolution(limits.movements,work,memory);
-                output.movements_=resolution.run(catalogue_,selection_,inherited?base_->movements():std::span<const ResolvedMovement>{},
-                    movementOverrides_,movementRequest_,*policy,statistics);
-            }
-            statistics.residentBytes=memory->resident();statistics.peakBytes=memory->peak();statistics.quotaControlBytes=sizeof(detail::QuotaResource);
+NavigationConfigurationResult
+NavigationConfigurationBuilder::resolve(SourceRevision revision,
+                                        NavigationResolutionLimits limits,
+                                        WorkBudget& work,
+                                        std::pmr::memory_resource& upstream) const {
+    if (busy_) {
+        fault_ = true;
+        return {ConfigurationStatus::invalidSettings, {}};
+    }
+    busy_ = true;
+    fault_ = false;
+    struct Leave {
+        bool& busy;
+        ~Leave() {
+            busy = false;
         }
-        require(!work.exhausted(),Issue::workLimit);if(fault_)return {ConfigurationStatus::invalidSettings,{}};statistics.work=work.used()-before;return result;
-    }catch(Failure failure){return {failure.status,{},failure.issue};}
-    catch(const std::bad_alloc&){return {ConfigurationStatus::movement,{},memory&&memory->exhausted()?Issue::memoryLimit:Issue::allocationFailure};}
-    catch(...){return {ConfigurationStatus::movement,{},Issue::invalidSettings};}
+    } leave{busy_};
+    const auto before = work.used();
+    std::shared_ptr<detail::QuotaResource> memory;
+    try {
+        if (!work.consume(1))
+            return {ConfigurationStatus::workLimit, {}, Issue::workLimit};
+        auto result =
+            resolveNavigation(revision, limits.maximumStrategyKeyLength, &limits, &work, &upstream);
+        if (!result.configuration)
+            return result;
+        auto& output = *result.configuration;
+        const bool inherited = base_ && base_->hasMovements();
+        if (!catalogue_ && !inherited) {
+            require(!movementRequest_ && !movementPolicy_, Issue::invalidSettings);
+            if (fault_)
+                return {ConfigurationStatus::invalidSettings, {}};
+            return result;
+        }
+        const auto policy =
+            movementPolicy_ ? movementPolicy_ : (inherited ? base_->movementPolicy_ : std::nullopt);
+        require(bool(policy), Issue::invalidSettings);
+        if (inherited) {
+            const auto& allowed = *base_->movementPolicy_;
+            permit((!policy->selection || allowed.selection)
+                   && (!policy->objective || allowed.objective)
+                   && (!policy->generation || allowed.generation));
+        }
+        output.movementPolicy_ = policy;
+        const auto catalogueRevision =
+            catalogue_ ? catalogue_->revision() : base_->movementProvenance_->catalogue;
+        const auto profileRevision =
+            catalogue_ ? movementProfileRevision_ : base_->movementProvenance_->profile;
+        output.movementProvenance_ = MovementConfigurationProvenance{
+            revision, catalogueRevision, profileRevision, movementRequestRevision_};
+        if (movementRequest_ && movementRequest_->selection)
+            output.movementProvenance_->selection = ConfigurationOrigin::request;
+        auto& statistics = output.movementStatistics_;
+        if (inherited
+            && (!movementRequest_
+                || (!movementRequest_->selection && movementRequest_->overrides.empty()))) {
+            std::size_t keys{}, durations{};
+            require(base_->movements().size() <= limits.movements.maximumEntries,
+                    Issue::entryLimit);
+            for (const auto& value : base_->movements()) {
+                require(work.consume(1), Issue::workLimit);
+                const auto choice = value.entry->choice();
+                require(value.entry->key().size() <= limits.movements.maximumKeyBytes - keys,
+                        Issue::keyLimit);
+                keys += value.entry->key().size();
+                require(choice.durations.size() <= limits.movements.maximumDurations - durations,
+                        Issue::durationLimit);
+                durations += choice.durations.size();
+                require(choice.model->revision() == value.entry->modelRevision(), Issue::stale);
+            }
+            output.movements_ = base_->movements_;
+            statistics.sharedTable = true;
+            statistics.selected = base_->movements().size();
+            statistics.sharedEntries = statistics.selected;
+        } else {
+            memory = std::allocate_shared<detail::QuotaResource>(
+                std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
+                limits.movements.maximumBytes,
+                upstream);
+            {
+                Resolution resolution(limits.movements, work, memory);
+                output.movements_ = resolution.run(catalogue_,
+                                                   selection_,
+                                                   inherited ? base_->movements()
+                                                             : std::span<const ResolvedMovement>{},
+                                                   movementOverrides_,
+                                                   movementRequest_,
+                                                   *policy,
+                                                   statistics);
+            }
+            statistics.residentBytes = memory->resident();
+            statistics.peakBytes = memory->peak();
+            statistics.quotaControlBytes = sizeof(detail::QuotaResource);
+        }
+        require(!work.exhausted(), Issue::workLimit);
+        if (fault_)
+            return {ConfigurationStatus::invalidSettings, {}};
+        statistics.work = work.used() - before;
+        return result;
+    } catch (Failure failure) {
+        return {failure.status, {}, failure.issue};
+    } catch (const std::bad_alloc&) {
+        return {ConfigurationStatus::movement,
+                {},
+                memory && memory->exhausted() ? Issue::memoryLimit : Issue::allocationFailure};
+    } catch (...) {
+        return {ConfigurationStatus::movement, {}, Issue::invalidSettings};
+    }
 }
 }

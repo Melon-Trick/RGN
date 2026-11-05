@@ -14,14 +14,17 @@ namespace rgn::ground_detail {
 class ContourWalkBound {
 public:
     explicit ContourWalkBound(int spans) {
-        if (spans <= 0) throw BackendStop::invalidTopology;
+        if (spans <= 0)
+            throw BackendStop::invalidTopology;
         constexpr std::uint64_t cardinalDirections = 4;
-        remaining_ = static_cast<std::uint64_t>(spans)*cardinalDirections;
+        remaining_ = static_cast<std::uint64_t>(spans) * cardinalDirections;
     }
     void step() {
-        if (!remaining_) throw BackendStop::invalidTopology;
+        if (!remaining_)
+            throw BackendStop::invalidTopology;
         --remaining_;
     }
+
 private:
     std::uint64_t remaining_{};
 };
@@ -33,8 +36,17 @@ namespace rgn::ground_backend {
 // must be in range, and a polygon seed has a nonzero four-bit boundary mask.
 // Called inside the explicit backend scope;
 // callers discard output after refusal. No runtime IO or host callback.
-void tracePolygonContour(int x, int z, int span, const rcCompactHeightfield&,
-    unsigned char* boundaryFlags, rcIntArray& points);
-void traceRegionContour(int x, int z, int span, int direction, rcCompactHeightfield&,
-    const unsigned short* regions, rcIntArray& neighbors);
+void tracePolygonContour(int x,
+                         int z,
+                         int span,
+                         const rcCompactHeightfield&,
+                         unsigned char* boundaryFlags,
+                         rcIntArray& points);
+void traceRegionContour(int x,
+                        int z,
+                        int span,
+                        int direction,
+                        rcCompactHeightfield&,
+                        const unsigned short* regions,
+                        rcIntArray& neighbors);
 } // namespace rgn::ground_backend

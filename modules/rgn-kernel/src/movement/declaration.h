@@ -7,6 +7,6 @@ namespace rgn::movement_detail {
 // The caller validates the description with MovementBuilder::description().
 // Model AND shared control use this owned quota. The borrowed upstream must
 // still outlive all strong/weak model references. Throws on allocation failure.
-std::shared_ptr<const MovementModel> allocateDeclaration(const MovementDescription&,SourceRevision,
-    const std::shared_ptr<detail::QuotaResource>&);
+std::shared_ptr<const MovementModel> allocateDeclaration(
+    const MovementDescription&, SourceRevision, const std::shared_ptr<detail::QuotaResource>&);
 }

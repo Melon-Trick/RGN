@@ -43,9 +43,9 @@ AlignOperands: Align
 AlignConsecutiveAssignments: None
 AlignConsecutiveDeclarations: None
 
-IncludeBlocks: Regroup
-SortIncludes: CaseSensitive
-SortUsingDeclarations: LexicographicNumeric
+IncludeBlocks: Preserve
+SortIncludes: Never
+SortUsingDeclarations: Never
 IncludeCategories:
   - Regex: '^<rgn/'
     Priority: 1
@@ -57,8 +57,9 @@ IncludeCategories:
     Priority: 4
 
 Cpp11BracedListStyle: true
-FixNamespaceComments: true
-ReflowComments: true
+FixNamespaceComments: false
+ReflowComments: false
+BreakStringLiterals: false
 SpaceAfterCStyleCast: false
 SpaceBeforeParens: ControlStatements
 SpacesInAngles: Never

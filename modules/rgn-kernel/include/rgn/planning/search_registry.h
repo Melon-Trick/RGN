@@ -17,8 +17,17 @@ inline constexpr std::string_view dStar = "rgn.dstar";
 }
 using SearchFactory = std::function<std::unique_ptr<SearchQuery>(
     SearchSpace&, SearchState, WorkBudget&, SearchLimits, std::pmr::memory_resource&)>;
-enum class SearchCreationStatus { ready, unknownStrategy, invalidFactory, allocationFailure, callbackFailure };
-struct SearchCreation { SearchCreationStatus status; std::unique_ptr<SearchQuery> query; };
+enum class SearchCreationStatus {
+    ready,
+    unknownStrategy,
+    invalidFactory,
+    allocationFailure,
+    callbackFailure
+};
+struct SearchCreation {
+    SearchCreationStatus status;
+    std::unique_ptr<SearchQuery> query;
+};
 // Host-owned composition, no global registry. Keys/factories are retained until
 // registry destruction, outside per-query quotas. Queries own their algorithm;
 // an extension factory must transfer/own any context its query needs afterwards.
@@ -27,9 +36,13 @@ class SearchRegistry {
 public:
     SearchRegistry();
     [[nodiscard]] bool add(std::string key, SearchFactory factory);
-    [[nodiscard]] SearchCreation create(std::string_view key, SearchSpace& source,
-        SearchState start, WorkBudget& work, SearchLimits limits,
-        std::pmr::memory_resource& upstream) const noexcept;
+    [[nodiscard]] SearchCreation create(std::string_view key,
+                                        SearchSpace& source,
+                                        SearchState start,
+                                        WorkBudget& work,
+                                        SearchLimits limits,
+                                        std::pmr::memory_resource& upstream) const noexcept;
+
 private:
     std::unordered_map<std::string, SearchFactory> factories_;
 };

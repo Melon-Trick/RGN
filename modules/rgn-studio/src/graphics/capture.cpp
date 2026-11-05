@@ -26,7 +26,10 @@ namespace rgn::studio {
 bool captureFrame(const Settings& settings, std::string& error) {
     const std::filesystem::path path(settings.capturePath);
     error = "Capture impossible (backend, destination ou ecriture)";
-    if (std::filesystem::exists(path)) { error = "La destination de capture existe deja"; return false; }
+    if (std::filesystem::exists(path)) {
+        error = "La destination de capture existe deja";
+        return false;
+    }
     const int width = sapp_width(), height = sapp_height();
     if (width <= 0 || height <= 0)
         return false;
@@ -39,7 +42,8 @@ bool captureFrame(const Settings& settings, std::string& error) {
         error = "Budget de capture insuffisant";
         return false;
     }
-    const std::string header = "P6\n" + std::to_string(width) + " " + std::to_string(height) + "\n255\n";
+    const std::string header =
+        "P6\n" + std::to_string(width) + " " + std::to_string(height) + "\n255\n";
     constexpr std::size_t rgbBytesPerPixel = 3;
     const auto pixelCount = columns * rows;
     if (header.size() > settings.maximumCaptureBytes
@@ -116,9 +120,11 @@ bool captureFrame(const Settings& settings, std::string& error) {
         }
     }
     output.flush();
-    if (!output) return false;
+    if (!output)
+        return false;
     output.close();
-    if (output.fail()) return false;
+    if (output.fail())
+        return false;
     error.clear();
     return true;
 }

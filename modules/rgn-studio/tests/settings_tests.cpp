@@ -18,27 +18,50 @@ bool refuses(std::initializer_list<std::string_view> arguments) {
 }
 }
 int main() {
-    if (!accepts({}) || !accepts({"--width", "640", "--height", "480", "--font-size", "14"})) return 1;
-    if(!accepts({"--domain","ground"})||!accepts({"--domain","volume"})||!refuses({"--domain","unknown"}))return 8;
-    const std::array explicitArguments{"--width"sv, "900"sv, "--frames"sv, "7"sv,
-        "--capture"sv, "chosen.ppm"sv, "--capture-bytes"sv, "12345"sv};
+    if (!accepts({}) || !accepts({"--width", "640", "--height", "480", "--font-size", "14"}))
+        return 1;
+    if (!accepts({"--domain", "ground"}) || !accepts({"--domain", "volume"})
+        || !refuses({"--domain", "unknown"}))
+        return 8;
+    const std::array explicitArguments{"--width"sv,
+                                       "900"sv,
+                                       "--frames"sv,
+                                       "7"sv,
+                                       "--capture"sv,
+                                       "chosen.ppm"sv,
+                                       "--capture-bytes"sv,
+                                       "12345"sv};
     const auto chosen = parseArguments(explicitArguments);
     if (!chosen.settings || chosen.settings->width != 900 || chosen.settings->maximumFrames != 7
-        || chosen.settings->capturePath != "chosen.ppm" || chosen.settings->maximumCaptureBytes != 12345) return 2;
+        || chosen.settings->capturePath != "chosen.ppm"
+        || chosen.settings->maximumCaptureBytes != 12345)
+        return 2;
     if (!refuses({"--width", "-1"}) || !refuses({"--height", "0"})
         || !refuses({"--font-size", "nan"}) || !refuses({"--font-size", "inf"})
-        || !refuses({"--inspector-share", "0"}) || !refuses({"--inspector-share", "1"})) return 3;
+        || !refuses({"--inspector-share", "0"}) || !refuses({"--inspector-share", "1"}))
+        return 3;
     if (!refuses({"--capture", "image.ppm"}) || !refuses({"--capture-bytes", "0"})
-        || !refuses({"--frames", "18446744073709551616"})) return 4;
-    if (!refuses({"--width"}) || !refuses({"--unknown", "2"})
-        || !refuses({"--width", "640junk"}) || !parseArguments(std::array{"--help"sv}).help) return 5;
-    if (!accepts({"--yaw","-0.8","--pitch","0.6","--field-of-view","1.1","--target-bytes","80000"})
-        ||!refuses({"--pitch","nan"})||!refuses({"--field-of-view","0"})
-        ||!refuses({"--render-vertices","0"})||!refuses({"--render-commands","0"}))return 6;
-    if(!accepts({"--scenario","forward","--frames","20","--simulation-delta","0.05"})
-        ||!accepts({"--scenario","edit","--frames","20","--simulation-delta","0.05"})
-        ||!refuses({"--scenario","forward"})||!refuses({"--simulation-delta","0.05"})
-        ||!refuses({"--scenario","unknown","--frames","20"}))return 7;
+        || !refuses({"--frames", "18446744073709551616"}))
+        return 4;
+    if (!refuses({"--width"}) || !refuses({"--unknown", "2"}) || !refuses({"--width", "640junk"})
+        || !parseArguments(std::array{"--help"sv}).help)
+        return 5;
+    if (!accepts({"--yaw",
+                  "-0.8",
+                  "--pitch",
+                  "0.6",
+                  "--field-of-view",
+                  "1.1",
+                  "--target-bytes",
+                  "80000"})
+        || !refuses({"--pitch", "nan"}) || !refuses({"--field-of-view", "0"})
+        || !refuses({"--render-vertices", "0"}) || !refuses({"--render-commands", "0"}))
+        return 6;
+    if (!accepts({"--scenario", "forward", "--frames", "20", "--simulation-delta", "0.05"})
+        || !accepts({"--scenario", "edit", "--frames", "20", "--simulation-delta", "0.05"})
+        || !refuses({"--scenario", "forward"}) || !refuses({"--simulation-delta", "0.05"})
+        || !refuses({"--scenario", "unknown", "--frames", "20"}))
+        return 7;
     std::puts("5 settings categories passed; parsing performs no IO or graphics initialization.");
     return 0;
 }

@@ -11,22 +11,45 @@ namespace rgn::interval_detail {
 // callback. Finite IEC 559 binary doubles, gradual underflow, no fast-math.
 // One representable outward step includes rounding. Exact zero identities
 // preserve inclusion AND exact constant planes, without a geometric epsilon.
-struct Interval {double lo,hi;bool valid()const{return std::isfinite(lo)&&std::isfinite(hi)&&lo<=hi;}};
-inline double down(double value){return std::nextafter(value,-std::numeric_limits<double>::infinity());}
-inline double up(double value){return std::nextafter(value,std::numeric_limits<double>::infinity());}
-inline Interval invalid(){return {std::numeric_limits<double>::quiet_NaN(),std::numeric_limits<double>::quiet_NaN()};}
-inline bool zero(Interval value){return value.lo==0&&value.hi==0;}
-inline Interval add(Interval a,Interval b){
-    if(!a.valid()||!b.valid())return invalid();
-    if(zero(a))return b;if(zero(b))return a;
-    return {down(a.lo+b.lo),up(a.hi+b.hi)};
+struct Interval {
+    double lo, hi;
+    bool valid() const {
+        return std::isfinite(lo) && std::isfinite(hi) && lo <= hi;
+    }
+};
+inline double down(double value) {
+    return std::nextafter(value, -std::numeric_limits<double>::infinity());
 }
-inline Interval mul(Interval a,Interval b){
-    if(!a.valid()||!b.valid())return invalid();
-    if(zero(a)||zero(b))return {0,0};
-    const std::array values{a.lo*b.lo,a.lo*b.hi,a.hi*b.lo,a.hi*b.hi};
-    if(!std::all_of(values.begin(),values.end(),[](double v){return std::isfinite(v);}))return invalid();
-    return {down(*std::min_element(values.begin(),values.end())),up(*std::max_element(values.begin(),values.end()))};
+inline double up(double value) {
+    return std::nextafter(value, std::numeric_limits<double>::infinity());
 }
-inline Interval translated(Interval value,double origin){return add(value,{origin,origin});}
+inline Interval invalid() {
+    return {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
+}
+inline bool zero(Interval value) {
+    return value.lo == 0 && value.hi == 0;
+}
+inline Interval add(Interval a, Interval b) {
+    if (!a.valid() || !b.valid())
+        return invalid();
+    if (zero(a))
+        return b;
+    if (zero(b))
+        return a;
+    return {down(a.lo + b.lo), up(a.hi + b.hi)};
+}
+inline Interval mul(Interval a, Interval b) {
+    if (!a.valid() || !b.valid())
+        return invalid();
+    if (zero(a) || zero(b))
+        return {0, 0};
+    const std::array values{a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi};
+    if (!std::all_of(values.begin(), values.end(), [](double v) { return std::isfinite(v); }))
+        return invalid();
+    return {down(*std::min_element(values.begin(), values.end())),
+            up(*std::max_element(values.begin(), values.end()))};
+}
+inline Interval translated(Interval value, double origin) {
+    return add(value, {origin, origin});
+}
 } // namespace rgn::interval_detail

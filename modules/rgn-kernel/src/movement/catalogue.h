@@ -7,8 +7,12 @@ namespace rgn::movement_detail {
 // Allocation only, after the caller used the common declaration validator.
 // Reusing a configured model preserves its description for later typed overrides.
 struct CatalogueAccess {
-    static std::shared_ptr<const CatalogueMovement> create(std::string_view,
-        std::optional<MovementDescription>,std::shared_ptr<const MovementModel>,SourceRevision,
-        MovementGeneration,const std::shared_ptr<detail::QuotaResource>&);
+    static std::shared_ptr<const CatalogueMovement>
+    create(std::string_view,
+           std::optional<MovementDescription>,
+           std::shared_ptr<const MovementModel>,
+           SourceRevision,
+           MovementGeneration,
+           const std::shared_ptr<detail::QuotaResource>&);
 };
 }

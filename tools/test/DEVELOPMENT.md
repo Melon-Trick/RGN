@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+Formatage C++ seul : `python tools/format_cpp.py --check` et second passage
+idempotent, sans caractères non blancs modifiés. Recompiler kernel/package et
+modèle Studio sur les deux OS, desktop/help Windows ; pas de campagne des
+solveurs. Sources tierces/références/intégrations/templates/sorties exclues.
+Le contrôle de caractères ne constitue pas une preuve sémantique générale.
+
 T16d.3 profils/owners du suivi : cinq catégories `configuration composition
 transactions authority resources` dans `rgn.navigation-following-contracts`,
 `^rgn[.]navigation-following-`, et même modèle ASan/UBSan Linux. Régressions :

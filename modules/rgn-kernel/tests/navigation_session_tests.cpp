@@ -11,511 +11,1400 @@
 #include <vector>
 
 namespace {
-using namespace rgn;using namespace rgn::studio::simulation;
-constexpr std::uint64_t credits=100000000;
-void require(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
-struct Sampler final:GroundStateSampler {
+using namespace rgn;
+using namespace rgn::studio::simulation;
+constexpr std::uint64_t credits = 100000000;
+void require(bool condition, const char* message) {
+    if (!condition)
+        throw std::runtime_error(message);
+}
+struct Sampler final : GroundStateSampler {
     std::function<void()> callback;
-    SourceRevision version{10,1};SourceRevision revision()const noexcept override{return version;}
-    SearchSourceStatus sample(const GroundMesh& mesh,std::uint32_t,Vec3 local,GroundStateSink& sink,WorkContext&)override{
-        if(callback)callback();
-        const auto p=mesh.frame().toWorld(local);if(!p)return SearchSourceStatus::numericRange;
+    SourceRevision version{10, 1};
+    SourceRevision revision() const noexcept override {
+        return version;
+    }
+    SearchSourceStatus sample(const GroundMesh& mesh,
+                              std::uint32_t,
+                              Vec3 local,
+                              GroundStateSink& sink,
+                              WorkContext&) override {
+        if (callback)
+            callback();
+        const auto p = mesh.frame().toWorld(local);
+        if (!p)
+            return SearchSourceStatus::numericRange;
         // This host's body reference/contact plane is y=0, independent of the
         // Recast rasterized surface offset. Same mapping as the real test host.
-        return sink.offer({{p->x,0,p->z},{},MovementSupport{1},0})?SearchSourceStatus::ready:SearchSourceStatus::invalid;
+        return sink.offer({{p->x, 0, p->z}, {}, MovementSupport{1}, 0})
+                   ? SearchSourceStatus::ready
+                   : SearchSourceStatus::invalid;
     }
 };
-struct Contacts final:GroundContacts {
-    bool flight;explicit Contacts(bool value):flight(value){}
-    double plane()const noexcept override{return flight?-100:0;}
-    std::optional<MovementSupport> contact(Vec3,Vec3)const override{return flight?std::nullopt:std::optional{MovementSupport{1}};}
-    bool covers(const Aabb&)const override{return !flight;}
+struct Contacts final : GroundContacts {
+    bool flight;
+    explicit Contacts(bool value) : flight(value) {}
+    double plane() const noexcept override {
+        return flight ? -100 : 0;
+    }
+    std::optional<MovementSupport> contact(Vec3, Vec3) const override {
+        return flight ? std::nullopt : std::optional{MovementSupport{1}};
+    }
+    bool covers(const Aabb&) const override {
+        return !flight;
+    }
 };
-struct RetiringWorld final:MovementWorld {
-    std::shared_ptr<MovementWorld> world;std::function<void()> onDestroy;
-    explicit RetiringWorld(std::shared_ptr<MovementWorld> value):world(std::move(value)){}
-    ~RetiringWorld(){if(onDestroy)onDestroy();}
-    SourceRevision revision()const noexcept override{return world->revision();}
-    Vec3 gravity()const noexcept override{return world->gravity();}
-    MovementBodyCheck validate(const MovementCandidate& c,MovementTrajectory& t,WorkContext& w)override{return world->validate(c,t,w);}
+struct RetiringWorld final : MovementWorld {
+    std::shared_ptr<MovementWorld> world;
+    std::function<void()> onDestroy;
+    explicit RetiringWorld(std::shared_ptr<MovementWorld> value) : world(std::move(value)) {}
+    ~RetiringWorld() {
+        if (onDestroy)
+            onDestroy();
+    }
+    SourceRevision revision() const noexcept override {
+        return world->revision();
+    }
+    Vec3 gravity() const noexcept override {
+        return world->gravity();
+    }
+    MovementBodyCheck
+    validate(const MovementCandidate& c, MovementTrajectory& t, WorkContext& w) override {
+        return world->validate(c, t, w);
+    }
 };
-NavigationSettings settings(){return {std::string(searchAlgorithms::lpaStar),{128,128,1<<23},{1<<20,1e-7,1e-7},
-    {128,1<<22,1<<20},{1e-6,1e-6,1e-6,.125,1<<16},1<<20,NavigationIncrementalResources{1<<20,128}};}
-NavigationConfiguration resolve(const NavigationSettings& values){
-    auto result=NavigationConfigurationBuilder().common(values,{60,1}).requestPolicy({}).resolve({61,1},256);
-    require(bool(result.configuration),"fixture navigation configuration");return std::move(*result.configuration);
+NavigationSettings settings() {
+    return {std::string(searchAlgorithms::lpaStar),
+            {128, 128, 1 << 23},
+            {1 << 20, 1e-7, 1e-7},
+            {128, 1 << 22, 1 << 20},
+            {1e-6, 1e-6, 1e-6, .125, 1 << 16},
+            1 << 20,
+            NavigationIncrementalResources{1 << 20, 128}};
+}
+NavigationConfiguration resolve(const NavigationSettings& values) {
+    auto result = NavigationConfigurationBuilder()
+                      .common(values, {60, 1})
+                      .requestPolicy({})
+                      .resolve({61, 1}, 256);
+    require(bool(result.configuration), "fixture navigation configuration");
+    return std::move(*result.configuration);
 }
 struct Fixture {
-    std::shared_ptr<rgn_tests::TrackingResource> storage=std::make_shared<rgn_tests::TrackingResource>();
-    rgn_tests::TrackingResource& memory=*storage;
-    bool flight,detour;std::shared_ptr<Sampler> sampler=std::make_shared<Sampler>();
-    std::shared_ptr<GroundMesh> mesh;std::shared_ptr<Volume> volume;
-    std::shared_ptr<rgn_tests::BoxWorld> current,snapshot;
-    NavigationConfiguration config=resolve(settings());IncrementalSearchRegistry registry;
-    MovementState initial,terminal;
-    std::array<double,2> durations{2,3};std::array<MovementChoice,1> choices;
-    std::array<VolumeMovementVariant,1> variants{{{{},0}}};std::vector<SearchState> changed;
-    explicit Fixture(bool flying=true,bool around=false):flight(flying),detour(around),initial{{1,flight?2.:0.,1},{},flight?std::nullopt:std::optional{MovementSupport{1}},0},
-        terminal{{7,flight?2.:0.,1},{},initial.support,0}{
-        auto made=MovementBuilder().kinematics({100,100,100,10},flight?MovementMetric::spatial:MovementMetric::gravityPlane)
-            .objective({1,0,0}).contacts(flight?MovementContact::endpointSupport:MovementContact::continuousSupport,
-                flight?EndpointSupport::forbidden:EndpointSupport::required).velocityTransfer({}).controlAcceleration(100).build({20,1});
-        require(bool(made.model),"host declarative movement");choices[0]={made.model,100,durations};
+    std::shared_ptr<rgn_tests::TrackingResource> storage =
+        std::make_shared<rgn_tests::TrackingResource>();
+    rgn_tests::TrackingResource& memory = *storage;
+    bool flight, detour;
+    std::shared_ptr<Sampler> sampler = std::make_shared<Sampler>();
+    std::shared_ptr<GroundMesh> mesh;
+    std::shared_ptr<Volume> volume;
+    std::shared_ptr<rgn_tests::BoxWorld> current, snapshot;
+    NavigationConfiguration config = resolve(settings());
+    IncrementalSearchRegistry registry;
+    MovementState initial, terminal;
+    std::array<double, 2> durations{2, 3};
+    std::array<MovementChoice, 1> choices;
+    std::array<VolumeMovementVariant, 1> variants{{{{}, 0}}};
+    std::vector<SearchState> changed;
+    explicit Fixture(bool flying = true, bool around = false)
+        : flight(flying), detour(around),
+          initial{{1, flight ? 2. : 0., 1},
+                  {},
+                  flight ? std::nullopt : std::optional{MovementSupport{1}},
+                  0},
+          terminal{{7, flight ? 2. : 0., 1}, {}, initial.support, 0} {
+        auto made = MovementBuilder()
+                        .kinematics({100, 100, 100, 10},
+                                    flight ? MovementMetric::spatial : MovementMetric::gravityPlane)
+                        .objective({1, 0, 0})
+                        .contacts(flight ? MovementContact::endpointSupport
+                                         : MovementContact::continuousSupport,
+                                  flight ? EndpointSupport::forbidden : EndpointSupport::required)
+                        .velocityTransfer({})
+                        .controlAcceleration(100)
+                        .build({20, 1});
+        require(bool(made.model), "host declarative movement");
+        choices[0] = {made.model, 100, durations};
         WorkBudget build(credits);
-        if(flight){rgn_tests::BoxVolumeGeometry geometry;if(detour)geometry.solids.push_back(obstacle());
-            auto result=SparseVolumeBuilder().build(geometry,{rgn_tests::box({0,0,0},{8,8,8}),{}, {31,1}},VolumeSettings(2),{1<<20,1<<22,1024},build,memory);
-            require(bool(result.volume),"native Volume fixture");volume=std::move(result.volume);changed={{0},{1}};
-            struct Collect final:VolumeCellSink {std::vector<SearchState>& ids;explicit Collect(std::vector<SearchState>& ids):ids(ids){}
-                bool offer(const VolumeCell& c)override{if(c.region==VolumeRegion::free)ids.push_back({2+std::uint64_t(c.id.value)});return true;}} sink(changed);
-            WorkContext context{build,memory};require(volume->visit(volume->bounds(),sink,1<<20,context).status==VolumeStatus::ready,"complete native Volume identity batch");
-        }else{
-            const std::array<Triangle,2> floor{{{{0,0,0},{0,0,8},{8,0,8}},{{0,0,0},{8,0,8},{8,0,0}}}};
-            auto result=RecastGroundBuilder().build({floor,{{},GroundUpAxis::positiveY},rgn_tests::box({-1,-1,-1},{9,3,9}),{21,1}},
-                {.5,.25,1,.2,.5,45,1.3F,12,0,0,6,.0001},{1<<22,1<<20,1024},build,memory);
-            require(bool(result.mesh),"native Ground fixture");mesh=std::move(result.mesh);
+        if (flight) {
+            rgn_tests::BoxVolumeGeometry geometry;
+            if (detour)
+                geometry.solids.push_back(obstacle());
+            auto result =
+                SparseVolumeBuilder().build(geometry,
+                                            {rgn_tests::box({0, 0, 0}, {8, 8, 8}), {}, {31, 1}},
+                                            VolumeSettings(2),
+                                            {1 << 20, 1 << 22, 1024},
+                                            build,
+                                            memory);
+            require(bool(result.volume), "native Volume fixture");
+            volume = std::move(result.volume);
+            changed = {{0}, {1}};
+            struct Collect final : VolumeCellSink {
+                std::vector<SearchState>& ids;
+                explicit Collect(std::vector<SearchState>& ids) : ids(ids) {}
+                bool offer(const VolumeCell& c) override {
+                    if (c.region == VolumeRegion::free)
+                        ids.push_back({2 + std::uint64_t(c.id.value)});
+                    return true;
+                }
+            } sink(changed);
+            WorkContext context{build, memory};
+            require(volume->visit(volume->bounds(), sink, 1 << 20, context).status
+                        == VolumeStatus::ready,
+                    "complete native Volume identity batch");
+        } else {
+            const std::array<Triangle, 2> floor{
+                {{{0, 0, 0}, {0, 0, 8}, {8, 0, 8}}, {{0, 0, 0}, {8, 0, 8}, {8, 0, 0}}}};
+            auto result =
+                RecastGroundBuilder().build({floor,
+                                             {{}, GroundUpAxis::positiveY},
+                                             rgn_tests::box({-1, -1, -1}, {9, 3, 9}),
+                                             {21, 1}},
+                                            {.5, .25, 1, .2, .5, 45, 1.3F, 12, 0, 0, 6, .0001},
+                                            {1 << 22, 1 << 20, 1024},
+                                            build,
+                                            memory);
+            require(bool(result.mesh), "native Ground fixture");
+            mesh = std::move(result.mesh);
             // Conservative complete superset under the native source's public
             // maximumStates=128. IDs beyond its directory are explicitly absent.
-            for(std::uint64_t i=0;i<128;++i)changed.push_back({i});
+            for (std::uint64_t i = 0; i < 128; ++i)
+                changed.push_back({i});
         }
-        current=world(1,false);snapshot=world(1,false);
+        current = world(1, false);
+        snapshot = world(1, false);
     }
-    std::shared_ptr<rgn_tests::BoxWorld> world(std::uint64_t epoch,bool blocked)const{
-        auto value=std::make_shared<rgn_tests::BoxWorld>();value->version={7,epoch};value->half={.1,.1,.1};
-        value->field=flight?Vec3{}:Vec3{0,-10,0};
-        if(detour)value->obstacles.push_back(obstacle());
-        if(blocked)value->obstacles.push_back(rgn_tests::box({3,-1,-1},{5,9,9}));return value;
+    std::shared_ptr<rgn_tests::BoxWorld> world(std::uint64_t epoch, bool blocked) const {
+        auto value = std::make_shared<rgn_tests::BoxWorld>();
+        value->version = {7, epoch};
+        value->half = {.1, .1, .1};
+        value->field = flight ? Vec3{} : Vec3{0, -10, 0};
+        if (detour)
+            value->obstacles.push_back(obstacle());
+        if (blocked)
+            value->obstacles.push_back(rgn_tests::box({3, -1, -1}, {5, 9, 9}));
+        return value;
     }
-    static Aabb obstacle(){return rgn_tests::box({3,-.5,-.5},{5,5,4});}
-    void publish(std::uint64_t epoch,bool blocked){auto next=world(epoch,blocked);current->version=next->version;current->obstacles=next->obstacles;}
-    NavigationBuilder builder(){auto b=NavigationBuilder().body({1},current).planning(snapshot).configuration(config).search(registry).movements(choices);
-        if(flight)b.volume(volume,variants,{1<<20,1<<20,1024});else b.ground(mesh,sampler,{8,1},{128,1<<20});return b;}
-    NavigationSessionBuild build(WorkBudget& work){return builder().buildSession(initial,terminal,{{22,1},{40,1},{41,1}},work,memory);}
-    SearchChangeSet changes(SourceRevision from,SourceRevision to){WorkBudget producer(credits);
-        auto result=SearchChangeSetBuilder().states(changed).build(from,to,{128,1<<20},producer,memory);
-        require(bool(result.changes),"explicit complete shared change set");return std::move(*result.changes);}
+    static Aabb obstacle() {
+        return rgn_tests::box({3, -.5, -.5}, {5, 5, 4});
+    }
+    void publish(std::uint64_t epoch, bool blocked) {
+        auto next = world(epoch, blocked);
+        current->version = next->version;
+        current->obstacles = next->obstacles;
+    }
+    NavigationBuilder builder() {
+        auto b = NavigationBuilder()
+                     .body({1}, current)
+                     .planning(snapshot)
+                     .configuration(config)
+                     .search(registry)
+                     .movements(choices);
+        if (flight)
+            b.volume(volume, variants, {1 << 20, 1 << 20, 1024});
+        else
+            b.ground(mesh, sampler, {8, 1}, {128, 1 << 20});
+        return b;
+    }
+    NavigationSessionBuild build(WorkBudget& work) {
+        return builder().buildSession(initial, terminal, {{22, 1}, {40, 1}, {41, 1}}, work, memory);
+    }
+    SearchChangeSet changes(SourceRevision from, SourceRevision to) {
+        WorkBudget producer(credits);
+        auto result = SearchChangeSetBuilder().states(changed).build(
+            from, to, {128, 1 << 20}, producer, memory);
+        require(bool(result.changes), "explicit complete shared change set");
+        return std::move(*result.changes);
+    }
 };
-NavigationSessionReport finish(NavigationSession& session){
-    for(unsigned i=0;i<10000;++i){auto r=session.advance(64);if(r.phase!=NavigationSessionPhase::planning)return r;}
+NavigationSessionReport finish(NavigationSession& session) {
+    for (unsigned i = 0; i < 10000; ++i) {
+        auto r = session.advance(64);
+        if (r.phase != NavigationSessionPhase::planning)
+            return r;
+    }
     throw std::runtime_error("session did not settle within fixture bound");
 }
-void ready(NavigationSession& session){const auto r=finish(session);
-    if(r.phase!=NavigationSessionPhase::ready)std::fprintf(stderr,"session phase=%d issue=%d search=%d source=%d movement=%d\n",
-        int(r.phase),int(r.problem.issue),int(r.search.search.status),int(r.problem.source),int(r.problem.movement));
-    require(r.phase==NavigationSessionPhase::ready,"native session produces physically prepared route");}
-ForceBodySettings forceSettings(bool flight){return {2,1000,20,20,1e-7,1e-7,1e-7,1<<16,
-    flight?ForceConstraint::freeSpace:ForceConstraint::support,1e-7};}
-void run(NavigationSession& session,ForceHost& host,WorkContext& context,ExecutionPhase terminal){
-    for(unsigned i=0;i<10000&&session.execution()->phase!=terminal;++i){
-        if(const auto* pending=session.pending()){
-            if(host.stopping())host.safetyTick(.125,context);
-            session.acknowledge(host.reconcile(pending->execution(),pending->sequence(),context));continue;
+void ready(NavigationSession& session) {
+    const auto r = finish(session);
+    if (r.phase != NavigationSessionPhase::ready)
+        std::fprintf(stderr,
+                     "session phase=%d issue=%d search=%d source=%d movement=%d\n",
+                     int(r.phase),
+                     int(r.problem.issue),
+                     int(r.search.search.status),
+                     int(r.problem.source),
+                     int(r.problem.movement));
+    require(r.phase == NavigationSessionPhase::ready,
+            "native session produces physically prepared route");
+}
+ForceBodySettings forceSettings(bool flight) {
+    return {2,
+            1000,
+            20,
+            20,
+            1e-7,
+            1e-7,
+            1e-7,
+            1 << 16,
+            flight ? ForceConstraint::freeSpace : ForceConstraint::support,
+            1e-7};
+}
+void run(NavigationSession& session,
+         ForceHost& host,
+         WorkContext& context,
+         ExecutionPhase terminal) {
+    for (unsigned i = 0; i < 10000 && session.execution()->phase != terminal; ++i) {
+        if (const auto* pending = session.pending()) {
+            if (host.stopping())
+                host.safetyTick(.125, context);
+            session.acknowledge(host.reconcile(pending->execution(), pending->sequence(), context));
+            continue;
         }
-        auto result=session.propose(host.observe({1},context),.125);require(result&&result->command,"delegated execution command");
-        session.acknowledge(host.submit(*result->command,context));
+        auto result = session.propose(host.observe({1}, context), .125);
+        require(result && result->command, "delegated execution command");
+        session.acknowledge(host.submit(*result->command, context));
     }
-    require(session.execution()->phase==terminal&&!host.snapshot().owner,"observed completion/release through existing authority");
+    require(session.execution()->phase == terminal && !host.snapshot().owner,
+            "observed completion/release through existing authority");
 }
-void native(std::string_view strategy=searchAlgorithms::lpaStar){for(bool detour:{false,true})for(bool flight:{false,true}){
-    Fixture f(flight,detour);auto options=settings();options.strategy=strategy;f.config=resolve(options);
-    WorkBudget initial(credits);auto made=f.build(initial);require(bool(made.session),"high-level native session built");ready(*made.session);
-    auto blocked=f.world(2,true);auto batch=f.changes({40,1},{40,2});WorkBudget repair(credits);f.publish(2,true);
-    require(made.session->update(blocked,batch,{41,2},repair).accepted(),"native world update committed");
-    require(finish(*made.session).phase==NavigationSessionPhase::noPath,"complete wall yields noPath, not failed or fake route");
-    auto opened=f.world(3,false);auto next=f.changes({40,2},{40,3});WorkBudget reopen(credits);f.publish(3,false);
-    require(made.session->update(opened,next,{41,3},reopen).accepted(),"native reopening reuses same session/source");ready(*made.session);
-    const auto r=made.session->report();require(r.search.episode==3&&r.source==SourceRevision{22,1}&&r.search.graph==SourceRevision{40,3},"stable source and explicit graph/request episodes");
-    std::vector<SearchPathStep> path(r.search.search.pathSize);
-    require(made.session->copyPath(path)==SearchCopyStatus::copied&&path.front().state==r.initial&&path.back().state==r.terminal
-        &&path.back().cost==r.search.search.cost&&made.session->prepared()
-        &&made.session->prepared()->request().initial==f.initial&&made.session->prepared()->request().terminal==f.terminal,
-        "revision-stamped path and physical proposal inspectable before actuation");
-    if(detour)require(path.size()>2&&made.session->prepared()->phases().size()>1,"obstacle forces a real multi-phase native detour");
-    const auto preparedWork=reopen.used();
-    Contacts contacts(flight);ForceHost host(*f.current,contacts,{1},f.initial,forceSettings(flight));
-    WorkBudget authority(credits),physics(credits);WorkContext context{physics,f.memory};
-    require(made.session->admit({42,1},authority).status==NavigationAdmissionStatus::ready,"explicit authority creation");
-    run(*made.session,host,context,ExecutionPhase::completed);
-    require((host.snapshot().state.position-f.terminal.position).length()<=1e-6&&host.physicsSteps>0,"actual body reaches native destination");
-    require(reopen.used()==preparedWork&&authority.used()>0&&physics.used()>0,"planning/execution/physics have distinct grants");
-    std::printf("session %s %s episode=%llu planning=%llu execution=%llu physics=%llu steps=%llu\n",flight?"Volume":"Ground",detour?"detour":"direct",
-        static_cast<unsigned long long>(r.search.episode),static_cast<unsigned long long>(reopen.used()),
-        static_cast<unsigned long long>(authority.used()),static_cast<unsigned long long>(physics.used()),static_cast<unsigned long long>(host.physicsSteps));
-}}
-void selection(){
-    Fixture f;WorkBudget work(credits);auto values=settings();values.incremental.reset();f.config=resolve(values);
-    require(f.build(work).problem.issue==NavigationIssue::invalidSettings&&work.used()==0,"missing incremental section rejected before generation");
-    for(auto key:{searchAlgorithms::aStar,searchAlgorithms::dijkstra}){
-        values=settings();values.strategy=key;f.config=resolve(values);auto made=f.build(work);
-        require(!made.session&&made.strategy==IncrementalCreationStatus::unknownStrategy,"incremental registry never aliases absent/static strategy");
+void native(std::string_view strategy = searchAlgorithms::lpaStar) {
+    for (bool detour : {false, true})
+        for (bool flight : {false, true}) {
+            Fixture f(flight, detour);
+            auto options = settings();
+            options.strategy = strategy;
+            f.config = resolve(options);
+            WorkBudget initial(credits);
+            auto made = f.build(initial);
+            require(bool(made.session), "high-level native session built");
+            ready(*made.session);
+            auto blocked = f.world(2, true);
+            auto batch = f.changes({40, 1}, {40, 2});
+            WorkBudget repair(credits);
+            f.publish(2, true);
+            require(made.session->update(blocked, batch, {41, 2}, repair).accepted(),
+                    "native world update committed");
+            require(finish(*made.session).phase == NavigationSessionPhase::noPath,
+                    "complete wall yields noPath, not failed or fake route");
+            auto opened = f.world(3, false);
+            auto next = f.changes({40, 2}, {40, 3});
+            WorkBudget reopen(credits);
+            f.publish(3, false);
+            require(made.session->update(opened, next, {41, 3}, reopen).accepted(),
+                    "native reopening reuses same session/source");
+            ready(*made.session);
+            const auto r = made.session->report();
+            require(r.search.episode == 3 && r.source == SourceRevision{22, 1}
+                        && r.search.graph == SourceRevision{40, 3},
+                    "stable source and explicit graph/request episodes");
+            std::vector<SearchPathStep> path(r.search.search.pathSize);
+            require(made.session->copyPath(path) == SearchCopyStatus::copied
+                        && path.front().state == r.initial && path.back().state == r.terminal
+                        && path.back().cost == r.search.search.cost && made.session->prepared()
+                        && made.session->prepared()->request().initial == f.initial
+                        && made.session->prepared()->request().terminal == f.terminal,
+                    "revision-stamped path and physical proposal inspectable before actuation");
+            if (detour)
+                require(path.size() > 2 && made.session->prepared()->phases().size() > 1,
+                        "obstacle forces a real multi-phase native detour");
+            const auto preparedWork = reopen.used();
+            Contacts contacts(flight);
+            ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(flight));
+            WorkBudget authority(credits), physics(credits);
+            WorkContext context{physics, f.memory};
+            require(made.session->admit({42, 1}, authority).status
+                        == NavigationAdmissionStatus::ready,
+                    "explicit authority creation");
+            run(*made.session, host, context, ExecutionPhase::completed);
+            require((host.snapshot().state.position - f.terminal.position).length() <= 1e-6
+                        && host.physicsSteps > 0,
+                    "actual body reaches native destination");
+            require(reopen.used() == preparedWork && authority.used() > 0 && physics.used() > 0,
+                    "planning/execution/physics have distinct grants");
+            std::printf(
+                "session %s %s episode=%llu planning=%llu execution=%llu physics=%llu steps=%llu\n",
+                flight ? "Volume" : "Ground",
+                detour ? "detour" : "direct",
+                static_cast<unsigned long long>(r.search.episode),
+                static_cast<unsigned long long>(reopen.used()),
+                static_cast<unsigned long long>(authority.used()),
+                static_cast<unsigned long long>(physics.used()),
+                static_cast<unsigned long long>(host.physicsSteps));
+        }
+}
+void selection() {
+    Fixture f;
+    WorkBudget work(credits);
+    auto values = settings();
+    values.incremental.reset();
+    f.config = resolve(values);
+    require(f.build(work).problem.issue == NavigationIssue::invalidSettings && work.used() == 0,
+            "missing incremental section rejected before generation");
+    for (auto key : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+        values = settings();
+        values.strategy = key;
+        f.config = resolve(values);
+        auto made = f.build(work);
+        require(!made.session && made.strategy == IncrementalCreationStatus::unknownStrategy,
+                "incremental registry never aliases absent/static strategy");
     }
-    values=settings();NavigationOverrides profile,request;profile.search=SearchLimits{0,128,1<<23};request.search=values.search;
-    auto configured=NavigationConfigurationBuilder().common(values,{60,1}).profile(profile,{60,2}).request(request,{60,3})
-        .requestPolicy({false,true,false,false,false,false,false}).resolve({61,2},256);
-    require(bool(configured.configuration),"profile/request search limits resolved");f.config=std::move(*configured.configuration);
-    auto made=f.build(work);require(bool(made.session),"resolved requested limits, not disabled profile limits, reach solver");ready(*made.session);
-    require(made.session->configuration().origins().search==ConfigurationOrigin::request,"session owns same effective configuration provenance");
-    SearchRegistry ordinary;require(!f.builder().search(ordinary).buildSession(f.initial,f.terminal,{{22,1},{40,1},{41,1}},work,f.memory).session,"last registry setter selects actual family");
-    for(bool flight:{false,true}){Fixture profile(flight);WorkBudget setup(credits),planning(credits);
-        const std::array<MovementCatalogueInput,1> entries{{{"host.custom",profile.choices[0].model->revision(),profile.choices[0].model,{100,profile.durations}}}};
-        auto catalogue=MovementCatalogueBuilder().entries(entries).build({70,1},{4,128,16,1<<20},setup,profile.memory);
-        require(bool(catalogue.catalogue),"host movement catalogue for native session");const std::array<std::string_view,1> selected{"host.custom"};
-        auto values=settings();auto config=NavigationConfigurationBuilder().common(values,{60,1}).requestPolicy({})
-            .movements(*catalogue.catalogue,selected,{71,1}).movementRequestPolicy({true,false,false})
-            .resolve({61,1},{256,{4,128,16,1<<20}},setup,profile.memory);
-        require(bool(config.configuration),"explicit native profile resolved");
-        auto builder=NavigationBuilder().body({1},profile.current).planning(profile.snapshot).configuration(*config.configuration).search(profile.registry);
-        if(flight)builder.volume(profile.volume,profile.variants,{1<<20,1<<20,1024});else builder.ground(profile.mesh,profile.sampler,{8,1},{128,1<<20});
-        auto session=builder.buildSession(profile.initial,profile.terminal,{{22,1},{40,1},{41,1}},planning,profile.memory);
-        require(bool(session.session),"same profile supplies generated movements without a parallel explicit list");
-        auto mixed=builder.movements({}).buildSession(profile.initial,profile.terminal,{{22,1},{40,1},{41,1}},planning,profile.memory);
-        require(!mixed.session&&mixed.problem.issue==NavigationIssue::invalidSettings,"profile and explicit choices cannot compete");
-        MovementRequestOverrides disable{std::span<const std::string_view>{},{}};
-        auto empty=NavigationConfigurationBuilder().base(*config.configuration).movementRequest(disable,{72,1})
-            .resolve({61,2},{256,{4,128,16,1<<20}},setup,profile.memory);
-        require(bool(empty.configuration),"explicit empty request selection");
-        auto disabled=NavigationBuilder().body({1},profile.current).planning(profile.snapshot).configuration(*empty.configuration).search(profile.registry);
-        if(flight)disabled.volume(profile.volume,profile.variants,{1<<20,1<<20,1024});else disabled.ground(profile.mesh,profile.sampler,{8,1},{128,1<<20});
-        WorkBudget noMoves(credits);auto none=disabled.buildSession(profile.initial,profile.terminal,{{23,1},{44,1},{45,1}},noMoves,profile.memory);
-        require(none.session&&finish(*none.session).phase==NavigationSessionPhase::noPath,"empty profile is noPath, no implicit common activation");
-        config.configuration.reset();catalogue.catalogue.reset();profile.durations={0,0};profile.choices[0].model.reset();
-        ready(*session.session);require(session.session->configuration().hasMovements(),"session retains profile table and copied durations beyond setup");
+    values = settings();
+    NavigationOverrides profile, request;
+    profile.search = SearchLimits{0, 128, 1 << 23};
+    request.search = values.search;
+    auto configured = NavigationConfigurationBuilder()
+                          .common(values, {60, 1})
+                          .profile(profile, {60, 2})
+                          .request(request, {60, 3})
+                          .requestPolicy({false, true, false, false, false, false, false})
+                          .resolve({61, 2}, 256);
+    require(bool(configured.configuration), "profile/request search limits resolved");
+    f.config = std::move(*configured.configuration);
+    auto made = f.build(work);
+    require(bool(made.session),
+            "resolved requested limits, not disabled profile limits, reach solver");
+    ready(*made.session);
+    require(made.session->configuration().origins().search == ConfigurationOrigin::request,
+            "session owns same effective configuration provenance");
+    SearchRegistry ordinary;
+    require(!f.builder()
+                 .search(ordinary)
+                 .buildSession(f.initial, f.terminal, {{22, 1}, {40, 1}, {41, 1}}, work, f.memory)
+                 .session,
+            "last registry setter selects actual family");
+    for (bool flight : {false, true}) {
+        Fixture profile(flight);
+        WorkBudget setup(credits), planning(credits);
+        const std::array<MovementCatalogueInput, 1> entries{{{"host.custom",
+                                                              profile.choices[0].model->revision(),
+                                                              profile.choices[0].model,
+                                                              {100, profile.durations}}}};
+        auto catalogue = MovementCatalogueBuilder().entries(entries).build(
+            {70, 1}, {4, 128, 16, 1 << 20}, setup, profile.memory);
+        require(bool(catalogue.catalogue), "host movement catalogue for native session");
+        const std::array<std::string_view, 1> selected{"host.custom"};
+        auto values = settings();
+        auto config = NavigationConfigurationBuilder()
+                          .common(values, {60, 1})
+                          .requestPolicy({})
+                          .movements(*catalogue.catalogue, selected, {71, 1})
+                          .movementRequestPolicy({true, false, false})
+                          .resolve({61, 1}, {256, {4, 128, 16, 1 << 20}}, setup, profile.memory);
+        require(bool(config.configuration), "explicit native profile resolved");
+        auto builder = NavigationBuilder()
+                           .body({1}, profile.current)
+                           .planning(profile.snapshot)
+                           .configuration(*config.configuration)
+                           .search(profile.registry);
+        if (flight)
+            builder.volume(profile.volume, profile.variants, {1 << 20, 1 << 20, 1024});
+        else
+            builder.ground(profile.mesh, profile.sampler, {8, 1}, {128, 1 << 20});
+        auto session = builder.buildSession(profile.initial,
+                                            profile.terminal,
+                                            {{22, 1}, {40, 1}, {41, 1}},
+                                            planning,
+                                            profile.memory);
+        require(bool(session.session),
+                "same profile supplies generated movements without a parallel explicit list");
+        auto mixed = builder.movements({}).buildSession(profile.initial,
+                                                        profile.terminal,
+                                                        {{22, 1}, {40, 1}, {41, 1}},
+                                                        planning,
+                                                        profile.memory);
+        require(!mixed.session && mixed.problem.issue == NavigationIssue::invalidSettings,
+                "profile and explicit choices cannot compete");
+        MovementRequestOverrides disable{std::span<const std::string_view>{}, {}};
+        auto empty = NavigationConfigurationBuilder()
+                         .base(*config.configuration)
+                         .movementRequest(disable, {72, 1})
+                         .resolve({61, 2}, {256, {4, 128, 16, 1 << 20}}, setup, profile.memory);
+        require(bool(empty.configuration), "explicit empty request selection");
+        auto disabled = NavigationBuilder()
+                            .body({1}, profile.current)
+                            .planning(profile.snapshot)
+                            .configuration(*empty.configuration)
+                            .search(profile.registry);
+        if (flight)
+            disabled.volume(profile.volume, profile.variants, {1 << 20, 1 << 20, 1024});
+        else
+            disabled.ground(profile.mesh, profile.sampler, {8, 1}, {128, 1 << 20});
+        WorkBudget noMoves(credits);
+        auto none = disabled.buildSession(profile.initial,
+                                          profile.terminal,
+                                          {{23, 1}, {44, 1}, {45, 1}},
+                                          noMoves,
+                                          profile.memory);
+        require(none.session && finish(*none.session).phase == NavigationSessionPhase::noPath,
+                "empty profile is noPath, no implicit common activation");
+        config.configuration.reset();
+        catalogue.catalogue.reset();
+        profile.durations = {0, 0};
+        profile.choices[0].model.reset();
+        ready(*session.session);
+        require(session.session->configuration().hasMovements(),
+                "session retains profile table and copied durations beyond setup");
     }
 }
-void ownership(){
-    WorkBudget work(credits);std::unique_ptr<NavigationSession> session;std::shared_ptr<rgn_tests::TrackingResource> memory;
-    std::weak_ptr<GroundMesh> mesh;std::weak_ptr<Sampler> sampler;std::weak_ptr<rgn_tests::BoxWorld> current,snapshot;
-    {Fixture f(false);memory=f.storage;mesh=f.mesh;sampler=f.sampler;current=f.current;snapshot=f.snapshot;
-        auto made=f.build(work);require(bool(made.session),"owned native source built");session=std::move(made.session);}
-    require(!mesh.expired()&&!sampler.expired()&&!current.expired()&&!snapshot.expired(),"session pins inputs beyond builder/config/registry");
-    ready(*session);session.reset();require(mesh.expired()&&sampler.expired()&&current.expired()&&snapshot.expired()&&memory->live==0,"native owners released before external PMR");
-    struct AdvancedRoot{std::shared_ptr<Fixture> inputs;std::unique_ptr<MovementSource> source;};
-    WorkBudget generation(credits),advancedWork(credits);auto root=std::make_shared<AdvancedRoot>();root->inputs=std::make_shared<Fixture>(false);
-    auto& inputs=*root->inputs;const std::array anchors{inputs.initial,inputs.terminal};
-    auto generated=buildGroundMovementSource(*inputs.mesh,*inputs.sampler,inputs.choices,{1},{8,1},{128,1<<20},{22,1},generation,inputs.memory,anchors);
-    require(bool(generated.source),"advanced source uses same native generator");root->source=std::move(generated.source);
-    std::shared_ptr<MovementSource> canonical(root,root->source.get());std::weak_ptr<Fixture> retained=root->inputs;
-    auto advanced=NavigationBuilder().body({1},inputs.current).planning(inputs.snapshot).configuration(inputs.config).search(inputs.registry)
-        .source(canonical,{0},{1}).buildSession(inputs.initial,inputs.terminal,{{22,1},{40,1},{41,1}},advancedWork,inputs.memory);
-    require(bool(advanced.session),"advanced owner/source anchors compose through same session");canonical.reset();root.reset();
-    ready(*advanced.session);require(!retained.expired(),"advanced alias pins source dependencies");advanced.session.reset();require(retained.expired(),"advanced root ultimately released");
-    Fixture f;WorkBudget first(credits),second(credits);auto a=f.build(first),b=f.build(second);require(a.session&&b.session,"two sessions share inputs");
-    ready(*a.session);ready(*b.session);const auto untouched=second.used();auto batch=f.changes({40,1},{40,2});WorkBudget repair(credits);
-    require(a.session->update(f.world(2,true),batch,{41,2},repair).accepted(),"one session updates independently");
-    require(finish(*a.session).phase==NavigationSessionPhase::noPath&&b.session->report().search.graph==SourceRevision{40,1}
-        &&second.used()==untouched,"other session workspace/result/grant unchanged");
-    a.session->cancel();require(b.session->report().phase==NavigationSessionPhase::ready,"cancellation is local, no coordination claimed");
-    Fixture mutableView;WorkBudget old(credits),fresh(credits);auto stale=mutableView.build(old);ready(*stale.session);
-    ++mutableView.snapshot->version.revision;auto changed=mutableView.changes({40,1},{40,2});
-    const auto rejected=stale.session->update(mutableView.world(2,false),changed,{41,2},fresh);
-    require(!rejected.accepted()&&rejected.search.status==IncrementalUpdateStatus::terminal
-        &&stale.session->report().search.search.status==SearchStatus::stale&&!stale.session->prepared(),
-        "owning a mutable host does not reconstruct its lost snapshot");
-    auto borrowed=f.builder().body({1},*f.current);require(!borrowed.buildSession(f.initial,f.terminal,{{22,1},{40,1},{41,1}},first,f.memory).session,"borrowed current world is not an owner");
-    std::shared_ptr<MovementWorld> emptyAlias(std::shared_ptr<MovementWorld>{},f.current.get());
-    require(!f.builder().body({1},emptyAlias).buildSession(f.initial,f.terminal,{{22,1},{40,1},{41,1}},first,f.memory).session,"nonnull alias without owner refused");
+void ownership() {
+    WorkBudget work(credits);
+    std::unique_ptr<NavigationSession> session;
+    std::shared_ptr<rgn_tests::TrackingResource> memory;
+    std::weak_ptr<GroundMesh> mesh;
+    std::weak_ptr<Sampler> sampler;
+    std::weak_ptr<rgn_tests::BoxWorld> current, snapshot;
+    {
+        Fixture f(false);
+        memory = f.storage;
+        mesh = f.mesh;
+        sampler = f.sampler;
+        current = f.current;
+        snapshot = f.snapshot;
+        auto made = f.build(work);
+        require(bool(made.session), "owned native source built");
+        session = std::move(made.session);
+    }
+    require(!mesh.expired() && !sampler.expired() && !current.expired() && !snapshot.expired(),
+            "session pins inputs beyond builder/config/registry");
+    ready(*session);
+    session.reset();
+    require(mesh.expired() && sampler.expired() && current.expired() && snapshot.expired()
+                && memory->live == 0,
+            "native owners released before external PMR");
+    struct AdvancedRoot {
+        std::shared_ptr<Fixture> inputs;
+        std::unique_ptr<MovementSource> source;
+    };
+    WorkBudget generation(credits), advancedWork(credits);
+    auto root = std::make_shared<AdvancedRoot>();
+    root->inputs = std::make_shared<Fixture>(false);
+    auto& inputs = *root->inputs;
+    const std::array anchors{inputs.initial, inputs.terminal};
+    auto generated = buildGroundMovementSource(*inputs.mesh,
+                                               *inputs.sampler,
+                                               inputs.choices,
+                                               {1},
+                                               {8, 1},
+                                               {128, 1 << 20},
+                                               {22, 1},
+                                               generation,
+                                               inputs.memory,
+                                               anchors);
+    require(bool(generated.source), "advanced source uses same native generator");
+    root->source = std::move(generated.source);
+    std::shared_ptr<MovementSource> canonical(root, root->source.get());
+    std::weak_ptr<Fixture> retained = root->inputs;
+    auto advanced = NavigationBuilder()
+                        .body({1}, inputs.current)
+                        .planning(inputs.snapshot)
+                        .configuration(inputs.config)
+                        .search(inputs.registry)
+                        .source(canonical, {0}, {1})
+                        .buildSession(inputs.initial,
+                                      inputs.terminal,
+                                      {{22, 1}, {40, 1}, {41, 1}},
+                                      advancedWork,
+                                      inputs.memory);
+    require(bool(advanced.session), "advanced owner/source anchors compose through same session");
+    canonical.reset();
+    root.reset();
+    ready(*advanced.session);
+    require(!retained.expired(), "advanced alias pins source dependencies");
+    advanced.session.reset();
+    require(retained.expired(), "advanced root ultimately released");
+    Fixture f;
+    WorkBudget first(credits), second(credits);
+    auto a = f.build(first), b = f.build(second);
+    require(a.session && b.session, "two sessions share inputs");
+    ready(*a.session);
+    ready(*b.session);
+    const auto untouched = second.used();
+    auto batch = f.changes({40, 1}, {40, 2});
+    WorkBudget repair(credits);
+    require(a.session->update(f.world(2, true), batch, {41, 2}, repair).accepted(),
+            "one session updates independently");
+    require(finish(*a.session).phase == NavigationSessionPhase::noPath
+                && b.session->report().search.graph == SourceRevision{40, 1}
+                && second.used() == untouched,
+            "other session workspace/result/grant unchanged");
+    a.session->cancel();
+    require(b.session->report().phase == NavigationSessionPhase::ready,
+            "cancellation is local, no coordination claimed");
+    Fixture mutableView;
+    WorkBudget old(credits), fresh(credits);
+    auto stale = mutableView.build(old);
+    ready(*stale.session);
+    ++mutableView.snapshot->version.revision;
+    auto changed = mutableView.changes({40, 1}, {40, 2});
+    const auto rejected =
+        stale.session->update(mutableView.world(2, false), changed, {41, 2}, fresh);
+    require(!rejected.accepted() && rejected.search.status == IncrementalUpdateStatus::terminal
+                && stale.session->report().search.search.status == SearchStatus::stale
+                && !stale.session->prepared(),
+            "owning a mutable host does not reconstruct its lost snapshot");
+    auto borrowed = f.builder().body({1}, *f.current);
+    require(
+        !borrowed.buildSession(f.initial, f.terminal, {{22, 1}, {40, 1}, {41, 1}}, first, f.memory)
+             .session,
+        "borrowed current world is not an owner");
+    std::shared_ptr<MovementWorld> emptyAlias(std::shared_ptr<MovementWorld>{}, f.current.get());
+    require(!f.builder()
+                 .body({1}, emptyAlias)
+                 .buildSession(f.initial, f.terminal, {{22, 1}, {40, 1}, {41, 1}}, first, f.memory)
+                 .session,
+            "nonnull alias without owner refused");
     SearchRegistry staticRegistry;
-    require(f.builder().search(staticRegistry).body({1},emptyAlias).build(f.initial,f.terminal,{90,1},first,f.memory).problem.issue==NavigationIssue::invalidSettings,
-        "static owned overload also rejects a nonnull alias without ownership");
-    Fixture retirement;WorkBudget episode(credits),replacement(credits);bool retired=false;
-    auto frozen=std::make_shared<RetiringWorld>(retirement.snapshot);
-    auto transaction=retirement.builder().planning(frozen).buildSession(retirement.initial,retirement.terminal,{{22,1},{40,1},{41,1}},episode,retirement.memory);
-    require(bool(transaction.session),"retirement callback fixture");ready(*transaction.session);
-    frozen->onDestroy=[owner=transaction.session.get(),&retired]{retired=true;owner->cancel();};frozen.reset();
-    auto delta=retirement.changes({40,1},{40,2});
-    const auto committed=transaction.session->update(retirement.world(2,false),delta,{41,2},replacement);
-    require(retired&&committed.accepted()&&committed.search.problem==SearchStatus::cancelled&&committed.problem.issue==NavigationIssue::none
-        &&committed.search.work==replacement.used()&&replacement.used()>0
-        &&transaction.session->report().search.graph==SourceRevision{40,2}
-        &&transaction.session->report().phase==NavigationSessionPhase::cancelled&&!transaction.session->prepared(),
-        "destructor cancellation AFTER commit cannot claim rollback to old graph/grant");
-    WorkBudget stat(credits);std::unique_ptr<NavigationPlan> plan;std::shared_ptr<rgn_tests::TrackingResource> statMemory;
-    {Fixture own(false);statMemory=own.storage;SearchRegistry registry;auto v=settings();v.strategy=searchAlgorithms::aStar;own.config=resolve(v);
-        auto built=own.builder().search(registry).build(own.initial,own.terminal,{90,1},stat,own.memory);require(bool(built.plan),"owned overload also supports static plan");plan=std::move(built.plan);}
-    for(unsigned i=0;i<10000&&plan->report().phase==NavigationPhase::planning;++i)plan->advance(64);
-    require(plan->report().phase==NavigationPhase::ready,"static owned plan survives input handles");plan.reset();require(statMemory->live==0,"static ownership releases payload");
+    require(f.builder()
+                    .search(staticRegistry)
+                    .body({1}, emptyAlias)
+                    .build(f.initial, f.terminal, {90, 1}, first, f.memory)
+                    .problem.issue
+                == NavigationIssue::invalidSettings,
+            "static owned overload also rejects a nonnull alias without ownership");
+    Fixture retirement;
+    WorkBudget episode(credits), replacement(credits);
+    bool retired = false;
+    auto frozen = std::make_shared<RetiringWorld>(retirement.snapshot);
+    auto transaction =
+        retirement.builder().planning(frozen).buildSession(retirement.initial,
+                                                           retirement.terminal,
+                                                           {{22, 1}, {40, 1}, {41, 1}},
+                                                           episode,
+                                                           retirement.memory);
+    require(bool(transaction.session), "retirement callback fixture");
+    ready(*transaction.session);
+    frozen->onDestroy = [owner = transaction.session.get(), &retired] {
+        retired = true;
+        owner->cancel();
+    };
+    frozen.reset();
+    auto delta = retirement.changes({40, 1}, {40, 2});
+    const auto committed =
+        transaction.session->update(retirement.world(2, false), delta, {41, 2}, replacement);
+    require(retired && committed.accepted() && committed.search.problem == SearchStatus::cancelled
+                && committed.problem.issue == NavigationIssue::none
+                && committed.search.work == replacement.used() && replacement.used() > 0
+                && transaction.session->report().search.graph == SourceRevision{40, 2}
+                && transaction.session->report().phase == NavigationSessionPhase::cancelled
+                && !transaction.session->prepared(),
+            "destructor cancellation AFTER commit cannot claim rollback to old graph/grant");
+    WorkBudget stat(credits);
+    std::unique_ptr<NavigationPlan> plan;
+    std::shared_ptr<rgn_tests::TrackingResource> statMemory;
+    {
+        Fixture own(false);
+        statMemory = own.storage;
+        SearchRegistry registry;
+        auto v = settings();
+        v.strategy = searchAlgorithms::aStar;
+        own.config = resolve(v);
+        auto built = own.builder().search(registry).build(
+            own.initial, own.terminal, {90, 1}, stat, own.memory);
+        require(bool(built.plan), "owned overload also supports static plan");
+        plan = std::move(built.plan);
+    }
+    for (unsigned i = 0; i < 10000 && plan->report().phase == NavigationPhase::planning; ++i)
+        plan->advance(64);
+    require(plan->report().phase == NavigationPhase::ready,
+            "static owned plan survives input handles");
+    plan.reset();
+    require(statMemory->live == 0, "static ownership releases payload");
 }
-void authority(){
-    Fixture f;auto planning=std::make_unique<WorkBudget>(credits);WorkBudget authority(credits),physics(credits);auto made=f.build(*planning);require(bool(made.session),"authority fixture");auto& s=*made.session;ready(s);
-    Contacts contacts(true);ForceHost host(*f.current,contacts,{1},f.initial,forceSettings(true));WorkContext context{physics,f.memory};
-    require(s.admit({42,1},authority).status==NavigationAdmissionStatus::ready,"authority explicitly created");
-    auto begin=s.propose(host.observe({1},context),.125);require(begin&&begin->command,"begin proposal");s.acknowledge(host.submit(*begin->command,context));
-    auto moving=s.propose(host.observe({1},context),.125);require(moving&&moving->command,"advance proposal");
-    const auto receipt=host.submit(*moving->command,context);require(receipt.status==ExecutionReceiptStatus::applied&&host.snapshot().state.velocity!=Vec3{},"actual effects before delayed receipt");
-    const auto pending=*s.pending();const auto authorityWork=authority.used();auto batch=f.changes({40,1},{40,2});auto repair=std::make_unique<WorkBudget>(credits);f.publish(2,true);
-    require(s.update(f.world(2,true),batch,{41,2},*repair).accepted(),"planning repair with outstanding physical receipt");
-    require(finish(s).phase==NavigationSessionPhase::noPath&&s.pending()->sequence()==pending.sequence()&&authority.used()==authorityWork,"repair leaves outstanding command/grant intact");
-    s.acknowledge({pending.execution(),pending.sequence(),ExecutionReceiptStatus::unknown,{},{}});
-    require(s.admit({42,2},*repair).status==NavigationAdmissionStatus::authorityUnresolved,"unknown receipt prevents replacement");
-    s.cancel();planning.reset();repair.reset();require(s.pending()&&host.snapshot().owner&&s.execution()->phase==ExecutionPhase::awaitingReceipt,"cancel planning is not a physical stop");
-    s.acknowledge(receipt);require(s.execution()->authority==ExecutionAuthority::owned,"applied stale receipt records real ownership");
-    require(authority.consume(authority.limit()-authority.used())&&!authority.consume(1),"exhaust old execution grant deliberately");
-    s.requestInterruption();run(s,host,context,ExecutionPhase::interrupted);
-    require(authority.exhausted()&&host.snapshot().state.velocity==Vec3{},"actual stop uses host physics, no renewed execution grant");
+void authority() {
+    Fixture f;
+    auto planning = std::make_unique<WorkBudget>(credits);
+    WorkBudget authority(credits), physics(credits);
+    auto made = f.build(*planning);
+    require(bool(made.session), "authority fixture");
+    auto& s = *made.session;
+    ready(s);
+    Contacts contacts(true);
+    ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(true));
+    WorkContext context{physics, f.memory};
+    require(s.admit({42, 1}, authority).status == NavigationAdmissionStatus::ready,
+            "authority explicitly created");
+    auto begin = s.propose(host.observe({1}, context), .125);
+    require(begin && begin->command, "begin proposal");
+    s.acknowledge(host.submit(*begin->command, context));
+    auto moving = s.propose(host.observe({1}, context), .125);
+    require(moving && moving->command, "advance proposal");
+    const auto receipt = host.submit(*moving->command, context);
+    require(receipt.status == ExecutionReceiptStatus::applied
+                && host.snapshot().state.velocity != Vec3{},
+            "actual effects before delayed receipt");
+    const auto pending = *s.pending();
+    const auto authorityWork = authority.used();
+    auto batch = f.changes({40, 1}, {40, 2});
+    auto repair = std::make_unique<WorkBudget>(credits);
+    f.publish(2, true);
+    require(s.update(f.world(2, true), batch, {41, 2}, *repair).accepted(),
+            "planning repair with outstanding physical receipt");
+    require(finish(s).phase == NavigationSessionPhase::noPath
+                && s.pending()->sequence() == pending.sequence()
+                && authority.used() == authorityWork,
+            "repair leaves outstanding command/grant intact");
+    s.acknowledge(
+        {pending.execution(), pending.sequence(), ExecutionReceiptStatus::unknown, {}, {}});
+    require(s.admit({42, 2}, *repair).status == NavigationAdmissionStatus::authorityUnresolved,
+            "unknown receipt prevents replacement");
+    s.cancel();
+    planning.reset();
+    repair.reset();
+    require(s.pending() && host.snapshot().owner
+                && s.execution()->phase == ExecutionPhase::awaitingReceipt,
+            "cancel planning is not a physical stop");
+    s.acknowledge(receipt);
+    require(s.execution()->authority == ExecutionAuthority::owned,
+            "applied stale receipt records real ownership");
+    require(authority.consume(authority.limit() - authority.used()) && !authority.consume(1),
+            "exhaust old execution grant deliberately");
+    s.requestInterruption();
+    run(s, host, context, ExecutionPhase::interrupted);
+    require(authority.exhausted() && host.snapshot().state.velocity == Vec3{},
+            "actual stop uses host physics, no renewed execution grant");
     // A prepared V1 route cannot be admitted against live V2, before any effects.
-    Fixture stale;WorkBudget old(credits),admit(credits);auto rejected=stale.build(old);ready(*rejected.session);stale.publish(2,false);
-    require(rejected.session->admit({43,1},admit).status==NavigationAdmissionStatus::refused
-        &&rejected.session->report().problem.issue==NavigationIssue::stale&&!rejected.session->execution(),"stale preparation refused without authority");
-    WorkBudget fresh(credits);auto next=stale.changes({40,1},{40,2});
-    require(rejected.session->update(stale.world(2,false),next,{41,2},fresh).accepted(),"explicit repair remains possible after stale physical admission refusal");
+    Fixture stale;
+    WorkBudget old(credits), admit(credits);
+    auto rejected = stale.build(old);
     ready(*rejected.session);
-    Contacts support(true);ForceHost unmoved(*stale.current,support,{1},stale.initial,forceSettings(true));WorkContext live{physics,stale.memory};
-    require(rejected.session->admit({43,2},admit).status==NavigationAdmissionStatus::ready,"fresh prepared route admitted under explicit grant");
-    auto command=rejected.session->propose(unmoved.observe({1},live),.125);require(command&&command->command,"fresh begin");
-    rejected.session->acknowledge(unmoved.submit(*command->command,live));
-    WorkBudget again(credits);auto stable=stale.changes({40,2},{40,3});stale.publish(3,false);
-    require(rejected.session->update(stale.world(3,false),stable,{41,3},again).accepted(),"repair while authority owns body");ready(*rejected.session);
-    require(rejected.session->admit({43,3},again).status==NavigationAdmissionStatus::authorityUnresolved,
-        "even a prepared new route cannot replace an owned authority");
-    rejected.session->requestInterruption();run(*rejected.session,unmoved,live,ExecutionPhase::interrupted);
+    stale.publish(2, false);
+    require(rejected.session->admit({43, 1}, admit).status == NavigationAdmissionStatus::refused
+                && rejected.session->report().problem.issue == NavigationIssue::stale
+                && !rejected.session->execution(),
+            "stale preparation refused without authority");
+    WorkBudget fresh(credits);
+    auto next = stale.changes({40, 1}, {40, 2});
+    require(rejected.session->update(stale.world(2, false), next, {41, 2}, fresh).accepted(),
+            "explicit repair remains possible after stale physical admission refusal");
+    ready(*rejected.session);
+    Contacts support(true);
+    ForceHost unmoved(*stale.current, support, {1}, stale.initial, forceSettings(true));
+    WorkContext live{physics, stale.memory};
+    require(rejected.session->admit({43, 2}, admit).status == NavigationAdmissionStatus::ready,
+            "fresh prepared route admitted under explicit grant");
+    auto command = rejected.session->propose(unmoved.observe({1}, live), .125);
+    require(command && command->command, "fresh begin");
+    rejected.session->acknowledge(unmoved.submit(*command->command, live));
+    WorkBudget again(credits);
+    auto stable = stale.changes({40, 2}, {40, 3});
+    stale.publish(3, false);
+    require(rejected.session->update(stale.world(3, false), stable, {41, 3}, again).accepted(),
+            "repair while authority owns body");
+    ready(*rejected.session);
+    require(rejected.session->admit({43, 3}, again).status
+                == NavigationAdmissionStatus::authorityUnresolved,
+            "even a prepared new route cannot replace an owned authority");
+    rejected.session->requestInterruption();
+    run(*rejected.session, unmoved, live, ExecutionPhase::interrupted);
     WorkBudget newAuthority(credits);
-    require(rejected.session->admit({43,2},newAuthority).status==NavigationAdmissionStatus::refused,"immediate execution identity reuse refused");
-    require(rejected.session->admit({43,3},newAuthority).status==NavigationAdmissionStatus::ready,"resolved stop permits distinct new authority");
-    run(*rejected.session,unmoved,live,ExecutionPhase::completed);
+    require(rejected.session->admit({43, 2}, newAuthority).status
+                == NavigationAdmissionStatus::refused,
+            "immediate execution identity reuse refused");
+    require(rejected.session->admit({43, 3}, newAuthority).status
+                == NavigationAdmissionStatus::ready,
+            "resolved stop permits distinct new authority");
+    run(*rejected.session, unmoved, live, ExecutionPhase::completed);
 }
-void resources(){
-    Fixture reference;WorkBudget grant(credits);auto result=reference.build(grant);require(bool(result.session),"resource reference");ready(*result.session);
-    const auto used=grant.used(),allocations=reference.memory.allocations;const auto r=result.session->report();
-    require(r.search.search.statistics.peakBytes<=reference.config.values().search.maximumBytes
-        &&r.search.peakScratchBytes<=reference.config.values().incremental->maximumScratchBytes
-        &&r.peakPathBytes<=reference.config.values().maximumPathBytes,"resolved resource caps reach actual owners");
-    for(auto limit:{used,used-1}){Fixture f;WorkBudget work(limit);auto made=f.build(work);
-        if(limit==used){require(bool(made.session),"exact grant builds");ready(*made.session);require(work.used()==limit,"exact cumulative planning grant");}
-        else {require(!made.session||finish(*made.session).phase==NavigationSessionPhase::failed,"one less credit never publishes sequence");}}
-    for(unsigned cap=0;cap<5;++cap){Fixture f;auto v=settings();if(cap==0)v.search.maximumStates=0;if(cap==1)v.search.maximumQueuedEntries=0;
-        if(cap==2)v.search.maximumBytes=0;if(cap==3)v.maximumPathBytes=0;
-        if(cap==4){v.incremental->maximumScratchBytes=0;f.snapshot->hook=[](auto&,auto&,WorkContext& context)->std::optional<MovementBodyCheck>{
-            try{std::pmr::vector<int> scratch(&context.memory);scratch.resize(1);}catch(const std::bad_alloc&){}return {};};}
-        f.config=resolve(v);WorkBudget work(credits);auto made=f.build(work);
-        require(!made.session||finish(*made.session).phase==NavigationSessionPhase::failed,"configured zero caps do not grow");}
-    Fixture f;auto v=settings();v.incremental->maximumChangedStates=0;f.config=resolve(v);WorkBudget old(credits),update(credits);auto made=f.build(old);ready(*made.session);
-    auto batch=f.changes({40,1},{40,2});const auto refused=made.session->update(f.world(2,true),batch,{41,2},update);
-    require(!refused.accepted()&&refused.search.problem==SearchStatus::stateLimit&&made.session->report().phase==NavigationSessionPhase::ready
-        &&made.session->report().search.graph==SourceRevision{40,1}&&update.used()==0,"preflight refusal preserves old data and grant, no implicit growth");
-    const auto restart=made.session->update(f.world(2,false),batch,{99,1},update);
-    require(!restart.accepted()&&restart.search.status==IncrementalUpdateStatus::requiresRestart
-        &&made.session->report().phase==NavigationSessionPhase::ready,"new request domain requires explicit restart");
-    Fixture reentrant;WorkBudget episode(credits);auto nested=reentrant.build(episode);require(bool(nested.session),"reentrant fixture");
-    reentrant.snapshot->hook=[&](auto&,auto&,auto&)->std::optional<MovementBodyCheck>{nested.session->advance(1);return {};};
-    require(finish(*nested.session).phase==NavigationSessionPhase::failed&&!nested.session->prepared()&&!nested.session->execution(),
-        "ignored reentrance cannot publish prepared result or authority");
-    Fixture changing(false);auto builder=changing.builder();SearchRegistry ordinary;
-    changing.sampler->callback=[&]{builder.search(ordinary);};WorkBudget generation(credits);
-    auto invalid=builder.buildSession(changing.initial,changing.terminal,{{22,1},{40,1},{41,1}},generation,changing.memory);
-    require(!invalid.session&&invalid.problem.issue==NavigationIssue::invalidInput,"callback cannot replace registry/inputs during builder composition");
+void resources() {
+    Fixture reference;
+    WorkBudget grant(credits);
+    auto result = reference.build(grant);
+    require(bool(result.session), "resource reference");
+    ready(*result.session);
+    const auto used = grant.used(), allocations = reference.memory.allocations;
+    const auto r = result.session->report();
+    require(r.search.search.statistics.peakBytes <= reference.config.values().search.maximumBytes
+                && r.search.peakScratchBytes
+                       <= reference.config.values().incremental->maximumScratchBytes
+                && r.peakPathBytes <= reference.config.values().maximumPathBytes,
+            "resolved resource caps reach actual owners");
+    for (auto limit : {used, used - 1}) {
+        Fixture f;
+        WorkBudget work(limit);
+        auto made = f.build(work);
+        if (limit == used) {
+            require(bool(made.session), "exact grant builds");
+            ready(*made.session);
+            require(work.used() == limit, "exact cumulative planning grant");
+        } else {
+            require(!made.session || finish(*made.session).phase == NavigationSessionPhase::failed,
+                    "one less credit never publishes sequence");
+        }
+    }
+    for (unsigned cap = 0; cap < 5; ++cap) {
+        Fixture f;
+        auto v = settings();
+        if (cap == 0)
+            v.search.maximumStates = 0;
+        if (cap == 1)
+            v.search.maximumQueuedEntries = 0;
+        if (cap == 2)
+            v.search.maximumBytes = 0;
+        if (cap == 3)
+            v.maximumPathBytes = 0;
+        if (cap == 4) {
+            v.incremental->maximumScratchBytes = 0;
+            f.snapshot->hook =
+                [](auto&, auto&, WorkContext& context) -> std::optional<MovementBodyCheck> {
+                try {
+                    std::pmr::vector<int> scratch(&context.memory);
+                    scratch.resize(1);
+                } catch (const std::bad_alloc&) {}
+                return {};
+            };
+        }
+        f.config = resolve(v);
+        WorkBudget work(credits);
+        auto made = f.build(work);
+        require(!made.session || finish(*made.session).phase == NavigationSessionPhase::failed,
+                "configured zero caps do not grow");
+    }
+    Fixture f;
+    auto v = settings();
+    v.incremental->maximumChangedStates = 0;
+    f.config = resolve(v);
+    WorkBudget old(credits), update(credits);
+    auto made = f.build(old);
+    ready(*made.session);
+    auto batch = f.changes({40, 1}, {40, 2});
+    const auto refused = made.session->update(f.world(2, true), batch, {41, 2}, update);
+    require(!refused.accepted() && refused.search.problem == SearchStatus::stateLimit
+                && made.session->report().phase == NavigationSessionPhase::ready
+                && made.session->report().search.graph == SourceRevision{40, 1}
+                && update.used() == 0,
+            "preflight refusal preserves old data and grant, no implicit growth");
+    const auto restart = made.session->update(f.world(2, false), batch, {99, 1}, update);
+    require(!restart.accepted() && restart.search.status == IncrementalUpdateStatus::requiresRestart
+                && made.session->report().phase == NavigationSessionPhase::ready,
+            "new request domain requires explicit restart");
+    Fixture reentrant;
+    WorkBudget episode(credits);
+    auto nested = reentrant.build(episode);
+    require(bool(nested.session), "reentrant fixture");
+    reentrant.snapshot->hook = [&](auto&, auto&, auto&) -> std::optional<MovementBodyCheck> {
+        nested.session->advance(1);
+        return {};
+    };
+    require(finish(*nested.session).phase == NavigationSessionPhase::failed
+                && !nested.session->prepared() && !nested.session->execution(),
+            "ignored reentrance cannot publish prepared result or authority");
+    Fixture changing(false);
+    auto builder = changing.builder();
+    SearchRegistry ordinary;
+    changing.sampler->callback = [&] { builder.search(ordinary); };
+    WorkBudget generation(credits);
+    auto invalid = builder.buildSession(changing.initial,
+                                        changing.terminal,
+                                        {{22, 1}, {40, 1}, {41, 1}},
+                                        generation,
+                                        changing.memory);
+    require(!invalid.session && invalid.problem.issue == NavigationIssue::invalidInput,
+            "callback cannot replace registry/inputs during builder composition");
     // Allocation injection is PMR payload only; standard shared controls are
     // separately owned. Provider construction is excluded by taking a baseline.
-    Fixture probe;const auto before=probe.memory.allocations;WorkBudget work(credits);auto built=probe.build(work);ready(*built.session);
-    const auto count=probe.memory.allocations-before;
-    for(std::size_t index=0;index<count;++index){Fixture fault;const auto baseline=fault.memory.live;
-        fault.memory.successfulLimit=fault.memory.allocations+index;WorkBudget budget(credits);auto rejected=fault.build(budget);
-        require(!rejected.session||finish(*rejected.session).phase==NavigationSessionPhase::failed,"PMR refusal never becomes success");
-        rejected.session.reset();require(fault.memory.live==baseline,"failed session releases all new payload without retry");}
-    std::printf("session resources work=%llu pmr_allocations=%zu total_reference_allocations=%zu retained=%zu control=%zu\n",
-        static_cast<unsigned long long>(used),count,allocations,r.search.search.statistics.residentBytes,r.controlBytes);
+    Fixture probe;
+    const auto before = probe.memory.allocations;
+    WorkBudget work(credits);
+    auto built = probe.build(work);
+    ready(*built.session);
+    const auto count = probe.memory.allocations - before;
+    for (std::size_t index = 0; index < count; ++index) {
+        Fixture fault;
+        const auto baseline = fault.memory.live;
+        fault.memory.successfulLimit = fault.memory.allocations + index;
+        WorkBudget budget(credits);
+        auto rejected = fault.build(budget);
+        require(!rejected.session
+                    || finish(*rejected.session).phase == NavigationSessionPhase::failed,
+                "PMR refusal never becomes success");
+        rejected.session.reset();
+        require(fault.memory.live == baseline,
+                "failed session releases all new payload without retry");
+    }
+    std::printf(
+        "session resources work=%llu pmr_allocations=%zu total_reference_allocations=%zu retained=%zu control=%zu\n",
+        static_cast<unsigned long long>(used),
+        count,
+        allocations,
+        r.search.search.statistics.residentBytes,
+        r.controlBytes);
 }
-struct Departure {SearchState id;MovementState state;double end;};
-Departure departure(NavigationSession& session){
-    const auto* sequence=session.prepared();require(sequence&&sequence->phases().size()>1,"native route needs an intermediate canonical state");
+struct Departure {
+    SearchState id;
+    MovementState state;
+    double end;
+};
+Departure departure(NavigationSession& session) {
+    const auto* sequence = session.prepared();
+    require(sequence && sequence->phases().size() > 1,
+            "native route needs an intermediate canonical state");
     std::vector<SearchPathStep> path(session.report().search.search.pathSize);
-    require(session.copyPath(path)==SearchCopyStatus::copied,"inspect canonical ID before admission");
-    const auto& phase=sequence->phases().front();return {path[1].state,phase.candidate.request().terminal,phase.end};
+    require(session.copyPath(path) == SearchCopyStatus::copied,
+            "inspect canonical ID before admission");
+    const auto& phase = sequence->phases().front();
+    return {path[1].state, phase.candidate.request().terminal, phase.end};
 }
-void prefix(NavigationSession& session,ForceHost& host,WorkContext& context,const Departure& target){
-    for(unsigned n=0;n<1000&&session.execution()->elapsed<target.end;++n){
-        auto command=session.propose(host.observe({1},context),.125);require(command&&command->command,"first phase force command");
-        session.acknowledge(host.submit(*command->command,context));
+void prefix(NavigationSession& session,
+            ForceHost& host,
+            WorkContext& context,
+            const Departure& target) {
+    for (unsigned n = 0; n < 1000 && session.execution()->elapsed < target.end; ++n) {
+        auto command = session.propose(host.observe({1}, context), .125);
+        require(command && command->command, "first phase force command");
+        session.acknowledge(host.submit(*command->command, context));
     }
-    require(host.snapshot().state==target.state,"force-applied prefix reaches exact canonical endpoint");
+    require(host.snapshot().state == target.state,
+            "force-applied prefix reaches exact canonical endpoint");
 }
-void mobileNative(std::string_view strategy=searchAlgorithms::dStarLite){for(bool combined:{false,true})for(bool flight:{false,true}){
-    Fixture f(flight,true);auto options=settings();options.strategy=strategy;f.config=resolve(options);
-    WorkBudget planning(credits),execution(credits),physics(credits),move(credits),block(credits),reopen(credits),nextExecution(credits);
-    auto made=f.build(planning);require(bool(made.session),"mobile native builder");auto& s=*made.session;ready(s);const auto point=departure(s);
-    Contacts contacts(flight);ForceHost host(*f.current,contacts,{1},f.initial,forceSettings(flight));WorkContext live{physics,f.memory};
-    require(s.admit({42,1},execution).status==NavigationAdmissionStatus::ready,"initial native authority");prefix(s,host,live,point);
-    require(host.snapshot().state!=f.initial,"actual force integration changes departure");
-    s.requestInterruption();run(s,host,live,ExecutionPhase::interrupted);
-    require(host.snapshot().state==point.state,"observed stop retains EXACT full canonical state without projection");
-    if(!combined){const auto moved=s.reanchor(point.id,{41,2},move);
-        require(moved.accepted()&&moved.work==move.used()&&moved.work>moved.search.work&&s.report().search.graph==SourceRevision{40,1},"same-snapshot reanchor adopts request/grant");ready(s);
-        require(s.prepared()->request().initial==point.state,"common preparation starts at canonical physical state");}
-    auto frozen=f.world(2,false);frozen->obstacles.push_back(rgn_tests::box({6.5,-1,.5},{7.5,9,1.5}));
-    f.current->version=frozen->version;f.current->obstacles=frozen->obstacles;auto changes=f.changes({40,1},{40,2});
-    auto changed=s.update(frozen,changes,point.id,{41,combined?2ULL:3ULL},block);
-    require(changed.accepted()&&s.report().initial==point.id&&finish(s).phase==NavigationSessionPhase::noPath,"combined complete update/departure finds blocked destination");
-    f.publish(3,false);auto opened=f.changes({40,2},{40,3});
-    require(s.update(f.world(3,false),opened,{41,combined?3ULL:4ULL},reopen).accepted(),"fixed overload preserves new departure on reopen");ready(s);
-    require(s.prepared()->request().initial==point.state&&s.report().initial==point.id,"repaired physical suffix uses new ID/full state");
-    require(s.admit({42,2},nextExecution).status==NavigationAdmissionStatus::ready,"distinct replacement after resolved old authority");
-    run(s,host,live,ExecutionPhase::completed);
-    require((host.snapshot().state.position-f.terminal.position).length()<=1e-6&&!host.snapshot().owner,"repaired native suffix actually arrives");
-    std::printf("mobile %s %s id=%llu move=%llu block=%llu reopen=%llu steps=%llu\n",flight?"Volume":"Ground",combined?"combined":"same-world",
-        (unsigned long long)point.id.value,(unsigned long long)move.used(),(unsigned long long)block.used(),(unsigned long long)reopen.used(),(unsigned long long)host.physicsSteps);
-}}
-struct Chain final:MovementSource {
-    SourceRevision version{22,1};std::function<void(WorkContext&)> onState;
-    std::array<MovementState,3> states{{{{0,2,0},{},{},0},{{2,2,0},{.5,0,0},{},0},{{4,2,0},{},{},0}}};
-    std::shared_ptr<const MovementModel> model=MovementBuilder().kinematics({100,100,100,10},MovementMetric::spatial)
-        .objective({1,0,0}).contacts(MovementContact::endpointSupport,EndpointSupport::forbidden).velocityTransfer({}).controlAcceleration(100).build({20,1}).model;
-    SourceRevision revision()const noexcept override{return version;}
-    MovementNodeResult state(SearchState id,WorkContext& c)override{
-        if(onState)onState(c);if(!c.work.consume(1))return {SearchSourceStatus::workLimit,{}};
-        return id.value<states.size()?MovementNodeResult{SearchSourceStatus::ready,states[id.value]}:MovementNodeResult{SearchSourceStatus::invalid,{}};
+void mobileNative(std::string_view strategy = searchAlgorithms::dStarLite) {
+    for (bool combined : {false, true})
+        for (bool flight : {false, true}) {
+            Fixture f(flight, true);
+            auto options = settings();
+            options.strategy = strategy;
+            f.config = resolve(options);
+            WorkBudget planning(credits), execution(credits), physics(credits), move(credits),
+                block(credits), reopen(credits), nextExecution(credits);
+            auto made = f.build(planning);
+            require(bool(made.session), "mobile native builder");
+            auto& s = *made.session;
+            ready(s);
+            const auto point = departure(s);
+            Contacts contacts(flight);
+            ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(flight));
+            WorkContext live{physics, f.memory};
+            require(s.admit({42, 1}, execution).status == NavigationAdmissionStatus::ready,
+                    "initial native authority");
+            prefix(s, host, live, point);
+            require(host.snapshot().state != f.initial,
+                    "actual force integration changes departure");
+            s.requestInterruption();
+            run(s, host, live, ExecutionPhase::interrupted);
+            require(host.snapshot().state == point.state,
+                    "observed stop retains EXACT full canonical state without projection");
+            if (!combined) {
+                const auto moved = s.reanchor(point.id, {41, 2}, move);
+                require(moved.accepted() && moved.work == move.used()
+                            && moved.work > moved.search.work
+                            && s.report().search.graph == SourceRevision{40, 1},
+                        "same-snapshot reanchor adopts request/grant");
+                ready(s);
+                require(s.prepared()->request().initial == point.state,
+                        "common preparation starts at canonical physical state");
+            }
+            auto frozen = f.world(2, false);
+            frozen->obstacles.push_back(rgn_tests::box({6.5, -1, .5}, {7.5, 9, 1.5}));
+            f.current->version = frozen->version;
+            f.current->obstacles = frozen->obstacles;
+            auto changes = f.changes({40, 1}, {40, 2});
+            auto changed = s.update(frozen, changes, point.id, {41, combined ? 2ULL : 3ULL}, block);
+            require(changed.accepted() && s.report().initial == point.id
+                        && finish(s).phase == NavigationSessionPhase::noPath,
+                    "combined complete update/departure finds blocked destination");
+            f.publish(3, false);
+            auto opened = f.changes({40, 2}, {40, 3});
+            require(s.update(f.world(3, false), opened, {41, combined ? 3ULL : 4ULL}, reopen)
+                        .accepted(),
+                    "fixed overload preserves new departure on reopen");
+            ready(s);
+            require(s.prepared()->request().initial == point.state
+                        && s.report().initial == point.id,
+                    "repaired physical suffix uses new ID/full state");
+            require(s.admit({42, 2}, nextExecution).status == NavigationAdmissionStatus::ready,
+                    "distinct replacement after resolved old authority");
+            run(s, host, live, ExecutionPhase::completed);
+            require((host.snapshot().state.position - f.terminal.position).length() <= 1e-6
+                        && !host.snapshot().owner,
+                    "repaired native suffix actually arrives");
+            std::printf("mobile %s %s id=%llu move=%llu block=%llu reopen=%llu steps=%llu\n",
+                        flight ? "Volume" : "Ground",
+                        combined ? "combined" : "same-world",
+                        (unsigned long long)point.id.value,
+                        (unsigned long long)move.used(),
+                        (unsigned long long)block.used(),
+                        (unsigned long long)reopen.used(),
+                        (unsigned long long)host.physicsSteps);
+        }
+}
+struct Chain final : MovementSource {
+    SourceRevision version{22, 1};
+    std::function<void(WorkContext&)> onState;
+    std::array<MovementState, 3> states{
+        {{{0, 2, 0}, {}, {}, 0}, {{2, 2, 0}, {.5, 0, 0}, {}, 0}, {{4, 2, 0}, {}, {}, 0}}};
+    std::shared_ptr<const MovementModel> model =
+        MovementBuilder()
+            .kinematics({100, 100, 100, 10}, MovementMetric::spatial)
+            .objective({1, 0, 0})
+            .contacts(MovementContact::endpointSupport, EndpointSupport::forbidden)
+            .velocityTransfer({})
+            .controlAcceleration(100)
+            .build({20, 1})
+            .model;
+    SourceRevision revision() const noexcept override {
+        return version;
     }
-    MovementLookup describe(SearchAction id,WorkContext& c)override{
-        if(!c.work.consume(1))return {SearchSourceStatus::workLimit,{}};if(id.value>=2)return {SearchSourceStatus::invalid,{}};
-        return {SearchSourceStatus::ready,MovementTransition{{id.value},{id.value+1},id,model,{states[id.value],states[id.value+1],{1},2}}};
+    MovementNodeResult state(SearchState id, WorkContext& c) override {
+        if (onState)
+            onState(c);
+        if (!c.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        return id.value < states.size()
+                   ? MovementNodeResult{SearchSourceStatus::ready, states[id.value]}
+                   : MovementNodeResult{SearchSourceStatus::invalid, {}};
     }
-    SearchSourceStatus expand(SearchState id,MovementTransitionSink& sink,WorkContext& c)override{
-        if(id.value>=2)return SearchSourceStatus::ready;auto edge=describe({id.value},c);if(edge.status!=SearchSourceStatus::ready)return edge.status;
-        static_cast<void>(sink.offer(*edge.transition));return SearchSourceStatus::ready;
+    MovementLookup describe(SearchAction id, WorkContext& c) override {
+        if (!c.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        if (id.value >= 2)
+            return {SearchSourceStatus::invalid, {}};
+        return {SearchSourceStatus::ready,
+                MovementTransition{{id.value},
+                                   {id.value + 1},
+                                   id,
+                                   model,
+                                   {states[id.value], states[id.value + 1], {1}, 2}}};
     }
-    SearchSourceStatus incoming(SearchState id,MovementTransitionSink& sink,WorkContext& c)override{
-        if(id.value==0||id.value>=3)return SearchSourceStatus::ready;auto edge=describe({id.value-1},c);if(edge.status!=SearchSourceStatus::ready)return edge.status;
-        static_cast<void>(sink.offer(*edge.transition));return SearchSourceStatus::ready;
+    SearchSourceStatus
+    expand(SearchState id, MovementTransitionSink& sink, WorkContext& c) override {
+        if (id.value >= 2)
+            return SearchSourceStatus::ready;
+        auto edge = describe({id.value}, c);
+        if (edge.status != SearchSourceStatus::ready)
+            return edge.status;
+        static_cast<void>(sink.offer(*edge.transition));
+        return SearchSourceStatus::ready;
     }
-    SearchPresence presence(SearchState id,WorkContext&)override{return {SearchSourceStatus::ready,id.value<3};}
+    SearchSourceStatus
+    incoming(SearchState id, MovementTransitionSink& sink, WorkContext& c) override {
+        if (id.value == 0 || id.value >= 3)
+            return SearchSourceStatus::ready;
+        auto edge = describe({id.value - 1}, c);
+        if (edge.status != SearchSourceStatus::ready)
+            return edge.status;
+        static_cast<void>(sink.offer(*edge.transition));
+        return SearchSourceStatus::ready;
+    }
+    SearchPresence presence(SearchState id, WorkContext&) override {
+        return {SearchSourceStatus::ready, id.value < 3};
+    }
 };
 struct MobileFixture {
-    rgn_tests::TrackingResource memory;std::shared_ptr<Chain> source=std::make_shared<Chain>();
-    std::shared_ptr<rgn_tests::BoxWorld> current=std::make_shared<rgn_tests::BoxWorld>(),snapshot=std::make_shared<rgn_tests::BoxWorld>();
-    IncrementalSearchRegistry registry;NavigationConfiguration config;
-    explicit MobileFixture(std::string_view key=searchAlgorithms::dStarLite):config([&]{auto v=settings();v.strategy=key;return resolve(v);}()){}
-    NavigationSessionBuild build(WorkBudget& work){return NavigationBuilder().body({1},current).planning(snapshot).configuration(config).search(registry)
-        .source(source,{0},{2}).buildSession(source->states[0],source->states[2],{{22,1},{40,1},{41,1}},work,memory);}
-    SearchChangeSet changes(){WorkBudget work(credits);const std::array<SearchState,3> ids{{{0},{1},{2}}};
-        auto made=SearchChangeSetBuilder().states(ids).build({40,1},{40,2},{3,1<<20},work,memory);require(bool(made.changes),"mobile complete batch");return *made.changes;}
+    rgn_tests::TrackingResource memory;
+    std::shared_ptr<Chain> source = std::make_shared<Chain>();
+    std::shared_ptr<rgn_tests::BoxWorld> current = std::make_shared<rgn_tests::BoxWorld>(),
+                                         snapshot = std::make_shared<rgn_tests::BoxWorld>();
+    IncrementalSearchRegistry registry;
+    NavigationConfiguration config;
+    explicit MobileFixture(std::string_view key = searchAlgorithms::dStarLite)
+        : config([&] {
+              auto v = settings();
+              v.strategy = key;
+              return resolve(v);
+          }()) {}
+    NavigationSessionBuild build(WorkBudget& work) {
+        return NavigationBuilder()
+            .body({1}, current)
+            .planning(snapshot)
+            .configuration(config)
+            .search(registry)
+            .source(source, {0}, {2})
+            .buildSession(
+                source->states[0], source->states[2], {{22, 1}, {40, 1}, {41, 1}}, work, memory);
+    }
+    SearchChangeSet changes() {
+        WorkBudget work(credits);
+        const std::array<SearchState, 3> ids{{{0}, {1}, {2}}};
+        auto made = SearchChangeSetBuilder().states(ids).build(
+            {40, 1}, {40, 2}, {3, 1 << 20}, work, memory);
+        require(bool(made.changes), "mobile complete batch");
+        return *made.changes;
+    }
 };
-void mobileIdentities(){
+void mobileIdentities() {
     MobileFixture f;
-    for(auto& state:f.source->states)state.hostState=7;
-    for(auto world:{f.current,f.snapshot}){
+    for (auto& state : f.source->states)
+        state.hostState = 7;
+    for (auto world : {f.current, f.snapshot}) {
         // This test host explicitly supports flag 7 for these endpoint-only
         // primitives. Retain the existing body and complete swept geometry
         // validator; the ordinary development host supports only flag 0.
-        world->hook=[body=world.get()](const MovementCandidate& candidate,MovementTrajectory& path,WorkContext& context)->std::optional<MovementBodyCheck>{
-            if(candidate.request().initial.hostState!=7||candidate.request().terminal.hostState!=7)
-                return body->answer(MovementStatus::unsupported,MovementRefusal::capability);
-            return body->validateActual(candidate.request().body,path,context);
+        world->hook = [body =
+                           world.get()](const MovementCandidate& candidate,
+                                        MovementTrajectory& path,
+                                        WorkContext& context) -> std::optional<MovementBodyCheck> {
+            if (candidate.request().initial.hostState != 7
+                || candidate.request().terminal.hostState != 7)
+                return body->answer(MovementStatus::unsupported, MovementRefusal::capability);
+            return body->validateActual(candidate.request().body, path, context);
         };
     }
-    WorkBudget initial(credits),move(credits),bad(credits);auto built=f.build(initial);auto& s=*built.session;ready(s);
-    const auto epoch=s.report().search.episode,oldWork=initial.used();
-    require(!s.reanchor({99},{41,2},bad).accepted()&&s.report().phase==NavigationSessionPhase::ready&&s.report().search.episode==epoch,"absent ID preserves old data, not fake canonical projection");
-    require(!s.reanchor({1},{99,2},bad).accepted()&&!s.reanchor({1},{41,1},bad).accepted(),"domain and request revision refused");
-    require(s.reanchor({0},{41,2},bad).search.status==IncrementalUpdateStatus::invalidUpdate,"no-op cannot renew a planning grant");
-    const auto changed=s.reanchor({1},{41,2},move);require(changed.accepted()&&changed.work==move.used()&&changed.work>changed.search.work,"same graph commit separates canonical resolution from solver work");ready(s);
-    require(initial.used()==oldWork&&s.report().search.episode==epoch+1&&s.report().initial==SearchState{1}
-        &&s.prepared()->request().initial==f.source->states[1]&&s.prepared()->request().initial.velocity==Vec3{.5,0,0}
-        &&s.prepared()->request().initial.hostState==7,"new grant/ID preserves full velocity/host state");
-    WorkBudget execution(credits),physics(credits);require(s.admit({42,1},execution).status==NavigationAdmissionStatus::ready,"ready proposal admits an authority object");
-    Contacts contacts(true);ForceHost unmoved(*f.current,contacts,{1},f.source->states[0],forceSettings(true));WorkContext live{physics,f.memory};
-    const auto rejected=s.propose(unmoved.observe({1},live),.125);
-    require(rejected&&!rejected->command&&s.execution()->phase==ExecutionPhase::failed&&unmoved.physicsSteps==0,"actual noncanonical observation fails without any physical command");
-    MobileFixture fixed(searchAlgorithms::lpaStar);WorkBudget a(credits),b(credits);auto lpa=fixed.build(a);ready(*lpa.session);
-    require(lpa.session->reanchor({1},{41,2},b).search.status==IncrementalUpdateStatus::requiresRestart,"fixed-start strategy is not identified by string or silently restarted");
-    struct Fixed final:IncrementalSearchSession {
-        std::unique_ptr<IncrementalSearchSession> inner;std::shared_ptr<std::function<void()>> onReport;
-        Fixed(std::unique_ptr<IncrementalSearchSession> value,std::shared_ptr<std::function<void()>> hook):inner(std::move(value)),onReport(std::move(hook)){}
-        IncrementalSearchReport report()const noexcept override{if(*onReport)(*onReport)();return inner->report();}
-        IncrementalSearchReport advance(std::uint64_t n)override{return inner->advance(n);}
-        IncrementalSearchUpdate update(std::shared_ptr<const RevisableSearchGraph> g,const SearchChangeSet& batch,IncrementalSearchRequest r,WorkBudget& w)override{return inner->update(std::move(g),batch,r,w);}
-        void cancel()noexcept override{inner->cancel();}SearchCopyStatus copyPath(std::span<SearchPathStep> out)noexcept override{return inner->copyPath(out);}
+    WorkBudget initial(credits), move(credits), bad(credits);
+    auto built = f.build(initial);
+    auto& s = *built.session;
+    ready(s);
+    const auto epoch = s.report().search.episode, oldWork = initial.used();
+    require(!s.reanchor({99}, {41, 2}, bad).accepted()
+                && s.report().phase == NavigationSessionPhase::ready
+                && s.report().search.episode == epoch,
+            "absent ID preserves old data, not fake canonical projection");
+    require(!s.reanchor({1}, {99, 2}, bad).accepted() && !s.reanchor({1}, {41, 1}, bad).accepted(),
+            "domain and request revision refused");
+    require(s.reanchor({0}, {41, 2}, bad).search.status == IncrementalUpdateStatus::invalidUpdate,
+            "no-op cannot renew a planning grant");
+    const auto changed = s.reanchor({1}, {41, 2}, move);
+    require(changed.accepted() && changed.work == move.used() && changed.work > changed.search.work,
+            "same graph commit separates canonical resolution from solver work");
+    ready(s);
+    require(initial.used() == oldWork && s.report().search.episode == epoch + 1
+                && s.report().initial == SearchState{1}
+                && s.prepared()->request().initial == f.source->states[1]
+                && s.prepared()->request().initial.velocity == Vec3{.5, 0, 0}
+                && s.prepared()->request().initial.hostState == 7,
+            "new grant/ID preserves full velocity/host state");
+    WorkBudget execution(credits), physics(credits);
+    require(s.admit({42, 1}, execution).status == NavigationAdmissionStatus::ready,
+            "ready proposal admits an authority object");
+    Contacts contacts(true);
+    ForceHost unmoved(*f.current, contacts, {1}, f.source->states[0], forceSettings(true));
+    WorkContext live{physics, f.memory};
+    const auto rejected = s.propose(unmoved.observe({1}, live), .125);
+    require(rejected && !rejected->command && s.execution()->phase == ExecutionPhase::failed
+                && unmoved.physicsSteps == 0,
+            "actual noncanonical observation fails without any physical command");
+    MobileFixture fixed(searchAlgorithms::lpaStar);
+    WorkBudget a(credits), b(credits);
+    auto lpa = fixed.build(a);
+    ready(*lpa.session);
+    require(lpa.session->reanchor({1}, {41, 2}, b).search.status
+                == IncrementalUpdateStatus::requiresRestart,
+            "fixed-start strategy is not identified by string or silently restarted");
+    struct Fixed final : IncrementalSearchSession {
+        std::unique_ptr<IncrementalSearchSession> inner;
+        std::shared_ptr<std::function<void()>> onReport;
+        Fixed(std::unique_ptr<IncrementalSearchSession> value,
+              std::shared_ptr<std::function<void()>> hook)
+            : inner(std::move(value)), onReport(std::move(hook)) {}
+        IncrementalSearchReport report() const noexcept override {
+            if (*onReport)
+                (*onReport)();
+            return inner->report();
+        }
+        IncrementalSearchReport advance(std::uint64_t n) override {
+            return inner->advance(n);
+        }
+        IncrementalSearchUpdate update(std::shared_ptr<const RevisableSearchGraph> g,
+                                       const SearchChangeSet& batch,
+                                       IncrementalSearchRequest r,
+                                       WorkBudget& w) override {
+            return inner->update(std::move(g), batch, r, w);
+        }
+        void cancel() noexcept override {
+            inner->cancel();
+        }
+        SearchCopyStatus copyPath(std::span<SearchPathStep> out) noexcept override {
+            return inner->copyPath(out);
+        }
     };
-    MobileFixture extension("host.fixed");WorkBudget ext(credits),unsupported(credits);
-    auto onReport=std::make_shared<std::function<void()>>();
-    require(extension.registry.add("host.fixed",[onReport](auto graph,auto request,auto limits,auto& work,auto& memory){
-        auto inner=IncrementalSearchRegistry().create(searchAlgorithms::dStarLite,std::move(graph),request,limits,work,memory);
-        return std::make_unique<Fixed>(std::move(inner.session),onReport);}),"host extension registered without key-based capability policy");
-    auto custom=extension.build(ext);ready(*custom.session);
-    require(custom.session->reanchor({1},{41,2},unsupported).search.status==IncrementalUpdateStatus::requiresRestart
-        &&custom.session->report().initial==SearchState{0},"extension default explicitly refuses unsupported capability");
-    *onReport=[&]{custom.session->cancel();};const auto cancelled=custom.session->reanchor({1},{41,3},unsupported);
-    require(!cancelled.accepted()&&custom.session->report().phase==NavigationSessionPhase::cancelled,"extension report callback cannot retire its own query mid-call");
-    MobileFixture stale;WorkBudget c(credits),d(credits);auto lost=stale.build(c);ready(*lost.session);++stale.snapshot->version.revision;
-    require(!lost.session->reanchor({1},{41,2},d).accepted()&&lost.session->report().phase==NavigationSessionPhase::failed,"lost snapshot is terminal rather than reusable old data");
-    MobileFixture mutation;WorkBudget e(credits),h(credits);auto racing=mutation.build(e);ready(*racing.session);
-    mutation.source->onState=[&](WorkContext&){++mutation.snapshot->version.revision;};
-    const auto invalidated=racing.session->reanchor({1},{41,2},h);
-    require(!invalidated.accepted()&&invalidated.search.status==IncrementalUpdateStatus::terminal
-        &&racing.session->report().phase==NavigationSessionPhase::failed&&!racing.session->prepared(),"snapshot lost DURING canonical resolution invalidates old publication");
+    MobileFixture extension("host.fixed");
+    WorkBudget ext(credits), unsupported(credits);
+    auto onReport = std::make_shared<std::function<void()>>();
+    require(
+        extension.registry.add(
+            "host.fixed",
+            [onReport](auto graph, auto request, auto limits, auto& work, auto& memory) {
+                auto inner = IncrementalSearchRegistry().create(
+                    searchAlgorithms::dStarLite, std::move(graph), request, limits, work, memory);
+                return std::make_unique<Fixed>(std::move(inner.session), onReport);
+            }),
+        "host extension registered without key-based capability policy");
+    auto custom = extension.build(ext);
+    ready(*custom.session);
+    require(custom.session->reanchor({1}, {41, 2}, unsupported).search.status
+                    == IncrementalUpdateStatus::requiresRestart
+                && custom.session->report().initial == SearchState{0},
+            "extension default explicitly refuses unsupported capability");
+    *onReport = [&] { custom.session->cancel(); };
+    const auto cancelled = custom.session->reanchor({1}, {41, 3}, unsupported);
+    require(!cancelled.accepted()
+                && custom.session->report().phase == NavigationSessionPhase::cancelled,
+            "extension report callback cannot retire its own query mid-call");
+    MobileFixture stale;
+    WorkBudget c(credits), d(credits);
+    auto lost = stale.build(c);
+    ready(*lost.session);
+    ++stale.snapshot->version.revision;
+    require(!lost.session->reanchor({1}, {41, 2}, d).accepted()
+                && lost.session->report().phase == NavigationSessionPhase::failed,
+            "lost snapshot is terminal rather than reusable old data");
+    MobileFixture mutation;
+    WorkBudget e(credits), h(credits);
+    auto racing = mutation.build(e);
+    ready(*racing.session);
+    mutation.source->onState = [&](WorkContext&) { ++mutation.snapshot->version.revision; };
+    const auto invalidated = racing.session->reanchor({1}, {41, 2}, h);
+    require(!invalidated.accepted()
+                && invalidated.search.status == IncrementalUpdateStatus::terminal
+                && racing.session->report().phase == NavigationSessionPhase::failed
+                && !racing.session->prepared(),
+            "snapshot lost DURING canonical resolution invalidates old publication");
 }
-void mobileResources(){
-    std::size_t allocations{};std::uint64_t used{};
-    {MobileFixture f;WorkBudget a(credits),b(credits);auto s=f.build(a);ready(*s.session);
-        f.source->onState=[](WorkContext& c){void* p=c.memory.allocate(64);c.memory.deallocate(p,64);};const auto before=f.memory.allocations;
-        require(s.session->reanchor({1},{41,2},b).accepted(),"mobile resource reference commits");ready(*s.session);
-        allocations=f.memory.allocations-before;used=b.used();require(s.session->report().peakUpdateBytes==64,"canonical resolution scratch peak observed separately");
-        std::printf("mobile resources work=%llu allocations=%zu preflight_peak=%zu control=%zu\n",(unsigned long long)used,allocations,s.session->report().peakUpdateBytes,s.session->report().controlBytes);}
-    for(std::size_t i=0;i<allocations;++i){MobileFixture f;WorkBudget a(credits),b(credits);auto s=f.build(a);ready(*s.session);
-        f.source->onState=[](WorkContext& c){void* p=c.memory.allocate(64);c.memory.deallocate(p,64);};f.memory.successfulLimit=f.memory.allocations+i;
-        const auto changed=s.session->reanchor({1},{41,2},b);
-        if(changed.accepted())require(finish(*s.session).phase!=NavigationSessionPhase::ready,"post-commit allocation failure never publishes a prepared suffix");
-        else require(s.session->report().phase==NavigationSessionPhase::ready&&s.session->report().initial==SearchState{0},"preflight allocation refusal preserves former data");
-        s.session.reset();require(f.memory.live==0,"mobile failed workspace fully released");}
-    for(auto grant:{used,used-1}){MobileFixture f;WorkBudget a(credits),b(grant);auto s=f.build(a);ready(*s.session);
-        f.source->onState=[](WorkContext& c){void* p=c.memory.allocate(64);c.memory.deallocate(p,64);};const auto changed=s.session->reanchor({1},{41,2},b);
-        require(changed.accepted(),"repair reference grant commits before advance");const auto result=finish(*s.session);
-        require((result.phase==NavigationSessionPhase::ready)==(grant==used),"exact grant vs one credit fewer, no retry or growth");}
-    {MobileFixture f;WorkBudget a(credits),b(credits);auto s=f.build(a);ready(*s.session);const auto old=s.session->report().search.episode;
-        f.source->onState=[&](WorkContext& c){static_cast<void>(c.memory.allocate(f.config.values().incremental->maximumScratchBytes+1));};
-        auto refused=s.session->reanchor({1},{41,2},b);require(!refused.accepted()&&refused.problem.issue==NavigationIssue::memoryLimit
-            &&s.session->report().search.episode==old,"preflight quota refusal retains old episode");}
-    {MobileFixture f;WorkBudget a(credits),b(0);auto s=f.build(a);ready(*s.session);
-        require(s.session->reanchor({1},{41,2},b).search.problem==SearchStatus::workLimit&&s.session->report().phase==NavigationSessionPhase::ready,"zero new grant refuses before adoption");}
-    {MobileFixture f;WorkBudget a(credits),b(credits);auto s=f.build(a);ready(*s.session);f.source->onState=[&](WorkContext&){s.session->cancel();};
-        auto result=s.session->reanchor({1},{41,2},b);require(!result.accepted()&&s.session->report().phase==NavigationSessionPhase::cancelled,"preflight callback cancellation never commits");}
-    {MobileFixture f;WorkBudget a(credits),b(credits);auto s=f.build(a);ready(*s.session);
-        f.source->onState=[&](WorkContext&){s.session->reanchor({2},{41,3},b);};
-        const auto result=s.session->reanchor({1},{41,2},b);require(!result.accepted()&&result.search.status==IncrementalUpdateStatus::terminal
-            &&s.session->report().initial==SearchState{0},"reentrant mutation latches failure before either start can be committed");}
+void mobileResources() {
+    std::size_t allocations{};
+    std::uint64_t used{};
+    {
+        MobileFixture f;
+        WorkBudget a(credits), b(credits);
+        auto s = f.build(a);
+        ready(*s.session);
+        f.source->onState = [](WorkContext& c) {
+            void* p = c.memory.allocate(64);
+            c.memory.deallocate(p, 64);
+        };
+        const auto before = f.memory.allocations;
+        require(s.session->reanchor({1}, {41, 2}, b).accepted(),
+                "mobile resource reference commits");
+        ready(*s.session);
+        allocations = f.memory.allocations - before;
+        used = b.used();
+        require(s.session->report().peakUpdateBytes == 64,
+                "canonical resolution scratch peak observed separately");
+        std::printf("mobile resources work=%llu allocations=%zu preflight_peak=%zu control=%zu\n",
+                    (unsigned long long)used,
+                    allocations,
+                    s.session->report().peakUpdateBytes,
+                    s.session->report().controlBytes);
+    }
+    for (std::size_t i = 0; i < allocations; ++i) {
+        MobileFixture f;
+        WorkBudget a(credits), b(credits);
+        auto s = f.build(a);
+        ready(*s.session);
+        f.source->onState = [](WorkContext& c) {
+            void* p = c.memory.allocate(64);
+            c.memory.deallocate(p, 64);
+        };
+        f.memory.successfulLimit = f.memory.allocations + i;
+        const auto changed = s.session->reanchor({1}, {41, 2}, b);
+        if (changed.accepted())
+            require(finish(*s.session).phase != NavigationSessionPhase::ready,
+                    "post-commit allocation failure never publishes a prepared suffix");
+        else
+            require(s.session->report().phase == NavigationSessionPhase::ready
+                        && s.session->report().initial == SearchState{0},
+                    "preflight allocation refusal preserves former data");
+        s.session.reset();
+        require(f.memory.live == 0, "mobile failed workspace fully released");
+    }
+    for (auto grant : {used, used - 1}) {
+        MobileFixture f;
+        WorkBudget a(credits), b(grant);
+        auto s = f.build(a);
+        ready(*s.session);
+        f.source->onState = [](WorkContext& c) {
+            void* p = c.memory.allocate(64);
+            c.memory.deallocate(p, 64);
+        };
+        const auto changed = s.session->reanchor({1}, {41, 2}, b);
+        require(changed.accepted(), "repair reference grant commits before advance");
+        const auto result = finish(*s.session);
+        require((result.phase == NavigationSessionPhase::ready) == (grant == used),
+                "exact grant vs one credit fewer, no retry or growth");
+    }
+    {
+        MobileFixture f;
+        WorkBudget a(credits), b(credits);
+        auto s = f.build(a);
+        ready(*s.session);
+        const auto old = s.session->report().search.episode;
+        f.source->onState = [&](WorkContext& c) {
+            static_cast<void>(
+                c.memory.allocate(f.config.values().incremental->maximumScratchBytes + 1));
+        };
+        auto refused = s.session->reanchor({1}, {41, 2}, b);
+        require(!refused.accepted() && refused.problem.issue == NavigationIssue::memoryLimit
+                    && s.session->report().search.episode == old,
+                "preflight quota refusal retains old episode");
+    }
+    {
+        MobileFixture f;
+        WorkBudget a(credits), b(0);
+        auto s = f.build(a);
+        ready(*s.session);
+        require(s.session->reanchor({1}, {41, 2}, b).search.problem == SearchStatus::workLimit
+                    && s.session->report().phase == NavigationSessionPhase::ready,
+                "zero new grant refuses before adoption");
+    }
+    {
+        MobileFixture f;
+        WorkBudget a(credits), b(credits);
+        auto s = f.build(a);
+        ready(*s.session);
+        f.source->onState = [&](WorkContext&) { s.session->cancel(); };
+        auto result = s.session->reanchor({1}, {41, 2}, b);
+        require(!result.accepted()
+                    && s.session->report().phase == NavigationSessionPhase::cancelled,
+                "preflight callback cancellation never commits");
+    }
+    {
+        MobileFixture f;
+        WorkBudget a(credits), b(credits);
+        auto s = f.build(a);
+        ready(*s.session);
+        f.source->onState = [&](WorkContext&) { s.session->reanchor({2}, {41, 3}, b); };
+        const auto result = s.session->reanchor({1}, {41, 2}, b);
+        require(!result.accepted() && result.search.status == IncrementalUpdateStatus::terminal
+                    && s.session->report().initial == SearchState{0},
+                "reentrant mutation latches failure before either start can be committed");
+    }
 }
-void mobileAuthority(){
-    MobileFixture f;WorkBudget a(credits),move(credits),execution(credits),physics(credits),replacement(credits);auto s=f.build(a);ready(*s.session);
-    Contacts contacts(true);ForceHost host(*f.current,contacts,{1},f.source->states[0],forceSettings(true));WorkContext live{physics,f.memory};
-    require(s.session->admit({42,1},execution).status==NavigationAdmissionStatus::ready,"old movement authority");
-    auto command=s.session->propose(host.observe({1},live),.125);s.session->acknowledge(host.submit(*command->command,live));
-    command=s.session->propose(host.observe({1},live),.125);const auto receipt=host.submit(*command->command,live);const auto pending=*s.session->pending();
-    const auto work=execution.used();require(s.session->reanchor({1},{41,2},move).accepted(),"mobile planning can commit with applied effect receipt unresolved");ready(*s.session);
-    require(s.session->pending()->sequence()==pending.sequence()&&execution.used()==work&&host.snapshot().owner,"repair preserves old execution command/owner/grant");
-    s.session->acknowledge({pending.execution(),pending.sequence(),ExecutionReceiptStatus::unknown,{},{}});
-    require(s.session->admit({42,2},replacement).status==NavigationAdmissionStatus::authorityUnresolved,"ready suffix cannot replace unknown authority");
-    s.session->acknowledge(receipt);s.session->requestInterruption();run(*s.session,host,live,ExecutionPhase::interrupted);
-    require(!host.snapshot().owner&&host.snapshot().state.velocity==Vec3{},"original authority actually brakes and releases");
-    require(s.session->admit({42,2},replacement).status==NavigationAdmissionStatus::ready,"resolved authority allows a distinct proposal");
-    const auto wrong=s.session->propose(host.observe({1},live),.125);require(wrong&&!wrong->command,"off-canonical stopped body cannot be teleported into ready suffix");
+void mobileAuthority() {
+    MobileFixture f;
+    WorkBudget a(credits), move(credits), execution(credits), physics(credits),
+        replacement(credits);
+    auto s = f.build(a);
+    ready(*s.session);
+    Contacts contacts(true);
+    ForceHost host(*f.current, contacts, {1}, f.source->states[0], forceSettings(true));
+    WorkContext live{physics, f.memory};
+    require(s.session->admit({42, 1}, execution).status == NavigationAdmissionStatus::ready,
+            "old movement authority");
+    auto command = s.session->propose(host.observe({1}, live), .125);
+    s.session->acknowledge(host.submit(*command->command, live));
+    command = s.session->propose(host.observe({1}, live), .125);
+    const auto receipt = host.submit(*command->command, live);
+    const auto pending = *s.session->pending();
+    const auto work = execution.used();
+    require(s.session->reanchor({1}, {41, 2}, move).accepted(),
+            "mobile planning can commit with applied effect receipt unresolved");
+    ready(*s.session);
+    require(s.session->pending()->sequence() == pending.sequence() && execution.used() == work
+                && host.snapshot().owner,
+            "repair preserves old execution command/owner/grant");
+    s.session->acknowledge(
+        {pending.execution(), pending.sequence(), ExecutionReceiptStatus::unknown, {}, {}});
+    require(s.session->admit({42, 2}, replacement).status
+                == NavigationAdmissionStatus::authorityUnresolved,
+            "ready suffix cannot replace unknown authority");
+    s.session->acknowledge(receipt);
+    s.session->requestInterruption();
+    run(*s.session, host, live, ExecutionPhase::interrupted);
+    require(!host.snapshot().owner && host.snapshot().state.velocity == Vec3{},
+            "original authority actually brakes and releases");
+    require(s.session->admit({42, 2}, replacement).status == NavigationAdmissionStatus::ready,
+            "resolved authority allows a distinct proposal");
+    const auto wrong = s.session->propose(host.observe({1}, live), .125);
+    require(wrong && !wrong->command,
+            "off-canonical stopped body cannot be teleported into ready suffix");
 }
-void mobileComposition(){
-    MobileFixture f;WorkBudget a(credits),b(credits),c(credits);auto first=f.build(a),second=f.build(b);ready(*first.session);ready(*second.session);
-    const auto untouched=b.used();require(first.session->reanchor({1},{41,2},c).accepted(),"one shared-source session moves independently");ready(*first.session);
-    require(second.session->report().initial==SearchState{0}&&second.session->report().search.episode==1&&b.used()==untouched,"another session retains its state/grant");
-    auto delta=f.changes();WorkBudget d(credits),e(credits);
+void mobileComposition() {
+    MobileFixture f;
+    WorkBudget a(credits), b(credits), c(credits);
+    auto first = f.build(a), second = f.build(b);
+    ready(*first.session);
+    ready(*second.session);
+    const auto untouched = b.used();
+    require(first.session->reanchor({1}, {41, 2}, c).accepted(),
+            "one shared-source session moves independently");
+    ready(*first.session);
+    require(second.session->report().initial == SearchState{0}
+                && second.session->report().search.episode == 1 && b.used() == untouched,
+            "another session retains its state/grant");
+    auto delta = f.changes();
+    WorkBudget d(credits), e(credits);
     // A different immutable epoch, without changing the source's semantic IDs.
-    auto world=std::make_shared<rgn_tests::BoxWorld>();world->version={7,2};auto next=std::make_shared<RetiringWorld>(world);
-    f.current->version={7,2};require(first.session->update(next,delta,{1},{41,3},d).accepted()
-        &&second.session->update(next,delta,{1},{41,2},e).accepted(),"same complete batch/world shared with per-session departure and grants");
-    ready(*first.session);ready(*second.session);first.session->cancel();require(second.session->report().phase==NavigationSessionPhase::ready,"planning cancellation remains local");
-    MobileFixture retirement;WorkBudget old(credits),replace(credits);auto frozen=std::make_shared<RetiringWorld>(retirement.snapshot);
-    auto session=NavigationBuilder().body({1},retirement.current).planning(frozen).configuration(retirement.config).search(retirement.registry)
-        .source(retirement.source,{0},{2}).buildSession(retirement.source->states[0],retirement.source->states[2],{{22,1},{40,1},{41,1}},old,retirement.memory);
-    ready(*session.session);frozen->onDestroy=[&]{session.session->cancel();};frozen.reset();auto changes=retirement.changes();
-    auto result=session.session->update(world,changes,{1},{41,2},replace);
-    require(result.accepted()&&result.search.problem==SearchStatus::cancelled&&session.session->report().initial==SearchState{1}
-        &&session.session->report().search.episode==2&&session.session->report().phase==NavigationSessionPhase::cancelled,"post-commit owner retirement adopts canonical start before cancellation");
+    auto world = std::make_shared<rgn_tests::BoxWorld>();
+    world->version = {7, 2};
+    auto next = std::make_shared<RetiringWorld>(world);
+    f.current->version = {7, 2};
+    require(first.session->update(next, delta, {1}, {41, 3}, d).accepted()
+                && second.session->update(next, delta, {1}, {41, 2}, e).accepted(),
+            "same complete batch/world shared with per-session departure and grants");
+    ready(*first.session);
+    ready(*second.session);
+    first.session->cancel();
+    require(second.session->report().phase == NavigationSessionPhase::ready,
+            "planning cancellation remains local");
+    MobileFixture retirement;
+    WorkBudget old(credits), replace(credits);
+    auto frozen = std::make_shared<RetiringWorld>(retirement.snapshot);
+    auto session = NavigationBuilder()
+                       .body({1}, retirement.current)
+                       .planning(frozen)
+                       .configuration(retirement.config)
+                       .search(retirement.registry)
+                       .source(retirement.source, {0}, {2})
+                       .buildSession(retirement.source->states[0],
+                                     retirement.source->states[2],
+                                     {{22, 1}, {40, 1}, {41, 1}},
+                                     old,
+                                     retirement.memory);
+    ready(*session.session);
+    frozen->onDestroy = [&] { session.session->cancel(); };
+    frozen.reset();
+    auto changes = retirement.changes();
+    auto result = session.session->update(world, changes, {1}, {41, 2}, replace);
+    require(result.accepted() && result.search.problem == SearchStatus::cancelled
+                && session.session->report().initial == SearchState{1}
+                && session.session->report().search.episode == 2
+                && session.session->report().phase == NavigationSessionPhase::cancelled,
+            "post-commit owner retirement adopts canonical start before cancellation");
 }
 }
-int main(int argc,char** argv){try{require(argc>=2,"one session category");const std::string_view category=argv[1];
-    if(category=="profile"||category=="profile-dstar"||category=="profile-original"){require(argc==3,"explicit profile repetitions");unsigned count{};const std::string_view value=argv[2];
-        const auto parsed=std::from_chars(value.data(),value.data()+value.size(),count);
-        require(parsed.ec==std::errc{}&&parsed.ptr==value.data()+value.size()&&count>0,"positive profile count");
-        const auto strategy=category=="profile-original"?searchAlgorithms::dStar:category=="profile-dstar"?searchAlgorithms::dStarLite:searchAlgorithms::lpaStar;
-        for(unsigned i=0;i<count;++i)native(strategy);return 0;}
-    require(argc==2,"one session category");
-    if(category=="native")native();else if(category=="native-dstar")native(searchAlgorithms::dStarLite);else if(category=="selection")selection();else if(category=="ownership")ownership();
-    else if(category=="native-original")native(searchAlgorithms::dStar);else if(category=="mobile-original")mobileNative(searchAlgorithms::dStar);
-    else if(category=="mobile-native")mobileNative();
-    else if(category=="mobile-identities")mobileIdentities();else if(category=="mobile-resources")mobileResources();
-    else if(category=="mobile-authority")mobileAuthority();else if(category=="mobile-composition")mobileComposition();
-    else if(category=="authority")authority();else if(category=="resources")resources();else throw std::runtime_error("unknown category");
-    std::printf("navigation session %s: passed\n",argv[1]);return 0;
-}catch(const std::exception& error){std::fprintf(stderr,"navigation session: %s\n",error.what());return 1;}}
+int main(int argc, char** argv) {
+    try {
+        require(argc >= 2, "one session category");
+        const std::string_view category = argv[1];
+        if (category == "profile" || category == "profile-dstar"
+            || category == "profile-original") {
+            require(argc == 3, "explicit profile repetitions");
+            unsigned count{};
+            const std::string_view value = argv[2];
+            const auto parsed = std::from_chars(value.data(), value.data() + value.size(), count);
+            require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size()
+                        && count > 0,
+                    "positive profile count");
+            const auto strategy = category == "profile-original" ? searchAlgorithms::dStar
+                                  : category == "profile-dstar"  ? searchAlgorithms::dStarLite
+                                                                 : searchAlgorithms::lpaStar;
+            for (unsigned i = 0; i < count; ++i)
+                native(strategy);
+            return 0;
+        }
+        require(argc == 2, "one session category");
+        if (category == "native")
+            native();
+        else if (category == "native-dstar")
+            native(searchAlgorithms::dStarLite);
+        else if (category == "selection")
+            selection();
+        else if (category == "ownership")
+            ownership();
+        else if (category == "native-original")
+            native(searchAlgorithms::dStar);
+        else if (category == "mobile-original")
+            mobileNative(searchAlgorithms::dStar);
+        else if (category == "mobile-native")
+            mobileNative();
+        else if (category == "mobile-identities")
+            mobileIdentities();
+        else if (category == "mobile-resources")
+            mobileResources();
+        else if (category == "mobile-authority")
+            mobileAuthority();
+        else if (category == "mobile-composition")
+            mobileComposition();
+        else if (category == "authority")
+            authority();
+        else if (category == "resources")
+            resources();
+        else
+            throw std::runtime_error("unknown category");
+        std::printf("navigation session %s: passed\n", argv[1]);
+        return 0;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "navigation session: %s\n", error.what());
+        return 1;
+    }
+}

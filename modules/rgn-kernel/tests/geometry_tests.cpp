@@ -14,7 +14,8 @@ using rgn::PointRelation;
 using rgn::Triangle;
 using rgn::Vec3;
 void require(bool condition, const char* message) {
-    if (!condition) throw std::runtime_error(message);
+    if (!condition)
+        throw std::runtime_error(message);
 }
 void vectors() {
     const Vec3 a{1, 2, 3}, b{-4, 5, -6};
@@ -53,7 +54,8 @@ void bounds() {
     const auto merged = a.merged(b);
     require(merged.minimum() == a.minimum() && merged.maximum() == b.maximum(), "union envelope");
     require(merged.classify(a.minimum()) == PointRelation::inside
-            && merged.classify(b.maximum()) == PointRelation::inside, "union lost source");
+                && merged.classify(b.maximum()) == PointRelation::inside,
+            "union lost source");
 }
 void triangles() {
     const Triangle original{{-2, 1, 4}, {3, -5, 2}, {0, 2, -3}};
@@ -66,17 +68,18 @@ void triangles() {
             require(envelope->classify(p) == PointRelation::inside, "vertex outside envelope");
     }
     const auto envelope = *Aabb::fromTriangle(transformed);
-    require(envelope.minimum() == Vec3{4, -9, -5}
-            && envelope.maximum() == Vec3{25, 1, 23}, "transformed envelope");
-    for (const auto t : {Triangle{{NAN, 0, 0}, {}, {}}, Triangle{{}, {0, INFINITY, 0}, {}},
+    require(envelope.minimum() == Vec3{4, -9, -5} && envelope.maximum() == Vec3{25, 1, 23},
+            "transformed envelope");
+    for (const auto t : {Triangle{{NAN, 0, 0}, {}, {}},
+                         Triangle{{}, {0, INFINITY, 0}, {}},
                          Triangle{{}, {}, {0, 0, NAN}}})
         require(!Aabb::fromTriangle(t), "non-finite triangle");
 }
 void numerics() {
     const auto maximum = std::numeric_limits<double>::max();
     const auto tiny = std::numeric_limits<double>::min();
-    const auto huge = *Aabb::fromCorners({maximum / 2, -maximum, -maximum},
-                                        {maximum, maximum, maximum});
+    const auto huge =
+        *Aabb::fromCorners({maximum / 2, -maximum, -maximum}, {maximum, maximum, maximum});
     require(huge.center().finite() && huge.center().y == 0, "midpoint overflow");
     for (const auto v : {Vec3{maximum, maximum, maximum}, Vec3{tiny, tiny, tiny}}) {
         const auto direction = v.unit();
@@ -93,13 +96,24 @@ void numerics() {
 }
 } // namespace
 int main(int argc, char** argv) {
-    if (argc != 2) return 2;
-    const std::array cases{std::pair{"vectors", &vectors}, std::pair{"admission", &admission},
-        std::pair{"bounds", &bounds}, std::pair{"triangles", &triangles}, std::pair{"numerics", &numerics}};
+    if (argc != 2)
+        return 2;
+    const std::array cases{std::pair{"vectors", &vectors},
+                           std::pair{"admission", &admission},
+                           std::pair{"bounds", &bounds},
+                           std::pair{"triangles", &triangles},
+                           std::pair{"numerics", &numerics}};
     try {
         for (const auto& [name, test] : cases) {
-            if (std::string_view(argv[1]) == name) { test(); std::printf("PASS geometry %s\n", name); return 0; }
+            if (std::string_view(argv[1]) == name) {
+                test();
+                std::printf("PASS geometry %s\n", name);
+                return 0;
+            }
         }
         return 2;
-    } catch (const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); return 1; }
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "%s\n", error.what());
+        return 1;
+    }
 }

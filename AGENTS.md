@@ -88,6 +88,9 @@ supersede all previous single-agent retirement and architecture mandates.
   edits. Inspect Git status first. Keep changes coherent, validated and small;
   commit and push completed units with classic conventional titles (docs, chore,
   feat, fix, perf, test, etc.), without mandatory issue prefixes.
+- Use the pinned clang-format/style for owned C++: `python tools/format_cpp.py
+  --write`, then `--check` (Gradle: formatCpp/checkCppFormat). Do not leave dense
+  hand-compressed code. Never format retained upstreams, references or integrations.
 - No hard-coded behavioral settings. Public configuration owns speeds,
   tolerances, distances, weights, horizons and budgets. Defaults have one future
   owned source of truth; do not reuse the old schema as an implicit new decision.

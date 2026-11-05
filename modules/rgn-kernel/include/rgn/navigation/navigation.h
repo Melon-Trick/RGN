@@ -7,45 +7,82 @@
 #include <rgn/planning/incremental_search.h>
 
 namespace rgn {
-enum class NavigationPhase { planning,ready,failed,cancelled };
-enum class NavigationIssue { none,invalidSettings,invalidInput,source,strategy,search,path,movement,stale,
-    workLimit,memoryLimit,allocationFailure,callbackFailure,unsupported };
+enum class NavigationPhase {
+    planning,
+    ready,
+    failed,
+    cancelled
+};
+enum class NavigationIssue {
+    none,
+    invalidSettings,
+    invalidInput,
+    source,
+    strategy,
+    search,
+    path,
+    movement,
+    stale,
+    workLimit,
+    memoryLimit,
+    allocationFailure,
+    callbackFailure,
+    unsupported
+};
 struct NavigationProblem {
     NavigationIssue issue{NavigationIssue::none};
     SearchSourceStatus source{SearchSourceStatus::ready};
     SearchCreationStatus strategy{SearchCreationStatus::ready};
-    MovementStatus movement{MovementStatus::ready};MovementRefusal refusal{MovementRefusal::none};
+    MovementStatus movement{MovementStatus::ready};
+    MovementRefusal refusal{MovementRefusal::none};
 };
-enum class NavigationAdmissionStatus {ready,notReady,authorityUnresolved,refused};
+enum class NavigationAdmissionStatus {
+    ready,
+    notReady,
+    authorityUnresolved,
+    refused
+};
 struct NavigationFollowingInput {
-    std::shared_ptr<const SteeringRegistry> registry;PathFollowingPermissions permissions;SourceRevision policy;
+    std::shared_ptr<const SteeringRegistry> registry;
+    PathFollowingPermissions permissions;
+    SourceRevision policy;
 };
 struct NavigationFollowingReport {
-    SourceRevision input,policy,permissions,configuration;MovementStatus status;PathFollowingBuildStatistics statistics;
+    SourceRevision input, policy, permissions, configuration;
+    MovementStatus status;
+    PathFollowingBuildStatistics statistics;
 };
 struct NavigationAdmission {
-    NavigationAdmissionStatus status;NavigationProblem problem;
+    NavigationAdmissionStatus status;
+    NavigationProblem problem;
     std::optional<NavigationFollowingReport> following;
     // Transfer/adoption, NEVER physical application. Post-commit failure is
     // still committed; retain the existing owner until authority is resolved.
     bool committed{};
 };
 struct NavigationSmoothing {
-    SmoothingReport report;bool committed{};NavigationProblem problem;
+    SmoothingReport report;
+    bool committed{};
+    NavigationProblem problem;
     // Entire owner call, including metadata guards; report.statistics.work
     // covers only the underlying compiler. No retained grant/registry.
     std::uint64_t work{};
     // Publication cannot be rolled back by a subsequent retirement callback.
     // A committed result may therefore also report cancellation/staleness.
-    bool accepted()const noexcept{return committed;}
+    bool accepted() const noexcept {
+        return committed;
+    }
 };
 struct NavigationReport {
-    NavigationPhase phase;NavigationProblem problem;SearchReport search;
+    NavigationPhase phase;
+    NavigationProblem problem;
+    SearchReport search;
     MovementSequenceStatistics sequence;
     // Source bytes cover GENERATED sources only; advanced borrowed source/world
     // storage remains caller-owned, not zero-memory. Control/config are separate.
     // These are stage snapshots, not summed current RSS after retirement.
-    std::size_t peakPathBytes{},peakAssemblyBytes{},sourceResidentBytes{},sourcePeakBytes{},sourceControlBytes{},controlBytes{};
+    std::size_t peakPathBytes{}, peakAssemblyBytes{}, sourceResidentBytes{}, sourcePeakBytes{},
+        sourceControlBytes{}, controlBytes{};
     std::optional<SmoothingReport> smoothing; // last published stage, not live validity
 };
 // One planning attempt, not a scheduler/actuator or another search engine.
@@ -57,52 +94,74 @@ struct NavigationReport {
 // Copy/take data never actuate. Cancellation/destruction never stops a host.
 class NavigationPlan {
 public:
-    virtual ~NavigationPlan()=default;
-    virtual const NavigationConfiguration& configuration()const noexcept=0;
-    virtual NavigationReport report()const noexcept=0;
-    virtual NavigationReport advance(std::uint64_t maximumExpansions)=0;
-    virtual void cancel()noexcept=0;
+    virtual ~NavigationPlan() = default;
+    virtual const NavigationConfiguration& configuration() const noexcept = 0;
+    virtual NavigationReport report() const noexcept = 0;
+    virtual NavigationReport advance(std::uint64_t maximumExpansions) = 0;
+    virtual void cancel() noexcept = 0;
     // Borrowed until mutation/transfer. Explicit preparation before admission;
     // failed noncommitted attempts preserve the previous proposal, unless the
     // owner is cancelled, stale or reentered. No host effects or implicit retry.
-    virtual const MovementSequence* prepared()const noexcept=0;
-    virtual NavigationSmoothing smooth(const SmoothingRegistry&,SmoothingPermissions,SourceRevision,WorkBudget&)=0;
-    virtual std::unique_ptr<MovementSequence> takeSequence()noexcept=0;
+    virtual const MovementSequence* prepared() const noexcept = 0;
+    virtual NavigationSmoothing
+    smooth(const SmoothingRegistry&, SmoothingPermissions, SourceRevision, WorkBudget&) = 0;
+    virtual std::unique_ptr<MovementSequence> takeSequence() noexcept = 0;
     // One transfer, no new heap/control object. Same authority as direct users.
-    virtual std::optional<MovementExecution> execution(SourceRevision)=0;
+    virtual std::optional<MovementExecution> execution(SourceRevision) = 0;
     // Same one-time transfer into an EMPTY caller-owned slot. Execution is
     // deliberately nonmovable; never overwrite an existing authority, even
     // an unstarted/terminal one. No allocation, actuation or implicit retirement.
-    virtual bool execution(std::optional<MovementExecution>&,SourceRevision)=0;
+    virtual bool execution(std::optional<MovementExecution>&, SourceRevision) = 0;
     // Explicit followed transfer of the LAST proposal, into an empty slot.
     // Preparation uses its supplied grant; execution retains the original one.
     // Input spans borrow through the call; policy owns the copied permissions.
-    virtual NavigationAdmission follow(std::optional<MovementExecution>&,SourceRevision,
-        NavigationFollowingInput,WorkBudget& preparationWork)=0;
+    virtual NavigationAdmission follow(std::optional<MovementExecution>&,
+                                       SourceRevision,
+                                       NavigationFollowingInput,
+                                       WorkBudget& preparationWork) = 0;
 };
-struct NavigationBuild {NavigationProblem problem;std::unique_ptr<NavigationPlan> plan;};
-struct NavigationSessionRevisions {SourceRevision source,graph,request;};
-enum class NavigationSessionPhase {planning,ready,noPath,failed,cancelled};
+struct NavigationBuild {
+    NavigationProblem problem;
+    std::unique_ptr<NavigationPlan> plan;
+};
+struct NavigationSessionRevisions {
+    SourceRevision source, graph, request;
+};
+enum class NavigationSessionPhase {
+    planning,
+    ready,
+    noPath,
+    failed,
+    cancelled
+};
 struct NavigationSessionReport {
-    NavigationSessionPhase phase;NavigationProblem problem;IncrementalSearchReport search;
-    SourceRevision source;SearchState initial,terminal;MovementSequenceStatistics sequence;
+    NavigationSessionPhase phase;
+    NavigationProblem problem;
+    IncrementalSearchReport search;
+    SourceRevision source;
+    SearchState initial, terminal;
+    MovementSequenceStatistics sequence;
     // Stage/high-water snapshots, not summed RSS. Host inputs/model/program/PMR
     // storage and allocator metadata are separate. Control sizes exclude shared
     // pointer control blocks. No per-agent copy of world geometry is implied.
-    std::size_t peakPathBytes{},peakAssemblyBytes{},sourceResidentBytes{},sourcePeakBytes{},sourceControlBytes{},
-        graphControlBytes{},controlBytes{},peakUpdateBytes{};
+    std::size_t peakPathBytes{}, peakAssemblyBytes{}, sourceResidentBytes{}, sourcePeakBytes{},
+        sourceControlBytes{}, graphControlBytes{}, controlBytes{}, peakUpdateBytes{};
     std::uint64_t planningWork{};
     std::optional<SmoothingReport> smoothing; // reset on a new planning episode
 };
 struct NavigationSessionUpdate {
-    IncrementalSearchUpdate search;bool committed;NavigationProblem problem;
+    IncrementalSearchUpdate search;
+    bool committed;
+    NavigationProblem problem;
     // Total work consumed by this composition call, including canonical-state
     // prevalidation. search.work remains the underlying solver's update work.
     std::uint64_t work{};
     // A committed update retains the supplied grant even if a subsequent
     // cancellation/callback fault terminates preparation. Never infer rollback
     // or reclaim its grant merely from a terminal disposition after commit.
-    bool accepted()const noexcept{return committed;}
+    bool accepted() const noexcept {
+        return committed;
+    }
 };
 // Persistent planning composition, not a second execution state machine.
 // Source/terminal/profile/generation are fixed. A capable strategy may select
@@ -117,48 +176,58 @@ struct NavigationSessionUpdate {
 // receipts/interruption until physical authority is resolved before destroying it.
 class NavigationSession {
 public:
-    virtual ~NavigationSession()=default;
-    virtual const NavigationConfiguration& configuration()const noexcept=0;
-    virtual NavigationSessionReport report()const noexcept=0;
-    virtual NavigationSessionReport advance(std::uint64_t maximumSteps)=0;
-    virtual NavigationSessionUpdate update(std::shared_ptr<MovementWorld> snapshot,const SearchChangeSet&,
-        SourceRevision request,WorkBudget&)=0;
+    virtual ~NavigationSession() = default;
+    virtual const NavigationConfiguration& configuration() const noexcept = 0;
+    virtual NavigationSessionReport report() const noexcept = 0;
+    virtual NavigationSessionReport advance(std::uint64_t maximumSteps) = 0;
+    virtual NavigationSessionUpdate update(std::shared_ptr<MovementWorld> snapshot,
+                                           const SearchChangeSet&,
+                                           SourceRevision request,
+                                           WorkBudget&) = 0;
     // Same source/snapshot, explicit new request/grant. No pose projection or
     // actuation; admission still requires the exact observed canonical state.
     // Extensions lacking this capability keep an explicit restart requirement.
-    virtual NavigationSessionUpdate reanchor(SearchState,SourceRevision,WorkBudget&){
-        return {{IncrementalUpdateStatus::requiresRestart,SearchStatus::unsupported,0},false,{}};
+    virtual NavigationSessionUpdate reanchor(SearchState, SourceRevision, WorkBudget&) {
+        return {
+            {IncrementalUpdateStatus::requiresRestart, SearchStatus::unsupported, 0}, false, {}};
     }
     // Atomically adopt snapshot+complete changes+canonical departure, or refuse.
     // A post-commit failure remains committed, as in the fixed-start overload.
-    virtual NavigationSessionUpdate update(std::shared_ptr<MovementWorld>,const SearchChangeSet&,
-        SearchState,SourceRevision,WorkBudget&){
-        return {{IncrementalUpdateStatus::requiresRestart,SearchStatus::unsupported,0},false,{}};
+    virtual NavigationSessionUpdate update(std::shared_ptr<MovementWorld>,
+                                           const SearchChangeSet&,
+                                           SearchState,
+                                           SourceRevision,
+                                           WorkBudget&) {
+        return {
+            {IncrementalUpdateStatus::requiresRestart, SearchStatus::unsupported, 0}, false, {}};
     }
-    virtual void cancel()noexcept=0;
+    virtual void cancel() noexcept = 0;
     // Copy revision-stamped planning data without actuation. prepared() is a
     // borrowed immutable proposal until the next mutation/admission, NOT proof
     // of future validity. copyPath uses the current planning grant, no new grant.
-    virtual SearchCopyStatus copyPath(std::span<SearchPathStep>)noexcept=0;
-    virtual const MovementSequence* prepared()const noexcept=0;
+    virtual SearchCopyStatus copyPath(std::span<SearchPathStep>) noexcept = 0;
+    virtual const MovementSequence* prepared() const noexcept = 0;
     // Transforms only the future proposal, even while an old authority is
     // unresolved. Registry/permissions/grant are borrowed through this call.
-    virtual NavigationSmoothing smooth(const SmoothingRegistry&,SmoothingPermissions,SourceRevision,WorkBudget&)=0;
+    virtual NavigationSmoothing
+    smooth(const SmoothingRegistry&, SmoothingPermissions, SourceRevision, WorkBudget&) = 0;
     // Creates the EXISTING authority, no host effects. First begin still requires
     // the host's exact observation/atomic admission. No implicit replacement of
     // a ready/engaged/unresolved authority or immediate reuse of its identity.
-    virtual NavigationAdmission admit(SourceRevision execution,WorkBudget&)=0;
+    virtual NavigationAdmission admit(SourceRevision execution, WorkBudget&) = 0;
     // Same owner/grant as admit; explicit selection of configured following.
-    virtual NavigationAdmission follow(SourceRevision execution,NavigationFollowingInput,WorkBudget&)=0;
-    virtual std::optional<ExecutionReport> execution()const noexcept=0;
-    virtual std::optional<ExecutionProposal> propose(const MovementObservation&,double step)=0;
-    virtual std::optional<ExecutionUpdate> acknowledge(const ExecutionReceipt&)=0;
-    virtual std::optional<ExecutionUpdate> requestInterruption()noexcept=0;
+    virtual NavigationAdmission
+    follow(SourceRevision execution, NavigationFollowingInput, WorkBudget&) = 0;
+    virtual std::optional<ExecutionReport> execution() const noexcept = 0;
+    virtual std::optional<ExecutionProposal> propose(const MovementObservation&, double step) = 0;
+    virtual std::optional<ExecutionUpdate> acknowledge(const ExecutionReceipt&) = 0;
+    virtual std::optional<ExecutionUpdate> requestInterruption() noexcept = 0;
     // Borrowed until the next mutation; never resubmit an unknown command.
-    virtual const MovementCommand* pending()const noexcept=0;
+    virtual const MovementCommand* pending() const noexcept = 0;
 };
 struct NavigationSessionBuild {
-    NavigationProblem problem;std::unique_ptr<NavigationSession> session;
+    NavigationProblem problem;
+    std::unique_ptr<NavigationSession> session;
     IncrementalCreationStatus strategy{IncrementalCreationStatus::ready};
 };
 // Setup spans/config/registries are borrowed through build. Owned overloads pin
@@ -173,51 +242,102 @@ struct NavigationSessionBuild {
 // No fake smoothing/steering/avoidance options for services not yet implemented.
 class NavigationBuilder {
 public:
-    NavigationBuilder& body(MovementBody,MovementWorld&)noexcept;
-    NavigationBuilder& body(MovementBody,std::shared_ptr<MovementWorld>)noexcept;
-    NavigationBuilder& planning(std::shared_ptr<MovementWorld> snapshot)noexcept;
-    NavigationBuilder& configuration(const NavigationConfiguration&)noexcept;
-    NavigationBuilder& search(const SearchRegistry&)noexcept;
-    NavigationBuilder& search(const IncrementalSearchRegistry&)noexcept;
+    NavigationBuilder& body(MovementBody, MovementWorld&) noexcept;
+    NavigationBuilder& body(MovementBody, std::shared_ptr<MovementWorld>) noexcept;
+    NavigationBuilder& planning(std::shared_ptr<MovementWorld> snapshot) noexcept;
+    NavigationBuilder& configuration(const NavigationConfiguration&) noexcept;
+    NavigationBuilder& search(const SearchRegistry&) noexcept;
+    NavigationBuilder& search(const IncrementalSearchRegistry&) noexcept;
     // Stateless preference only. Requires configured steering, no source/body/
     // search selection or world callback. Never alters a plan or authority.
-    SteeringEvaluation steer(const SteeringRegistry&,std::span<const SteeringTerm>,const MovementState&,double interval,
-        WorkBudget&,std::pmr::memory_resource&)const noexcept;
+    SteeringEvaluation steer(const SteeringRegistry&,
+                             std::span<const SteeringTerm>,
+                             const MovementState&,
+                             double interval,
+                             WorkBudget&,
+                             std::pmr::memory_resource&) const noexcept;
     // Explicit proposal transformation before admission. Requires current body/
     // world and configured smoothing. No mutation of input/search or authority.
-    SmoothingPreparation smooth(const SmoothingRegistry&,const MovementSequence&,SmoothingPermissions,
-        MovementEndpointQueries*,SourceRevision,WorkBudget&,std::pmr::memory_resource&)const;
+    SmoothingPreparation smooth(const SmoothingRegistry&,
+                                const MovementSequence&,
+                                SmoothingPermissions,
+                                MovementEndpointQueries*,
+                                SourceRevision,
+                                WorkBudget&,
+                                std::pmr::memory_resource&) const;
     // Choices configure GENERATED Ground/Volume sources. Combining this with
     // source() is invalid, including an explicit empty span, in either order.
     // Also exclusive with a configuration that resolves movements, even empty.
-    NavigationBuilder& movements(std::span<const MovementChoice>)noexcept;
-    NavigationBuilder& ground(const GroundMesh&,GroundStateSampler&,GroundMovementSettings,GroundMovementLimits)noexcept;
-    NavigationBuilder& ground(std::shared_ptr<const GroundMesh>,std::shared_ptr<GroundStateSampler>,GroundMovementSettings,GroundMovementLimits)noexcept;
-    NavigationBuilder& volume(const Volume&,std::span<const VolumeMovementVariant>,VolumeMovementLimits)noexcept;
-    NavigationBuilder& volume(std::shared_ptr<const Volume>,std::span<const VolumeMovementVariant>,VolumeMovementLimits)noexcept;
+    NavigationBuilder& movements(std::span<const MovementChoice>) noexcept;
+    NavigationBuilder& ground(const GroundMesh&,
+                              GroundStateSampler&,
+                              GroundMovementSettings,
+                              GroundMovementLimits) noexcept;
+    NavigationBuilder& ground(std::shared_ptr<const GroundMesh>,
+                              std::shared_ptr<GroundStateSampler>,
+                              GroundMovementSettings,
+                              GroundMovementLimits) noexcept;
+    NavigationBuilder&
+    volume(const Volume&, std::span<const VolumeMovementVariant>, VolumeMovementLimits) noexcept;
+    NavigationBuilder& volume(std::shared_ptr<const Volume>,
+                              std::span<const VolumeMovementVariant>,
+                              VolumeMovementLimits) noexcept;
     // Advanced sources own their transitions/models and are not reconfigured.
     // Resolved movement profiles require an application contract not supplied
     // by these source overloads; builds report unsupported before callbacks.
-    NavigationBuilder& source(MovementSource&,SearchState initial,SearchState terminal)noexcept;
-    NavigationBuilder& source(std::shared_ptr<MovementSource>,SearchState initial,SearchState terminal)noexcept;
-    NavigationBuild build(MovementState initial,MovementState terminal,SourceRevision,
-        WorkBudget&,std::pmr::memory_resource&)const;
+    NavigationBuilder& source(MovementSource&, SearchState initial, SearchState terminal) noexcept;
+    NavigationBuilder&
+    source(std::shared_ptr<MovementSource>, SearchState initial, SearchState terminal) noexcept;
+    NavigationBuild build(MovementState initial,
+                          MovementState terminal,
+                          SourceRevision,
+                          WorkBudget&,
+                          std::pmr::memory_resource&) const;
     // Requires real owners for current world, snapshot and retained native/source
     // inputs. No default quotas/registry fallback. Common/profile config is copied.
-    NavigationSessionBuild buildSession(MovementState initial,MovementState terminal,NavigationSessionRevisions,
-        WorkBudget&,std::pmr::memory_resource&)const;
+    NavigationSessionBuild buildSession(MovementState initial,
+                                        MovementState terminal,
+                                        NavigationSessionRevisions,
+                                        WorkBudget&,
+                                        std::pmr::memory_resource&) const;
+
 private:
-    bool configuring()noexcept{if(!busy_)return true;fault_=true;return false;}
-    struct GroundInput {const GroundMesh* mesh;GroundStateSampler* sampler;GroundMovementSettings settings;GroundMovementLimits limits;};
-    struct VolumeInput {const Volume* volume;std::span<const VolumeMovementVariant> variants;VolumeMovementLimits limits;};
-    struct SourceInput {MovementSource* source;SearchState initial,terminal;};
-    MovementWorld* world_{};std::optional<MovementBody> body_;const NavigationConfiguration* configuration_{};
-    const SearchRegistry* search_{};std::span<const MovementChoice> choices_;bool movementsSelected_{};
-    std::optional<GroundInput> ground_;std::optional<VolumeInput> volume_;std::optional<SourceInput> source_;
-    std::shared_ptr<MovementWorld> worldOwner_,snapshot_;
-    std::shared_ptr<const GroundMesh> meshOwner_;std::shared_ptr<GroundStateSampler> samplerOwner_;
-    std::shared_ptr<const Volume> volumeOwner_;std::shared_ptr<MovementSource> sourceOwner_;
+    bool configuring() noexcept {
+        if (!busy_)
+            return true;
+        fault_ = true;
+        return false;
+    }
+    struct GroundInput {
+        const GroundMesh* mesh;
+        GroundStateSampler* sampler;
+        GroundMovementSettings settings;
+        GroundMovementLimits limits;
+    };
+    struct VolumeInput {
+        const Volume* volume;
+        std::span<const VolumeMovementVariant> variants;
+        VolumeMovementLimits limits;
+    };
+    struct SourceInput {
+        MovementSource* source;
+        SearchState initial, terminal;
+    };
+    MovementWorld* world_{};
+    std::optional<MovementBody> body_;
+    const NavigationConfiguration* configuration_{};
+    const SearchRegistry* search_{};
+    std::span<const MovementChoice> choices_;
+    bool movementsSelected_{};
+    std::optional<GroundInput> ground_;
+    std::optional<VolumeInput> volume_;
+    std::optional<SourceInput> source_;
+    std::shared_ptr<MovementWorld> worldOwner_, snapshot_;
+    std::shared_ptr<const GroundMesh> meshOwner_;
+    std::shared_ptr<GroundStateSampler> samplerOwner_;
+    std::shared_ptr<const Volume> volumeOwner_;
+    std::shared_ptr<MovementSource> sourceOwner_;
     const IncrementalSearchRegistry* incremental_{};
-    mutable bool busy_{},fault_{};
+    mutable bool busy_{}, fault_{};
 };
 } // namespace rgn

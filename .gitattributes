@@ -23,6 +23,8 @@ CMakeLists.txt text eol=lf
 gradlew text eol=lf
 *.ps1 text eol=crlf
 .editorconfig text eol=lf
+.clang-format text eol=lf
+.clang-format-version text eol=lf
 
 *.png binary
 *.jpg binary

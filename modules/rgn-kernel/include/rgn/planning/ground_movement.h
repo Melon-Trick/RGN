@@ -19,18 +19,18 @@ class GroundStateSampler {
 public:
     virtual ~GroundStateSampler() = default;
     virtual SourceRevision revision() const noexcept = 0;
-    virtual SearchSourceStatus sample(const GroundMesh&,std::uint32_t polygon,Vec3 local,
-        GroundStateSink&,WorkContext&) = 0;
+    virtual SearchSourceStatus sample(
+        const GroundMesh&, std::uint32_t polygon, Vec3 local, GroundStateSink&, WorkContext&) = 0;
 };
 struct GroundMovementSettings {
-    GroundMovementSettings(double edgeSpacing,double projectionDistance) noexcept
-        : edgeSpacing(edgeSpacing),maximumProjectionDistance(projectionDistance) {}
-    double edgeSpacing,maximumProjectionDistance;
+    GroundMovementSettings(double edgeSpacing, double projectionDistance) noexcept
+        : edgeSpacing(edgeSpacing), maximumProjectionDistance(projectionDistance) {}
+    double edgeSpacing, maximumProjectionDistance;
 };
 struct GroundMovementLimits {
-    GroundMovementLimits(std::size_t states,std::size_t bytes) noexcept
-        : maximumStates(states),maximumBytes(bytes) {}
-    std::size_t maximumStates,maximumBytes;
+    GroundMovementLimits(std::size_t states, std::size_t bytes) noexcept
+        : maximumStates(states), maximumBytes(bytes) {}
+    std::size_t maximumStates, maximumBytes;
 };
 class GroundMovementSource : public MovementSource {
 public:
@@ -40,7 +40,7 @@ public:
 };
 struct GroundMovementStatistics {
     std::uint64_t work{};
-    std::size_t states{},choices{},residentBytes{},peakBytes{},controlBytes{};
+    std::size_t states{}, choices{}, residentBytes{}, peakBytes{}, controlBytes{};
 };
 struct GroundMovementBuild {
     SearchSourceStatus status;
@@ -59,7 +59,14 @@ struct GroundMovementBuild {
 // The host supplies complete supported physical states under this revision;
 // anchors are not snapped/projected or declared reachable by insertion. Normal
 // movement validation still proves every offered transition. No state merging.
-GroundMovementBuild buildGroundMovementSource(const GroundMesh&,GroundStateSampler&,
-    std::span<const MovementChoice>,MovementBody,GroundMovementSettings,GroundMovementLimits,
-    SourceRevision,WorkBudget&,std::pmr::memory_resource&,std::span<const MovementState> anchors={});
+GroundMovementBuild buildGroundMovementSource(const GroundMesh&,
+                                              GroundStateSampler&,
+                                              std::span<const MovementChoice>,
+                                              MovementBody,
+                                              GroundMovementSettings,
+                                              GroundMovementLimits,
+                                              SourceRevision,
+                                              WorkBudget&,
+                                              std::pmr::memory_resource&,
+                                              std::span<const MovementState> anchors = {});
 } // namespace rgn

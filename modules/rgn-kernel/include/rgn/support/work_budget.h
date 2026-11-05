@@ -11,13 +11,23 @@ public:
     WorkBudget(const WorkBudget&) = delete;
     WorkBudget& operator=(const WorkBudget&) = delete;
     [[nodiscard]] bool consume(std::uint64_t amount) noexcept {
-        if (exhausted_ || amount > limit_ - used_) { exhausted_ = true; return false; }
+        if (exhausted_ || amount > limit_ - used_) {
+            exhausted_ = true;
+            return false;
+        }
         used_ += amount;
         return true;
     }
-    [[nodiscard]] std::uint64_t used() const noexcept { return used_; }
-    [[nodiscard]] std::uint64_t limit() const noexcept { return limit_; }
-    [[nodiscard]] bool exhausted() const noexcept { return exhausted_; }
+    [[nodiscard]] std::uint64_t used() const noexcept {
+        return used_;
+    }
+    [[nodiscard]] std::uint64_t limit() const noexcept {
+        return limit_;
+    }
+    [[nodiscard]] bool exhausted() const noexcept {
+        return exhausted_;
+    }
+
 private:
     std::uint64_t limit_, used_{};
     bool exhausted_{};

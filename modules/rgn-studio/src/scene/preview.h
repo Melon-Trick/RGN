@@ -5,12 +5,21 @@
 #include <vector>
 
 namespace rgn::studio {
-enum class SceneDomain { ground,volume };
-struct VolumeConfiguration {VolumeSettings settings;VolumeBuildLimits limits;};
-struct SceneBuilders {const GroundBuilder& ground;const VolumeBuilder& volume;};
+enum class SceneDomain {
+    ground,
+    volume
+};
+struct VolumeConfiguration {
+    VolumeSettings settings;
+    VolumeBuildLimits limits;
+};
+struct SceneBuilders {
+    const GroundBuilder& ground;
+    const VolumeBuilder& volume;
+};
 struct PreviewDefinition {
-    Vec3 origin,bodyHalf,spawn,goal;
-    std::vector<Aabb> platforms,obstacles;
+    Vec3 origin, bodyHalf, spawn, goal;
+    std::vector<Aabb> platforms, obstacles;
     GroundSettings ground;
     GroundBuildLimits groundLimits;
     Aabb localBounds;
@@ -25,16 +34,32 @@ PreviewDefinition defaultVolumePreview();
 // Geometry cap covers vector payload, excluding allocator metadata/control.
 class PreviewScene {
 public:
-    PreviewScene(PreviewDefinition,SceneBuilders,SourceRevision,std::pmr::memory_resource&);
-    const PreviewDefinition& definition() const noexcept{return definition_;}
-    const GroundBuildResult& ground() const noexcept{return ground_;}
-    const VolumeBuildResult& volume()const noexcept{return volume_;}
-    SourceRevision revision()const noexcept{return revision_;}
-    std::span<const Triangle> triangles() const noexcept{return triangles_;}
-    const Aabb& bounds() const noexcept{return bounds_;}
+    PreviewScene(PreviewDefinition, SceneBuilders, SourceRevision, std::pmr::memory_resource&);
+    const PreviewDefinition& definition() const noexcept {
+        return definition_;
+    }
+    const GroundBuildResult& ground() const noexcept {
+        return ground_;
+    }
+    const VolumeBuildResult& volume() const noexcept {
+        return volume_;
+    }
+    SourceRevision revision() const noexcept {
+        return revision_;
+    }
+    std::span<const Triangle> triangles() const noexcept {
+        return triangles_;
+    }
+    const Aabb& bounds() const noexcept {
+        return bounds_;
+    }
+
 private:
-    PreviewDefinition definition_;std::vector<Triangle> triangles_;
-    Aabb bounds_;SourceRevision revision_;GroundBuildResult ground_;
+    PreviewDefinition definition_;
+    std::vector<Triangle> triangles_;
+    Aabb bounds_;
+    SourceRevision revision_;
+    GroundBuildResult ground_;
     VolumeBuildResult volume_;
 };
 } // namespace rgn::studio

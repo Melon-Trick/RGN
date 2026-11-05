@@ -13,31 +13,46 @@ inline bool finite(const MovementSample& sample) {
 // allocator exception by subsequently returning ready. Metadata must stay coherent.
 class Attempt {
 public:
-    Attempt(const MovementModel& model, MovementWorld& world, WorkContext& context,
-        detail::QuotaResource& quota)
-        : Attempt(model,world,context,quota,world.revision(),model.revision()) {}
-    Attempt(const MovementModel& model, MovementWorld& world, WorkContext& context,
-        detail::QuotaResource& quota, SourceRevision source,SourceRevision revision)
-        : model(model),world(world),context(context),quota_(quota),source(source),revision(revision) {}
+    Attempt(const MovementModel& model,
+            MovementWorld& world,
+            WorkContext& context,
+            detail::QuotaResource& quota)
+        : Attempt(model, world, context, quota, world.revision(), model.revision()) {}
+    Attempt(const MovementModel& model,
+            MovementWorld& world,
+            WorkContext& context,
+            detail::QuotaResource& quota,
+            SourceRevision source,
+            SourceRevision revision)
+        : model(model), world(world), context(context), quota_(quota), source(source),
+          revision(revision) {}
 
     MovementStatus status() {
-        if (context.work.exhausted()) status_ = MovementStatus::workLimit;
-        else if (quota_.exhausted()) status_ = MovementStatus::memoryLimit;
-        else if (quota_.allocationFailed()) status_ = MovementStatus::allocationFailure;
-        else if (model.revision() != revision || world.revision() != source) status_ = MovementStatus::stale;
+        if (context.work.exhausted())
+            status_ = MovementStatus::workLimit;
+        else if (quota_.exhausted())
+            status_ = MovementStatus::memoryLimit;
+        else if (quota_.allocationFailed())
+            status_ = MovementStatus::allocationFailure;
+        else if (model.revision() != revision || world.revision() != source)
+            status_ = MovementStatus::stale;
         return status_;
     }
     MovementStatus fail(MovementStatus failure) {
-        if (status_ == MovementStatus::ready) status_ = failure;
+        if (status_ == MovementStatus::ready)
+            status_ = failure;
         return status();
     }
     const MovementModel& model;
     MovementWorld& world;
     WorkContext& context;
+
 private:
     detail::QuotaResource& quota_;
+
 public:
     const SourceRevision source, revision;
+
 private:
     MovementStatus status_{MovementStatus::ready};
 };
@@ -46,17 +61,24 @@ class Trajectory final : public MovementTrajectory {
 public:
     Trajectory(Attempt& attempt, const MovementCandidate& candidate)
         : attempt_(attempt), candidate_(candidate) {}
-    double duration() const noexcept override { return candidate_.request().duration; }
+    double duration() const noexcept override {
+        return candidate_.request().duration;
+    }
     MovementSampleResult sample(double time) override {
-        if (attempt_.status() != MovementStatus::ready) return {attempt_.status(), {}};
+        if (attempt_.status() != MovementStatus::ready)
+            return {attempt_.status(), {}};
         if (!std::isfinite(time) || time < 0 || time > duration())
             return {attempt_.fail(MovementStatus::invalidInput), {}};
-        if (!attempt_.context.work.consume(1)) return {attempt_.status(), {}};
+        if (!attempt_.context.work.consume(1))
+            return {attempt_.status(), {}};
         try {
             auto result = attempt_.model.sample(candidate_, time, attempt_.context);
-            if (result.status != MovementStatus::ready) attempt_.fail(result.status);
-            else if (!finite(result.sample)) attempt_.fail(MovementStatus::numericRange);
-            if (attempt_.status() != MovementStatus::ready) return {attempt_.status(), {}};
+            if (result.status != MovementStatus::ready)
+                attempt_.fail(result.status);
+            else if (!finite(result.sample))
+                attempt_.fail(MovementStatus::numericRange);
+            if (attempt_.status() != MovementStatus::ready)
+                return {attempt_.status(), {}};
             return result;
         } catch (const std::bad_alloc&) {
             return {attempt_.fail(MovementStatus::allocationFailure), {}};
@@ -65,15 +87,21 @@ public:
         }
     }
     MovementBoundsResult bounds(double begin, double end) override {
-        if (attempt_.status() != MovementStatus::ready) return {attempt_.status(), {}};
-        if (!std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end < begin || end > duration())
+        if (attempt_.status() != MovementStatus::ready)
+            return {attempt_.status(), {}};
+        if (!std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end < begin
+            || end > duration())
             return {attempt_.fail(MovementStatus::invalidInput), {}};
-        if (!attempt_.context.work.consume(1)) return {attempt_.status(), {}};
+        if (!attempt_.context.work.consume(1))
+            return {attempt_.status(), {}};
         try {
             auto result = attempt_.model.bounds(candidate_, begin, end, attempt_.context);
-            if (result.status != MovementStatus::ready) attempt_.fail(result.status);
-            else if (!result.bounds) attempt_.fail(MovementStatus::invalidInput);
-            if (attempt_.status() != MovementStatus::ready) return {attempt_.status(), {}};
+            if (result.status != MovementStatus::ready)
+                attempt_.fail(result.status);
+            else if (!result.bounds)
+                attempt_.fail(MovementStatus::invalidInput);
+            if (attempt_.status() != MovementStatus::ready)
+                return {attempt_.status(), {}};
             return result;
         } catch (const std::bad_alloc&) {
             return {attempt_.fail(MovementStatus::allocationFailure), {}};
@@ -81,6 +109,7 @@ public:
             return {attempt_.fail(MovementStatus::callbackFailure), {}};
         }
     }
+
 private:
     Attempt& attempt_;
     const MovementCandidate& candidate_;

@@ -5,22 +5,34 @@
 #include <span>
 
 namespace rgn {
-struct MovementEndpointQuery {std::uint64_t value;};
-struct MovementSequenceRequest {MovementState initial,terminal;MovementBody body;};
-struct MovementEndpointContext {
-    const MovementSequenceRequest& sequence;MovementState initial;
-    std::size_t phase;double elapsed,duration;
+struct MovementEndpointQuery {
+    std::uint64_t value;
 };
-struct MovementEndpointResult {MovementStatus status;MovementRefusal refusal;std::optional<MovementState> state;};
+struct MovementSequenceRequest {
+    MovementState initial, terminal;
+    MovementBody body;
+};
+struct MovementEndpointContext {
+    const MovementSequenceRequest& sequence;
+    MovementState initial;
+    std::size_t phase;
+    double elapsed, duration;
+};
+struct MovementEndpointResult {
+    MovementStatus status;
+    MovementRefusal refusal;
+    std::optional<MovementState> state;
+};
 // Host geometry/contact/capability information, not trajectory generation.
 // Query IDs and returned hostState/support identities live under revision.
 // Borrowed, owner-thread, non-reentrant. Cooperate with cumulative credits and
 // scratch; retain neither context nor references and do not mutate inputs/world.
 class MovementEndpointQueries {
 public:
-    virtual ~MovementEndpointQueries()=default;
-    virtual SourceRevision revision()const noexcept=0;
-    virtual MovementEndpointResult resolve(MovementEndpointQuery,const MovementEndpointContext&,WorkContext&)=0;
+    virtual ~MovementEndpointQueries() = default;
+    virtual SourceRevision revision() const noexcept = 0;
+    virtual MovementEndpointResult
+    resolve(MovementEndpointQuery, const MovementEndpointContext&, WorkContext&) = 0;
 };
 struct MovementPhase {
     // Shared model from a declaratively configured profile; no new model per
@@ -34,16 +46,21 @@ struct MovementPhase {
     std::optional<MovementState> endpoint;
 };
 struct PreparedMovementPhase {
-    std::shared_ptr<const MovementModel> model;MovementCandidate candidate;
-    double begin,end; // local cumulative time, no implicit clock conversion
+    std::shared_ptr<const MovementModel> model;
+    MovementCandidate candidate;
+    double begin, end; // local cumulative time, no implicit clock conversion
 };
 struct MovementSequenceLimits {
-    constexpr MovementSequenceLimits(std::size_t phases,std::size_t scratch,std::size_t retained)noexcept
-        :maximumPhases(phases),maximumScratchBytes(scratch),maximumRetainedBytes(retained){}
-    std::size_t maximumPhases,maximumScratchBytes,maximumRetainedBytes;
+    constexpr MovementSequenceLimits(std::size_t phases,
+                                     std::size_t scratch,
+                                     std::size_t retained) noexcept
+        : maximumPhases(phases), maximumScratchBytes(scratch), maximumRetainedBytes(retained) {}
+    std::size_t maximumPhases, maximumScratchBytes, maximumRetainedBytes;
 };
 struct MovementSequenceStatistics {
-    std::uint64_t work{};std::size_t preparedPhases{},peakScratchBytes{},residentBytes{},peakRetainedBytes{},controlBytes{};
+    std::uint64_t work{};
+    std::size_t preparedPhases{}, peakScratchBytes{}, residentBytes{}, peakRetainedBytes{},
+        controlBytes{};
 };
 // Immutable PREPARED candidates/provenance, not an execution authority or a
 // certificate after world/model/query changes. Revalidate for command admission.
@@ -53,19 +70,21 @@ struct MovementSequenceStatistics {
 // Upstream and referenced host program data outlive the result and its copies.
 class MovementSequence {
 public:
-    virtual ~MovementSequence()=default;
-    virtual std::span<const PreparedMovementPhase> phases()const noexcept=0;
-    virtual const MovementSequenceRequest& request()const noexcept=0;
-    virtual SourceRevision revision()const noexcept=0;
-    virtual SourceRevision sourceRevision()const noexcept=0;
-    virtual std::optional<SourceRevision> queryRevision()const noexcept=0;
-    virtual double duration()const noexcept=0;
+    virtual ~MovementSequence() = default;
+    virtual std::span<const PreparedMovementPhase> phases() const noexcept = 0;
+    virtual const MovementSequenceRequest& request() const noexcept = 0;
+    virtual SourceRevision revision() const noexcept = 0;
+    virtual SourceRevision sourceRevision() const noexcept = 0;
+    virtual std::optional<SourceRevision> queryRevision() const noexcept = 0;
+    virtual double duration() const noexcept = 0;
     // Correctly rounded exact sum of the prepared phases' binary64 costs.
     // duration()/phase timing keep their separate chronological contract.
-    virtual double cost()const noexcept=0;
+    virtual double cost() const noexcept = 0;
 };
 struct MovementSequencePreparation {
-    MovementStatus status;MovementRefusal refusal;std::unique_ptr<MovementSequence> sequence;
+    MovementStatus status;
+    MovementRefusal refusal;
+    std::unique_ptr<MovementSequence> sequence;
     MovementSequenceStatistics statistics;
 };
 // Inputs are borrowed, immutable through prepare; no builder allocation. Checks
@@ -75,14 +94,22 @@ struct MovementSequencePreparation {
 // Empty phases are valid only for exactly equal full initial/terminal states.
 class MovementSequenceBuilder {
 public:
-    MovementSequenceBuilder& phases(std::span<const MovementPhase>)noexcept;
-    MovementSequenceBuilder& checks(MovementChecks)noexcept;
-    MovementSequenceBuilder& limits(MovementSequenceLimits)noexcept;
-    MovementSequencePreparation prepare(MovementSequenceRequest,MovementWorld&,MovementEndpointQueries*,SourceRevision,
-        WorkBudget&,std::pmr::memory_resource&)const;
+    MovementSequenceBuilder& phases(std::span<const MovementPhase>) noexcept;
+    MovementSequenceBuilder& checks(MovementChecks) noexcept;
+    MovementSequenceBuilder& limits(MovementSequenceLimits) noexcept;
+    MovementSequencePreparation prepare(MovementSequenceRequest,
+                                        MovementWorld&,
+                                        MovementEndpointQueries*,
+                                        SourceRevision,
+                                        WorkBudget&,
+                                        std::pmr::memory_resource&) const;
+
 private:
-    std::span<const MovementPhase> phases_;bool phasesSelected_{};
-    std::optional<MovementChecks> checks_;std::optional<MovementSequenceLimits> limits_;
-    mutable bool busy_{};mutable MovementStatus fault_{MovementStatus::ready};
+    std::span<const MovementPhase> phases_;
+    bool phasesSelected_{};
+    std::optional<MovementChecks> checks_;
+    std::optional<MovementSequenceLimits> limits_;
+    mutable bool busy_{};
+    mutable MovementStatus fault_{MovementStatus::ready};
 };
 } // namespace rgn

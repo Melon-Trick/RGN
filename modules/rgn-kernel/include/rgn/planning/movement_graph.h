@@ -11,26 +11,35 @@ namespace rgn {
 // Owns source/world; their borrowed geometry/samplers/upstream/program data
 // retain their explicit lifetime contracts. No geometry copy, edge matrix or
 // query traversal/workspace here. Owner-thread, non-reentrant; no actuation/IO.
-class MovementSearchGraph final:public RevisableSearchGraph {
+class MovementSearchGraph final : public RevisableSearchGraph {
 public:
     // Invalid/null inputs produce invalid on use, without source callbacks.
     // Control ownership is ordinary shared_ptr storage, outside session quotas.
-    MovementSearchGraph(std::shared_ptr<MovementSource>,std::shared_ptr<MovementWorld>,MovementChecks,SourceRevision)noexcept;
-    SourceRevision revision()const noexcept override;
-    SearchPresence presence(SearchState,WorkContext&)const override;
-    SearchSourceStatus arcs(SearchState,SearchAdjacency,SearchArcSink&,WorkContext&)const override;
+    MovementSearchGraph(std::shared_ptr<MovementSource>,
+                        std::shared_ptr<MovementWorld>,
+                        MovementChecks,
+                        SourceRevision) noexcept;
+    SourceRevision revision() const noexcept override;
+    SearchPresence presence(SearchState, WorkContext&) const override;
+    SearchSourceStatus
+    arcs(SearchState, SearchAdjacency, SearchArcSink&, WorkContext&) const override;
     // h=0 deliberately: no cost/distance lower bound is imposed on host models.
-    SearchBound estimate(SearchState,SearchState,WorkContext&)const override;
-    SearchSourceStatus exhaustionStatus()const noexcept override;
+    SearchBound estimate(SearchState, SearchState, WorkContext&) const override;
+    SearchSourceStatus exhaustionStatus() const noexcept override;
     // Canonical physical proposal, reusing the static description validator.
     // Preparing/admitting it remains required; this call never actuates.
-    MovementLookup describe(SearchAction,WorkContext&)const;
+    MovementLookup describe(SearchAction, WorkContext&) const;
+
 private:
-    bool current()const noexcept;
-    SearchSourceStatus health(const WorkContext&)const noexcept;
-    template<class F>SearchSourceStatus run(WorkContext&,F&&)const;
-    std::shared_ptr<MovementSource> source_;std::shared_ptr<MovementWorld> world_;
-    MovementChecks checks_;SourceRevision identity_,sourceRevision_,worldRevision_;
-    mutable bool busy_{};mutable SearchSourceStatus fault_{SearchSourceStatus::ready};
+    bool current() const noexcept;
+    SearchSourceStatus health(const WorkContext&) const noexcept;
+    template <class F>
+    SearchSourceStatus run(WorkContext&, F&&) const;
+    std::shared_ptr<MovementSource> source_;
+    std::shared_ptr<MovementWorld> world_;
+    MovementChecks checks_;
+    SourceRevision identity_, sourceRevision_, worldRevision_;
+    mutable bool busy_{};
+    mutable SearchSourceStatus fault_{SearchSourceStatus::ready};
 };
 } // namespace rgn

@@ -6,7 +6,13 @@
 #include <memory_resource>
 
 namespace rgn::ground_detail {
-enum class BackendStop { workLimit, reentrant, unowned, numericRange, invalidTopology };
+enum class BackendStop {
+    workLimit,
+    reentrant,
+    unowned,
+    numericRange,
+    invalidTopology
+};
 // Allocation owner for one private backend operation/result. Recast objects
 // must die first. Remaining raw blocks from exceptional paths are reclaimed
 // here; this subset owns no external handles in those blocks. Cleanup never
@@ -22,10 +28,19 @@ public:
     void* allocate(std::size_t bytes);
     static void release(void* block) noexcept;
     void charge(std::uint64_t credits);
-    std::size_t resident() const noexcept { return resource_.resident(); }
-    std::size_t peak() const noexcept { return resource_.peak(); }
-    bool exhausted() const noexcept { return resource_.exhausted(); }
-    bool allocationFailed() const noexcept { return resource_.allocationFailed(); }
+    std::size_t resident() const noexcept {
+        return resource_.resident();
+    }
+    std::size_t peak() const noexcept {
+        return resource_.peak();
+    }
+    bool exhausted() const noexcept {
+        return resource_.exhausted();
+    }
+    bool allocationFailed() const noexcept {
+        return resource_.allocationFailed();
+    }
+
 private:
     struct alignas(std::max_align_t) Block {
         RecastMemory* owner;

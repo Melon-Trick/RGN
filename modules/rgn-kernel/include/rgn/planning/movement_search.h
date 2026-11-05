@@ -5,14 +5,20 @@
 #include <memory>
 
 namespace rgn {
-struct MovementNodeResult { SearchSourceStatus status; std::optional<MovementState> state; };
+struct MovementNodeResult {
+    SearchSourceStatus status;
+    std::optional<MovementState> state;
+};
 struct MovementTransition {
     SearchState from, target;
     SearchAction action;
     std::shared_ptr<const MovementModel> model;
     MovementRequest request;
 };
-struct MovementLookup { SearchSourceStatus status; std::optional<MovementTransition> transition; };
+struct MovementLookup {
+    SearchSourceStatus status;
+    std::optional<MovementTransition> transition;
+};
 class MovementTransitionSink {
 public:
     virtual ~MovementTransitionSink() = default;
@@ -36,14 +42,20 @@ public:
     // Optional topology capabilities for native revisable views. Existing
     // advanced static sources remain valid; unsupported is never absence or
     // complete enumeration. Canonical source IDs remain fixed under revision.
-    virtual SearchPresence presence(SearchState,WorkContext&) {return {SearchSourceStatus::unsupported,false};}
+    virtual SearchPresence presence(SearchState, WorkContext&) {
+        return {SearchSourceStatus::unsupported, false};
+    }
     // ALL proposals whose TARGET is the requested state, keeping ORIGINAL
     // from/target/action/request. No inverse physics or reverse model synthesis.
-    virtual SearchSourceStatus incoming(SearchState,MovementTransitionSink&,WorkContext&){return SearchSourceStatus::unsupported;}
+    virtual SearchSourceStatus incoming(SearchState, MovementTransitionSink&, WorkContext&) {
+        return SearchSourceStatus::unsupported;
+    }
     // Same constant/non-throwing completeness metadata as SearchSpace. Covered
     // by revision; no per-query traversal/progress belongs in a shared source.
     // A known route may succeed without calling this terminal-only control.
-    virtual SearchSourceStatus exhaustionStatus() const noexcept {return SearchSourceStatus::ready;}
+    virtual SearchSourceStatus exhaustionStatus() const noexcept {
+        return SearchSourceStatus::ready;
+    }
 };
 struct MovementSearchStatistics {
     std::uint64_t proposed{}, accepted{}, refused{};
@@ -59,18 +71,22 @@ struct MovementSearchStatistics {
 class MovementSearchSpace final : public SearchSpace {
 public:
     // Composition-owned revision covers source, goal and effective check policy.
-    MovementSearchSpace(MovementSource&, MovementWorld&, SearchState goal, MovementChecks,SourceRevision) noexcept;
+    MovementSearchSpace(
+        MovementSource&, MovementWorld&, SearchState goal, MovementChecks, SourceRevision) noexcept;
     SourceRevision revision() const noexcept override;
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
     // Same physical validator for both directions; incoming keeps the original
     // request. Source presence/incoming capabilities are optional, not inferred.
-    SearchSourceStatus arcs(SearchState,SearchAdjacency,SearchArcSink&,WorkContext&);
+    SearchSourceStatus arcs(SearchState, SearchAdjacency, SearchArcSink&, WorkContext&);
     SearchSourceStatus exhaustionStatus() const noexcept override;
     // Proposal only: callers must prepare/revalidate before applying commands.
     // Canonical endpoint consistency is checked without nested source callbacks.
     MovementLookup describe(SearchAction, WorkContext&);
-    MovementSearchStatistics statistics() const noexcept { return statistics_; }
+    MovementSearchStatistics statistics() const noexcept {
+        return statistics_;
+    }
+
 private:
     bool current() const noexcept;
     SearchSourceStatus health(const WorkContext&) const noexcept;
@@ -78,7 +94,7 @@ private:
     MovementWorld& world_;
     SearchState goal_;
     MovementChecks checks_;
-    SourceRevision sourceRevision_, worldRevision_,attemptRevision_;
+    SourceRevision sourceRevision_, worldRevision_, attemptRevision_;
     MovementSearchStatistics statistics_{};
     mutable bool busy_{};
     mutable SearchSourceStatus fault_{SearchSourceStatus::ready};

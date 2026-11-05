@@ -10,19 +10,43 @@
 #include <span>
 
 namespace rgn {
-struct SearchState { std::uint64_t value{}; friend bool operator==(SearchState, SearchState) = default; };
-struct SearchAction { std::uint64_t value{}; friend bool operator==(SearchAction, SearchAction) = default; };
+struct SearchState {
+    std::uint64_t value{};
+    friend bool operator==(SearchState, SearchState) = default;
+};
+struct SearchAction {
+    std::uint64_t value{};
+    friend bool operator==(SearchAction, SearchAction) = default;
+};
 // Explicit callback refusals preserve nested feature quotas/validity. These are
 // terminal for this query; in particular incomplete enumeration is not noPath.
 enum class SearchSourceStatus {
-    ready, missingData, unsupported, invalid, workLimit, memoryLimit, stateLimit,
-    stale, allocationFailure, callbackFailure, numericRange
+    ready,
+    missingData,
+    unsupported,
+    invalid,
+    workLimit,
+    memoryLimit,
+    stateLimit,
+    stale,
+    allocationFailure,
+    callbackFailure,
+    numericRange
 };
-struct SearchEvaluation { SearchSourceStatus status; bool goal; double heuristic; };
+struct SearchEvaluation {
+    SearchSourceStatus status;
+    bool goal;
+    double heuristic;
+};
 // priority orders equal-f frontier entries (larger first), not a path-wide
 // objective. Equal-cost arrivals at the same state retain the first parent;
 // mandatory preferences belong in state/cost semantics, not this queue hint.
-struct SearchTransition { SearchState target; SearchAction action; double cost; int priority; };
+struct SearchTransition {
+    SearchState target;
+    SearchAction action;
+    double cost;
+    int priority;
+};
 class SearchTransitionSink {
 public:
     virtual ~SearchTransitionSink() = default;
@@ -55,18 +79,34 @@ public:
     // missingData/other refusal prevents that conclusion for a partial source.
     // A known solution does not require global completeness. Covered by the
     // source revision, with no per-query progression stored in a shared world.
-    virtual SearchSourceStatus exhaustionStatus() const noexcept { return SearchSourceStatus::ready; }
+    virtual SearchSourceStatus exhaustionStatus() const noexcept {
+        return SearchSourceStatus::ready;
+    }
 };
 struct SearchLimits {
     // All capacities are explicit; zero disables the corresponding resource.
-    constexpr SearchLimits(std::size_t states, std::size_t queuedEntries, std::size_t bytes) noexcept
+    constexpr SearchLimits(std::size_t states,
+                           std::size_t queuedEntries,
+                           std::size_t bytes) noexcept
         : maximumStates(states), maximumQueuedEntries(queuedEntries), maximumBytes(bytes) {}
     std::size_t maximumStates, maximumQueuedEntries, maximumBytes;
 };
 enum class SearchStatus {
-    inProgress, found, noPath, workLimit, memoryLimit, stateLimit, frontierLimit,
-    missingData, stale, unsupported, invalidSource, cancelled, allocationFailure,
-    callbackFailure, numericRange
+    inProgress,
+    found,
+    noPath,
+    workLimit,
+    memoryLimit,
+    stateLimit,
+    frontierLimit,
+    missingData,
+    stale,
+    unsupported,
+    invalidSource,
+    cancelled,
+    allocationFailure,
+    callbackFailure,
+    numericRange
 };
 struct SearchStatistics {
     std::uint64_t work{}, sourceCalls{}, expansions{}, generated{}, staleEntries{};
@@ -81,8 +121,18 @@ struct SearchReport {
 };
 // action enters this state; absent at root. cost rounds the exact prefix ONCE;
 // summing these displayed values is not the objective or an exact tie test.
-struct SearchPathStep { SearchState state; std::optional<SearchAction> action; double cost; };
-enum class SearchCopyStatus { copied, notReady, bufferTooSmall, workLimit, stale };
+struct SearchPathStep {
+    SearchState state;
+    std::optional<SearchAction> action;
+    double cost;
+};
+enum class SearchCopyStatus {
+    copied,
+    notReady,
+    bufferTooSmall,
+    workLimit,
+    stale
+};
 // Source, work budget and upstream resource outlive the query. No concurrent
 // calls. maxExpansions slices static search, not incremental world repair and
 // not a wall-time bound on a callback. Credits persist across calls and output.

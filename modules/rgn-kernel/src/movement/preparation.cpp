@@ -10,8 +10,12 @@ bool valid(const MovementState& state) {
 }
 }
 
-MovementPreparation prepareMovement(const MovementModel& model, const MovementRequest& request,
-    MovementWorld& world, MovementChecks checks, WorkBudget& work, std::pmr::memory_resource& upstream) {
+MovementPreparation prepareMovement(const MovementModel& model,
+                                    const MovementRequest& request,
+                                    MovementWorld& world,
+                                    MovementChecks checks,
+                                    WorkBudget& work,
+                                    std::pmr::memory_resource& upstream) {
     MovementPreparation result{MovementStatus::invalidInput, MovementRefusal::none, {}, {}};
     const auto before = work.used();
     detail::QuotaResource quota(checks.maximumBytes, upstream);
@@ -25,56 +29,79 @@ MovementPreparation prepareMovement(const MovementModel& model, const MovementRe
         if (!std::isfinite(checks.positionTolerance) || checks.positionTolerance < 0
             || !std::isfinite(checks.velocityTolerance) || checks.velocityTolerance < 0)
             return MovementStatus::invalidSettings;
-        if (!valid(request.initial) || !valid(request.terminal)
-            || !std::isfinite(request.duration) || request.duration <= 0) return MovementStatus::invalidInput;
-        if (!work.consume(1)) return attempt.status();
+        if (!valid(request.initial) || !valid(request.terminal) || !std::isfinite(request.duration)
+            || request.duration <= 0)
+            return MovementStatus::invalidInput;
+        if (!work.consume(1))
+            return attempt.status();
         const auto prediction = model.predict(request, world.gravity(), context);
-        if (attempt.status() != MovementStatus::ready) return attempt.status();
+        if (attempt.status() != MovementStatus::ready)
+            return attempt.status();
         result.refusal = prediction.refusal;
-        if (prediction.status != MovementStatus::ready) return prediction.status;
+        if (prediction.status != MovementStatus::ready)
+            return prediction.status;
         const auto& p = prediction.program;
         if (!p.initialVelocityChange.finite() || !p.terminalVelocityChange.finite()
-            || !std::isfinite(p.cost) || p.cost < 0) return MovementStatus::numericRange;
-        if (p.contact != MovementContact::continuousSupport && p.contact != MovementContact::endpointSupport
-            && p.contact != MovementContact::takeoffAndLanding) return MovementStatus::invalidInput;
-        if (prediction.refusal != MovementRefusal::none) return MovementStatus::invalidInput;
+            || !std::isfinite(p.cost) || p.cost < 0)
+            return MovementStatus::numericRange;
+        if (p.contact != MovementContact::continuousSupport
+            && p.contact != MovementContact::endpointSupport
+            && p.contact != MovementContact::takeoffAndLanding)
+            return MovementStatus::invalidInput;
+        if (prediction.refusal != MovementRefusal::none)
+            return MovementStatus::invalidInput;
 
         MovementCandidate candidate(request, attempt.source, attempt.revision, p);
         movement_detail::Trajectory trajectory(attempt, candidate);
         const auto first = trajectory.sample(0), last = trajectory.sample(request.duration);
         const auto enclosure = trajectory.bounds(0, request.duration);
-        if (attempt.status() != MovementStatus::ready) return attempt.status();
+        if (attempt.status() != MovementStatus::ready)
+            return attempt.status();
         const auto startVelocity = request.initial.velocity + p.initialVelocityChange;
         const auto endVelocity = request.terminal.velocity - p.terminalVelocityChange;
-        if (!startVelocity.finite() || !endVelocity.finite()) return MovementStatus::numericRange;
+        if (!startVelocity.finite() || !endVelocity.finite())
+            return MovementStatus::numericRange;
         if ((first.sample.position - request.initial.position).length() > checks.positionTolerance
-            || (last.sample.position - request.terminal.position).length() > checks.positionTolerance
+            || (last.sample.position - request.terminal.position).length()
+                   > checks.positionTolerance
             || (first.sample.velocity - startVelocity).length() > checks.velocityTolerance
             || (last.sample.velocity - endVelocity).length() > checks.velocityTolerance
-            || first.sample.hostState != request.initial.hostState || last.sample.hostState != request.terminal.hostState) {
+            || first.sample.hostState != request.initial.hostState
+            || last.sample.hostState != request.terminal.hostState) {
             result.refusal = MovementRefusal::endpoint;
             return MovementStatus::refused;
         }
         if (enclosure.bounds->classify(first.sample.position) != PointRelation::inside
-            || enclosure.bounds->classify(last.sample.position) != PointRelation::inside) return MovementStatus::invalidInput;
-        if (!work.consume(1)) return attempt.status();
+            || enclosure.bounds->classify(last.sample.position) != PointRelation::inside)
+            return MovementStatus::invalidInput;
+        if (!work.consume(1))
+            return attempt.status();
         const auto checked = world.validate(candidate, trajectory, context);
-        if (attempt.status() != MovementStatus::ready) return attempt.status();
-        if (checked.source != attempt.source) return MovementStatus::stale;
+        if (attempt.status() != MovementStatus::ready)
+            return attempt.status();
+        if (checked.source != attempt.source)
+            return MovementStatus::stale;
         result.refusal = checked.refusal;
-        if (checked.status != MovementStatus::ready) return checked.status;
+        if (checked.status != MovementStatus::ready)
+            return checked.status;
         if (checked.coverage != MovementCoverage::wholeMovement) {
             result.refusal = MovementRefusal::coverage;
             return MovementStatus::unsupported;
         }
-        if (checked.refusal != MovementRefusal::none) return MovementStatus::invalidInput;
+        if (checked.refusal != MovementRefusal::none)
+            return MovementStatus::invalidInput;
         result.candidate = candidate;
         return MovementStatus::ready;
     };
-    try { result.status = prepare(); }
-    catch (const std::bad_alloc&) { result.status = attempt.fail(MovementStatus::allocationFailure); }
-    catch (...) { result.status = attempt.fail(MovementStatus::callbackFailure); }
-    if (result.status != MovementStatus::ready) result.candidate.reset();
+    try {
+        result.status = prepare();
+    } catch (const std::bad_alloc&) {
+        result.status = attempt.fail(MovementStatus::allocationFailure);
+    } catch (...) {
+        result.status = attempt.fail(MovementStatus::callbackFailure);
+    }
+    if (result.status != MovementStatus::ready)
+        result.candidate.reset();
     if (result.status != MovementStatus::refused && result.status != MovementStatus::unsupported)
         result.refusal = MovementRefusal::none;
     result.statistics = {work.used() - before, quota.peak()};
