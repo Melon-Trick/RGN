@@ -100,15 +100,16 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Livrer et qualifier les stratégies demandées Dijkstra, A*, LPA*, D* Lite,
   D*, avec contrats de mises à jour et mémoire incrémentale explicites.
   [A* et Dijkstra sélectionnables](docs/kernel.md#dijkstra) sont qualifiés dans
-  le noyau statique partagé ; LPA*, D* Lite et D* restent ouverts. Fractionner
-  advance ne qualifie pas une réparation après modification du monde.
+  le noyau statique partagé. LPA* dispose du raccord natif à sources fixes
+  décrit ci-dessous ; D* Lite/D* restent absents et la famille reste ouverte.
+  Fractionner advance ne qualifie pas une réparation après modification du monde.
   [Contrat T15 approuvé](objectif.md) : graphe révisable, sessions isolées et lots
   partagés. [Contrat de graphe et lots natifs qualifiés](docs/kernel.md#search-changes) ;
   [session LPA* native](docs/kernel.md#lpa-session) testée sur graphes et package,
   avec cycles nuls et limites numériques explicites. Les [vues physiques natives
   Ground/Volume](docs/kernel.md#movement-graph) partagent une source canonique fixe :
   blocage/réouverture, réparation et arrivée physiquement observée sont testés.
-  Raccord haut niveau, remesh et changements en cours d'exécution restent ouverts ;
+  Remesh et réparation avec départ mobile restent ouverts ;
   D* Lite/D* ne sont pas enregistrés. Les preuves flottantes générales ne sont
   pas déduites des oracles finis.
   [Assemblage physique commun](docs/kernel.md#path-preparation) extrait et testé
@@ -116,14 +117,16 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   correspondances d'IDs. La qualification native fixe ne ferme pas toute la famille.
   [Accès entrant Volume optimisé et mesuré](docs/kernel.md#volume-incoming-variants) :
   suppression d'une réénumération entre variantes, sans cache retenu, mêmes
-  propositions/chemins et physique ; raccord haut niveau toujours ouvert.
+  propositions/chemins et physique ; sa preuve de performance est distincte du raccord.
   [Frontières snapshots/autorité caractérisées](docs/kernel.md#snapshot-authority) :
   admission périmée, interruption observée, reçus, isolation et vies sur graphe
-  physique de test. Le propriétaire public haut niveau P09–P12 est approuvé dans
-  T15 ; son implémentation et sa qualification restent ouvertes.
+  physique de test. Le propriétaire public haut niveau P09–P12 est ensuite approuvé
+  et réalisé dans T15, dans le périmètre natif décrit ci-dessous.
   Les [ressources incrémentales de configuration](docs/kernel.md#incremental-configuration)
   sont résolues dans les couches existantes et qualifiées ; le service haut niveau
-  et le raccord de ces limites au solveur restent à réaliser.
+  est désormais [raccordé au solveur et à l'autorité existante](docs/kernel.md#navigation-session) :
+  cinq catégories natives avec snapshots, profils, reçus inconnus et interruptions
+  observées sont qualifiées. Départ mobile, remesh et autres familles restent ouverts.
   [Terminaison LPA* informée corrigée](docs/kernel.md#informed-rounding) après
   reproduction d'un surcoût scalaire sous arrondis ; contrôles h=0 inchangés,
   garanties numériques générales et autres familles toujours ouvertes.

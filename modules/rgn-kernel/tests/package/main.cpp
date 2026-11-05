@@ -229,5 +229,25 @@ int main() {
     if(!physicalGraph.presence({0},physicalContext).present
         ||physicalGraph.arcs({1},rgn::SearchAdjacency::incoming,incoming,physicalContext)!=rgn::SearchSourceStatus::ready
         ||!incoming.count||!physicalGraph.describe(incoming.action,physicalContext).transition)return 31;
+    rgn::WorkBudget sessionSetup(1000),sessionWork(10000),executionWork(64);
+    auto sessionVolume=volumes.build(geometry,{*bounds,{},{54,1}},rgn::VolumeSettings(4),{0,0,1},sessionSetup,*std::pmr::new_delete_resource());
+    if(!sessionVolume.volume)return 32;
+    std::shared_ptr<const rgn::Volume> retainedVolume=std::move(sessionVolume.volume);
+    auto sessionValues=navigationOptions;sessionValues.strategy=rgn::searchAlgorithms::lpaStar;
+    sessionValues.incremental=rgn::NavigationIncrementalResources{8192,16};
+    auto sessionConfig=rgn::NavigationConfigurationBuilder().common(sessionValues,{55,1}).requestPolicy({}).resolve({56,1},128);
+    if(!sessionConfig.configuration)return 33;
+    auto currentWorld=std::make_shared<EmptyWorld>();
+    auto navigationSession=rgn::NavigationBuilder().body({1},currentWorld).planning(std::make_shared<EmptyWorld>())
+        .configuration(*sessionConfig.configuration).search(incremental).movements(flyingChoices).volume(retainedVolume,flyingStates,{4096,4096,16})
+        .buildSession({{-.5,0,0},{},{},0},{{.5,0,0},{},{},0},{{57,1},{58,1},{59,1}},sessionWork,*std::pmr::new_delete_resource());
+    if(!navigationSession.session)return 34;
+    for(unsigned slice=0;slice<32&&navigationSession.session->report().phase==rgn::NavigationSessionPhase::planning;++slice)
+        navigationSession.session->advance(8);
+    if(navigationSession.session->report().phase!=rgn::NavigationSessionPhase::ready||!navigationSession.session->prepared())return 35;
+    if(navigationSession.session->admit({60,1},executionWork).status!=rgn::NavigationAdmissionStatus::ready)return 36;
+    if(!navigationSession.session->requestInterruption()
+        ||navigationSession.session->execution()->phase!=rgn::ExecutionPhase::interrupted)return 37;
+    navigationSession.session->cancel();
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

@@ -26,8 +26,8 @@ n'est déduit des tests de deux requêtes intercalées de T14.
 Réaliser les contrats P01–P12 explicitement approuvés : session LPA* bornée puis
 raccord physique commun et composition haut niveau. LPA*, D* Lite et D* ne sont pas trois noms d'un même
 algorithme. Leurs capacités et qualifications restent séparées. La session
-de graphe est décrite dans docs/kernel.md ; T15 reste ouverte pour son raccord,
-les limites numériques et les familles suivantes.
+de graphe et son raccord sont décrits dans docs/kernel.md ; T15 reste ouverte
+pour le départ mobile, les limites numériques et les familles suivantes.
 
 ### Autorité et décisions de travail
 
@@ -353,7 +353,7 @@ reste à approfondir avant de qualifier toute la navigation incrémentale.
 La [terminaison LPA* informée](docs/kernel.md#informed-rounding) corrige désormais
 un surcoût scalaire reproduit sous arrondis : garde des préfixes O(Q) sous grant,
 aucun second tas, chemin h=0 inchangé. Témoins, alternatives, sources et limites
-restent dans docs/ ; cette correction ne sélectionne pas le propriétaire public.
+restent dans docs/ ; cette correction ne qualifie pas à elle seule le raccord.
 
 ### Raccord haut niveau — P09–P12 approuvés le 5 novembre
 
@@ -452,7 +452,38 @@ merge ne sont pas importés. Qualification ciblée définie avant codage dans
 tools/test/DEVELOPMENT.md : résolution, permissions et snapshots, avec régressions
 directes du résolveur, profils, sélection statique et package.
 
-Usage proposé, illustratif (pas une API déjà disponible) :
+Usage du raccord (détails publics et limites dans docs/kernel.md) :
+
+**D07 — Réalisation du propriétaire haut niveau.** Conserver une session de
+solveur et un seul MovementExecution en place ; exposer séparément rapports de
+planning et d'exécution. Admission explicite uniquement avec un résultat préparé
+de la révision courante, une identité d'exécution et son grant distinct. Refuser
+le remplacement tant qu'un reçu est en attente, que l'autorité est owned/unknown
+ou que l'ancien exécuteur n'est pas terminal. Annuler le planning ne touche pas
+l'exécution ; demande d'interruption et reçus restent délégués même après refus
+ou annulation du planning. Aucun reset implicite du départ ni réemploi immédiat
+d'identité d'exécution. Ces restrictions rendent l'admission observable plutôt
+que de laisser la destruction de l'ancien propriétaire masquer ses effets.
+Alternatives : second contrôleur ou remplacement sur found ; rejetées car elles
+dupliquent l'autorité ou perdent les effets physiques. S01/S03/S55, propriété S18.
+
+Les surcharges possédées du builder pincent aussi leurs dépendances pour un
+plan statique. La source générée retenue par une session est un alias standard
+d'un propriétaire contenant mesh/sampler ou Volume et source, détruits dans cet
+ordre inverse. Pas de forwarding polymorphe, clone du monde ou graphe inverse.
+Les variantes/durées sont copiées une fois par les générateurs existants ; les
+inputs communs restent partagés. Les emprunts PMR/programmes/grants sont explicites.
+Refuser un shared_ptr non nul dont le groupe propriétaire est vide ; cela ne
+prouve pas la propriété transitive d'un alias ou d'un callback. S18/S73/S74.
+
+buildSession reçoit les trois révisions source/graphe/requête explicitement ;
+update reçoit snapshot, lot complet et nouvelle requête. Les ancrages natifs et
+la source restent fixes. Les cinq limites proviennent uniquement de la config
+résolue. Préparation commune après found dans le monde courant de même révision ;
+un refus de préparation ne rend pas le monde valide, mais une réparation explicite
+ultérieure peut rester possible si le solveur est encore found/noPath.
+Pas de hash d'identité ni de mapping inventé. S66/S03/S18, comparaison statique S75.
+Les tests précèdent toute revendication de livraison du raccord.
 
 ```text
 NavigationBuilder : corps + monde courant possédé + snapshot V1
@@ -465,44 +496,47 @@ admission explicite sous grant exécution → MovementExecution existant
 propose → application/reçu hôte → acknowledge → arrivée ou arrêt observé
 ```
 
-**Qualification prévue.** Génération/réparation Ground et Volume ; profils et
+**Qualification du raccord.** Génération/réparation Ground et Volume ; profils et
 choix de stratégie ; ownership/quotas/refus ; révisions avant admission et pendant
 action/reçu inconnu ; deux sessions sur inputs communs sans coordination prétendue.
 Les [cinq catégories de frontières](docs/kernel.md#snapshot-authority) passent
 désormais sur Windows/Linux et sous ASan/UBSan Linux : admission périmée,
 interruption, reçus, isolation et vies. Elles caractérisent le socle existant,
-pas le propriétaire haut niveau désormais approuvé.
+pas le propriétaire haut niveau. Celui-ci a maintenant sa
+[preuve ciblée propre](docs/kernel.md#navigation-session) : cinq catégories,
+dix-sept CTests par OS, dix catégories instrumentées et deux consommateurs installés.
 
 ### Prochaine action
 
-**Priorité — réaliser le raccord haut niveau P09–P12 approuvé.** La
-[section de ressources incrémentales](docs/kernel.md#incremental-configuration)
-est résolue et qualifiée dans les mêmes couches (P12). Réaliser maintenant
-les inputs possédés et NavigationSession dans le builder commun. Ne plus
-subordonner ce travail à une revue d'architecture supplémentaire.
-Les défauts numériques indépendants reproduits dans LPA* et
-[A* statique](docs/kernel.md#static-rounding) sont corrigés dans leurs périmètres,
-avec preuves ciblées et limites explicites. La garde scalaire ne ferme pas la
-preuve numérique générale ni le raccord public. Ne pas remplacer le raccord
-par une succession de lots périphériques.
+**Priorité — poursuivre la famille incrémentale avec départ mobile.** P09–P12
+est désormais [réalisé et qualifié dans son périmètre natif](docs/kernel.md#navigation-session).
+La session conserve planning et unique exécuteur existant ; annulation et grant
+de planning sont retirables sans effacer une autorité engagée. Ne pas recréer
+ce raccord ou ouvrir une nouvelle revue d'architecture.
 
-Réaliser les surcharges possédées du builder commun et les quotas
-incrémentaux dans le résolveur existant ; composer génération native, registre
-réel, réparation et préparation commune, puis la politique d'autorité retenue.
-Conserver les grants distincts, les révisions vérifiées et les vies transitives
-mesh/Volume/sampler/modèles/programmes/PMR. Ni copie polymorphe générique du monde,
-ni nouveau moteur/configurateur, ni option factice. Les [sources relues et leurs
-limites](docs/research/refoundation_sources.md#audit-transversal-des-références-avant-composition-haut-niveau--4-novembre)
-restent le fondement de ces choix, pas une preuve d'implémentation.
+La prochaine unité T15 doit préciser puis réaliser D* Lite, distinct de D*,
+dans le registre et les propriétaires existants. Relire S08 (D* Lite), S67
+(D* original) et S75 (contrat statique de comparaison), avec S66 pour la parenté
+LPA* ; S08/S66 ne constituent pas deux validations indépendantes. Documenter
+le traitement réel d'un départ mobile : sélection d'un autre ID canonique,
+état physique complet, révisions, clé/km, mémoire et grants. Distinguer un départ
+qui rejoint un état canonique existant d'un nouvel ancrage arbitraire imposant
+de nouvelles données. Ne pas déplacer l'état d'un ID sous une ancienne source
+pour donner l'apparence d'une réparation. Pas d'alias LPA*/D* Lite/D*.
 
-Qualifier les cinq catégories proposées sur le raccord effectif Ground/Volume,
-avec les seuls tests et régressions directs inscrits avant codage dans
-tools/test/DEVELOPMENT.md. Les [frontières déjà caractérisées](docs/kernel.md#snapshot-authority)
-sont des régressions utiles, pas la livraison de NavigationSession. LPA* garde
-ses ancrages fixes ; nouvelle source/remesh sans correspondance = restart.
-Aucun remplacement implicite d'une action engagée ou renouvellement de son grant.
+Confronter les doubles et cycles nuls à S77/S75 et à l'adaptation LPA* RGN :
+les gardes scalaires corrigent les témoins reproduits, pas toutes les preuves
+numériques. D* Lite calcule vers le but : une somme de suffixe arrondie n'est pas
+automatiquement le coût publié par une accumulation de préfixes en sens départ
+→ but. Reproduire cette non-associativité et fixer le domaine de coût commun
+avant de copier les relaxations de LPA* à l'envers. Définir hypothèses/refus et assertions avant codage, avec oracle
+statique, trois à cinq catégories et seulement leurs régressions directes.
+La coordination future consomme des données inspectables, jamais les tables
+internes du solveur ou une autorité engagée remplacée silencieusement.
 
-Conserver FlameGraph pour les workloads réels, sans reprendre une optimisation
-isolée comme prétexte pour différer le raccord. Les limites numériques générales
-et D* Lite/D* restent dans la famille demandée. Documenter chaque unité dans
-docs/, commit/push ; T15 et l'objectif global restent actifs.
+Conserver le profil réel borné du raccord comme référence, sans prétexter une
+optimisation périphérique pour différer l'algorithme demandé. D* Lite/D*, remesh,
+navigation dynamique Studio et garanties numériques générales restent ouverts
+dans leurs périmètres propres. Les décisions sont déléguées, expliquées et
+fortement sourcées ; pas de validation répétée. Documenter les unités dans docs/,
+commit/push ; T15 et l'objectif global restent actifs.

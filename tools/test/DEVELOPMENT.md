@@ -437,3 +437,20 @@ Linux instrumente les quatre catégories de configuration avec
 Réutiliser les arbres, SDK et consommateurs installés. Aucune campagne des
 solveurs, physique, providers ou Studio inchangés ; ce lot ne qualifie pas encore
 buildSession ni les refus du service incrémental en l'absence de cette section.
+
+Raccord haut niveau T15 : cinq catégories `rgn.navigation-session-`
+`native selection ownership authority resources`, sur le builder effectif,
+Ground/Volume et l'hôte physique. Régressions directes : navigation configuration,
+selection, validity, resources, repaired-preparation, cinq snapshot, profils
+integration, package ; soit dix-sept CTests par OS. Regex CTest direct :
+`^rgn\.(navigation-(session-|configuration$|selection$|validity$|resources$|repaired-preparation$|snapshot-)|profile-integration$|kernel-build-contract$)`.
+Linux instrumente les cinq catégories du raccord et les cinq snapshots, avec
+le même kernel instrumenté. Les inputs possédés des plans statiques nécessitent
+leurs contrôles validity/resources, sans campagne des solveurs/providers inchangés.
+Réutiliser arbres/SDK/consommateurs. Ce scope ne qualifie pas le remesh, les
+départs mobiles LPA*, D* Lite/D*, une coordination ou la physique Minecraft.
+Le CLI opté `rgn.navigation-session-contracts profile <répétitions-positives>`
+répète le lot native : fixtures/providers, génération, trois épisodes et arrivée
+observée Ground/Volume, avec copie du chemin. Ne pas l'annoncer comme un timing du
+solveur seul. Une capture FlameGraph bornée et trois timings natifs servent de
+référence de composition, sans gain comparatif revendiqué.

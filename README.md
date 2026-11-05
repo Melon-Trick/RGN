@@ -37,8 +37,13 @@ La [première session LPA*](docs/kernel.md#lpa-session) répare des graphes diri
 à IDs stables, sous quotas et mises à jour explicites. Les tests de graphe et
 le package passent. Les [graphes physiques natifs Ground/Volume](docs/kernel.md#movement-graph)
 réutilisent la préparation commune et sont testés jusqu'à l'arrivée observée
-après blocage/réouverture, sur une source canonique fixe. Remesh, raccord haut
-niveau de session et changements pendant l'exécution restent à qualifier.
+après blocage/réouverture, sur une source canonique fixe.
+Le [raccord NavigationSession](docs/kernel.md#navigation-session) compose ces
+services dans le builder commun : inputs possédés, profils et quotas résolus,
+réparation et unique autorité observée. Cinq catégories natives et leurs
+régressions sont qualifiées sur Windows/Linux. Les reçus inconnus et l'arrêt
+restent indépendants de l'annulation du planning ; remesh et départ mobile
+restent ouverts.
 
 Ce socle reste une refonte en cours. Recherches incrémentales,
 smoothing/steering/ORCA, multi-agent, couverture complète des

@@ -72,6 +72,12 @@ public:
         if(prepared.problem.issue!=NavigationIssue::none)throw Failure{prepared.problem};
         sequence_=std::move(prepared.sequence);report_.phase=NavigationPhase::ready;
     }
+    // Owners precede borrowers: generated sources and prepared data die first.
+    // Transferred execution STILL borrows its world/PMR/grant; keep their root
+    // alive separately or keep this plan alive through execution, as documented.
+    std::shared_ptr<MovementWorld> worldOwner_;std::shared_ptr<const GroundMesh> meshOwner_;
+    std::shared_ptr<GroundStateSampler> samplerOwner_;std::shared_ptr<const Volume> volumeOwner_;
+    std::shared_ptr<MovementSource> sourceOwner_;
     NavigationConfiguration configuration_;MovementWorld& world_;MovementSequenceRequest request_;
     SourceRevision revision_,worldRevision_,sourceRevision_{};SearchState start_{},goal_{};
     WorkBudget& work_;std::pmr::memory_resource& upstream_;
@@ -82,18 +88,44 @@ public:
     bool busy_{},fault_{},cancelled_{};
 };
 } // namespace
-NavigationBuilder& NavigationBuilder::body(MovementBody body,MovementWorld& world)noexcept{body_=body;world_=&world;return *this;}
-NavigationBuilder& NavigationBuilder::configuration(const NavigationConfiguration& value)noexcept{configuration_=&value;return *this;}
-NavigationBuilder& NavigationBuilder::search(const SearchRegistry& value)noexcept{search_=&value;return *this;}
-NavigationBuilder& NavigationBuilder::movements(std::span<const MovementChoice> value)noexcept{choices_=value;movementsSelected_=true;return *this;}
+NavigationBuilder& NavigationBuilder::body(MovementBody body,MovementWorld& world)noexcept{if(!configuring())return *this;body_=body;world_=&world;worldOwner_.reset();return *this;}
+NavigationBuilder& NavigationBuilder::body(MovementBody body,std::shared_ptr<MovementWorld> world)noexcept{
+    if(!configuring())return *this;body_=body;worldOwner_=std::move(world);world_=worldOwner_.get();return *this;
+}
+NavigationBuilder& NavigationBuilder::planning(std::shared_ptr<MovementWorld> snapshot)noexcept{if(!configuring())return *this;snapshot_=std::move(snapshot);return *this;}
+NavigationBuilder& NavigationBuilder::configuration(const NavigationConfiguration& value)noexcept{if(!configuring())return *this;configuration_=&value;return *this;}
+NavigationBuilder& NavigationBuilder::search(const SearchRegistry& value)noexcept{if(!configuring())return *this;search_=&value;incremental_=nullptr;return *this;}
+NavigationBuilder& NavigationBuilder::search(const IncrementalSearchRegistry& value)noexcept{if(!configuring())return *this;incremental_=&value;search_=nullptr;return *this;}
+NavigationBuilder& NavigationBuilder::movements(std::span<const MovementChoice> value)noexcept{if(!configuring())return *this;choices_=value;movementsSelected_=true;return *this;}
 NavigationBuilder& NavigationBuilder::ground(const GroundMesh& mesh,GroundStateSampler& sampler,GroundMovementSettings settings,GroundMovementLimits limits)noexcept{
-    ground_=GroundInput{&mesh,&sampler,settings,limits};volume_.reset();source_.reset();return *this;
+    if(!configuring())return *this;
+    ground_=GroundInput{&mesh,&sampler,settings,limits};volume_.reset();source_.reset();
+    meshOwner_.reset();samplerOwner_.reset();volumeOwner_.reset();sourceOwner_.reset();return *this;
+}
+NavigationBuilder& NavigationBuilder::ground(std::shared_ptr<const GroundMesh> mesh,std::shared_ptr<GroundStateSampler> sampler,GroundMovementSettings settings,GroundMovementLimits limits)noexcept{
+    if(!configuring())return *this;
+    ground_=GroundInput{mesh.get(),sampler.get(),settings,limits};volume_.reset();source_.reset();
+    meshOwner_=std::move(mesh);samplerOwner_=std::move(sampler);volumeOwner_.reset();sourceOwner_.reset();return *this;
 }
 NavigationBuilder& NavigationBuilder::volume(const Volume& volume,std::span<const VolumeMovementVariant> variants,VolumeMovementLimits limits)noexcept{
-    volume_=VolumeInput{&volume,variants,limits};ground_.reset();source_.reset();return *this;
+    if(!configuring())return *this;
+    volume_=VolumeInput{&volume,variants,limits};ground_.reset();source_.reset();
+    meshOwner_.reset();samplerOwner_.reset();volumeOwner_.reset();sourceOwner_.reset();return *this;
+}
+NavigationBuilder& NavigationBuilder::volume(std::shared_ptr<const Volume> volume,std::span<const VolumeMovementVariant> variants,VolumeMovementLimits limits)noexcept{
+    if(!configuring())return *this;
+    volume_=VolumeInput{volume.get(),variants,limits};ground_.reset();source_.reset();
+    volumeOwner_=std::move(volume);meshOwner_.reset();samplerOwner_.reset();sourceOwner_.reset();return *this;
 }
 NavigationBuilder& NavigationBuilder::source(MovementSource& source,SearchState initial,SearchState terminal)noexcept{
-    source_=SourceInput{&source,initial,terminal};ground_.reset();volume_.reset();return *this;
+    if(!configuring())return *this;
+    source_=SourceInput{&source,initial,terminal};ground_.reset();volume_.reset();
+    meshOwner_.reset();samplerOwner_.reset();volumeOwner_.reset();sourceOwner_.reset();return *this;
+}
+NavigationBuilder& NavigationBuilder::source(std::shared_ptr<MovementSource> source,SearchState initial,SearchState terminal)noexcept{
+    if(!configuring())return *this;
+    source_=SourceInput{source.get(),initial,terminal};ground_.reset();volume_.reset();
+    sourceOwner_=std::move(source);meshOwner_.reset();samplerOwner_.reset();volumeOwner_.reset();return *this;
 }
 NavigationBuild NavigationBuilder::build(MovementState initial,MovementState terminal,SourceRevision revision,
     WorkBudget& work,std::pmr::memory_resource& upstream)const {
@@ -103,6 +135,9 @@ NavigationBuild NavigationBuilder::build(MovementState initial,MovementState ter
     try {
         require(!fault_,NavigationIssue::invalidInput);
         require(body_&&world_&&configuration_&&search_&&(ground_||volume_||source_),NavigationIssue::invalidSettings);
+        require((!worldOwner_||worldOwner_.use_count()>0)&&(!meshOwner_||meshOwner_.use_count()>0)
+            &&(!samplerOwner_||samplerOwner_.use_count()>0)&&(!volumeOwner_||volumeOwner_.use_count()>0)
+            &&(!sourceOwner_||sourceOwner_.use_count()>0),NavigationIssue::invalidSettings);
         // An advanced source owns its transitions/models already. Separate
         // choices cannot reconfigure it; reject instead of silently ignoring
         // even an explicit empty selection. Check before any source callback.
@@ -113,6 +148,9 @@ NavigationBuild NavigationBuilder::build(MovementState initial,MovementState ter
         require(initial.position.finite()&&initial.velocity.finite()&&terminal.position.finite()&&terminal.velocity.finite(),NavigationIssue::invalidInput);
         require(!work.exhausted(),NavigationIssue::workLimit);
         auto plan=std::make_unique<Plan>(*configuration_,*world_,MovementSequenceRequest{initial,terminal,*body_},revision,work,upstream);
+        plan->worldOwner_=worldOwner_;plan->meshOwner_=meshOwner_;plan->samplerOwner_=samplerOwner_;
+        plan->volumeOwner_=volumeOwner_;plan->sourceOwner_=sourceOwner_;
+        require((!ground_||(ground_->mesh&&ground_->sampler))&&(!volume_||volume_->volume)&&(!source_||source_->source),NavigationIssue::invalidSettings);
         const auto choices=resolvedMovements?plan->configuration_.movementChoices():choices_;
         SearchState start,goal;const auto& settings=plan->configuration_.values();
         if(ground_) {

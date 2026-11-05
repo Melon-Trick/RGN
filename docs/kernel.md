@@ -2817,8 +2817,178 @@ La variante profils vérifie le partage inchangé des mouvements avec ressource
 PMR refusant toute allocation. [Preuve bornée](evidence/incremental-config.zip),
 commandes et empreintes conservées ; cinq contrôles documentaires passent.
 
-**Suite.** NavigationSession/buildSession, inputs possédés et application de ces
-limites au solveur restent à réaliser dans T15. Cette unité ne qualifie ni le
-refus du futur service sans section, ni sa réparation/exécution, ni D* Lite/D*.
+**Suite de cette première unité.** Elle ne qualifie ni le refus du service sans
+section, ni sa réparation/exécution, ni D* Lite/D*. Le raccord réalisé ensuite
+est décrit ci-dessous avec sa propre preuve.
 Aucun gain CPU ou mémoire mesuré annoncé ; pas de campagne Studio, providers ou
 physique inchangés, pas de nouveau profil FlameGraph pour une résolution de valeurs.
+
+<a id="navigation-session"></a>
+
+## NavigationSession dans le builder commun — raccord P09–P12
+
+**Contexte et décisions.** Accord utilisateur explicite du 5 novembre : conserver
+planning et unique autorité existante dans la session. LPA* et les graphes
+physiques existaient, mais leur montage demandait au consommateur de gérer les
+générateurs, owners, copies de chemin et préparation. NavigationBuilder offre
+maintenant buildSession et la surcharge search(IncrementalSearchRegistry).
+Ce raccord compose les services existants ; il ne réimplémente ni solveur,
+génération Ground/Volume, préparation ou contrôle physique.
+
+Trois groupes de fondements relus et appliqués, avec leurs limites :
+
+- S18/S73/S74 pour propriétaires et durées de vie. Utiliser des shared_ptr quand
+  le partage est réel ; leur groupe propriétaire n'atteste pas la propriété des
+  pointeurs transitoires d'un programme hôte ou d'une PMR. L'arène de Protobuf
+  motive la durée de vie, sans fournir de quota ou devenir une dépendance.
+- S01/S03/S55 pour distinguer planning, validité physique et autorité. Une demande
+  d'annulation n'est pas un arrêt observé. ROS ne prouve ni freinage ni libération
+  d'un corps, OMPL ne fournit pas la physique de l'hôte, Reynolds ne garantit pas
+  la faisabilité d'un mouvement arbitraire.
+- S66/S03/S18 pour graphes stables, préparation et composition, avec comparaison
+  statique S75. Les limites de coûts nuls/arrondis déjà documentées restent celles
+  de RGN ; les articles ne certifient pas notre adaptation. Aucune source ne
+  transforme cette tranche en coordination multi-agent ou D* Lite.
+
+Alternatives écartées : transfert extérieur de l'autorité (accord utilisateur),
+clone polymorphe implicite de monde (impossible en général), contrôleur par
+phase, cache de graphes inverses ou copies de générations lors de chaque update.
+Les générateurs copient une fois variantes/options/durées, partagent les modèles
+et gardent une seule source canonique par session entre les épisodes.
+
+**Entrées et ownership.** body prend le monde courant possédé ; planning prend
+le snapshot de planning possédé. ground prend mesh/sampler possédés, volume son
+provider possédé ; source peut prendre une source avancée possédée avec ses
+ancrages. Une source avancée reste exclusive des choix/profils de mouvements,
+même vides : aucun profil ne peut silencieusement être ignoré. Les overloads
+empruntés des plans statiques gardent leur contrat. Les overloads possédés pincent
+les inputs pendant le plan, mais son exécuteur transféré emprunte encore monde,
+PMR et grant ; conserver leur root séparément ou le plan jusqu'à la fin.
+
+La source générée d'une session est un alias standard d'un propriétaire contenant
+mesh/sampler ou Volume et la source ; cette dernière est détruite avant ses
+dépendances. Même un solveur enregistré qui retient une vue garde ces inputs.
+Un pointeur non nul sans groupe propriétaire est refusé. Les aliases et callbacks
+hôtes doivent néanmoins respecter leurs contrats transitifs. Le builder et le
+registre peuvent disparaître après build ; pas l'amont PMR ni les programmes
+empruntés. Les setters refusent une mutation réentrante pendant la composition,
+sans libérer les inputs ou changer le registre depuis un callback.
+
+**Révisions et résultats.** buildSession reçoit NavigationSessionRevisions :
+source canonique, graphe et requête composite, sans hash ni remapping implicite.
+La configuration copiée détermine la stratégie réellement enregistrée et les cinq
+limites ; section incrémentale absente = invalidSettings avant génération.
+SearchLimits fournit états/file/octets retenus ; incremental fournit scratch et
+états modifiés. Aucun défaut, conversion, fallback ou accroissement de grant.
+
+advance délègue une tranche au solveur. found utilise exactement path_preparation
+dans le monde courant, de même révision que le snapshot vérifié ; les phases,
+états complets, actions et chaque préfixe de coût sont revalidés. ready signifie
+proposition préparée, sans effets physiques. noPath reste distinct d'un refus
+ou d'une erreur. copyPath copie les labels sous le grant courant pour inspection
+et coordination future ; prepared expose une proposition immuable empruntée
+jusqu'à la prochaine mutation/admission. Ces données sont estampillées, pas une
+garantie de validité future. Les rapports planning et exécution restent séparés.
+
+update reçoit un nouveau snapshot, le lot COMPLET et la révision de requête avec
+son grant explicite. Seuls le monde de planning et les données du solveur évoluent :
+ancrages, source, profil, mesh/sampler/Volume et politique de génération restent
+fixes. IDs natifs : Ground utilise son répertoire borné, Volume ses identités de
+cellules/variantes documentées ; le publisher doit fournir tous les incidents
+changés, y compris les endpoints supprimés. RGN ne peut détecter les omissions
+génériques. Un remesh ou changement de domaine requiert un nouveau build explicite.
+Une vue partagée avec un hôte déjà muté reste stale ; posséder un objet ne permet
+pas de reconstruire sa version perdue. Pas de révision ancienne artificiellement
+déclarée courante, de restart silencieux ou de copie de monde par agent.
+
+**Commit et grants.** NavigationSessionUpdate distingue la disposition du solveur
+et committed/accepted : une annulation ou faute réentrante après adoption de V2
+ne signifie jamais rollback vers V1. Les métadonnées et le grant sont adoptés avant
+de libérer les anciens owners. Ce choix évite de déduire une durée de vie d'un seul
+statut terminal. Alternatives : retenir toutes les versions ou prétendre annuler
+le commit après destruction ; elles masqueraient la propriété réelle. S18/S70/S73
+étayent les limites d'atomicité et de ressources, pas une transaction physique.
+Un refus préflight conserve les anciennes données sans leur promettre une validité
+dans le monde réel modifié. Un refus de préparation peut encore être suivi d'une
+réparation explicite si le solveur reste found/noPath. Ni budget remboursé ni retry.
+
+**Autorité.** admit exige un résultat préparé courant et reçoit identité/grant
+d'exécution explicites. Il conserve au plus une MovementExecution en place.
+pending, propose, acknowledge et requestInterruption délèguent à cet exécuteur.
+L'hôte conserve ses requêtes et son grant de physique ; premier begin sur l'état
+observé EXACT et admission atomique côté hôte. Une route réparée, même ready, ne
+remplace pas une autorité non terminale, owned/unknown ou un reçu en attente.
+L'identité immédiatement précédente ne peut pas être réutilisée ; l'hôte garantit
+plus généralement l'unicité tant que des commandes/reçus peuvent rester vivants.
+
+cancel annule seulement le planning, retire son workspace et libère son emprunt
+du grant après retour de l'opération extérieure. Les reçus et interruptions
+continuent d'être traités sous l'autorité et le grant d'exécution existants.
+Un grant de planning peut alors être détruit sans retirer le mouvement actif.
+Un cancel demandé dans un callback n'est pas encore achevé dans ce callback.
+La destruction de la session n'applique aucun freinage : l'hôte doit la conserver
+jusqu'à réconciliation et arrêt/libération observés. Un départ déplacé n'est pas
+un nouvel état initial autorisé : LPA* garde ses ancrages fixes, et l'exécuteur
+refuse un begin déviant. Aucun saut de pose ou alias D* Lite.
+
+**Qualification ciblée.** [Preuve bornée](evidence/navigation-session.zip) :
+dix-sept CTests par OS, dix catégories ASan/UBSan Linux et deux consommateurs
+des SDK installés existants. Cinq catégories du nouveau raccord :
+
+1. Natif : Ground/Volume réels, liaisons directes ET détours multi-phases imposés
+   par obstacle, found → blocage/noPath → réouverture, copie du chemin et
+   préparation inspectée, puis forces/reçus et arrivée observée.
+2. Sélection : section requise, clé absente/statique/D* refusée sans alias,
+   quotas commun/profil/requête, catalogue sélectionné ou désactivé explicitement
+   sur Ground ET Volume, aucun choix parallèle et durées copiées au build.
+3. Ownership : builders/configs/registres retirés, roots natifs/avancés libérés,
+   alias vide refusé, plan statique possédé, deux sessions isolées, vieille vue
+   mutable refusée et annulation depuis un destructeur après commit V2.
+4. Autorité : reçu retardé/inconnu après effets, réparation indépendante,
+   remplacement refusé même avec route ready, annulation sans effacer la commande,
+   réconciliation et arrêt réel malgré ancien grant d'exécution épuisé ; admission
+   périmée refusée puis réparation explicite, identité de remplacement distincte.
+5. Ressources : grant exact/un crédit de moins, états/file/résidence/chemin/scratch
+   zéro, limite d'états changés sans croissance, restart de domaine explicite,
+   réentrance du planning/builder et chaque allocation PMR du lot refusée.
+
+Le contrôle Volume initial utilise 977 crédits de planning, 57 allocations PMR
+du raccord après construction du provider, 736 octets de workspace retenu du
+solveur et 2 368 octets de contrôle Session sur les deux compilateurs testés.
+Contrôle fixe, metadata d'allocateur, modèles, source et monde sont distincts ;
+ce ne sont pas une limite universelle, un RSS total ou un gain de mémoire.
+L'épisode de réouverture donne les compteurs suivants, copie publique du chemin
+comprise pour le planning. Le sampler hôte place effectivement les états Ground
+sur le plan de contact de son corps ; il ne prend pas le décalage de rasterisation
+Recast pour une position physique. Ces chiffres n'incluent pas les deux épisodes
+précédents ni le build Recast/Volume, et ne se comparent pas aux autres corpus.
+
+| Cas natif | Planning | Exécution | Physique | Pas observés |
+| --- | ---: | ---: | ---: | ---: |
+| Ground direct | 7 109 | 99 | 54 | 16 |
+| Volume direct | 385 | 99 | 54 | 16 |
+| Ground détour | 7 408 | 325 | 210 | 48 |
+| Volume détour | 402 418 | 1 003 | 630 | 144 |
+
+**Profil de référence.** CLI opté, 16 répétitions contenant chacune deux paires
+Ground/Volume (directe et détour multi-phase), soit 32 paires indépendantes.
+Fixtures/providers, génération, trois épisodes, préparation, copie de chemin et
+application physique incluses. Linux/GCC 13.3 Debug : trois runs natifs 4,1494 /
+4,1837 / 4,2470 s, médiane 4,1837 s, mêmes sorties ; lancement WSL exclu. Cette
+charge ne mesure ni un solveur isolé ni une Release. Capture cpu-clock 199 Hz,
+972 samples, poids 4 884 421 500 ns. prepareMovement apparaît dans 28,50 % du poids
+inclusif, les cadres MovementSearchGraph dans 70,37 %, Recast dans 0,82 % ; les
+cadres se chevauchent, les piles tronquées/inconnues sont conservées. L'énumération
+entrante/voisinage Volume ressort dans cette charge ; ce constat motive une mesure
+ciblée future, sans justifier un cache par agent ou un gain universel. Aucune
+absence de sample n'établit un coût nul.
+SVG inspecté, piles/commandes/configuration conservées dans la preuve. Brut
+4 239 780 octets sous plafond 8 Mio, fichiers du pilote limités à 16 Mio chacun ;
+bruts temporaires possédés retirés après export. Pas de gain comparatif revendiqué.
+
+**Limites.** Ancrages/sources fixes, epochs hôtes honnêtes et callbacks sérialisés.
+Ces quatre parcours et les défauts injectés ne qualifient ni physique Minecraft,
+Studio dynamique, remesh, départ mobile, D* Lite/D*, sûreté générale d'acteurs
+inconnus ou coordination multi-agent. LPA* conserve ses limites numériques
+explicites. La suite de T15 reste dans objectif.md ; aucune famille globale
+du backlog n'est cochée par cette tranche.

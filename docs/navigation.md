@@ -262,7 +262,7 @@ nouveau produit. Aucun ancien runner n'est une dépendance du build actif.
 ## Raccord incrémental haut niveau — accord T15 P09–P12
 
 Le 5 novembre, l'utilisateur retient explicitement « Session conservant planning
-+ autorité existante ». NavigationBuilder composera NavigationSession, les mêmes
++ autorité existante ». NavigationBuilder compose NavigationSession, les mêmes
 sources Ground/Volume et le registre incrémental réel. La session conserve le
 planning et au plus une MovementExecution existante ; elle délègue commandes,
 reçus et interruption. Pas de contrôleur ou de moteur supplémentaire.
@@ -279,8 +279,9 @@ forment une section incrémentale optionnelle dans le résolveur commun/profil/r
 avec permission et provenance. Fondements et alternatives : S18/S03/S21 pour la
 composition ; S18/S73/S74 pour les propriétaires ; S01/S03/S55 pour l'autorité ;
 S18/S70/S79 pour la section typée et la présence explicite. Ces sources étayent les
-choix, sans qualifier le code. La [première unité de configuration](kernel.md#incremental-configuration)
-est qualifiée ; le raccord effectif reste dans [T15](../objectif.md).
+choix, sans qualifier le code. La [configuration](kernel.md#incremental-configuration)
+puis le [raccord effectif](kernel.md#navigation-session) ont leur qualification
+ciblée ; départ mobile, remesh et autres algorithmes restent dans [T15](../objectif.md).
 
 L'utilisateur demande ensuite de ne plus valider chaque étape d'architecture :
 les décisions dans le périmètre produit sont déléguées, documentées et fortement
