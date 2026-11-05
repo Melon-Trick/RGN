@@ -943,8 +943,8 @@ liées à la révision d'entrée exacte de chaque tentative. Modèles non autori
 impulsions/contacts et limites physiques restent les barrières du compilateur.
 Ne pas persister d'anciens indices après nouvelle recherche/édition.
 
-Les plafonds du JSON de développement sont publics : 64 tentatives, span128,
-quatre modèles, 128 jonctions possibles, scratch4MiB et sortie1MiB. Ils ne sont
+Les plafonds du JSON de développement sont publics : 64 tentatives, span de 128 phases,
+quatre modèles, 128 jonctions possibles, scratch 4 MiB et sortie 1 MiB. Ils ne sont
 ni une promesse de temps réel ni des valeurs de production imposées. Autorisation
 vide conserve/revalide le chemin complet sans essai ; activation fausse ne lance
 aucun stage. Un budget zéro refuse explicitement, sans renouvellement automatique.
@@ -973,15 +973,15 @@ instrumenté pour le transfert/son exécution. Pas de campagne des solveurs.
 | Éditions/provenance | Brouillon invalide refusé sans perdre le candidat ; publication valide retire les snapshots, conserve corps/horloge puis exige une nouvelle planification. Zéro tentative et désactivation modifient réellement le prochain stage ; nouvelles permissions/configuration liées à son résultat. |
 | Ressources/isolation | Scratch/sortie nuls et allocation PMR refusée spécifiquement au smoothing, sans route exécutée ni fuite ; profils intercalés sur topologie partagée, grants cumulés et payloads retirés. Les suites existantes conservent leurs refus/arrêts après épuisement. |
 
-**Desktop.** Six scénarios Windows/D3D11 bornés à400 images : arrivée,
-interruption et édition pour Ground et Volume. Captures1200×850 et observations
+**Desktop.** Six scénarios Windows/D3D11 bornés à 400 images : arrivée,
+interruption et édition pour Ground et Volume. Captures 1200×850 et observations
 terminales indépendantes de l'image ; contrôle libéré dans les six cas. Le
 catalogue stdout opté précise désormais coûts/revision/phases et disposition du
 stage. L'inspecteur montre recherche, proposition et corps observé séparément.
-Sur le parcours Volume avec obstacle, 12 états de recherche, coût22 et 11 phases
-initiales donnent trois phases, même coût22, avec 11 essais et trois shortcuts.
+Sur le parcours Volume avec obstacle, 12 états de recherche, coût 22 et 11 phases
+initiales donnent trois phases, même coût 22, avec 11 essais et trois shortcuts.
 Le corps arrive ; après édition retirant l'obstacle, un seul mouvement est exécuté.
-Au sol mixte, le stage publie six phases au même coût14,5, refuse son unique essai
+Au sol mixte, le stage publie six phases au même coût 14,5, refuse son unique essai
 et conserve les transitions hôtes : ce n'est pas un gain de coût ou un succès
 inventé. Le sol ouvert dédié qualifie séparément une fusion effective de marche.
 
@@ -992,6 +992,44 @@ indisponible et utilise son fallback NON-debug préexistant, journalisé : aucun
 code vendor modifié, rendu D3D11 et captures produits. Le desktop Linux n'est pas
 qualifié. Les limites de l'hôte restent explicites : supports sol horizontaux
 coplanaires, boîtes sans rotation ; aucune physique Minecraft ou coordination.
+
+**Profilage et stockage.** [Archive reproductible](evidence/studio-smoothing.zip),
+implémentation `e7c0383b6`, manifeste des sources/commandes/SDK/captures :
+644 127 octets, SHA-256
+`ef8dc82d62410037cec50a96d4da348fb3f371db3201e06b04603714106edd4c`.
+Les six captures/composite ont été inspectées ; l'archive conserve le composite
+et les deux vues avant complètes, ainsi que les empreintes des six sources.
+Les 19 650 566 octets de PPM/PNG dérivés possédés ont ensuite été retirés avec
+vérification des chemins/empreintes ; le répertoire de captures vide est supprimé.
+Le relevé de ce retrait est inclus dans l'archive finale. Aucune image utilisateur,
+licence, fixture, arborescence de build ou SDK supplémentaire n'est effacée/créée.
+
+Debug GCC 13.3/Linux, trois exécutions natives de 64 parcours Volume indépendants,
+construction scène/provider/profil/recherche/préparation/smoothing/preview,
+forces observées puis huit ticks explicites de maintien à l'arrivée :
+2,844365 / 2,725060 / 2,679126 s, médiane 2,725060 s. Chaque run produit
+`navigation=7245376 physics=145152 physical_ticks=28800 peak_pmr=25112`.
+Les crédits de construction du profil sont séparés de ces compteurs, inclus
+au temps mural ; PMR ne couvre pas strings/vecteurs standards, contrôles fixes,
+registre ou métadonnées d'allocateur. Ce n'est pas du RSS individuel ni une
+latence de tick/Release ou une comparaison de vitesse au lot précédent.
+
+Capture cpu-clock de poids 2 577 889 125 ns ; parts inclusives détectées :
+MovementSearchSpace 55,36 %, prepareMovement 34,70 %, SceneWorld::checkDomain 8,38 %,
+ForceHost 7,60 %. found et SmoothingRegistry::prepare sont chacun détectés autour
+de 0,19 %, sans preuve de coût exact ni de coût nul d'une fonction non capturée.
+Piles inconnues/tronquées conservées ; ces ensembles se recouvrent et ne forment
+pas une répartition additive. Aucun cache/moteur d'optimisation supplémentaire
+n'est introduit d'après ce seul profil. L'audit confirme recherche statique/
+incrémentale, BinaryCost, compilateur de séquence, path_preparation et protocole
+MovementExecution LF-identiques au lot owners précédent ; seul son point de
+transfert vers un emplacement est ajouté au plan.
+
+Brut perf 2 245 516 octets sous 8 MiB, retiré avec son répertoire /tmp possédé et
+absence indépendamment vérifiée. Conversion/capture/profilage optés, fichiers
+≤16MiB (capture limitée séparément à 4 MiB), entrées archivées ≤8MiB et archive
+≤1MiB. Limites de capture après les builds explicites, arbres et SDK réutilisés,
+aucune écriture persistante/profilage/reconstruction runtime implicite.
 
 T16 reste active pour le steering de suivi compatible avec le mouvement, puis
 son audit. Les 126 intentions, autres familles, multi-agent/ORCA, toutes dimensions,
