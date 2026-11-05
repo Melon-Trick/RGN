@@ -16,8 +16,9 @@ et les [services natifs](docs/kernel.md) sont disponibles : géométrie partagé
 A*/Dijkstra, providers Ground/Volume, mouvements déclaratifs, préparation multi-phase,
 autorité observée et [builder commun/configuration résolue](docs/kernel.md#navigation-composition).
 
-[Studio](docs/studio.md#volume-studio) utilise ces services pour ses deux premiers
-parcours éditables : marche/saut/dash au sol et vol contournant des obstacles 3D.
+[Studio](docs/studio.md#volume-studio) utilise ces services pour des parcours
+éditables au sol et en espace libre. La [scène mixte](docs/studio.md#studio-mixed-journey)
+recherche et exécute un trajet sol–vol–sol avec la même autorité.
 Commandes, corps réellement observé, interruption, maintien sous gravité,
 éditions et refus sont qualifiés dans l'hôte de développement décrit.
 Fenêtres Windows/D3D11 vérifiées ; modèles CPU Windows/Linux, sans qualification

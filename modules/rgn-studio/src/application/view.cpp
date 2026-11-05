@@ -92,6 +92,7 @@ void Workspace::releaseGraphics() noexcept {
 }
 ViewCommand Workspace::draw(const Frame& frame) {
     const auto volume = scene_.definition().domain == SceneDomain::volume;
+    const auto mixed = scene_.definition().domain == SceneDomain::mixed;
     const auto revision = scene_.revision();
     if (revision != draftRevision_) {
         draft_ = scene_.definition();
@@ -123,8 +124,9 @@ ViewCommand Workspace::draw(const Frame& frame) {
         layoutInitialized_ = true;
     }
     ImGui::Begin("Espace de travail");
-    ImGui::TextUnformatted(volume ? "Volume | espace libre 3D et obstacles"
-                                  : "Ground | geometrie physique et topologie");
+    ImGui::TextUnformatted(mixed    ? "Ground et Volume | trajet physique mixte"
+                           : volume ? "Volume | espace libre 3D et obstacles"
+                                    : "Ground | geometrie physique et topologie");
     ImGui::Checkbox(volume ? "Domaine connu" : "Contours Ground", &showGround_);
     ImGui::SameLine();
     if (ImGui::Button("Cadrer"))
@@ -292,14 +294,15 @@ ViewCommand Workspace::draw(const Frame& frame) {
         if (!volume)
             boxesInput("Plateformes coplanaires", draft_.platforms, invalidBox_);
         boxesInput("Obstacles", draft_.obstacles, invalidBox_);
-        if (volume) {
+        if (volume || mixed) {
             scalarInput("Portee du mouvement", draftSettings_.volume->movement.limits.maximumRange);
             scalarInput("Duree par transition", draftSettings_.volume->duration);
             vectorInput("Gravite hote", draftSettings_.gravity);
             generationInput("Limiter la generation Volume",
                             draftSettings_.volume->generationDistance,
                             draftSettings_.volume->movement.limits.maximumRange);
-        } else {
+        }
+        if (!volume) {
             scalarInput("Portee marche", draftSettings_.walk.limits.maximumRange);
             scalarInput("Portee saut", draftSettings_.jump.limits.maximumRange);
             scalarInput("Portee dash", draftSettings_.dash.limits.maximumRange);
@@ -313,6 +316,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                             draftSettings_.generationDistances[2],
                             draftSettings_.dash.limits.maximumRange);
         }
+        ImGui::BeginDisabled(mixed);
         ImGui::Checkbox("Lissage physique", &draftSettings_.smoothing.enabled);
         countInput("Tentatives de raccourci", draftSettings_.smoothing.settings.maximumAttempts);
         countInput("Portee en phases", draftSettings_.smoothing.settings.maximumSpan);
@@ -328,6 +332,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
             ImGui::EndCombo();
         }
         scalarInput("Vitesse preferee maximale", following.steering.maximumSpeed);
+        ImGui::EndDisabled();
         scalarInput("Acceleration preferee maximale", following.steering.maximumAcceleration);
         scalarInput("Rayon d'arrivee", following.steering.arrivalRadius);
         scalarInput("Rayon de ralentissement", following.steering.slowingRadius);
@@ -402,7 +407,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
     }
     ImGui::Separator();
     ImGui::Text("Triangles : %zu", scene_.triangles().size());
-    if (volume) {
+    if (volume || mixed) {
         const auto& statistics = scene_.volume().statistics;
         ImGui::TextWrapped(
             "Volume : %zu feuilles, %zu libres", statistics.leaves, statistics.freeLeaves);
@@ -410,7 +415,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
                            static_cast<unsigned long long>(statistics.work));
         ImGui::TextWrapped("Pic scratch : %zu octets", statistics.peakTemporaryBytes);
         ImGui::TextWrapped("Topologie : %zu octets", statistics.retainedBytes);
-    } else {
+    }
+    if (!volume) {
         const auto& ground = scene_.ground();
         ImGui::Text("Polygones : %zu", ground.mesh->polygons().size());
         ImGui::Text("Travail Ground : %llu",

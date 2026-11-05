@@ -11,26 +11,29 @@ namespace {
 // soup is interpreted as a solid or an unobserved region certified free.
 class BoxGeometry final : public VolumeGeometry {
 public:
-    BoxGeometry(std::span<const Aabb> boxes, SourceRevision revision)
-        : boxes_(boxes), revision_(revision) {}
+    BoxGeometry(std::span<const Aabb> platforms,
+                std::span<const Aabb> obstacles,
+                SourceRevision revision)
+        : platforms_(platforms), obstacles_(obstacles), revision_(revision) {}
     SourceRevision revision() const noexcept override {
         return revision_;
     }
     VolumeCheck classify(const Aabb& region, WorkContext& context) override {
         bool overlap = false;
-        for (const auto& box : boxes_) {
-            if (!context.work.consume(1))
-                return {VolumeStatus::workLimit, VolumeRegion::unknown};
-            if (box.classify(region.minimum()) == PointRelation::inside
-                && box.classify(region.maximum()) == PointRelation::inside)
-                return {VolumeStatus::ready, VolumeRegion::blocked};
-            overlap = overlap || box.overlaps(region);
-        }
+        for (const auto boxes : {platforms_, obstacles_})
+            for (const auto& box : boxes) {
+                if (!context.work.consume(1))
+                    return {VolumeStatus::workLimit, VolumeRegion::unknown};
+                if (box.classify(region.minimum()) == PointRelation::inside
+                    && box.classify(region.maximum()) == PointRelation::inside)
+                    return {VolumeStatus::ready, VolumeRegion::blocked};
+                overlap = overlap || box.overlaps(region);
+            }
         return {VolumeStatus::ready, overlap ? VolumeRegion::mixed : VolumeRegion::free};
     }
 
 private:
-    std::span<const Aabb> boxes_;
+    std::span<const Aabb> platforms_, obstacles_;
     SourceRevision revision_;
 };
 }
@@ -42,10 +45,10 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
       ground_{GroundBuildStatus::invalidInput, {}, {}},
       volume_{VolumeStatus::invalidInput, {}, {}} {
     const auto& d = definition_;
-    if (!d.origin.finite() || !d.spawn.finite() || !d.goal.finite()
-        || (d.domain == SceneDomain::ground && (d.platforms.empty() || d.volume))
-        || (d.domain == SceneDomain::volume && (!d.platforms.empty() || !d.volume))
-        || (d.domain != SceneDomain::ground && d.domain != SceneDomain::volume))
+    const bool ground = d.domain == SceneDomain::ground || d.domain == SceneDomain::mixed;
+    const bool volume = d.domain == SceneDomain::volume || d.domain == SceneDomain::mixed;
+    if (!d.origin.finite() || !d.spawn.finite() || !d.goal.finite() || (!ground && !volume)
+        || ground == d.platforms.empty() || volume != bool(d.volume))
         throw std::invalid_argument("Invalid preview definition");
     const auto count = d.platforms.size() + d.obstacles.size();
     const auto boxesCapacity = d.platforms.capacity() + d.obstacles.capacity();
@@ -74,7 +77,7 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
             && part.classify({0, low.y, 0}) == PointRelation::inside)
             supportsReference = true;
     }
-    if (d.domain == SceneDomain::ground && (!supportsReference || d.body.bottomOffset() < 0))
+    if (ground && (!supportsReference || d.body.bottomOffset() < 0))
         throw std::invalid_argument("Ground body requires support below its reference position");
     for (const auto* boxes : {&d.platforms, &d.obstacles})
         for (const auto& box : *boxes) {
@@ -100,7 +103,7 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
     if (!worldBounds)
         throw std::invalid_argument("Invalid preview world bounds");
     bounds_ = *worldBounds;
-    if (d.domain == SceneDomain::ground) {
+    if (ground) {
         ground_ = builders.ground.build(
             {triangles_, {d.origin, GroundUpAxis::positiveY}, d.localBounds, revision},
             d.ground,
@@ -111,10 +114,15 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
             || ground_.mesh->revision() != revision)
             throw std::runtime_error("Ground preview build refused: "
                                      + std::to_string(static_cast<int>(ground_.status)));
-    } else {
-        BoxGeometry geometry(d.obstacles, revision);
+    }
+    if (volume) {
+        const auto volumeBounds = d.volume->bounds.value_or(d.localBounds);
+        if (d.localBounds.classify(volumeBounds.minimum()) != PointRelation::inside
+            || d.localBounds.classify(volumeBounds.maximum()) != PointRelation::inside)
+            throw std::invalid_argument("Volume outside preview bounds");
+        BoxGeometry geometry(d.platforms, d.obstacles, revision);
         volume_ = builders.volume.build(geometry,
-                                        {d.localBounds, d.origin, revision},
+                                        {volumeBounds, d.origin, revision},
                                         d.volume->settings,
                                         d.volume->limits,
                                         work,

@@ -15,6 +15,14 @@ struct VolumeJourneySettings {
     std::vector<VolumeMovementVariant> variants;
     std::optional<double> generationDistance;
 };
+struct MixedPort {
+    Vec3 supported, airborne, departureVelocity;
+};
+struct MixedJourneySettings {
+    std::array<MixedPort, 2> ports;
+    MovementDescription transfer;
+    double duration;
+};
 struct JourneyProfileSettings {
     std::uint64_t work;
     MovementCatalogueLimits catalogue, resolution;
@@ -58,9 +66,11 @@ struct JourneySettings {
     // Host generation envelope, distinct from immutable physical model limits.
     // nullopt inherits maximumRange; explicit zero forbids nonzero transitions.
     std::array<std::optional<double>, 3> generationDistances;
+    std::optional<MixedJourneySettings> mixed{};
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
+JourneySettings defaultMixedJourneySettings();
 enum class JourneyPhase {
     idle,
     planning,
@@ -223,12 +233,16 @@ public:
 
 private:
     Vec3 displayOrigin() const noexcept {
-        return settings_.volume ? scene_.definition().origin : Vec3{};
+        return scene_.definition().domain == SceneDomain::volume ? scene_.definition().origin
+                                                                 : Vec3{};
+    }
+    bool airborneIdle() const noexcept {
+        return settings_.volume
+               && (phase_ == JourneyPhase::arrived || phase_ == JourneyPhase::stopped)
+               && (!settings_.mixed || !host_.snapshot().state.support);
     }
     bool running() const noexcept {
-        return playing_
-               || (settings_.volume && simulationRunning_
-                   && (phase_ == JourneyPhase::arrived || phase_ == JourneyPhase::stopped));
+        return playing_ || (simulationRunning_ && airborneIdle());
     }
     static simulation::SceneWorld world(const PreviewScene&, const JourneySettings&, MovementBody);
     static NavigationConfiguration
@@ -238,6 +252,9 @@ private:
         JourneySettings settings;
     };
     struct EditCandidate;
+    struct MixedSource;
+    NavigationBuild planMixed(NavigationBuilder&, MovementState, MovementState, bool reverse);
+    void retirePlanner() noexcept;
     void stageEdit();
     void publishEdit();
     void retireRoute() noexcept;
@@ -258,6 +275,7 @@ private:
     simulation::SceneWorld world_;
     simulation::ForceHost host_;
     std::optional<WorkBudget> navigation_, physical_;
+    std::unique_ptr<MixedSource> mixedSource_;
     std::unique_ptr<NavigationPlan> plan_;
     std::vector<PredictionSegment> prediction_;
     std::optional<MovementExecution> execution_;

@@ -8,11 +8,13 @@
 namespace rgn::studio {
 enum class SceneDomain {
     ground,
-    volume
+    volume,
+    mixed
 };
 struct VolumeConfiguration {
     VolumeSettings settings;
     VolumeBuildLimits limits;
+    std::optional<Aabb> bounds{};
 };
 struct SceneBuilders {
     const GroundBuilder& ground;
@@ -33,6 +35,7 @@ struct PreviewDefinition {
 };
 PreviewDefinition defaultPreview();
 PreviewDefinition defaultVolumePreview();
+PreviewDefinition defaultMixedPreview();
 // Development scene; geometry is owned once, never per render frame/agent.
 // Geometry cap covers vector payload, excluding allocator metadata/control.
 class PreviewScene {

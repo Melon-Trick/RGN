@@ -1,0 +1,25 @@
+{
+  "origin": [32, 16, 64],
+  "bodyHalf": [0.25, 0.25, 0.25],
+  "spawn": [2, 0, 0],
+  "goal": [14, 0, 0],
+  "platforms": [[[0, -1, -2], [6, -0.25, 2]], [[10, -1, -2], [16, -0.25, 2]]],
+  "obstacles": [[[7, -0.25, -1.5], [9, 2, 1.5]]],
+  "localBounds": [[-2, -1, -4], [18, 9, 4]],
+  "volumeBounds": [[0, 2.5, -2], [16, 8, 2]],
+  "maximumGeometryBytes": 65536,
+  "maximumBuildWork": 20000000,
+  "maximumDepth": 3,
+  "maximumTemporaryBytes": 1048576,
+  "maximumRetainedBytes": 4194304,
+  "maximumCells": 1048576,
+  "physicalStep": 0.125,
+  "contactPositionTolerance": 0.000001,
+  "maximumSubdivision": 26,
+  "volumeGenerationDistance": 12,
+  "ports": [
+    {"supported":[4,0,0],"airborne":[4,4,0],"departureVelocity":[0,3,0]},
+    {"supported":[12,0,0],"airborne":[12,4,0],"departureVelocity":[0,3,0]}
+  ],
+  "transfer": {"speed":32,"acceleration":64,"range":8,"duration":2,"costRate":1,"fixedCost":0,"priority":0}
+}

@@ -77,11 +77,39 @@ et effort de contrainte. Box2D publie les observations de contact après
 intégration. OMPL distingue validité d'un état et balayage d'un mouvement.
 Voir les quatre sources ci-dessus.
 
+### P02 — Une scène mixte, une recherche et des liens possédés par la requête
+
+`PreviewScene` construit Ground et Volume depuis les mêmes boîtes locales et
+avec le même crédit de construction. Le volume connu peut être un sous-volume
+explicite de la scène. Les deux providers gardent leurs propres limites
+mémoire. Les liens sont deux ports Studio configurés, avec poses et vitesses
+de départ locales et un modèle de transfert. Le trajet inverse renverse ces
+vitesses. `SceneJourney` possède les sources et les liens jusqu'à la retraite
+du plan. Les modèles résolus du catalogue alimentent les sources, tandis que
+la configuration de recherche avancée réutilise les réglages du profil sans
+reprendre la sélection de mouvements déjà consommée. Cela respecte le refus
+existant du builder en cas de deux propriétaires des mouvements. Les
+préparations conservent les modèles nécessaires à l'exécution après la
+retraite de la vue. Aucun autre solveur ou contrôleur n'est créé.
+
+Un raccord implicite par proximité ne représenterait ni le contact ni la
+vitesse de départ. Des vues de scène séparées pourraient diverger pendant
+une édition. Les ports dirigés suivent les transitions de mode de LaValle
+et les liens hôtes explicites de [Detour](https://recastnav.com/structdtOffMeshConnection.html).
+La preuve physique conserve la séparation topologie/mouvement d'OMPL.
+La première scène engage ses recherches sur support et conserve le maintien
+observé après un arrêt aérien. Le départ d'une nouvelle recherche en plein
+vol et les transformations de guide qui pourraient changer une jonction
+seront qualifiés séparément. Le coût ajouté au montage est borné par les
+deux générations natives et deux liens. La durée du montage est chargée au
+même budget de navigation que la recherche, hors résolution du profil
+déjà possédée par Studio.
+
 ### Prochaine action
 
-[D82](docs/studio.md#mixed-force-host) qualifie l'hôte sur la séquence
-déclarée, avec trois catégories mixtes, onze régressions par OS et cinq
-cas instrumentés. Relier `PreviewScene` aux deux providers depuis la même
-géométrie et `SceneJourney` à `JoinedMovementSource`, avec propriété
-explicite de la vue, des liens et des snapshots. Qualifier la recherche
-de bout en bout, la publication et l'entrée Studio habituelle.
+[D82](docs/studio.md#mixed-force-host) qualifie l'hôte physique.
+[D83](docs/studio.md#studio-mixed-journey) qualifie la recherche, la
+publication et la fenêtre mixte, avec quinze cas par OS, cinq cas
+instrumentés, quatre scénarios graphiques et le lanceur Windows. La
+publication depuis un arrêt qui reste aérien conserve l'ancienne scène.
+Après le commit, ouvrir la reprise explicite depuis l'état observé en vol.

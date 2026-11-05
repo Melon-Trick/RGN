@@ -1,0 +1,46 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation/journey.h"
+#include "simulation/movement_descriptions.h"
+#include <stdexcept>
+
+namespace rgn::studio {
+namespace {
+Aabb configuredBox(Vec3 low, Vec3 high) {
+    const auto bounds = Aabb::fromCorners(low, high);
+    if (!bounds)
+        throw std::invalid_argument("Invalid configured mixed box");
+    return *bounds;
+}
+}
+PreviewDefinition defaultMixedPreview() {
+    auto value = defaultPreview();
+    value.domain = SceneDomain::mixed;
+    value.origin = @origin@;
+    value.body = @body@;
+    value.spawn = @spawn@;
+    value.goal = @goal@;
+    value.platforms = {@platforms@};
+    value.obstacles = {@obstacles@};
+    value.localBounds = @localBounds@;
+    value.maximumGeometryBytes = @maximumGeometryBytes@;
+    value.maximumBuildWork = @maximumBuildWork@;
+    value.volume = VolumeConfiguration{VolumeSettings(@maximumDepth@),
+        {@maximumTemporaryBytes@,@maximumRetainedBytes@,@maximumCells@},@volumeBounds@};
+    return value;
+}
+JourneySettings defaultMixedJourneySettings() {
+    auto value = defaultVolumeJourneySettings();
+    value.physics.constraint = simulation::ForceConstraint::mixedContacts;
+    value.physics.contactPositionTolerance = @contactPositionTolerance@;
+    value.maximumSubdivision = @maximumSubdivision@;
+    value.physicalStep = @physicalStep@;
+    value.execution.maximumStep = @physicalStep@;
+    value.volume->generationDistance = @volumeGenerationDistance@;
+    value.smoothing.enabled = false;
+    value.following.enabled = false;
+    value.mixed = MixedJourneySettings{{@ports@},simulation::demonstration::dashing(
+        {@transfer_speed@,@transfer_acceleration@,@transfer_range@,@transfer_duration@},
+        {@transfer_costRate@,@transfer_fixedCost@,@transfer_priority@}),@transfer_duration@};
+    return value;
+}
+} // namespace rgn::studio

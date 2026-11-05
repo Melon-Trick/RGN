@@ -122,8 +122,11 @@ public:
             });
         sgl_end();
         if (!motion.prediction.empty()) {
-            constexpr std::array<std::array<float, 3>, 4> colors{
-                {{.3F, .9F, .5F}, {1.F, .65F, .15F}, {.75F, .4F, 1.F}, {1.F, .65F, .15F}}};
+            constexpr std::array<std::array<float, 3>, 5> colors{{{.3F, .9F, .5F},
+                                                                  {1.F, .65F, .15F},
+                                                                  {.75F, .4F, 1.F},
+                                                                  {1.F, .65F, .15F},
+                                                                  {.95F, .45F, .65F}}};
             sgl_begin_lines();
             for (const auto& segment : motion.prediction) {
                 const auto color = colors.at(segment.model);

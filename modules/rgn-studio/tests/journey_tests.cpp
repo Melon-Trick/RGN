@@ -763,6 +763,128 @@ void editResources() {
                 && held.physicalUsed() == scarce.physicalWork,
             "candidate settings cannot renew old stop grant or fake release/publication");
 }
+void mixedJourneys() {
+    const auto definition = defaultMixedPreview();
+    auto geometry = scene(definition);
+    require(geometry.ground().mesh && geometry.volume().volume
+                && geometry.ground().mesh->revision() == geometry.volume().volume->revision(),
+            "one scene revision publishes both native providers");
+    const auto config = defaultMixedJourneySettings();
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+    for (const bool reverse : {false, true}) {
+        require(journey.plan(reverse), "mixed native source composition starts");
+        ready(journey);
+        require(journey.report().proposal && journey.report().proposal->phases == 5,
+                "mixed search selects ground, transfer, volume, transfer and ground");
+        const auto& from = config.mixed->ports[reverse ? 1 : 0];
+        const auto& to = config.mixed->ports[reverse ? 0 : 1];
+        bool leftSupport = false, reachedAirExit = false;
+        std::optional<SourceRevision> owner;
+        for (unsigned tick = 0; tick < 256 && journey.phase() != JourneyPhase::arrived; ++tick) {
+            journey.step();
+            require(journey.phase() != JourneyPhase::failed, "mixed command executes");
+            const auto observed = journey.view().observation;
+            if (observed.owner) {
+                if (!owner)
+                    owner = observed.owner;
+                require(observed.owner == owner && observed.body.value == 1,
+                        "one authority and body through all native phases");
+            }
+            if (observed.state.position == definition.origin + from.airborne
+                && observed.state.velocity == from.departureVelocity)
+                leftSupport = !observed.state.support;
+            if (observed.state.position == definition.origin + to.airborne
+                && observed.state.velocity == to.departureVelocity * -1)
+                reachedAirExit = !observed.state.support;
+        }
+        const auto arrived = journey.view().observation;
+        require(journey.phase() == JourneyPhase::arrived && leftSupport && reachedAirExit
+                    && arrived.state.position
+                           == definition.origin + (reverse ? definition.spawn : definition.goal)
+                    && arrived.state.support && arrived.state.velocity == Vec3{} && !arrived.owner,
+                "both nonzero air junctions and final support are observed");
+    }
+}
+void mixedRefusals() {
+    auto blocked = defaultMixedPreview();
+    blocked.obstacles.push_back(*Aabb::fromCorners({3.5, 1.25, -.5}, {4.5, 2, .5}));
+    auto geometry = scene(blocked);
+    auto config = defaultMixedJourneySettings();
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(false), "blocked link still builds both native sources");
+    finish(journey);
+    require(journey.phase() == JourneyPhase::failed
+                && journey.report().search.status == SearchStatus::noPath
+                && !journey.view().observation.owner && journey.physicalUsed() == 0,
+            "the explicit link is rejected by physical search before any command");
+    config.navigationWork = 1;
+    SceneJourney scarce(
+        geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+    require(!scarce.plan(false) && scarce.report().source == SearchSourceStatus::workLimit
+                && !scarce.view().observation.owner,
+            "mixed source generation consumes the same attempt grant");
+}
+void mixedPublication() {
+    auto definition = defaultMixedPreview();
+    auto geometry = scene(definition);
+    const auto config = defaultMixedJourneySettings();
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(false), "mixed plan for publication");
+    ready(journey);
+    for (unsigned tick = 0; tick < 256; ++tick) {
+        journey.step();
+        if (journey.currentModel() == "rgn.transfer"
+            && journey.view().observation.state.velocity.y < 0)
+            break;
+    }
+    const auto before = journey.view().observation;
+    require(before.owner && !before.state.support && before.state.velocity.y < 0,
+            "edit is requested during the committed descent");
+    definition.obstacles.clear();
+    require(journey.requestEdit(definition, config), "mixed geometry edit queues");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::waitingForStop
+                && journey.view().observation.source == before.source
+                && journey.view().observation.owner == before.owner,
+            "the active landing retains its old scene and authority");
+    for (unsigned tick = 0; tick < 256 && journey.editReport().phase == EditPhase::waitingForStop;
+         ++tick)
+        journey.step();
+    const auto published = journey.view().observation;
+    require(journey.editReport().phase == EditPhase::published && published.source != before.source
+                && published.state.support && !published.owner && published.state.velocity == Vec3{}
+                && published.time > before.time,
+            "mixed scene publishes only after an observed landing and release");
+    require(journey.plan(false), "explicit replan on the published scene");
+    ready(journey);
+    finish(journey);
+    require(journey.phase() == JourneyPhase::arrived
+                && journey.view().observation.state.position == definition.origin + definition.goal,
+            "replanned route reaches the supported destination");
+
+    require(journey.plan(true), "mixed return for the airborne publication refusal");
+    ready(journey);
+    for (unsigned tick = 0; tick < 256 && journey.currentModel() != "rgn.flight"; ++tick)
+        journey.step();
+    const auto flying = journey.view().observation;
+    require(journey.currentModel() == "rgn.flight" && flying.owner && !flying.state.support,
+            "the second edit is requested during free flight");
+    definition.obstacles.push_back(*Aabb::fromCorners({1, 0, 3}, {2, 1, 3.5}));
+    require(journey.requestEdit(definition, config), "airborne geometry edit queues");
+    journey.frame(0);
+    for (unsigned tick = 0; tick < 256 && journey.editReport().phase == EditPhase::waitingForStop;
+         ++tick)
+        journey.step();
+    const auto held = journey.view().observation;
+    require(journey.editReport().phase == EditPhase::refused
+                && journey.editReport().issue == EditIssue::bodyState
+                && held.source == flying.source && !held.state.support
+                && held.state.velocity == Vec3{} && !held.owner,
+            "airborne rest keeps its original physical scene until support is observed");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -780,6 +902,12 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "compound-body")
             compoundBody();
+        else if (category == "mixed-journeys")
+            mixedJourneys();
+        else if (category == "mixed-refusals")
+            mixedRefusals();
+        else if (category == "mixed-publication")
+            mixedPublication();
         else if (category == "edit-admission")
             editAdmission();
         else if (category == "edit-publication")

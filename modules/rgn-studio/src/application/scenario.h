@@ -2,6 +2,7 @@
 #pragma once
 #include "settings.h"
 #include "navigation/journey.h"
+#include "simulation/movement_descriptions.h"
 #include <algorithm>
 #include <cstdio>
 #include <stdexcept>
@@ -50,7 +51,10 @@ public:
                 request(JourneyAction::interrupt);
                 interrupted_ = true;
             } else if (settings_.scenario == Scenario::edit && phase == JourneyPhase::executing
-                       && !journey_.view().observation.state.support && !edited_) {
+                       && !journey_.view().observation.state.support && !edited_
+                       && (settings_.domain != SceneDomain::mixed
+                           || (journey_.currentModel() == simulation::demonstration::keys::transfer
+                               && journey_.view().observation.state.velocity.y < 0))) {
                 auto definition = scene_.definition();
                 if (definition.domain == SceneDomain::ground) {
                     const auto& destination = definition.platforms.back();

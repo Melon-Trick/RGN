@@ -9,7 +9,7 @@ namespace rgn::studio::simulation::demonstration {
 // kernel behavior keys. The same public builder interprets every description.
 namespace keys {
 inline constexpr std::string_view walk = "rgn.walk", jump = "rgn.jump", dash = "rgn.dash",
-                                  flight = "rgn.flight";
+                                  flight = "rgn.flight", transfer = "rgn.transfer";
 }
 inline MovementDescription walking(MovementLimits limits, MovementObjective objective) {
     return {limits,

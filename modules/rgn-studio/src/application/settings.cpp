@@ -10,7 +10,8 @@ bool Settings::valid() const noexcept {
            && std::isfinite(inspectorShare) && inspectorShare > 0 && inspectorShare < 1
            && maximumCaptureBytes > 0 && (capturePath.empty() || maximumFrames > 0)
            && camera.valid() && viewport.valid()
-           && (domain == SceneDomain::ground || domain == SceneDomain::volume)
+           && (domain == SceneDomain::ground || domain == SceneDomain::volume
+               || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0)
            && (!simulationDelta
                || (scenario != Scenario::none && std::isfinite(*simulationDelta)
@@ -72,6 +73,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.domain = SceneDomain::ground;
             else if (value == "volume")
                 settings.domain = SceneDomain::volume;
+            else if (value == "mixed")
+                settings.domain = SceneDomain::mixed;
             else
                 accepted = false;
         } else if (option == "--scenario") {

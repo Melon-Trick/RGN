@@ -121,6 +121,12 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
         const auto world = mesh.frame().toWorld(point);
         if (!world)
             return SearchSourceStatus::numericRange;
+        // Mixed Ground geometry also contains solid obstacle tops. A raster
+        // sample belongs to the declared supports only at their own height.
+        if (mixedContactTolerance
+            && std::abs(world->y + physics.shape.bottomOffset() - plane())
+                   > mesh.settings().cellHeight + mesh.settings().maximumInputError)
+            return SearchSourceStatus::ready;
         for (std::size_t i = 0; i < platforms.size(); ++i) {
             if (!context.work.consume(1))
                 return SearchSourceStatus::workLimit;

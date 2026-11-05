@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T18g/D83 couvre la recherche et l'exécution Studio à partir de Ground et Volume.
+Cibler `^rgn[.]studio-(mixed-|settings$|force-mixed-|journey-(journeys|controls|profiles)$|volume-(geometry|journeys|interruption)$|edit-(admission|publication)$)`
+sur Windows et Linux. Rejouer `mixed-journeys`, `mixed-refusals` et
+`mixed-publication` dans `rgn.studio-journey-sanitized`, ainsi que `journeys`
+dans ce binaire et dans `rgn.studio-volume-sanitized`.
+Sous Windows, utiliser `journey_desktop.py --domain mixed` avec un répertoire
+de sortie borné et les scénarios avant, retour, arrêt et édition choisis.
+
 T18g/D82 couvre le régime mixte dans l'hôte physique Studio. Cibler
 `^rgn[.]studio-(force-|journey-(journeys|controls)$|volume-(journeys|interruption)$|edit-admission$)`
 sur Windows et Linux. Sous ASan/UBSan, rejouer `mixed-journey`,

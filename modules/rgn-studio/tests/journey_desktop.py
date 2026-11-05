@@ -15,12 +15,13 @@ def main():
     parser.add_argument("--case", action="append", choices=["forward", "roundtrip", "airborne", "interruption", "edited", "editing"])
     parser.add_argument("--width", type=int, default=1200)
     parser.add_argument("--height", type=int, default=850)
-    parser.add_argument("--domain", choices=["ground", "volume"], default="ground")
+    parser.add_argument("--domain", choices=["ground", "volume", "mixed"], default="ground")
     args = parser.parse_args()
     executable = args.executable.resolve(strict=True)
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    config = json.loads((Path(__file__).resolve().parents[1] / ("config/volume.json" if args.domain == "volume" else "config/preview.json")).read_text())
+    config_name = {"ground": "preview", "volume": "volume", "mixed": "mixed"}[args.domain]
+    config = json.loads((Path(__file__).resolve().parents[1] / "config" / f"{config_name}.json").read_text())
     spawn = [a+b for a, b in zip(config["spawn"], config["origin"])]
     goal = [a+b for a, b in zip(config["goal"], config["origin"])]
     last = config["platforms"][-1] if args.domain == "ground" else None
@@ -42,6 +43,10 @@ def main():
                  ("edited", "edit", 400, "arrived")]
         if args.case and "editing" in args.case:
             parser.error("Volume pending-publication timing is verified by native tests; no fixed-frame capture for that transient state")
+    if args.domain == "mixed":
+        cases = [case for case in cases if case[0] != "editing"]
+        if args.case and "editing" in args.case:
+            parser.error("Mixed publication timing is verified by the native tests")
     if args.case:
         cases = [case for case in cases if case[0] in args.case]
     for name, scenario, frames, expected in cases:

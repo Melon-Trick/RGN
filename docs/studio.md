@@ -1479,3 +1479,62 @@ Les trois catégories mixtes et onze régressions directes passent sur
 Windows et Linux. Les trois cas mixtes, les parcours au sol et
 l'interruption en vol passent sous ASan/UBSan Linux. Le format et le
 nommage ont été vérifiés sur l'hôte et le corpus concernés.
+
+<a id="studio-mixed-journey"></a>
+
+## Trajet Ground–Volume dans la fenêtre Studio — T18g/D83
+
+`config/mixed.json` définit deux plateformes, un obstacle, un volume connu
+et deux ports. Chaque port fournit une pose sur support, une pose en vol
+et une vitesse de départ. La scène construit les deux providers avec le
+même crédit et les mêmes boîtes locales. Le Volume conserve ses limites
+propres et peut couvrir une partie du monde physique. Le sampler Ground
+écarte les sommets d'obstacle au-delà de la précision du raster des supports.
+
+La requête possède ses sources et ses deux liens jusqu'à la fin de la
+recherche. Elle consomme les modèles résolus du profil, puis transmet
+au builder avancé les réglages de navigation. Le planificateur conserve
+le même contrôle de mouvement pour les arcs du sol, du vol et des
+transferts. Les modèles nécessaires aux commandes vivent dans la séquence
+préparée et restent utilisables après la retraite des sources. Les vues
+séparées par scène risqueraient de diverger à l'édition. Les liens par
+proximité perdraient les contacts et vitesses déclarés. La composition suit
+les états de mode et les liens explicites, avec une validation physique
+distincte de la topologie. [LaValle, modes](https://lavalle.pl/planning/ch7.pdf),
+[Detour, liens hôtes](https://recastnav.com/structdtOffMeshConnection.html),
+[OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html).
+
+La composition retient **O(1)** métadonnées et deux liens en plus des
+ressources des deux sources. La génération et la recherche consomment un
+budget cumulatif. Les limites du raster, du Volume et de la recherche
+continuent d'encadrer leurs propres données. L'édition construit les deux
+providers candidats, puis attend la fin physique de la commande en cours
+avant de publier leur révision commune. Elle ne redémarre pas le trajet.
+Un arrêt qui maintient le corps en l'air garde la scène physique d'origine.
+
+Sous Windows, le binaire `rgn.studio.exe --domain mixed` lance la scène
+dans la fenêtre habituelle. Le lanceur PowerShell fournit la même entrée.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','mixed'
+```
+
+Les quatre scénarios graphiques vérifiés
+couvrent l'arrivée en 8 s simulées, l'aller-retour en 16 s, l'interruption
+avec maintien en vol et l'édition demandée pendant la réception. Le
+trajet aller utilise cinq phases, 39 070 crédits de navigation et 12 044
+crédits physiques dans cette configuration. Après publication de la
+révision 2, l'action de replanification rejoint la destination sur support.
+Les captures de validation montrent le trajet, le corps observé et l'état
+de l'autorité dans l'inspecteur.
+
+Les trois cas mixtes et douze régressions directes passent sur Windows
+et Linux. Les trois cas et deux régressions passent sous ASan/UBSan Linux.
+Le contrôle automatisé de nommage couvre les quatre unités du modèle et
+leurs headers. `main.cpp`, `view.cpp`, `viewport.cpp` et `scenario.h` sont
+hors de cette base Linux. Leur compilation et les captures Windows
+couvrent le chemin graphique. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
+
+La première scène planifie depuis un support. L'arrêt en vol maintient
+le corps observé. La reprise depuis une observation aérienne, le lissage
+et le suivi des jonctions restent des qualifications distinctes.

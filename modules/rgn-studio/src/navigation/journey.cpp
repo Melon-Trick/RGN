@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "journey.h"
 #include "simulation/movement_descriptions.h"
+#include <rgn/planning/joined_movement.h>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -12,12 +13,18 @@ namespace {
 constexpr std::array modelKeys{simulation::demonstration::keys::walk,
                                simulation::demonstration::keys::jump,
                                simulation::demonstration::keys::dash,
-                               simulation::demonstration::keys::flight};
+                               simulation::demonstration::keys::flight,
+                               simulation::demonstration::keys::transfer};
+std::span<const std::string_view> selectedModels(const JourneySettings& settings) noexcept {
+    constexpr static std::array mixed{modelKeys[0], modelKeys[3], modelKeys[4]};
+    if (settings.mixed)
+        return mixed;
+    return settings.volume ? std::span(modelKeys).subspan(3, 1) : std::span(modelKeys).first(3);
+}
 bool validModels(const JourneySettings& settings, std::span<const std::string> models) noexcept {
     if (models.size() > modelKeys.size())
         return false;
-    const auto selected = settings.volume ? std::span(modelKeys).last(1)
-                                          : std::span(modelKeys).first(modelKeys.size() - 1);
+    const auto selected = selectedModels(settings);
     // K permission keys, M host declarations: O(K*M+K^2) bounded comparisons,
     // O(1) temporary storage, no model construction or string/vector copy. The
     // finite demo keys bound admitted key bytes too; caller storage is separate.
@@ -33,6 +40,8 @@ bool validModels(const JourneySettings& settings, std::span<const std::string> m
 bool validStages(const JourneySettings& settings) noexcept {
     const auto& smoothing = settings.smoothing;
     const auto& following = settings.following;
+    if (settings.mixed && (!settings.volume || smoothing.enabled || following.enabled))
+        return false;
     const std::array ranges{settings.walk.limits.maximumRange,
                             settings.jump.limits.maximumRange,
                             settings.dash.limits.maximumRange};
@@ -74,10 +83,12 @@ simulation::SceneWorld
 SceneJourney::world(const PreviewScene& scene, const JourneySettings& settings, MovementBody body) {
     const auto& d = scene.definition();
     const auto free = d.domain == SceneDomain::volume;
-    if (bool(settings.volume) != free
-        || settings.physics.constraint
-               != (free ? simulation::ForceConstraint::freeSpace
-                        : simulation::ForceConstraint::support))
+    const auto mixed = d.domain == SceneDomain::mixed;
+    const auto constraint = mixed  ? simulation::ForceConstraint::mixedContacts
+                            : free ? simulation::ForceConstraint::freeSpace
+                                   : simulation::ForceConstraint::support;
+    if (bool(settings.volume) != (free || mixed) || bool(settings.mixed) != mixed
+        || settings.physics.constraint != constraint)
         throw std::invalid_argument("Scene/profile actuator domain mismatch");
     const auto bottom = d.body.bottomOffset();
     const auto plane = free ? std::numeric_limits<double>::quiet_NaN()
@@ -110,11 +121,14 @@ SceneJourney::world(const PreviewScene& scene, const JourneySettings& settings, 
         box.obstacles.push_back(*bounds);
     }
     simulation::SceneWorld result{std::move(box), std::move(surfaces)};
-    if (free) {
-        result.domain = d.localBounds;
+    if (free || mixed) {
+        result.domain = Aabb::fromCorners(d.localBounds.minimum() + physicalOrigin,
+                                          d.localBounds.maximum() + physicalOrigin);
         if (!result.domain)
             throw std::invalid_argument("Physical Volume domain range");
     }
+    if (mixed)
+        result.mixedContactTolerance = settings.physics.contactPositionTolerance;
     return result;
 }
 NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
@@ -128,9 +142,9 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
         || settings.playbackRate <= 0 || !settings.maximumStepsPerFrame
         || !settings.searchExpansionsPerTick || !settings.previewSamplesPerAction
         || !settings.gravity.finite()
-        || (!settings.volume
+        || ((!settings.volume || settings.mixed)
             && (settings.gravity.x != 0 || settings.gravity.z != 0 || settings.gravity.y >= 0))
-        || (!settings.volume
+        || ((!settings.volume || settings.mixed)
             && (!positive(settings.generation.edgeSpacing)
                 || !nonnegative(settings.generation.maximumProjectionDistance)))
         || !nonnegative(settings.checks.positionTolerance)
@@ -151,12 +165,13 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
         for (const auto& variant : settings.volume->variants)
             if (!variant.velocity.finite() || variant.hostState != 0)
                 throw std::invalid_argument("Unsupported physical Volume variant");
-    } else
+    }
+    if (!settings.volume || settings.mixed)
         for (const auto duration : settings.durations)
             if (!positive(duration))
                 throw std::invalid_argument("Invalid movement duration");
     const std::array descriptions{settings.walk, settings.jump, settings.dash};
-    std::array<MovementCatalogueInput, 4> declarations{};
+    std::array<MovementCatalogueInput, modelKeys.size()> declarations{};
     for (std::size_t i = 0; i < descriptions.size(); ++i) {
         declarations[i] = {
             modelKeys[i],
@@ -169,11 +184,25 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
     if (settings.volume) {
         const auto& volume = *settings.volume;
         declarations[count++] = {
-            modelKeys.back(),
+            modelKeys[3],
             {13, revision.revision},
             volume.movement,
             {volume.generationDistance.value_or(volume.movement.limits.maximumRange),
              std::span<const double>(&volume.duration, 1)}};
+    }
+    if (settings.mixed) {
+        const auto& mixed = *settings.mixed;
+        if (!positive(mixed.duration))
+            throw std::invalid_argument("Invalid mixed transfer duration");
+        for (const auto& port : mixed.ports)
+            if (!port.supported.finite() || !port.airborne.finite()
+                || !port.departureVelocity.finite())
+                throw std::invalid_argument("Invalid mixed navigation port");
+        declarations[count++] = {
+            modelKeys[4],
+            {14, revision.revision},
+            mixed.transfer,
+            {mixed.transfer.limits.maximumRange, std::span<const double>(&mixed.duration, 1)}};
     }
     WorkBudget work(settings.profile.work);
     auto available = MovementCatalogueBuilder()
@@ -183,8 +212,7 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
         throw std::bad_alloc();
     if (!available.catalogue)
         throw std::invalid_argument("Development movement catalogue refused");
-    const auto selected = settings.volume ? std::span(modelKeys).last(1)
-                                          : std::span(modelKeys).first(descriptions.size());
+    const auto selected = selectedModels(settings);
     NavigationSettings values{settings.strategy,
                               settings.searchLimits,
                               settings.checks,
@@ -235,8 +263,16 @@ SceneJourney::SceneJourney(PreviewScene& scene,
             body,
             supported(world_,
                       scene.definition().spawn
-                          + (settings_.volume ? Vec3{} : scene.definition().origin)),
+                          + (scene.definition().domain == SceneDomain::volume
+                                 ? Vec3{}
+                                 : scene.definition().origin)),
             settings_.physics) {}
+struct SceneJourney::MixedSource {
+    std::unique_ptr<GroundMovementSource> ground;
+    std::unique_ptr<MovementSource> volume;
+    std::array<MovementSourceLink, 2> links;
+    std::optional<JoinedMovementSource> joined;
+};
 struct SceneJourney::EditCandidate {
     PreviewScene scene;
     JourneySettings settings;
@@ -245,12 +281,16 @@ struct SceneJourney::EditCandidate {
     std::shared_ptr<const SteeringRegistry> steering;
 };
 SceneJourney::~SceneJourney() = default;
+void SceneJourney::retirePlanner() noexcept {
+    plan_.reset();
+    mixedSource_.reset();
+}
 void SceneJourney::retireRoute() noexcept {
     // Destroy borrowers before their world/mesh/profile. O(S+Q+A+P) teardown
     // for states, queue, prepared phases, preview; allocator costs excluded.
     // NavigationPlan retires its own search/source on completion. No refund.
     execution_.reset();
-    plan_.reset();
+    retirePlanner();
     prediction_.clear();
     proposal_.reset();
     smoothing_.reset();
@@ -263,7 +303,8 @@ bool SceneJourney::requestEdit(const PreviewDefinition& definition,
     if (queued_ != JourneyAction::none || requestedEdit_ || pendingEdit_)
         return false;
     if (!validStages(settings) || definition.domain != scene_.definition().domain
-        || bool(settings.volume) != (definition.domain == SceneDomain::volume)
+        || bool(settings.volume) != (definition.domain != SceneDomain::ground)
+        || bool(settings.mixed) != (definition.domain == SceneDomain::mixed)
         || (settings.volume && definition.origin != scene_.definition().origin)
         || settings.strategy.size() > settings.maximumStrategyKeyLength
         || (settings.volume
@@ -309,7 +350,7 @@ void SceneJourney::stageEdit() {
     try {
         editIssue_ = EditIssue::settings;
         auto configured = profile(request.settings, revision, memory_);
-        if (!request.settings.volume
+        if ((!request.settings.volume || request.settings.mixed)
             && request.definition.body.bottomOffset() != scene_.definition().body.bottomOffset()) {
             editPhase_ = EditPhase::refused;
             editIssue_ = EditIssue::bodyShape;
@@ -321,11 +362,13 @@ void SceneJourney::stageEdit() {
             throw std::invalid_argument("Builder returned another revision");
         editIssue_ = EditIssue::bodyState;
         auto physical = world(candidate, request.settings, body_);
-        if (!request.settings.volume && physical.plane() != world_.plane())
+        if ((!request.settings.volume || request.settings.mixed)
+            && physical.plane() != world_.plane())
             throw std::invalid_argument(
                 "Changing the physical contact plane requires another host capability");
-        const auto physicalOrigin =
-            request.settings.volume ? Vec3{} : candidate.definition().origin;
+        const auto physicalOrigin = candidate.definition().domain == SceneDomain::volume
+                                        ? Vec3{}
+                                        : candidate.definition().origin;
         supported(physical, candidate.definition().spawn + physicalOrigin);
         supported(physical, candidate.definition().goal + physicalOrigin);
         auto registry = steering_;
@@ -360,7 +403,8 @@ void SceneJourney::publishEdit() {
     const auto before = host_.snapshot();
     const auto support = candidate.world.contact(before.state.position, before.state.velocity);
     auto issue = EditIssue::none;
-    if (!host_.canPublishScene() || (!candidate.settings.volume && !support)
+    if (!host_.canPublishScene()
+        || ((!candidate.settings.volume || candidate.settings.mixed) && !support)
         || before.state.hostState != 0)
         issue = EditIssue::bodyState;
     else {
@@ -415,11 +459,96 @@ void SceneJourney::publishEdit() {
     editIssue_ = EditIssue::none;
 }
 void SceneJourney::fail(const char* message) {
-    plan_.reset();
+    retirePlanner();
     problem_ = message;
     phase_ = JourneyPhase::failed;
     playing_ = false;
 } // Retire planner borrowers/workspace; execution may still own real control. No credit refund or fake stop.
+NavigationBuild SceneJourney::planMixed(NavigationBuilder& composer,
+                                        MovementState initial,
+                                        MovementState terminal,
+                                        bool reverse) {
+    if (!initial.support || !terminal.support)
+        return {{NavigationIssue::unsupported}, {}};
+    const auto& departure = settings_.mixed->ports[reverse ? 1 : 0];
+    const auto& arrival = settings_.mixed->ports[reverse ? 0 : 1];
+    const auto origin = scene_.definition().origin;
+    const std::array anchors{initial,
+                             terminal,
+                             supported(world_, origin + departure.supported),
+                             supported(world_, origin + arrival.supported)};
+    const auto choice = [&](std::string_view key) {
+        const auto models = configured_.movements();
+        const auto selected = std::ranges::find_if(
+            models, [key](const auto& entry) { return entry.entry->key() == key; });
+        if (selected == models.end())
+            throw std::logic_error("Missing selected mixed movement");
+        return selected->entry->choice();
+    };
+    const std::array groundChoices{choice(modelKeys[0])}, airChoices{choice(modelKeys[3])};
+    const auto link = choice(modelKeys[4]);
+    auto ground = buildGroundMovementSource(*scene_.ground().mesh,
+                                            world_,
+                                            groundChoices,
+                                            body_,
+                                            settings_.generation,
+                                            settings_.sourceLimits,
+                                            scene_.revision(),
+                                            *navigation_,
+                                            memory_,
+                                            anchors);
+    if (!ground.source)
+        return {{NavigationIssue::source, ground.status}, {}};
+    auto volume =
+        buildVolumeMovementSource(*scene_.volume().volume,
+                                  {departure.airborne, departure.departureVelocity, {}, 0},
+                                  {arrival.airborne, arrival.departureVelocity * -1, {}, 0},
+                                  settings_.volume->variants,
+                                  airChoices,
+                                  body_,
+                                  settings_.volume->source,
+                                  scene_.revision(),
+                                  *navigation_,
+                                  memory_);
+    if (!volume.source)
+        return {{NavigationIssue::source, volume.status}, {}};
+    const auto airStart =
+        JoinedMovementSource::stateId(MovementSourceSlot::second, volume.initialState);
+    const auto airEnd = JoinedMovementSource::stateId(MovementSourceSlot::second, volume.goalState);
+    if (!airStart || !airEnd || *airStart == *airEnd)
+        return {{NavigationIssue::invalidInput}, {}};
+    auto source = std::make_unique<MixedSource>();
+    source->ground = std::move(ground.source);
+    source->volume = std::move(volume.source);
+    source->links = {MovementSourceLink{{2}, *airStart, link.model, link.durations.front()},
+                     MovementSourceLink{*airEnd, {3}, link.model, link.durations.front()}};
+    WorkContext context{*navigation_, memory_};
+    const SourceRevision revision{attempt_, 1};
+    auto joined = JoinedMovementSource::build({*source->ground, {}},
+                                              {*source->volume, scene_.volume().volume->origin()},
+                                              source->links,
+                                              body_,
+                                              revision,
+                                              context);
+    if (!joined.source)
+        return {{NavigationIssue::source, joined.status}, {}};
+    source->joined.emplace(std::move(*joined.source));
+    // The host has already consumed the profile selection in its sources.
+    // Give the advanced-source builder the same navigation values only.
+    const auto searchSettings = NavigationConfigurationBuilder()
+                                    .common(configured_.values(), scene_.revision())
+                                    .requestPolicy({})
+                                    .resolve(revision, settings_.maximumStrategyKeyLength);
+    if (!searchSettings.configuration)
+        return {{NavigationIssue::invalidSettings}, {}};
+    auto result =
+        composer.configuration(*searchSettings.configuration)
+            .source(*source->joined, {0}, initial == terminal ? SearchState{0} : SearchState{1})
+            .build(initial, terminal, revision, *navigation_, memory_);
+    if (result.plan)
+        mixedSource_ = std::move(source);
+    return result;
+}
 bool SceneJourney::plan(bool reverse) {
     if (requestedEdit_ || pendingEdit_ || host_.snapshot().owner
         || (execution_ && execution_->pending()))
@@ -444,19 +573,23 @@ bool SceneJourney::plan(bool reverse) {
     ++attempt_;
     try {
         const auto initial = host_.snapshot().state;
-        const auto destination = (reverse ? scene_.definition().spawn : scene_.definition().goal)
-                                 + (settings_.volume ? Vec3{} : scene_.definition().origin);
+        const auto destination =
+            (reverse ? scene_.definition().spawn : scene_.definition().goal)
+            + (scene_.definition().domain == SceneDomain::volume ? Vec3{}
+                                                                 : scene_.definition().origin);
         const auto terminal = supported(world_, destination);
         SearchRegistry search;
         NavigationBuilder composer;
         composer.body(body_, world_).configuration(configured_).search(search);
-        if (settings_.volume) {
+        if (settings_.volume && !settings_.mixed) {
             const auto& volume = *settings_.volume;
             composer.volume(*scene_.volume().volume, volume.variants, volume.source);
-        } else
+        } else if (!settings_.mixed)
             composer.ground(
                 *scene_.ground().mesh, world_, settings_.generation, settings_.sourceLimits);
-        auto built = composer.build(initial, terminal, {attempt_, 1}, *navigation_, memory_);
+        auto built = settings_.mixed
+                         ? planMixed(composer, initial, terminal, reverse)
+                         : composer.build(initial, terminal, {attempt_, 1}, *navigation_, memory_);
         navigationReport_.problem = built.problem;
         if (!built.plan) {
             fail("Navigation composition refused");
@@ -577,7 +710,7 @@ void SceneJourney::found() {
         }
     } else if (!plan_->execution(execution_, {attempt_, 1}))
         throw std::runtime_error("Prepared execution transfer refused");
-    plan_.reset();
+    retirePlanner();
     phase_ = JourneyPhase::ready;
 }
 void SceneJourney::synchronize() {
@@ -609,7 +742,7 @@ void SceneJourney::advance() {
             fail("Navigation terminated without complete prepared route");
         return;
     }
-    if (settings_.volume && (phase_ == JourneyPhase::arrived || phase_ == JourneyPhase::stopped)) {
+    if (airborneIdle()) {
         WorkContext physical{*physical_, memory_};
         host_.idleTick(settings_.physicalStep, physical);
         return;
@@ -668,9 +801,7 @@ void SceneJourney::step() {
 }
 void SceneJourney::play() noexcept {
     if (phase_ == JourneyPhase::ready || phase_ == JourneyPhase::executing
-        || phase_ == JourneyPhase::stopping
-        || (settings_.volume
-            && (phase_ == JourneyPhase::arrived || phase_ == JourneyPhase::stopped))) {
+        || phase_ == JourneyPhase::stopping || airborneIdle()) {
         playing_ = true;
         simulationRunning_ = true;
     }
@@ -679,7 +810,7 @@ void SceneJourney::interrupt() noexcept {
     if (plan_) {
         plan_->cancel();
         navigationReport_ = plan_->report();
-        plan_.reset();
+        retirePlanner();
         phase_ = JourneyPhase::stopped;
         playing_ = false;
     } else if (execution_) {
