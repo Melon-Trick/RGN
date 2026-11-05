@@ -2,11 +2,11 @@ id,intent,family,placement,mechanism,limitations,proof
 0,STOP,Translation et régulation,native,rgn.stop,Preference de translation seulement; pas de certificat de mouvement ou de collision,docs/kernel.md#steering-preferences
 1,SEEK,Translation et régulation,native,rgn.seek,Preference de translation seulement; pas de certificat de mouvement ou de collision,docs/kernel.md#steering-preferences
 2,ARRIVE,Translation et régulation,native,rgn.arrive,Preference de translation seulement; pas de certificat de mouvement ou de collision,docs/kernel.md#steering-preferences
-3,FLEE,Translation et régulation,native,rgn.flee,Distance de securite explicite; coincidence sans axe invente; preference testee sans demonstration physique dediee,docs/kernel.md#steering-kinematic-targets
-4,PURSUE,"Cibles prédites, offsets et relations",native,rgn.pursue,Observation valide et prediction lineaire bornee; pas interception optimale ni demonstration physique dediee,docs/kernel.md#steering-kinematic-targets
-5,EVADE,"Cibles prédites, offsets et relations",native,rgn.evade,Observation valide et prediction lineaire bornee; pas evitement garanti ni demonstration physique dediee,docs/kernel.md#steering-kinematic-targets
+3,FLEE,Translation et régulation,native,rgn.flee,Distance explicite; coincidence sans axe invente; realise sur hote holonome de test Ground/Volume; pas evitement garanti,docs/kernel.md#steering-realization
+4,PURSUE,"Cibles prédites, offsets et relations",native,rgn.pursue,Observation valide et prediction bornee; realise Ground/Volume mais oscillations observees; pas convergence ni interception optimale,docs/kernel.md#steering-realization
+5,EVADE,"Cibles prédites, offsets et relations",native,rgn.evade,Observation valide et prediction bornee; realise sur hote Ground/Volume sans corps de cible; pas evitement garanti,docs/kernel.md#steering-realization
 6,ORBIT,"Cibles prédites, offsets et relations",differee,,Composition de cibles/repères/primitives. Prévision bornée et observation hôte ; ressorts et trails nécessitent état isolé/borné. ESCORT/GUARD demandent aussi politique et perception.,
-7,MATCH_VELOCITY,Translation et régulation,native,rgn.match-velocity,Observation cinematique valide requise; preference bornee sans demonstration physique dediee,docs/kernel.md#steering-kinematic-targets
+7,MATCH_VELOCITY,Translation et régulation,native,rgn.match-velocity,Observation cinematique valide requise; vitesse realisee sur hote Ground/Volume apres virage; pas regulation de distance,docs/kernel.md#steering-realization
 8,MAINTAIN_RANGE,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
 9,MAINTAIN_BAND,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
 10,STRAFE,Translation avec orientation,differee,,Composer axes de translation et orientation ; SEEK_WHILE_AVOIDING nécessite un service d’évitement réel. Aucune sécurité déduite de poids.,

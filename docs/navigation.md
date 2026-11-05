@@ -623,8 +623,10 @@ par entrée sont dans ce seul CSV, pas dans un second backlog.
 - differee : capacité absente ou insuffisamment qualifiée, sans succès supposé.
 
 État : **7 natives, 5 recettes composées, 28 responsabilités hôtes, 86 différées**.
-Les quatre nouvelles primitives ont leurs [preuves de calcul/builder](kernel.md#steering-kinematic-targets),
-leur démonstration physique dédiée reste ouverte. Les recettes BRAKE/COAST/
+Les quatre nouvelles primitives ont leurs [preuves de calcul/builder](kernel.md#steering-kinematic-targets)
+et leur [réalisation physique dédiée](kernel.md#steering-realization) sur l'hôte de
+forces Ground/Volume. Les oscillations de poursuite restent explicites ; ni suivi
+stable, ni évitement, ni Studio interactif qualifiés par ces traces. Les recettes BRAKE/COAST/
 LIMIT_SPEED réutilisent la régulation existante ; PATH_FOLLOW compose le service
 de suivi et l'autorité ; RETURN_HOME exige un but home explicite de l'hôte et
 la navigation vers ce but. Aucune factory/fichier alias pour chaque recette.

@@ -4370,8 +4370,122 @@ compteur ; pas zéro RSS ni gain CPU annoncé. N termes, R entrées, K caractèr
 comparés : O(N*K*log(R)) plus validateurs/calculs/allocateur ; builtins O(1) en
 dimension fixe, scratch/état local constant.
 
-**T16e reste ouverte** : aucune démonstration physique/visuelle dédiée aux quatre
-nouvelles préférences. Les tests physiques historiques des trois premières ne
-la remplacent pas. Aucun évitement garanti, coordination, orientation, monde
-général 2D/2,5D/3D ou arrivée vers un acteur imprévisible qualifié par ce lot.
+**Limite de T16e.1** : les calculs ne qualifient pas leur réalisation physique.
+La démonstration dédiée est qualifiée séparément dans [T16e.2](#steering-realization).
+Aucun évitement garanti, coordination, orientation, monde général 2D/2,5D/3D ou
+arrivée vers un acteur imprévisible qualifié par ce premier lot.
 La [couverture par intention](steering_coverage.csv) garde ces limites visibles.
+
+<a id="steering-realization"></a>
+## Réalisation physique des cibles cinématiques — T16e.2
+
+**Contexte et décisions D44/D45.** U03/U05/U06 imposent des préférences
+composables et des mouvements appartenant à l'hôte ; U07/U09 imposent ressources
+mesurées et observations inspectables. Un consommateur natif de test réutilise
+SceneWorld/ForceHost du Studio, MovementSequenceBuilder et MovementExecution.
+Le kernel de production, ses stratégies et ses propriétaires restent inchangés.
+Les choix ont été consignés avant code dans objectif.md puis reportés ici.
+
+Trois sources primaires indépendantes relues le 5 novembre :
+S01/[Reynolds](https://www.red3d.com/cwr/steer/gdc99/) distingue steering et
+locomotion ; S03/[OMPL](https://ompl.kavrakilab.org/stateValidation.html) distingue
+validité d'état et de mouvement, avec limites de discrétisation ;
+S55/[ROS Actions](https://design.ros2.org/articles/actions.html) distingue demande,
+retour de progression, résultat et annulation. Elles motivent les frontières,
+pas une preuve de nos formules ou de la physique Minecraft. Aucun code importé.
+
+**Raccord hôte.** À chaque frontière de phase, une observation réelle du corps
+alimente le builder de steering existant. L'hôte holonome de test déclare une
+phase à accélération constante : position terminale = position observée +
+(vitesse observée + vitesse proposée) * durée / 2. Corps entier, support,
+vitesse et capacités passent par la préparation existante ; seule l'intégration
+de forces de ForceHost modifie la pose. Le endpoint prédit n'est jamais assigné
+au corps. Quatre intervalles physiques par phase, reçus et retrait d'autorité
+réels. Une nouvelle cible ne retargete pas une commande engagée.
+
+La cible est une balise cinématique sans corps ni collision : signal hôte
+déterministe, position continue et vitesse constante par morceaux, changement
+de direction à quatre secondes pour matching/poursuite. Son passé est défini
+avant le début du corpus. Observation retardée de 0,125 s, validité jusqu'à
+now + 0,5 s, repère/révisions explicites. Le prédicteur ne connaît pas le virage
+futur ; la latence reste visible. Ce signal n'est pas un second agent coordonné.
+Alternatives écartées : écrire une courbe dans le corps, contourner la validation,
+ajouter un contrôleur parallèle ou annoncer une démo Studio non réalisée.
+
+**Corpus explicite.** Même configuration publique pour les quatre préférences :
+vitesse maximale 2, accélération 4, safeDistance 3, horizon 1 s, phases de 0,5 s,
+pas de 0,125 s. Seize phases pendant huit secondes, limite de seize commandes
+par phase, crédits navigation/physique cumulatifs de 1 000 000 chacun. Ces valeurs
+centralisées dans Corpus sont des fixtures, pas des défauts de production.
+Ground : plan supporté coplanaire ; Volume : espace libre sous gravité avec
+poussée hôte. Les deux utilisent le même modèle d'autorité et la même composition.
+Le test de composition ajoute un repère translaté de 1 000 000 unités.
+
+Cinq catégories, sans recopier les algorithmes dans le test :
+
+- Réalisation : huit scènes, vitesses/accélérations observées bornées, endpoint
+  complet effectivement rejoint et autorité libérée après chaque phase.
+- Composition/isolation : mélange poursuite/matching sur deux corps et repères,
+  registre immutable partagé, temps/effets indépendants ; pas de coordination.
+- Refus : cible expirée, collision du corps entier et capacité d'accélération
+  insuffisante ; ni pose ni temps appliqué pendant ces préparations refusées.
+- Autorité : reçu inconnu empêchant une deuxième commande, cible modifiée sans
+  effet sur la commande engagée, interruption et freinage de durée positive.
+- Ressources : crédits de préparation/physique épuisés et allocation refusée,
+  erreurs explicites sans renouvellement ou faux effet.
+
+**Résultats finis identiques Windows/Linux.** Chaque scène : 64 pas physiques,
+80 commandes. Ground : 832 crédits navigation, 480 physique, pic PMR 1 400 octets ;
+Volume : 768, 352 et 312 octets. PMR libérée après chaque phase ; setup registre,
+modèles/monde/snapshots et RSS exclus. Pas de comparaison CPU ou gain annoncé.
+
+| Préférence | Distance initiale → finale Ground | Volume | Inversions entre phases Ground / Volume |
+| --- | --- | --- | --- |
+| FLEE | 1 → 4 | 1,1180 → 4,1180 | 0 / 0 |
+| MATCH_VELOCITY | 4,1231 → 3,3894 | 4,1231 → 3,4038 | 1 / 1 |
+| PURSUE | 4,1231 → 0,9166 | 4,1533 → 0,1371 | 2 / 3 |
+| EVADE | 1 → 3,3757 | 1,1180 → 4,4670 | 0 / 0 |
+
+Une inversion désigne ici un produit scalaire négatif entre vitesses terminales
+successives, pas un diagnostic général de stabilité. Matching reproduit le virage
+de la balise puis sa vitesse, sans corriger la séparation. FLEE freine réellement
+après sortie du rayon ; sa distance finale ne vaut pas exactement safeDistance.
+PURSUE réduit la distance mais décrit des boucles et réaccélérations : **suivi
+stable/naturel non qualifié**. Accélération bornée n'implique ni jerk borné ni
+convergence. La plus grande variation discrète d'accélération observée est 7,4371
+au sol ; elle n'est pas une mesure de jerk continu. EVADE augmente la distance
+dans ce corpus sans garantir l'absence de collision avec une cible physique.
+
+**Traces et vérification visuelle.** CLI du seul binaire de développement :
+`trace ground|volume rgn.<stratégie> <plafond-de-lignes-positif>`. Catalogue de
+format possédé par trace_format dans le pilote ; plafond incluant l'en-tête,
+sortie stdout seulement, aucune écriture runtime implicite. Huit captures par OS,
+65 observations par scène, plafond 256 ; différence absolue maximale entre OS
+nulle sur ces données. Domaine/clé/cap invalides et plafond insuffisant refusent.
+Une sortie native sur /dev/full échoue explicitement à l'écriture.
+
+Le renderer scientifique consomme les traces, ne simule aucun mouvement :
+trajectoire observée/balise distinguées, point terminal du corps et carré terminal
+de la balise, vitesse et séparation sur huit secondes. Ground et Volume PNG
+1800×1440 inspectés séparément ; SVG également conservés. Entrées plafonnées à
+1 Mio chacune, sorties agrégées à 2 Mio, création exclusive ; quota insuffisant
+sans figure écrite et refus d'écrasement vérifiés. Erreurs d'I/O propagées ; une
+sortie partielle sur échec reste possible, sans nouvelle tentative implicite.
+Environnement effectivement utilisé : WSL Python 3.12.3, matplotlib 3.6.3 déjà
+installé. Ce rendu sous une version antérieure à la baseline déclarée dans
+requirements.txt ne requalifie pas cette baseline et ne modifie aucune dépendance.
+Figures : 1 132 616 octets, sans duplication de SDK ni collecte de profils.
+
+**Preuves et fin du lot.** [Archive bornée](evidence/steering-realization.zip),
+749 733 octets, SHA-256
+`86c538011aed242fc2a0987550ea3f86c4fdddc775e39512883a58fad5906542` :
+base aaaea9de5, 58 membres, manifest/empreintes LF des sources, pilotes exacts,
+logs, traces et figures. Cinq CTests par OS et cinq catégories ASan/UBSan Linux
+passent. clang-format 22.1.8 : 154 fichiers, aucune modification restante.
+Arbres existants réutilisés ; algorithmes/owners inchangés, aucune campagne
+solveurs, nouveau package ou qualification Studio interactive/Minecraft.
+
+T16e.2 est terminée dans ce périmètre. Le prochain lot doit traiter la régulation
+relative d'une cible mobile, avec hypothèses de stabilité et paramètres publics,
+plutôt que masquer les oscillations par un réglage propre à une scène. ORCA,
+coordination, orientation et autres intentions demeurent au backlog.

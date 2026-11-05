@@ -1,10 +1,18 @@
 # Validation pendant la conception de la refonte
 
+T16e.2/D44–45 : nouveau consommateur `rgn.steering-realization-contracts`, cinq
+catégories realization/composition/refusals/authority/resources. Construire cette
+cible et jouer seulement `^rgn[.]steering-realization-` sur Windows/Linux ; Linux
+mêmes cinq catégories instrumentées. Les algorithmes/owners restent inchangés :
+pas de nouvelle campagne solveurs/Studio/SDK. Si un défaut runtime est corrigé,
+élargir seulement à ses régressions directes. Traces optées des huit scènes,
+plafond de lignes explicite, comparaison des sorties entre OS, figures inspectées.
+
 T16e/D42 : `rgn.steering-target-contracts` couvre configuration/geometry/
 composition/validity/resources. Régressions directes : les cinq steering,
 cinq path-following, cinq navigation-following, configuration navigation et
 ses trois variantes incrémentales, package/consommateur installé. Scope
-`^rgn[.](steering-|path-following-|navigation-following-|navigation-configuration($|-)|kernel-build-contract$)`.
+`^rgn\.(steering-|path-following-|navigation-following-|navigation-configuration($|-)|kernel-build-contract$)`.
 Windows/Linux ; Linux ajoute cinq steering-target et cinq steering instrumentés.
 API/paramètres changés : reconstruire modèle Studio et desktop/help Windows,
 modèle Linux avec cinq following (les modes Studio restent les trois existants).

@@ -65,6 +65,36 @@ pas encore leur démonstration physique/visuelle dédiée.
 
 ### Validation et fin du lot
 
+**D44 — Réalisation de test réutilisant les propriétaires.** Après relecture de
+S01/Reynolds, S03/OMPL et S55/ROS Actions le 5 novembre, ajouter un consommateur
+natif de test, pas un contrôleur de production ou un moteur parallèle. Reprendre
+SceneWorld/ForceHost et les déclarations hôtes de mouvement déjà utilisées par
+steering_tests.cpp. L'hôte de ce corpus est holonome, accélération constante par
+phase : il fournit position terminale = position observée + (vitesse initiale +
+préférence)*durée/2, support/état conservés et durée explicite. Préparation du corps
+entier par MovementSequenceBuilder, exécution et reçus par MovementExecution.
+Aucune position du corps assignée depuis cette prédiction ; seul ForceHost intègre.
+Alternatives écartées : simulateur de steering qui écrit directement la position,
+contournement des contacts, nouvel acteur de coordination ou chemin Studio factice.
+
+**D45 — Cibles, corpus et traces.** La cible est une balise cinématique de l'hôte,
+signal déterministe position0 + vitesse*t avec observation datée et latence
+explicite, pas un deuxième personnage physique ou coopératif. Même repère/temps
+que le corps, versions nouvelles à chaque observation. Fixtures explicites :
+quatre stratégies x Ground/Volume, avec perturbation de vitesse de cible pour
+matching/poursuite et translation du repère de certains essais. Réglages de
+test centralisés et crédits cumulatifs ; pas de réglage caché du runtime.
+Comparer préférences/endpoint et observations, vérifier phases et bornes ;
+ne pas exiger ni annoncer une convergence universelle de PURSUE/EVADE.
+
+Cinq catégories : réalisation, composition/isolation, refus physiques/données,
+autorité/reçus/interruption et ressources. Capture CSV stdout optée par CLI avec
+plafond de lignes obligatoire, catalogue d'en-tête dans le pilote et échec sur
+erreur d'écriture. Renderer scientifique hors runtime, traces observées et cible
+distinctes, compteurs/versions/configurations conservés. Les figures ne sont pas
+une démo Studio interactive ou une qualification Minecraft. Les limites de
+naturalité (oscillations/variation de vitesse) seront mesurées, pas masquées.
+
 Compiler seulement les composants/consommateurs modifiés et leurs régressions
 directes, préciser le scope avant exécution dans tools/test/DEVELOPMENT.md.
 Exiger des mouvements réellement préparés et intégrés, refus explicites sans

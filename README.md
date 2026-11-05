@@ -65,8 +65,10 @@ Le premier [steering composable](docs/kernel.md#steering-preferences) fournit
 consommées par le builder commun et préparées/exécutées dans les tests physiques.
 Les [cibles cinématiques](docs/kernel.md#steering-kinematic-targets) ajoutent
 `flee/match-velocity/pursue/evade`, observations empruntées avec repère/validité
-et paramètres typés par profil. Calculs, quotas et builder sont qualifiés ;
-leur démonstration physique dédiée reste ouverte. La
+et paramètres typés par profil. Leur [réalisation physique et traces observées](docs/kernel.md#steering-realization)
+sont qualifiées sur l'hôte de forces Ground/Volume : huit scènes, cinq catégories
+par OS. La poursuite présente encore des oscillations ; suivi stable, Studio
+interactif et Minecraft ne sont pas qualifiés par ces figures. La
 [couverture des 126 intentions](docs/steering_coverage.csv) distingue les sept
 primitives, recettes composées, responsabilités hôtes et capacités différées.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet

@@ -154,7 +154,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Cibles cinématiques T16e.1](docs/kernel.md#steering-kinematic-targets) qualifiées
   en calcul/configuration/builder : quatre primitives supplémentaires
   flee/match-velocity/pursue/evade, snapshots et paramètres explicites sous quotas.
-  Leur réalisation physique/visuelle dédiée reste ouverte. La
+  Leur [réalisation physique/visuelle T16e.2](docs/kernel.md#steering-realization)
+  est qualifiée sur l'hôte holonome de forces : huit scènes, cinq catégories par
+  OS et sous instrumentation Linux, traces identiques sur ce corpus. La poursuite
+  oscille encore ; régulation relative/stabilité/naturalité restent ouvertes,
+  sans qualification Studio interactive ou Minecraft par ces figures. La
   [couverture par intention](docs/steering_coverage.csv) est explicite : 7 natives,
   5 recettes composées, 28 responsabilités hôtes et 86 capacités différées ;
   les classer ne clôt pas leurs implémentations ou leurs compositions.
