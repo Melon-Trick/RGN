@@ -156,7 +156,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Les garanties générales hors des contrats/scopes déclarés restent ouvertes.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
-  coplanaires et Volume ne suffisent pas à cocher l'ensemble.
+  [sur paliers superposés](docs/kernel.md#ground-physical-levels) qualifient
+  une descente physique au bord et un repère translaté à verticale −Z.
+  Le relief, la montée et les profils de franchissement restent ouverts.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,

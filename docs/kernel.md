@@ -5987,6 +5987,57 @@ Le formatage et le contrôle du nommage de la nouvelle unité passent.
 La [portée reproductible](../tools/test/DEVELOPMENT.md) reste limitée
 aux chemins, à la préparation et à l'admission touchés.
 
+<a id="ground-physical-levels"></a>
+
+## Paliers Ground superposés — T18c/D77
+
+Le maillage Recast du corpus conserve deux paliers qui se
+recouvrent en projection. Le graphe des polygones garde les
+connexions à l'intérieur de chaque étage. Le sampler hôte utilise
+la hauteur du polygone pour identifier le support, puis transforme
+la position de référence dans le repère déclaré. Deux ancres à
+la même coordonnée horizontale gardent leurs hauteurs et identités
+de support. L'assemblage du plan préserve ces états sans les
+projeter sur le maillage. Voir
+[Recast](https://recastnav.com/group__recast.html),
+[OMPL](https://ompl.kavrakilab.org/stateValidation.html) et
+[LaValle](https://lavalle.pl/planning/ch5.pdf).
+
+L'hôte refuse le changement de support pour la translation planaire.
+Le modèle à gravité uniforme déclare le décollage et la réception.
+Le validateur hôte impose une descente autour du bord du palier
+haut. Il exploite la concavité verticale jusqu'au milieu, puis
+une borne de dégagement horizontal sur la seconde moitié.
+La descente directe au travers du palier est refusée. Cette
+preuve analytique est en O(1) travail et mémoire pour les deux
+surfaces, hors les deux appels de bornes de la trajectoire.
+Elle porte sur le corps fixe et les modèles déclarés par ce
+corpus. Voir [NASA Glenn](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/ballistic-flight-equations/)
+pour la composante verticale sous gravité constante.
+
+Le même plan et la même autorité composent la translation et
+la descente. L'hôte intègre le mouvement à partir de sa pose
+et de sa vitesse observées, puis déduit le support du point
+d'arrivée avant l'impulsion de réception. Il ne lit pas la
+position échantillonnée par le planificateur pour appliquer
+une commande. La recherche A* dans le repère Y et Dijkstra dans
+le repère translaté à verticale −Z trouvent un coût 8. Dans les
+deux cas, les observations attestent le décollage, la réception,
+la position finale et la libération de la même autorité.
+Un budget nul refuse la construction de source sans candidat
+ni stockage supplémentaire. Un changement de révision du support
+invalide le plan avant publication.
+
+Le corpus distingue la descente au bord et la connexité du
+maillage. Il couvre des paliers plats et un transfert descendant.
+Le relief, la montée et le franchissement physique sous profils
+restent à traiter séparément.
+
+Les quatre catégories et cinq régressions directes passent
+sur Windows et Linux. Les quatre catégories passent aussi sous
+ASan/UBSan. Formatage et nommage contrôlés. Voir la
+[portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="compound-body-rotation"></a>
 
 ## Corps composés en rotation — T18a/D74

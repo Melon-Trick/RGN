@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T18c/D77 couvre les paliers superposés, la descente physique, le repère
+cardinal et les ressources. Cibler
+`^rgn[.](ground-levels-|ground-(generation|parameters|precision)$|movement-graph-ground$|navigation-journeys$)`
+sur Windows et Linux. Rejouer `separation`, `transfer`, `frame` et `resources`
+dans `rgn.ground-levels-sanitized`. Le corpus utilise le builder Ground
+natif et des observations intégrées indépendantes des échantillons du modèle.
+
 T18b/D76 couvre la forme composée canonique de scène, le changement de
 trajet et l'admission d'une édition. Cibler les binaires Studio `preview`,
 `journey`, `volume`, `following`, `smoothing` et `force`.
