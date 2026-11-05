@@ -168,6 +168,9 @@ struct PackagePhasePolicy final : rgn::MovementPhasePolicy {
     }
 };
 int main() {
+    using enum rgn::CardinalAxis;
+    constexpr auto turn = rgn::CardinalRotation::fromAxes(positiveY, negativeZ, negativeX);
+    static_assert(turn && turn->rotate({3, 5, 7}) == rgn::Vec3{-7, 3, -5});
     const auto first = rgn::JoinedMovementSource::stateId(rgn::MovementSourceSlot::first, {0});
     const auto second = rgn::JoinedMovementSource::stateId(rgn::MovementSourceSlot::second, {0});
     if (!first || !second || first == second)

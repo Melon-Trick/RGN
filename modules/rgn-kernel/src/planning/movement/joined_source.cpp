@@ -24,14 +24,34 @@ std::uint64_t encode(std::uint64_t slot, std::uint64_t id) noexcept {
     return (slot << idBits) | id;
 }
 
-Status translate(MovementState& state, Vec3 translation) noexcept {
-    state.position = state.position + translation;
-    return state.position.finite() ? Status::ready : Status::numericRange;
+bool validFrame(const MovementSourceView& view) noexcept {
+    const auto error = view.maximumRoundTripError;
+    return view.translation.finite() && (!error || (std::isfinite(*error) && *error >= 0));
+}
+
+Status toWorld(MovementState& state, const MovementSourceView& view) noexcept {
+    const auto point = view.rotation.rotate(state.position);
+    const auto position = point + view.translation;
+    const auto velocity = view.rotation.rotate(state.velocity);
+    if (!position.finite() || !velocity.finite())
+        return Status::numericRange;
+    if (view.maximumRoundTripError) {
+        // The signed permutation preserves the maximum component error. Work
+        // and scratch are O(1) per state, excluding child and model callbacks.
+        const auto error = (position - view.translation) - point;
+        if (!error.finite()
+            || std::max({std::abs(error.x), std::abs(error.y), std::abs(error.z)})
+                   > *view.maximumRoundTripError)
+            return Status::numericRange;
+    }
+    state.position = position;
+    state.velocity = velocity;
+    return Status::ready;
 }
 
 Status remap(MovementTransition& transition,
              std::uint64_t slot,
-             Vec3 translation,
+             const MovementSourceView& view,
              MovementBody body) noexcept {
     if (transition.request.body.value != body.value)
         return Status::invalid;
@@ -41,20 +61,19 @@ Status remap(MovementTransition& transition,
     transition.from.value = encode(slot, transition.from.value);
     transition.target.value = encode(slot, transition.target.value);
     transition.action.value = encode(slot, transition.action.value);
-    if (const auto status = translate(transition.request.initial, translation);
-        status != Status::ready)
+    if (const auto status = toWorld(transition.request.initial, view); status != Status::ready)
         return status;
-    return translate(transition.request.terminal, translation);
+    return toWorld(transition.request.terminal, view);
 }
 
 class RemappingSink final : public MovementTransitionSink {
 public:
     RemappingSink(MovementTransitionSink& sink,
                   std::uint64_t slot,
-                  Vec3 translation,
+                  const MovementSourceView& view,
                   MovementBody body,
                   WorkContext& context) noexcept
-        : sink_(sink), slot_(slot), translation_(translation), body_(body), context_(context) {}
+        : sink_(sink), slot_(slot), view_(view), body_(body), context_(context) {}
 
     bool offer(const MovementTransition& proposal) override {
         if (status_ != Status::ready)
@@ -64,7 +83,7 @@ public:
             return false;
         }
         auto transition = proposal;
-        status_ = remap(transition, slot_, translation_, body_);
+        status_ = remap(transition, slot_, view_, body_);
         if (status_ != Status::ready)
             return false;
         if (!sink_.offer(transition))
@@ -79,7 +98,7 @@ public:
 private:
     MovementTransitionSink& sink_;
     std::uint64_t slot_;
-    Vec3 translation_;
+    const MovementSourceView& view_;
     MovementBody body_;
     WorkContext& context_;
     Status status_{Status::ready};
@@ -115,7 +134,7 @@ JoinedMovementBuild JoinedMovementSource::build(MovementSourceView first,
                                                 WorkContext& context) {
     if (!context.work.consume(1))
         return {Status::workLimit, {}};
-    if (!first.translation.finite() || !second.translation.finite())
+    if (!validFrame(first) || !validFrame(second))
         return {Status::invalid, {}};
     if (links.size() > idLimit)
         return {Status::numericRange, {}};
@@ -178,7 +197,7 @@ MovementNodeResult JoinedMovementSource::state(SearchState id, WorkContext& cont
         return {node.status, {}};
     if (!node.state)
         return {Status::invalid, {}};
-    if (const auto status = translate(*node.state, view.translation); status != Status::ready)
+    if (const auto status = toWorld(*node.state, view); status != Status::ready)
         return {status, {}};
     return node;
 }
@@ -193,7 +212,7 @@ JoinedMovementSource::expand(SearchState id, MovementTransitionSink& sink, WorkC
     if (!context.work.consume(1))
         return Status::workLimit;
     auto& view = views_[slot];
-    RemappingSink remapped(sink, slot, view.translation, body_, context);
+    RemappingSink remapped(sink, slot, view, body_, context);
     const auto expanded = view.source.expand({local(id.value)}, remapped, context);
     if (const auto status = health(context); status != Status::ready)
         return status;
@@ -259,8 +278,7 @@ MovementLookup JoinedMovementSource::describe(SearchAction action, WorkContext& 
         return {proposal.status, {}};
     if (!proposal.transition || proposal.transition->action.value != id)
         return {Status::invalid, {}};
-    if (const auto status = remap(*proposal.transition, slot, view.translation, body_);
-        status != Status::ready)
+    if (const auto status = remap(*proposal.transition, slot, view, body_); status != Status::ready)
         return {status, {}};
     return proposal;
 }

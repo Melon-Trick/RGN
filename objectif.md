@@ -43,8 +43,48 @@ différents vers le monde physique commun.
 [REP 103, axes et repères directs](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
 [Drake, représentation d'une transformation rigide](https://drake.mit.edu/doxygen_cxx/classdrake_1_1math_1_1_rigid_transform.html).
 
-### Prochaine action
+### P01 — Rotation cardinale commune et précision vérifiable
 
-Relever les chemins qui transportent déjà un repère et les hypothèses du
-modèle physique commun. Décider quelle représentation permet un raccord
-réversible à la précision requise, avec un seul propriétaire des conversions.
+Ground applique déjà des permutations signées pour ses six verticales, puis
+publie les états physiques fournis par l'hôte. Volume énumère ses états dans
+ses axes locaux. La composition convertit états et demandes une seule fois
+à sa frontière, avant la préparation. Elle applique `R p + t` aux positions et
+`R v` aux vitesses. Les modèles reçoivent le repère monde et la gravité monde.
+Les identités de support et d'état opaque doivent être communes par contrat.
+Le monde hôte valide le corps et les obstacles dans ce repère. Le raccord ne
+transporte donc pas d'enveloppe produite en aval ni de données hôtes opaques.
+
+Une valeur géométrique commune représente les 24 rotations cardinales directes
+par trois axes signés. Ground réutilise cette rotation pour les six cas
+existants. La composition ajoute une rotation explicite à chaque vue et garde
+l'identité pour les appels avec translation seule. Des axes invalides, répétés
+ou indirects sont refusés lors de la construction de la valeur. La permutation
+est exacte pour les composantes finies. La translation reste en double et
+refuse les résultats non finis. Une limite explicite et facultative permet
+aussi de borner l'erreur par composante du retour point monde → point local.
+Cette mesure détecte la perte de résolution locale sans prétendre borner
+la préparation ultérieure ni la précision absolue du monde.
+
+Les conversions coûtent O(1) en temps et scratch par état, sans allocation
+ni matrice par nœud. Les IDs et les quotas existants restent utilisés.
+Une rotation générale couvrirait des angles arbitraires, avec des termes
+arrondis, un contrat de validation orthonormale et une politique pour les
+enveloppes tournées. La reporter laisse ces angles à la conversion explicite
+de l'hôte. Exiger cette conversion pour les repères cardinaux multiplierait
+les adaptateurs et les risques de confusion entre points et vecteurs.
+Les transformations rigides suivent LaValle §3.2 et Drake. La distinction
+entre l'image d'un point et celle d'un vecteur suit Eigen. Les axes directs
+suivent le REP 103, sans imposer ses conventions d'axes à l'hôte.
+
+### Mise en œuvre et validation
+
+Construire le repère commun et éprouver les 24 rotations. Rejouer un trajet
+mixte avec axes et origines différents, dont un refus physique dû à un
+obstacle monde. Vérifier la perte de résolution, les révisions et les
+consommateurs des deux SDK existants. Rejouer les cas de translation et 2D.
+
+Les seize cas ciblés passent sur Windows et Linux. Les cinq contrôles
+instrumentés, les deux consommateurs installés, le format et le nommage
+passent également. Les preuves et limites sont documentées dans
+[D81](docs/kernel.md#mixed-frame-movement). Après le commit, qualifier
+l'hôte Studio pour le trajet Ground–Volume sous la même autorité.

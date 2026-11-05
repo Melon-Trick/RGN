@@ -9,6 +9,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -139,6 +140,10 @@ std::shared_ptr<const MovementModel> model(SourceRevision revision, EndpointSupp
     return std::move(result.model);
 }
 
+struct SceneVariant {
+    bool blocked{}, missing{}, coincident{}, rotated{};
+};
+
 struct Fixture {
     rgn_tests::TrackingResource memory;
     Host host;
@@ -151,17 +156,18 @@ struct Fixture {
     MovementState airStart, airEnd;
     std::array<MovementSourceLink, 2> links;
     SearchState volumeStart, volumeEnd;
+    CardinalRotation volumeRotation;
 
-    explicit Fixture(Vec3 origin = {},
-                     bool blocked = false,
-                     bool missing = false,
-                     bool coincident = false)
-        : host(origin, blocked), floor{{{origin + Vec3{2, half, 4}, {}, left, 0},
-                                        {origin + Vec3{4, half, 4}, {}, left, 0},
-                                        {origin + Vec3{12, half, 4}, {}, right, 0},
-                                        {origin + Vec3{14, half, 4}, {}, right, 0}}},
-          airStart{{4, coincident ? half : 4, 4}, coincident ? Vec3{} : Vec3{0, 1, 0}, {}, 0},
-          airEnd{{12, 4, 4}, {0, -1, 0}, {}, 0} {
+    explicit Fixture(Vec3 origin = {}, SceneVariant variant = {})
+        : host(origin, variant.blocked), floor{{{origin + Vec3{2, half, 4}, {}, left, 0},
+                                                {origin + Vec3{4, half, 4}, {}, left, 0},
+                                                {origin + Vec3{12, half, 4}, {}, right, 0},
+                                                {origin + Vec3{14, half, 4}, {}, right, 0}}},
+          airStart{origin + Vec3{4, variant.coincident ? half : 4, 4},
+                   variant.coincident ? Vec3{} : Vec3{0, 1, 0},
+                   {},
+                   0},
+          airEnd{origin + Vec3{12, 4, 4}, {0, -1, 0}, {}, 0} {
         WorkBudget setup(credits);
         const GroundFrame frame{origin, GroundUpAxis::positiveY};
         std::array<Triangle, 4> triangles;
@@ -196,23 +202,42 @@ struct Fixture {
         require(bool(builtGround.source), "native Ground proposals");
         ground = std::move(builtGround.source);
 
-        if (missing)
+        if (variant.missing)
             geometry.missing.push_back(box({14, 6, 6}, {16, 8, 8}));
-        auto builtVolume =
-            SparseVolumeBuilder().build(geometry,
-                                        {box({0, 0, 0}, {16, 8, 8}), origin, {55, 1}},
-                                        VolumeSettings(3),
-                                        {1 << 20, 1 << 20, 1 << 20},
-                                        setup,
-                                        memory);
+        auto volumeOrigin = origin;
+        auto localBounds = box({0, 0, 0}, {16, 8, 8});
+        auto localStart = airStart, localEnd = airEnd;
+        localStart.position = localStart.position - origin;
+        localEnd.position = localEnd.position - origin;
+        if (variant.rotated) {
+            using enum CardinalAxis;
+            constexpr auto rotation = CardinalRotation::fromAxes(positiveY, negativeZ, negativeX);
+            static_assert(rotation.has_value());
+            volumeRotation = *rotation;
+            volumeOrigin = origin + Vec3{20, -2, 12};
+            localBounds = box({2, 4, 4}, {10, 12, 20});
+            // Independent inverse of (x, y, z) -> (-z, x, -y). The bounds
+            // above enclose the same world region after the shifted rotation.
+            const auto inverse = [](Vec3 value) { return Vec3{value.y, -value.z, -value.x}; };
+            localStart.position = inverse(airStart.position - volumeOrigin);
+            localStart.velocity = inverse(airStart.velocity);
+            localEnd.position = inverse(airEnd.position - volumeOrigin);
+            localEnd.velocity = inverse(airEnd.velocity);
+        }
+        auto builtVolume = SparseVolumeBuilder().build(geometry,
+                                                       {localBounds, volumeOrigin, {55, 1}},
+                                                       VolumeSettings(3),
+                                                       {1 << 20, 1 << 20, 1 << 20},
+                                                       setup,
+                                                       memory);
         require(bool(builtVolume.volume), "native Volume geometry");
         volume = std::move(builtVolume.volume);
         const std::array variants{VolumeMovementVariant{{}, 0}};
         const std::array airChoices{
             MovementChoice{model(airModel, EndpointSupport::forbidden), 12, airTime}};
         auto builtAir = buildVolumeMovementSource(*volume,
-                                                  airStart,
-                                                  airEnd,
+                                                  localStart,
+                                                  localEnd,
                                                   variants,
                                                   airChoices,
                                                   body,
@@ -232,8 +257,12 @@ struct Fixture {
 
     JoinedMovementBuild join(std::span<const MovementSourceLink> selected, WorkBudget& work) {
         WorkContext context{work, memory};
-        return JoinedMovementSource::build(
-            {*ground, {}}, {*air, volume->origin()}, selected, body, joinedRevision, context);
+        return JoinedMovementSource::build({*ground, {}},
+                                           {*air, volume->origin(), volumeRotation, 0},
+                                           selected,
+                                           body,
+                                           joinedRevision,
+                                           context);
     }
 
     NavigationBuild plan(MovementSource& source,
@@ -299,10 +328,9 @@ void journey(Fixture& fixture, std::string_view algorithm) {
                         && (phase == 0 ? !observed.owner : observed.owner == command.execution()),
                     "canonical state and owner are preserved at the junction");
             if (phase == 2 || phase == 3) {
-                const auto local = phase == 2 ? fixture.airStart : fixture.airEnd;
-                require(observed.state.position == local.position + fixture.volume->origin()
-                            && observed.state.velocity == local.velocity && !observed.state.support,
-                        "translated air anchor preserves nonzero physical velocity");
+                const auto expected = phase == 2 ? fixture.airStart : fixture.airEnd;
+                require(observed.state == expected && observed.state.velocity != Vec3{},
+                        "world anchor preserves nonzero physical velocity");
             }
             require(candidate.program().initialVelocityChange == Vec3{}
                         && candidate.program().terminalVelocityChange == Vec3{},
@@ -341,8 +369,7 @@ void journey(Fixture& fixture, std::string_view algorithm) {
             "one complete journey with observed arrival and authority release");
 }
 
-void refusals() {
-    Fixture blocked({}, true);
+void blockedRoute(Fixture& blocked) {
     WorkBudget work(credits);
     auto source = blocked.join(blocked.links, work);
     require(bool(source.source), "blocked source keeps declared topology");
@@ -350,8 +377,13 @@ void refusals() {
     require(plan.plan && plan.plan->advance(512).search.status == SearchStatus::noPath
                 && !plan.plan->prepared() && blocked.host.blockedLinks > 0,
             "body collision rejects the explicit launch during search");
+}
 
-    Fixture coincident({}, false, false, true);
+void refusals() {
+    Fixture blocked({}, {.blocked = true});
+    blockedRoute(blocked);
+    WorkBudget work(credits);
+    Fixture coincident({}, {.coincident = true});
     auto separate = coincident.join({}, work);
     require(bool(separate.source), "two sources without links");
     WorkContext context{work, coincident.memory};
@@ -366,7 +398,7 @@ void refusals() {
     require(noLink.plan && noLink.plan->advance(512).search.status == SearchStatus::noPath,
             "coincident states never create an implicit link");
 
-    Fixture incomplete({}, false, true);
+    Fixture incomplete({}, {.missing = true});
     auto partial = incomplete.join({}, work);
     require(bool(partial.source), "incomplete geometry retains its source");
     auto missing = incomplete.plan(*partial.source, work, searchAlgorithms::aStar);
@@ -376,7 +408,7 @@ void refusals() {
 }
 
 void revisions() {
-    Fixture fixture;
+    Fixture fixture({1024, -2048, 4096}, {.rotated = true});
     WorkBudget work(credits);
     auto joined = fixture.join(fixture.links, work);
     require(bool(joined.source), "source for revision check");
@@ -391,6 +423,106 @@ void revisions() {
                 && plan.plan->advance(512).problem.issue == NavigationIssue::stale
                 && !plan.plan->prepared(),
             "a changed child invalidates the whole search");
+}
+
+void axes() {
+    using enum CardinalAxis;
+    constexpr std::array allAxes{positiveX, negativeX, positiveY, negativeY, positiveZ, negativeZ};
+    constexpr Vec3 vector{3, -5, 7};
+    unsigned count = 0;
+    for (const auto x : allAxes) {
+        for (const auto y : allAxes) {
+            for (const auto z : allAxes) {
+                const auto rotation = CardinalRotation::fromAxes(x, y, z);
+                if (!rotation)
+                    continue;
+                ++count;
+                const auto world = rotation->rotate(vector);
+                require(rotation->unrotate(world) == vector
+                            && dot(world, world) == dot(vector, vector),
+                        "cardinal vectors preserve components, norm and exact inverse");
+                require(cross(rotation->rotate({1, 0, 0}), rotation->rotate({0, 1, 0}))
+                            == rotation->rotate({0, 0, 1}),
+                        "every accepted basis is direct");
+            }
+        }
+    }
+    require(count == 24, "all and only the 24 cardinal rotations");
+
+    constexpr std::array groundAxes{GroundUpAxis::positiveX,
+                                    GroundUpAxis::positiveY,
+                                    GroundUpAxis::positiveZ,
+                                    GroundUpAxis::negativeX,
+                                    GroundUpAxis::negativeY,
+                                    GroundUpAxis::negativeZ};
+    constexpr std::array expected{Vec3{-5, -3, 7},
+                                  Vec3{3, -5, 7},
+                                  Vec3{3, -7, -5},
+                                  Vec3{5, 3, 7},
+                                  Vec3{-3, 5, 7},
+                                  Vec3{3, 7, 5}};
+    constexpr Vec3 origin{32, -64, 128};
+    for (std::size_t i = 0; i < groundAxes.size(); ++i) {
+        const GroundFrame frame{origin, groundAxes[i]};
+        require(frame.toWorld(vector) == origin + expected[i]
+                    && frame.toLocal(origin + expected[i]) == vector,
+                "Ground preserves its six established coordinate conventions");
+    }
+}
+
+void frameErrors() {
+    using enum CardinalAxis;
+    require(
+        !CardinalRotation::fromAxes(positiveX, positiveY, negativeZ)
+            && !CardinalRotation::fromAxes(positiveX, negativeX, positiveZ)
+            && !CardinalRotation::fromAxes(static_cast<CardinalAxis>(255), positiveY, positiveZ),
+        "reflected, duplicate and invalid axes are rejected");
+    Fixture fixture;
+    WorkBudget work(credits);
+    WorkContext context{work, fixture.memory};
+    const auto join = [&](Vec3 origin, std::optional<double> error) {
+        return JoinedMovementSource::build({*fixture.ground, {}},
+                                           {*fixture.air, origin, {}, error},
+                                           fixture.links,
+                                           body,
+                                           joinedRevision,
+                                           context);
+    };
+    require(join({std::numeric_limits<double>::infinity(), 0, 0}, 0).status
+                    == SearchSourceStatus::invalid
+                && join({}, -1).status == SearchSourceStatus::invalid,
+            "nonfinite origins and negative round-trip limits are invalid");
+    constexpr Vec3 far{0x1p56, 0, 0};
+    auto loose = join(far, std::nullopt);
+    auto strict = join(far, 0);
+    auto tolerant = join(far, 4);
+    require(loose.source && strict.source && tolerant.source,
+            "the requested accuracy is checked on each transformed state");
+    const auto rejected = strict.source->state(fixture.volumeStart, context);
+    const auto permitted = tolerant.source->state(fixture.volumeStart, context);
+    require(rejected.status == SearchSourceStatus::numericRange && !rejected.state
+                && permitted.state && permitted.state->position.x == far.x
+                && loose.source->state(fixture.volumeStart, context).state == permitted.state,
+            "a lost component is rejected only when it exceeds the declared limit");
+
+    struct FirstProposal final : MovementTransitionSink {
+        std::optional<SearchAction> action;
+        bool offer(const MovementTransition& transition) override {
+            if (!action)
+                action = transition.action;
+            return true;
+        }
+    } accepted, refused;
+    require(loose.source->expand(fixture.volumeStart, accepted, context)
+                    == SearchSourceStatus::ready
+                && accepted.action && loose.source->describe(*accepted.action, context).transition,
+            "an emitted action keeps its identity when described");
+    require(strict.source->expand(fixture.volumeStart, refused, context)
+                    == SearchSourceStatus::numericRange
+                && !refused.action
+                && strict.source->describe(*accepted.action, context).status
+                       == SearchSourceStatus::numericRange,
+            "loss of position is propagated consistently through expansion and lookup");
 }
 
 void resources() {
@@ -429,6 +561,16 @@ int main(int argc, char** argv) {
         } else if (category == "frame") {
             Fixture fixture({1024, -2048, 4096});
             journey(fixture, searchAlgorithms::dijkstra);
+        } else if (category == "rotated") {
+            constexpr Vec3 origin{1024, -2048, 4096};
+            Fixture fixture(origin, {.rotated = true});
+            journey(fixture, searchAlgorithms::aStar);
+            Fixture blocked(origin, {.blocked = true, .rotated = true});
+            blockedRoute(blocked);
+        } else if (category == "axes") {
+            axes();
+        } else if (category == "frame-errors") {
+            frameErrors();
         } else if (category == "refusals") {
             refusals();
         } else if (category == "revisions") {

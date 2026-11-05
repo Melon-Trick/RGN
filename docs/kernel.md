@@ -6168,9 +6168,9 @@ le repère translaté, `missingData`, les révisions et les quotas.
 
 La composition initiale est sortante et statique pour A*/Dijkstra. Elle
 utilise des translations en double et exige un repère dont la résolution
-suffit au mouvement. Le transport dans un repère tourné, la réparation
-incrémentale d'une jonction et l'intégration du trajet mixte dans Studio ou
-Minecraft restent à qualifier.
+suffit au mouvement. Le [transport cardinal](#mixed-frame-movement) étend
+cette base aux axes différents. La réparation incrémentale d'une jonction
+et l'intégration du trajet mixte dans Studio ou Minecraft restent à qualifier.
 
 **Validation.** Les cinq catégories et neuf régressions directes passent
 sur Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
@@ -6226,3 +6226,51 @@ en 2D, les autres empreintes et les cartes à plus grande échelle.
 Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
 Le corpus est couvert par le formatter et l'audit de nommage ciblé.
 Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="mixed-frame-movement"></a>
+
+## Raccord physique de repères cardinaux — T18f/D81
+
+`CardinalRotation` représente les 24 permutations signées directes. Ground
+réutilise cette valeur pour ses six verticales historiques. Chaque vue de
+`JoinedMovementSource` peut déclarer trois directions locales et une origine.
+La composition transforme un point par `R p + t` et une vitesse par `R v`.
+Elle traite `state`, `expand` et `describe` avec la même convention, conserve
+les IDs, et remet les demandes au modèle physique dans le repère commun. Le
+support et l'état hôte opaque gardent leur identité et doivent déjà partager
+la sémantique de ce monde. Le monde possède la gravité, le corps et les
+obstacles. Il valide les enveloppes après la conversion des demandes.
+
+Une rotation rigide générale ajouterait le calcul et la validation de la
+base ainsi qu'une politique numérique pour ses erreurs d'orthogonalité.
+Une conversion laissée à chaque consommateur du raccord disperserait les
+conventions entre les callbacks de source. La permutation signée applique
+exactement la rotation aux doubles finis et ne stocke aucune matrice par
+état. Les trois composantes demandent **O(1)** temps et scratch, hors appels
+enfants et préparation. Les axes répétés, indirects ou inconnus sont refusés.
+Les résultats non finis donnent `numericRange`. La vue peut aussi fixer
+l'erreur maximale par composante de l'aller-retour de la position, sans
+allocation. Un champ vide conserve la vérification de finitude. La borne
+ne mesure que cet aller-retour, avec les mêmes doubles que le pipeline.
+[LaValle §3.2](https://lavalle.pl/planning/ch3.pdf),
+[Eigen, points et vecteurs](https://libeigen.gitlab.io/eigen/docs-nightly/group__TutorialGeometry.html),
+[REP 103, repères directs](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
+[Drake, transformations rigides](https://drake.mit.edu/doxygen_cxx/classdrake_1_1math_1_1_rigid_transform.html).
+
+Le Volume d'essai tourne les axes par `(x, y, z) → (-z, x, -y)` et déplace
+son origine par rapport au sol. La vitesse locale d'entrée sur X devient
+verticale dans le monde. La recherche retient les cinq phases natives et
+explicites attendues. Une intégration indépendante confirme les vitesses aux
+deux jonctions et la réception observée sous la même autorité. Un obstacle
+monde bloque le départ lorsque le corps traverse le lien. Les tests contrôlent
+les 24 rotations, la convention de Ground, le rejet d'une perte de résolution
+à grande origine, l'identité d'action et l'invalidation de la vue après
+révision. Les angles non cardinaux et la conversion d'extensions hôtes
+opaques restent des capacités hôte distinctes.
+
+**Validation.** Les seize cas ciblés passent sur Windows et Linux, dont les
+trois nouvelles catégories. Cinq cas passent sous ASan/UBSan Linux. Les
+deux consommateurs des SDK installés vérifient la valeur publique de
+rotation et les IDs composés. Format et nommage sont vérifiés sur les
+quatre unités et les deux headers publics concernés. Voir la
+[portée des tests](../tools/test/DEVELOPMENT.md).

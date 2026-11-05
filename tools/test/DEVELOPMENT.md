@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T18f/D81 couvre le transport cardinal du raccord Ground–Volume. Cibler
+`^rgn[.](joined-movement-|ground-(generation|precision)$|ground-levels-(frame|relief)$|planar-movement-(route|frame|plane)$|navigation-snapshot-admission$)`
+sur Windows et Linux. Rejouer `rotated`, `axes`, `frame-errors`, `frame`
+et `revisions` dans `rgn.joined-movement-sanitized`. Vérifier format, nommage
+et consommateurs des deux SDK installés. Le test `rotated` utilise des
+origines et axes différents et refuse aussi le passage bloqué dans le monde.
+
 T18e/D80 couvre le parcours physique dans un plan et le choix de passage
 selon l'empreinte. Cibler
 `^rgn[.](planar-movement-|ground-(generation|parameters)$|ground-levels-(relief|frame)$|joined-movement-(journey|frame)$|navigation-(journeys|snapshot-admission)$)`

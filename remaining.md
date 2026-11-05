@@ -164,7 +164,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie les liens physiques explicites, les vitesses aux jonctions et une
   seule autorité sous translation. Le [parcours 2D](docs/kernel.md#planar-physical-navigation)
   qualifie les détours pour deux empreintes fixes et le refus hors plan.
-  Restent les rotations non qualifiées, les repères tournés et l'intégration
+  Le [raccord cardinal](docs/kernel.md#mixed-frame-movement) qualifie la
+  conversion des poses et vitesses des sources aux axes différents. Restent
+  les rotations non cardinales, les empreintes tournantes et l'intégration
   des jonctions mixtes aux hôtes cibles.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;

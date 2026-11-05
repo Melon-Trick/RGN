@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/planning/movement_search.h>
+#include <rgn/world/cardinal_rotation.h>
 #include <array>
 
 namespace rgn {
@@ -12,6 +13,10 @@ enum class MovementSourceSlot {
 struct MovementSourceView {
     MovementSource& source;
     Vec3 translation;
+    CardinalRotation rotation{};
+    // Optional maximum component error after mapping a position to world and
+    // removing the origin again. Empty preserves the finite-only check.
+    std::optional<double> maximumRoundTripError{};
 };
 
 struct MovementSourceLink {
@@ -24,9 +29,9 @@ struct JoinedMovementBuild;
 
 // Static outgoing composition. Child sources and the sorted, immutable links
 // outlive the join. Their models remain immutable. The common revision covers
-// links, body, child identity and frames. Sources can use different origins but
-// must share axes, units, and velocity/support/host-state semantics. Translation
-// uses double precision; select an origin that preserves required resolution.
+// links, body, child identity and frames. Sources share units and velocity,
+// support and opaque host-state semantics. Positions are rotated and translated;
+// velocities are rotated only. Translation uses double precision.
 // All models receive requests in the common frame and must interpret position
 // dependent data in that frame, including models supplied by child sources.
 class JoinedMovementSource final : public MovementSource {
