@@ -12,7 +12,7 @@ Les références ne constituent pas une décision d’intégration de bibliothè
 | S02 | Pivtoraiko, Knepper, Kelly, [State Lattices, 2009](https://publications.ri.cmu.edu/differentially-constrained-mobile-robot-motion-planning-in-state-lattices) | Enchaînement de mouvements selon état et dynamique ; la discrétisation et le modèle conditionnent les garanties. |
 | S03 | OMPL, [State Validity Checking](https://ompl.kavrakilab.org/stateValidation.html) | Validation d’état et de mouvement fournie par l’intégration ; l’échantillonnage peut manquer une collision. |
 | S04 | OMPL, [Optimization Objectives](https://ompl.kavrakilab.org/core/optimizationObjectivesTutorial.html) | Objectifs de coût séparés du planificateur ; ne définit pas notre héritage de configuration. |
-| S05 | van den Berg et al., [ORCA](https://gamma-web.iacs.umd.edu/ORCA/) | Évitement réciproque local sous hypothèses ; pas une garantie générale d’arrivée. |
+| S05 | van den Berg, Guy, Lin, Manocha, [Reciprocal n-body Collision Avoidance](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf), §§4–5 | Obstacle de vitesse tronqué, responsabilité partagée et projection de la préférence. Sphères et vitesses linéaires compatibles pendant l'horizon. |
 | S06 | RVO2, [Parameter Overview](https://gamma-web.iacs.umd.edu/RVO2/documentation/2.0/params.html) | Voisinage, horizons et paramètres par agent ; tronquer trop le voisinage compromet la sécurité. |
 | S07 | Detour, [dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) | Capacité explicite de nœuds et requêtes fractionnées ; pas une preuve de mémoire constante ni un algorithme incrémental équivalent à D* Lite. |
 | S08 | Koenig, Likhachev, [D* Lite, 2002](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) | Réutilisation d’informations entre recherches ; état conservé à mesurer et hypothèses de graphe à respecter. |
@@ -418,3 +418,11 @@ T17b/D55 : S109, S110 et S111 sont trois travaux indépendants. Ils motivent le
 backend de projection fixe, sa complexité pessimiste et le contrôle numérique,
 pas la certification d'ORCA ou d'un corps. L'énumération d'ensembles actifs sert
 d'oracle indépendant sur corpus finis ; elle n'est pas le calcul natif.
+
+T17b/D56 s'appuie sur trois travaux indépendants. S05 donne le modèle de
+l'obstacle de vitesse et la construction réciproque. S110, §3.7 et exercice
+2.26, motive la séparation par une borne de support. S111 motive la vérification
+du signe près des tangences. RGN combine ces idées dans sa propre construction,
+avec une normale rentrée dans le cône polaire et une vérification par intervalles.
+Les garanties pour une rampe d'accélération et pour un corps non sphérique
+nécessitent leur propre modèle et leur propre validation.

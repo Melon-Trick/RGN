@@ -4836,7 +4836,6 @@ cherche la projection d'une préférence 3D dans une boule de vitesse et des
 demi-espaces `dot(normal, velocity) <= offset`. Les contraintes opposées décrivent
 aussi un sous-espace plan, sans moteur 2D recopié. Aucun nouvel acteur, monde,
 registre/clé ORCA, API publique ou paramètre inactif n'est exposé par ce lot.
-La construction des contraintes à partir des voisins reste à implémenter.
 
 Réduction incrémentale : boule 3D, disque sur le plan actif, puis segment borné
 par les lignes précédentes. Les données restent empruntées/immuables ; aucun
@@ -4898,8 +4897,76 @@ générale ou qualification Studio déduite. [Contexte, commandes et preuves](ev
 bornés à 17 565 octets, base `bfb3ecbde`, 24 membres, SHA256
 `3d538e40d37af5dc6a3772433cf4d40e191575c1712356f2620f6e688199f1f9`.
 
-**T17b reste ouverte.** Prochaine étape : modèle de corps/prediction/coopération,
-construction ORCA sous marges numériques réservées, puis consommation physique
-par les propriétaires existants. Le steering reste à 9 natives, 6 recettes,
-28 responsabilités hôtes et 83 différées ; ce backend ne coche aucune des 126
-intentions ni la composition avancée ou la coordination multi-agent.
+Le [constructeur de contraintes par paire](#orca-pair-constraints) consomme
+ce backend pour le modèle cinématique sphérique.
+
+<a id="orca-pair-constraints"></a>
+
+## Contraintes ORCA par paire — T17b/D56
+
+Le constructeur privé sous `motion/avoidance/algorithms/orca.cpp` reçoit un
+déplacement relatif `p = B - A`, deux vitesses connues, un rayon combiné
+conservateur `R > 0`, un horizon `T > 0` et une responsabilité explicite.
+Les coefficients binary64 fournis définissent le modèle. L'appelant doit
+établir la couverture des corps, l'arrondi de la conversion des positions
+mondiales, le repère, la synchronisation et la validité des prédictions.
+
+La normale candidate provient de la calotte ou du cône tangent à l'obstacle
+de vitesse sphérique. L'axe latéral et le seuil de vitesse perpendiculaire
+sont explicites. Pour un axe colinéaire, choisir l'axe de coordonnées le
+moins aligné donne une direction opposée quand les agents échangent leurs rôles.
+La marge de normale fournie par l'appelant incline la normale vers `-p`.
+
+Soit `C = n·p + R||n||`. À un instant `t ∈ (0, T]`, l'obstacle de vitesse
+est une boule centrée en `p/t` de rayon `R/t`, dont le support suivant `n`
+vaut `C/t`. Une borne supérieure strictement négative de `C` établit à la
+fois la séparation initiale et le support maximal à `T`. La construction
+vérifie ce signe par intervalles, avec une borne supérieure de norme contrôlée
+par son carré. Le seuil de vitesse relative est une borne supérieure de `C/T`.
+
+Face à une vitesse constante `vB`, le seuil absolu pour A est
+`n·vB + support`. Entre agents réciproques, il vaut
+`(n·vA + n·vB + support) / 2`. Le second agent doit adopter simultanément la
+contrainte opposée issue des mêmes données et de la même arithmétique. Les
+deux seuils impliquent ensemble la borne sur la vitesse relative. Le plan D55
+réserve sa tolérance de vérification `δ` dans une borne inférieure de
+`-seuil - δ`. La tangence à la sphère élargie reste admise par ce modèle
+linéaire. Le dégagement de la géométrie réelle dépend de la marge du rayon.
+
+Entrée invalide, crédits insuffisants, contact/chevauchement détecté et borne
+numérique indécidable donnent des refus explicites. Une marge nulle conserve
+sa valeur et peut refuser une tangence. Le calcul prend six phases facturées,
+soit **O(1)** temps et mémoire locale en dimension fixe. Aucun tableau,
+allocation ou état conservé par paire. La sélection des voisins et la
+projection de plusieurs plans ont leurs propres coûts.
+
+Les décisions s'appuient sur [S05/ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf),
+[S110/Boyd–Vandenberghe](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf)
+et [S111/Shewchuk](https://www.cs.cmu.edu/~quake/robust.html). Une normale
+frontale unique restreindrait les contournements. Une formule directe avec
+epsilon fixe perdrait la borne déclarée. RGN utilise une direction issue
+d'ORCA et une vérification de support propre, avec un compromis de
+conservativité près de la tangence.
+
+Les cinq catégories geometry/reciprocity/projection/validity/resources passent
+sur Windows, Linux et sous ASan/UBSan Linux. Les cinq régressions D55 passent dans
+les mêmes configurations après partage de la borne du produit scalaire. L'oracle
+de support utilise les coefficients publiés. L'oracle de distance minimise
+indépendamment la séparation quadratique des trajectoires linéaires sur
+`[0,T]`. Il contrôle 512 paires réciproques et trois populations complètes
+de 2, 4 et 8 agents, dont deux en plan et une en volume. Un cas de responsabilité
+entière couvre un acteur qui maintient sa vitesse. Les profils de validation
+mesurent ici la séparation et les ressources du calcul, sans mesure de débit.
+
+Les budgets de 0 à 5 refusent sans résultat. Les lots de 8, 64 et 1 024 paires
+produisent tous leurs plans en 48, 384 et 6 144 crédits cumulatifs, puis le
+budget épuisé refuse. Le contrôle de nommage couvre les trois unités normales
+et instrumentées. Le format épinglé est conforme sur 172 fichiers.
+Le contexte, les scripts et 17 journaux sont conservés dans
+[les preuves D56](evidence/orca-constraints.zip), 18 497 octets,
+SHA256 `afa2bbfdb4a59087ab3eff72fb823cccc2bba7c505fe901ae29990b12b4d7ea5`.
+
+T17b se poursuit avec le modèle de population et la sélection complète des
+voisins sous hypothèses déclarées, puis avec la consommation par l'autorité
+de mouvement existante. La prédiction des acteurs externes, l'accélération,
+la résolution des chevauchements et la coordination restent à qualifier.

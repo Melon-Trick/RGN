@@ -51,10 +51,9 @@ Trois groupes pour les responsabilités : S01/Reynolds, S05–S06–S102/ORCA–
 (un seul groupe lié) et S103/Nav2, consignés dans docs/research/refoundation_sources.md.
 Relecture complémentaire déjà engagée :
 
-- [ORCA, article des auteurs conservé par Utrecht](https://ics-websites.science.uu.nl/docs/vakken/mcrws/papers_new/van%20den%20Berg%20et%20al%20-%202011%20-%20Reciprocal%20n-body%20collision%20avoidance.pdf) :
-  agents holonomes, géométrie/perception et responsabilité compatibles. Le lien
-  PDF de la page historique des auteurs est cassé ; ce miroir universitaire est
-  l'article original. Préférence, contraintes, infaisabilité et sûreté physique
+- [ORCA, article original des auteurs](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) :
+  agents holonomes, géométrie/perception et responsabilité compatibles.
+  Préférence, contraintes, infaisabilité et sûreté physique
   restent distinctes. Aucun code RVO2 importé.
 - [Seidel, Small-Dimensional Linear Programming](https://people.eecs.berkeley.edu/~jrs/meshpapers/SeidelLP.pdf) :
   algorithme incrémental en dimension fixe et complexité espérée sous ordre
@@ -98,25 +97,32 @@ laisser explicitement ouverts les domaines et mouvements non qualifiés.
 
 ### Prochaine action
 
-Le [backend privé D55](docs/kernel.md#velocity-projection) est implémenté et
-qualifié dans son périmètre numérique. Son contexte/décisions/preuves sont
-conservés dans ce propriétaire ; T17b reste ouverte, sans API/clé ORCA disponible.
+Le [calcul privé D55/D56](docs/kernel.md#orca-pair-constraints) couvre désormais
+projection et construction des contraintes de paires dans le modèle sphérique
+linéaire. Le prochain lot doit raccorder ces calculs à une population réelle.
 
-**Étape D56 à définir avant code.** Spécifier le corps géométrique conservateur,
-le modèle de prédiction des voisins, horizons/repères et coopération explicites,
-la construction des demi-espaces et les marges numériques réservées avant appel
-à D55. Relire la formulation originale et les alternatives, conserver trois
-sources indépendantes pertinentes, puis réaliser l'algorithme concret sous
-avoidance/algorithms et sa composition dans les owners existants. Aucune vitesse
-inconnue supposée nulle ni responsabilité réciproque attribuée à un acteur inconnu.
-L'absence de candidat et les limitations physiques restent des refus explicites.
+1. Auditer les contrats de `NeighborSource`, les permissions de profils et la
+   préparation physique. Définir une politique de population qui rend explicites
+   repère, instant, horizons, corps, bornes de vitesse et hypothèses de réponse.
+2. Comparer les options de couverture. Chercher une requête locale qui exclut
+   seulement les acteurs hors d'atteinte sous une borne établie. Distinguer
+   bornes connues des acteurs hors couverture et données simplement absentes.
+   Étudier une enveloppe atteignable pour un acteur externe dont la vitesse
+   est inconnue, et le refus explicite lorsque sa prédiction est insuffisante.
+3. Spécifier les ressources et les erreurs avant code. Viser un snapshot partagé
+   sans balayage de tous les acteurs par agent, une marge de conversion monde →
+   déplacement relatif vérifiable, et une proposition testable avec les briques
+   privées existantes. Documenter les alternatives et trois sources indépendantes.
+4. Qualifier la composition population/projection sur plusieurs scènes et cas de
+   refus. Puis raccorder une tranche physique à l'autorité existante et vérifier
+   les limites d'accélération et d'engagement à partir des trajectoires réalisées.
 
 La couverture des **126 intentions steering** demeure ouverte : 9 primitives,
 6 recettes composées, 28 responsabilités hôtes, 83 capacités différées dans
 [le catalogue](docs/steering_coverage.csv). Ce classement n'est pas un compteur
 d'implémentations terminées. Composition pondérée native disponible ; composition
 avancée, orientation, autres modes et leurs réalisations restent au backlog,
-comme les autres dimensions, la longue distance et les bindings. ORCA est une
-prochaine tranche, pas le dernier travail de l'objectif global.
+comme les autres dimensions, la longue distance et les bindings. Le raccord
+ORCA et les compositions avancées ont des critères de fin distincts.
 
 Pas de blocage externe identifié.

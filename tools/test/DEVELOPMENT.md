@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T17b/D56 : construction numérique ORCA d'une paire dans algorithms/orca.cpp,
+consommation du projecteur D55 et d'un voisinage dans le pilote. Nouveau calcul
+privé seulement : cinq `rgn.orca-` geometry/reciprocity/projection/validity/resources
+Windows/Linux et mêmes cinq sous ASan/UBSan Linux. Oracles de support et collision
+linéaire. La borne du produit scalaire D55 est partagée avec D56 et conserve
+son calcul : rejouer les cinq catégories de projection sur les mêmes cibles.
+Aucune API publique modifiée. Formatter/naming ciblé, sorties de preuves optées
+bornées. La validation concerne les contrats numériques privés.
+
 T17b/D55 : backend privé velocity_projection, nouveau calcul seulement. Cible
 `rgn.velocity-projection-contracts`, cinq catégories geometry/dimensions/optimality/
 validity/resources Windows/Linux ; mêmes cinq sous ASan/UBSan Linux. Pas de campagne

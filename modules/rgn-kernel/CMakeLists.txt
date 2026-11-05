@@ -36,6 +36,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/algorithms/bvh_neighbors.cpp
+    src/motion/avoidance/algorithms/orca.cpp
     src/motion/avoidance/detail/velocity_projection.cpp)
 list(APPEND kernelSources src/motion/smoothing/registry.cpp src/motion/smoothing/algorithms/greedy_shortcut.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
@@ -91,6 +92,13 @@ if(PROJECT_IS_TOP_LEVEL)
     include(CTest)
 endif()
 if(BUILD_TESTING)
+    add_executable(rgn.orca-contracts tests/orca_tests.cpp)
+    target_link_libraries(rgn.orca-contracts PRIVATE RGN::Kernel)
+    target_include_directories(rgn.orca-contracts PRIVATE src)
+    foreach(category geometry reciprocity projection validity resources)
+        add_test(NAME "rgn.orca-${category}" COMMAND rgn.orca-contracts "${category}")
+        set_tests_properties("rgn.orca-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     add_executable(rgn.velocity-projection-contracts tests/velocity_projection_tests.cpp)
     target_link_libraries(rgn.velocity-projection-contracts PRIVATE RGN::Kernel Threads::Threads)
     target_include_directories(rgn.velocity-projection-contracts PRIVATE src)
@@ -395,6 +403,12 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.neighbor-sanitized EXCLUDE_FROM_ALL tests/neighbor_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        add_executable(rgn.orca-sanitized EXCLUDE_FROM_ALL tests/orca_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        target_compile_features(rgn.orca-sanitized PRIVATE cxx_std_20)
+        target_include_directories(rgn.orca-sanitized PRIVATE include src)
+        target_compile_options(rgn.orca-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(rgn.orca-sanitized PRIVATE -fsanitize=address,undefined)
         add_executable(rgn.velocity-projection-sanitized EXCLUDE_FROM_ALL tests/velocity_projection_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         target_compile_features(rgn.velocity-projection-sanitized PRIVATE cxx_std_20)

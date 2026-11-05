@@ -2,10 +2,13 @@
 #pragma once
 #include <rgn/world/geometry.h>
 #include <rgn/support/work_budget.h>
+#include <rgn/support/interval_arithmetic.h>
 #include <span>
 #include <cstddef>
 
 namespace rgn::avoidance_detail {
+// Common coefficient-space dot enclosure for construction and verification.
+interval_detail::Interval dotBounds(Vec3, Vec3) noexcept;
 // Computed coefficient space: dot(normal, velocity) <= offset. This is NOT
 // geometry, cooperation, an ORCA construction or a physical motion certificate.
 struct VelocityPlane {

@@ -5,6 +5,11 @@
 #include <cmath>
 
 namespace rgn::avoidance_detail {
+interval_detail::Interval dotBounds(Vec3 a, Vec3 b) noexcept {
+    using namespace interval_detail;
+    return add(add(mul({a.x, a.x}, {b.x, b.x}), mul({a.y, a.y}, {b.y, b.y})),
+               mul({a.z, a.z}, {b.z, b.z}));
+}
 namespace {
 struct Point2 {
     double x{}, y{};
@@ -32,11 +37,6 @@ struct Face {
     Vec3 center, first, second;
     double radius;
 };
-interval_detail::Interval dotBounds(Vec3 a, Vec3 b) {
-    using namespace interval_detail;
-    return add(add(mul({a.x, a.x}, {b.x, b.x}), mul({a.y, a.y}, {b.y, b.y})),
-               mul({a.z, a.z}, {b.z, b.z}));
-}
 class Projection {
 public:
     Projection(const VelocityProjection& input, WorkBudget& work) : input_(input), work_(work) {}
