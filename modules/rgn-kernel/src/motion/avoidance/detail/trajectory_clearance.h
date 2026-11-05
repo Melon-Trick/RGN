@@ -4,12 +4,14 @@
 
 namespace rgn {
 class MovementEngagement;
+class MovementContingency;
 }
 namespace rgn::avoidance_detail {
 struct SweptPeer {
     Vec3 center;
     double minimumDistance;
     const MovementEngagement* engagement{};
+    const MovementContingency* contingency{};
 };
 // Closed time intervals and an isotropic peer displacement bound of speed*t.
 // Returns unsupported if separation cannot be proved within the subdivisions.

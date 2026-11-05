@@ -40,19 +40,39 @@ struct AvoidancePopulationBuild {
     std::optional<AvoidancePopulation> population;
 };
 
-// Host promises that this peer stays within trackingError of its engagement
-// at the stated clock throughout the dependent phase. It must preserve that
-// promise across pauses, interruption requests and unresolved receipts.
+struct MovementContingencyDescription {
+    SourceRevision revision;
+    MovementObservation observation;
+    std::uint64_t receiptSequence;
+    // Offsets from observation.time in the engagement's clock and units.
+    double switchOffset, coverage;
+};
+// Host-supplied alternative after a single clock boundary. Bounds enclose
+// the center over a closed interval from switchOffset through coverage,
+// including any motion and subsequent hold. The snapshot's speed/body bounds
+// and the peer's tracking error apply to both programs. The description and
+// behavior are immutable during the borrow. Callbacks use the given work and
+// memory, without actuation, reentry or retaining context.
+class MovementContingency {
+public:
+    virtual ~MovementContingency() = default;
+    virtual const MovementContingencyDescription& description() const noexcept = 0;
+    virtual MovementBoundsResult bounds(double begin, double end, WorkContext&) const = 0;
+};
+// The host maintains the nominal engagement or its admitted alternative at
+// the stated clock, including during interruption or an unresolved receipt.
 struct AvoidanceCommitment {
     std::size_t neighborIndex;
     const MovementEngagement& engagement;
     double trackingError;
+    const MovementContingency* contingency{};
 };
 struct MovementPhasePeer {
     MovementBody body;
     SourceRevision execution;
     std::uint64_t observationVersion, receiptSequence;
     double trackingError;
+    std::optional<SourceRevision> contingency{};
 };
 // Host-issued record. The host retains its own registration through physical
 // settlement. RGN verifies this borrowed record and carries only revision.

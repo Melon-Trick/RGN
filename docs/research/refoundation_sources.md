@@ -475,3 +475,15 @@ pour la limite d'une interruption physique. La simulation synchronisée
 conserve le programme tant qu'il sert de preuve. L'alternative d'une
 occupation de contingence pourrait autoriser une divergence plus tôt, sous
 réserve de pouvoir borner et vérifier ce mouvement supplémentaire.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S119 | Kousik et al., [Bridging the gap between safety and real-time performance in receding-horizon trajectory design](https://doi.org/10.1177/0278364920943266), §5.3.1 | Une exécution de repli doit rester dans un ensemble dont la sûreté est déjà établie. Leurs hypothèses portent sur une famille paramétrée, un horizon et une dynamique déclarés. |
+| S120 | Herbert et al., [FaSTrack](https://arxiv.org/abs/2102.07039) | La borne de suivi dépend du modèle et du contrôleur qui la maintient. Une marge fournie à RGN reste une obligation de l'hôte et ne résulte pas d'un calcul de type Hamilton–Jacobi dans le noyau. |
+
+T17c/D62 applique S119 à une branche de freinage et de maintien au repos
+pendant la phase dépendante. S120 et S118 motivent la liaison de cette branche
+au même état physique et à un instant admissible. Le contrôle des deux
+occupations est distinct, en suivant la logique d'inclusion de S113. La
+bascule à instant fixe réduit le nombre de cas à couvrir. Une fenêtre de
+bascule étendrait le contrat aux états intermédiaires possibles.

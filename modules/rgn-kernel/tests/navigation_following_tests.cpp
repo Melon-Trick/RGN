@@ -1070,9 +1070,16 @@ public:
 
     const MovementPhasePermit& offer(const MovementObservation& follower,
                                      const MovementEngagement& engagement,
-                                     SourceRevision population) {
+                                     SourceRevision population,
+                                     const MovementContingency* contingency) {
         const auto& peer = engagement.observation();
-        peers_[0] = {peer.body, *peer.owner, peer.version, engagement.receiptSequence(), 1e-6};
+        peers_[0] = {peer.body,
+                     *peer.owner,
+                     peer.version,
+                     engagement.receiptSequence(),
+                     1e-6,
+                     contingency ? std::optional(contingency->description().revision)
+                                 : std::nullopt};
         offer_ = MovementPhasePermit{{84, population.revision},
                                      population,
                                      crowdFrame,
@@ -1082,6 +1089,15 @@ public:
                                      2,
                                      peers_};
         return *offer_;
+    }
+
+    void stopPlan(std::optional<ForceStop> stop) {
+        require(!active_, "the scheduler cannot replace a protected contingency");
+        stop_ = std::move(stop);
+    }
+
+    const ForceStop* preparedStop() const {
+        return stop_ ? &*stop_ : nullptr;
     }
 
     ExecutionProblem admit(const MovementCommand& command,
@@ -1100,12 +1116,15 @@ public:
             || leaderHost_->snapshot().version != peers_[0].observationVersion
             || leaderHost_->snapshot().time != observation.time
             || current->observation().owner != peers_[0].execution
-            || current->receiptSequence() != peers_[0].receiptSequence)
+            || current->receiptSequence() != peers_[0].receiptSequence
+            || (peers_[0].contingency
+                && (!stop_ || stop_->description().revision != peers_[0].contingency)))
             return stalePermit();
         active_ = Active{offer_->revision,
                          observation.body,
                          current->observation().source,
-                         observation.time + offer_->duration};
+                         observation.time + offer_->duration,
+                         peers_[0].contingency.has_value()};
         offer_.reset();
         return {};
     }
@@ -1134,6 +1153,10 @@ public:
         return {};
     }
 
+    const ForceStop* contingency(const MovementObservation& observation) const noexcept override {
+        return protectUntil(observation) && active_->contingency ? &*stop_ : nullptr;
+    }
+
     void completed(const MovementCommand& command,
                    const MovementObservation& observation) noexcept override {
         if (active_ && command.coordination() == active_->permit
@@ -1148,6 +1171,7 @@ private:
         MovementBody dependent;
         SourceRevision source;
         double until;
+        bool contingency;
     };
 
     static ExecutionProblem stalePermit() {
@@ -1159,6 +1183,7 @@ private:
     std::array<MovementPhasePeer, 1> peers_{};
     std::optional<MovementPhasePermit> offer_;
     std::optional<Active> active_;
+    std::optional<ForceStop> stop_;
 };
 
 struct Crossing {
@@ -1175,7 +1200,9 @@ struct Crossing {
              double duration,
              std::size_t goal = 2,
              PathAvoidanceSettings settings = avoidanceSettings,
-             bool followerCapable = true)
+             bool followerCapable = true,
+             double startZ = -2,
+             double endZ = 2)
         : follower(!ground,
                    65536,
                    steeringAlgorithms::seek,
@@ -1192,8 +1219,8 @@ struct Crossing {
                                    0,
                                    20},
                       ground ? std::vector<Platform>{{-5, 10, -5, 10}} : std::vector<Platform>{}),
-          first{{1, ground ? 0. : 2., -2}, {}, follower.source->states[0].support, 0},
-          last{{1, first.position.y, 2}, {}, first.support, 0},
+          first{{1, ground ? 0. : 2., startZ}, {}, follower.source->states[0].support, 0},
+          last{{1, first.position.y, endZ}, {}, first.support, 0},
           actual{leaderPhysics, follower.memory},
           host(leaderWorld,
                leaderWorld,
@@ -1263,20 +1290,33 @@ struct Crossing {
         follower.acknowledge(receipt);
     }
 
+    const ForceStop*
+    prepareStop(double switchOffset, double coverage = 2, SourceRevision revision = {85, 1}) {
+        const auto engagement = leader->engagement();
+        require(engagement.has_value(), "stop preparation needs an applied leader phase");
+        coordination.stopPlan(
+            host.prepareStop(*engagement, revision, switchOffset, coverage, actual));
+        const auto* result = coordination.preparedStop();
+        require(result != nullptr, "stop and subsequent rest are physically prepared");
+        return result;
+    }
+
     ExecutionProposal proposeWith(const MovementEngagement& engagement,
                                   std::uint64_t revision,
                                   std::optional<Vec3> external = {},
                                   bool stale = false,
-                                  bool permitProvided = true) {
+                                  bool permitProvided = true,
+                                  const MovementContingency* contingency = nullptr) {
         auto observed = host.observe({2}, actual);
         if (stale)
             ++observed.version;
         const auto view = population(follower, revision, external, 4, crowdFrame, observed, 5);
-        const std::array entries{AvoidanceCommitment{1, engagement, 1e-6}};
+        const std::array entries{AvoidanceCommitment{1, engagement, 1e-6, contingency}};
         const auto* permit = permitProvided
                                  ? &coordination.offer(follower.host.snapshot(),
                                                        engagement,
-                                                       view.source()->description().revision)
+                                                       view.source()->description().revision,
+                                                       contingency)
                                  : nullptr;
         const AvoidancePhaseInput input{view, 0, entries, permit};
         return follower.propose(&input);
@@ -1569,6 +1609,151 @@ void coordinationProtectedStop() {
                 "physical stop is reconciled by the same owner");
     }
 }
+
+void contingencyGeometry() {
+    Crossing nominal(true, 4, 1, avoidanceSettings, true, -.3, 6.7);
+    nominal.begin();
+    const auto clear = nominal.proposeWith(*nominal.leader->engagement(), 1);
+    require(clear.command.has_value(), "the moving peer clears the crossing in time");
+
+    Crossing alternate(true, 4, 1, avoidanceSettings, true, -.3, 6.7);
+    alternate.begin();
+    const auto* stop = alternate.prepareStop(.5);
+    const auto blocked =
+        alternate.proposeWith(*alternate.leader->engagement(), 1, {}, false, true, stop);
+    require(!blocked.command && !alternate.follower.host.snapshot().owner
+                && blocked.update.report.problem.movement == MovementStatus::unsupported
+                && blocked.update.report.problem.refusal == MovementRefusal::coverage,
+            "a stopped peer in the crossing prevents admission even when nominal is clear");
+}
+
+void contingencyExecution() {
+    for (const bool ground : {true, false}) {
+        for (const unsigned requestAt : {3u, 5u}) {
+            Crossing crossing(ground, 4, 1);
+            crossing.begin();
+            const auto* branch = crossing.prepareStop(.5);
+            auto& follower = crossing.follower;
+            const auto begin =
+                crossing.proposeWith(*crossing.leader->engagement(), 1, {}, false, true, branch);
+            require(begin.command.has_value(), "both branches admit a dependent phase");
+            crossing.applyFollower(*begin.command);
+            std::optional<MovementCommand> stop;
+            Vec3 switchPosition{};
+            double minimum = std::numeric_limits<double>::max();
+            for (unsigned step = 0; step < 16; ++step) {
+                if (step == requestAt) {
+                    crossing.leader->requestInterruption();
+                    auto proposed = crossing.leader->propose(crossing.host.snapshot(), .125);
+                    require(proposed.command
+                                && proposed.command->kind() == MovementCommandKind::interrupt,
+                            "the existing owner issues interruption");
+                    stop = std::move(proposed.command);
+                    const auto receipt = crossing.host.submit(*stop, crossing.actual);
+                    require(receipt.status == ExecutionReceiptStatus::unknown,
+                            "interrupt remains pending");
+                    crossing.leader->acknowledge(receipt);
+                }
+                const auto b = follower.propose();
+                require(b.command.has_value(), "dependent physical advance");
+                if (stop)
+                    crossing.host.safetyTick(.125, crossing.actual);
+                else {
+                    const auto a = crossing.leader->propose(crossing.host.snapshot(), .125);
+                    require(a.command.has_value(), "nominal physical advance");
+                    crossing.applyLeader(*a.command);
+                }
+                const auto a = crossing.host.snapshot();
+                if (a.time == .5) {
+                    require(a.state.velocity.length() > 0, "brake starts at nonzero speed");
+                    switchPosition = a.state.position;
+                }
+                if (a.time > .5 && requestAt == 3) {
+                    const auto bounds = branch->bounds(a.time, a.time, crossing.actual);
+                    require(bounds.bounds
+                                && bounds.bounds->classify(a.state.position)
+                                       != PointRelation::outside
+                                && a.state.position != switchPosition && a.state.velocity == Vec3{},
+                            "actual brake moves the body then holds inside the proven branch");
+                }
+                crossing.applyFollower(*b.command);
+                const auto observed = follower.host.snapshot();
+                require(a.time == observed.time, "branch and dependent share the physical clock");
+                minimum = std::min(minimum, (a.state.position - observed.state.position).length());
+            }
+            require(follower.report().phase == ExecutionPhase::completed && minimum > .65,
+                    "dependent completes with observed separation");
+            if (requestAt == 5)
+                require(crossing.host.snapshot().state.velocity.length() > 0,
+                        "a request after the boundary preserves the nominal trajectory");
+            for (unsigned i = 0; i < 8 && crossing.host.stopping(); ++i)
+                crossing.host.safetyTick(.125, crossing.actual);
+            const auto applied =
+                crossing.host.reconcile(stop->execution(), stop->sequence(), crossing.actual);
+            require(applied.status == ExecutionReceiptStatus::applied,
+                    "host settles the original interruption after retirement");
+            crossing.leader->acknowledge(applied);
+            require(crossing.leader->report().phase == ExecutionPhase::interrupted,
+                    "original owner reconciles the brake");
+        }
+    }
+}
+
+void contingencyBinding() {
+    Crossing shortBranch(true, 4, 1);
+    shortBranch.begin();
+    const auto* shortStop = shortBranch.prepareStop(.5, 1.5);
+    const auto incomplete =
+        shortBranch.proposeWith(*shortBranch.leader->engagement(), 1, {}, false, true, shortStop);
+    require(!incomplete.command
+                && incomplete.update.report.problem.movement == MovementStatus::unsupported
+                && incomplete.update.report.problem.refusal == MovementRefusal::duration,
+            "a branch must cover the complete dependent phase");
+
+    Crossing changed(true, 4, 1);
+    changed.begin();
+    const auto* original = changed.prepareStop(.5);
+    const auto proposal =
+        changed.proposeWith(*changed.leader->engagement(), 1, {}, false, true, original);
+    require(proposal.command.has_value(), "initial proposal binds the prepared branch revision");
+    changed.prepareStop(.5, 2, {85, 2});
+    const auto before = changed.follower.host.snapshot();
+    const auto refused = changed.follower.host.submit(*proposal.command, changed.follower.actual);
+    require(refused.status == ExecutionReceiptStatus::declined
+                && refused.problem.movement == MovementStatus::stale
+                && changed.follower.host.snapshot().version == before.version
+                && !changed.follower.host.snapshot().owner,
+            "replacing the prepared branch after proof invalidates the permit before effect");
+}
+
+void contingencyResources() {
+    class ExhaustingStop final : public MovementContingency {
+    public:
+        explicit ExhaustingStop(const ForceStop& branch) : branch_(branch) {}
+        const MovementContingencyDescription& description() const noexcept override {
+            return branch_.description();
+        }
+        MovementBoundsResult bounds(double begin, double end, WorkContext& context) const override {
+            const auto result = branch_.bounds(begin, end, context);
+            if (!context.work.consume(context.work.limit() - context.work.used())
+                || !context.work.consume(1))
+                return {MovementStatus::workLimit, {}};
+            return result;
+        }
+
+    private:
+        const ForceStop& branch_;
+    };
+    Crossing crossing(true, 4, 1);
+    crossing.begin();
+    const ExhaustingStop limited(*crossing.prepareStop(.5));
+    const auto proposal =
+        crossing.proposeWith(*crossing.leader->engagement(), 1, {}, false, true, &limited);
+    require(!proposal.command && crossing.follower.planning.exhausted()
+                && proposal.update.report.problem.movement == MovementStatus::workLimit
+                && !crossing.follower.host.snapshot().owner,
+            "contingency verification shares the execution credits without publishing effects");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -1645,6 +1830,14 @@ int main(int argc, char** argv) {
             coordinationPermitReceipt();
         else if (c == "coordination-protected-stop")
             coordinationProtectedStop();
+        else if (c == "contingency-geometry")
+            contingencyGeometry();
+        else if (c == "contingency-execution")
+            contingencyExecution();
+        else if (c == "contingency-binding")
+            contingencyBinding();
+        else if (c == "contingency-resources")
+            contingencyResources();
         else
             return 2;
         std::printf("navigation following %s passed\n", argv[1]);

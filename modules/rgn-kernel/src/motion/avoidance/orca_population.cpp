@@ -231,6 +231,18 @@ MovementStatus validateAvoidanceCommitments(const AvoidancePhaseInput& input,
             return MovementStatus::stale;
         if (duration > entry.engagement.remaining())
             return MovementStatus::unsupported;
+        if (entry.contingency) {
+            const auto& alternative = entry.contingency->description();
+            if (!alternative.revision.identity || !alternative.revision.revision
+                || !nonnegative(alternative.switchOffset) || !nonnegative(alternative.coverage)
+                || alternative.switchOffset > alternative.coverage)
+                return MovementStatus::invalidInput;
+            if (!sameObservation(actor.observation, alternative.observation)
+                || alternative.receiptSequence != entry.engagement.receiptSequence())
+                return MovementStatus::stale;
+            if (alternative.coverage < duration || alternative.switchOffset > duration)
+                return MovementStatus::unsupported;
+        }
         previous = index;
     }
     return MovementStatus::ready;
@@ -469,14 +481,15 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
         if (!commitment)
             return finish(MovementStatus::workLimit);
         auto distance = add(add(point(selfHull.hi), point(*peerRadius)), point(settings.clearance));
-        const MovementEngagement* engagement = nullptr;
-        if (const auto* entry = *commitment) {
+        const auto* entry = *commitment;
+        if (entry)
             distance = add(distance, point(entry->trackingError));
-            engagement = &entry->engagement;
-        }
         if (!distance.valid())
             return finish(MovementStatus::numericRange);
-        peers.push_back({other.observation.state.position, distance.hi, engagement});
+        peers.push_back({other.observation.state.position,
+                         distance.hi,
+                         entry ? &entry->engagement : nullptr,
+                         entry ? entry->contingency : nullptr});
     }
     const auto status = verifySweptClearance(trajectory,
                                              *root.bounds,

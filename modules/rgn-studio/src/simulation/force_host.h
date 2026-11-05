@@ -2,7 +2,10 @@
 #pragma once
 #include <rgn/navigation/execution.h>
 #include "box_world.h"
+#include <rgn/motion/avoidance.h>
+#include <rgn/movement/engagement.h>
 #include <rgn/support/interval_arithmetic.h>
+#include <algorithm>
 
 namespace rgn::studio::simulation {
 class GroundContacts {
@@ -107,6 +110,70 @@ struct ForceTrajectory final : MovementTrajectory {
         return {MovementStatus::ready, motion.bounds(first + a, first + b)};
     }
 };
+// A prepared brake and its stationary continuation use the same force
+// polynomial for the proof and the actual brake ticks.
+class ForceStop final : public MovementContingency {
+public:
+    const MovementContingencyDescription& description() const noexcept override {
+        return description_;
+    }
+    MovementBoundsResult bounds(double begin, double end, WorkContext& work) const override {
+        if (!std::isfinite(begin) || !std::isfinite(end) || begin < description_.switchOffset
+            || end < begin || end > description_.coverage)
+            return {MovementStatus::invalidInput, {}};
+        if (!work.work.consume(1))
+            return {MovementStatus::workLimit, {}};
+        // After the analytic braking event the center is constant. Clamping
+        // to that event includes the hold in O(1) time and scratch, no storage
+        // per time slab. The caller still adds geometry and tracking margin.
+        auto bound = envelope(interval_detail::down(begin - description_.switchOffset),
+                              interval_detail::up(end - description_.switchOffset));
+        return {bound ? MovementStatus::ready : MovementStatus::numericRange, bound};
+    }
+
+private:
+    friend class ForceHost;
+    ForceStop(MovementContingencyDescription description,
+              MovementState start,
+              ForceMotion motion,
+              Vec3 force,
+              double duration)
+        : description_(std::move(description)), start_(start), motion_(motion), force_(force),
+          duration_(duration) {}
+    std::optional<Aabb> envelope(double begin, double end) const {
+        return motion_.bounds(std::clamp(begin, 0., duration_), std::clamp(end, 0., duration_));
+    }
+    MovementSample sample(double offset) const {
+        auto state = motion_.sample(std::min(offset, duration_));
+        if (offset >= duration_) {
+            state.velocity = {};
+            state.acceleration = {};
+        }
+        return state;
+    }
+    struct Window final : MovementTrajectory {
+        Window(const ForceStop& stop, double first, double last, double step)
+            : stop(stop), first(first), last(last), step(step) {}
+        double duration() const noexcept override {
+            return step;
+        }
+        MovementSampleResult sample(double time) override {
+            return {MovementStatus::ready, stop.sample(time == step ? last : first + time)};
+        }
+        MovementBoundsResult bounds(double begin, double end) override {
+            auto box = stop.envelope(interval_detail::down(first + begin),
+                                     interval_detail::up(end == step ? last : first + end));
+            return {box ? MovementStatus::ready : MovementStatus::numericRange, box};
+        }
+        const ForceStop& stop;
+        double first, last, step;
+    };
+    MovementContingencyDescription description_;
+    MovementState start_;
+    ForceMotion motion_;
+    Vec3 force_;
+    double duration_;
+};
 // Owner-thread hooks. An accepted phase retains its dependencies before the
 // effect. Advance checks run after physical preparation, immediately before
 // writing state. Hooks must not reenter the host or change the world.
@@ -118,6 +185,9 @@ public:
     virtual ExecutionProblem
     advance(const MovementCommand&, const MovementObservation&, double, WorkContext&) = 0;
     virtual std::optional<double> protectUntil(const MovementObservation&) const noexcept = 0;
+    virtual const ForceStop* contingency(const MovementObservation&) const noexcept {
+        return nullptr;
+    }
     virtual void completed(const MovementCommand&, const MovementObservation&) noexcept = 0;
 };
 
@@ -141,6 +211,50 @@ public:
     }
     ExecutionProblem physicsProblem() const noexcept {
         return lastPhysicsProblem_;
+    }
+    std::optional<ForceStop> prepareStop(const MovementEngagement& engagement,
+                                         SourceRevision revision,
+                                         double switchOffset,
+                                         double coverage,
+                                         WorkContext& context) {
+        const auto observed = snapshot();
+        const auto& anchor = engagement.observation();
+        if (!context.work.consume(1) || !active_ || stop_ || !settings_.valid()
+            || !revision.identity || !revision.revision || !std::isfinite(switchOffset)
+            || !std::isfinite(coverage) || switchOffset < 0 || switchOffset >= coverage
+            || coverage > engagement.remaining() || anchor.body.value != observed.body.value
+            || anchor.owner != observed.owner || anchor.source != observed.source
+            || anchor.version != observed.version || anchor.time != observed.time
+            || anchor.state != observed.state || engagement.receiptSequence() != lastSequence_
+            || active_->candidate().program().contact == MovementContact::takeoffAndLanding)
+            return {};
+        const auto switchTime = clock_ + switchOffset, phaseTime = elapsed_ + switchOffset;
+        if (!std::isfinite(switchTime) || switchTime - clock_ != switchOffset
+            || phaseTime - elapsed_ != switchOffset)
+            return {};
+        const auto sample = motion_.sample(phaseTime);
+        const MovementState initial{sample.position,
+                                    sample.velocity,
+                                    support(sample.position, sample.velocity),
+                                    sample.hostState};
+        if (settings_.constraint == ForceConstraint::support && !initial.support)
+            return {};
+        const auto available = coverage - switchOffset;
+        const auto plan = prepareBrake(initial, switchTime, available, context);
+        if (plan.duration > available || switchTime + plan.duration <= switchTime)
+            return {};
+        const auto last = plan.motion.sample(plan.duration);
+        ForceMotion rest{last.position, {}, {}, {}, 0};
+        ForceTrajectory hold(rest, 0, 0);
+        if (!checkTrace(hold, nullptr, context)
+            || (settings_.constraint == ForceConstraint::support && !support(last.position, {}))
+            || version_ != observed.version || scene_.revision() != observed.source)
+            return {};
+        return ForceStop({revision, observed, engagement.receiptSequence(), switchOffset, coverage},
+                         initial,
+                         plan.motion,
+                         plan.force,
+                         plan.duration);
     }
     // Owner-thread scene publication only, after independently admitting the
     // unchanged physical body in the replacement world. No pose/time reset and
@@ -283,8 +397,12 @@ public:
         const auto duration = active_->candidate().request().duration;
         if (held || (active_->coordination() && elapsed_ < duration)) {
             const auto interval = held ? std::min(step, *held - clock_) : step;
-            if (interval > 0 && elapsed_ < duration)
-                continueForStop(interval, context);
+            if (interval > 0) {
+                const auto* branch = held ? coordination_->contingency(snapshot()) : nullptr;
+                if (!continueContingency(branch, held.value_or(clock_), interval, context)
+                    && elapsed_ < duration)
+                    continueForStop(interval, context);
+            }
             return;
         }
         if (settings_.constraint == ForceConstraint::freeSpace) {
@@ -329,6 +447,7 @@ public:
             stop_.reset();
             active_.reset();
             brake_.reset();
+            branch_.reset();
         }
     }
     // Explicit host simulation, not a hidden navigation command or timer.
@@ -375,6 +494,46 @@ private:
         return coordination_ ? coordination_->protectUntil(snapshot()) : std::nullopt;
     }
 
+    bool
+    continueContingency(const ForceStop* stop, double deadline, double step, WorkContext& context) {
+        if (!stop) {
+            requirePhysics(!branch_, "active contingency disappeared");
+            return false;
+        }
+        const auto& description = stop->description();
+        const auto switchTime = description.observation.time + description.switchOffset;
+        if (clock_ < switchTime) {
+            // The scheduler must publish this boundary to the other actors
+            // before giving the host another tick.
+            continueForStop(std::min(step, switchTime - clock_), context);
+            return true;
+        }
+        if (branch_) {
+            requirePhysics(*branch_ == description.revision
+                               && scene_.revision() == description.observation.source
+                               && deadline <= description.observation.time + description.coverage,
+                           "active contingency changed");
+        } else if (clock_ != switchTime || body_ != stop->start_
+                   || scene_.revision() != description.observation.source
+                   || deadline - switchTime < stop->duration_
+                   || deadline > description.observation.time + description.coverage) {
+            return false; // Missed the boundary: continue the nominal protected program.
+        }
+        const auto target = std::min(deadline, clock_ + step);
+        checkPhysical(target > clock_,
+                      {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                      "contingency clock interval");
+        ForceStop::Window path(*stop, clock_ - switchTime, target - switchTime, target - clock_);
+        checkPhysical(applyTrace(path, stop->sample(path.last), nullptr, context, &*active_),
+                      lastPhysicsProblem_,
+                      "contingency brake or hold refused");
+        branch_ = description.revision;
+        appliedForce_ = path.last < stop->duration_                        ? stop->force_
+                        : settings_.constraint == ForceConstraint::support ? Vec3{}
+                                                                           : holdingForce();
+        return true;
+    }
+
     void continueForStop(double step, WorkContext& context) {
         const auto requested = std::min(active_->candidate().request().duration, elapsed_ + step);
         auto end = requested;
@@ -417,7 +576,7 @@ private:
         return force;
     }
     bool
-    checkTrace(ForceTrajectory& path, const MovementCandidate* candidate, WorkContext& context) {
+    checkTrace(MovementTrajectory& path, const MovementCandidate* candidate, WorkContext& context) {
         const auto source = scene_.revision();
         const auto version = version_;
         MovementBodyCheck checked;
@@ -478,91 +637,97 @@ private:
         std::uint64_t version;
         Vec3 force;
     };
+    Brake
+    prepareBrake(const MovementState& initial, double time, double step, WorkContext& context) {
+        const auto supported = settings_.constraint == ForceConstraint::support;
+        const auto hold = supported ? Vec3{} : holdingForce();
+        const auto direction = initial.velocity.unit();
+        const auto speed = initial.velocity.length();
+        checkPhysical(direction && std::isfinite(speed) && speed > 0,
+                      {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                      "physical stopping velocity");
+        auto acceleration = settings_.brakingAcceleration;
+        const auto gravity = supported ? Vec3{} : scene_.gravity();
+        auto force = *direction * (-acceleration * settings_.mass) + hold;
+        // Fixed 3D vectors, O(1) arithmetic/temporary/retained state, no heap.
+        // Constant mass/gravity, isotropic force ball, no jerk/orientation
+        // limits. Solve b^2+2(d.g)b+|g|^2 <= (F/m)^2 for the largest allowed
+        // braking magnitude. Normalize to avoid squared overflow; rationalize
+        // the positive-q root to avoid cancellation near the hover limit.
+        // Geometry validation, allocator and callback costs are excluded.
+        if (!force.finite() || force.length() > settings_.maximumForce) {
+            const auto radius = settings_.maximumForce / settings_.mass, g = gravity.length(),
+                       q = dot(*direction, gravity);
+            const auto scale = std::max({radius, g, std::abs(q)});
+            checkPhysical(std::isfinite(scale) && scale > 0 && radius >= g,
+                          {ExecutionIssue::movementFailure,
+                           MovementStatus::unsupported,
+                           MovementRefusal::capability},
+                          "no free braking force");
+            const auto r = radius / scale, n = g / scale, t = q / scale,
+                       product = (r - n) * (r + n), discriminant = t * t + product;
+            checkPhysical(std::isfinite(discriminant) && discriminant >= 0,
+                          {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                          "stopping force range");
+            const auto root = std::sqrt(discriminant);
+            const auto limit = scale * (t > 0 ? product / (root + t) : root - t);
+            acceleration = std::nextafter(std::min(acceleration, limit), 0.);
+            checkPhysical(std::isfinite(acceleration) && acceleration > 0,
+                          {ExecutionIssue::movementFailure,
+                           MovementStatus::unsupported,
+                           MovementRefusal::capability},
+                          "no positive stopping force");
+            force = *direction * (-acceleration * settings_.mass) + hold;
+        }
+        checkPhysical(force.finite() && force.length() <= settings_.maximumForce,
+                      {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                      "stopping force bound");
+        auto duration = speed / acceleration;
+        checkPhysical(std::isfinite(duration) && duration > 0,
+                      {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                      "stopping time range");
+        if (time + duration == time) {
+            // Positive motion must advance the published clock. Choose a
+            // representable physical interval, then REDUCE braking force;
+            // never increment the clock independently or erase the initial
+            // velocity. Fixed 3D: O(1) arithmetic/storage, no allocation.
+            // Full sweep/step validation and callback costs remain below.
+            duration = std::nextafter(time, std::numeric_limits<double>::infinity()) - time;
+            acceleration = speed / duration;
+            checkPhysical(std::isfinite(duration) && duration > 0 && duration <= step
+                              && std::isfinite(acceleration) && acceleration > 0,
+                          {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                          "representable stopping interval");
+            force = *direction * (-acceleration * settings_.mass) + hold;
+            checkPhysical(force.finite() && force.length() <= settings_.maximumForce,
+                          {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                          "representable stopping force bound");
+        }
+        ForceMotion motion{initial.position,
+                           initial.velocity,
+                           (gravity * settings_.mass + force) / settings_.mass,
+                           {},
+                           0};
+        const auto last = motion.sample(duration);
+        checkPhysical(last.position.finite() && last.velocity.finite()
+                          && last.velocity.length() <= settings_.settlingSpeedTolerance,
+                      {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                      "stopping event precision");
+        ForceTrajectory whole(motion, 0, duration);
+        const auto envelope = supported ? motion.bounds(0, duration) : std::nullopt;
+        checkPhysical((!supported || (envelope && contacts_.covers(*envelope)))
+                          && checkTrace(whole, nullptr, context),
+                      lastPhysicsProblem_,
+                      "complete stopping sweep refused");
+        return {motion, duration, 0, scene_.revision(), version_, force};
+    }
     void brakeStep(double step, WorkContext& context) {
-        const auto hold = holdingForce();
         // One cached control profile, O(1) retained state/epoch lookup. Reuse its
         // complete-sweep proof only while world/body versions stay unchanged;
         // EVERY published step is still checked. A real perturbation/edition
         // recomputes from actual state, never from a predicted destination.
-        if (!brake_ || brake_->source != scene_.revision() || brake_->version != version_) {
-            const auto direction = body_.velocity.unit();
-            const auto speed = body_.velocity.length();
-            checkPhysical(direction && std::isfinite(speed) && speed > 0,
-                          {ExecutionIssue::movementFailure, MovementStatus::numericRange},
-                          "physical stopping velocity");
-            auto acceleration = settings_.brakingAcceleration;
-            const auto gravity = scene_.gravity();
-            auto force = *direction * (-acceleration * settings_.mass) + hold;
-            // Fixed 3D vectors, O(1) arithmetic/temporary/retained state, no heap.
-            // Constant mass/gravity, isotropic force ball, no jerk/orientation
-            // limits. Solve b^2+2(d.g)b+|g|^2 <= (F/m)^2 for the largest allowed
-            // braking magnitude. Normalize to avoid squared overflow; rationalize
-            // the positive-q root to avoid cancellation near the hover limit.
-            // Geometry validation, allocator and callback costs are excluded.
-            if (!force.finite() || force.length() > settings_.maximumForce) {
-                const auto radius = settings_.maximumForce / settings_.mass, g = gravity.length(),
-                           q = dot(*direction, gravity);
-                const auto scale = std::max({radius, g, std::abs(q)});
-                checkPhysical(std::isfinite(scale) && scale > 0 && radius >= g,
-                              {ExecutionIssue::movementFailure,
-                               MovementStatus::unsupported,
-                               MovementRefusal::capability},
-                              "no free braking force");
-                const auto r = radius / scale, n = g / scale, t = q / scale,
-                           product = (r - n) * (r + n), discriminant = t * t + product;
-                checkPhysical(std::isfinite(discriminant) && discriminant >= 0,
-                              {ExecutionIssue::movementFailure, MovementStatus::numericRange},
-                              "stopping force range");
-                const auto root = std::sqrt(discriminant);
-                const auto limit = scale * (t > 0 ? product / (root + t) : root - t);
-                acceleration = std::nextafter(std::min(acceleration, limit), 0.);
-                checkPhysical(std::isfinite(acceleration) && acceleration > 0,
-                              {ExecutionIssue::movementFailure,
-                               MovementStatus::unsupported,
-                               MovementRefusal::capability},
-                              "no positive stopping force");
-                force = *direction * (-acceleration * settings_.mass) + hold;
-            }
-            checkPhysical(force.finite() && force.length() <= settings_.maximumForce,
-                          {ExecutionIssue::movementFailure, MovementStatus::numericRange},
-                          "stopping force bound");
-            auto duration = speed / acceleration;
-            checkPhysical(std::isfinite(duration) && duration > 0,
-                          {ExecutionIssue::movementFailure, MovementStatus::numericRange},
-                          "stopping time range");
-            if (clock_ + duration == clock_) {
-                // Positive motion must advance the published clock. Choose a
-                // representable physical interval, then REDUCE braking force;
-                // never increment the clock independently or erase the initial
-                // velocity. Fixed 3D: O(1) arithmetic/storage, no allocation.
-                // Full sweep/step validation and callback costs remain below.
-                duration = std::nextafter(clock_, std::numeric_limits<double>::infinity()) - clock_;
-                acceleration = speed / duration;
-                checkPhysical(std::isfinite(duration) && duration > 0 && duration <= step
-                                  && std::isfinite(acceleration) && acceleration > 0,
-                              {ExecutionIssue::movementFailure, MovementStatus::numericRange},
-                              "representable stopping interval");
-                force = *direction * (-acceleration * settings_.mass) + hold;
-                checkPhysical(force.finite() && force.length() <= settings_.maximumForce,
-                              {ExecutionIssue::movementFailure, MovementStatus::numericRange},
-                              "representable stopping force bound");
-            }
-            ForceMotion motion{body_.position,
-                               body_.velocity,
-                               (gravity * settings_.mass + force) / settings_.mass,
-                               {},
-                               0};
-            const auto last = motion.sample(duration);
-            checkPhysical(last.position.finite() && last.velocity.finite()
-                              && last.velocity.length() <= settings_.settlingSpeedTolerance,
-                          {ExecutionIssue::movementFailure, MovementStatus::numericRange},
-                          "stopping event precision");
-            ForceTrajectory whole(motion, 0, duration);
-            checkPhysical(checkTrace(whole, nullptr, context),
-                          lastPhysicsProblem_,
-                          "complete stopping sweep refused");
-            brake_ = Brake{motion, duration, 0, scene_.revision(), version_, force};
-        }
+        if (!brake_ || brake_->source != scene_.revision() || brake_->version != version_)
+            brake_ = prepareBrake(body_, clock_, step, context);
         const auto end = std::min(brake_->duration, brake_->elapsed + step);
         checkPhysical(end > brake_->elapsed,
                       {ExecutionIssue::movementFailure, MovementStatus::numericRange},
@@ -735,6 +900,18 @@ private:
                  const MovementCandidate* candidate,
                  WorkContext& context,
                  const MovementCommand* scheduled = nullptr) {
+        if (!std::isfinite(begin) || !std::isfinite(end) || end < begin) {
+            lastPhysicsProblem_ = {ExecutionIssue::invalidInput};
+            return false;
+        }
+        ForceTrajectory actual(motion, begin, end);
+        return applyTrace(actual, motion.sample(end), candidate, context, scheduled);
+    }
+    bool applyTrace(MovementTrajectory& actual,
+                    const MovementSample& state,
+                    const MovementCandidate* candidate,
+                    WorkContext& context,
+                    const MovementCommand* scheduled) {
         const auto source = scene_.revision();
         const auto version = version_;
         const auto gravity = scene_.gravity();
@@ -742,20 +919,14 @@ private:
             lastPhysicsProblem_ = {ExecutionIssue::movementFailure, MovementStatus::workLimit};
             return false;
         }
-        if (!std::isfinite(begin) || !std::isfinite(end) || end < begin) {
-            lastPhysicsProblem_ = {ExecutionIssue::invalidInput};
-            return false;
-        }
-        ForceTrajectory actual(motion, begin, end);
         if (!checkTrace(actual, candidate, context))
             return false;
-        const auto state = motion.sample(end);
         if (!state.position.finite() || !state.velocity.finite()) {
             lastPhysicsProblem_ = {ExecutionIssue::movementFailure, MovementStatus::numericRange};
             return false;
         }
-        const auto next = clock_ + (end - begin);
-        if (!std::isfinite(next) || (end > begin && next <= clock_)
+        const auto next = clock_ + actual.duration();
+        if (!std::isfinite(next) || (actual.duration() > 0 && next <= clock_)
             || version_ == std::numeric_limits<std::uint64_t>::max()) {
             lastPhysicsProblem_ = {ExecutionIssue::movementFailure, MovementStatus::numericRange};
             return false;
@@ -809,6 +980,7 @@ private:
     std::optional<ExecutionReceipt> receipt_;
     ExecutionProblem lastPhysicsProblem_{};
     std::optional<Brake> brake_;
+    std::optional<SourceRevision> branch_;
     Vec3 appliedForce_{};
     double clock_{}, elapsed_{};
     std::uint64_t version_{1}, lastSequence_{};

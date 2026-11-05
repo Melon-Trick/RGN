@@ -225,8 +225,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   appliquée, sous garantie de suivi et d'horloge par l'hôte. Le
   [permis D61](docs/kernel.md#coordination-permits) qualifie l'application et
   les reçus liés au permis, ainsi que l'arrêt après libération d'une phase
-  dépendante sur l'hôte synchronisé. L'arrêt avec occupation de contingence,
-  la révocation générale et l'adoption conjointe restent ouverts.
+  dépendante sur l'hôte synchronisé. La [contingence D62](docs/kernel.md#coordination-contingency)
+  qualifie un freinage préparé et le maintien à l'arrêt, avec preuve des
+  deux branches jusqu'à la fin de la phase dépendante. Les fenêtres de
+  bascule, la révocation générale et l'adoption conjointe restent ouvertes.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

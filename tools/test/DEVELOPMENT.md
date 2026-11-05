@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T17c/D62 couvre le freinage à une frontière d'horloge et le maintien à
+l'arrêt. Cibler `rgn.contingency-` avec les régressions de coordination,
+suivi, exécution et admission continue. Rejouer le pilote de suivi sous
+ASan/UBSan, les cinq contrats directs `rgn.studio-force-` et les consommateurs
+CMake installés. Réutiliser les arbres Windows/Linux et vérifier le format
+et le nommage ciblé.
+
 T17c/D61 : permis avant effet, reçu corrélé et arrêt différé sous dépendance.
 Cibler `rgn.coordination-(permit|permit-receipt|protected-stop)`, les
 régressions D60 et les suites directes de suivi, de politique de phase,

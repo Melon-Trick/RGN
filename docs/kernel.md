@@ -5312,3 +5312,55 @@ sous ASan/UBSan. Les consommateurs CMake installés, le format et le nommage
 ciblé passent aussi. Les [preuves D61](evidence/coordination-permit.zip)
 contiennent le contexte, les scripts et 31 journaux. Archive de 29 782 octets,
 SHA256 `852bab1bc2b6d3c72e99034bb87290957cfd1ed395fd2deb97a0ea2bd9acc195`.
+
+<a id="coordination-contingency"></a>
+
+## Freinage à frontière préparée — T17c/D62
+
+Un engagement peut emprunter une `MovementContingency` versionnée. Elle
+décrit une alternative à partir d'un temps relatif au reçu qui ancre
+l'engagement. L'observation complète et le numéro de reçu doivent
+correspondre au pair. La couverture s'étend jusqu'à la fin de la phase
+dépendante, même si le freinage se termine avant. Le permis identifie aussi
+la version de l'alternative. L'hôte la vérifie et la conserve pendant
+l'engagement. Les bornes de vitesse, de corps et de suivi de la population
+s'appliquent aussi à l'alternative.
+
+Pour B tranches de temps et K voisins, la séparation continue effectue
+**O(BK)** comparaisons sous crédits et au plus deux appels de bornes par
+voisin et par tranche. Les deux boîtes sont comparées séparément. La
+vérification de la branche commence à la frontière, incluse dans la preuve.
+L'alternative ajoute une référence par voisin sélectionné, **O(K)** sous
+le quota existant. Les coûts propres aux callbacks sont à la charge de
+l'appelant via le même contexte. Le noyau ne retient ni le programme, ni
+les bornes, ni le contexte après la préparation.
+
+L'hôte de forces prépare le profil à partir de son programme appliqué.
+Il vérifie la force disponible, le balayage du corps et le maintien au
+point d'arrêt. Le profil qui calcule les bornes est celui qui s'exécute.
+La bascule exige l'état exact prévu au temps autorisé et la même révision
+de monde. Une demande tardive suit le programme nominal D61. Le freinage
+et le maintien avancent l'horloge sous les mêmes contrôles physiques.
+Le reçu d'arrêt reste en attente jusqu'à la fin physique de la phase
+dépendante. La géométrie observée et la politique de coordination restent
+responsables de ce qui arrive après cette phase.
+
+Le pilote couvre le support horizontal et le vol dans l'hôte de forces.
+La fenêtre de déclenchement se réduit à un instant planifié. L'hôte doit
+pouvoir atteindre cet instant, garantir le freinage et maintenir l'arrêt.
+Une perte d'actionneur, une interruption en plein saut avec atterrissage
+ou un choix atomique de nouvelles phases de plusieurs corps restent des
+cas distincts. Le Studio interactif conserve ses parcours existants.
+
+Quatre catégories D62 et 53 régressions du noyau passent sur Windows et
+Linux. Les essais couvrent un conflit qui n'existe que dans la branche
+d'arrêt, le freinage appliqué ou différé sur support et en volume, une
+couverture trop courte, une version changée avant effet et le budget épuisé.
+Les 22 scénarios instrumentés passent sous ASan/UBSan, ainsi que les cinq
+contrats directs de l'hôte Studio et le consommateur CMake sur chaque OS.
+Le contrôle Studio du freinage ordinaire observe 1,6123724357 s et 13 pas
+sur les deux OS. Ce contrôle mesure 1 848 octets pour l'objet hôte, hors
+objets externes. Le format et le nommage ciblé passent. Les
+[preuves D62](evidence/coordination-contingency.zip) contiennent le contexte,
+les scripts et 39 journaux. Archive de 34 955 octets, SHA256
+`043562fc1d65b0b9d6e3eadcdbed00f46a328ee590390ae0024caeb049fd5efb`.

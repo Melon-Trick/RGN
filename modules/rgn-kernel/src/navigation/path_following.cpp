@@ -118,10 +118,13 @@ MovementStatus validatePermit(const AvoidancePhaseInput& input,
         const auto& peer = permit->peers[i];
         const auto& commitment = input.commitments[i];
         const auto& applied = commitment.engagement.observation();
+        const auto contingency = commitment.contingency
+                                     ? std::optional(commitment.contingency->description().revision)
+                                     : std::nullopt;
         if (peer.body.value != applied.body.value || peer.execution != applied.owner
             || peer.observationVersion != applied.version
             || peer.receiptSequence != commitment.engagement.receiptSequence()
-            || peer.trackingError != commitment.trackingError)
+            || peer.trackingError != commitment.trackingError || peer.contingency != contingency)
             return MovementStatus::stale;
     }
     return MovementStatus::ready;

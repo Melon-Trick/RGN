@@ -49,29 +49,29 @@ d'interruption et les mouvements d'acteurs externes ont leur propre preuve.
 
 ### Prochaine action
 
-Le [permis D61](docs/kernel.md#coordination-permits) lie la preuve à
-l'application et aux reçus. Il permet de différer l'arrêt sur l'hôte
-synchronisé. La protection disparaît à la fin physique de la phase dépendante.
-Un hôte qui doit quitter son programme plus tôt a besoin d'une occupation
-de contingence explicite.
+Les [permis et reçus](docs/kernel.md#coordination-permits) et la
+[contingence à frontière préparée](docs/kernel.md#coordination-contingency)
+couvrent le passage dépendant d'une phase déjà engagée. La suite doit
+qualifier les goulets et les situations où l'ordre d'admission est
+insuffisant alors que plusieurs nouvelles phases seraient compatibles.
 
-1. Auditer les trajectoires d'arrêt et leurs bornes, à partir de l'état
-   observé, sur support et en volume. Distinguer un arrêt demandé sous
-   maîtrise de l'actuateur, un refus avant effet, un résultat inconnu et
-   une perte de capacité physique.
-2. Comparer une branche d'arrêt préparée à un instant de bascule défini,
-   une enveloppe couvrant un intervalle de déclenchement et le maintien
-   synchronisé D61. Évaluer le coût, les faux refus, la durée couverte et
-   la compatibilité avec les occupations des pairs. Examiner
-   [Kousik et al.](https://arxiv.org/abs/1809.06746) pour l'inclusion du
-   freinage dans l'ensemble atteignable, [Herbert et al.](https://arxiv.org/abs/2102.07039)
-   pour la borne de suivi et sa dépendance au contrôleur, et
-   [Slagel et al.](https://ntrs.nasa.gov/citations/20230017350) pour
-   l'admissibilité d'une bascule vers un contrôleur de sécurité.
-3. Définir et qualifier le raccord minimal avec la preuve continue et les
-   reçus existants. Tester une alternative physique réellement appliquée,
-   un conflit propre à l'arrêt, la cohérence de la bascule, le refus hors
-   couverture et les quotas. L'adoption conjointe reste une étape distincte.
+1. Construire deux contrôles géométriques serrés avec le même hôte
+   physique. Un passage alterné doit être possible sous occupations
+   compatibles. Un échange sans espace de dégagement doit être refusé.
+   Comparer le résultat au suivi indépendant et à l'ordre D60–D62.
+2. Comparer l'attente avec créneaux, l'ordre local par priorité et la
+   préparation de quelques nouvelles phases adoptées conjointement.
+   Expliciter le rôle du temps et des occupations avec
+   [Andreychuk et al.](https://arxiv.org/abs/1901.05506), les conditions
+   topologiques de progression avec
+   [Okumura et al.](https://arxiv.org/abs/1901.11282) et le lien entre
+   horaire et dynamique avec
+   [Hönig et al.](https://act.cs.brown.edu/publications/Hoenig_TRO2018.pdf).
+   Conserver la séparation préparation/application de S116.
+3. Réutiliser la vérification continue et les propriétaires existants.
+   Qualifier les refus sans effet, les reçus partiels, les passages sous
+   contraintes et les ressources avant d'étendre à davantage de corps.
+   Documenter le périmètre vérifié et les limites de la première tranche.
 
 La couverture des [126 intentions steering](docs/steering_coverage.csv) et
 la composition multi-axes restent ouvertes dans le backlog global. La

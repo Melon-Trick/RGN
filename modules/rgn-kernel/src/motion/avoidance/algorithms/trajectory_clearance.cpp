@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../detail/trajectory_clearance.h"
 #include "../detail/velocity_projection.h"
+#include <rgn/motion/avoidance.h>
 #include <rgn/movement/engagement.h>
 #include <algorithm>
 #include <numeric>
@@ -49,8 +50,9 @@ MovementStatus verifySweptClearance(MovementTrajectory& path,
     // B visited time slabs and K local peers: O(B*K) interval tests and at
     // most B-1 additional model-bound calls. DFS keeps one pending right slab
     // per active level, O(depth) scratch, no recursive stack or retained state.
-    // A committed peer adds one bound callback per comparison. Model-bound
-    // costs and caller's peer/index storage are separate.
+    // At most two independently checked bounds per committed peer and slab
+    // (nominal plus optional contingency). Checking boxes separately avoids
+    // filling the space between branches. Callback costs are separate.
     while (true) {
         if (!context.work.consume(1))
             return MovementStatus::workLimit;
@@ -77,6 +79,30 @@ MovementStatus verifySweptClearance(MovementTrajectory& path,
             if (distance.lo <= required.hi) {
                 separated = false;
                 break;
+            }
+            if (peer.contingency) {
+                const auto revision = peer.contingency->description().revision;
+                const auto switchOffset = peer.contingency->description().switchOffset;
+                if (slab.end < switchOffset)
+                    continue;
+                if (!context.work.consume(1))
+                    return MovementStatus::workLimit;
+                const auto alternate =
+                    peer.contingency->bounds(std::max(slab.begin, switchOffset), slab.end, context);
+                if (peer.contingency->description().revision != revision)
+                    return MovementStatus::stale;
+                if (alternate.status != MovementStatus::ready)
+                    return alternate.status;
+                if (!alternate.bounds)
+                    return MovementStatus::invalidInput;
+                const auto gap = distanceSquared(
+                    bounds, alternate.bounds->minimum(), alternate.bounds->maximum());
+                if (!gap.valid())
+                    return MovementStatus::numericRange;
+                if (gap.lo <= required.hi) {
+                    separated = false;
+                    break;
+                }
             }
         }
         if (separated) {
