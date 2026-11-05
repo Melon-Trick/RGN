@@ -229,9 +229,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie un freinage préparé et le maintien à l'arrêt, avec preuve des
   deux branches jusqu'à la fin de la phase dépendante. Le
   [goulet D63](docs/kernel.md#coordination-corridor) qualifie un échange à
-  cinq créneaux prescrits avec refuge et le refus sans dégagement. Le
-  choix des créneaux, les fenêtres de bascule, la révocation générale et
-  l'adoption conjointe restent ouverts.
+  cinq créneaux prescrits avec refuge et le refus sans dégagement.
+  [D64](docs/kernel.md#coordination-group) qualifie le départ et les pas
+  simultanés sur l'hôte synchronisé, avec observations et reçus individuels.
+  Le choix des créneaux, les fenêtres de bascule, la révocation générale
+  et l'interruption en cours de lot restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

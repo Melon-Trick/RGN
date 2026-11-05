@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "orca.h"
-#include <rgn/motion/avoidance.h>
+#include <rgn/motion/coordination.h>
 
 namespace rgn::avoidance_detail {
 struct OrcaProposalRequest {
@@ -73,5 +73,6 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation&,
                                        MovementTrajectory&,
                                        std::span<std::size_t> neighbors,
                                        WorkContext&,
-                                       std::span<const AvoidanceCommitment> commitments = {});
+                                       std::span<const AvoidanceCommitment> commitments = {},
+                                       std::span<const CoordinatedPhase> group = {});
 } // namespace rgn::avoidance_detail

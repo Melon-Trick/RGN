@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T17c/D64 couvre l'adoption de phases et les pas synchronisés sur l'hôte
+de forces. Cibler `rgn.coordination-group-`, les régressions de suivi,
+d'exécution et d'évitement, puis les cinq contrats `rgn.studio-force-`.
+Rejouer le groupe et le pilote de suivi sous ASan/UBSan. Vérifier
+les consommateurs du SDK installé, le format et le nommage des unités
+touchées. Réutiliser les arbres configurés.
+
 T17c/D63 couvre l'échange physique dans un goulet avec ou sans refuge.
 Cibler `rgn.corridor-` et les régressions de coordination, contingence et
 suivi du même pilote. Rejouer cette portée sous ASan/UBSan. Le profil

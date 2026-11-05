@@ -2,6 +2,7 @@
 #include <rgn/version.h>
 #include <rgn/motion/neighborhood.h>
 #include <rgn/motion/avoidance.h>
+#include <rgn/motion/coordination.h>
 #include <rgn/world/geometry.h>
 #include <rgn/world/volume.h>
 #include <rgn/planning/volume_search.h>
@@ -849,5 +850,10 @@ int main() {
     const rgn::AvoidancePhaseInput avoidance{*bounded.population, neighborOutput[0]};
     if (avoidance.population.source() != neighborBuild.source.get() || avoidance.selfIndex != 0)
         return 106;
+    rgn::WorkContext coordinationWork{neighborWork, *std::pmr::new_delete_resource()};
+    if (rgn::verifyCoordinatedPhases(*bounded.population, {}, {2, 2, 65536, 8}, coordinationWork)
+            .status
+        != rgn::MovementStatus::invalidInput)
+        return 108;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

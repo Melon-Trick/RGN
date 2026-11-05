@@ -64,10 +64,14 @@ MovementStatus verifySweptClearance(MovementTrajectory& path,
             const Interval base{peer.minimumDistance, peer.minimumDistance};
             auto radius = add(base, travel);
             auto low = peer.center, high = peer.center;
-            if (peer.engagement) {
-                const auto occupied = peer.engagement->bounds(slab.begin, slab.end, context);
+            if (peer.engagement || peer.trajectory) {
+                const auto occupied = peer.engagement
+                                          ? peer.engagement->bounds(slab.begin, slab.end, context)
+                                          : peer.trajectory->bounds(slab.begin, slab.end);
                 if (occupied.status != MovementStatus::ready)
                     return occupied.status;
+                if (!occupied.bounds)
+                    return MovementStatus::invalidInput;
                 low = occupied.bounds->minimum();
                 high = occupied.bounds->maximum();
                 radius = base;

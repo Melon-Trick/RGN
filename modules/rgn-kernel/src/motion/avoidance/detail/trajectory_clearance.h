@@ -12,6 +12,7 @@ struct SweptPeer {
     double minimumDistance;
     const MovementEngagement* engagement{};
     const MovementContingency* contingency{};
+    MovementTrajectory* trajectory{};
 };
 // Closed time intervals and an isotropic peer displacement bound of speed*t.
 // Returns unsupported if separation cannot be proved within the subdivisions.

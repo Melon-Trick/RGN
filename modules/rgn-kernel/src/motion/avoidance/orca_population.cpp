@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/orca_population.h"
 #include "detail/trajectory_clearance.h"
+#include "../../support/quota_resource.h"
 #include <rgn/movement/engagement.h>
 #include <algorithm>
 #include <cmath>
@@ -32,8 +33,9 @@ bool sameObservation(const MovementObservation& a, const MovementObservation& b)
 
 // C ordered commitments, O(log(C+1)) charged comparisons and O(1) local
 // storage. No per-actor hash table and no fallback on budget exhaustion.
-std::optional<const AvoidanceCommitment*>
-commitmentAt(std::span<const AvoidanceCommitment> entries, std::size_t index, WorkBudget& work) {
+template <class Entry>
+std::optional<const Entry*>
+observationAt(std::span<const Entry> entries, std::size_t index, WorkBudget& work) {
     std::size_t lo = 0, hi = entries.size();
     while (lo < hi) {
         if (!work.consume(1))
@@ -47,7 +49,7 @@ commitmentAt(std::span<const AvoidanceCommitment> entries, std::size_t index, Wo
         else
             hi = middle;
     }
-    return static_cast<const AvoidanceCommitment*>(nullptr);
+    return static_cast<const Entry*>(nullptr);
 }
 
 double distanceUpper(double a, double b) {
@@ -317,7 +319,7 @@ OrcaConstraints constrainOrca(const AvoidancePopulation& population,
             return finish(Status::workLimit);
         if (index >= observed.size() || index == request.selfIndex)
             return finish(Status::invalidSource);
-        const auto commitment = commitmentAt(verifiedCommitments, index, work);
+        const auto commitment = observationAt(verifiedCommitments, index, work);
         if (!commitment)
             return finish(Status::workLimit);
         // The phase verifier handles this peer's actual time-varying bounds.
@@ -390,7 +392,8 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
                                        MovementTrajectory& trajectory,
                                        std::span<std::size_t> neighbors,
                                        WorkContext& context,
-                                       std::span<const AvoidanceCommitment> commitments) {
+                                       std::span<const AvoidanceCommitment> commitments,
+                                       std::span<const CoordinatedPhase> group) {
     const auto* source = population.source();
     const auto& settings = population.settings();
     const auto finish = [&](MovementStatus status,
@@ -464,20 +467,41 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
     }
     if (found.count > neighbors.size())
         return finish(MovementStatus::invalidInput);
-    // Build only K selected sphere records, O(K) time/scratch. Reuse them
-    // across all time slabs. Query traversal and model bounds cost separately.
+    // Build K external and at most G group sphere records. Include all
+    // later group members even if the external reach query omitted them.
+    // Each unordered group pair is checked exactly once. O(K+G) scratch,
+    // reused across slabs. Query and model-bound costs are separate.
     std::pmr::vector<SweptPeer> peers(&context.memory);
     peers.reserve(found.count);
+    for (const auto& member : group) {
+        if (!context.work.consume(1))
+            return finish(MovementStatus::workLimit);
+        if (member.neighborIndex <= check.selfIndex)
+            continue;
+        const auto peerRadius = radiusUpper(observed[member.neighborIndex]);
+        if (!peerRadius)
+            return finish(MovementStatus::numericRange);
+        const auto hull = add(point(*peerRadius), point(member.trackingError));
+        const auto distance = add(add(selfHull, hull), point(settings.clearance));
+        if (!distance.valid())
+            return finish(MovementStatus::numericRange);
+        peers.push_back({{}, distance.hi, nullptr, nullptr, &member.trajectory});
+    }
     for (const auto index : neighbors.first(found.count)) {
         if (!context.work.consume(1))
             return finish(MovementStatus::workLimit);
         if (index >= observed.size() || index == check.selfIndex)
             return finish(MovementStatus::invalidInput);
+        const auto participant = observationAt(group, index, context.work);
+        if (!participant)
+            return finish(MovementStatus::workLimit);
+        if (*participant)
+            continue;
         const auto& other = observed[index];
         const auto peerRadius = radiusUpper(other);
         if (!peerRadius)
             return finish(MovementStatus::numericRange);
-        const auto commitment = commitmentAt(commitments, index, context.work);
+        const auto commitment = observationAt(commitments, index, context.work);
         if (!commitment)
             return finish(MovementStatus::workLimit);
         auto distance = add(add(point(selfHull.hi), point(*peerRadius)), point(settings.clearance));
@@ -502,4 +526,70 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
                                                         : MovementRefusal::none);
 }
 } // namespace avoidance_detail
+
+MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
+                                          std::span<const CoordinatedPhase> phases,
+                                          const CoordinationLimits& limits,
+                                          WorkContext& context) noexcept {
+    const auto source = phases.empty() ? SourceRevision{} : phases.front().observation.source;
+    const auto finish = [&](MovementStatus status) {
+        return MovementBodyCheck{
+            status, MovementRefusal::none, MovementCoverage::wholeMovement, source};
+    };
+    if (phases.size() < 2 || !population.source())
+        return finish(MovementStatus::invalidInput);
+    if (phases.size() > limits.maximumMembers)
+        return finish(MovementStatus::phaseLimit);
+    const auto& description = population.source()->description();
+    const auto observed = population.source()->observations();
+    const auto duration = phases.front().candidate.request().duration;
+    std::optional<std::size_t> previous;
+    for (const auto& phase : phases) {
+        if (!context.work.consume(1))
+            return finish(MovementStatus::workLimit);
+        const auto& before = phase.observation;
+        if (phase.neighborIndex >= observed.size() || (previous && phase.neighborIndex <= *previous)
+            || !nonnegative(phase.trackingError) || phase.candidate.request().duration != duration)
+            return finish(MovementStatus::invalidInput);
+        if (before.source != source || before.time != description.sampledAt
+            || !sameObservation(observed[phase.neighborIndex].observation, before))
+            return finish(MovementStatus::stale);
+        previous = phase.neighborIndex;
+    }
+    detail::QuotaResource quota(limits.maximumScratchBytes, context.memory);
+    WorkContext proof{context.work, quota};
+    try {
+        // Indices and the per-path slab stack are reused. No retained group
+        // graph or quadratic array of pair records.
+        const auto capacity = std::min(limits.maximumNeighbors, observed.size() - 1);
+        if (!context.work.consume(capacity))
+            return finish(MovementStatus::workLimit);
+        std::pmr::vector<std::size_t> indices(capacity, &quota);
+        for (const auto& phase : phases) {
+            const auto checked = verifyAvoidancePhase(population,
+                                                      {description.revision,
+                                                       description.frame,
+                                                       phase.neighborIndex,
+                                                       phase.trackingError,
+                                                       limits.maximumSubdivision},
+                                                      phase.observation,
+                                                      phase.candidate,
+                                                      phase.trajectory,
+                                                      indices,
+                                                      proof,
+                                                      {},
+                                                      phases);
+            if (context.work.exhausted())
+                return finish(MovementStatus::workLimit);
+            if (checked.status != MovementStatus::ready)
+                return checked;
+        }
+        return finish(MovementStatus::ready);
+    } catch (const std::bad_alloc&) {
+        return finish(quota.exhausted() ? MovementStatus::memoryLimit
+                                        : MovementStatus::allocationFailure);
+    } catch (...) {
+        return finish(MovementStatus::callbackFailure);
+    }
+}
 } // namespace rgn

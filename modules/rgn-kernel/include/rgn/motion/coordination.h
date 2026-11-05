@@ -1,0 +1,29 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include <rgn/motion/avoidance.h>
+
+namespace rgn {
+struct CoordinatedPhase {
+    std::size_t neighborIndex;
+    const MovementObservation& observation;
+    const MovementCandidate& candidate;
+    MovementTrajectory& trajectory;
+    double trackingError;
+};
+struct CoordinationLimits {
+    std::size_t maximumMembers, maximumNeighbors, maximumScratchBytes;
+    unsigned maximumSubdivision;
+};
+// Ordered by distinct snapshot index. All phases share the snapshot clock
+// and one positive phase duration. The host supplies the continuous physical
+// paths it will actually apply and verifies static geometry/capabilities.
+// Outside this set, the complete snapshot and its displacement envelope still
+// apply, including to other bodies following a contingency. Successful
+// separation is usable only with the same state, trajectories and clock. The
+// host must publish the group without intermediate effects or observation
+// and preserve the joint schedule. No authority or receipt is created here.
+MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation&,
+                                          std::span<const CoordinatedPhase>,
+                                          const CoordinationLimits&,
+                                          WorkContext&) noexcept;
+} // namespace rgn

@@ -499,3 +499,10 @@ contrats physiques existants. S121 et S122 motivent les comparaisons
 temporelles et topologiques. S123 motive la validation du corps et de la
 trajectoire à partir des créneaux. Le maintien observé et les reçus viennent
 des contrats D60–D62.
+
+D64 utilise S116 pour séparer préparation, publication et observation
+des reçus. S121 motive la vérification continue des paires. S122
+explique pourquoi un ordre fixe ne résout pas toutes les dépendances
+entre destinations. S123 distingue un horaire choisi des trajectoires
+réalisées. Le protocole D64 est une transaction locale de simulateur
+sérialisé, avec un même hôte et une horloge commune.

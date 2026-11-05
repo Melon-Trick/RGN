@@ -78,7 +78,7 @@ install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revis
 install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h
     include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
-install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
+install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h
     include/rgn/navigation/path_following.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
@@ -141,6 +141,13 @@ if(BUILD_TESTING)
     foreach(category pass denied handoff resources)
         add_test(NAME "rgn.corridor-${category}" COMMAND rgn.navigation-following-contracts "corridor-${category}")
         set_tests_properties("rgn.corridor-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.coordination-group-contracts tests/coordination_group_tests.cpp)
+    target_link_libraries(rgn.coordination-group-contracts PRIVATE RGN::Kernel)
+    target_include_directories(rgn.coordination-group-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+    foreach(category rotation conflicts epochs receipts resources)
+        add_test(NAME "rgn.coordination-group-${category}" COMMAND rgn.coordination-group-contracts "${category}")
+        set_tests_properties("rgn.coordination-group-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.path-following-contracts tests/path_following_tests.cpp)
     target_link_libraries(rgn.path-following-contracts PRIVATE RGN::Kernel)
@@ -391,6 +398,12 @@ if(BUILD_TESTING)
         target_include_directories(rgn.navigation-following-sanitized PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
         target_compile_options(rgn.navigation-following-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(rgn.navigation-following-sanitized PRIVATE -fsanitize=address,undefined)
+        add_executable(rgn.coordination-group-sanitized EXCLUDE_FROM_ALL tests/coordination_group_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        target_compile_features(rgn.coordination-group-sanitized PRIVATE cxx_std_20)
+        target_include_directories(rgn.coordination-group-sanitized PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+        target_compile_options(rgn.coordination-group-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(rgn.coordination-group-sanitized PRIVATE -fsanitize=address,undefined)
         add_executable(rgn.volume-sanitized EXCLUDE_FROM_ALL tests/volume_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.search-sanitized EXCLUDE_FROM_ALL tests/search_tests.cpp

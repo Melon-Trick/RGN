@@ -49,30 +49,24 @@ d'interruption et les mouvements d'acteurs externes ont leur propre preuve.
 
 ### Prochaine action
 
-Le [goulet D63](docs/kernel.md#coordination-corridor) distingue un échange
-possible avec refuge et un échange impossible dans la voie fermée. Les
-créneaux prescrits utilisent un engagement déjà appliqué. Il reste à
-préparer et valider ensemble des phases dont aucune ne peut avancer
-face aux autres corps maintenus sur place.
+Le [départ groupé D64](docs/kernel.md#coordination-group) valide et publie
+les phases simultanément, puis applique les pas à l'horloge commune.
+Il faut maintenant qualifier le devenir du lot lorsqu'une commande est
+abandonnée avant effet ou qu'un membre demande une interruption.
 
-1. Construire une rotation courte de trois corps sur les côtés d'un
-   triangle. Le but de chacun est le point de départ du suivant. Comparer
-   l'immobilité des autres, l'admission ordonnée et l'application commune.
-   Vérifier la séparation continue avec le modèle et les enveloppes
-   physiques existants, sans supposer que l'ordre des messages tient lieu
-   de preuve.
-2. Auditer les frontières de `MovementExecution::issue` et
-   `ForceHost::begin`. Distinguer candidat, commande en attente, effet
-   et reçu appliqué. Comparer une préparation de groupe côté hôte, une
-   admission ordonnée sous créneaux et un échange de priorités local.
-   S116 motive la séparation préparation/application. S121–S123
-   documentent le rôle des conflits continus, de la topologie et de la
-   dynamique. Une phase préparée ne constitue pas un engagement D60.
-3. Qualifier un lot borné sur l'hôte synchronisé avec conservation d'une
-   autorité par corps. Couvrir la rotation, un conflit physique, une
-   observation périmée avant effet, une réconciliation partielle ou
-   inconnue et les plafonds de travail/mémoire. Garder les occupations
-   externes et les contingences déjà engagées dans la preuve.
+1. Distinguer un refus avant effet que l'hôte peut représenter par des
+   reçus individuels, une tentative réessayable et un résultat physique
+   encore inconnu. Vérifier la séquence et les observations de chaque
+   propriétaire avant d'abandonner un lot en attente.
+2. Comparer la poursuite des trajectoires prouvées jusqu'à une frontière
+   commune, une branche d'arrêt de groupe validée et l'interruption
+   ordonnée D61–D62. S116 motive la réconciliation par propriétaire,
+   S118 les conditions de bascule et S119 la couverture du freinage.
+   Réutiliser l'horloge, la preuve continue et les contrôleurs existants.
+3. Qualifier trois à cinq catégories sous quotas. Inclure une nouvelle
+   proposition après refus, un arrêt demandé pendant la rotation, un
+   reçu manquant, une modification de révision et l'absence de publication
+   partielle. Mesurer ce qui est appliqué et la durée de protection.
 
 La couverture des [126 intentions steering](docs/steering_coverage.csv) et
 la composition multi-axes restent ouvertes dans le backlog global. La

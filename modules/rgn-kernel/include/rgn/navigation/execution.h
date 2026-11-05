@@ -161,6 +161,9 @@ public:
     bool phaseFinal() const noexcept {
         return kind_ == MovementCommandKind::advance && end_ == candidate_.request().duration;
     }
+    bool releasesAtPhaseEnd() const noexcept {
+        return release_;
+    }
     bool final() const noexcept {
         return phaseFinal() && release_;
     }

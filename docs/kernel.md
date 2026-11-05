@@ -5422,3 +5422,60 @@ scénario et son contrôle indépendant. Les
 [preuves D63](evidence/coordination-corridor.zip) conservent 35 journaux,
 le contexte, les scripts et la FlameGraph en 60 343 octets, SHA256
 `4c159985a784b4fdc5bb1bde4a87554b612ba49201715c280f6fd1f3282d4674`.
+
+<a id="coordination-group"></a>
+
+## Départ et pas synchronisés d'un groupe — T17c/D64
+
+`verifyCoordinatedPhases` vérifie un lot de candidats et leurs trajectoires
+physiques, à la même date et sur une durée commune. Les indices sont
+distincts, ordonnés et liés aux observations exactes du snapshot. Les
+enveloppes observées donnent les rayons des corps et l'appelant fournit
+les marges de suivi. Chaque paire est vérifiée une fois, y compris si la
+requête spatiale ne ramène pas le second corps. Les acteurs hors groupe
+restent sous l'enveloppe de déplacement D59, qui doit aussi inclure les
+alternatives physiques déjà possibles chez ces acteurs.
+
+La preuve emprunte le vérificateur d'intervalles D58 et le même index de
+voisinage. Pour G membres, K voisins sélectionnés par trajectoire et B
+intervalles visités par trajectoire, elle coûte **O(B(G²+GK))** comparaisons,
+hors requêtes, recherche d'indices et coûts des callbacks. Le scratch
+réutilise les indices et la pile de subdivision. Il est borné par les
+capacités de membres, de voisinage, de profondeur et d'octets fournies à
+l'appel. Les candidats, les trajets et le snapshot restent chez l'hôte.
+
+`ForceGroup` est l'adaptateur de simulation sérialisé. Il prépare les effets
+dans des copies de l'état physique des hôtes. Au départ, les trajectoires
+intégrées par ces copies passent aussi le contrôle statique complet et le
+contrôle mutuel. Pour chaque pas, le lot vérifie les observations, les
+révisions et les horloges, puis publie les états et les reçus ensemble.
+Les copies d'état et les tables de trajectoires occupent **O(G)** dans
+l'arène fournie par l'appelant, en plus du scratch des vérifications.
+Les hôtes configurés pour le groupe délèguent la publication au lot. Une
+répétition du lot courant retrouve ses reçus en mémoire, sans nouvel effet.
+Les reçus alimentent toujours les autorités individuelles.
+
+Cette tranche s'applique à une seule phase par corps, de durée identique,
+sans impulsion ni atterrissage, sur un hôte qui maîtrise toute l'horloge.
+Un refus avant effet laisse le lot en attente du traitement de l'hôte.
+Un reçu perdu après publication se réconcilie auprès du corps concerné.
+La terminaison explicite des commandes refusées, l'interruption en cours
+de lot et les autres modes d'horloge restent des travaux distincts.
+
+Les cinq catégories D64 et 61 régressions ciblées passent sous Windows et
+Linux. Le groupe atteint les trois destinations sur support et en volume,
+avec 48 pas physiques par rotation et un écart minimal observé de 1 unité.
+Chaque départ individuel est refusé si les deux autres corps restent à leur
+place. Un croisement incompatible, un acteur externe, une observation
+périmée et un quota épuisé refusent le lot avant publication. Les reçus
+perdus et les répétitions ne rejouent aucun effet. Le pilote consomme
+1 136 crédits sur support et 982 en volume, montage et physique compris.
+
+Les 31 scénarios ASan/UBSan, les cinq contrats physiques Studio et les
+consommateurs du SDK passent dans leurs périmètres. L'hôte de forces
+occupe 1 856 octets dans ces builds, dont 8 pour son lien vers le groupe.
+Les essais du groupe utilisent une arène de 128 Kio fournie par le pilote.
+Le format et le nommage ciblé passent. Les
+[preuves D64](evidence/coordination-group.zip) contiennent 49 journaux,
+les scripts et le contexte en 41 108 octets, SHA256
+`9daefa552047fd47368e3bcb7fa43b755347fc51594011026d3b64e283df00cf`.
