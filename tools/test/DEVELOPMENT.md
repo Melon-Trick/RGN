@@ -1,5 +1,20 @@
 # Validation pendant la conception de la refonte
 
+T16c.1 owners smoothing : `^rgn[.]navigation-smoothing-` cible `composition
+transactions authority resources integration`. Ajouter seulement les régressions
+statiques `selection journeys validity resources` et session `selection ownership
+authority resources mobile-authority mobile-composition`, ainsi que le package.
+Cible nouvelle `rgn.navigation-smoothing-contracts`, modèle instrumenté Linux
+`rgn.navigation-smoothing-sanitized`. Aucun solveur modifié, pas de campagne de
+recherche. Réutiliser SDK/consommateurs ; qualifier Studio après son portage réel.
+L'intégration native `rgn.navigation-smoothing-native-integration` réutilise
+`rgn.smoothing-contracts owners` pour les quatre parcours Ground/Volume existants.
+Les deux régressions directes du builder sont `rgn.smoothing-configuration` et
+`rgn.smoothing-integration`. Linux instrumenté : les cinq catégories owner et
+`rgn.smoothing-sanitized owners`. Le mode opté `profile-owners N` répète ces
+quatre parcours sans les propositions alternatives du profil T16b ; ne pas
+comparer leurs temps comme un gain d'algorithme.
+
 T16b smoothing : `^rgn[.]smoothing-` sélectionne `composition validity resources
 configuration integration` ; ajouter seulement `^rgn\.(phase-|navigation-configuration($|-)|kernel-build-contract$)`.
 Cibles `rgn.smoothing-contracts`, `rgn.phase-contracts`, `rgn.navigation-contracts`,

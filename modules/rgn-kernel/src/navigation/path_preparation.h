@@ -16,6 +16,87 @@ inline std::size_t pathTransitions(std::size_t size,const NavigationSettings& se
     require(size<=settings.maximumPathBytes/sizeof(SearchPathStep),NavigationIssue::memoryLimit);
     require(size-1<=settings.sequence.maximumPhases,NavigationIssue::memoryLimit);return size-1;
 }
+inline NavigationProblem smoothingProblem(MovementStatus status,MovementRefusal refusal){
+    NavigationIssue issue=NavigationIssue::movement;
+    switch(status){
+    case MovementStatus::ready:issue=NavigationIssue::none;break;
+    case MovementStatus::invalidSettings:issue=NavigationIssue::invalidSettings;break;
+    case MovementStatus::invalidInput:issue=NavigationIssue::invalidInput;break;
+    case MovementStatus::stale:issue=NavigationIssue::stale;break;
+    case MovementStatus::workLimit:issue=NavigationIssue::workLimit;break;
+    case MovementStatus::memoryLimit:issue=NavigationIssue::memoryLimit;break;
+    case MovementStatus::allocationFailure:issue=NavigationIssue::allocationFailure;break;
+    case MovementStatus::callbackFailure:issue=NavigationIssue::callbackFailure;break;
+    case MovementStatus::unsupported:issue=NavigationIssue::unsupported;break;
+    default:break;
+    }
+    return {issue,SearchSourceStatus::ready,SearchCreationStatus::ready,status,refusal};
+}
+inline void smoothingFailure(NavigationSmoothing& result,NavigationProblem problem){
+    result.problem=problem;
+    auto status=problem.movement;
+    if(status==MovementStatus::ready)switch(problem.issue){
+    case NavigationIssue::stale:status=MovementStatus::stale;break;
+    case NavigationIssue::workLimit:status=MovementStatus::workLimit;break;
+    case NavigationIssue::memoryLimit:status=MovementStatus::memoryLimit;break;
+    case NavigationIssue::allocationFailure:status=MovementStatus::allocationFailure;break;
+    case NavigationIssue::callbackFailure:status=MovementStatus::callbackFailure;break;
+    case NavigationIssue::invalidSettings:status=MovementStatus::invalidSettings;break;
+    default:status=MovementStatus::invalidInput;break;
+    }
+    result.report.status=status;result.report.refusal=problem.refusal;
+    if(!result.committed){result.report.changed=false;
+        result.report.statistics.sequence.residentBytes=result.report.statistics.sequence.controlBytes=0;}
+}
+inline SmoothingPreparation prepareSmoothing(const NavigationConfiguration& configuration,const SmoothingRegistry& registry,
+    const MovementSequence& input,SmoothingPermissions permissions,MovementWorld& world,MovementEndpointQueries* queries,
+    SourceRevision revision,WorkBudget& work,std::pmr::memory_resource& upstream){
+    SmoothingPreparation result;const auto& settings=configuration.values();
+    if(settings.smoothing)result=registry.prepare(input,permissions,*settings.smoothing,world,queries,settings.checks,
+        settings.sequence,revision,work,upstream);
+    result.report.configuration=configuration.provenance().effective;return result;
+}
+// P output phases: two O(P) charged epoch scans, O(1) wrapper storage, no
+// retained history/registry/grant. Compiler scratch/output and host/allocator
+// callback costs are separate. Both scans are reserved BEFORE publication;
+// an insufficient grant leaves the old proposal owned and unchanged. Retirement
+// callbacks are cooperative, not reversible effects or preemptible operations.
+template<class Guard>
+NavigationSmoothing smoothPrepared(std::unique_ptr<MovementSequence>& sequence,MovementSequenceStatistics& statistics,
+    std::optional<SmoothingReport>& published,const NavigationConfiguration& configuration,MovementWorld& world,
+    const SmoothingRegistry& registry,SmoothingPermissions permissions,SourceRevision revision,WorkBudget& work,
+    std::pmr::memory_resource& upstream,Guard&& guard){
+    NavigationSmoothing result;const auto before=work.used();
+    result.report.output=revision;result.report.permissions=permissions.revision;
+    result.report.configuration=configuration.provenance().effective;
+    if(sequence)result.report.input=sequence->revision();
+    try{
+        guard();require(bool(sequence),NavigationIssue::invalidInput);
+        // Scope preparation and retirement BEFORE the final guard: temporary
+        // destruction may cancel/reenter the owner or invalidate host epochs.
+        {
+            auto prepared=prepareSmoothing(configuration,registry,*sequence,permissions,world,nullptr,revision,work,upstream);
+            result.report=prepared.report;guard();
+            if(prepared.report.status!=MovementStatus::ready)throw Failure{smoothingProblem(prepared.report.status,prepared.report.refusal)};
+            require(bool(prepared.sequence),NavigationIssue::invalidInput);
+            const auto epochs=[&](const MovementSequence& value){
+                require(value.sourceRevision()==world.revision(),NavigationIssue::stale);
+                for(const auto& phase:value.phases())require(phase.model&&phase.model->revision()==phase.candidate.modelRevision(),NavigationIssue::stale);
+            };
+            const auto count=prepared.sequence->phases().size();
+            require(work.consume(count),NavigationIssue::workLimit);epochs(*prepared.sequence);guard();
+            require(work.consume(count),NavigationIssue::workLimit);guard();
+            auto old=std::move(sequence);sequence=std::move(prepared.sequence);
+            statistics=prepared.report.statistics.sequence;published=prepared.report;result.committed=true;
+            old.reset();epochs(*sequence);guard();
+        }
+    }catch(Failure failure){smoothingFailure(result,failure.problem);}
+    catch(const std::bad_alloc&){smoothingFailure(result,{NavigationIssue::allocationFailure});}
+    catch(...){smoothingFailure(result,{NavigationIssue::callbackFailure});}
+    try{guard();}catch(Failure failure){smoothingFailure(result,failure.problem);}
+    catch(...){smoothingFailure(result,{NavigationIssue::callbackFailure});}
+    result.work=work.used()-before;return result;
+}
 struct PathPreparation {
     NavigationProblem problem;MovementSequenceStatistics statistics{};
     std::size_t peakScratchBytes{};std::unique_ptr<MovementSequence> sequence;

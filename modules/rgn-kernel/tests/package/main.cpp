@@ -298,5 +298,25 @@ int main() {
     const auto smoothed=rgn::NavigationBuilder().body({1},empty).configuration(*smoothingConfig.configuration)
         .smooth(smoothingRegistry,*smoothInput.sequence,{{69,1},smoothAllowed,{},smoothInput.sequence->revision()},nullptr,{70,1},smoothingWork,*std::pmr::new_delete_resource());
     if(!smoothed.sequence||!smoothed.report.changed||smoothed.sequence->phases().size()!=1||smoothed.report.configuration!=rgn::SourceRevision{67,1})return 47;
+    rgn::WorkBudget ownerPlanWork(10000),ownerSmoothWork(10000),ownerSessionWork(10000);
+    auto ownerPlan=rgn::NavigationBuilder().body({1},empty).configuration(*smoothingConfig.configuration).search(registry)
+        .movements(flyingChoices).volume(*retainedVolume,flyingStates,{4096,4096,16})
+        .build(smoothInitial,smoothTerminal,{73,1},ownerPlanWork,*std::pmr::new_delete_resource());
+    if(!ownerPlan.plan||ownerPlan.plan->advance(32).phase!=rgn::NavigationPhase::ready||!ownerPlan.plan->prepared())return 48;
+    const auto transformed=ownerPlan.plan->smooth(smoothingRegistry,{{74,1},smoothAllowed,{},ownerPlan.plan->prepared()->revision()},{75,1},ownerSmoothWork);
+    if(!transformed.accepted()||transformed.problem.issue!=rgn::NavigationIssue::none||!ownerPlan.plan->report().smoothing
+        ||ownerPlan.plan->prepared()->revision()!=rgn::SourceRevision{75,1}||!ownerPlan.plan->execution({76,1}))return 49;
+    auto ownerValues=smoothingValues;ownerValues.strategy=rgn::searchAlgorithms::lpaStar;
+    ownerValues.incremental=rgn::NavigationIncrementalResources{8192,16};
+    auto ownerConfig=rgn::NavigationConfigurationBuilder().common(ownerValues,{77,1}).requestPolicy({}).resolve({78,1},128);
+    if(!ownerConfig.configuration)return 50;
+    auto ownerSession=rgn::NavigationBuilder().body({1},currentWorld).planning(std::make_shared<EmptyWorld>())
+        .configuration(*ownerConfig.configuration).search(incremental).movements(flyingChoices).volume(retainedVolume,flyingStates,{4096,4096,16})
+        .buildSession(smoothInitial,smoothTerminal,{{79,1},{80,1},{81,1}},ownerSessionWork,*std::pmr::new_delete_resource());
+    if(!ownerSession.session||ownerSession.session->advance(32).phase!=rgn::NavigationSessionPhase::ready)return 51;
+    const auto transformedSession=ownerSession.session->smooth(smoothingRegistry,
+        {{82,1},smoothAllowed,{},ownerSession.session->prepared()->revision()},{83,1},ownerSmoothWork);
+    if(!transformedSession.accepted()||transformedSession.problem.issue!=rgn::NavigationIssue::none
+        ||!ownerSession.session->report().smoothing||ownerSession.session->admit({84,1},executionWork).status!=rgn::NavigationAdmissionStatus::ready)return 52;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

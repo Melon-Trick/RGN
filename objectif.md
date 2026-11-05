@@ -90,6 +90,45 @@ preuves ciblées et modèles hôtes exécutés ; aucun blocage externe identifi�
    longue distance et bindings visibles au backlog global ; l'objectif ne se
    termine pas par la première démo.
 
+### Décisions du lot owners T16c.1 — avant code
+
+- D12 : appel synchrone `smooth` sur NavigationPlan/NavigationSession et vue
+  empruntée `prepared` sur le plan statique, avec les configurations/monde/PMR
+  existants. Registre, permissions et grant ne sont empruntés que pendant l'appel.
+  Réutiliser le compilateur T16b ; pas d'autre contrôleur. S18/RAII et paramètres
+  de possession, S03/validité hôte et S55/Actions sont trois sources indépendantes.
+  Alternatives : stage automatique, qui demanderait de retenir son registre et
+  ses permissions avant que les indices soient connus ; extraction manuelle,
+  qui force le consommateur à reconstituer le flux ordinaire d'admission.
+- D13 : préparation temporaire puis publication atomique sous garde du propriétaire.
+  Refus/budget/allocation gardent l'ancienne proposition ; une permission liée à
+  une autre entrée est aussi un refus, pas la preuve que l'owner a perdu son monde.
+  Monde/source obsolète, cancel/réentrance invalident le planning selon ses règles,
+  sans toucher l'autorité physique. Une proposition conservée n'est jamais une
+  preuve de validité future ; l'admission physique garde ses contrôles.
+  Le résultat distingue committed, problème et rapport de préparation ; le dernier
+  rapport PUBLIÉ reste un snapshot, remis à zéro à la prochaine réparation.
+  Marquer le commit avant de retirer l'ancien owner, puis revérifier les flags/
+  epochs pour les callbacks de retrait. Réserver les crédits des scans de modèles
+  avant publication ; total d'appel distinct du travail interne du compilateur.
+  S87/Abrahams (garanties conditionnelles et fault injection), S18 (RAII), S03
+  (validité) fondent la transaction ; S55 distingue arrêt demandé/terminé.
+  Aucun rollback de crédits/effets hôtes ou garantie face à des callbacks non
+  coopératifs. Pas d'historique de versions ni de cache ajouté par agent.
+- D14 : les reports de recherche restent canoniques ; le report smoothing et
+  les statistiques de séquence décrivent la proposition publiée. Un nouveau plan
+  ou une réparation ne réutilise pas les indices de l'ancien ; l'autorité déjà
+  admise et ses reçus restent isolés. S40/états/coûts, S03/mouvements et S55/Actions
+  sont les trois fondements, avec S18 pour les vies. Après qualification des
+  owners, migrer SceneJourney vers prepared/smooth/execution dans le flux existant,
+  puis configurer les permissions hôtes et inspections utiles ; aucune option
+  Studio n'annonce un service non consommé.
+
+Cinq catégories ciblées : composition, transactions, autorité, ressources,
+intégration ; SDK et scopes directs des owners. Les décisions propres aux
+paramètres/format/présentation Studio seront écrites après inspection de leurs
+propriétaires, avant code. Steering de suivi reste dans T16, sans mutation active.
+
 ### Sources, alternatives et limites à reconfronter
 
 [Catalogue primaire](docs/research/refoundation_sources.md) : S01/Reynolds
@@ -127,8 +166,9 @@ réelle quand pertinent, sans promettre un gain d'après une seule capture.
 
 ### Prochaine action et sortie attendue
 
-Lire les propriétaires et consommateurs ciblés pour choisir le raccord minimal
-cohérent, documenter sa décision sourcée puis l'implémenter et qualifier.
+Terminer les preuves T16c.1, documenter les contrats/livraison dans docs/ et
+commiter/pousser l'unité. Puis inspecter les paramètres/consommateurs Studio,
+documenter leur raccord avant code et réaliser T16c.2 dans le même flux.
 Continuer sans nouvelle demande d'accord d'architecture.
 À la fin de T16 : contexte et résultats dans docs/, remaining.md sur preuves,
 suppression des chemins/dossiers effectivement remplacés, commit/push cohérents,

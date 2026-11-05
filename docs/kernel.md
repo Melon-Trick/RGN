@@ -3731,3 +3731,69 @@ publication par les owners de planning/admission, le desktop Studio ou le suivi
 de chemin piloté par steering. T16 reste active pour ces compositions ; les autres
 familles, 126 intentions, coordination, dimensions complètes, longue distance et
 bindings restent au backlog global.
+
+
+<a id="owner-smoothing"></a>
+## T16c.1 — publication des shortcuts par les propriétaires
+
+**Contexte et décision.** U04–U07/U18–U22 demandent un flux composable. Le service
+T16b ne devait pas forcer les parcours ordinaires à extraire une séquence puis
+à reconstruire leur autorité. `NavigationPlan` expose maintenant `prepared` et
+`smooth` ; `NavigationSession` transforme son futur candidat par le même appel,
+puis conserve son `admit` et son unique `MovementExecution` existants.
+Le [contrat public](navigation.md#consommation-haut-niveau) détaille les vies,
+révisions, résultats et crédits. Aucun algorithme de recherche n'est remplacé.
+
+Les décisions D12–D14 s'appuient sur trois groupes indépendants par frontière :
+S18/Core Guidelines pour possession/emprunt, S03/OMPL pour validation physique et
+S55/ROS Actions pour préparation versus mouvement engagé. Pour la transaction,
+S87/Abrahams, S18 et S03 fondent préparation temporaire, publication et garanties
+conditionnelles ; S55 distingue annulation et terminaison réelle. Pour les coûts,
+S40 complète S03/S55. Les références et sections sont dans le
+[catalogue primaire](research/refoundation_sources.md). Ces lectures motivent
+le contrat ; les tests RGN en vérifient l'adaptation.
+
+Alternatives écartées : extraction manuelle pour le parcours ordinaire, second
+contrôleur, stage asynchrone retenant un registre/permissions avant que les indices
+soient connus. L'appel explicite synchrone réutilise le compilateur physique,
+les configurations, corps, monde et PMR possédés. Le builder autonome garde son
+usage réel pour des séquences hôtes extérieures au planning, sans voie concurrente.
+
+**Transaction.** La préparation temporaire ne remplace la proposition qu'après
+validation et réservation des deux scans d'epochs. Refus de permission, budget,
+allocation ou callback avant adoption gardent l'ancienne proposition. Une
+permission liée à un autre résultat ne prouve pas un monde obsolète. La perte
+des epochs du propriétaire, cancel/réentrance ou un défaut après adoption termine
+le planning, jamais l'autorité physique. Le commit est marqué AVANT le retrait
+de l'ancienne séquence ; un callback de retrait ne peut faire croire à un rollback.
+Le dernier rapport publié est un snapshot ; une réparation le supprime avant
+retour des anciens owners. Les coûts/IDs/pathSize de recherche restent canoniques.
+
+Pour P phases de sortie, le raccord ajoute deux scans chargés O(P), O(1) de stockage
+temporaire hors compilateur et un seul snapshot de métadonnées retenu, sans historique,
+matrice de paires ou copie de géométrie. L'ancien et le nouveau candidat coexistent
+pendant la transaction sous leurs quotas ; configuration/registre/modèles, contrôle
+fixe et coûts hôtes/allocateur restent distincts. Les grants ne sont ni remboursés
+ni conservés par le smoothing. Les callbacks sont coopératifs, sans préemption ;
+la transaction n'annule pas leurs effets externes. Une préparation conservée ou
+transformée exige toujours une nouvelle admission physique selon l'autorité existante.
+
+**Qualification ciblée.** Cinq catégories couvrent composition, transactions,
+autorité, ressources et intégration. Quatre parcours supplémentaires réutilisent
+les vrais providers Ground/Volume, A*, modèle hôte, corps entier/obstacle et forces
+indépendantes de T16b ; cette fois, ils passent par `plan.smooth` puis son transfert
+`execution`, sans reconstruction manuelle du contrôleur. Les modèles/permissions
+restent hôtes, aucun nom walk/jump/dash/flight n'est réservé dans le kernel.
+
+Les tests incluent chaque grant insuffisant du petit scénario et le grant exact,
+les refus PMR utiles sans fuite, les jonctions obligatoires, zéro tentative explicite,
+les exceptions hôtes, cancel/stale/réentrance avant publication et pendant le retrait.
+Le retrait observe la nouvelle révision déjà publiée et distingue commit/issue.
+Une session prépare/transforme un candidat pendant un reçu inconnu, refuse le
+remplacement d'autorité, conserve commande/grant/observation, puis réconcilie et
+interrompt physiquement après annulation du planning. Le SDK installé consomme les
+deux nouvelles méthodes en plus du builder autonome. Ce périmètre ne qualifie ni
+concurrence multithread, hôte non coopératif, toutes géométries ni coordination.
+
+T16 reste ouverte pour le raccord Studio puis la consommation du steering de
+suivi compatible avec les mouvements ; aucune qualification desktop implicite.

@@ -14,8 +14,7 @@ SmoothingPreparation NavigationBuilder::smooth(const SmoothingRegistry& registry
     if(!configuration_||!configuration_->values().smoothing||!world_||!body_)return result;
     if(body_->value!=input.request().body.value){result.report.status=MovementStatus::invalidInput;return result;}
     busy_=true;fault_=false;struct Leave{bool& busy;~Leave(){busy=false;}}leave{busy_};
-    const auto& settings=configuration_->values();
-    result=registry.prepare(input,permissions,*settings.smoothing,*world_,queries,settings.checks,settings.sequence,revision,work,memory);
+    result=navigation_detail::prepareSmoothing(*configuration_,registry,input,permissions,*world_,queries,revision,work,memory);
     if(fault_){result.report.status=MovementStatus::invalidInput;result.report.changed=false;result.sequence.reset();
         result.report.statistics.sequence.residentBytes=result.report.statistics.sequence.controlBytes=0;}
     result.report.configuration=configuration_->provenance().effective;return result;
@@ -71,6 +70,30 @@ public:
         if(report_.phase==NavigationPhase::planning||report_.phase==NavigationPhase::ready){
             report_.phase=NavigationPhase::cancelled;sequence_.reset();retire();
         }
+    }
+    const MovementSequence* prepared()const noexcept override{return sequence_.get();}
+    NavigationSmoothing smooth(const SmoothingRegistry& registry,SmoothingPermissions permissions,SourceRevision revision,WorkBudget& work)override{
+        NavigationSmoothing result;
+        if(busy_){fault_=true;navigation_detail::smoothingFailure(result,{NavigationIssue::invalidInput});return result;}
+        if(report_.phase!=NavigationPhase::ready||!sequence_){navigation_detail::smoothingFailure(result,{NavigationIssue::invalidInput});return result;}
+        busy_=true;Leave leave{busy_};bool stale=false;
+        // Search/source have already retired. This operation owns a separate
+        // grant; never dereference the retired source or renew planning work.
+        result=navigation_detail::smoothPrepared(sequence_,report_.sequence,report_.smoothing,configuration_,world_,registry,
+            permissions,revision,work,upstream_,[&]{
+                require(!cancelled_&&!fault_,NavigationIssue::invalidInput);
+                stale=world_.revision()!=worldRevision_;require(!stale,NavigationIssue::stale);
+                require(!work.exhausted(),NavigationIssue::workLimit);
+            });
+        if(cancelled_||fault_||stale
+            ||(result.committed&&result.problem.issue!=NavigationIssue::none)){
+            report_.phase=cancelled_?NavigationPhase::cancelled:NavigationPhase::failed;
+            report_.problem=cancelled_?NavigationProblem{}:fault_?NavigationProblem{NavigationIssue::invalidInput}:result.problem;
+            sequence_.reset();
+            if(cancelled_){report_.phase=NavigationPhase::cancelled;report_.problem={};}
+            else if(fault_){report_.phase=NavigationPhase::failed;report_.problem={NavigationIssue::invalidInput};}
+        }
+        return result;
     }
     std::unique_ptr<MovementSequence> takeSequence()noexcept override {
         if(busy_){fault_=true;return {};}

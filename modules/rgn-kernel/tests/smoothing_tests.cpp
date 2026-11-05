@@ -188,7 +188,7 @@ void configuration(){
     expect(root.smooth(f.registry,*f.input,f.permissions(),nullptr,{41,4},work,f.memory),MovementStatus::invalidInput);
 }
 struct IntegrationMetrics {std::uint64_t steps{},work{},attempts{},removed{};std::size_t peakBytes{};};
-IntegrationMetrics integration(){
+IntegrationMetrics integration(bool owner=false){
     IntegrationMetrics metrics;
     for(const bool flight:{false,true})for(const bool blocked:{false,true}){
         rgn_tests::TrackingResource memory;WorkBudget setup(credits),planning(credits),smoothing(credits),executionWork(credits),physics(credits);
@@ -213,44 +213,57 @@ IntegrationMetrics integration(){
         for(unsigned slice=0;slice<1000&&built.plan->report().phase==NavigationPhase::planning;++slice)built.plan->advance(64);
         const auto before=built.plan->report();
         if(before.phase!=NavigationPhase::ready)std::fprintf(stderr,"native flight=%d blocked=%d phase=%d issue=%d search=%d movement=%d\n",flight,blocked,int(before.phase),int(before.problem.issue),int(before.search.status),int(before.problem.movement));
-        require(before.phase==NavigationPhase::ready,"native route found and prepared");auto original=built.plan->takeSequence();
-        require(original&&original->phases().size()>1,"real finite source produced multiple movement phases");
-        SmoothingPreparation result;{SmoothingRegistry registry;result=root.smooth(registry,*original,{{55,1},allowed,{},original->revision()},nullptr,{56,1},smoothing,memory);}
-        expect(result,MovementStatus::ready);require(result.sequence->cost()<=original->cost()&&result.sequence->phases().size()<=original->phases().size(),"real prepared objective/count monotonicity");
-        if(!blocked)require(result.report.changed&&result.sequence->phases().size()==1,"open native route loses intermediate stops");
-        else require(result.sequence->phases().size()>1&&result.report.statistics.attempts>0,"whole-body obstacle shortcut refused");
+        require(before.phase==NavigationPhase::ready,"native route found and prepared");
+        auto original=owner?std::unique_ptr<MovementSequence>{}:built.plan->takeSequence();
+        const auto* input=owner?built.plan->prepared():original.get();
+        require(input&&input->phases().size()>1,"real finite source produced multiple movement phases");
+        const auto originalCount=input->phases().size();const auto originalCost=input->cost();const auto originalRevision=input->revision();
+        SmoothingPreparation result;
+        {SmoothingRegistry registry;
+            if(owner){const auto applied=built.plan->smooth(registry,{{55,1},allowed,{},input->revision()},{56,1},smoothing);
+                require(applied.accepted()&&applied.problem.issue==NavigationIssue::none,"native owner publishes prepared transformation");result.report=applied.report;
+            }else result=root.smooth(registry,*original,{{55,1},allowed,{},original->revision()},nullptr,{56,1},smoothing,memory);
+        }
+        const auto* output=owner?built.plan->prepared():result.sequence.get();
+        require(result.report.status==MovementStatus::ready&&output,"native complete output");
+        require(output->cost()<=originalCost&&output->phases().size()<=originalCount,"real prepared objective/count monotonicity");
+        if(!blocked)require(result.report.changed&&output->phases().size()==1,"open native route loses intermediate stops");
+        else require(output->phases().size()>1&&result.report.statistics.attempts>0,"whole-body obstacle shortcut refused");
         require(built.plan->report().search.cost==before.search.cost&&built.plan->report().search.pathSize==before.search.pathSize
-            &&original->revision()==SourceRevision{54,1}&&result.sequence->revision()==SourceRevision{56,1},"search identity/report unchanged for a different physical proposal");
-        metrics.attempts+=result.report.statistics.attempts;metrics.removed+=original->phases().size()-result.sequence->phases().size();
+            &&originalRevision==SourceRevision{54,1}&&output->revision()==SourceRevision{56,1},"search identity/report unchanged for a different physical proposal");
+        metrics.attempts+=result.report.statistics.attempts;metrics.removed+=originalCount-output->phases().size();
         ForceHost host{world,world,{1},initial,{2,1000,20,20,1e-7,1e-7,1e-7,1<<18,flight?ForceConstraint::freeSpace:ForceConstraint::support,1e-7}};
-        WorkContext actual{physics,memory};MovementExecution executor(std::move(result.sequence),world,nullptr,config.values().execution,config.values().checks,{57,1},executionWork,memory);
-        for(unsigned tick=0;tick<1024&&executor.report().phase!=ExecutionPhase::completed;++tick){
-            auto command=executor.propose(host.observe({1},actual),.125);require(bool(command.command),"smoothed sequence command");
+        WorkContext actual{physics,memory};
+        auto executor=owner?built.plan->execution({57,1}):std::optional<MovementExecution>(std::in_place,
+            std::move(result.sequence),world,nullptr,config.values().execution,config.values().checks,SourceRevision{57,1},executionWork,memory);
+        require(bool(executor),"existing authority receives native output");
+        for(unsigned tick=0;tick<1024&&executor->report().phase!=ExecutionPhase::completed;++tick){
+            auto command=executor->propose(host.observe({1},actual),.125);require(bool(command.command),"smoothed sequence command");
             auto receipt=host.submit(*command.command,actual);
             if(receipt.status!=ExecutionReceiptStatus::applied)std::fprintf(stderr,"force flight=%d blocked=%d tick=%u kind=%d issue=%d movement=%d refusal=%d phases=%zu time=%.17g\n",
-                flight,blocked,tick,int(command.command->kind()),int(receipt.problem.issue),int(receipt.problem.movement),int(receipt.problem.refusal),original->phases().size(),executor.report().elapsed);
-            require(receipt.status==ExecutionReceiptStatus::applied,"independent physical force integration");executor.acknowledge(receipt);
-            if(tick==0){const auto observation=host.snapshot();SmoothingRegistry registry;WorkBudget alternateWork(credits);
+                flight,blocked,tick,int(command.command->kind()),int(receipt.problem.issue),int(receipt.problem.movement),int(receipt.problem.refusal),originalCount,executor->report().elapsed);
+            require(receipt.status==ExecutionReceiptStatus::applied,"independent physical force integration");executor->acknowledge(receipt);
+            if(tick==0&&!owner){const auto observation=host.snapshot();SmoothingRegistry registry;WorkBudget alternateWork(credits);
                 auto alternative=root.smooth(registry,*original,{{55,2},allowed,{},original->revision()},nullptr,{56,2},alternateWork,memory);expect(alternative,MovementStatus::ready);
                 require(host.snapshot().state==observation.state&&host.snapshot().owner==observation.owner,"smoothing has no effects on current authority");
                 MovementExecution other(std::move(alternative.sequence),world,nullptr,config.values().execution,config.values().checks,{57,2},alternateWork,memory);
                 require(!other.propose(observation,.125).command&&host.snapshot().owner==SourceRevision{57,1},"new proposal cannot claim an already owned body");}
         }
-        require(executor.report().phase==ExecutionPhase::completed&&!host.snapshot().owner,"observed arrival releases sole authority");
+        require(executor->report().phase==ExecutionPhase::completed&&!host.snapshot().owner,"observed arrival releases sole authority");
         require((host.snapshot().state.position-terminal.position).length()<1e-6&&host.snapshot().state.velocity.length()<1e-6,"actual full terminal state without snapping");
         metrics.steps+=host.physicsSteps;metrics.work+=planning.used()+smoothing.used()+executionWork.used();metrics.peakBytes=std::max(metrics.peakBytes,memory.peak);
     }return metrics;
 }
 }
 int main(int argc,char** argv){try{
-    if(argc==3&&std::string_view(argv[1])=="profile"){
+    if(argc==3&&(std::string_view(argv[1])=="profile"||std::string_view(argv[1])=="profile-owners")){
         std::size_t repetitions{};std::string_view text=argv[2];const auto value=std::from_chars(text.data(),text.data()+text.size(),repetitions);
         if(value.ec!=std::errc{}||value.ptr!=text.data()+text.size()||!repetitions||repetitions>1000000)return 2;IntegrationMetrics total;
-        for(std::size_t i=0;i<repetitions;++i){const auto m=integration();total.steps+=m.steps;total.work+=m.work;total.attempts+=m.attempts;total.removed+=m.removed;total.peakBytes=std::max(total.peakBytes,m.peakBytes);}
+        for(std::size_t i=0;i<repetitions;++i){const auto m=integration(std::string_view(argv[1])=="profile-owners");total.steps+=m.steps;total.work+=m.work;total.attempts+=m.attempts;total.removed+=m.removed;total.peakBytes=std::max(total.peakBytes,m.peakBytes);}
         std::printf("sets=%zu steps=%llu work=%llu attempts=%llu removed=%llu peak_pmr=%zu\n",repetitions,static_cast<unsigned long long>(total.steps),static_cast<unsigned long long>(total.work),
             static_cast<unsigned long long>(total.attempts),static_cast<unsigned long long>(total.removed),total.peakBytes);return 0;
     }
     if(argc!=2)return 2;const std::string_view category=argv[1];
-    if(category=="composition")composition();else if(category=="validity")validity();else if(category=="resources")resources();else if(category=="configuration")configuration();else if(category=="integration")integration();else return 2;
+    if(category=="composition")composition();else if(category=="validity")validity();else if(category=="resources")resources();else if(category=="configuration")configuration();else if(category=="integration")integration();else if(category=="owners")integration(true);else return 2;
     std::printf("smoothing %s passed\n",argv[1]);return 0;
 }catch(const std::exception& e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

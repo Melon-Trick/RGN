@@ -16,6 +16,15 @@ struct NavigationProblem {
     SearchCreationStatus strategy{SearchCreationStatus::ready};
     MovementStatus movement{MovementStatus::ready};MovementRefusal refusal{MovementRefusal::none};
 };
+struct NavigationSmoothing {
+    SmoothingReport report;bool committed{};NavigationProblem problem;
+    // Entire owner call, including metadata guards; report.statistics.work
+    // covers only the underlying compiler. No retained grant/registry.
+    std::uint64_t work{};
+    // Publication cannot be rolled back by a subsequent retirement callback.
+    // A committed result may therefore also report cancellation/staleness.
+    bool accepted()const noexcept{return committed;}
+};
 struct NavigationReport {
     NavigationPhase phase;NavigationProblem problem;SearchReport search;
     MovementSequenceStatistics sequence;
@@ -23,6 +32,7 @@ struct NavigationReport {
     // storage remains caller-owned, not zero-memory. Control/config are separate.
     // These are stage snapshots, not summed current RSS after retirement.
     std::size_t peakPathBytes{},peakAssemblyBytes{},sourceResidentBytes{},sourcePeakBytes{},sourceControlBytes{},controlBytes{};
+    std::optional<SmoothingReport> smoothing; // last published stage, not live validity
 };
 // One planning attempt, not a scheduler/actuator or another search engine.
 // All source/world/model/profile frame semantics must agree explicitly.
@@ -38,6 +48,11 @@ public:
     virtual NavigationReport report()const noexcept=0;
     virtual NavigationReport advance(std::uint64_t maximumExpansions)=0;
     virtual void cancel()noexcept=0;
+    // Borrowed until mutation/transfer. Explicit preparation before admission;
+    // failed noncommitted attempts preserve the previous proposal, unless the
+    // owner is cancelled, stale or reentered. No host effects or implicit retry.
+    virtual const MovementSequence* prepared()const noexcept=0;
+    virtual NavigationSmoothing smooth(const SmoothingRegistry&,SmoothingPermissions,SourceRevision,WorkBudget&)=0;
     virtual std::unique_ptr<MovementSequence> takeSequence()noexcept=0;
     // One transfer, no new heap/control object. Same authority as direct users.
     virtual std::optional<MovementExecution> execution(SourceRevision)=0;
@@ -54,6 +69,7 @@ struct NavigationSessionReport {
     std::size_t peakPathBytes{},peakAssemblyBytes{},sourceResidentBytes{},sourcePeakBytes{},sourceControlBytes{},
         graphControlBytes{},controlBytes{},peakUpdateBytes{};
     std::uint64_t planningWork{};
+    std::optional<SmoothingReport> smoothing; // reset on a new planning episode
 };
 enum class NavigationAdmissionStatus {ready,notReady,authorityUnresolved,refused};
 struct NavigationAdmission {NavigationAdmissionStatus status;NavigationProblem problem;};
@@ -104,6 +120,9 @@ public:
     // of future validity. copyPath uses the current planning grant, no new grant.
     virtual SearchCopyStatus copyPath(std::span<SearchPathStep>)noexcept=0;
     virtual const MovementSequence* prepared()const noexcept=0;
+    // Transforms only the future proposal, even while an old authority is
+    // unresolved. Registry/permissions/grant are borrowed through this call.
+    virtual NavigationSmoothing smooth(const SmoothingRegistry&,SmoothingPermissions,SourceRevision,WorkBudget&)=0;
     // Creates the EXISTING authority, no host effects. First begin still requires
     // the host's exact observation/atomic admission. No implicit replacement of
     // a ready/engaged/unresolved authority or immediate reuse of its identity.

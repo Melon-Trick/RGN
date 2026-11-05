@@ -144,7 +144,7 @@ public:
                 auto oldGraph=std::move(graph_);auto oldSnapshot=std::move(snapshot_);
                 graph_=std::move(next);snapshot_=std::move(snapshot);revisions_.graph=revision;revisions_.request=request;work_=&work;
                 report_.initial=initial;request_.initial=state;
-                report_.phase=NavigationSessionPhase::planning;report_.problem={};report_.sequence={};sequence_.reset();clearPath();
+                report_.phase=NavigationSessionPhase::planning;report_.problem={};report_.sequence={};report_.smoothing.reset();sequence_.reset();clearPath();
                 oldGraph.reset();oldSnapshot.reset();health();
             }
             if(result.accepted()&&!committed){fault_=true;failed({NavigationIssue::invalidInput});}
@@ -175,6 +175,22 @@ public:
         catch(...){failed({NavigationIssue::callbackFailure});settle();return SearchCopyStatus::notReady;}
     }
     const MovementSequence* prepared()const noexcept override{return sequence_.get();}
+    NavigationSmoothing smooth(const SmoothingRegistry& registry,SmoothingPermissions permissions,SourceRevision revision,WorkBudget& work)override{
+        NavigationSmoothing result;
+        if(busy_){fault_=true;navigation_detail::smoothingFailure(result,{NavigationIssue::invalidInput});return result;}
+        if(report_.phase!=NavigationSessionPhase::ready||!sequence_){navigation_detail::smoothingFailure(result,{NavigationIssue::invalidInput});return result;}
+        busy_=true;Leave leave{busy_};bool stale=false;
+        result=navigation_detail::smoothPrepared(sequence_,report_.sequence,report_.smoothing,configuration_,*current_,registry,
+            permissions,revision,work,upstream_,[&]{
+                require(!cancelled_&&!fault_,NavigationIssue::invalidInput);
+                stale=source_->revision()!=revisions_.source||graph_->revision()!=revisions_.graph
+                    ||snapshot_->revision()!=current_->revision();require(!stale,NavigationIssue::stale);
+                require(!work.exhausted(),NavigationIssue::workLimit);
+            });
+        if(stale||(result.committed&&result.problem.issue!=NavigationIssue::none))failed(result.problem);
+        // No execution_, pending command or receipt is touched by preparation.
+        settle();return result;
+    }
     NavigationAdmission admit(SourceRevision identity,WorkBudget& work)override{
         if(busy_){fault_=true;return {NavigationAdmissionStatus::refused,{NavigationIssue::invalidInput}};}
         busy_=true;Leave leave{busy_};

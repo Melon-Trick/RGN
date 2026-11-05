@@ -153,8 +153,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   physique hôte réutilise préparation et autorité existantes sur support/en vol.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
-  quatre parcours natifs et cinq régressions Studio Volume. Publication par les
-  owners de planning/admission et consommation desktop restent à raccorder.
+  quatre parcours natifs et cinq régressions Studio Volume.
+  [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
+  transaction de proposition, rapports canoniques conservés, admission/autorité
+  existantes, refus/epochs/retrait et ressources bornés. La consommation desktop
+  reste à raccorder.
   Orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et raccord Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

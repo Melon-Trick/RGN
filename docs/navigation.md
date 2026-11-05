@@ -510,18 +510,42 @@ de nouveau, et la séquence de sortie conserve cette dépendance d'exécution.
 Après le planning commun et avant admission :
 
 ```cpp
-auto prepared = plan->takeSequence();
-auto proposal = builder.smooth(shortcuts, *prepared,
+const auto* prepared = plan->prepared(); // ready, borrowed until mutation
+if (!prepared) return;
+auto result = plan->smooth(shortcuts,
     {permissionRevision, authorizedModels, requiredJunctions, prepared->revision()},
-    endpointQueries, proposalRevision, work, memory);
+    proposalRevision, smoothingWork);
+if (result.committed && result.problem.issue == NavigationIssue::none
+    && plan->report().phase == NavigationPhase::ready) {
+    auto execution = plan->execution(executionRevision);
+    // Drive the existing observation/receipt protocol.
+}
 ```
 
-Le builder exige la configuration smoothing et le corps/monde courant choisis.
-Vérifier report.status avant d'utiliser proposal.sequence ; garder les owners
-monde/requêtes/programmes/PMR nécessaires pour MovementExecution. La permission
-et la configuration sont identifiées dans le rapport. Une entrée refusée ne
-modifie ni l'original ni une autorité/reçu/commande engagés. Admission et forces
-restent à MovementExecution et à l'hôte existants (S18/S03/S55).
-Ce raccord synchrone est réel ; la transformation automatique d'une session
-persistante et sa consommation dans le desktop Studio restent à raccorder dans
-T16. Aucun menu ou option ne simule ces étapes encore absentes.
+`NavigationSession::smooth` offre le même appel, puis `admit` utilise son unique
+autorité existante. Configuration et monde viennent du propriétaire ; registre,
+permissions et grant sont empruntés pendant l'appel seulement. Aucun effet hôte,
+relancement de recherche, nouveau contrôleur ou renouvellement de grant implicite.
+Le transfert statique conserve son grant d'exécution d'origine et ses vies
+monde/PMR ; une session admet sous le grant d'exécution explicitement fourni.
+
+`committed` indique l'adoption, même si un callback de retrait annule ensuite
+le planning. `problem` et la phase courante décrivent cette issue. Un refus avant
+publication garde l'ancien candidat et le dernier rapport publié ; des permissions
+d'une autre entrée sont refusées sans invalider un monde encore cohérent. Une
+annulation, une réentrance ou la perte des epochs du propriétaire invalide son
+planning. Aucun de ces cas ne retire un reçu inconnu ou une commande déjà engagée.
+La proposition conservée exige toujours les contrôles physiques d'admission.
+
+Le report recherche et `copyPath` restent canoniques. `smoothing` est le dernier
+snapshot de préparation PUBLIÉ, pas un certificat vivant ; la prochaine réparation
+le remet à zéro. `sequence` décrit la nouvelle proposition. Le travail de l'appel
+inclut deux scans de métadonnées réservés avant commit, distincts des crédits du
+compilateur dans `report.statistics.work`.
+
+Le service `NavigationBuilder::smooth` reste disponible pour les séquences
+fournies directement par l'hôte, y compris leurs requêtes d'endpoints. Les owners
+de planning préparent déjà leurs endpoints résolus sans ces requêtes. Le raccord
+desktop Studio et le suivi piloté par steering restent dans T16 ; aucun menu
+n'annonce ces étapes avant consommation réelle. Contexte/sources/qualification :
+[publication par les propriétaires](kernel.md#owner-smoothing).
