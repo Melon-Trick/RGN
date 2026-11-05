@@ -69,14 +69,17 @@ physique complète et conservation de l'autorité. Le [service natif de suivi](d
 dispose maintenant d'un builder, de permissions et d'une sélection bornée de
 vitesses physiquement revalidées. Le [raccord des profils et owners](docs/kernel.md#owner-following)
 compose maintenant ce service après smoothing, avec partage des poids et admission
-explicite dans Plan/Session. Sa consommation Studio reste ouverte.
+explicite dans Plan/Session. Le [modèle Studio du suivi](docs/studio.md#studio-following-model)
+est raccordé et qualifié sur CPU Windows/Linux, avec activation explicite,
+permissions et diagnostics distincts. Formulaire compilé ; scénarios graphiques
+avec suivi et profilage de ce nouveau pipeline restent ouverts.
 Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit les
 séquences sous permission hôte, préserve les passages obligatoires et revalide
 corps/dynamique/coûts. La [publication par les plans/sessions](docs/kernel.md#owner-smoothing)
 est qualifiée, y compris quatre parcours natifs Ground/Volume exécutés sous
 l'autorité existante. [Studio consomme le même flux](docs/studio.md#studio-smoothing),
 avec permissions explicites et inspection séparée du plan, du candidat lissé
-et du corps observé. Le steering de suivi reste à raccorder.
+et du corps observé ; le suivi consomme ensuite ce dernier guide commun.
 Le [catalogue des 126 intentions](docs/navigation.md#steering-composition) est
 classé ; il ne représente pas 126 algorithmes déjà implémentés.
 

@@ -19,9 +19,10 @@ PreviewDefinition defaultVolumePreview(){
 JourneySettings defaultVolumeJourneySettings(){
     auto value=defaultJourneySettings();value.physics.constraint=simulation::ForceConstraint::@forceConstraint@;
     value.smoothing.models={@smoothingModels@};
+    value.following.models={@followingModels@};
     value.volume=VolumeJourneySettings{simulation::demonstration::flying(
         {@speed@,@acceleration@,@range@,@maximumDuration@},{@costRate@,@fixedCost@,@priority@},@controlAcceleration@),
-        @duration@,{@maximumSourceRetainedBytes@,@maximumSourceScratchBytes@,@maximumProposalsPerState@},{@variants@}};
+        @duration@,{@maximumSourceRetainedBytes@,@maximumSourceScratchBytes@,@maximumProposalsPerState@},{@variants@},@volumeGenerationDistance@};
     return value;
 }
 } // namespace rgn::studio

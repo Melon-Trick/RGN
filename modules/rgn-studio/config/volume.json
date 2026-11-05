@@ -11,9 +11,10 @@
   "maximumTemporaryBytes": 1048576,
   "maximumRetainedBytes": 4194304,
   "maximumCells": 1048576,
-  "movement": {"speed":100,"acceleration":100,"range":100,"maximumDuration":10,"costRate":1,"fixedCost":0,"priority":0,"controlAcceleration":100},
+  "movement": {"speed":100,"acceleration":100,"range":100,"generationDistance":null,"maximumDuration":10,"costRate":1,"fixedCost":0,"priority":0,"controlAcceleration":100},
   "duration":2,"forceConstraint":"freeSpace",
   "smoothingModels":["rgn.flight"],
+  "followingModels":["rgn.flight"],
   "maximumSourceRetainedBytes":1048576,"maximumSourceScratchBytes":1048576,"maximumProposalsPerState":1024,
   "variants":[{"velocity":[0,0,0],"hostState":0}]
 }

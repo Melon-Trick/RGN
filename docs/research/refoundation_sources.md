@@ -338,3 +338,7 @@ pour les interfaces et la sélection statique. Trois groupes indépendants, avec
 S91/S92 pour la lisibilité. Ni CRTP, ni coût mémoire ou préservation des budgets
 ne sont garantis par ces lectures : alternatives, mesures avant/après et limites
 du découpage sont dans architecture.md. Aucun code externe nouveau intégré.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S93 | Steven M. LaValle, [Planning Algorithms — chapitre 12, Planning Under Sensing Uncertainty](https://lavalle.pl/planning/ch12.pdf) | État imparfait et modèles d'incertitude bornée explicites. Motive de distinguer génération et capacités physiques ; aucune formule de réserve universelle ou preuve de notre suivi n'est déduite. Ouvrage de 2006, pas du code repris. |

@@ -1,0 +1,442 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation/journey.h"
+#include <algorithm>
+#include <cstdio>
+#include <limits>
+#include <set>
+#include <stdexcept>
+
+namespace {
+using namespace rgn;
+using namespace rgn::studio;
+const RecastGroundBuilder ground;
+const SparseVolumeBuilder volume;
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+struct Memory final : std::pmr::memory_resource {
+    std::size_t live{}, peak{};
+    bool refuse{};
+    void* do_allocate(std::size_t n, std::size_t a) override {
+        if (refuse)
+            throw std::bad_alloc();
+        auto* value = std::pmr::new_delete_resource()->allocate(n, a);
+        live += n;
+        peak = std::max(peak, live);
+        return value;
+    }
+    void do_deallocate(void* p, std::size_t n, std::size_t a) override {
+        std::pmr::new_delete_resource()->deallocate(p, n, a);
+        live -= n;
+    }
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+        return this == &other;
+    }
+};
+PreviewDefinition definition(bool flight, bool open = false) {
+    auto d = flight ? defaultVolumePreview() : defaultPreview();
+    if (open) {
+        d.obstacles.clear();
+        if (!flight)
+            d.platforms = {*Aabb::fromCorners({0, -1, -2}, {17, -.5, 2})};
+    }
+    return d;
+}
+JourneySettings settings(bool flight, bool smooth = true) {
+    auto value = flight ? defaultVolumeJourneySettings() : defaultJourneySettings();
+    value.following.enabled = true;
+    value.smoothing.enabled = smooth;
+    return value;
+}
+PreviewScene scene(PreviewDefinition d) {
+    return {std::move(d), {ground, volume}, {100, 1}, *std::pmr::new_delete_resource()};
+}
+void settle(SceneJourney& journey) {
+    for (unsigned i = 0; i < 10000 && journey.phase() == JourneyPhase::planning; ++i)
+        journey.step();
+}
+void ready(SceneJourney& journey) {
+    settle(journey);
+    if (journey.phase() != JourneyPhase::ready)
+        std::fprintf(stderr,
+                     "phase=%d cause=%.*s admission=%d movement=%d\n",
+                     int(journey.phase()),
+                     int(journey.problem().size()),
+                     journey.problem().data(),
+                     journey.report().following ? int(journey.report().following->status) : -1,
+                     journey.report().following ? int(journey.report().following->problem.movement)
+                                                : -1);
+    require(journey.phase() == JourneyPhase::ready, "followed Studio proposal ready");
+}
+void finish(SceneJourney& journey) {
+    for (unsigned i = 0;
+         i < 10000 && journey.phase() != JourneyPhase::arrived
+         && journey.phase() != JourneyPhase::stopped && journey.phase() != JourneyPhase::failed;
+         ++i)
+        journey.step();
+}
+void actualClearance(const PreviewDefinition& d, const MovementObservation& observed) {
+    const auto p = observed.state.position - d.origin;
+    const auto body = *Aabb::fromCorners(p - d.bodyHalf, p + d.bodyHalf);
+    for (const auto& obstacle : d.obstacles)
+        require(!obstacle.overlaps(body), "actual observed body clears obstacles");
+    if (d.domain == SceneDomain::volume)
+        require(d.localBounds.classify(body.minimum()) == PointRelation::inside
+                    && d.localBounds.classify(body.maximum()) == PointRelation::inside,
+                "actual observed body stays in known volume");
+}
+void journeys() {
+    struct Case {
+        bool flight, open, smooth;
+    };
+    for (const auto [flight, open, smooth] : std::array<Case, 7>{{{false, false, false},
+                                                                  {false, false, true},
+                                                                  {false, true, false},
+                                                                  {true, false, false},
+                                                                  {true, false, true},
+                                                                  {true, true, false},
+                                                                  {true, true, true}}}) {
+        auto d = definition(flight, open);
+        if (flight && !open)
+            d.origin = {1e9, -1e9, 1e9};
+        auto geometry = scene(d);
+        auto options = settings(flight, smooth);
+        if (!flight && open)
+            options.generationDistances[0] = 1.5; // explicit host envelope below physical range 2
+        Memory memory;
+        {
+            SceneJourney journey(geometry, {ground, volume}, options, {1}, memory);
+            if (!flight && open) {
+                const auto choices = journey.configuration().movements();
+                const auto walk =
+                    std::find_if(choices.begin(), choices.end(), [](const auto& choice) {
+                        return choice.entry->key() == "rgn.walk";
+                    });
+                require(walk != choices.end() && walk->entry->choice().maximumDistance == 1.5
+                            && walk->entry->description()->limits.maximumRange == 2,
+                        "generation envelope is explicit and never expands physical capacity");
+            }
+            const auto initial = journey.view().observation;
+            require(journey.plan(), "explicit followed plan");
+            ready(journey);
+            const auto admission = *journey.report().following;
+            require(
+                admission.committed && admission.following
+                    && admission.following->input == journey.report().proposal->revision
+                    && admission.following->configuration
+                           == journey.configuration().provenance().effective
+                    && (!smooth
+                        || admission.following->input == journey.report().smoothing->report.output),
+                "admitted last guide after optional smoothing, with provenance");
+            require(journey.view().observation.state == initial.state
+                        && journey.view().observation.time == initial.time && !initial.owner
+                        && !journey.report().policy && !journey.report().command,
+                    "adoption has no physical effects or invented commands");
+            const auto segments = journey.view().prediction.size();
+            std::set<std::size_t> changed;
+            std::optional<SourceRevision> owner;
+            for (unsigned i = 0; i < 10000 && journey.phase() != JourneyPhase::arrived
+                                 && journey.phase() != JourneyPhase::failed;
+                 ++i) {
+                journey.step();
+                const auto report = journey.report();
+                const auto observation = journey.view().observation;
+                actualClearance(d, observation);
+                require(journey.view().prediction.size() == segments,
+                        "guide remains a reference, not a policy resimulation");
+                if (report.policy && report.policy->targetChanged)
+                    changed.insert(report.policy->phase);
+                if (report.command && report.policy) {
+                    require(report.command->phase == report.policy->phase,
+                            "prepared command phase agrees with policy, including transitions");
+                    if (report.model == "rgn.jump" || report.model == "rgn.dash")
+                        require(!report.policy->targetChanged, "host events remain fixed");
+                }
+                if (observation.owner) {
+                    if (owner)
+                        require(owner == observation.owner, "one owner across followed phases");
+                    owner = observation.owner;
+                    require(report.command && report.command->execution == owner,
+                            "command snapshot identifies actual authority");
+                }
+            }
+            const auto terminal = journey.view().observation;
+            if (journey.phase() != JourneyPhase::arrived)
+                std::fprintf(stderr,
+                             "case flight=%d open=%d smooth=%d failed=%.*s\n",
+                             flight,
+                             open,
+                             smooth,
+                             int(journey.problem().size()),
+                             journey.problem().data());
+            require(journey.phase() == JourneyPhase::arrived && !terminal.owner
+                        && terminal.state.velocity.length() <= options.execution.velocityTolerance
+                        && (terminal.state.position - (d.goal + d.origin)).length()
+                               <= options.execution.positionTolerance,
+                    "followed body actually arrives and releases, without snapping");
+            if ((flight || open) && journey.report().proposal->phases > 1)
+                require(!changed.empty(),
+                        "eligible continuous route changes real prepared velocities");
+            require(journey.report().policy && journey.report().command,
+                    "last diagnostics survive terminal retirement");
+            std::printf(
+                "following %s %s smooth=%d changed=%zu phases=%zu nav=%llu host=%llu peak=%zu\n",
+                flight ? "Volume" : "Ground",
+                open ? "open" : "mixed",
+                smooth,
+                changed.size(),
+                journey.report().proposal->phases,
+                static_cast<unsigned long long>(journey.navigationUsed()),
+                static_cast<unsigned long long>(journey.physicalUsed()),
+                memory.peak);
+        }
+        require(memory.live == 0, "following payload released with its owner");
+    }
+}
+void permissions() {
+    // No numerical snap/epsilon when the host generates exactly at its physical
+    // range. The known boundary corpus must preserve an explicit refusal and
+    // physically stop; that does not qualify such a route for guaranteed arrival.
+    {
+        auto geometry = scene(definition(false, true));
+        SceneJourney boundary(geometry,
+                              {ground, volume},
+                              settings(false, false),
+                              {1},
+                              *std::pmr::new_delete_resource());
+        require(boundary.plan(), "exact-cap boundary plan");
+        ready(boundary);
+        finish(boundary);
+        require(boundary.phase() == JourneyPhase::stopped && !boundary.view().observation.owner
+                    && boundary.view().observation.state.velocity == Vec3{}
+                    && boundary.report().policy
+                    && boundary.report().policy->status == MovementStatus::refused
+                    && boundary.report().execution.refusal == MovementRefusal::range,
+                "range boundary refusal remains explicit and authority resolves by real braking");
+    }
+    for (bool flight : {false, true}) {
+        auto geometry = scene(definition(flight, true));
+        auto options = settings(flight, false);
+        options.following.models.clear();
+        SceneJourney fixed(
+            geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+        require(fixed.plan(), "fixed-profile plan");
+        ready(fixed);
+        for (unsigned i = 0; i < 10000 && fixed.phase() != JourneyPhase::arrived
+                             && fixed.phase() != JourneyPhase::failed;
+             ++i) {
+            fixed.step();
+            require(!fixed.report().policy || !fixed.report().policy->targetChanged,
+                    "empty host permission cannot modify a phase");
+        }
+        require(fixed.phase() == JourneyPhase::arrived, "fixed guide still executes");
+        options = settings(flight);
+        options.following.enabled = false;
+        SceneJourney plain(
+            geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+        require(plain.plan(), "explicitly disabled plan");
+        ready(plain);
+        require(!plain.report().following && !plain.configuration().values().following,
+                "disabled stage bypassed honestly");
+        finish(plain);
+        require(plain.phase() == JourneyPhase::arrived && !plain.report().policy,
+                "legacy execution remains available");
+        options = settings(flight);
+        options.following.settings.strategy = "host.absent";
+        SceneJourney missing(
+            geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+        require(missing.plan(), "unknown-strategy search starts");
+        settle(missing);
+        require(missing.phase() == JourneyPhase::failed && missing.report().following
+                    && !missing.report().following->committed
+                    && missing.report().following->problem.movement == MovementStatus::unsupported
+                    && !missing.view().observation.owner && missing.view().observation.time == 0,
+                "unknown following refuses without fallback or actuation");
+    }
+}
+void authority() {
+    for (bool flight : {false, true}) {
+        auto geometry = scene(definition(flight, true));
+        SceneJourney journey(geometry,
+                             {ground, volume},
+                             settings(flight, false),
+                             {1},
+                             *std::pmr::new_delete_resource());
+        require(journey.plan(), "stop plan");
+        ready(journey);
+        for (unsigned i = 0; i < 10000; ++i) {
+            journey.step();
+            if (journey.view().observation.owner
+                && journey.view().observation.state.velocity.length() > 0)
+                break;
+        }
+        const auto moving = journey.view().observation;
+        require(moving.owner && !journey.plan(), "engaged authority cannot be overwritten");
+        const auto used = journey.navigationUsed();
+        journey.pause();
+        for (unsigned i = 0; i < 10; ++i) {
+            journey.frame(1);
+            static_cast<void>(journey.report());
+            static_cast<void>(journey.view());
+        }
+        require(journey.view().observation.state == moving.state
+                    && journey.navigationUsed() == used,
+                "pause and inspection do not reevaluate policy or run physics");
+        journey.interrupt();
+        require(journey.phase() == JourneyPhase::stopping
+                    && journey.view().observation.owner == moving.owner,
+                "stop request is not completion");
+        finish(journey);
+        require(journey.phase() == JourneyPhase::stopped && !journey.view().observation.owner
+                    && journey.view().observation.state.velocity == Vec3{}
+                    && journey.view().observation.time > moving.time,
+                "physical braking completes before release");
+        require(journey.report().following && journey.report().policy,
+                "diagnostics survive observed stop");
+    }
+}
+void edits() {
+    for (bool flight : {false, true}) {
+        auto geometry = scene(definition(flight, true));
+        auto options = settings(flight, false);
+        SceneJourney journey(
+            geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+        options.following.weights[0] = .9;
+        require(journey.configuration().values().following->weights.front() == 1,
+                "resolved weights own immutable storage");
+        require(journey.plan(), "edit plan");
+        ready(journey);
+        const auto old = journey.report();
+        auto bad = options;
+        bad.generationDistances[0] = bad.walk.limits.maximumRange + 1;
+        require(!journey.requestEdit(geometry.definition(), bad),
+                "generation envelope outside physical capacity is refused before publication");
+        bad = options;
+        bad.following.models = {flight ? "rgn.walk" : "rgn.flight"};
+        require(!journey.requestEdit(geometry.definition(), bad)
+                    && journey.report().following->following->input
+                           == old.following->following->input,
+                "foreign permission rejected before draft copy, old route preserved");
+        for (unsigned i = 0; i < 10000 && !journey.view().observation.owner; ++i)
+            journey.step();
+        const auto held = journey.view().observation;
+        options.following.enabled = false;
+        require(journey.requestEdit(geometry.definition(), options), "disabled edit queued");
+        journey.frame(0);
+        for (unsigned i = 0; i < 10000 && journey.editReport().phase == EditPhase::waitingForStop;
+             ++i)
+            journey.step();
+        require(journey.editReport().phase == EditPhase::published
+                    && journey.phase() == JourneyPhase::idle && !journey.view().observation.owner
+                    && !journey.report().following && !journey.report().policy
+                    && !journey.report().command,
+                "edit publishes after stop and clears all attempt snapshots");
+        require(journey.view().observation.time >= held.time && journey.plan(),
+                "replan explicit from stopped body");
+        ready(journey);
+        require(!journey.report().following, "published disable actually bypasses follow");
+        finish(journey);
+        require(journey.phase() == JourneyPhase::arrived, "edited route still arrives");
+        options.following.enabled = true;
+        require(journey.requestEdit(geometry.definition(), options), "reenable edit queued");
+        journey.frame(0);
+        require(journey.editReport().phase == EditPhase::published && journey.plan(true),
+                "reenable builds registry before publication");
+        ready(journey);
+        require(journey.report().following->following->configuration
+                    != old.following->following->configuration,
+                "new attempt binds new configuration and permission epochs");
+    }
+}
+void resources() {
+    for (bool flight : {false, true}) {
+        auto geometry = scene(definition(flight, true));
+        auto options = settings(flight, false);
+        Memory memory;
+        auto scarce = options;
+        scarce.following.maximumPolicyBytes = 0;
+        {
+            SceneJourney journey(geometry, {ground, volume}, scarce, {1}, memory);
+            require(journey.plan(), "policy cap search starts");
+            settle(journey);
+            require(
+                journey.phase() == JourneyPhase::failed && journey.report().following
+                    && !journey.report().following->committed
+                    && journey.report().following->problem.movement == MovementStatus::memoryLimit
+                    && !journey.view().observation.owner && journey.view().observation.time == 0,
+                "zero policy bytes refuses before physical effects");
+        }
+        require(memory.live == 0, "failed admission releases PMR payload");
+        scarce = options;
+        if (flight)
+            scarce.volume->generationDistance = 0;
+        else
+            scarce.generationDistances.fill(0.);
+        {
+            SceneJourney zero(geometry, {ground, volume}, scarce, {1}, memory);
+            require(zero.plan(), "literal zero generation cap admits a bounded search");
+            settle(zero);
+            require(zero.phase() == JourneyPhase::failed
+                        && zero.searchReport().status == SearchStatus::noPath
+                        && !zero.report().following && zero.view().observation.time == 0
+                        && !zero.view().observation.owner,
+                    "zero generation is never replaced by the inherited physical range");
+        }
+        require(memory.live == 0, "zero-generation refusal releases payload");
+        scarce = options;
+        scarce.profile.maximumFollowingBytes = 0;
+        bool refused{};
+        try {
+            SceneJourney journey(geometry, {ground, volume}, scarce, {1}, memory);
+        } catch (const std::invalid_argument&) {
+            refused = true;
+        }
+        require(refused && memory.live == 0,
+                "zero resolved-weight bytes refuses without retained payload");
+        memory.refuse = true;
+        refused = false;
+        try {
+            SceneJourney journey(geometry, {ground, volume}, options, {1}, memory);
+        } catch (const std::bad_alloc&) {
+            refused = true;
+        }
+        require(refused && memory.live == 0, "setup allocation failure is explicit and leak free");
+        memory.refuse = false;
+        SceneJourney first(geometry, {ground, volume}, options, {1}, memory);
+        SceneJourney second(geometry, {ground, volume}, options, {2}, memory);
+        require(first.plan() && second.plan(), "isolated profiles start");
+        ready(first);
+        ready(second);
+        const auto other = second.view().observation;
+        first.step();
+        require(second.view().observation.state == other.state
+                    && second.view().observation.time == other.time && !second.report().policy
+                    && !second.report().command,
+                "shared scene never shares agent history or physical authority");
+    }
+}
+}
+int main(int argc, char** argv) {
+    try {
+        require(argc == 2, "one following category");
+        const std::string_view name = argv[1];
+        if (name == "journeys")
+            journeys();
+        else if (name == "permissions")
+            permissions();
+        else if (name == "authority")
+            authority();
+        else if (name == "edits")
+            edits();
+        else if (name == "resources")
+            resources();
+        else
+            return 2;
+        std::printf("Studio following %s passed\n", argv[1]);
+        return 0;
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "Studio following: %s\n", e.what());
+        return 1;
+    }
+}

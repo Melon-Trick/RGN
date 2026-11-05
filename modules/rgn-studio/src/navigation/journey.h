@@ -13,15 +13,25 @@ struct VolumeJourneySettings {
     double duration;
     VolumeMovementLimits source;
     std::vector<VolumeMovementVariant> variants;
+    std::optional<double> generationDistance;
 };
 struct JourneyProfileSettings {
     std::uint64_t work;
     MovementCatalogueLimits catalogue, resolution;
+    std::size_t maximumFollowingCandidates, maximumFollowingBytes;
 };
 struct JourneySmoothingSettings {
     bool enabled;
     SmoothingSettings settings;
     std::vector<std::string> models; // explicit keys from this HOST's selected profile
+};
+struct JourneyFollowingSettings {
+    bool enabled;
+    SteeringSettings steering;
+    PathFollowingSettings settings;
+    std::vector<double> weights;
+    std::size_t maximumPolicyBytes;
+    std::vector<std::string> models; // explicit HOST permission, never automatic selection
 };
 struct JourneySettings {
     MovementDescription walk, dash, jump;
@@ -44,6 +54,10 @@ struct JourneySettings {
     JourneyProfileSettings profile;
     std::optional<VolumeJourneySettings> volume;
     JourneySmoothingSettings smoothing;
+    JourneyFollowingSettings following;
+    // Host generation envelope, distinct from immutable physical model limits.
+    // nullopt inherits maximumRange; explicit zero forbids nonzero transitions.
+    std::array<std::optional<double>, 3> generationDistances;
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
@@ -63,6 +77,7 @@ struct PredictionSegment {
 };
 struct JourneyView {
     MovementObservation observation;
+    // Prepared guide only; following may change realized velocities/curves.
     std::span<const PredictionSegment> prediction;
 };
 enum class JourneyAction {
@@ -102,6 +117,13 @@ struct JourneyProposal {
     std::size_t phases;
     double cost;
 };
+struct JourneyCommand {
+    SourceRevision execution;
+    std::uint64_t sequence;
+    MovementCommandKind kind;
+    std::size_t phase;
+    Vec3 initialVelocity, terminalVelocity; // physical frame; no applied-effect claim
+};
 struct JourneyReport {
     JourneyPhase phase;
     bool playing, pending;
@@ -117,6 +139,9 @@ struct JourneyReport {
     // Cleared by a new plan/published edit; retained on failure for inspection.
     std::optional<JourneyProposal> proposal;
     std::optional<NavigationSmoothing> smoothing;
+    std::optional<NavigationAdmission> following;
+    std::optional<MovementPhasePolicyReport> policy;
+    std::optional<JourneyCommand> command;
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.
@@ -218,6 +243,8 @@ private:
     void advance();
     void found();
     void synchronize();
+    std::size_t allowedModels(std::span<const std::string>,
+                              std::span<std::shared_ptr<const MovementModel>>) const;
     void fail(const char*);
     std::size_t modelIndex(const MovementModel&) const;
     PreviewScene& scene_;
@@ -226,6 +253,7 @@ private:
     MovementBody body_;
     std::pmr::memory_resource& memory_;
     NavigationConfiguration configured_;
+    std::shared_ptr<const SteeringRegistry> steering_;
     simulation::SceneWorld world_;
     simulation::ForceHost host_;
     std::optional<WorkBudget> navigation_, physical_;
@@ -236,6 +264,9 @@ private:
     ExecutionProblem executionProblem_{};
     std::optional<JourneyProposal> proposal_;
     std::optional<NavigationSmoothing> smoothing_;
+    std::optional<NavigationAdmission> following_;
+    std::optional<MovementPhasePolicyReport> policy_;
+    std::optional<JourneyCommand> command_;
     JourneyPhase phase_{JourneyPhase::idle};
     bool playing_{}, simulationRunning_{};
     double accumulated_{};

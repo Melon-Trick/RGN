@@ -2,117 +2,91 @@
 
 Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 [l'organisation](docs/architecture.md) et les [contrats de navigation](docs/navigation.md),
-avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
-L'objectif Codex demeure actif jusqu'à sa réalisation complète.
+avec un noyau unifiÃ© et des tranches qualifiÃ©es. [Backlog global](remaining.md).
+L'objectif Codex demeure actif jusqu'Ã  sa rÃ©alisation complÃ¨te.
 
-## Tâche courante — T16 : composition smoothing/steering dans les parcours
+## TÃ¢che courante â€” T16 : composition smoothing/steering dans les parcours
 
-### Lot actif — T16d.4 : consommation Studio du suivi commun
+### Lot actif â€” T16d.4 : scÃ©narios desktop du suivi et profilage
 
-U04/U06/U07/U09/U16/U18–U22 demandent un produit unifié et inspectable. Le
-[suivi natif](docs/kernel.md#path-following-native) et son
-[raccord aux profils/Plan/Session](docs/kernel.md#owner-following) sont qualifiés
-dans leurs périmètres. Les paramètres de steering ont une seule source résolue,
-les poids sont possédés/partagés et l'admission lie le dernier guide après smoothing.
-Leurs décisions, preuves et mesures sont dans docs/, pas un journal ici.
+Le [modÃ¨le Studio du suivi](docs/studio.md#studio-following-model) consomme le
+Plan.follow commun aprÃ¨s smoothing : configuration possÃ©dÃ©e, permissions par
+identitÃ©, une autoritÃ©, diagnostics distincts et enveloppes de gÃ©nÃ©ration hÃ´tes.
+Contexte, dÃ©cisions D35â€“D37, sept parcours positifs, refus Ã  portÃ©e exacte,
+qualifications CPU et limites sont dans docs/. Le formulaire est raccordÃ© et
+compilÃ© ; cela ne qualifie ni ses clics, ni les scÃ©narios graphiques avec suivi,
+ni le coÃ»t CPU de ce nouveau pipeline. Finir ces preuves avant l'audit T16.
 
-Studio consomme déjà [le smoothing commun](docs/studio.md#studio-smoothing),
-mais ne sélectionne pas encore ce suivi. Raccorder son hôte de développement
-au même Plan.follow ; l'usage habituel ne reconstruit ni guide ni contrôleur.
-Montrer ce qui est réellement préparé, commandé et observé, en conservant les
-mouvements hôtes mixtes, les éditions et l'arrêt physique existants.
-Le [classement des 126 intentions](docs/navigation.md#steering-composition) reste
-la cible globale ; ni cette primitive ni les deux démos ne la ferment.
+### AutoritÃ© et invariants
 
-### Autorité et invariants
+- Choix techniques dÃ©lÃ©guÃ©s : documenter avant code contexte, dÃ©cision,
+  alternatives, limites et trois sources primaires indÃ©pendantes pertinentes.
+  Aucune validation Ã©tape par Ã©tape ; demander seulement une intention produit
+  manquante ou un changement de pÃ©rimÃ¨tre. Travail seul sur main, commits/push
+  cohÃ©rents ; prÃ©server steering utilisateur, Foxglove, licences et FlameGraph.
+- Un seul kernel et MovementExecution. Le formulaire modifie un brouillon ;
+  publication par le protocole d'arrÃªt existant, puis demande de plan explicite.
+  Monde courant/guide/configuration ont leurs rÃ©visions et vies propres.
+- HÃ´te propriÃ©taire des mouvements et de la physique. Vitesses, tolÃ©rances,
+  portÃ©es, coÃ»ts, poids et budgets restent publics. Aucun mode walk/jump/dash/
+  vol ajoutÃ© au kernel. Enveloppe de gÃ©nÃ©ration distincte d'une capacitÃ© physique.
+- Suivi dÃ©sactivÃ© par dÃ©faut ; activation explicite seulement. Les lignes sont
+  un guide de rÃ©fÃ©rence, pas la courbe rÃ©alisÃ©e aprÃ¨s steering. Admission,
+  prÃ©paration de policy, commande et observation sont des faits distincts.
+  Aucune Ã©valuation de policy ni sampling supplÃ©mentaire pour l'inspection.
+- Refus sans repli, zÃ©ro littÃ©ral, aucune hausse implicite de budget, retry,
+  snap du corps ou sÃ©curitÃ© relÃ¢chÃ©e. Un arrÃªt physiquement observÃ© aprÃ¨s refus
+  n'est pas une arrivÃ©e. Le cas exact-cap reste un refus documentÃ©/testÃ©.
+- RÃ©utiliser arbres/SDK. Captures/profils optÃ©s dans emplacements possÃ©dÃ©s,
+  plafonds et erreurs explicites ; appliquer limites aprÃ¨s les builds.
+  Retirer seulement les dÃ©rivÃ©s dont chemin canonique/empreinte sont vÃ©rifiÃ©s.
 
-- Choix techniques délégués dans le produit convenu : avant code, contexte,
-  décision, trois sources primaires indépendantes pertinentes, alternatives,
-  limites et qualification. Aucune validation étape par étape ; demander
-  seulement une intention produit manquante ou un changement de périmètre.
-- Travail seul sur main. Préserver steering utilisateur/Foxglove/licences/
-  fixtures/FlameGraph. Commits/push cohérents et ciblés ; kernel indépendant
-  de Studio/Minecraft/profilage, aucune dépendance GitHub de production.
-- Studio fournit ses déclarations walk/jump/dash/vol et ses permissions : jamais
-  une fabrique métier ajoutée au kernel. Paramètres/vitesses/distances/poids/
-  tolérances/horizons/budgets publics. Defaults de démo dans leur propriétaire
-  existant uniquement ; aucune nouvelle constante comportementale cachée.
-- Une MovementExecution/un propriétaire physique. Commandes, reçus inconnus et
-  arrêt observé restent indépendants du planning. Ni mode de repli après refus
-  de follow, écrasement d'autorité présente ou renouvellement implicite de grant.
-- Le guide avant steering reste une proposition de référence. Une préférence
-  n'est pas une commande, une commande préparée n'est pas une observation.
-  Ne pas réévaluer une policy pour fabriquer une preview qui prétendrait montrer
-  la commande déjà choisie. Positions réelles uniquement depuis l'hôte observé.
-- Modèles permis par identité via le catalogue résolu hôte ; fences de suivi
-  liées au dernier guide. Préserver les événements/impulsions et la destination
-  finale ; aucune vélocité réalisée convertie en ID canonique par proximité.
-- Une édition/configuration publiée vise les prochaines demandes après le
-  protocole existant d'arrêt/retrait. Ne pas muter une policy engagée. Snapshots
-  d'inspection réinitialisés pour une nouvelle tentative/édition publiée.
-- Vies PMR/modèles/registre/monde explicites ; callbacks sérialisés, coopératifs,
-  non réentrants/non préemptibles. Pas d'historique d'agent dans un registre partagé.
-- Disque : réutiliser arbres/SDK ; captures possédées/bornées, limites APRÈS build.
-  Pas de reconstruction/IO/cache/report runtime implicite. Retrait des dérivés
-  inspectés uniquement par chemins/empreintes vérifiés.
+### DÃ©cisions restantes avant code
 
-### Décisions initiales avant code
+**D38 â€” Activation reproductible des scÃ©narios.** Ajouter au parseur existant
+une surcharge CLI optionnelle on/off pour le suivi ; absence hÃ©rite de la donnÃ©e
+journey.json, sans deuxiÃ¨me dÃ©faut. main compose cette activation avant crÃ©ation
+de SceneJourney. Le catalogue stdout optÃ© doit distinguer admission, derniÃ¨re
+prÃ©paration et derniÃ¨re commande sans annoncer un effet appliquÃ©. Pas de runner
+ou contrÃ´leur parallÃ¨le. S69/Spring, S70/ROS Parameter API et S79/Protobuf Presence
+motivent couches, validation et prÃ©sence ; S01/S03/S55 sÃ©parent choix/validitÃ©/
+autoritÃ©. Alternatives : activer silencieusement par scÃ©nario ou piloter le corps
+depuis le test. Lire scripts/consommateurs avant modification ; conserver flags
+et rapport historiques compatibles quand le suivi n'est pas demandÃ©.
 
-**D31 — Consommer le propriétaire commun.** Étendre JourneySettings/profile et
-l'appel de transfert existant de SceneJourney : sélection explicite du suivi,
-réglages typés/résolus et permissions hôtes. Utiliser Plan.follow après le stage
-smoothing final ; conserver le chemin execution explicitement sans suivi.
-La construction native ne devient pas une implémentation de suivi dans Studio.
-S01/Reynolds (steering/locomotion), S03/OMPL (validité du mouvement) et S55/autorité
-sont trois groupes indépendants. Alternatives : nouveau runner/controller,
-mutation d'un mouvement actif ou branche de navigation par domaine.
-
-**D32 — Configuration et faits d'inspection.** Réutiliser le résolveur et les
-réglages communs de steering, avec poids et quotas de résolution/policy/scratch
-explicites. Les modèles permis sont sélectionnés dans le catalogue du profil,
-pas automatiquement depuis un nouveau mouvement commun. S69/Spring, S70/ROS
-Parameter API et S79/Protobuf Presence sont trois projets pour présence,
-validation et couches. S01/S03/S55 fondent la séparation guide/commande/corps.
-Aucune nouvelle garantie de steering continu/ORCA/naturalité issue d'un panneau.
-Avant code, préciser les champs, vies, ressources, états d'erreur et le rendu
-minimal utile à l'utilisateur ; une courbe de référence n'est pas la réalisation
-courante. Pas de sampler/preview qui consomme silencieusement les crédits de
-l'autorité ou masque une commande en attente de reçu.
-
-Sources/versions/limites : [catalogue primaire](docs/research/refoundation_sources.md).
-L'API hôte Studio, les valeurs de démonstration et le scope seront inscrits ici
-avant implémentation après lecture des consommateurs existants. Ce lot n'attend
-aucune nouvelle approbation utilisateur.
+**D39 â€” Qualification et mesure du pipeline rÃ©el.** RÃ©utiliser les scÃ©narios
+forward/roundtrip/interrupt/edit et le modÃ¨le de suivi existant, sans courbe jouÃ©e
+Ã  la place de la physique. ScÃ©narios Windows/D3D11 sol mixte et vol avec obstacles,
+arrivÃ©e/retour, arrÃªt et Ã©dition rÃ©ellement observÃ©s. Inspecter la lisibilitÃ© des
+nouveaux contrÃ´les et des faits montrÃ©s ; distinguer automatisation et clics.
+Profil CPU/PMR et FlameGraph sur ce pipeline, rÃ©pÃ©titions explicites du corpus
+supportÃ© ; reprendre l'outillage et les sources primaires dÃ©jÃ  consignÃ©s dans
+les propriÃ©taires de profilage avant de choisir les commandes. Pas de gain CPU
+comparÃ© Ã  une charge diffÃ©rente ou de qualification gÃ©nÃ©rale depuis une flamme.
 
 ### Travail et qualification attendus
 
-1. Lire SceneJourney.profile/found/synchronize/édition, défauts, formulaire,
-   inspection, catalogue de clés persistées éventuel, CLI et tests Studio. Définir
-   la sélection explicite, les ressources/vies et les faits réellement montrés.
-2. Inscrire contrat détaillé/alternatives/limites et scope dans
-   tools/test/DEVELOPMENT.md avant code. Porter par les owners/services existants,
-   enlever les chemins remplacés sans restaurer ancien runner/ABI/navigation.
-3. Cinq catégories pertinentes : parcours physiques, permissions/événements,
-   autorité/reçus/arrêt, éditions/provenance, ressources/isolation. Au sol mixte,
-   ne pas inventer un changement de vitesse quand les événements sont fixes ;
-   ajouter un parcours autorisé de marche continue pour prouver le steering.
-   Vol avec obstacles et arrivée réelle, marche/saut/dash conservés, refus sans
-   repli, zéro, quotas, allocations, profils intercalés et nouvelles éditions.
-4. Tester composant/directes régressions uniquement sur modèles CPU Windows/Linux.
-   Construire et inspecter les scénarios desktop Windows/D3D11 existants adaptés
-   au suivi : vrais corps/arrivée/interruption/édition, captures optées bornées.
-   Distinguer validation de liaison GUI, scénarios automatiques et clic manuel ;
-   aucun desktop Linux ou Minecraft qualifié sans son propre raccord.
-5. Profilage CPU/PMR et FlameGraph opté sur le pipeline réellement raccordé,
-   sources/commandes/configuration/limites conservées. Comparaisons seulement à
-   charge identique, aucun gain global depuis la capture native différente.
+1. Lire parseur/main, ScenarioDriver, format stdout, launcher et anciens pilotes
+   graphiques/profilage ; prÃ©ciser options, vies et plafonds avant code.
+2. Modifier ces seuls consommateurs et leurs tests directs. Scope Ã  prÃ©ciser
+   dans tools/test/DEVELOPMENT.md : parseur/settings, build/help desktop et cas
+   graphiques concernÃ©s. Le modÃ¨le/solveurs inchangÃ©s ne justifient pas une
+   nouvelle campagne complÃ¨te ; refaire ses catÃ©gories seulement si modifiÃ©.
+3. Cinq catÃ©gories : activation/provenance/refus ; parcours et vraie arrivÃ©e ;
+   pause/interruption/autoritÃ© ; Ã©dition/epochs ; ressources/capture/inspection.
+   RÃ©utiliser le modÃ¨le CPU qualifiÃ©, vÃ©rifier le rendu par captures bornÃ©es et
+   inspection, et les contrÃ´les manuels nÃ©cessaires. Pas de desktop Linux ou
+   Minecraft annoncÃ© sans leur propre preuve.
+4. Conserver commandes/configuration/sources, mesures rÃ©pÃ©tÃ©es non instrumentÃ©es,
+   travail/PMR avec pÃ©rimÃ¨tre explicite et FlameGraph inspectÃ©. Pas d'IO ou
+   reconstruction implicite du runtime ; pas de SDK copiÃ© Ã  chaque essai.
+5. Documenter rÃ©sultats/contexte/limites dans Studio/docs, mettre remaining Ã 
+   jour seulement sur preuves, commit/push, puis remplacer ce bloc par l'audit
+   T16 et sa prochaine famille rÃ©ellement nÃ©cessaire.
 
-### Prochaine action et sortie
+### Prochaine action
 
-Confronter D31/D32 au profil et au transfert SceneJourney, puis fixer contrat
-et scope avant le portage. Après qualification : contexte/résultats/preuves dans
-Studio/docs, remaining sur preuves, commit/push, remplacement du bloc courant
-par l'audit T16 et sa prochaine famille réellement nécessaire.
-Les autres primitives/compositions, orientation, évitement/ORCA et coordination,
-longue distance, dimensions et bindings restent au backlog global. Aucun blocage
-externe identifié ; l'objectif complet demeure actif.
+ImplÃ©menter D38 aprÃ¨s inspection des consommateurs, puis qualifier D39. L'objectif
+complet reste actif : autres primitives/compositions, orientation, Ã©vitement/ORCA,
+coordination, dimensions, longue distance et bindings demeurent au backlog global.
+Aucun blocage externe identifiÃ© ; ne pas confondre cette Ã©tape avec le produit fini.

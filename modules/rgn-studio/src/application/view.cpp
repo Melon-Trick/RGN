@@ -4,12 +4,26 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <rgn/version.h>
+#include <algorithm>
 #include <cfloat>
 #include <limits>
 #include <stdexcept>
 
 namespace rgn::studio {
 namespace {
+const char* commandName(MovementCommandKind kind) noexcept {
+    switch (kind) {
+        case MovementCommandKind::begin:
+            return "debut";
+        case MovementCommandKind::advance:
+            return "avance";
+        case MovementCommandKind::transition:
+            return "jonction";
+        case MovementCommandKind::interrupt:
+            return "demande d'arret";
+    }
+    return "inconnue";
+}
 bool vectorInput(const char* label, Vec3& value) {
     double components[]{value.x, value.y, value.z};
     ImGui::TextUnformatted(label);
@@ -38,6 +52,15 @@ void countInput(const char* label, std::size_t& value) {
     if (ImGui::InputScalar("##value", ImGuiDataType_U64, &candidate)
         && candidate <= std::numeric_limits<std::size_t>::max())
         value = static_cast<std::size_t>(candidate);
+    ImGui::PopID();
+}
+void generationInput(const char* label, std::optional<double>& cap, double physicalRange) {
+    ImGui::PushID(label);
+    bool explicitCap = cap.has_value();
+    if (ImGui::Checkbox(label, &explicitCap))
+        cap = explicitCap ? std::optional<double>(physicalRange) : std::nullopt;
+    if (cap)
+        scalarInput("Distance maximale generee", *cap);
     ImGui::PopID();
 }
 void boxesInput(const char* label, std::vector<Aabb>& boxes, bool& invalid) {
@@ -150,7 +173,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
     ImGui::Begin("Inspection");
     ImGui::Text("Noyau %s", rgn::version::text);
     const auto observed = journey_.view().observation;
-    ImGui::TextWrapped("Corps vert : observation physique. Lignes colorees : prediction preparee.");
+    ImGui::TextWrapped(
+        "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
     ImGui::TextUnformatted(journeyPhaseName(report.phase));
     ImGui::TextWrapped("Temps physique : %.3f s", observed.time);
     ImGui::TextWrapped("Position : %.3f %.3f %.3f",
@@ -186,6 +210,36 @@ ViewCommand Workspace::draw(const Frame& frame) {
     } else
         ImGui::TextWrapped("Lissage physique : %s",
                            journey_.settings().smoothing.enabled ? "en attente" : "desactive");
+    if (report.following) {
+        const auto& stage = *report.following;
+        ImGui::TextWrapped("Suivi : %s ; preparation %d",
+                           stage.committed ? "admis" : "refuse",
+                           static_cast<int>(stage.problem.movement));
+    } else
+        ImGui::TextWrapped("Suivi : %s",
+                           journey_.settings().following.enabled ? "en attente" : "desactive");
+    if (report.policy) {
+        const auto& policy = *report.policy;
+        ImGui::TextWrapped("Derniere preparation : phase %zu, cible %s, statut %d",
+                           policy.phase + 1,
+                           policy.targetChanged ? "modifiee" : "conservee",
+                           static_cast<int>(policy.status));
+    }
+    if (report.command) {
+        const auto& command = *report.command;
+        ImGui::TextWrapped("Derniere commande : %s, %llu, phase %zu",
+                           commandName(command.kind),
+                           static_cast<unsigned long long>(command.sequence),
+                           command.phase + 1);
+        if (command.kind == MovementCommandKind::interrupt)
+            ImGui::TextWrapped(
+                "L'hote realise l'arret ; sa progression vient de l'observation physique.");
+        else
+            ImGui::TextWrapped("Sa vitesse terminale preparee : %.4g %.4g %.4g",
+                               command.terminalVelocity.x,
+                               command.terminalVelocity.y,
+                               command.terminalVelocity.z);
+    }
     const auto& profile = journey_.configuration();
     if (ImGui::TreeNode("Profil effectif")) {
         for (const auto& movement : profile.movements()) {
@@ -241,14 +295,73 @@ ViewCommand Workspace::draw(const Frame& frame) {
             scalarInput("Portee du mouvement", draftSettings_.volume->movement.limits.maximumRange);
             scalarInput("Duree par transition", draftSettings_.volume->duration);
             vectorInput("Gravite hote", draftSettings_.gravity);
+            generationInput("Limiter la generation Volume",
+                            draftSettings_.volume->generationDistance,
+                            draftSettings_.volume->movement.limits.maximumRange);
         } else {
             scalarInput("Portee marche", draftSettings_.walk.limits.maximumRange);
             scalarInput("Portee saut", draftSettings_.jump.limits.maximumRange);
             scalarInput("Portee dash", draftSettings_.dash.limits.maximumRange);
+            generationInput("Limiter la generation marche",
+                            draftSettings_.generationDistances[0],
+                            draftSettings_.walk.limits.maximumRange);
+            generationInput("Limiter la generation saut",
+                            draftSettings_.generationDistances[1],
+                            draftSettings_.jump.limits.maximumRange);
+            generationInput("Limiter la generation dash",
+                            draftSettings_.generationDistances[2],
+                            draftSettings_.dash.limits.maximumRange);
         }
         ImGui::Checkbox("Lissage physique", &draftSettings_.smoothing.enabled);
         countInput("Tentatives de raccourci", draftSettings_.smoothing.settings.maximumAttempts);
         countInput("Portee en phases", draftSettings_.smoothing.settings.maximumSpan);
+        ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
+        auto& following = draftSettings_.following;
+        if (ImGui::BeginCombo("Preference", following.settings.strategy.c_str())) {
+            for (const auto key :
+                 {steeringAlgorithms::stop, steeringAlgorithms::seek, steeringAlgorithms::arrive})
+                if (ImGui::Selectable(key.data(), following.settings.strategy == key))
+                    following.settings.strategy = key;
+            ImGui::EndCombo();
+        }
+        scalarInput("Vitesse preferee maximale", following.steering.maximumSpeed);
+        scalarInput("Acceleration preferee maximale", following.steering.maximumAcceleration);
+        scalarInput("Rayon d'arrivee", following.steering.arrivalRadius);
+        scalarInput("Rayon de ralentissement", following.steering.slowingRadius);
+        scalarInput("Distance d'anticipation", following.settings.lookAheadDistance);
+        scalarInput("Cout maximal par phase", following.settings.maximumPhaseCost);
+        for (auto& weight : following.weights) {
+            ImGui::PushID(&weight);
+            scalarInput("Poids candidat", weight);
+            ImGui::PopID();
+        }
+        ImGui::TextWrapped(
+            "Poids decroissants : 1 suit la preference, 0 conserve la vitesse du guide.");
+        for (const auto& movement : journey_.configuration().movements()) {
+            const auto key = movement.entry->key();
+            auto found = std::find(following.models.begin(), following.models.end(), key);
+            bool allowed = found != following.models.end();
+            ImGui::PushID(key.data(), key.data() + key.size());
+            if (ImGui::Checkbox("Autoriser ce modele au suivi", &allowed)) {
+                if (allowed)
+                    following.models.emplace_back(key);
+                else
+                    following.models.erase(found);
+            }
+            ImGui::SameLine();
+            ImGui::TextUnformatted(key.data(), key.data() + key.size());
+            ImGui::PopID();
+        }
+        if (ImGui::TreeNode("Quotas du suivi")) {
+            countInput("Phases anticipees", following.settings.maximumLookAheadPhases);
+            countInput("Candidats maximaux", following.settings.maximumCandidates);
+            countInput("Octets temporaires de suivi", following.settings.maximumScratchBytes);
+            countInput("Octets retenus de policy", following.maximumPolicyBytes);
+            countInput("Candidats de resolution",
+                       draftSettings_.profile.maximumFollowingCandidates);
+            countInput("Octets de resolution", draftSettings_.profile.maximumFollowingBytes);
+            ImGui::TreePop();
+        }
         ImGui::TextWrapped(
             "Applique au prochain plan apres publication de l'edition. Les mouvements autorises viennent du profil hote.");
         if (invalidBox_)

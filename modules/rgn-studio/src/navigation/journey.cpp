@@ -13,26 +13,55 @@ constexpr std::array modelKeys{simulation::demonstration::keys::walk,
                                simulation::demonstration::keys::jump,
                                simulation::demonstration::keys::dash,
                                simulation::demonstration::keys::flight};
-bool validSmoothing(const JourneySettings& settings) noexcept {
-    const auto& stage = settings.smoothing;
-    if (!validSmoothingSettings(stage.settings)
-        || stage.settings.strategy.size() > settings.maximumStrategyKeyLength
-        || stage.models.size() > modelKeys.size()
-        || stage.models.size() > stage.settings.maximumModels)
+bool validModels(const JourneySettings& settings, std::span<const std::string> models) noexcept {
+    if (models.size() > modelKeys.size())
         return false;
     const auto selected = settings.volume ? std::span(modelKeys).last(1)
                                           : std::span(modelKeys).first(modelKeys.size() - 1);
     // K permission keys, M host declarations: O(K*M+K^2) bounded comparisons,
     // O(1) temporary storage, no model construction or string/vector copy. The
     // finite demo keys bound admitted key bytes too; caller storage is separate.
-    for (std::size_t i = 0; i < stage.models.size(); ++i) {
-        if (std::find(selected.begin(), selected.end(), stage.models[i]) == selected.end())
+    for (std::size_t i = 0; i < models.size(); ++i) {
+        if (std::find(selected.begin(), selected.end(), models[i]) == selected.end())
             return false;
         for (std::size_t j = 0; j < i; ++j)
-            if (stage.models[i] == stage.models[j])
+            if (models[i] == models[j])
                 return false;
     }
     return true;
+}
+bool validStages(const JourneySettings& settings) noexcept {
+    const auto& smoothing = settings.smoothing;
+    const auto& following = settings.following;
+    const std::array ranges{settings.walk.limits.maximumRange,
+                            settings.jump.limits.maximumRange,
+                            settings.dash.limits.maximumRange};
+    const auto validGeneration = [](std::optional<double> cap, double range) {
+        return !cap || (std::isfinite(*cap) && *cap >= 0 && *cap <= range);
+    };
+    for (std::size_t i = 0; i < ranges.size(); ++i)
+        if (!validGeneration(settings.generationDistances[i], ranges[i]))
+            return false;
+    if (settings.volume
+        && !validGeneration(settings.volume->generationDistance,
+                            settings.volume->movement.limits.maximumRange))
+        return false;
+    // Bound payload before any draft copy. N configured weights: O(1) metadata
+    // here, O(N) value validation/owned copy in the existing quota/work resolver.
+    // Demo model key checks are bounded by its finite catalogue, not a kernel cap.
+    return validSmoothingSettings(smoothing.settings)
+           && smoothing.settings.strategy.size() <= settings.maximumStrategyKeyLength
+           && smoothing.models.size() <= smoothing.settings.maximumModels
+           && validModels(settings, smoothing.models)
+           && validPathFollowingSettings(following.settings)
+           && validSteeringSettings(following.steering)
+           && following.settings.strategy.size() <= settings.maximumStrategyKeyLength
+           && following.settings.strategy.size() <= following.settings.maximumKeyBytes
+           && following.models.size() <= following.settings.maximumModels
+           && validModels(settings, following.models)
+           && following.weights.size() <= following.settings.maximumCandidates
+           && following.weights.size() <= settings.profile.maximumFollowingCandidates
+           && following.weights.size() <= settings.profile.maximumFollowingBytes / sizeof(double);
 }
 MovementState supported(const simulation::SceneWorld& world, Vec3 position) {
     const auto support = world.contact(position, {});
@@ -91,7 +120,7 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
     const auto nonnegative = [](double value) { return std::isfinite(value) && value >= 0; };
     const auto positive = [&](double value) { return nonnegative(value) && value > 0; };
     const auto holdingForce = settings.gravity * (-settings.physics.mass);
-    if (!validSmoothing(settings) || !std::isfinite(settings.physicalStep)
+    if (!validStages(settings) || !std::isfinite(settings.physicalStep)
         || settings.physicalStep <= 0 || !std::isfinite(settings.playbackRate)
         || settings.playbackRate <= 0 || !settings.maximumStepsPerFrame
         || !settings.searchExpansionsPerTick || !settings.previewSamplesPerAction
@@ -126,11 +155,12 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
     const std::array descriptions{settings.walk, settings.jump, settings.dash};
     std::array<MovementCatalogueInput, 4> declarations{};
     for (std::size_t i = 0; i < descriptions.size(); ++i) {
-        declarations[i] = {modelKeys[i],
-                           {10 + i, revision.revision},
-                           descriptions[i],
-                           {descriptions[i].limits.maximumRange,
-                            std::span<const double>(&settings.durations[i], 1)}};
+        declarations[i] = {
+            modelKeys[i],
+            {10 + i, revision.revision},
+            descriptions[i],
+            {settings.generationDistances[i].value_or(descriptions[i].limits.maximumRange),
+             std::span<const double>(&settings.durations[i], 1)}};
     }
     auto count = descriptions.size();
     if (settings.volume) {
@@ -139,7 +169,8 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
             modelKeys.back(),
             {13, revision.revision},
             volume.movement,
-            {volume.movement.limits.maximumRange, std::span<const double>(&volume.duration, 1)}};
+            {volume.generationDistance.value_or(volume.movement.limits.maximumRange),
+             std::span<const double>(&volume.duration, 1)}};
     }
     WorkBudget work(settings.profile.work);
     auto available = MovementCatalogueBuilder()
@@ -159,13 +190,22 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
                               settings.maximumPathBytes};
     if (settings.smoothing.enabled)
         values.smoothing = settings.smoothing.settings;
+    if (settings.following.enabled) {
+        values.steering = settings.following.steering;
+        values.following = NavigationFollowingSettings{settings.following.settings,
+                                                       settings.following.weights,
+                                                       settings.following.maximumPolicyBytes};
+    }
     auto resolved = NavigationConfigurationBuilder()
                         .common(values, revision)
                         .requestPolicy({})
                         .movements(*available.catalogue, selected, revision)
                         .movementRequestPolicy({})
                         .resolve(revision,
-                                 {settings.maximumStrategyKeyLength, settings.profile.resolution},
+                                 {settings.maximumStrategyKeyLength,
+                                  settings.profile.resolution,
+                                  settings.profile.maximumFollowingCandidates,
+                                  settings.profile.maximumFollowingBytes},
                                  work,
                                  memory);
     if (resolved.status == ConfigurationStatus::allocationFailure
@@ -185,6 +225,7 @@ SceneJourney::SceneJourney(PreviewScene& scene,
                            std::pmr::memory_resource& memory)
     : scene_(scene), builders_(builders), settings_(std::move(settings)), body_(body),
       memory_(memory), configured_(profile(settings_, scene.revision(), memory)),
+      steering_(settings_.following.enabled ? std::make_shared<SteeringRegistry>() : nullptr),
       world_(world(scene, settings_, body)),
       host_(world_,
             world_,
@@ -198,6 +239,7 @@ struct SceneJourney::EditCandidate {
     JourneySettings settings;
     simulation::SceneWorld world;
     NavigationConfiguration profile;
+    std::shared_ptr<const SteeringRegistry> steering;
 };
 SceneJourney::~SceneJourney() = default;
 void SceneJourney::retireRoute() noexcept {
@@ -209,12 +251,15 @@ void SceneJourney::retireRoute() noexcept {
     prediction_.clear();
     proposal_.reset();
     smoothing_.reset();
+    following_.reset();
+    policy_.reset();
+    command_.reset();
 }
 bool SceneJourney::requestEdit(const PreviewDefinition& definition,
                                const JourneySettings& settings) {
     if (queued_ != JourneyAction::none || requestedEdit_ || pendingEdit_)
         return false;
-    if (!validSmoothing(settings) || definition.domain != scene_.definition().domain
+    if (!validStages(settings) || definition.domain != scene_.definition().domain
         || bool(settings.volume) != (definition.domain == SceneDomain::volume)
         || (settings.volume && definition.origin != scene_.definition().origin)
         || settings.strategy.size() > settings.maximumStrategyKeyLength
@@ -277,8 +322,16 @@ void SceneJourney::stageEdit() {
             request.settings.volume ? Vec3{} : candidate.definition().origin;
         supported(physical, candidate.definition().spawn + physicalOrigin);
         supported(physical, candidate.definition().goal + physicalOrigin);
-        pendingEdit_ = std::make_unique<EditCandidate>(EditCandidate{
-            std::move(candidate), request.settings, std::move(physical), std::move(configured)});
+        auto registry = steering_;
+        if (request.settings.following.enabled && !registry)
+            registry = std::make_shared<SteeringRegistry>();
+        else if (!request.settings.following.enabled)
+            registry.reset();
+        pendingEdit_ = std::make_unique<EditCandidate>(EditCandidate{std::move(candidate),
+                                                                     request.settings,
+                                                                     std::move(physical),
+                                                                     std::move(configured),
+                                                                     std::move(registry)});
     } catch (const std::bad_alloc&) {
         editPhase_ = EditPhase::refused;
         editIssue_ = EditIssue::allocation;
@@ -344,6 +397,7 @@ void SceneJourney::publishEdit() {
     world_ = std::move(candidate.world);
     modelName_ = {};
     configured_ = std::move(candidate.profile);
+    steering_ = std::move(candidate.steering);
     settings_ = std::move(candidate.settings);
     host_.publishedScene(support, settings_.physics);
     pendingEdit_.reset();
@@ -425,6 +479,23 @@ std::size_t SceneJourney::modelIndex(const MovementModel& model) const {
         }
     throw std::runtime_error("Unknown profile model");
 }
+std::size_t
+SceneJourney::allowedModels(std::span<const std::string> keys,
+                            std::span<std::shared_ptr<const MovementModel>> output) const {
+    // K host permission keys, M selected movements: O(K*M) lookup, O(K) copied
+    // handles into caller's fixed stack buffer; no geometry/program copy.
+    std::size_t count{};
+    for (const auto& key : keys) {
+        const auto selected =
+            std::find_if(configured_.movements().begin(),
+                         configured_.movements().end(),
+                         [&](const auto& value) { return value.entry->key() == key; });
+        if (selected == configured_.movements().end() || count == output.size())
+            throw std::runtime_error("Motion permission outside host profile");
+        output[count++] = selected->entry->choice().model;
+    }
+    return count;
+}
 void SceneJourney::found() {
     const auto* sequence = plan_->prepared();
     if (!sequence)
@@ -436,16 +507,7 @@ void SceneJourney::found() {
         // compiler work/scratch/output have their own contracts. Only this host's
         // admitted finite demo catalogue bounds the stack, never the kernel API.
         std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
-        std::size_t count = 0;
-        for (const auto& key : settings_.smoothing.models) {
-            const auto selected =
-                std::find_if(configured_.movements().begin(),
-                             configured_.movements().end(),
-                             [&](const auto& value) { return value.entry->key() == key; });
-            if (selected == configured_.movements().end() || count == allowed.size())
-                throw std::runtime_error("Smoothing permission outside host profile");
-            allowed[count++] = selected->entry->choice().model;
-        }
+        const auto count = allowedModels(settings_.smoothing.models, allowed);
         SmoothingRegistry shortcuts;
         smoothing_ = plan_->smooth(
             shortcuts,
@@ -497,13 +559,29 @@ void SceneJourney::found() {
             before = sampled.sample.position;
         }
     }
-    if (!plan_->execution(execution_, {attempt_, 1}))
+    if (settings_.following.enabled) {
+        std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
+        const auto count = allowedModels(settings_.following.models, allowed);
+        following_ = plan_->follow(
+            execution_,
+            {attempt_, 1},
+            {steering_,
+             {{attempt_, 3}, sequence->revision(), std::span(allowed).first(count), {}},
+             {attempt_, 4}},
+            *navigation_);
+        navigationReport_ = plan_->report();
+        if (!following_->committed || following_->problem.issue != NavigationIssue::none) {
+            fail("Path following admission refused");
+            return;
+        }
+    } else if (!plan_->execution(execution_, {attempt_, 1}))
         throw std::runtime_error("Prepared execution transfer refused");
     plan_.reset();
     phase_ = JourneyPhase::ready;
 }
 void SceneJourney::synchronize() {
     const auto report = execution_->report();
+    policy_ = report.policy;
     executionProblem_ = report.problem;
     next_ = report.movementIndex + 1;
     if (report.phase == ExecutionPhase::completed) {
@@ -542,7 +620,7 @@ void SceneJourney::advance() {
         return;
     WorkContext physical{*physical_, memory_};
     // At most a zero-time begin/transition plus one physical interval; no retry.
-    for (unsigned command = 0; command < 2; ++command) {
+    for (unsigned operation = 0; operation < 2; ++operation) {
         if (execution_->pending()) {
             if (host_.stopping())
                 host_.safetyTick(settings_.physicalStep, physical);
@@ -554,11 +632,20 @@ void SceneJourney::advance() {
         }
         const auto proposal =
             execution_->propose(host_.observe(body_, physical), settings_.physicalStep);
+        policy_ = proposal.update.report.policy;
         if (!proposal.command) {
             synchronize();
             break;
         }
         modelName_ = modelKeys[modelIndex(*proposal.command->model())];
+        const auto& command = *proposal.command;
+        command_ = JourneyCommand{command.execution(),
+                                  command.sequence(),
+                                  command.kind(),
+                                  proposal.update.report.movementIndex
+                                      + (command.kind() == MovementCommandKind::transition ? 1 : 0),
+                                  command.candidate().request().initial.velocity,
+                                  command.candidate().request().terminal.velocity};
         execution_->acknowledge(host_.submit(*proposal.command, physical));
         const auto began = proposal.command->kind() == MovementCommandKind::begin
                            || proposal.command->kind() == MovementCommandKind::transition;
@@ -676,7 +763,10 @@ JourneyReport SceneJourney::report() const noexcept {
             executionProblem_,
             navigationReport_.problem,
             proposal_,
-            smoothing_};
+            smoothing_,
+            following_,
+            policy_,
+            command_};
 }
 const char* journeyPhaseName(JourneyPhase phase) noexcept {
     switch (phase) {

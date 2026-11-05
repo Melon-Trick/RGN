@@ -169,8 +169,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [raccord profils/owners T16d.3](docs/kernel.md#owner-following) est qualifié :
   section commune/profil/requête, poids partagés sous quotas, admission explicite
   du dernier guide dans Plan/Session ; huit parcours natifs et leurs refus/epochs/
-  ressources passent sur l'hôte déclaré. La consommation de suivi Studio reste
-  à réaliser, avec les autres limites déjà indiquées.
+  ressources passent sur l'hôte déclaré. Le [modèle Studio du suivi](docs/studio.md#studio-following-model)
+  est raccordé : sept parcours physiques positifs et cinq catégories CPU, avec
+  portées de génération distinctes des capacités et refus physique conservé.
+  Formulaire compilé ; scénarios graphiques/clics et profilage de ce nouveau
+  pipeline restent ouverts, avec les autres limites déjà indiquées.
   Orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

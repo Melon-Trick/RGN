@@ -6,6 +6,21 @@ modèle Studio sur les deux OS, desktop/help Windows ; pas de campagne des
 solveurs. Sources tierces/références/intégrations/templates/sorties exclues.
 Le contrôle de caractères ne constitue pas une preuve sémantique générale.
 
+Diagnostic targetChanged : reconstruire phase-policy/path-following/package ;
+onze CTests par OS, plus les cinq phase-policy instrumentés Linux. Le nouveau
+contrôle composition doit échouer avant le correctif d'alias, puis passer.
+Ne pas réexécuter les solveurs ni qualifier Studio depuis ce seul scope.
+
+T16d.4 modèle Studio du suivi : `rgn.studio-following` couvre cinq catégories
+journeys/permissions/authority/edits/resources ; reconstruire aussi
+`rgn.studio-journey`, `rgn.studio-volume`, `rgn.studio-smoothing`,
+`rgn.studio-settings`. Scope `^rgn\.studio-(following-|journey-|edit-|volume-|smoothing-|settings$)` :
+26 CTests par OS. Linux ajoute les cinq catégories following instrumentées ;
+elles instrumentent le modèle Studio, le kernel installé a sa qualification
+native séparée. Pas de nouvelle campagne des solveurs/providers inchangés.
+Rendu/formulaire/scénarios desktop et FlameGraph seront qualifiés après le
+raccord du modèle, dans ce même lot. Réutiliser les SDK et arbres configurés.
+
 Rangement incrémental T16/D34 : cibles `rgn.incremental-contracts`,
 `rgn.dstar-lite-contracts`, `rgn.navigation-session-contracts`,
 `rgn.navigation-contracts`, `rgn.movement-graph-contracts`,

@@ -16,8 +16,15 @@ JourneySettings defaultJourneySettings(){
         @physicalStep@,@playbackRate@,@maximumStepsPerFrame@,@previewSamplesPerAction@,@maximumPreviewBytes@,@maximumPathBytes@,
         {@maximumSequencePhases@,@maximumSequenceScratchBytes@,@maximumSequenceRetainedBytes@},"@strategy@",@maximumStrategyKeyLength@,
         {@profileWork@,{@catalogue_maximumEntries@,@catalogue_maximumKeyBytes@,@catalogue_maximumDurations@,@catalogue_maximumBytes@},
-        {@resolution_maximumEntries@,@resolution_maximumKeyBytes@,@resolution_maximumDurations@,@resolution_maximumBytes@}}, {},
+        {@resolution_maximumEntries@,@resolution_maximumKeyBytes@,@resolution_maximumDurations@,@resolution_maximumBytes@},
+            @maximumFollowingCandidates@,@maximumFollowingBytes@}, {},
         {@smoothing_enabled@,{"@smoothing_strategy@",@smoothing_maximumAttempts@,@smoothing_maximumSpan@,@smoothing_maximumModels@,
-            @smoothing_maximumFixedJunctions@,@smoothing_maximumScratchBytes@,@smoothing_maximumOutputBytes@},{@smoothing_models@}}};
+            @smoothing_maximumFixedJunctions@,@smoothing_maximumScratchBytes@,@smoothing_maximumOutputBytes@},{@smoothing_models@}},
+        {@following_enabled@,
+            {@steering_maximumSpeed@,@steering_maximumAcceleration@,@steering_arrivalRadius@,@steering_slowingRadius@,@steering_maximumTerms@,@steering_maximumScratchBytes@},
+            {"@following_strategy@",@following_lookAheadDistance@,@following_maximumPhaseCost@,@following_maximumLookAheadPhases@,
+                @following_maximumModels@,@following_maximumFixedJunctions@,@following_maximumCandidates@,@following_maximumKeyBytes@,@following_maximumScratchBytes@},
+            {@following_weights@},@following_maximumPolicyBytes@,{@following_models@}},
+        {@walkGenerationDistance@,@jumpGenerationDistance@,@dashGenerationDistance@}};
 }
 } // namespace rgn::studio

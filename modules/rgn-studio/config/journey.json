@@ -1,7 +1,7 @@
 {
-  "walk": {"speed":8,"acceleration":40,"range":2,"duration":5,"costRate":0.5,"fixedCost":0,"priority":0},
-  "jump": {"speed":12,"acceleration":50,"range":3,"launch":12,"landing":12,"duration":5,"costRate":1,"fixedCost":3,"priority":2},
-  "dash": {"speed":30,"acceleration":100,"range":7,"duration":5,"costRate":1,"fixedCost":7,"priority":1},
+  "walk": {"speed":8,"acceleration":40,"range":2,"generationDistance":null,"duration":5,"costRate":0.5,"fixedCost":0,"priority":0},
+  "jump": {"speed":12,"acceleration":50,"range":3,"generationDistance":null,"launch":12,"landing":12,"duration":5,"costRate":1,"fixedCost":3,"priority":2},
+  "dash": {"speed":30,"acceleration":100,"range":7,"generationDistance":null,"duration":5,"costRate":1,"fixedCost":7,"priority":1},
   "walkDuration":1,"jumpDuration":1.5,"dashDuration":1,
   "edgeSpacing":0.75,"projectionDistance":1,"maximumSourceStates":1000,"maximumSourceBytes":4194304,
   "preparationBytes":1048576,"positionTolerance":0.0000001,"velocityTolerance":0.0000001,"timeTolerance":0.0000001,
@@ -21,7 +21,16 @@
   },
   "profile": {
     "work":100000,
+    "maximumFollowingCandidates":8,"maximumFollowingBytes":65536,
     "catalogue":{"maximumEntries":16,"maximumKeyBytes":4096,"maximumDurations":64,"maximumBytes":65536},
     "resolution":{"maximumEntries":16,"maximumKeyBytes":4096,"maximumDurations":64,"maximumBytes":65536}
+  },
+  "following": {
+    "enabled":false,"strategy":"rgn.seek","models":["rgn.walk"],
+    "steering":{"maximumSpeed":0.5,"maximumAcceleration":1,"arrivalRadius":0,"slowingRadius":1,"maximumTerms":1,"maximumScratchBytes":65536},
+    "lookAheadDistance":1,"maximumPhaseCost":1000,"maximumLookAheadPhases":8,
+    "maximumModels":4,"maximumFixedJunctions":128,"maximumCandidates":8,
+    "maximumKeyBytes":256,"maximumScratchBytes":65536,"maximumPolicyBytes":65536,
+    "weights":[1,0.5,0.25,0]
   }
 }

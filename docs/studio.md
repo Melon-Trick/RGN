@@ -1034,3 +1034,89 @@ aucune écriture persistante/profilage/reconstruction runtime implicite.
 T16 reste active pour le steering de suivi compatible avec le mouvement, puis
 son audit. Les 126 intentions, autres familles, multi-agent/ORCA, toutes dimensions,
 longue distance et bindings restent au backlog global.
+
+<a id="studio-following-model"></a>
+## Modèle Studio du suivi — T16d.4, D35–D37
+
+**Contexte.** Consommer le suivi natif déjà qualifié, après le dernier smoothing,
+avec les mêmes profils, monde et MovementExecution. Aucun algorithme ou
+contrôleur Studio supplémentaire. S01/Reynolds, S03/OMPL et S55/ROS Actions
+fondent préférence/validité/autorité ; S69/S70/S79 fondent la configuration
+structurée, sa présence explicite et sa publication. Sources et limites dans
+le catalogue primaire, aucune nouvelle dépendance ou reprise de code externe.
+
+JourneyFollowingSettings possède activation explicite, unique SteeringSettings,
+PathFollowingSettings, poids, cap de policy et clés des modèles hôtes permis.
+Le résolveur commun possède les poids et leur provenance sous les nouveaux caps
+de résolution. Les réglages de démonstration viennent de journey.json ; Volume
+remplace uniquement les clés des modèles. Défaut désactivé : activer dans le
+brouillon, publier, puis demander un nouveau plan. Stop/seek/arrive sont les vrais
+services du registre fourni. Les valeurs .5/1 de vitesse/accélération, look-ahead
+1 et poids 1,.5,.25,0 définissent une petite échelle de démo, pas un optimum.
+Le zéro est un candidat explicite, jamais un fallback injecté après refus.
+
+SceneJourney transfère le dernier guide par Plan.follow dans son emplacement
+vide, sans renouveler le grant original. Le registre builtin immuable est
+préparé au setup seulement si nécessaire, puis partagé ; ses trois entrées sont
+du stockage hôte borné, hors quotas PMR de la tentative. Une édition prépare son
+registre avant publication et attend le protocole d'arrêt existant. Modèles
+résolus par identité, aucune permission ajoutée implicitement. Événements et
+destination finale restent protégés ; aucune fence ordinale supplémentaire
+n'est choisie avant que le guide final existe.
+
+Les snapshots conservés distinguent proposition/guide, admission de la policy,
+dernière préparation et dernière commande. Le descripteur de commande possède
+seulement ID, numéro, type, phase et vitesses initiale/terminale, sans modèle ou
+programme retenu. Son index tient compte des transitions. Le rapport de policy
+peut décrire une tentative refusée plus récente que la dernière commande : ils
+ne sont pas un même certificat d'application. Nouveau plan/édition publiée les
+efface ; arrêt/arrivée les conserve pour inspection. O(1) copies de diagnostics,
+aucune nouvelle évaluation de policy ou simulation pour le rendu.
+
+**Portée de génération et physique.** Studio expose maintenant l'enveloppe
+MovementGeneration.maximumDistance que le kernel possédait déjà :
+generationDistance optionnel par déclaration, null = portée physique héritée,
+zéro = zéro, cap explicite fini entre zéro et cette portée. Les trois valeurs
+Ground suivent l'ordre marche/saut/dash ; Volume a la sienne. Le formulaire
+sépare leur édition de celle des limites physiques ; la validation du brouillon
+refuse un cap hors capacité. La génération ne modifie pas le modèle physique.
+
+Le cas à portée exacte a révélé une observation 6.4999999999999991 et un prochain
+déplacement 2.0000000000000009 pour une limite de 2. Le modèle refuse correctement
+et l'autorité freine réellement avant libération. Ce cas est conservé en test de
+refus, jamais compté comme arrivée. Le parcours continu positif choisit une
+enveloppe de génération de 1.5 sous la capacité physique inchangée de 2, sans
+smoothing susceptible de supprimer ces jalons. Les parcours mixtes et Volume
+testent séparément le transfert après vrai smoothing. Aucun epsilon, snap,
+tolérance élargie, tentative cachée ou augmentation de budget.
+S77/Goldberg, S03/OMPL et S93/LaValle sont trois travaux pour arrondis, validité
+et incertitude explicites ; ils ne garantissent pas une marge universelle.
+La génération seule ne certifie pas les marges après transformation ni l'arrivée
+pour toute erreur admissible. Les refus restent des résultats du contrat.
+
+**Qualification CPU et liaison desktop.** [Preuve bornée](evidence/studio-following-model.zip)
+de 10 596 octets, kernel `7ad3ef423`, douze logs et pilote exact : 26 CTests par
+OS, cinq catégories Studio ASan/UBSan Linux, desktop Windows reconstruit et help
+passé. Le modèle Studio est instrumenté ; le kernel installé a sa qualification
+native séparée. Les cinq catégories couvrent parcours, permissions, autorité,
+éditions/provenance et ressources/isolation. Les vingt régressions de parcours
+Ground/Volume/édition/smoothing et le parseur existant passent. Source de suivi,
+paramètres et clés sont consommés réellement ; aucune propriété factice.
+
+Sept parcours physiques positifs : sol mixte avec/sans smoothing, marche continue,
+vol bloqué avec/sans smoothing et vol ouvert avec/sans smoothing. Les sorties de
+travail/PMR sont identiques entre OS. La marche continue modifie douze phases ;
+le détour Volume dix, puis deux après smoothing. Le vol ouvert peut être réduit
+à une seule phase finale, donc sans vitesse de jonction modifiable. Les corps
+observés restent dans leur domaine/hors obstacles et arrivent sous tolérances
+publiques, avec libération réelle. Pics de la ressource PMR de SceneJourney de
+3 008 à 65 800 octets, y compris les profils et allocations passant par elle,
+hors géométrie construite séparément, allocations non-PMR du Studio et RSS.
+Aucune affirmation de gain de performance. Zéro de génération et dépassement
+de capacité sont testés sans héritage implicite ni effets physiques.
+
+Le formulaire est raccordé et compilé, et nomme les lignes « guide de référence ».
+**Les scénarios graphiques avec suivi activé, les clics et le profilage de ce
+nouveau pipeline restent à qualifier.** Aucun résultat graphique ancien ne les
+remplace. T16d.4 reste active pour ces vérifications et FlameGraph ; ni ORCA,
+naturalité générale, coordination, toutes dimensions ou produit complet qualifiés.
