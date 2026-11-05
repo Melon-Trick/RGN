@@ -19,7 +19,8 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 set(kernelSources src/world/geometry.cpp
     src/planning/search/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/changes.cpp
-    src/planning/search/incremental.cpp
+    src/planning/incremental/registry.cpp src/planning/incremental/lpa_star.cpp
+    src/planning/incremental/d_star_lite.cpp src/planning/incremental/d_star.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp

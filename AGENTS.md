@@ -91,6 +91,10 @@ supersede all previous single-agent retirement and architecture mandates.
 - Use the pinned clang-format/style for owned C++: `python tools/format_cpp.py
   --write`, then `--check` (Gradle: formatCpp/checkCppFormat). Do not leave dense
   hand-compressed code. Never format retained upstreams, references or integrations.
+- Keep concrete algorithms in named .cpp files under their owning family, with
+  registry/composition separate from their calculations. Share common kernels
+  (e.g. best-first A*/Dijkstra, consistent LPA*/D* Lite); no files that merely
+  alias factories, duplicated owner protocols or public header per preset.
 - No hard-coded behavioral settings. Public configuration owns speeds,
   tolerances, distances, weights, horizons and budgets. Defaults have one future
   owned source of truth; do not reuse the old schema as an implicit new decision.

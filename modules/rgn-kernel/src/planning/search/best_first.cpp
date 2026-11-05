@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "builtins.h"
+#include "../source_status.h"
 #include "../../support/quota_resource.h"
 #include "../../support/binary_cost.h"
 #include <algorithm>

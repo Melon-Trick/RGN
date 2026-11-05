@@ -6,6 +6,18 @@ modèle Studio sur les deux OS, desktop/help Windows ; pas de campagne des
 solveurs. Sources tierces/références/intégrations/templates/sorties exclues.
 Le contrôle de caractères ne constitue pas une preuve sémantique générale.
 
+Rangement incrémental T16/D34 : cibles `rgn.incremental-contracts`,
+`rgn.dstar-lite-contracts`, `rgn.navigation-session-contracts`,
+`rgn.navigation-contracts`, `rgn.movement-graph-contracts`,
+`rgn.search-contracts`, `rgn.kernel-build-contract`. Cinq catégories LPA*,
+cinq D* Lite, cinq D* original, treize session haut niveau, navigation
+repaired-preparation, graphe physique repair, deux invalidation statiques
+(conversion de statuts extraite) et package : 33 CTests par OS, pas les autres
+campagnes. Linux : quinze catégories des trois solveurs instrumentées et cinq
+session (native/native-dstar/native-original/authority/resources). Comparer
+ressources/parcours avec la baseline avant déplacement, et réutiliser les SDK/
+consommateurs installés. Pas de nouvelle physique, de providers ou de desktop.
+
 Rangement motion T16/D33 : reconstruire `rgn.steering-contracts`,
 `rgn.smoothing-contracts`, `rgn.navigation-smoothing-contracts`,
 `rgn.path-following-contracts` et `rgn.kernel-build-contract` ; sélectionner

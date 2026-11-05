@@ -143,8 +143,9 @@ de notre synthèse, pas d'une norme universelle. Alternative écartée : fichier
 monolithique par famille ; autre excès écarté : fichier qui ne fait que renommer
 une fabrique. Le découpage change les dépendances de compilation : rebuild et
 régressions directes de chaque famille avant de déclarer la migration réalisée.
-La première migration motion est qualifiée ci-dessous ; le rangement des
-recherches statiques/incrémentales reste à réaliser selon ces mêmes frontières.
+Les migrations motion et incrémentale sont qualifiées ci-dessous. A*/Dijkstra
+conservent intentionnellement leur implémentation best_first.cpp partagée :
+leurs deux fabriques ne justifient pas des fichiers alias supplémentaires.
 
 **Rappel du brainstorm le 4 novembre : builders et composition.** La surface
 habituelle est constituée de builders C++ haut niveau : corps/géométrie, requêtes
@@ -310,4 +311,73 @@ sélectionnées, zéro modification restante ; cinq contrôles de fondation pass
 ou qualification de solveur n'est annoncé. Les preuves historiques restent
 attachées à leur commit malgré les chemins/lignes déplacés. Séparer ensuite les
 récurrences incrémentales du protocole de session, en conservant les mécanismes
-communs, avant le raccord Studio déjà décrit dans objectif.md.
+communs : ce bloc est ensuite qualifié dans D34 ci-dessous. Le raccord Studio
+reste décrit dans objectif.md.
+
+## Rangement des recherches incrémentales — D34
+
+**Contexte et choix.** L'utilisateur demande un fichier par algorithme réel.
+L'ancien planning/search/incremental.cpp regroupait trois stratégies et leur
+protocole de session. Conserver ce protocole plutôt que trois copies, mais rendre
+les règles de recherche repérables. S66/S08 (un même groupe de travaux) décrit
+le lien LPA*/D* Lite ; S67/Stentz décrit une récurrence originale différente ;
+S18/Core Guidelines T/SF motive les interfaces et la sélection statique.
+S91/S92 complètent le rangement : trois groupes indépendants au minimum, sans
+prétendre que les papiers prouvent notre adaptation aux coûts nuls ou le CRTP.
+
+**Réalisation.** Les algorithmes concrets sont sous planning/incremental :
+
+```text
+incremental/
+  lpa_star.cpp          sens avant, borne terminale et invariance de la borne
+  d_star_lite.cpp       sens arrière et borne relative au départ mobile
+  d_star.cpp            NEW/OPEN/CLOSED, INSERT/MODIFY/PROCESS-STATE propres
+  consistent.h          équations g/rhs, clés et incidences communes LPA*/D* Lite
+  session.h             snapshots, crédits/PMR, callbacks, copie, tas et records
+  registry.cpp          sélection des trois implémentations
+  builtins.h            déclarations privées pour cette composition
+source_status.h         une conversion partagée des erreurs source
+```
+
+Le protocole commun appelle les hooks des classes finales par CRTP privé,
+fixés à la construction. L'interface publique IncrementalSearchSession reste
+polymorphe ; aucun nouvel appel virtuel de stratégie, allocation séparée,
+graphe inverse ou configuration comportementale n'est ajouté. Le mode enum
+retenu dans chaque session est retiré. Les records originaux restent plus petits
+que les records cohérents ; des static_assert vérifient que les classes finales
+n'ajoutent pas de stockage au propriétaire dont la taille est rapportée.
+Les branches de calcul des trois algorithmes ne sont pas déplacées ensemble
+dans un nouveau header monolithique : D* reste dans son .cpp, les seules équations
+effectivement communes restent dans consistent.h, le protocole dans session.h.
+
+Le registre statique conserve A*/Dijkstra et leur moteur best-first ; le registre
+incrémental ne dépend plus de leurs fabriques. source_status.h possède l'unique
+conversion, extraite sans changement de table. CMake et les objets instrumentés
+consomment la même liste. L'ancienne source incrémentale est supprimée, ainsi
+que trois objets orphelins dans les arbres possédés après fin des builds.
+Headers publics, clés, quotas et propriétaires des résultats restent inchangés.
+
+**Qualification.** [Preuve bornée](evidence/incremental-layout.zip), 39 508 octets,
+base `db4419385` : baseline puis version découpée, 33 CTests par OS, 20 catégories
+ASan/UBSan Linux et deux consommateurs de SDK installé. Les cinq catégories de
+chaque solveur couvrent réparation, mises à jour, ressources et composition,
+avec départ mobile pour D* Lite/D*. Treize catégories du propriétaire haut
+niveau, graphe physique/raccord réparé et invalidation statique sont les seules
+régressions supplémentaires. Pas de campagne des providers ou du desktop.
+
+Les douze comparaisons de sorties sont strictement identiques : sondes de
+ressources des trois stratégies et huit répétitions de quatre parcours physiques
+Ground/Volume pour chacune, sur chaque OS. Dans ces sondes, tailles de contrôle
+(528 octets), crédits, allocations et pics PMR ne changent pas. Les parcours
+conservent planning/exécution/physique/pas observés ; aucun plafond n'est relâché.
+Le manifest contient les empreintes des sources, les 59 logs et le pilote exact.
+Formateur : 146 sources, zéro modification restante. Aucun header privé installé.
+
+**Coûts et limites.** La sélection statique instancie davantage de types : les
+archives Debug augmentent de 37 318 638 à 43 781 646 octets sous Windows, et de
+31 071 458 à 35 931 688 sous Linux. Ces tailles incluent code, métadonnées et
+informations de debug ; elles ne mesurent ni RSS, ni texte Release déployé.
+Ce rangement n'est pas une optimisation CPU/mémoire annoncée. Les mesures
+identiques portent sur les corpus finis cités, pas tous les graphes ou remeshs.
+Pas de nouveau solveur, de multi-agent ou de qualification graphique déduit.
+Le raccord Studio du suivi commun reprend ensuite dans le lot T16d.4.

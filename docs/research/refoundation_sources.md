@@ -331,3 +331,10 @@ Pour ce rangement, S18/Core Guidelines SF.3/SF.5/I et S91/Google File Names/
 Names and Order of Includes complètent S92 : trois travaux indépendants.
 Leurs apports motivent la synthèse dans architecture.md, pas une preuve de
 performance ou d'équivalence du futur découpage. Aucun code Boost repris.
+
+Relecture pour D34 : S66/LPA* et S08/D* Lite pour leurs équations apparentées
+(un groupe), S67/Stentz pour la récurrence D* originale, S18/Core Guidelines T/SF
+pour les interfaces et la sélection statique. Trois groupes indépendants, avec
+S91/S92 pour la lisibilité. Ni CRTP, ni coût mémoire ou préservation des budgets
+ne sont garantis par ces lectures : alternatives, mesures avant/après et limites
+du découpage sont dans architecture.md. Aucun code externe nouveau intégré.

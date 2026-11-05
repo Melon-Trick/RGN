@@ -3136,9 +3136,11 @@ départ mobile dans les propriétaires existants.
 **Contexte et décision D09.** U05 demande une véritable stratégie D* Lite,
 distincte de LPA* et de D*. Après le domaine additif D08, le registre incrémental
 offre maintenant searchAlgorithms::dStarLite, clé rgn.dstarlite. Code original
-dans planning/search/incremental.cpp : même propriétaire de snapshots, table,
-file indexée, budgets, callbacks et rapports que LPA*, avec deux récurrences
-explicites. L'ancien fichier lpa_star.cpp et son inscription CMake sont retirés.
+désormais sous planning/incremental/ : même protocole de snapshots, table,
+file indexée, budgets, callbacks et rapports que LPA*, avec récurrences explicites.
+Le [rangement D34](architecture.md#rangement-des-recherches-incrémentales--d34)
+sépare les trois classes finales de leurs mécanismes communs ; il remplace
+l'ancienne source incrémentale monolithique et son inscription CMake.
 Pas de dépendance externe, graphe inverse copié ou nouvel engine.
 
 Fondements indépendants reconfrontés : S08 figure 3/section D* Lite pour la

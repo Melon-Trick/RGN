@@ -9,19 +9,6 @@ L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
 ### Lot actif — T16d.4 : consommation Studio du suivi commun
 
-**Priorité de lisibilité avant extension Studio.** L'utilisateur propose un
-`.cpp` par mode/algorithme. L'[organisation des stratégies](docs/architecture.md)
-retient un fichier par implémentation cohésive, avec mécanismes partagés et sans
-fichiers alias. Le [rangement motion qualifié](docs/architecture.md#rangement-des-implémentations-motion--d33)
-sépare les stratégies de steering/smoothing et leurs services communs. Constat
-restant : récurrences incrémentales dans incremental.cpp ; le moteur best-first
-statique est déjà partagé intentionnellement. Avant déplacement,
-délimiter les algorithmes et leurs helpers, mettre à jour CMake/consommateurs,
-retirer les anciens chemins, appliquer le formateur et tester seulement les
-familles déplacées et leurs régressions directes. S18/S91/S92, alternatives et
-limites dans docs/architecture.md ; le rangement recherche reste à réaliser. Il ne change
-ni les contrats publics, ni les budgets, ni le périmètre de ce lot Studio.
-
 U04/U06/U07/U09/U16/U18–U22 demandent un produit unifié et inspectable. Le
 [suivi natif](docs/kernel.md#path-following-native) et son
 [raccord aux profils/Plan/Session](docs/kernel.md#owner-following) sont qualifiés
