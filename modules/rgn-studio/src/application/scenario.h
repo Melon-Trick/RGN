@@ -14,6 +14,19 @@ inline constexpr auto summary =
 inline constexpr auto editSummary = "RGN Edit: phase=%s revision=%llu issue=%u replanned=%s\n";
 inline constexpr auto proposalSummary =
     "RGN Prepared: revision=%llu:%llu search_cost=%.17g proposal_cost=%.17g phases=%zu smoothing=%s attempts=%zu shortcuts=%zu\n";
+inline constexpr auto followingSummary =
+    "RGN Following: initial_override=%s effective_enabled=%s admission=%s\n";
+inline constexpr auto admissionSummary = "RGN Admission: status=%u committed=%s issue=%u\n";
+inline constexpr auto followingRevisionSummary =
+    "RGN Following revisions: input=%llu:%llu policy=%llu:%llu permissions=%llu:%llu configuration=%llu:%llu status=%u\n";
+inline constexpr auto policySummary =
+    "RGN Last preparation: revision=%llu:%llu phase=%zu status=%u target_changed=%s work=%llu peak_bytes=%zu\n";
+inline constexpr auto commandSummary =
+    "RGN Last command: execution=%llu:%llu sequence=%llu kind=%u phase=%zu\n";
+inline constexpr auto terminalVelocitySummary =
+    "RGN Prepared endpoint velocity: value=%.17g,%.17g,%.17g\n";
+inline constexpr auto failureSummary =
+    "RGN Failure: reason=%.*s last_execution_issue=%u last_movement=%u last_refusal=%u\n";
 }
 class ScenarioDriver {
 public:
@@ -99,6 +112,13 @@ public:
                     observation.state.velocity.y,
                     observation.state.velocity.z);
         const auto prepared = journey_.report();
+        if (prepared.phase == JourneyPhase::failed)
+            std::printf(scenario_format::failureSummary,
+                        static_cast<int>(prepared.problem.size()),
+                        prepared.problem.data(),
+                        static_cast<unsigned>(prepared.execution.issue),
+                        static_cast<unsigned>(prepared.execution.movement),
+                        static_cast<unsigned>(prepared.execution.refusal));
         if (prepared.proposal) {
             const auto& proposal = *prepared.proposal;
             std::printf(scenario_format::proposalSummary,
@@ -113,6 +133,8 @@ public:
                         prepared.smoothing ? prepared.smoothing->report.statistics.attempts : 0,
                         prepared.smoothing ? prepared.smoothing->report.statistics.shortcuts : 0);
         }
+        if (settings_.following.has_value() || journey_.settings().following.enabled)
+            followingSummary(prepared);
         if (settings_.scenario == Scenario::edit) {
             const auto edit = journey_.editReport();
             std::printf(scenario_format::editSummary,
@@ -126,6 +148,60 @@ public:
     }
 
 private:
+    // Inspect retained values only. No policy/model evaluation or physical effects.
+    // Indices are zero-based and enum values describe the native stage, not arrival.
+    void followingSummary(const JourneyReport& report) const {
+        std::printf(scenario_format::followingSummary,
+                    settings_.following ? (*settings_.following ? "on" : "off") : "absent",
+                    journey_.settings().following.enabled ? "yes" : "no",
+                    report.following ? "recorded" : "absent");
+        if (report.following) {
+            const auto& admission = *report.following;
+            std::printf(scenario_format::admissionSummary,
+                        static_cast<unsigned>(admission.status),
+                        admission.committed ? "yes" : "no",
+                        static_cast<unsigned>(admission.problem.issue));
+            if (admission.following) {
+                const auto& stage = *admission.following;
+                std::printf(scenario_format::followingRevisionSummary,
+                            static_cast<unsigned long long>(stage.input.identity),
+                            static_cast<unsigned long long>(stage.input.revision),
+                            static_cast<unsigned long long>(stage.policy.identity),
+                            static_cast<unsigned long long>(stage.policy.revision),
+                            static_cast<unsigned long long>(stage.permissions.identity),
+                            static_cast<unsigned long long>(stage.permissions.revision),
+                            static_cast<unsigned long long>(stage.configuration.identity),
+                            static_cast<unsigned long long>(stage.configuration.revision),
+                            static_cast<unsigned>(stage.status));
+            }
+        }
+        if (report.policy) {
+            const auto& policy = *report.policy;
+            std::printf(scenario_format::policySummary,
+                        static_cast<unsigned long long>(policy.revision.identity),
+                        static_cast<unsigned long long>(policy.revision.revision),
+                        policy.phase,
+                        static_cast<unsigned>(policy.status),
+                        policy.targetChanged ? "yes" : "no",
+                        static_cast<unsigned long long>(policy.work),
+                        policy.peakBytes);
+        }
+        if (report.command) {
+            const auto& command = *report.command;
+            std::printf(scenario_format::commandSummary,
+                        static_cast<unsigned long long>(command.execution.identity),
+                        static_cast<unsigned long long>(command.execution.revision),
+                        static_cast<unsigned long long>(command.sequence),
+                        static_cast<unsigned>(command.kind),
+                        command.phase);
+            // Interrupt is a request to the host, not the old candidate's end state.
+            if (command.kind != MovementCommandKind::interrupt)
+                std::printf(scenario_format::terminalVelocitySummary,
+                            command.terminalVelocity.x,
+                            command.terminalVelocity.y,
+                            command.terminalVelocity.z);
+        }
+    }
     void request(JourneyAction action) {
         if (!journey_.request(action))
             throw std::runtime_error("Scenario intent refused; no implicit retry");

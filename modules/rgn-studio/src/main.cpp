@@ -6,6 +6,7 @@
 #include "application/scenario.h"
 #include <cstdio>
 #include <exception>
+#include <utility>
 #include <vector>
 
 int main(int argc, char* argv[]) {
@@ -17,7 +18,7 @@ int main(int argc, char* argv[]) {
         auto parsed = rgn::studio::parseArguments(arguments);
         if (parsed.help) {
             std::puts(
-                "RGN Studio [--domain ground|volume] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit] [--simulation-delta seconds]");
+                "RGN Studio [--domain ground|volume] [--following on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit] [--simulation-delta seconds]");
             return 0;
         }
         if (!parsed.settings) {
@@ -32,10 +33,13 @@ int main(int argc, char* argv[]) {
                                         {builder, volumeBuilder},
                                         {1, 1},
                                         *std::pmr::new_delete_resource());
+        auto journeySettings = volume ? rgn::studio::defaultVolumeJourneySettings()
+                                      : rgn::studio::defaultJourneySettings();
+        if (parsed.settings->following)
+            journeySettings.following.enabled = *parsed.settings->following;
         rgn::studio::SceneJourney journey(scene,
                                           {builder, volumeBuilder},
-                                          volume ? rgn::studio::defaultVolumeJourneySettings()
-                                                 : rgn::studio::defaultJourneySettings(),
+                                          std::move(journeySettings),
                                           {1},
                                           *std::pmr::new_delete_resource());
         rgn::studio::Workspace workspace(*parsed.settings, scene, journey);

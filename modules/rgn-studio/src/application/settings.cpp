@@ -62,6 +62,10 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             accepted = parse(value, delta);
             if (accepted)
                 settings.simulationDelta = delta;
+        } else if (option == "--following") {
+            accepted = value == "on" || value == "off";
+            if (accepted)
+                settings.following = value == "on";
         } else if (option == "--domain") {
             accepted = true;
             if (value == "ground")

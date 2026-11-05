@@ -1120,3 +1120,44 @@ Le formulaire est raccordé et compilé, et nomme les lignes « guide de référ
 nouveau pipeline restent à qualifier.** Aucun résultat graphique ancien ne les
 remplace. T16d.4 reste active pour ces vérifications et FlameGraph ; ni ORCA,
 naturalité générale, coordination, toutes dimensions ou produit complet qualifiés.
+
+### Activation reproductible du suivi — T16/D38
+
+`modules/rgn-studio/run.ps1 -StudioArguments '--following','on','--scenario',
+'forward','--simulation-delta','.1','--frames','400'` active le suivi avant
+construction du modèle. `off` le désactive explicitement ; absence hérite du
+JSON compilé. Répétition = dernière valeur, comme les autres options. Valeur
+inconnue/manquante refuse avant création de la fenêtre. Aucun deuxième défaut,
+contrôleur ou chemin de navigation. Le launcher Gradle transmet déjà ces arguments.
+
+S69/[Spring](https://docs.spring.io/spring-boot/reference/features/external-config.html),
+S70/[ROS Parameter API](https://design.ros2.org/articles/ros_parameters.html) et
+S79/[Protobuf Presence](https://protobuf.dev/programming-guides/field_presence/),
+relus le 5 novembre, étayent ordre des couches, propriétaire et présence explicite.
+Alternatives écartées : activer silencieusement selon le scénario, imposer un
+nouveau défaut ou piloter directement le corps depuis le runner.
+
+Le catalogue stdout possède les nouveaux formats : surcharge initiale distincte
+de l'activation effective, admission et ses révisions, dernière préparation,
+dernière commande. Indices zéro-based et statuts numériques des enums natifs.
+Les vitesses montrées sont celles de l'endpoint préparé, jamais une observation
+ou une courbe de freinage d'interruption. Lecture seule des snapshots existants.
+Sans surcharge et suivi désactivé, aucun nouvel enregistrement de suivi ; les
+trois rapports historiques restent inchangés. Un échec affiche sa raison hôte
+et les derniers diagnostics d'exécution, qui peuvent précéder cet échec.
+
+[Preuve ciblée](evidence/studio-following-cli.zip), 7 513 octets, SHA-256
+`fb350028ba09b6634028a09199cb50ed9579ba730ddcb5965a6146c4ad5f7f2a` :
+base `4be163e1e`, sources/configurations identifiées, pilote et huit logs.
+Parseur Windows/Linux (cinq catégories), desktop Windows reconstruit/help ;
+sol avec suivi arrivé en 6,5 s simulées, propriétaire libéré, travail navigation
+256 193 et physique 981. Contrôles absence/off : même arrivée, navigation
+256 074 et physique 981, aucune admission/policy. Ces nombres ne sont pas des
+temps CPU ni une affirmation de gain.
+
+Le scénario vol de 400 frames **échoue** après son arrivée, pendant le maintien :
+temps 22,000000000000199, vitesse résiduelle de l'ordre de 10^-15 ; freinage
+positif trop court pour avancer l'horloge double. Refus `stopping physical step`
+conservé, pas compté comme succès. La qualification graphique complète, les
+clics et le profil restent ouverts ; corriger cet hôte dans un lot séparé avec
+preuve rouge/verte, sans snap de destination ou sécurité relâchée.

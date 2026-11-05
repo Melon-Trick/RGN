@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T16d.4 activation desktop : seul parseur/settings, composition main et rapport
+ScenarioDriver changent. Construire `rgn.studio-settings` sur Windows/Linux,
+exécuter `^rgn[.]studio-settings$` ; construire desktop Windows et exécuter
+`^rgn[.]studio-help$`. Scénarios graphiques explicites Ground/Volume avec suivi,
+retour/interruption/édition, et contrôles absence/off de la surcharge. Pas de
+nouvelle campagne des modèles/solveurs inchangés. Captures/profils et inspection
+du formulaire restent une qualification distincte à réaliser dans ce lot.
+
 Formatage C++ seul : `python tools/format_cpp.py --check` et second passage
 idempotent, sans caractères non blancs modifiés. Recompiler kernel/package et
 modèle Studio sur les deux OS, desktop/help Windows ; pas de campagne des

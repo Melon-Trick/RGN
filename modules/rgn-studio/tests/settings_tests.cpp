@@ -20,6 +20,28 @@ bool refuses(std::initializer_list<std::string_view> arguments) {
 int main() {
     if (!accepts({}) || !accepts({"--width", "640", "--height", "480", "--font-size", "14"}))
         return 1;
+    const auto inherited = parseArguments({});
+    const auto enabled = parseArguments(std::array{"--following"sv, "on"sv});
+    const auto disabled = parseArguments(std::array{"--following"sv, "off"sv});
+    const auto replaced =
+        parseArguments(std::array{"--following"sv, "on"sv, "--following"sv, "off"sv});
+    if (inherited.settings->following || !enabled.settings || !disabled.settings
+        || !replaced.settings || enabled.settings->following != true
+        || disabled.settings->following != false || replaced.settings->following != false
+        || !refuses({"--following"}) || !refuses({"--following", "true"})
+        || !refuses({"--following", ""})
+        || !refuses({"--following", "on", "--following", "invalid"})
+        || !accepts({"--following",
+                     "on",
+                     "--domain",
+                     "volume",
+                     "--scenario",
+                     "forward",
+                     "--frames",
+                     "20",
+                     "--simulation-delta",
+                     "0.05"}))
+        return 9;
     if (!accepts({"--domain", "ground"}) || !accepts({"--domain", "volume"})
         || !refuses({"--domain", "unknown"}))
         return 8;
