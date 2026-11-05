@@ -239,7 +239,9 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
                 }
                 if (result.status == MovementStatus::ready) {
                     const auto& state = *endpoint.state;
-                    const auto& original = request.terminal;
+                    // Retain the old value: assigning request.terminal below
+                    // must not also change the diagnostic's comparison operand.
+                    const auto original = request.terminal;
                     if (!state.velocity.finite() || state.position != original.position
                         || state.support != original.support
                         || state.hostState != original.hostState

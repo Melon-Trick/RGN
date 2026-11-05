@@ -225,6 +225,8 @@ Metrics composition() {
         require(first.command && first.command->candidate().request().terminal.velocity.length() > 0
                     && f.policy->calls == 1,
                 "registry preference becomes a prepared command target");
+        require(execution.report().policy && execution.report().policy->targetChanged,
+                "diagnostic reports the first changed endpoint before actuation");
         require(f.host.snapshot().state == f.states[0] && !f.host.snapshot().owner,
                 "preparation has no physical effects");
         execution.acknowledge(f.host.submit(*first.command, f.actual));
@@ -238,6 +240,8 @@ Metrics composition() {
                     && f.policy->seen.back().version == observed.version
                     && next.command->candidate().request().initial == observed.state,
                 "future phase realizes ACTUAL full observation");
+        require(execution.report().policy && execution.report().policy->targetChanged,
+                "transition diagnostic reports its changed endpoint");
         execution.acknowledge(f.host.submit(*next.command, f.actual));
         f.finish(execution);
         require(f.policy->calls == 3 && execution.report().policy

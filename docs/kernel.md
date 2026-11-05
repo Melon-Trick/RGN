@@ -4258,3 +4258,22 @@ absence vérifiée indépendamment. PNG inspecté puis retiré par chemin canoni
 et empreinte, SVG/folded conservés. Écritures optées ≤16 MiB/fichier APRÈS build,
 entrées archivées ≤4 MiB, archive ≤256 KiB. Arbres/SDK réutilisés ; aucune écriture,
 reconstruction ou collecte de rapports implicite dans le runtime.
+## Diagnostic de cible de phase — correction lors du raccord Studio
+
+Studio révèle un rapport targetChanged toujours faux malgré des commandes
+préparées avec une vitesse terminale différente du guide. GDB confirme la
+sélection ; la comparaison retenait une référence à request.terminal, puis
+affectait ce même objet avant de comparer. Le correctif copie la valeur initiale
+pour la comparaison. Aucun choix de vitesse, préparation physique, commande,
+tolérance ou quota n'est modifié ; ce diagnostic n'est toujours pas un reçu
+d'effet appliqué. Les principes de contrat/valeur (S18), retour de progression
+(S55) et mesure numérique explicite (S77) restent distincts d'une preuve du code.
+
+La catégorie composition phase-policy exige maintenant targetChanged=true sur
+le premier mouvement et la transition modifiés, puis false sur le point final
+fixe. Le test échoue avant correction et passe après. [Preuve bornée](evidence/policy-target-diagnostic.zip)
+de 7 483 octets : base `3dd942772`, quatorze logs, onze CTests Windows et Linux,
+cinq catégories ASan/UBSan phase-policy Linux et SDK existants mis à jour.
+Les cinq catégories de suivi physique natif sont les seules régressions ajoutées
+au protocole directement concerné ; ni Studio, ni tous les solveurs ne sont
+qualifiés par ce passage. Le portage Studio reste dans objectif.md.
