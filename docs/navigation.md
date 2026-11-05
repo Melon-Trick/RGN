@@ -396,11 +396,45 @@ de prendre un modèle incompatible. S01, S03/OMPL et S83/Ruckig motivent cette
 séparation ; Ruckig illustre des garanties dynamiques plus fortes que notre
 préférence, sans être importé. Les raccords hôtes peuvent refuser la réalisation.
 
-Le smoothing géométrique/physique reste à réaliser séparément : S03/OMPL
+Le premier smoothing physique est désormais réalisé dans
+[T16b–T16c](kernel.md#physical-shortcuts), puis raccordé au
+[suivi et à Studio](studio.md#profil-du-pipeline-suivi-et-fin-de-t16d4).
+Les autres familles restent à qualifier séparément : S03/OMPL
 [PathSimplifier](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html),
 S84/Detour et S83/Ruckig décrivent des approches distinctes. Une suppression de
 jonctions doit conserver les contraintes nécessaires et revalider un candidat à
 identité/coût propres ; aucune spline visuelle ou ligne de vue seule ne suffit.
+
+### Audit après T16d.4 — périmètre réellement acquis
+
+Cet audit confronte U05/U06/U07/U09 aux propriétaires et preuves actuels ; il
+ne clôt pas T16 ou le produit depuis les deux démonstrations. Les validations
+historiques restent rattachées à leurs sources/commits et limites physiques.
+
+| Besoin | Réalisation et preuves | Limites restantes |
+| --- | --- | --- |
+| Préférences extensibles | motion/steering : stop.cpp, seek.cpp, arrive.cpp, registre et moyenne/régulation communs ; cinq catégories natives et configurations/profils, docs/kernel.md#steering-preferences | Trois primitives, pas les 126 intentions ; cible positionnelle seulement, pas encore observation cinématique cible/voisins ou orientation. |
+| Courbe physiquement admissible | motion/smoothing/greedy_shortcut.cpp et préparation partagée, permissions, événements/jonctions conservés, publication Plan/Session ; preuves T16b–c | Un simplificateur ; pas toutes les splines, corridors, surfaces ou transitions de domaine. |
+| Réalisation du suivi | navigation/path_following.cpp compose préférences et revalidation, execution.cpp conserve l'autorité ; preuves natives T16d.1–3, sept parcours CPU Studio | Choix fini de vitesses ; une génération à la capacité exacte peut encore refuser, sans masquer cet échec. Pas de garantie universelle de convergence. |
+| Consommateur unifié | SceneJourney Ground/Volume, huit scénarios desktop, gestes réels du formulaire au sol et deux profils complets ; preuves T16d.4 dans docs/studio.md | Hôte de développement, Ground coplanaire/Volume défini ; pas Minecraft, desktop Linux ou toutes dimensions. |
+| Sobriété mesurable | Quotas natifs et profils, ressources testées ; mêmes compteurs sur les deux OS, pics PMR/temps/piles conservés, sorties bornées | PMR n'est pas RSS, registre/setup et allocations ordinaires ont leurs vies ; piles externes souvent tronquées, aucune comparaison de gain Release. |
+
+Les cinq catégories de T16d.4 ont des preuves distinctes : activation et refus
+(parseur/provenance), parcours/arrivées (CPU et desktop), autorité/interruption
+(tests physiques/scénarios), éditions/epochs (tests et gestes), ressources et
+inspection (quotas, captures et profils bornés). Fin de ce lot, pas qualification
+de familles absentes. Les instructions de découpage et le formatter sont appliqués
+aux algorithmes existants ; ils ne prouvent pas des fonctionnalités nouvelles.
+
+Prochain besoin concret : compléter les primitives de translation et les
+observations de cibles avant les compositions de poursuite ou de voisinage.
+L'API actuelle SteeringInput/SteeringTerm transporte une position cible seulement ;
+faire vivre une vitesse/époque cible dans une closure partagée violerait l'isolation
+des agents. Définir ces données et les paramètres par stratégie dans les owners
+actuels, avec sources/revue des alternatives dans objectif.md avant code.
+Maintenir explicite la couverture native/composée/hôte/différée des 126 entrées,
+sans créer 126 algorithmes indépendants. Orientation, évitement/ORCA, coordination,
+autres smoothing, dimensions, longue distance et bindings restent au backlog.
 
 
 <a id="physical-shortcuts"></a>

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/journey.h"
 #include <algorithm>
+#include <charconv>
 #include <cstdio>
 #include <limits>
 #include <set>
@@ -433,9 +434,89 @@ void resources() {
                 "shared scene never shares agent history or physical authority");
     }
 }
+void profile(bool flight, unsigned count) {
+    require(count > 0, "positive explicit profile count");
+    std::uint64_t navigation{}, physical{}, ticks{}, phases{}, changed{};
+    std::size_t peak{};
+    for (unsigned trial = 0; trial < count; ++trial) {
+        Memory memory;
+        {
+            // Include real scene/profile construction in this development load.
+            // No test-suite clearance oracle: the host/kernel validate physics.
+            auto d = flight ? defaultVolumePreview() : defaultPreview();
+            PreviewScene geometry(d, {ground, volume}, {100, 1}, memory);
+            const auto options = settings(flight);
+            SceneJourney journey(geometry, {ground, volume}, options, {1}, memory);
+            require(journey.plan(), "profile explicit plan");
+            ready(journey);
+            require(journey.report().following && journey.report().following->committed,
+                    "profile uses the admitted following pipeline");
+            std::optional<std::size_t> prepared;
+            for (unsigned i = 0; i < 10000 && journey.phase() != JourneyPhase::arrived
+                                 && journey.phase() != JourneyPhase::failed;
+                 ++i) {
+                const auto before = journey.view().observation.time;
+                journey.step();
+                const auto report = journey.report();
+                ticks += journey.view().observation.time > before;
+                if (report.policy && prepared != report.policy->phase) {
+                    prepared = report.policy->phase;
+                    ++phases;
+                    changed += report.policy->targetChanged;
+                }
+            }
+            const auto arrived = journey.view().observation;
+            require(journey.phase() == JourneyPhase::arrived && !arrived.owner
+                        && (arrived.state.position - (d.goal + d.origin)).length()
+                               <= options.execution.positionTolerance
+                        && arrived.state.velocity.length() <= options.execution.velocityTolerance,
+                    "profile counts only observed arrival with released authority");
+            if (flight) {
+                for (unsigned i = 0; i < 8; ++i) {
+                    const auto before = journey.view().observation.time;
+                    journey.step();
+                    const auto actual = journey.view().observation;
+                    require(journey.phase() == JourneyPhase::arrived && actual.time > before
+                                && !actual.owner
+                                && (actual.state.position - arrived.state.position).length()
+                                       <= options.execution.positionTolerance
+                                && actual.state.velocity.length()
+                                       <= options.execution.velocityTolerance,
+                            "profile retains real bounded gravity hold");
+                    ++ticks;
+                }
+            }
+            navigation += journey.navigationUsed();
+            physical += journey.physicalUsed();
+            peak = std::max(peak, memory.peak);
+        }
+        require(memory.live == 0, "profile releases scene and per-journey PMR");
+    }
+    std::printf(
+        "following profile domain=%s trials=%u navigation=%llu physical=%llu ticks=%llu phases=%llu changed=%llu peak_pmr=%zu\n",
+        flight ? "volume" : "ground",
+        count,
+        static_cast<unsigned long long>(navigation),
+        static_cast<unsigned long long>(physical),
+        static_cast<unsigned long long>(ticks),
+        static_cast<unsigned long long>(phases),
+        static_cast<unsigned long long>(changed),
+        peak);
+}
+
 }
 int main(int argc, char** argv) {
     try {
+        if (argc == 4 && std::string_view(argv[1]) == "profile") {
+            const std::string_view domain = argv[2], value = argv[3];
+            require(domain == "ground" || domain == "volume", "known profile domain");
+            unsigned count{};
+            const auto parsed = std::from_chars(value.data(), value.data() + value.size(), count);
+            require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size(),
+                    "profile count syntax and range");
+            profile(domain == "volume", count);
+            return 0;
+        }
         require(argc == 2, "one following category");
         const std::string_view name = argv[1];
         if (name == "journeys")

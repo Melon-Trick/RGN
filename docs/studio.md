@@ -1245,3 +1245,66 @@ de l'outil n'a pas modifié ce champ natif, et n'est pas une preuve de collage
 ou d'entrée Unicode générale. Aucun clic manuel Volume ou contrôle de toutes
 les résolutions n'est annoncé. Les huit scénarios graphiques précédents restent
 leur preuve distincte. Le profil CPU/FlameGraph reste à terminer dans T16d.4.
+
+### Profil du pipeline suivi et fin de T16d.4
+
+Le pilote natif `rgn.studio-following profile <ground|volume> <nombre-positif>`
+réutilise SceneJourney : scène/provider, catalogue/profil, recherche commune,
+préparation des phases, smoothing, guide de référence, admission du suivi,
+préparation physique depuis les observations, effets hôtes et arrivée réelle.
+Volume ajoute huit ticks de maintien. Suivi explicitement activé, autres valeurs
+des JSON compilés. Aucun oracle de clearance propre aux tests dans la charge
+mesurée, aucune IO du pilote. Syntaxe, domaine inconnu, zéro, négatif et overflow
+refusent. Le compteur de phases compte les préparations distinctes, changed les
+cibles réellement modifiées ; ces faits ne sont pas des certificats futurs.
+
+S14/FlameGraph, S98/manuel Linux perf et S99/Google Benchmark sont les trois
+fondements indépendants pour piles, collecte bornée, répétitions et compteurs.
+Alternatives écartées : chronométrer les seuls validateurs de tests, mélanger
+GPU et recherche, comparer au vieux corpus sans suivi, augmenter le disque
+jusqu'à obtenir une flamme. Pas de bibliothèque ajoutée ni téléchargement.
+
+Qualification ciblée : cinq following par OS, desktop/help Windows, un profil
+par domaine et six refus d'arguments par OS ; cinq catégories Studio ASan/UBSan
+Linux et un profil instrumenté par domaine. Kernel installé non instrumenté par
+ce target Studio, sans nouvelle campagne des solveurs inchangés.
+
+[Preuve bornée](evidence/studio-following-profile.zip), 685 223 octets, SHA-256
+`558ed9c6052aa5f4bfa478e842d0d66b40ec9610415de642172cab69e219fb6f` :
+pilotes exacts, logs, configurations/empreintes, mesures, piles, SVG/PNG inspectés.
+Linux/GCC 13.3 Debug, perf 6.8.12, FlameGraph épinglé, **64 parcours par domaine**.
+Trois temps de processus natifs, hors démarrage WSL :
+
+| Domaine | Temps écoulés (s) | Médiane (s) | Navigation | Physique | Ticks | Phases / modifiées | Pic PMR (octets) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Ground | 12,253420 / 12,764303 / 12,687935 | 12,687935 | 16 396 352 | 62 784 | 8 320 | 384 / 64 | 70 876 |
+| Volume | 2,475055 / 2,567431 / 2,503736 | 2,503736 | 7 264 896 | 145 344 | 28 800 | 192 / 128 | 25 280 |
+
+Compteurs identiques entre les trois répétitions, la capture, et leurs multiples
+des essais unitaires Windows/Linux. Le pic couvre la ressource PMR comptée de
+la scène ET du parcours (profils compris), pas les allocations ordinaires,
+métadonnées d'allocateur ou RSS. Le travail de construction de scène est dans le
+temps, mais hors des deux compteurs navigation/physique. Les temps CPU enfant
+sont conservés distinctement ; aucun débit temps réel dur ou résultat Release.
+
+Capture complète cpu-clock:u **99 Hz, DWARF4096** : 1 280 samples Ground,
+poids 12 929 292 800 ns, brut 5 577 632 octets ; 239 samples Volume, poids
+2 414 141 390 ns, brut 1 055 288 octets. Les poids inclusifs conservés montrent
+prepareMovement sur 88,20 % / 36,82 % et boundCubic sur 65,55 % / 27,20 % pour
+Ground/Volume. Ce sont des présences dans les piles échantillonnées, imbriquées,
+jamais des parts exclusives à additionner. **97,58 % / 97,91 % du poids contient
+un cadre inconnu dans la pile externe**, aucun en feuille : le déroulage est
+souvent incomplet. Ne pas attribuer un coût global précis par service depuis
+cette capture, ni conclure qu'une fonction sans sample est gratuite. Une future
+optimisation d'owner devra améliorer cette attribution et mesurer une charge
+comparable. Ici aucune modification d'algorithme ni promesse de gain.
+
+La capture sol initiale à 199 Hz a atteint le plafond perf de 8 Mio, SIGTERM,
+sortie incomplète : échec conservé, exclu des preuves positives. Reconfiguration
+explicite à 99 Hz, même charge/binaire/sources/kernel vérifiés, sans hausse du
+plafond ; les trois timings complets ont été réutilisés. --max-size est un arrêt
+approximatif par enregistrement ; RLIMIT_FSIZE 16 Mio borne chaque fichier.
+Bruts perf/script temporaires retirés à la sortie, sorties conservées sous 32 Mio,
+pas de nouvelle copie SDK/build. Cette qualification clôt **T16d.4 dans ces deux
+parcours de développement**, pas toutes les familles de steering, le multi-agent,
+toutes dimensions, Minecraft ou la navigation longue distance.

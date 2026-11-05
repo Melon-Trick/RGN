@@ -15,6 +15,15 @@ bash tools/profiling/bootstrap_analysis_tools.sh --tool FlameGraph
 ```
 
 Le cache existant reste dans `tools/profiling/.cache`, sans copie supplémentaire.
+
+Le pilote courant du suivi est `rgn.studio-following profile ground 64` ou
+`rgn.studio-following profile volume 64` dans l'arbre Studio configuré. Le nombre
+est obligatoire, positif et explicite ; sortie stdout seulement. Il mesure la
+composition CPU réelle de Studio avec smoothing/suivi et physique hôte, sans
+GPU ni oracle de clearance propre aux tests. Les commandes de collecte, trois
+répétitions, ressources et limites des piles sont conservées dans
+[la preuve T16d.4](../../docs/studio.md#profil-du-pipeline-suivi-et-fin-de-t16d4).
+Les profils Debug sont des diagnostics, sans comparaison de gain Release.
 Les anciennes commandes `run_flamegraphs.*` compilaient le moteur supprimé et
 sont retirées. Le prochain raccord doit accepter les exécutables du nouveau
 kernel ; ne pas rétablir la liste des anciens benchmarks pour le rendre vert.

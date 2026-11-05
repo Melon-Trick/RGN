@@ -71,8 +71,10 @@ vitesses physiquement revalidées. Le [raccord des profils et owners](docs/kerne
 compose maintenant ce service après smoothing, avec partage des poids et admission
 explicite dans Plan/Session. Le [modèle Studio du suivi](docs/studio.md#studio-following-model)
 est raccordé et qualifié sur CPU Windows/Linux, avec activation explicite,
-permissions et diagnostics distincts. Formulaire compilé ; scénarios graphiques
-avec suivi et profilage de ce nouveau pipeline restent ouverts.
+permissions et diagnostics distincts. Huit scénarios graphiques sol/vol et les
+contrôles manuels du formulaire au sol sont qualifiés ; le
+[pipeline CPU est mesuré et profilé](docs/studio.md#profil-du-pipeline-suivi-et-fin-de-t16d4)
+sur les deux parcours de développement, avec limites explicites des piles/PMR.
 Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit les
 séquences sous permission hôte, préserve les passages obligatoires et revalide
 corps/dynamique/coûts. La [publication par les plans/sessions](docs/kernel.md#owner-smoothing)

@@ -159,8 +159,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   existantes, refus/epochs/retrait et ressources bornés.
   [Consommation Studio T16c.2](docs/studio.md#studio-smoothing) qualifiée : profils/
   permissions, proposition inspectée puis transférée, refus sans repli, éditions,
-  parcours physiques sol/vol et scénarios desktop Windows. Le steering de suivi
-  reste à raccorder.
+  parcours physiques sol/vol et scénarios desktop Windows, prolongés par le
+  raccord du steering de suivi décrit ci-dessous.
   [Raccord physique T16d.1](docs/kernel.md#phase-admission-policy) qualifié :
   proposition de vitesse aux frontières des phases, observation réelle, validation
   physique, événements/epochs/reçus et ressources. Le [service natif T16d.2](docs/kernel.md#path-following-native)
@@ -176,8 +176,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   passent (aller/retour/interruption/édition sol et vol), avec captures inspectées
   et correction physique d'un freinage sous-résolution du temps. Les
   [clics du formulaire](docs/studio.md#formulaire-du-suivi--t16d41) sont vérifiés
-  au sol à la largeur par défaut ; profilage de ce pipeline encore ouvert,
-  avec les autres limites.
+  au sol à la largeur par défaut ; [mesures et FlameGraph du pipeline](docs/studio.md#profil-du-pipeline-suivi-et-fin-de-t16d4)
+  conservés sur les deux parcours, avec limites explicites de déroulage des piles.
+  T16d.4 est qualifiée dans ce périmètre ; cela ne clôt pas cette famille complète.
   Orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

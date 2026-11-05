@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T16/D41 : UI = build/help desktop Windows et clics des seuls contrôles de suivi
+affectés à la largeur par défaut. Pilote profile = construire following sur
+Windows/Linux, cinq catégories existantes + profil unitaire Ground/Volume et
+refus des arguments invalides ; Linux cinq following instrumentées. Pas de
+campagne kernel ou recopie SDK. Profilage Linux Debug opté : trois répétitions
+non instrumentées/domaine, capture cpu-clock bornée et flamme inspectée, pas de
+comparaison de gain avec d'anciens corpus ou d'affirmation de RSS depuis PMR.
+
 T16/D40 freinage à durée sous-résolution : preuve rouge maintenance du ForceHost
 avant modification, puis cinq `rgn.studio-force-*`, cinq following et cinq Volume
 par OS (en-tête hôte partagé). Instrumentation Linux : cinq force et cinq
