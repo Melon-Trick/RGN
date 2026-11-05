@@ -7,170 +7,125 @@ L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
 ## Tâche courante — T16 : composition smoothing/steering dans les parcours
 
-### Lot actif — T16d : steering de suivi et réalisation physique
+### Lot actif — T16d.2 : service natif de suivi configurable
 
 U02/U04–U07/U16/U18–U22 demandent des services naturels, composables, légers,
-configurables et exécutables par l'hôte. Le
-[steering pondéré](docs/kernel.md#steering-preferences), les
-[shortcuts physiques](docs/kernel.md#physical-shortcuts), leur
+configurables et exécutables par l'hôte. Le [steering pondéré](docs/kernel.md#steering-preferences),
+les [shortcuts physiques](docs/kernel.md#physical-shortcuts), leur
 [publication par les propriétaires](docs/kernel.md#owner-smoothing) et leur
-[consommation Studio](docs/studio.md#studio-smoothing) sont utilisables dans les
-périmètres qualifiés. Leurs décisions/résultats/preuves sont dans docs/, pas
-un journal dans ce contexte. Le [classement des 126 intentions](docs/navigation.md#steering-composition)
-reste une cible ; la refonte ne se termine ni par ces premières primitives ni
-par les deux démonstrations.
+[consommation Studio](docs/studio.md#studio-smoothing) ont leurs preuves et limites.
+Le [raccord d'admission](docs/kernel.md#phase-admission-policy) accepte maintenant
+une policy possédée et revalide sa proposition depuis l'observation réelle.
+Ce point d'extension ne fournit pas encore le service de suivi prêt à composer.
 
-Le steering fournit actuellement une préférence de vitesse. L'exécution suit
-une séquence physique immuable et ne consomme pas ce service pour guider un
-parcours. Combler cette frontière sans afficher une préférence comme un mouvement
-validé, muter une vitesse engagée ou reconstruire un deuxième contrôleur. La
-recherche incrémentale et NavigationSession ont leurs contrats propres ; une
-observation non canonique n'est pas un ID de graphe par projection implicite.
+Le nouveau service doit choisir une cible et une préférence réalisable sans
+obliger chaque hôte à réécrire le suivi. Réutiliser SteeringRegistry,
+prepareMovement et l'unique MovementExecution ; pas de contrôleur concurrent,
+logique métier walk/jump/dash/flight ou manipulation directe de l'actionneur.
+Le [classement des 126 intentions](docs/navigation.md#steering-composition) reste
+la cible globale ; ni cette primitive ni les deux démonstrations ne la ferment.
 
 ### Autorité et invariants
 
 - Choix techniques délégués dans le produit convenu : avant code, contexte,
   décision, au moins trois sources primaires indépendantes pertinentes,
   alternatives, limites et qualification. Aucune validation étape par étape ;
-  demander seulement l'intention produit manquante ou un changement de périmètre.
+  demander seulement une intention produit manquante ou un changement de périmètre.
 - Travail seul sur main. Préserver steering utilisateur/Foxglove/licences/
   fixtures/FlameGraph. Commits/push cohérents et ciblés ; runtime indépendant
   de Studio/Minecraft/profilage, aucune dépendance GitHub de production.
 - États complets, unités/frame/corps, modèles et configurations explicites.
-  Aucun nom métier/factory walk/jump/dash/flight dans le kernel. Paramètres,
-  tolérances, limites, vitesses, horizons, poids et budgets publics, validés.
-- Une seule MovementExecution et un seul propriétaire physique. Commandes,
-  reçus inconnus, arrêt observé, temps et grants restent indépendants du planning.
-  Aucun transfert écrasant une autorité présente ; aucune mutation du mouvement
-  engagé ou mise à jour de configuration implicite sur un programme déjà admis.
-- Une prédiction n'est jamais présentée comme observation. Le souhait de vitesse
-  n'est ni une trajectoire, ni une preuve de contacts/collision/dynamique. Toute
-  réalisation doit passer par préparation commune et admission atomique hôte.
-- Permissions de transformation liées à l'entrée exacte, transitions obligatoires/
-  capacités/impulsions préservées. Recherche/coûts/IDs canoniques distincts des
-  propositions réalisées. Remesh/non-canonical start : aucune réutilisation
-  d'ordinals, pose projetée, faux succès, retry ou croissance cachée de budget.
-- Cohésion et mécanismes standards, pas de cadre parallèle ou fichier par
-  situation. Owners/PMR/programmes/requêtes ont des vies explicites ; callbacks
-  sérialisés, non réentrants, coopératifs et non préemptibles. Mémoire/travail
-  bornés, état par agent isolé, géométrie partagée sans matrice de paires copiée.
-- Disque : arbres/SDK réutilisés, captures optées possédées et bornées, échecs
-  explicites. Limites de capture après build, pas de reconstruction/IO/rapports
-  runtime implicites. Retirer les dérivés inspectés par chemins/empreintes vérifiés.
+  Paramètres, tolérances, limites, vitesses, horizons, poids et budgets publics.
+  Aucun défaut comportemental caché, faux succès, budget accru ou retry implicite.
+- Une MovementExecution et un propriétaire physique. Commandes, reçus inconnus,
+  arrêt observé, temps et grants restent indépendants du planning. Ni mutation
+  du mouvement engagé ni remplacement d'une autorité présente.
+- Une prédiction n'est jamais une observation ; la préférence n'est ni trajectoire
+  ni preuve de contacts/collision/dynamique. La réalisation commune conserve
+  corps, points/support/hostState, durée, événements et destination finale.
+- Permissions liées au guide final exact, après smoothing éventuel. Modèle
+  autorisé par identité d'objet et passages obligatoires explicites. Une nouvelle
+  révision impose une nouvelle liaison ; aucun ancien ordinal réutilisé.
+- Le guide/search reste canonique. Un endpoint réalisé de vitesse différente
+  n'est pas un ID de graphe ; pas de projection implicite pour réparer une session.
+- Partage immuable, état par agent isolé, pas de matrice de paires recopiée.
+  Callbacks sérialisés, non réentrants, coopératifs/non préemptibles. Vies PMR,
+  monde, modèles et registre explicites. Pas d'historique d'agent dans un registre.
+- Disque : arbres/SDK réutilisés, captures possédées et bornées. Limites d'écriture
+  APRÈS build ; aucune reconstruction/IO/report runtime implicite. Retirer les
+  dérivés inspectés seulement par chemins et empreintes vérifiés.
 
-### Confrontation initiale et choix à expliciter avant code
+### Décisions avant implémentation du service
 
-- D18 : séparer sélection de cible de suivi, préférence du registre, réalisation
-  hôte puis autorité/observation. S01/Reynolds (path following, pages 11–12),
-  S03/OMPL (état versus mouvement valide) et S88/Coulter (cible versus courbure
-  d'un véhicule) sont trois groupes indépendants. La projection de la prédiction
-  sur une spine n'est pas une admission du corps ou une projection de son état
-  réel. S55/Actions et S18/RAII complètent ownership et arrêt.
-- Alternatives à confronter sur les CONTRATS ACTUELS : transformation avant
-  admission des futures jonctions compatibles ; réalisation locale à horizon
-  borné à partir de l'observation ; continuation sous l'autorité existante si
-  cette capacité manque. Ne pas choisir la première seulement parce qu'elle
-  donne une courbe facile à tester. Décrire ce qui est réellement réactif ou
-  prédictif et ce qui reste à ajouter, sans promesse de suivi basée sur un menu.
-- S88/Pure Pursuit et S89/Regulated Pure Pursuit ne sont pas un steering universel
-  3D : examiner leurs hypothèses de véhicule/commande/horizon/empreinte avant
-  adaptation. S83/Ruckig et S85/Kunz distinguent chemin, temps et contraintes
-  dynamiques. Ne pas importer plugin/défauts/garanties d'une autre famille.
-  S89/S55/S82 comptent une famille ROS, S88/S40 une famille CMU ; compléter
-  les travaux pertinents plutôt que compter plusieurs pages du même projet.
+**D22 — Composition native possédée.** Fournir un builder de données qui produit
+une MovementPhasePolicy immuable, avec registre steering possédé, paramètres,
+permissions de modèles et jonctions obligatoires liés à l'entrée. Le callback
+reste une extension avancée, pas l'unique façon de suivre. S01/Reynolds sépare
+steering et locomotion ; S03/OMPL maintient la validation du mouvement ; S18/RAII
+motive l'ownership explicite des ressources retenues. Trois groupes indépendants.
+Alternative écartée : nouvelle autorité, registre métier ou hôte contraint de
+réimplémenter le calcul. Le builder ne doit pas prétendre posséder transitivement
+une géométrie ou une PMR empruntée. Les quotas de construction/résidence/appel
+et les erreurs doivent être précis avant code, sans framework général ajouté.
 
-Sources précises, versions/sections consultées, limites et absence d'import dans
-[le catalogue primaire](docs/research/refoundation_sources.md). Les décisions
-précises d'API, de progression, de permissions, de réalisation et d'erreurs seront
-écrites ici après confrontation avec le code, avant implémentation. La délégation
-technique reste active ; ce travail n'attend pas une nouvelle approbation.
+**D23 — Progression ordonnée, cible bornée.** Prendre l'index de phase établi par
+les observations/reçus de MovementExecution. Calculer la cible vers l'avant du
+guide avec distance et fenêtre publiques, sans sauter une frontière physique ou
+une jonction obligatoire ; ne pas chercher globalement le point le plus proche.
+S01/Reynolds donne la cible vers l'avant et ses limites aux virages ; S03/OMPL
+impose une validation complète ; S83/Ruckig III–IV distingue état terminal,
+durée et faisabilité dynamique. Trois groupes indépendants. Le scan ordonné
+évite l'ambiguïté aux croisements/boucles mais n'est ni localisation dans un
+corridor ni suivi continu en dehors des phases. Pure Pursuit S88 et Regulated
+Pure Pursuit S89 restent des alternatives à hypothèses de véhicule, sans
+courbure automobile transposée à toute translation 3D.
 
-### Décisions D19–D21 — raccord d'admission, avant code
+**Réalisation à trancher dans le code actuel avant implémentation.** Une seule
+préférence peut refuser un guide valide dans un virage. Comparer au moins :
+(a) préférence unique et refus explicite ; (b) famille finie de vitesses candidates
+configurée publiquement, testant la phase courante ET une continuation physique
+vers l'état suivant du guide ; (c) retiming global ou contrôleur à horizon glissant.
+Pour (b), les essais sont le travail explicite d'une recherche locale bornée,
+pas des retries silencieux ; épuisement/exception/stale restent fatals, aucun
+budget remis à zéro. Une continuation prédite ne prouve pas son observation.
+Pour (c), la sémantique sûre de continuation/hold/grants dépasse ce lot et ne
+sera pas simulée par une mutation de phase engagée. S01/S03/S83 fondent cette
+comparaison ; la notice DWA consultée n'autorise pas ses garanties détaillées
+sans lecture du papier. Consigner le choix, son API, ses bornes et limites ici
+avant code, plutôt que choisir le premier cas donnant une courbe facile.
 
-D19 : conserver un guide fini immuable, et réaliser chaque phase depuis
-MovementObservation à son admission (begin/transition), avant toute commande.
-Une MovementPhasePolicy possédée peut proposer UNIQUEMENT la vitesse terminale
-et un plafond de coût explicite ; le noyau prépare/revalide corps, trajectoire,
-contacts et dynamique avec prepareMovement. Point, support, hostState, durée,
-corps et impulsions/contact/extension/priorité restent ceux du guide. Dernier
-endpoint et frontières d'événements structurels sont fixes. S01/Reynolds,
-S03/OMPL et S83/Ruckig (état cinématique complet) sont trois groupes indépendants.
-Le guide/search reste canonique ; une vitesse réalisée n'est pas un nouvel ID
-de graphe ni une preuve d'optimalité. Le coût réellement proposé est dans la
-commande, distinct du coût de guide ; la policy fournit son plafond fini/public.
-Précision après confrontation à compare()/prepareMovement : les phases à
-impulsions ne sont jamais éditables par la policy. Si leur état initial observé
-diffère du guide dans les tolérances EXISTANTES, le modèle conserve sa résolution
-physique de l'impulsion depuis cet état réel (pas une valeur delta copiée qui
-viserait une mauvaise vitesse). À état initial identique, ou sans impulsion
-dans le guide, le programme doit garder ses deltas exacts. Contact/priorité/
-extension restent fixes dans tous les cas. S03/validation complète, S83/état
-cinématique complet et S55/effets réels fondent cette distinction ; aucun seuil
-ou élargissement de tolérance nouveau, aucun événement nouveau autorisé.
+Les références, sections consultées et limites figurent dans
+[le catalogue primaire](docs/research/refoundation_sources.md). Trois sources
+motivent un choix ; elles ne constituent pas une preuve du programme RGN.
+Aucune nouvelle approbation utilisateur n'est attendue pour ce lot.
 
-D20 : policy retenue par shared_ptr const, liée à l'exacte révision du guide,
-avec epoch contrôlée par le propriétaire.
-Un alias shared_ptr sans propriétaire est refusé avant ses callbacks ; le
-shared_ptr seul ne prouve pas l'honnêteté des vies de toutes les données hôtes.
-Callbacks sérialisés, grants cumulatifs, scratch sous MovementChecks.maximumBytes ;
-callback scratch retiré AVANT la
-préparation physique, pas deux caps simultanés. Un snapshot de dernier appel
-documente status/phase/work/pic/changement, sans historique. S18/RAII, S03/validité
-et S55/Actions fondent vies/effets/refus. Reçu inconnu bloque toute nouvelle
-évaluation ; begin/transition APPLIQUÉ change la primitive effective même si
-une vérification ultérieure échoue. Annulation/réentrance/stale/erreur avant
-publication n'émet aucune commande ; une autorité déjà tenue passe à l'arrêt
-existant. Aucune reprise silencieuse de l'ancien programme après refus.
+### Travail et qualification attendus
 
-D21 : préférer ce point commun au retarget de programmes actifs, au pré-calcul
-de toutes les vitesses depuis des états appelés observés, ou à une seconde
-autorité/loop. S01/séparation steering-locomotion, S55/autorité et S88/Coulter/
-limites dynamiques indépendants. La réaction est AUX FRONTIÈRES DES PHASES ;
-aucune adaptation au milieu d'un saut/dash engagé, promesse ORCA/continuum ou
-préemption. Un streaming à horizon glissant sera une capacité distincte :
-il exige une sémantique sûre de continuation/hold/grants et ne doit pas être
-simulé ici. Cette décision ne retire pas longue distance ni réactions futures.
-
-Réaliser d'abord ce raccord physique dans le propriétaire existant, puis le
-service de suivi configuré derrière le registre (permissions hôtes/cible bornée),
-builders/profils et consommation Studio. Le raccord générique seul ne clôt pas
-T16d. Cinq catégories ciblées : contrats/physique, événements/permissions,
-autorité/reçus, ressources/epochs, consommation SDK.
-
-### Travail à réaliser et preuve attendue
-
-1. Lire steering.h/evaluate, séquences/programmes déclaratifs/requêtes d'endpoints,
-   NavigationPlan/Session, MovementExecution et autorité hôte/contacts. Cartographier
-   ce qui peut consommer une préférence AVANT admission, et ce qui exige une
-   capacité physique manquante. Vérifier que les adapters Ground/Volume peuvent
-   partager la même composition sans nouvelle fabrique de comportement.
-2. Définir cible/corridor/progression : origine de la guide, frame/révision,
-   passages obligatoires, boucles/intersections, déviation, arrivée et limites
-   de scan/mémoire/travail. Le point le plus proche ne remplace pas un état
-   canonique. Distinguer un contrôleur géométrique des garanties physiques.
-3. Choisir le raccord minimal réellement consommé par les builders/profils et
-   un parcours Studio existant. Si une continuation est nécessaire, documenter
-   la propriété de la commande engagée, les reçus, le manque de prochaine phase,
-   arrêt/hold et grants ; étendre le propriétaire existant au lieu d'en créer
-   un concurrent. Ne pas déclarer un waypoint atteint depuis une prédiction.
-4. Avant code, inscrire chaque décision/alternative/limite et ses trois sources,
-   puis fixer tools/test/DEVELOPMENT.md pour le composant et ses régressions
-   directes seulement. Trois à cinq catégories significatives : sélection/
-   progression, physique/permissions, autorité/epochs, ressources/isolation,
-   consommation réelle. Aucun lancement de campagne générale des solveurs.
-5. Implémenter, retirer les chemins remplacés, qualifier avec vrais mouvements
-   hôtes et corps observé sol/vol, refus/arrêts sans actuation cachée. Commenter
-   les optimisations (tailles, temps, temporaire/retenu, hypothèses/coûts exclus)
-   et conserver un profilage opté/borné sur charge réelle quand pertinent.
-6. Auditer T16 par exigence/scopes : le socle composable ne clôt pas les 126 intentions,
-   coordination/ORCA, toutes dimensions, très longue distance ou bindings. Garder
-   ces exigences au backlog ; aucune redéfinition de l'objectif global autour
-   du premier parcours qui passe.
+1. Confronter la réalisation bornée aux modèles/programmes actuels, effets,
+   coûts et scratch. Choisir et documenter la politique générique, la cible,
+   les erreurs et les quotas ; partager les règles structurelles avec l'autorité
+   au lieu de maintenir deux listes d'événements divergentes.
+2. Implémenter le service natif et son builder : permissions possédées, vie du
+   registre, révisions exactes, cible bornée, erreurs physiques conservées.
+   Commenter tailles, complexités temps/temporaire/retenu et coûts exclus.
+3. Raccorder configuration commune/profils/requêtes et owners Plan/Session
+   APRES la proposition finale, puis le même consommateur Studio. Pas d'extraction
+   et reconstruction manuelles du guide pour l'usage haut niveau habituel.
+   Distinguer guide affiché, commande préparée et corps réellement observé.
+4. Fixer tools/test/DEVELOPMENT.md AVANT le code : cinq catégories pertinentes
+   sélection/progression, physique/permissions, autorité/epochs, ressources/vies,
+   consommation réelle. Variantes virages serrés, boucles, événements et sol/3D ;
+   vraie arrivée ou refus sûr sur hôte de forces, pas des assertions de menu.
+   Seules les régressions directes des composants changés sont rejouées.
+5. Conserver mesures CPU/mémoire et FlameGraph optées sur le pipeline raccordé,
+   limites et commandes reproductibles. Ni score Release ni gain comparatif
+   annoncé depuis une charge différente. Puis docs/, commit/push et tâche suivante.
 
 ### Prochaine action et sortie
 
-Confronter les quatre frontières ci-dessus avec le code et les sources pour
-choisir la réalisation de suivi, puis consigner et implémenter le contrat.
-À la fin de T16 : contexte/résultats/preuves dans docs/, remaining.md sur preuves,
-commit/push, puis remplacement complet du bloc courant selon
-[le cycle](docs/developpement.md). Aucun blocage externe identifié.
+Inspecter faisabilité de la famille bornée actuelle/suivante avec prepareMovement,
+les permissions et les ressources ; inscrire la décision de réalisation puis
+le scope ciblé avant code. Le service natif seul ne clôt pas le raccord profils/
+Studio. T16 reste ouverte sur les autres primitives/compositions, orientation,
+évitement/ORCA et coordination ; longue distance, dimensions et bindings restent
+au backlog global. Aucun blocage externe identifié.

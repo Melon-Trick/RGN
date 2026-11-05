@@ -14,7 +14,8 @@ exigences qu'elle matérialise et les limites encore ouvertes. Une démo ne réd
 pas le périmètre ; un rappel utilisateur ne devient pas une nouvelle demande
 d'autorisation. Vérifier la frontière convenue avant d'ajouter une API ou un
 comportement. Si le code s'en écarte, corriger ce portage et ses consommateurs ;
-demander un arbitrage seulement pour un choix majeur réellement nouveau.
+demander un arbitrage seulement pour une intention produit manquante ou un
+changement du périmètre convenu.
 Les choix techniques ont au moins trois sources solides, sans compter plusieurs
 pages d’un même travail comme des preuves indépendantes.
 

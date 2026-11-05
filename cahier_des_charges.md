@@ -15,6 +15,11 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   bindings ; suspendre les produits dépendants plutôt que conserver un runtime
   désactivé ou des API factices. Définir ensemble la nouvelle architecture,
   les règles de développement, le support et les bindings avant leur réalisation.
+  Le 5 novembre, l'utilisateur délègue ensuite les choix techniques dans le
+  produit convenu : les documenter avec au moins trois sources indépendantes
+  pertinentes, alternatives et limites, puis les réaliser sans validation
+  étape par étape. Demander seulement une intention produit manquante ou un
+  changement de périmètre ; une nouvelle API n'impose pas une approbation.
 - **U02 — Multi-agent.** Choisir des déplacements cohérents et naturels, avec
   une approche traditionnelle aussi simple que possible. Ce besoin ne désigne
   pas un éditeur d’arbres de comportement ni une IA de jeu générale.

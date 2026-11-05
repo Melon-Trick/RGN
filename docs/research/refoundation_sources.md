@@ -102,7 +102,7 @@ n'est ajoutée au build) :
 | S80 | Radford M. Neal, [Fast Exact Summation Using Small and Large Superaccumulators (2015)](https://www.cs.toronto.edu/~radford/ftp/xsum.pdf) | Somme exacte de binary64 et arrondi final, indépendance de l'ordre ; plage d'exposants finie. RGN n'intègre ni son code ni ses accumulateurs 67/4096 chunks, et ne transpose pas ses mesures à un label de graphe. |
 | S81 | Jonathan R. Shewchuk, [Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates (1997)](https://www.cs.cmu.edu/~quake/robust.html) | Exactitude adaptative : payer la précision nécessaire plutôt qu'un stockage maximal permanent. Les prédicats géométriques ne sont pas un solveur de chemin ou une preuve de notre représentation entière. Notice auteur lue ; lien PostScript direct non exploitable par l'outil web. Aucun code intégré. |
 | S82 | Nav2, [Velocity Smoother](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_velocity_smoother/) | Consignes, feedback observé et bornes publiques de vitesse/accélération ; composant distinct du planner. RGN ne reprend ni boucle ROS, valeurs par défaut, hypothèse open-loop ni code. Même écosystème que S55/S72 ; compter une fois. |
-| S83 | Berscheid/Kröger, [Jerk-limited Real-time Trajectory Generation with Arbitrary Target States, RSS 2021](https://arxiv.org/abs/2105.04830) | État cinématique complet et génération sous bornes de vitesse/accélération/jerk. L'abstract et la portée ont été relus ; RGN n'intègre ni Ruckig ni ses garanties d'optimalité/jerk. Une vitesse préférée ne remplace pas un générateur ni une validation du corps. |
+| S83 | Berscheid/Kröger, [Jerk-limited Real-time Trajectory Generation with Arbitrary Target States, RSS 2021](https://arxiv.org/abs/2105.04830), [texte v2](https://arxiv.org/html/2105.04830v2) | État cinématique complet et génération sous bornes de vitesse/accélération/jerk. Relecture du texte v2, introduction, sections III et IV : état complet, bornes et durées pas toutes réalisables. RGN n'intègre ni Ruckig ni ses garanties d'optimalité/jerk. Une vitesse préférée ne remplace pas un générateur ni une validation du corps. |
 | S84 | Recast/Detour, [dtPathCorridor](https://recastnav.com/classdtPathCorridor.html) | Sépare corners, visibilité locale et transitions off-mesh ; limites des corrections locales et besoin possible de replanning. Même travail que les sources Recast déjà cataloguées ; aucun code Detour intégré pour ce lot. Ne prouve pas un shortcut physique Ground/Volume RGN. |
 | S85 | Kunz/Stilman, [Time-Optimal Trajectory Generation for Path Following with Bounded Acceleration and Velocity, RSS 2012](https://www.roboticsproceedings.org/rss08/p27.pdf) | Chemin géométrique versus trajectoire temporelle ; blends et contraintes de dynamique. Hypothèses de coordonnées et de chemin différentiable précisées ; ni leur retiming, ni optimalité, ni preuve robotique ne sont importés dans RGN. Papier et introduction/limites relus. |
 | S86 | Yuksel/Schaefer/Keyser, [Parameterization of Catmull–Rom Curves](https://www.cemyuksel.com/research/catmullrom_param/) | Effet du paramétrage et garantie locale de l'option centripète dans cette famille. La notice auteur ne prouve ni collisions/corps, ni trajectoire chronométrée ou limites dynamiques ; alternative étudiée, non implémentée/importée. |
@@ -113,6 +113,20 @@ n'est ajoutée au build) :
 S05 et S06 ne comptent donc jamais ensemble comme deux fondements indépendants
 d’une même proposition. Un même résultat mathématique doit être relu au niveau
 du papier avant de revendiquer sa garantie dans un futur contrat RGN.
+
+**Confrontation du suivi après T16d.1.** La [démonstration auteur de Reynolds](https://www.red3d.com/cwr/steer/PathFollow.html)
+complète S01 : direction du parcours, cible en avant et limites aux changements
+de direction trop brusques. Ce n'est pas une seconde source indépendante.
+S03 distingue à nouveau validité d'un endpoint et du mouvement entier ; S83
+III–IV montre pourquoi une durée et un état terminal arbitraires peuvent être
+incompatibles. Ces trois groupes motivent une sélection de préférence séparée
+de sa réalisation, pas une garantie de suivi générique issue des citations.
+La [notice CMU de Dynamic Window, Fox/Burgard/Thrun 1997](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance)
+est consultée comme alternative : robot synchro-drive, espace des vitesses et
+dynamique spécifique. Le téléchargement de son PDF primaire a échoué ; aucune
+garantie détaillée de ce papier n'est adoptée ni comptée comme relecture complète.
+La sélection bornée de candidats RGN reste à confronter à nos modèles avant code,
+sans nommer DWA une simple interpolation de vitesses terminales.
 
 Les choix du support, du transport et du générateur de bindings restent **ouverts** :
 ces arbitrages sont dans le cahier des charges, à revoir avant réalisation.
