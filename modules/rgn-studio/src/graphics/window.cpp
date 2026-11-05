@@ -15,7 +15,7 @@ namespace rgn::studio {
 namespace {
 struct WindowState {
     const Settings& settings;
-    IStudioView& view;
+    StudioView& view;
     const std::function<void(double)>& update;
     const std::function<void()>& terminal;
     std::uint64_t frames{};
@@ -122,11 +122,11 @@ struct WindowState {
         }
     }
 };
-template <void (WindowState::*Operation)()>
+template <void (WindowState::*operation)()>
 void invoke(void* data) noexcept {
     auto& owner = *static_cast<WindowState*>(data);
     try {
-        (owner.*Operation)();
+        (owner.*operation)();
     } catch (const std::exception& exception) {
         owner.fail(exception.what());
     } catch (...) {
@@ -135,7 +135,7 @@ void invoke(void* data) noexcept {
 }
 } // namespace
 int runDesktop(const Settings& settings,
-               IStudioView& view,
+               StudioView& view,
                const std::function<void(double)>& update,
                const std::function<void()>& terminal) {
     if (!settings.valid())

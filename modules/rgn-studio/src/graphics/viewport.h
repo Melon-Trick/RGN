@@ -19,9 +19,9 @@ struct ViewportSize {
 std::optional<ViewportSize> admitViewport(int width, int height, ViewportLimits) noexcept;
 // No GPU types in the consumer contract. Construct/release on the window's GPU
 // thread between sg_setup/sg_shutdown. An image is borrowed until next resize.
-class IViewportRenderer {
+class ViewportRenderer {
 public:
-    virtual ~IViewportRenderer() = default;
+    virtual ~ViewportRenderer() = default;
     virtual std::uint64_t render(const PreviewScene&,
                                  const JourneyView&,
                                  const CameraMatrices&,
@@ -29,5 +29,5 @@ public:
                                  bool showGround) = 0;
     virtual bool flipVertical() const noexcept = 0;
 };
-std::unique_ptr<IViewportRenderer> createViewportRenderer(ViewportLimits);
+std::unique_ptr<ViewportRenderer> createViewportRenderer(ViewportLimits);
 } // namespace rgn::studio

@@ -2,6 +2,11 @@
 
 ## Contexte et périmètre
 
+Convention D52 : les interfaces internes sont désormais `StudioView`,
+`JourneyControl` et `ViewportRenderer`, sans préfixe I. Les anciennes preuves
+restent attachées à leurs révisions ; leur contrat fonctionnel n'est pas changé
+par ce renommage. [Audit et limites](developpement.md#nommage-c).
+
 L'utilisateur a approuvé l'organisation C++/Gradle et demandé de reprendre les
 bases de l'ancien Studio. À T04, le nouveau kernel ne fournissait que son identité
 de build. Cette tranche a rétabli une application graphique réelle : fenêtre,
@@ -17,7 +22,7 @@ Une fenêtre ne valide aucun solveur.
   CMake consomme `RGN::Kernel`. Aucun second SDK ni ancien Engine. Alternatives :
   copie du SDK ou chemin deviné, rejetées car elles créent un autre état à
   maintenir. Fondements : S15/S16/S18, précision inter-projets S35.
-- Le propriétaire synchrone de fenêtre emprunte une `IStudioView` et ses réglages
+- Le propriétaire synchrone de fenêtre emprunte une `StudioView` et ses réglages
   jusqu'au retour. Il possède init/frame/event/cleanup sur le thread graphique.
   La vue retourne une commande typée ; elle ne possède aucune autorité de
   navigation. Pas de singleton ni bus global. Fondements : S18/S33/S34.
@@ -195,7 +200,7 @@ Les valeurs et quotas sont générés depuis `config/journey.json`, avec un cata
 CMake propriétaire. Alternative : lier une fixture ou écrire les liens de ce décor.
 S02/S03/S40 ; paramètres et ownership S18/S45/S03.
 
-La vue possède seulement `IJourneyControl` : lecture des faits et soumission d'un
+La vue possède seulement `JourneyControl` : lecture des faits et soumission d'un
 intent dans une case bornée, refusée lorsqu'elle est occupée. La composition traite
 l'intent avant l'image suivante ; la fenêtre appelle un callback standard sans
 connaître la navigation. Les commandes de début/intervalle/interruption passent
@@ -809,7 +814,7 @@ JourneySettings expose le travail de préparation du profil, les limites du
 catalogue et de la résolution. Les défauts de développement viennent uniquement
 de config/journey.json, via son catalogue de format journey.cmake ; aucun parser
 de fichiers dans le runtime. La fenêtre lit la configuration effective par
-IJourneyControl : clés, versions et octets locaux de table dans « Profil effectif ».
+JourneyControl : clés, versions et octets locaux de table dans « Profil effectif ».
 Les modèles partagés et la géométrie ont leurs propres propriétaires, exclus
 de ce compteur local. Ce panneau n'obtient aucune autorité physique.
 

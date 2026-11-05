@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+D52/nommage : analyse des déclarations C++ propres à RGN kernel/Studio avec
+`tools/check_cpp_naming.py`, bases Linux et desktop Windows, couverture unifiée
+explicite et cas de contrôle valides/invalides. Aucun test d'algorithme général.
+Rebuild du kernel, quatre navigation-configuration, cinq profils, quatre Ground + package
+sur les deux OS ; Studio desktop Windows/help et journey CPU sur les deux OS
+(contrat de contrôle renommé). Formatter write/check. Protéger les références,
+upstreams, clés persistées et l'édition utilisateur de steering.
+
 T17a/D51 : ajout de `rgn.neighbor-contracts profile <leaf> <queries> <credits>`.
 Construire seulement neighbor, vérifier ses cinq catégories Windows/Linux et
 le refus des arguments/grants de ce pilote. Collecter perf hors oracle/tri de

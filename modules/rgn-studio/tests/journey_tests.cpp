@@ -139,7 +139,7 @@ void controls() {
                          defaultJourneySettings(),
                          {1},
                          *std::pmr::new_delete_resource());
-    IJourneyControl& commands = journey;
+    JourneyControl& commands = journey;
     require(commands.request(JourneyAction::planForward) && !commands.request(JourneyAction::play),
             "single bounded intent slot");
     const auto original = commands.view().observation;

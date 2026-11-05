@@ -51,20 +51,22 @@ std::optional<Vec3> GroundFrame::toWorld(Vec3 local) const noexcept {
     const auto world = origin + d;
     return world.finite() ? std::optional<Vec3>{world} : std::nullopt;
 }
-GroundSettings::GroundSettings(double cs,
-                               double ch,
-                               double height,
-                               double radius,
-                               double climb,
-                               float slope,
-                               float error,
-                               int edge,
-                               int minimumArea,
-                               int mergeArea,
-                               int vertices,
-                               double inputError) noexcept
-    : cellSize(cs), cellHeight(ch), bodyHeight(height), bodyRadius(radius), maximumClimb(climb),
-      maximumSlopeDegrees(slope), maximumContourErrorCells(error), maximumEdgeLengthCells(edge),
-      minimumRegionAreaCells(minimumArea), mergeRegionAreaCells(mergeArea),
-      maximumVerticesPerPolygon(vertices), maximumInputError(inputError) {}
+GroundSettings::GroundSettings(double cellSize,
+                               double cellHeight,
+                               double bodyHeight,
+                               double bodyRadius,
+                               double maximumClimb,
+                               float maximumSlopeDegrees,
+                               float maximumContourErrorCells,
+                               int maximumEdgeLengthCells,
+                               int minimumRegionAreaCells,
+                               int mergeRegionAreaCells,
+                               int maximumVerticesPerPolygon,
+                               double maximumInputError) noexcept
+    : cellSize(cellSize), cellHeight(cellHeight), bodyHeight(bodyHeight), bodyRadius(bodyRadius),
+      maximumClimb(maximumClimb), maximumSlopeDegrees(maximumSlopeDegrees),
+      maximumContourErrorCells(maximumContourErrorCells),
+      maximumEdgeLengthCells(maximumEdgeLengthCells),
+      minimumRegionAreaCells(minimumRegionAreaCells), mergeRegionAreaCells(mergeRegionAreaCells),
+      maximumVerticesPerPolygon(maximumVerticesPerPolygon), maximumInputError(maximumInputError) {}
 } // namespace rgn

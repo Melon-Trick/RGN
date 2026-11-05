@@ -180,12 +180,12 @@ le contrat de requête d'enveloppes/IDs et son stockage. Tout reste un kernel.
 
 ### Prochaine action
 
-**D51 — Diagnostic avant optimisation.** Ajouter au seul consommateur de test
-un mode profile dense : taille de feuille, nombre de requêtes et crédits sont
-obligatoires. Préparer les données et vérifier une requête contre l'oracle avant
-la boucle mesurée ; celle-ci ne fait que requêtes natives/contrôles de statut,
-sans tri ou oracle par itération. Profiler ce processus avec perf/FlameGraph,
-collectes optées plafonnées ; distinguer le prologue dans l'interprétation.
+**D51 — Diagnostic avant optimisation.** Le consommateur de test expose un
+mode profile dense : taille de feuille, nombre de requêtes et crédits obligatoires.
+L'oracle est vérifié avant la boucle native, sans tri/oracle par itération.
+La collecte Debug est [conservée](docs/kernel.md#observed-neighbors), avec ses
+limites. Après l'audit de nommage terminé dans docs/developpement.md, poursuivre
+par RelWithDebInfo ; aucune modification du runtime sur la seule mesure Debug.
 
 Comparer Debug et RelWithDebInfo Linux dans le même arbre configuré, puis
 restaurer Debug et reconstruire le consommateur avant fin du lot. Ne pas

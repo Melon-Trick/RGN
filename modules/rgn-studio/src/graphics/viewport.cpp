@@ -14,7 +14,7 @@
 
 namespace rgn::studio {
 namespace {
-class Viewport final : public IViewportRenderer {
+class Viewport final : public ViewportRenderer {
 public:
     explicit Viewport(ViewportLimits limits) : limits_(limits) {
         if (!limits.valid())
@@ -254,7 +254,7 @@ private:
     int width_{}, height_{};
 };
 }
-std::unique_ptr<IViewportRenderer> createViewportRenderer(ViewportLimits limits) {
+std::unique_ptr<ViewportRenderer> createViewportRenderer(ViewportLimits limits) {
     return std::make_unique<Viewport>(limits);
 }
 } // namespace rgn::studio

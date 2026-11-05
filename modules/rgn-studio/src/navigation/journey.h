@@ -145,9 +145,9 @@ struct JourneyReport {
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.
-class IJourneyControl {
+class JourneyControl {
 public:
-    virtual ~IJourneyControl() = default;
+    virtual ~JourneyControl() = default;
     virtual bool request(JourneyAction) noexcept = 0;
     virtual JourneyReport report() const noexcept = 0;
     virtual JourneyView view() const noexcept = 0;
@@ -158,7 +158,7 @@ public:
 };
 // Private development composition. Kernel contracts choose/validate/track;
 // the shared development host alone owns physical effects. No GPU or IO.
-class SceneJourney final : public IJourneyControl {
+class SceneJourney final : public JourneyControl {
 public:
     SceneJourney(
         PreviewScene&, SceneBuilders, JourneySettings, MovementBody, std::pmr::memory_resource&);

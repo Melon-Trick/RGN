@@ -64,11 +64,11 @@ public:
     Resolution(MovementCatalogueLimits limits,
                WorkBudget& work,
                const std::shared_ptr<detail::QuotaResource>& memory)
-        : limits(limits), work(work), memory(memory), profile(memory.get()),
-          profileIndex(memory.get()), requested(memory.get()), requestIndex(memory.get()),
-          profilePatches(memory.get()), requestPatches(memory.get()) {}
+        : limits_(limits), work_(work), memory_(memory), profile_(memory.get()),
+          profileIndex_(memory.get()), requested_(memory.get()), requestIndex_(memory.get()),
+          profilePatches_(memory.get()), requestPatches_(memory.get()) {}
     void charge(std::uint64_t amount = 1) {
-        require(work.consume(amount), Issue::workLimit);
+        require(work_.consume(amount), Issue::workLimit);
     }
     bool less(std::string_view a, std::string_view b) {
         charge(std::min(a.size(), b.size()));
@@ -78,7 +78,7 @@ public:
     void generation(MovementGeneration value, std::size_t& count) {
         require(nonnegative(value.maximumDistance) && !value.durations.empty(),
                 Issue::invalidSettings);
-        require(value.durations.size() <= limits.maximumDurations - count, Issue::durationLimit);
+        require(value.durations.size() <= limits_.maximumDurations - count, Issue::durationLimit);
         count += value.durations.size();
         for (const auto duration : value.durations) {
             charge();
@@ -120,45 +120,45 @@ public:
         return found != values.end() && (*found)->key == key ? *found : nullptr;
     }
     void validateProfile() {
-        require(profile.size() <= limits.maximumEntries, Issue::entryLimit);
+        require(profile_.size() <= limits_.maximumEntries, Issue::entryLimit);
         std::size_t keys{}, durations{};
-        for (const auto& value : profile) {
+        for (const auto& value : profile_) {
             charge();
             const auto& entry = *value.entry;
-            require(entry.key().size() <= limits.maximumKeyBytes - keys, Issue::keyLimit);
+            require(entry.key().size() <= limits_.maximumKeyBytes - keys, Issue::keyLimit);
             keys += entry.key().size();
             charge(entry.key().size());
             generation({entry.choice().maximumDistance, entry.choice().durations}, durations);
             require(entry.choice().model->revision() == entry.modelRevision(), Issue::stale);
         }
-        index(profileIndex, profile);
+        index(profileIndex_, profile_);
     }
     void select(const MovementRequestOverrides* request, MovementRequestPolicy policy) {
         if (request && request->selection) {
             permit(policy.selection);
-            require(request->selection->size() <= limits.maximumEntries, Issue::entryLimit);
-            requested.reserve(request->selection->size());
+            require(request->selection->size() <= limits_.maximumEntries, Issue::entryLimit);
+            requested_.reserve(request->selection->size());
             for (const auto key : *request->selection) {
                 charge();
-                const auto* entry = find(profileIndex, key);
+                const auto* entry = find(profileIndex_, key);
                 permit(entry, Issue::unknownKey);
-                requested.push_back(entry);
+                requested_.push_back(entry);
             }
         } else {
-            requested.reserve(profile.size());
-            for (const auto& entry : profile) {
+            requested_.reserve(profile_.size());
+            for (const auto& entry : profile_) {
                 charge();
-                requested.push_back(&entry);
+                requested_.push_back(&entry);
             }
         }
-        requestIndex = requested;
-        sortIndex(requestIndex);
+        requestIndex_ = requested_;
+        sortIndex(requestIndex_);
     }
     void patches(std::span<const MovementOverride> values,
                  std::pmr::vector<const MovementOverride*>& output,
                  bool request,
                  MovementRequestPolicy policy) {
-        require(values.size() <= limits.maximumEntries, Issue::entryLimit);
+        require(values.size() <= limits_.maximumEntries, Issue::entryLimit);
         output.reserve(values.size());
         std::size_t keys{}, durations{};
         for (const auto& value : values) {
@@ -166,10 +166,10 @@ public:
             require(!value.key.empty() && (value.definition || value.objective || value.generation)
                         && !(value.definition && value.objective),
                     Issue::invalidSettings);
-            require(value.key.size() <= limits.maximumKeyBytes - keys, Issue::keyLimit);
+            require(value.key.size() <= limits_.maximumKeyBytes - keys, Issue::keyLimit);
             keys += value.key.size();
             charge(value.key.size());
-            const auto* selected = find(request ? requestIndex : profileIndex, value.key);
+            const auto* selected = find(request ? requestIndex_ : profileIndex_, value.key);
             require(selected, Issue::unknownKey);
             if (request) {
                 permit(!value.definition && (!value.objective || policy.objective)
@@ -237,9 +237,9 @@ public:
         permit(requested.maximumDistance <= allowed.maximumDistance);
         permit(requested.durations.size() <= allowed.durations.size());
         std::pmr::vector<double> sorted(
-            allowed.durations.begin(), allowed.durations.end(), memory.get());
+            allowed.durations.begin(), allowed.durations.end(), memory_.get());
         std::pmr::vector<double> subset(
-            requested.durations.begin(), requested.durations.end(), memory.get());
+            requested.durations.begin(), requested.durations.end(), memory_.get());
         std::sort(sorted.begin(), sorted.end(), [&](double a, double b) {
             charge();
             return a < b;
@@ -270,9 +270,9 @@ public:
         // Host metadata callbacks, upstream allocation/reclamation and navigation
         // string/value copying have separately bounded inputs/costs; no speedup
         // or per-agent constant-memory claim. Shared profiles keep one table.
-        require((catalogue ? selection.size() : inherited.size()) <= limits.maximumEntries,
+        require((catalogue ? selection.size() : inherited.size()) <= limits_.maximumEntries,
                 Issue::entryLimit);
-        profile.reserve(catalogue ? selection.size() : inherited.size());
+        profile_.reserve(catalogue ? selection.size() : inherited.size());
         if (catalogue) {
             const auto entries = catalogue->entries();
             constexpr auto common = ConfigurationOrigin::common;
@@ -283,42 +283,43 @@ public:
                         return less(entry->key(), name);
                     });
                 require(found != entries.end() && (*found)->key() == key, Issue::unknownKey);
-                profile.push_back({*found, {common, common, common}});
+                profile_.push_back({*found, {common, common, common}});
             }
         } else
             for (const auto& value : inherited) {
                 charge();
-                profile.push_back(value);
+                profile_.push_back(value);
             }
         validateProfile();
         select(request, policy);
-        patches(overrides, profilePatches, false, policy);
+        patches(overrides, profilePatches_, false, policy);
         // Validate every profile override, including movements later excluded by
         // a request. Applying to a fixed-size descriptor allocates no model.
-        for (const auto* patch : profilePatches) {
-            Working value(*find(profileIndex, patch->key));
+        for (const auto* patch : profilePatches_) {
+            Working value(*find(profileIndex_, patch->key));
             apply(value, patch, ConfigurationOrigin::profile);
         }
         patches(request ? request->overrides : std::span<const MovementOverride>{},
-                requestPatches,
+                requestPatches_,
                 true,
                 policy);
         auto output = std::allocate_shared<navigation_detail::MovementConfiguration>(
-            detail::SharedResourceAllocator<navigation_detail::MovementConfiguration>(memory),
-            *memory);
-        output->entries.reserve(requested.size());
-        output->choices.reserve(requested.size());
+            detail::SharedResourceAllocator<navigation_detail::MovementConfiguration>(memory_),
+            *memory_);
+        output->entries.reserve(requested_.size());
+        output->choices.reserve(requested_.size());
         std::size_t keys{}, durations{};
-        for (const auto* original : requested) {
+        for (const auto* original : requested_) {
             charge();
             Working value(*original);
-            apply(
-                value, patch(profilePatches, original->entry->key()), ConfigurationOrigin::profile);
-            const auto* change = patch(requestPatches, original->entry->key());
+            apply(value,
+                  patch(profilePatches_, original->entry->key()),
+                  ConfigurationOrigin::profile);
+            const auto* change = patch(requestPatches_, original->entry->key());
             if (change && change->generation)
                 restrictive(*change->generation, value.generation);
             apply(value, change, ConfigurationOrigin::request);
-            require(original->entry->key().size() <= limits.maximumKeyBytes - keys,
+            require(original->entry->key().size() <= limits_.maximumKeyBytes - keys,
                     Issue::keyLimit);
             keys += original->entry->key().size();
             generation(value.generation, durations);
@@ -326,13 +327,13 @@ public:
             if (value.changed) {
                 if (!value.model)
                     value.model = movement_detail::allocateDeclaration(
-                        *value.description, value.revision, memory);
+                        *value.description, value.revision, memory_);
                 entry = movement_detail::CatalogueAccess::create(original->entry->key(),
                                                                  value.description,
                                                                  std::move(value.model),
                                                                  value.revision,
                                                                  value.generation,
-                                                                 memory);
+                                                                 memory_);
                 ++statistics.changedEntries;
             } else
                 ++statistics.sharedEntries;
@@ -340,9 +341,9 @@ public:
             output->choices.push_back(entry->choice());
             output->entries.push_back({std::move(entry), value.origins});
         }
-        std::pmr::vector<const CatalogueMovement*> identities(memory.get());
-        identities.reserve(output->entries.size() + profile.size());
-        for (const auto& value : profile) {
+        std::pmr::vector<const CatalogueMovement*> identities(memory_.get());
+        identities.reserve(output->entries.size() + profile_.size());
+        for (const auto& value : profile_) {
             charge();
             identities.push_back(value.entry.get());
         }
@@ -385,12 +386,12 @@ public:
     }
 
 private:
-    MovementCatalogueLimits limits;
-    WorkBudget& work;
-    std::shared_ptr<detail::QuotaResource> memory;
-    std::pmr::vector<ResolvedMovement> profile;
-    std::pmr::vector<const ResolvedMovement*> profileIndex, requested, requestIndex;
-    std::pmr::vector<const MovementOverride*> profilePatches, requestPatches;
+    MovementCatalogueLimits limits_;
+    WorkBudget& work_;
+    std::shared_ptr<detail::QuotaResource> memory_;
+    std::pmr::vector<ResolvedMovement> profile_;
+    std::pmr::vector<const ResolvedMovement*> profileIndex_, requested_, requestIndex_;
+    std::pmr::vector<const MovementOverride*> profilePatches_, requestPatches_;
 };
 }
 NavigationConfigurationResult

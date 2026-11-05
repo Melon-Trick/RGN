@@ -91,6 +91,17 @@ supersede all previous single-agent retirement and architecture mandates.
 - Use the pinned clang-format/style for owned C++: `python tools/format_cpp.py
   --write`, then `--check` (Gradle: formatCpp/checkCppFormat). Do not leave dense
   hand-compressed code. Never format retained upstreams, references or integrations.
+- Follow the [C++ naming convention](docs/developpement.md#nommage-c) and
+  `.clang-tidy`: PascalCase types; lowerCamelCase functions, variables, values;
+  trailing `_` for private/protected instance state, including const members.
+  Public data records use unsuffixed names; internal implementation state may
+  retain the suffix when exposed to its local builder. Namespaces are lowercase
+  snake_case except the existing public `*Algorithms` catalogues. Name interfaces
+  by role, without an I prefix or Hungarian type encoding. Keep required standard/
+  host names unchanged and never rename upstream declarations. Prefer descriptive
+  names proportional to scope; mathematical notation and short local indices are
+  valid. Use `tools/check_cpp_naming.py` with existing compilation databases;
+  report unparsed files explicitly. Casing checks do not replace semantic review.
 - Keep concrete algorithms in named .cpp files under their owning family, with
   registry/composition separate from their calculations. Share common kernels
   (e.g. best-first A*/Dijkstra, consistent LPA*/D* Lite); no files that merely

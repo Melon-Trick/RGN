@@ -69,6 +69,102 @@ Preuve bornée : [manifest et quatorze logs de validation](evidence/format-cpp.z
 (24 806 octets), base `92ce2212a`, empreintes avant/après pour les 129 fichiers.
 Les commandes Gradle write/check passent ; write est ensuite idempotent.
 
+## Nommage C++
+
+Le style RGN existant est désormais explicite, à la demande de l'utilisateur :
+
+| Déclaration | Convention | Exemple |
+|---|---|---|
+| Types, alias, paramètres de template de type | PascalCase | `MovementObservation`, `Algorithm` |
+| Fonctions, méthodes, variables, paramètres | lowerCamelCase | `maximumClimb`, `createSearchRegistry` |
+| Constantes, valeurs d'enum, paramètres de template de valeur | lowerCamelCase | `workLimit`, `family`, `operation` |
+| État d'instance privé/protégé, même const | lowerCamelCase + `_` | `limits_`, `ranking_` |
+| Champs de structures de données publiques | lowerCamelCase | `sampledAt`, `maximumActors` |
+| Namespaces, fichiers | minuscules snake_case | `movement_detail`, `best_first.cpp` |
+| Macros propres au produit | UPPER_SNAKE_CASE, préfixe RGN | `RGN_KERNEL_VERSION` |
+
+Exceptions précises : catalogues publics existants `searchAlgorithms`,
+`incrementalSearchAlgorithms`, `steeringAlgorithms`, `smoothingAlgorithms` ;
+noms standard requis (`value_type`, `do_allocate`, `do_deallocate`, `do_is_equal`,
+etc.), contrats et types importés. Un état d'implémentation exposé au builder
+local peut conserver son suffixe `_` ; cela n'autorise pas à exposer l'état
+encapsulé dans une nouvelle API publique. Pas de préfixe I pour les interfaces
+RGN ni de préfixes encodant le type. Acronymes intégrés comme des mots : `Aabb`,
+`BodyId`, `maximumCpuTime` ; aucune abréviation obscure à grande portée.
+
+La longueur reflète la portée : `i` dans une boucle, `a/b` dans un comparateur,
+`x/y/z`, `g/rhs` dans les récurrences commentées et `N` pour une dimension de
+template restent adaptés. Une requête conservée sur une longue méthode mérite
+un nom métier explicite. Les identifiants réservés (`__`, `_Upper`, `_global`)
+sont interdits pour nos déclarations, sans réécrire les macros des plateformes.
+Les booléens expriment un fait/une capacité ; les fonctions expriment l'opération.
+Les unités et domaines ambigus doivent être précisés, sans suffixe systématique
+redondant lorsque le type et le contrat les portent déjà.
+
+**Décision D52 et alternatives.** Les [Core Guidelines NL](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#S-naming)
+motivent cohérence et longueur proportionnelle à la portée ; le
+[guide Google](https://google.github.io/styleguide/cppguide.html#Naming) motive
+intention et distinction des membres ; [ISO lex.name](https://eel.is/c++draft/lex.name)
+définit les identifiants réservés. Ces trois sources indépendantes ne prescrivent
+pas le même style : la casse RGN est une convention locale, pas une norme C++.
+Une conversion générale vers snake_case ou l'introduction de préfixes casserait
+les usages sans gain fonctionnel. Préserver le style majoritaire et corriger
+ses écarts est préférable. Les sources reprises gardent leurs conventions.
+
+**Contrôle reproductible.** `.clang-tidy` active uniquement
+[identifier-naming](https://clang.llvm.org/extra/clang-tidy/checks/readability/identifier-naming.html)
+et reserved-identifier, avertissements traités comme erreurs. Le script requiert
+un clang-tidy **22 installé** (version complète inscrite dans le rapport), vérifie
+les options et utilise les bases CMake existantes avec
+`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`. Aucun téléchargement, correctif automatique,
+build ou fichier de résultat implicite. Exemple depuis Linux/WSL :
+
+```text
+python3 tools/check_cpp_naming.py --jobs 2 \
+  --database build/gradle/products/rgn-kernel/native/Linux \
+  --database build/gradle/products/rgn-studio/native/Linux
+```
+
+La sortie JSON (< 4 Mio) décrit les commandes, diagnostics, empreintes, fichiers
+inclus réellement parsés et fichiers manquants ; la progression va sur stderr.
+`--require-complete` refuse une couverture incomplète au lieu de la masquer.
+Windows : fournir `--tidy` et, si nécessaire, des `--extra-arg=...` explicites
+pour la cible GNU/les en-têtes intrinsèques du compilateur. Le script ne devine
+pas un SDK compatible. Une analyse qui échoue ne contribue pas à la couverture.
+Les branches conditionnelles non actives et templates non instanciés restent
+une limite de l'analyse. Ce contrôle ne juge ni toute la sémantique des noms ni
+la qualité de l'architecture ; la revue des contrats et des portées reste requise.
+La règle de suffixe des membres const privés/protégés reste aussi une vérification
+de revue : clang-tidy 22 traite leur casse comme celle des constantes sans
+distinguer leur accès. Imposer un suffixe à tous les champs const casserait la
+convention des données publiques. Le cas de contrôle conserve cette limite
+visible ; les membres concernés du code audité sont vérifiés explicitement.
+
+**Audit D52 réalisé.** Inventaire commun au formateur : **161 fichiers propres
+à RGN**, dont 28 headers publics. Linux analyse 87 unités/152 fichiers ; desktop
+Windows 18 unités/55 fichiers. Leur union couvre 161/161, sans diagnostic restant.
+Ce sont deux configurations réellement parsées, pas toutes les branches possibles.
+La revue ciblée des noms complète ce contrôle : neuf membres privés du résolveur
+de profils alignés, douze paramètres de définition Ground rendus identiques à la
+déclaration publique, trois contrats internes Studio renommés par rôle, paramètre
+de template valeur `Operation` devenu `operation`. Références documentaires et
+consommateurs changés ensemble, sans anciens alias conservés.
+
+Les neuf fichiers C++ modifiés conservent les mêmes tokens après normalisation
+des seuls renommages relus (garde conservatrice, pas preuve sémantique).
+Compilation kernel et **14 tests ciblés par OS** : quatre configuration navigation,
+cinq profils, quatre Ground et package. Modèle Studio : cinq catégories journey
+par OS ; desktop Windows reconstruit, help passe. Formatage 161/161 conforme.
+Les contrôles de l'outil couvrent cas valide/standard, mauvaise casse,
+identifiant réservé, membre privé et erreur de parsing ; le cas const privé
+conserve explicitement la limite de revue ci-dessus.
+[Manifest, rapports, commandes et logs](evidence/cpp-naming.zip) : 48 675 octets,
+base `3c008081b`, SHA256
+`e84cb8823c7f7e660737340a61f512b666395596905dd61352bd7fda201bbdd6`.
+Pas de campagne générale, nouvelle mesure de performance ou qualification
+graphique déduite de ces renommages. Édition utilisateur, upstreams, intégrations,
+clés persistées et licences préservés. Le diagnostic CPU T17a reprend ensuite.
+
 ## T01 réalisée — mise en place du pilotage
 
 **Contexte.** Le moteur ancien est retiré. L’utilisateur demande un objectif

@@ -18,16 +18,16 @@ enum class ViewCommand {
 // Draw only inside the owner's active GUI frame, on its window thread. Frame
 // data is borrowed for this call. Commands request effects; the window owner
 // applies them. No navigation state or execution authority is held by a view.
-class IStudioView {
+class StudioView {
 public:
-    virtual ~IStudioView() = default;
+    virtual ~StudioView() = default;
     virtual void initializeGraphics() = 0;
     virtual void releaseGraphics() noexcept = 0;
     virtual ViewCommand draw(const Frame& frame) = 0;
 };
-class Workspace final : public IStudioView {
+class Workspace final : public StudioView {
 public:
-    Workspace(const Settings& settings, const PreviewScene& scene, IJourneyControl& journey)
+    Workspace(const Settings& settings, const PreviewScene& scene, JourneyControl& journey)
         : settings_(settings), scene_(scene), camera_(settings.camera), journey_(journey),
           draft_(scene.definition()), draftSettings_(journey.settings()),
           draftRevision_(scene.revision()) {}
@@ -39,8 +39,8 @@ private:
     const Settings& settings_;
     const PreviewScene& scene_;
     Camera camera_;
-    IJourneyControl& journey_;
-    std::unique_ptr<IViewportRenderer> renderer_;
+    JourneyControl& journey_;
+    std::unique_ptr<ViewportRenderer> renderer_;
     bool layoutInitialized_{};
     bool framed_{}, showGround_{true};
     PreviewDefinition draft_;
