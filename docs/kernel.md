@@ -5120,7 +5120,75 @@ contexte et FlameGraph en 81 472 octets, SHA256
 `724bd3292ea3ab75f709dd286c845336a611f22ba352a51ecfc3c8b41d1eaa6e`.
 
 La vérification est qualifiée pour la phase préparée et les bornes hôtes
-déclarées, avec une application au temps prévu. Le renouvellement des
-snapshots, le raccord des profils et la coordination des adoptions restent
-à implémenter. L'interruption conserve son protocole physique existant et
-demande son propre traitement des occupations dynamiques.
+déclarées, avec une application au temps prévu. Le [raccord D59](#following-avoidance)
+active cette vérification dans les profils. L'interruption conserve son
+protocole physique et demande son propre traitement des occupations dynamiques.
+
+<a id="following-avoidance"></a>
+
+## Évitement activé par le suivi — T17b/D59
+
+`PathFollowingSettings::avoidance` active ORCA et la vérification continue.
+Cette section fournit le repère attendu, la borne de suivi continu de l'hôte,
+le nombre maximal de voisins et la profondeur de subdivision. La vitesse
+maximale vient du steering résolu. Le bloc suit le remplacement et les
+permissions commun/profil/requête du suivi. Un profil qui active la section
+admet sa proposition par `follow`. Les entrées d'admission directe rendent
+un refus et laissent le guide disponible.
+
+L'hôte prépare une fois un `AvoidancePopulation` depuis le `NeighborSource`
+immuable et les bornes du modèle. Le handle partage cet index. Le contrôle
+de préparation parcourt N observations en **O(N)**, sans duplication de
+leurs données. L'hôte peut réutiliser le même snapshot pour plusieurs corps
+et fournir à `propose(observation, step, &input)` l'indice de l'acteur dans
+ce snapshot. Le paramètre est un emprunt synchrone. La préparation utilise
+la même référence pour le choix de cible et le contrôle de la trajectoire.
+Les pas d'une phase déjà admise réutilisent son candidat. À la prochaine
+frontière, l'appel fournit un snapshot dont le corps, l'état, la version,
+le temps et le propriétaire correspondent à l'observation.
+
+Pour une jonction modifiable, le suivi construit les plans ORCA une fois.
+Chaque préférence obtenue par les poids explicites passe par la projection
+avant les essais physiques de jonction. La responsabilité reste entière
+pour tout voisin dans ce raccord public. La proposition doit passer la
+validation D58 sur la trajectoire effectivement préparée. Les phases
+verrouillées passent aussi par ce contrôle. Un refus D58 arrête la
+préparation courante. Le programme déjà admis conserve ses règles de
+publication, d'observation et d'interruption.
+
+Les tampons sont bornés par la capacité de profil et le nombre d'autres
+acteurs observés. Ils sont temporaires, sous le quota du suivi ou de la
+préparation physique, avec crédits réservés avant leur remplissage. Avec
+K plans et W poids, le solveur a un coût pessimiste de **O(W K³)** hors
+BVH et préparation physique. Les W essais réutilisent les mêmes plans.
+La liaison d'un snapshot à une tentative garde **O(1)** données empruntées.
+
+La validité est celle du modèle documenté sur la durée d'une phase, avec
+occupations bornées, temps aligné et tracking déclaré. La couverture des
+modèles sur relief ou avec changements de capacité, l'évitement pendant
+une interruption et la coordination effective de plusieurs autorités
+restent ouverts. Les choix de composition et de prédiction s'appuient sur
+[le catalogue D59](research/refoundation_sources.md).
+
+Les cinq catégories D59 et 40 régressions directes passent sur Windows et
+Linux. Vingt catégories du suivi et d'ORCA passent sous ASan/UBSan Linux.
+Les consommateurs CMake Windows et Linux installent le header public et
+appellent la préparation de population. Le format et le nommage des unités
+modifiées passent. Les deux hôtes de test utilisent quatre snapshots
+successifs. Le plan sur support horizontal et la session avec une jonction
+en hauteur atteignent leur destination et libèrent l'autorité. Dans les
+deux cas, le moteur applique la vitesse de jonction projetée, dont la
+composante x est 0,353397 au lieu d'une préférence supérieure à 0,4.
+Le pic total de préparation est de 8 128 octets pour le plan et de
+1 088 octets pour la session sur ce corpus. Ces valeurs incluent la
+préparation physique et ne mesurent pas un coût isolé d'ORCA.
+
+Le pilote exerce aussi la validation d'un bloc profil, le refus d'admission
+directe, les snapshots absents et périmés, le mauvais repère, la phase
+verrouillée et un quota nul de voisins. Les [preuves D59](evidence/orca-following.zip)
+contiennent le contexte, les scripts et 34 journaux. Archive de 32 435 octets,
+SHA256 `d926021d03835fb310d8a241c1558f834407ace30804701474b0586bc8faa928`.
+
+Ce raccord termine la tranche T17b à responsabilité entière. La coordination
+devra démontrer que plusieurs engagements physiques sont compatibles et
+que leur ordre d'application et leurs reçus préservent la preuve.

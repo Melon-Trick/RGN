@@ -107,8 +107,10 @@ pour calculer une vitesse dans le modèle linéaire. Il traite les acteurs
 externes par une borne de déplacement et vérifie la couverture des voisins
 atteignables. Le [contrôle continu D58](docs/kernel.md#avoidance-admission)
 qualifie l'admission de phases préparées sur les hôtes de test, y compris le
-refus d'une trajectoire accélérée. La composition publique par profils,
-l'actualisation des snapshots et la coordination restent ouvertes.
+refus d'une trajectoire accélérée. Le [suivi par profil](docs/kernel.md#following-avoidance)
+utilise un snapshot à jour à chaque frontière dans Plan et Session. Il
+traite les voisins en responsabilité entière. La coordination des autorités
+reste ouverte.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des

@@ -454,6 +454,8 @@ public:
         }
         if (report_.phase != NavigationSessionPhase::ready || !sequence_)
             return {NavigationAdmissionStatus::notReady, {}};
+        if (navigation_detail::requiresAvoidanceFollowing(configuration_.values()))
+            return {NavigationAdmissionStatus::refused, {NavigationIssue::invalidSettings}};
         if (lastExecution_ == identity)
             return {NavigationAdmissionStatus::refused, {NavigationIssue::invalidInput}};
         try {
@@ -575,7 +577,8 @@ public:
         return execution_ ? std::optional{execution_->report()} : std::nullopt;
     }
     std::optional<ExecutionProposal> propose(const MovementObservation& observation,
-                                             double step) override {
+                                             double step,
+                                             const AvoidancePhaseInput* avoidance) override {
         if (busy_) {
             fault_ = true;
             return {};
@@ -584,7 +587,7 @@ public:
             return {};
         busy_ = true;
         Leave leave{busy_};
-        auto result = execution_->propose(observation, step);
+        auto result = execution_->propose(observation, step, avoidance);
         settle();
         return result;
     }

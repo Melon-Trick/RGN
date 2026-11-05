@@ -204,7 +204,8 @@ ExecutionProblem MovementExecution::admit() {
     return coherent();
 }
 MovementPreparation MovementExecution::preparePhase(std::size_t index,
-                                                    const MovementObservation& observation) {
+                                                    const MovementObservation& observation,
+                                                    const AvoidancePhaseInput* avoidance) {
     const auto& base = movements_->phases()[index];
     auto request = base.candidate.request();
     request.initial = observation.state;
@@ -217,7 +218,8 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
     const MovementPhaseContext phase{*movements_,
                                      observation,
                                      index,
-                                     detail::editablePhaseVelocity(movements_->phases(), index)};
+                                     detail::editablePhaseVelocity(movements_->phases(), index),
+                                     avoidance};
     const auto health = [&] {
         if (const auto p = coherent(); p.issue != ExecutionIssue::none)
             return p.movement == MovementStatus::ready ? MovementStatus::invalidInput : p.movement;
@@ -413,7 +415,8 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
     return {update(ExecutionEvent::commandReady), pending_};
 }
 ExecutionProposal MovementExecution::propose(const MovementObservation& observation,
-                                             double requestedStep) {
+                                             double requestedStep,
+                                             const AvoidancePhaseInput* avoidance) {
     if (busy_)
         return {fail({ExecutionIssue::invalidInput}), {}};
     busy_ = true;
@@ -467,7 +470,7 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
             return {update(ExecutionEvent::completed), {}};
         }
         if (policy_) {
-            const auto prepared = preparePhase(0, observation);
+            const auto prepared = preparePhase(0, observation, avoidance);
             if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
                 return {update(ExecutionEvent::failed), {}};
             if (prepared.status != MovementStatus::ready)
@@ -486,7 +489,7 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
         const auto& next = movements_->phases()[movementIndex_ + 1];
         if (next.model->revision() != next.candidate.modelRevision())
             return {fail(movement(MovementStatus::stale)), {}};
-        const auto prepared = preparePhase(movementIndex_ + 1, observation);
+        const auto prepared = preparePhase(movementIndex_ + 1, observation, avoidance);
         peakPreparationBytes_ = std::max(peakPreparationBytes_, prepared.statistics.peakBytes);
         if (prepared.status != MovementStatus::ready)
             return {fail({ExecutionIssue::movementFailure, prepared.status, prepared.refusal}), {}};

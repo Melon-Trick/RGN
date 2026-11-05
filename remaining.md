@@ -208,7 +208,6 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   partage un snapshot immutable et interroge les enveloppes sous quotas, avec
   refus de couverture/troncature et lectures concurrentes qualifiées. T17a est
   terminée : diagnostic dense conservé, essai d'inlining rejeté pour ses compromis.
-  Ni évitement/ORCA ni coordination cochés.
   Le [backend privé de projection](docs/kernel.md#velocity-projection) prépare
   T17b : cinq catégories natives/instrumentées, résidus sous tolérance explicite
   et oracle indépendant. Le [calcul ORCA par paire](docs/kernel.md#orca-pair-constraints)
@@ -218,8 +217,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de déplacement déclarée. Le [contrôle continu D58](docs/kernel.md#avoidance-admission)
   s'exécute avant commande avec la trajectoire physique préparée. Deux phases
   positives sol/volume et un refus malgré une proposition D57 sont vérifiés.
-  Intégration par profils, renouvellement des snapshots, adoption réciproque
-  effective et coordination restent ouverts.
+  Le [raccord D59](docs/kernel.md#following-avoidance) active l'évitement par
+  profil et consomme les snapshots successifs dans Plan/Session. Deux parcours
+  observés sur support et en volume qualifient la première tranche T17b en
+  responsabilité entière. L'interruption sous occupations dynamiques,
+  l'adoption réciproque et la coordination restent ouvertes.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

@@ -569,11 +569,11 @@ namespace avoidance = rgn::avoidance_detail;
 constexpr SourceRevision crowdId{75, 1}, crowdFrame{76, 1}, crowdPolicy{77, 1};
 constexpr Vec3 bodyHalf{.1, .1, .1};
 
-avoidance::OrcaPopulation population(Fixture& fixture,
-                                     std::optional<Vec3> peer,
-                                     double speed,
-                                     bool cooperative = false,
-                                     bool staleSelf = false) {
+AvoidancePopulation population(Fixture& fixture,
+                               std::optional<Vec3> peer,
+                               double speed,
+                               bool cooperative = false,
+                               bool staleSelf = false) {
     auto self = fixture.host.observe({1}, fixture.actual);
     if (staleSelf)
         ++self.version;
@@ -600,17 +600,15 @@ avoidance::OrcaPopulation population(Fixture& fixture,
                                    fixture.memory);
     require(source.status == NeighborStatus::ready && source.source,
             "immutable avoidance fixture snapshot");
-    const auto view = avoidance::OrcaPopulation::prepare(
-        source.source,
-        {crowdPolicy, 2, speed, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
-        fixture.preparation);
-    require(view.status == avoidance::OrcaPopulationStatus::ready && view.population,
+    const auto view = AvoidancePopulation::prepare(
+        source.source, {2, speed, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9}, fixture.preparation);
+    require(view.status == NeighborStatus::ready && view.population,
             "prepared avoidance population");
     return *view.population;
 }
 
 void setGuard(Fixture& fixture,
-              avoidance::OrcaPopulation view,
+              AvoidancePopulation view,
               unsigned depth,
               std::size_t capacity = 1,
               double trackingError = 1e-6) {
@@ -620,12 +618,13 @@ void setGuard(Fixture& fixture,
                                                                  MovementTrajectory& path,
                                                                  WorkContext& work) {
             std::array<std::size_t, 1> indices{};
-            return view.validatePrepared({crowdId, crowdFrame, 0, trackingError, depth},
-                                         c.observation,
-                                         candidate,
-                                         path,
-                                         std::span{indices}.first(capacity),
-                                         work);
+            return avoidance::verifyAvoidancePhase(view,
+                                                   {crowdId, crowdFrame, 0, trackingError, depth},
+                                                   c.observation,
+                                                   candidate,
+                                                   path,
+                                                   std::span{indices}.first(capacity),
+                                                   work);
         };
 }
 
@@ -692,8 +691,9 @@ void avoidanceCandidate() {
     std::array<std::size_t, 1> indices{};
     std::array<avoidance::VelocityPlane, 1> planes{};
     WorkBudget proposalWork(1000);
-    const auto proposal =
-        view.propose({crowdId, crowdFrame, 0, 0, {2, 0, 0}, 2}, indices, planes, proposalWork);
+    const auto constraints = avoidance::constrainOrca(
+        view, {crowdId, crowdFrame, 0, 0, {2, 0, 0}, 2, {}}, indices, planes, proposalWork);
+    const auto proposal = avoidance::projectOrca(constraints, planes, {2, 0, 0}, proposalWork);
     require(proposal.status == avoidance::OrcaPopulationStatus::ready && proposal.velocity
                 && proposal.velocity->x < -1.5,
             "the D57 instantaneous proposal can retreat from the peer");

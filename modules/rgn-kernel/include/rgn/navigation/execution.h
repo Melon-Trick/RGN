@@ -4,6 +4,7 @@
 #include <memory>
 
 namespace rgn {
+struct AvoidancePhaseInput;
 enum class ExecutionPhase {
     ready,
     active,
@@ -42,6 +43,7 @@ struct MovementPhaseContext {
     // Structural events/final endpoint cannot change. Further semantic
     // permissions (models/mandatory junctions) belong to the trusted host policy.
     bool adjustableVelocity;
+    const AvoidancePhaseInput* avoidance{};
 };
 struct MovementPhaseTarget {
     MovementEndpointResult endpoint;
@@ -265,7 +267,11 @@ public:
     MovementExecution(const MovementExecution&) = delete;
     MovementExecution& operator=(const MovementExecution&) = delete;
     ExecutionReport report() const noexcept;
-    ExecutionProposal propose(const MovementObservation&, double requestedStep);
+    // A fresh avoidance input can be supplied at a phase boundary. The same
+    // borrow reaches target selection and validation. Active commands do not
+    // retain it or change their admitted trajectory.
+    ExecutionProposal
+    propose(const MovementObservation&, double requestedStep, const AvoidancePhaseInput* = nullptr);
     ExecutionUpdate acknowledge(const ExecutionReceipt&);
     // O(1), no callback/allocation/credit: protocol cancellation, like search
     // cancel(). Actual stopping remains pending under the host's physics budget.
@@ -278,7 +284,8 @@ private:
     bool validSettings() const noexcept;
     ExecutionProblem coherent() const noexcept;
     ExecutionProblem admit();
-    MovementPreparation preparePhase(std::size_t, const MovementObservation&);
+    MovementPreparation
+    preparePhase(std::size_t, const MovementObservation&, const AvoidancePhaseInput*);
     ExecutionProblem compare(const MovementObservation&, double elapsed, bool terminal);
     ExecutionUpdate fail(ExecutionProblem) noexcept;
     ExecutionUpdate update(ExecutionEvent event) const noexcept {

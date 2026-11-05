@@ -240,7 +240,8 @@ public:
             fault_ = true;
             return {};
         }
-        if (report_.phase != NavigationPhase::ready || !sequence_)
+        if (report_.phase != NavigationPhase::ready || !sequence_
+            || navigation_detail::requiresAvoidanceFollowing(configuration_.values()))
             return {};
         return std::optional<MovementExecution>(std::in_place,
                                                 std::move(sequence_),
@@ -258,7 +259,8 @@ public:
             fault_ = true;
             return false;
         }
-        if (destination || report_.phase != NavigationPhase::ready || !sequence_)
+        if (destination || report_.phase != NavigationPhase::ready || !sequence_
+            || navigation_detail::requiresAvoidanceFollowing(configuration_.values()))
             return false;
         destination.emplace(std::move(sequence_),
                             world_,

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/path_following.h>
 #include "phase_semantics.h"
+#include "../motion/avoidance/detail/orca_population.h"
 #include "../support/quota_resource.h"
 #include "../support/shared_resource_allocator.h"
 #include <algorithm>
@@ -62,6 +63,35 @@ MovementStatus movementStatus(SteeringStatus s) {
             return MovementStatus::invalidInput;
     }
 }
+Failure avoidanceFailure(avoidance_detail::OrcaPopulationStatus status) {
+    using Status = avoidance_detail::OrcaPopulationStatus;
+    switch (status) {
+        case Status::stale:
+            return {MovementStatus::stale};
+        case Status::workLimit:
+            return {MovementStatus::workLimit};
+        case Status::numericRange:
+            return {MovementStatus::numericRange};
+        case Status::neighborLimit:
+            return {MovementStatus::phaseLimit};
+        case Status::missingCoverage:
+        case Status::notSeparated:
+            return {MovementStatus::unsupported, MovementRefusal::coverage};
+        case Status::noCandidate:
+            return {MovementStatus::refused, MovementRefusal::velocity};
+        default:
+            return {MovementStatus::invalidInput};
+    }
+}
+
+std::size_t neighborCapacity(const AvoidancePhaseInput& input,
+                             const PathAvoidanceSettings& settings) {
+    // Exact observation matching established a valid self index. Bound storage
+    // by both the profile grant and the number of other observed bodies.
+    return std::min(settings.maximumNeighbors,
+                    input.population.source()->observations().size() - 1);
+}
+
 class Following final : public PathFollowingPolicy {
 public:
     Following(std::shared_ptr<const SteeringRegistry> registry,
@@ -76,7 +106,8 @@ public:
           distance_(s.lookAheadDistance), cost_(s.maximumPhaseCost),
           scan_(s.maximumLookAheadPhases), scratch_(s.maximumScratchBytes), checks_(checks),
           world_(world), revision_(revision), input_(p.input), source_(world.revision()),
-          permission_(p.revision), models_(&memory), fixed_(&memory), weights_(&memory) {}
+          permission_(p.revision), avoidance_(s.avoidance), models_(&memory), fixed_(&memory),
+          weights_(&memory) {}
     SourceRevision revision() const noexcept override {
         return revision_;
     }
@@ -85,6 +116,42 @@ public:
     }
     SourceRevision permissionsRevision() const noexcept override {
         return permission_;
+    }
+    MovementBodyCheck validatePrepared(const MovementPhaseContext& c,
+                                       const MovementCandidate& candidate,
+                                       MovementTrajectory& trajectory,
+                                       WorkContext& work) const override {
+        if (!avoidance_)
+            return MovementPhasePolicy::validatePrepared(c, candidate, trajectory, work);
+        const auto finish = [&](MovementStatus status) {
+            return MovementBodyCheck{status,
+                                     MovementRefusal::none,
+                                     MovementCoverage::wholeMovement,
+                                     candidate.sourceRevision()};
+        };
+        if (!c.avoidance)
+            return finish(MovementStatus::missingData);
+        const auto& input = *c.avoidance;
+        const auto matched =
+            avoidance_detail::matchAvoidanceObservation(input, avoidance_->frame, c.observation);
+        if (matched != MovementStatus::ready)
+            return finish(matched);
+        const auto capacity = neighborCapacity(input, *avoidance_);
+        if (!work.work.consume(capacity))
+            return finish(MovementStatus::workLimit);
+        std::pmr::vector<std::size_t> indices(capacity, &work.memory);
+        return avoidance_detail::verifyAvoidancePhase(
+            input.population,
+            {input.population.source()->description().revision,
+             avoidance_->frame,
+             input.selfIndex,
+             avoidance_->trackingError,
+             avoidance_->maximumSubdivision},
+            c.observation,
+            candidate,
+            trajectory,
+            indices,
+            work);
     }
     PathFollowingEvaluation evaluate(const MovementPhaseContext& c,
                                      WorkContext& context) const override {
@@ -131,6 +198,16 @@ public:
                     MovementStatus::invalidInput);
             const auto& current = phases[c.phase];
             auto endpoint = current.candidate.request().terminal;
+            if (avoidance_) {
+                charge();
+                require(c.avoidance != nullptr, MovementStatus::missingData);
+                const auto& input = *c.avoidance;
+                const auto matched = avoidance_detail::matchAvoidanceObservation(
+                    input, avoidance_->frame, c.observation);
+                require(matched == MovementStatus::ready, matched);
+                if (current.candidate.request().duration > input.population.settings().horizon)
+                    throw Failure{MovementStatus::unsupported, MovementRefusal::duration};
+            }
             const auto allowed = [&](const MovementModel* model) {
                 const auto less = [&](const Model& a, const MovementModel* b) {
                     charge();
@@ -213,6 +290,34 @@ public:
                         throw Failure{status};
                     require(bool(preferred.velocity), MovementStatus::invalidInput);
                     out.preference = preferred.velocity;
+                    // Build K bounded constraints once. The explicit W weight
+                    // trials share those O(K) buffers and each project in
+                    // O(K^3) worst case. Physical trial costs are separate.
+                    std::optional<avoidance_detail::OrcaConstraints> constraints;
+                    std::pmr::vector<std::size_t> indices(&pool);
+                    std::pmr::vector<avoidance_detail::VelocityPlane> planes(&pool);
+                    if (avoidance_) {
+                        const auto& input = *c.avoidance;
+                        const auto capacity = neighborCapacity(input, *avoidance_);
+                        require(context.work.consume(capacity), MovementStatus::workLimit);
+                        indices.resize(capacity);
+                        planes.resize(capacity);
+                        constraints = avoidance_detail::constrainOrca(
+                            input.population,
+                            {input.population.source()->description().revision,
+                             avoidance_->frame,
+                             c.observation.time,
+                             input.selfIndex,
+                             *preferred.velocity,
+                             steering_.maximumSpeed,
+                             {}},
+                            indices,
+                            planes,
+                            context.work);
+                        if (constraints->status != avoidance_detail::OrcaPopulationStatus::ready)
+                            throw avoidanceFailure(constraints->status);
+                        health();
+                    }
                     MovementRefusal refusal = MovementRefusal::capability;
                     bool found = false;
                     const auto trial = [&](const PreparedMovementPhase& base,
@@ -266,6 +371,13 @@ public:
                                               std::lerp(guide.y, wish.y, weight),
                                               std::lerp(guide.z, wish.z, weight)};
                         require(candidate.velocity.finite(), MovementStatus::numericRange);
+                        if (constraints) {
+                            const auto projected = avoidance_detail::projectOrca(
+                                *constraints, planes, candidate.velocity, context.work);
+                            if (!projected.velocity)
+                                throw avoidanceFailure(projected.status);
+                            candidate.velocity = *projected.velocity;
+                        }
                         if (trial(current, c.observation.state, candidate)
                             && trial(phases[c.phase + 1],
                                      candidate,
@@ -309,6 +421,7 @@ public:
     MovementChecks checks_;
     MovementWorld& world_;
     SourceRevision revision_, input_, source_, permission_;
+    std::optional<PathAvoidanceSettings> avoidance_;
     std::pmr::vector<Model> models_;
     std::pmr::vector<std::size_t> fixed_;
     std::pmr::vector<double> weights_;
@@ -317,7 +430,10 @@ public:
 }
 bool validPathFollowingSettings(const PathFollowingSettings& s) noexcept {
     return !s.strategy.empty() && nonnegative(s.lookAheadDistance)
-           && nonnegative(s.maximumPhaseCost);
+           && nonnegative(s.maximumPhaseCost)
+           && (!s.avoidance
+               || (s.avoidance->frame.identity && s.avoidance->frame.revision
+                   && nonnegative(s.avoidance->trackingError)));
 }
 MovementStatus validatePathFollowingWeights(std::span<const double> weights,
                                             WorkBudget& work) noexcept {

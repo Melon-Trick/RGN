@@ -78,7 +78,7 @@ install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revis
 install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h
     include/rgn/movement/movement_catalogue.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
-install(FILES include/rgn/motion/neighborhood.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
+install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h
     include/rgn/navigation/path_following.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
@@ -125,6 +125,10 @@ if(BUILD_TESTING)
     foreach(category configuration composition transactions authority resources)
         add_test(NAME "rgn.navigation-following-${category}" COMMAND rgn.navigation-following-contracts "${category}")
         set_tests_properties("rgn.navigation-following-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    foreach(category configuration journeys epochs geometry resources)
+        add_test(NAME "rgn.navigation-avoidance-${category}" COMMAND rgn.navigation-following-contracts "avoidance-${category}")
+        set_tests_properties("rgn.navigation-avoidance-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.path-following-contracts tests/path_following_tests.cpp)
     target_link_libraries(rgn.path-following-contracts PRIVATE RGN::Kernel)

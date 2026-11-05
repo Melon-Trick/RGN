@@ -2,8 +2,16 @@
 #pragma once
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/steering.h>
+#include <rgn/motion/avoidance.h>
 
 namespace rgn {
+struct PathAvoidanceSettings {
+    SourceRevision frame;
+    // Bound on continuous tracking at the planned clock, supplied by the host.
+    double trackingError;
+    std::size_t maximumNeighbors;
+    unsigned maximumSubdivision;
+};
 // No defaults. Cost cap is absolute, per prepared phase, not a route/search cost.
 // Look-ahead starts at the current guide endpoint; zero does not advance it.
 struct PathFollowingSettings {
@@ -11,6 +19,7 @@ struct PathFollowingSettings {
     double lookAheadDistance, maximumPhaseCost;
     std::size_t maximumLookAheadPhases, maximumModels, maximumFixedJunctions, maximumCandidates,
         maximumKeyBytes, maximumScratchBytes;
+    std::optional<PathAvoidanceSettings> avoidance;
 };
 bool validPathFollowingSettings(const PathFollowingSettings&) noexcept;
 MovementStatus validatePathFollowingWeights(std::span<const double>, WorkBudget&) noexcept;

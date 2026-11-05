@@ -96,6 +96,9 @@ inline void smoothingFailure(NavigationSmoothing& result, NavigationProblem prob
             result.report.statistics.sequence.controlBytes = 0;
     }
 }
+inline bool requiresAvoidanceFollowing(const NavigationSettings& settings) noexcept {
+    return settings.following && settings.following->selection.avoidance.has_value();
+}
 inline PathFollowingBuild prepareFollowing(const NavigationConfiguration& configuration,
                                            const MovementSequence& sequence,
                                            const NavigationFollowingInput& input,

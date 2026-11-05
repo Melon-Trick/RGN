@@ -6,8 +6,9 @@
 #include <utility>
 #include <vector>
 
-namespace rgn::avoidance_detail {
+namespace rgn {
 namespace {
+using namespace avoidance_detail;
 using Status = OrcaPopulationStatus;
 using interval_detail::Interval;
 using interval_detail::add;
@@ -55,8 +56,11 @@ Interval combinedRadius(Vec3 a, Vec3 b, Vec3 displacement, double rA, double rB,
     return add(add(add(point(rA), point(rB)), point(clearance)), error);
 }
 
-std::optional<Aabb> queryBounds(
-    Vec3 low, Vec3 high, double radius, Interval travel, const OrcaPopulationSettings& settings) {
+std::optional<Aabb> queryBounds(Vec3 low,
+                                Vec3 high,
+                                double radius,
+                                Interval travel,
+                                const AvoidancePopulationSettings& settings) {
     const auto otherDiameter = mul(point(2), point(settings.maximumActorRadius));
     const auto reach =
         add(add(add(point(radius), otherDiameter), travel), point(settings.clearance));
@@ -115,36 +119,36 @@ Status projectionStatus(ProjectionStatus status) {
 }
 } // namespace
 
-OrcaPopulation::OrcaPopulation(std::shared_ptr<const NeighborSource> source,
-                               const OrcaPopulationSettings& settings) noexcept
+AvoidancePopulation::AvoidancePopulation(std::shared_ptr<const NeighborSource> source,
+                                         const AvoidancePopulationSettings& settings) noexcept
     : source_(std::move(source)), settings_(settings) {}
 
-OrcaPopulationBuild OrcaPopulation::prepare(std::shared_ptr<const NeighborSource> source,
-                                            const OrcaPopulationSettings& settings,
-                                            WorkBudget& work) noexcept {
+AvoidancePopulationBuild AvoidancePopulation::prepare(std::shared_ptr<const NeighborSource> source,
+                                                      const AvoidancePopulationSettings& settings,
+                                                      WorkBudget& work) noexcept {
     if (!work.consume(1))
-        return {Status::workLimit, {}};
-    if (!valid(settings.reciprocalPolicy) || !std::isfinite(settings.horizon)
-        || settings.horizon <= 0 || !nonnegative(settings.maximumActorSpeed)
-        || !std::isfinite(settings.maximumActorRadius) || settings.maximumActorRadius <= 0
-        || !nonnegative(settings.clearance) || !settings.sideAxis.finite()
-        || settings.sideAxis == Vec3{} || !nonnegative(settings.perpendicularTolerance)
-        || !nonnegative(settings.normalInset) || !nonnegative(settings.maximumViolation))
-        return {Status::invalidSettings, {}};
+        return {NeighborStatus::workLimit, {}};
+    if (!std::isfinite(settings.horizon) || settings.horizon <= 0
+        || !nonnegative(settings.maximumActorSpeed) || !std::isfinite(settings.maximumActorRadius)
+        || settings.maximumActorRadius <= 0 || !nonnegative(settings.clearance)
+        || !settings.sideAxis.finite() || settings.sideAxis == Vec3{}
+        || !nonnegative(settings.perpendicularTolerance) || !nonnegative(settings.normalInset)
+        || !nonnegative(settings.maximumViolation))
+        return {NeighborStatus::invalidSettings, {}};
     if (!source || source.use_count() == 0)
-        return {Status::invalidSource, {}};
+        return {NeighborStatus::invalidInput, {}};
     const auto& description = source->description();
     if (!valid(description.revision) || !valid(description.frame)
         || !std::isfinite(description.sampledAt) || !std::isfinite(description.validUntil)
         || description.sampledAt > description.validUntil)
-        return {Status::invalidSource, {}};
+        return {NeighborStatus::invalidInput, {}};
     if (!description.coverage)
-        return {Status::missingCoverage, {}};
+        return {NeighborStatus::missingCoverage, {}};
     // N immutable observations checked once in O(N), no duplicated index or
     // radius table. Only the source handle and settings are retained, O(1).
     for (const auto& actor : source->observations()) {
         if (!work.consume(1))
-            return {Status::workLimit, {}};
+            return {NeighborStatus::workLimit, {}};
         const auto& observed = actor.observation;
         if (!observed.body.value || observed.time != description.sampledAt
             || !observed.state.position.finite()
@@ -155,57 +159,78 @@ OrcaPopulationBuild OrcaPopulation::prepare(std::shared_ptr<const NeighborSource
             || (actor.reciprocalPolicy
                 && (!valid(*actor.reciprocalPolicy)
                     || actor.knowledge != NeighborKnowledge::linearVelocity)))
-            return {Status::invalidSource, {}};
+            return {NeighborStatus::invalidInput, {}};
         const auto radius = radiusUpper(actor);
         if (!radius)
-            return {Status::numericRange, {}};
+            return {NeighborStatus::numericRange, {}};
         if (*radius <= 0 || *radius > settings.maximumActorRadius)
-            return {Status::actorBounds, {}};
+            return {NeighborStatus::invalidSettings, {}};
     }
-    return {Status::ready, OrcaPopulation{std::move(source), settings}};
+    return {NeighborStatus::ready, AvoidancePopulation{std::move(source), settings}};
 }
 
-OrcaProposal OrcaPopulation::propose(const OrcaProposalRequest& request,
-                                     std::span<std::size_t> neighbors,
-                                     std::span<VelocityPlane> planes,
-                                     WorkBudget& work) const noexcept {
+namespace avoidance_detail {
+MovementStatus matchAvoidanceObservation(const AvoidancePhaseInput& input,
+                                         SourceRevision frame,
+                                         const MovementObservation& observation) noexcept {
+    const auto* source = input.population.source();
+    if (!source || source->description().frame != frame
+        || input.selfIndex >= source->observations().size())
+        return MovementStatus::invalidInput;
+    const auto& snapshot = source->observations()[input.selfIndex].observation;
+    if (snapshot.time != observation.time || snapshot.body.value != observation.body.value
+        || snapshot.source != observation.source || snapshot.version != observation.version
+        || snapshot.state != observation.state || snapshot.owner != observation.owner)
+        return MovementStatus::stale;
+    return MovementStatus::ready;
+}
+
+OrcaConstraints constrainOrca(const AvoidancePopulation& population,
+                              const OrcaProposalRequest& request,
+                              std::span<std::size_t> neighbors,
+                              std::span<VelocityPlane> planes,
+                              WorkBudget& work) noexcept {
+    const auto* source = population.source();
+    const auto& settings = population.settings();
     const auto before = work.used();
     OrcaProposalStatistics statistics;
-    const auto finish = [&](Status status, std::optional<Vec3> velocity = {}) {
+    const auto finish = [&](Status status, double speed = 0, double allowance = 0) {
         statistics.work = work.used() - before;
-        return OrcaProposal{status, velocity, statistics};
+        return OrcaConstraints{status, speed, allowance, statistics};
     };
     if (!work.consume(1))
         return finish(Status::workLimit);
-    if (!source_)
+    if (!source)
         return finish(Status::invalidSource);
     if (!request.preferred.finite() || !nonnegative(request.maximumSpeed)
-        || request.maximumSpeed > settings_.maximumActorSpeed || !std::isfinite(request.sampledAt))
+        || request.maximumSpeed > settings.maximumActorSpeed || !std::isfinite(request.sampledAt))
         return finish(Status::invalidInput);
-    const auto& description = source_->description();
+    const auto& description = source->description();
     if (request.population != description.revision || request.sampledAt != description.sampledAt)
         return finish(Status::stale);
     if (request.frame != description.frame)
         return finish(Status::incompatibleFrame);
-    const auto observed = source_->observations();
+    const auto observed = source->observations();
     if (request.selfIndex >= observed.size())
         return finish(Status::invalidInput);
     const auto& self = observed[request.selfIndex];
-    if (self.reciprocalPolicy != settings_.reciprocalPolicy)
+    if (self.knowledge != NeighborKnowledge::linearVelocity)
+        return finish(Status::invalidInput);
+    if (request.reciprocalPolicy && self.reciprocalPolicy != request.reciprocalPolicy)
         return finish(Status::incompatiblePolicy);
 
     if (!work.consume(1))
         return finish(Status::workLimit);
     const auto center = self.observation.state.position;
     const auto radius = radiusUpper(self);
-    const auto travel = mul(point(settings_.horizon),
-                            add(point(request.maximumSpeed), point(settings_.maximumActorSpeed)));
+    const auto travel = mul(point(settings.horizon),
+                            add(point(request.maximumSpeed), point(settings.maximumActorSpeed)));
     const auto bounds =
-        radius ? queryBounds(center, center, *radius, travel, settings_) : std::nullopt;
+        radius ? queryBounds(center, center, *radius, travel, settings) : std::nullopt;
     if (!bounds)
         return finish(Status::numericRange);
     const auto workspace = neighbors.first(std::min(neighbors.size(), planes.size()));
-    const auto found = source_->query(
+    const auto found = source->query(
         {request.population, request.frame, request.sampledAt, *bounds, self.observation.body},
         workspace,
         work);
@@ -222,7 +247,7 @@ OrcaProposal OrcaPopulation::propose(const OrcaProposalRequest& request,
     // K query matches, with one constant-size geometry calculation per match.
     // O(K) scratch provided by the caller and O(1) local/retained space. Index
     // traversal and the deterministic O(K^3) worst-case projection cost extra.
-    const auto allowance = std::min(request.maximumSpeed, settings_.maximumViolation);
+    const auto allowance = std::min(request.maximumSpeed, settings.maximumViolation);
     for (const auto index : workspace.first(found.count)) {
         if (!work.consume(1))
             return finish(Status::workLimit);
@@ -235,24 +260,25 @@ OrcaProposal OrcaPopulation::propose(const OrcaProposalRequest& request,
         if (!otherRadius || !displacement.finite())
             return finish(Status::numericRange);
         const auto sum = combinedRadius(
-            center, otherCenter, displacement, *radius, *otherRadius, settings_.clearance);
+            center, otherCenter, displacement, *radius, *otherRadius, settings.clearance);
         if (!sum.valid())
             return finish(Status::numericRange);
         if (outOfReach(displacement, sum, travel))
             continue;
-        const bool reciprocal = other.reciprocalPolicy == settings_.reciprocalPolicy;
+        const bool reciprocal =
+            request.reciprocalPolicy && other.reciprocalPolicy == request.reciprocalPolicy;
         const auto plane = makeOrcaConstraint(
             {displacement,
              self.observation.state.velocity,
              reciprocal ? other.observation.state.velocity : Vec3{},
              sum.hi,
-             settings_.horizon,
-             settings_.sideAxis,
-             settings_.perpendicularTolerance,
-             settings_.normalInset,
+             settings.horizon,
+             settings.sideAxis,
+             settings.perpendicularTolerance,
+             settings.normalInset,
              allowance,
              reciprocal ? OrcaResponsibility::reciprocal : OrcaResponsibility::full,
-             reciprocal ? 0 : settings_.maximumActorSpeed},
+             reciprocal ? 0 : settings.maximumActorSpeed},
             work);
         if (!plane.plane)
             return finish(constraintStatus(plane.status));
@@ -263,20 +289,39 @@ OrcaProposal OrcaPopulation::propose(const OrcaProposalRequest& request,
     const auto cap = allowance > 0 && allowance < request.maximumSpeed
                          ? down(request.maximumSpeed - allowance)
                          : request.maximumSpeed - allowance;
-    const auto result = projectVelocity(
-        {planes.first(statistics.constraints), request.preferred, cap, allowance, planes.size()},
-        work);
-    if (!result.velocity)
-        return finish(projectionStatus(result.status));
-    return finish(Status::ready, result.velocity);
+    return finish(Status::ready, cap, allowance);
 }
 
-MovementBodyCheck OrcaPopulation::validatePrepared(const OrcaPhaseCheck& check,
-                                                   const MovementObservation& observation,
-                                                   const MovementCandidate& candidate,
-                                                   MovementTrajectory& trajectory,
-                                                   std::span<std::size_t> neighbors,
-                                                   WorkContext& context) const {
+OrcaProposal projectOrca(const OrcaConstraints& constraints,
+                         std::span<const VelocityPlane> planes,
+                         Vec3 preferred,
+                         WorkBudget& work) noexcept {
+    auto statistics = constraints.statistics;
+    if (constraints.status != Status::ready)
+        return {constraints.status, {}, statistics};
+    if (statistics.constraints > planes.size())
+        return {Status::invalidInput, {}, statistics};
+    const auto result = projectVelocity({planes.first(statistics.constraints),
+                                         preferred,
+                                         constraints.maximumSpeed,
+                                         constraints.allowance,
+                                         planes.size()},
+                                        work);
+    statistics.work += result.statistics.work;
+    return {result.velocity ? Status::ready : projectionStatus(result.status),
+            result.velocity,
+            statistics};
+}
+
+MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
+                                       const OrcaPhaseCheck& check,
+                                       const MovementObservation& observation,
+                                       const MovementCandidate& candidate,
+                                       MovementTrajectory& trajectory,
+                                       std::span<std::size_t> neighbors,
+                                       WorkContext& context) {
+    const auto* source = population.source();
+    const auto& settings = population.settings();
     const auto finish = [&](MovementStatus status,
                             MovementRefusal refusal = MovementRefusal::none) {
         return MovementBodyCheck{
@@ -284,26 +329,24 @@ MovementBodyCheck OrcaPopulation::validatePrepared(const OrcaPhaseCheck& check,
     };
     if (!context.work.consume(1))
         return finish(MovementStatus::workLimit);
-    if (!source_ || !nonnegative(check.trackingError))
+    if (!source || !nonnegative(check.trackingError))
         return finish(MovementStatus::invalidInput);
-    const auto& description = source_->description();
-    if (description.revision != check.population || description.sampledAt != observation.time
+    const auto& description = source->description();
+    if (description.revision != check.population
         || candidate.sourceRevision() != observation.source)
         return finish(MovementStatus::stale);
-    const auto observed = source_->observations();
+    const auto observed = source->observations();
     const auto& request = candidate.request();
     const auto duration = trajectory.duration();
-    if (description.frame != check.frame || check.selfIndex >= observed.size()
-        || request.body.value != observation.body.value || request.initial != observation.state
+    if (request.body.value != observation.body.value || request.initial != observation.state
         || !std::isfinite(duration) || duration <= 0 || duration != request.duration)
         return finish(MovementStatus::invalidInput);
+    if (const auto status =
+            matchAvoidanceObservation({population, check.selfIndex}, check.frame, observation);
+        status != MovementStatus::ready)
+        return finish(status);
     const auto& self = observed[check.selfIndex];
-    const auto& snapshot = self.observation;
-    if (snapshot.body.value != observation.body.value || snapshot.source != observation.source
-        || snapshot.version != observation.version || snapshot.state != observation.state
-        || snapshot.owner != observation.owner)
-        return finish(MovementStatus::stale);
-    if (duration > settings_.horizon)
+    if (duration > settings.horizon)
         return finish(MovementStatus::unsupported, MovementRefusal::duration);
     const auto root = trajectory.bounds(0, duration);
     if (root.status != MovementStatus::ready)
@@ -314,18 +357,18 @@ MovementBodyCheck OrcaPopulation::validatePrepared(const OrcaPhaseCheck& check,
     if (!radius)
         return finish(MovementStatus::numericRange);
     const auto selfHull = add(point(*radius), point(check.trackingError));
-    const auto travel = mul(point(duration), point(settings_.maximumActorSpeed));
+    const auto travel = mul(point(duration), point(settings.maximumActorSpeed));
     const auto bounds =
         selfHull.valid()
             ? queryBounds(
-                  root.bounds->minimum(), root.bounds->maximum(), selfHull.hi, travel, settings_)
+                  root.bounds->minimum(), root.bounds->maximum(), selfHull.hi, travel, settings)
             : std::nullopt;
     if (!bounds)
         return finish(MovementStatus::numericRange);
     const auto found =
-        source_->query({check.population, check.frame, observation.time, *bounds, observation.body},
-                       neighbors,
-                       context.work);
+        source->query({check.population, check.frame, observation.time, *bounds, observation.body},
+                      neighbors,
+                      context.work);
     if (context.work.exhausted())
         return finish(MovementStatus::workLimit);
     switch (found.status) {
@@ -358,7 +401,7 @@ MovementBodyCheck OrcaPopulation::validatePrepared(const OrcaPhaseCheck& check,
         if (!peerRadius)
             return finish(MovementStatus::numericRange);
         const auto distance =
-            add(add(point(selfHull.hi), point(*peerRadius)), point(settings_.clearance));
+            add(add(point(selfHull.hi), point(*peerRadius)), point(settings.clearance));
         if (!distance.valid())
             return finish(MovementStatus::numericRange);
         peers.push_back({other.observation.state.position, distance.hi});
@@ -366,11 +409,12 @@ MovementBodyCheck OrcaPopulation::validatePrepared(const OrcaPhaseCheck& check,
     const auto status = verifySweptClearance(trajectory,
                                              *root.bounds,
                                              peers,
-                                             settings_.maximumActorSpeed,
+                                             settings.maximumActorSpeed,
                                              check.maximumSubdivision,
                                              context);
     return finish(status,
                   status == MovementStatus::unsupported ? MovementRefusal::coverage
                                                         : MovementRefusal::none);
 }
-} // namespace rgn::avoidance_detail
+} // namespace avoidance_detail
+} // namespace rgn

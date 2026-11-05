@@ -294,8 +294,8 @@ void resources() {
 
 constexpr SourceRevision populationId{21, 1}, populationFrame{22, 1}, policy{13, 1};
 
-OrcaPopulationSettings populationSettings() {
-    return {policy, 2, 2, 1.5, .125, {0, 1, 0}, 1e-10, 1e-5, allowance};
+AvoidancePopulationSettings populationSettings() {
+    return {2, 2, 1.5, .125, {0, 1, 0}, 1e-10, 1e-5, allowance};
 }
 
 Aabb box(Vec3 minimum, Vec3 maximum) {
@@ -315,17 +315,25 @@ std::shared_ptr<const NeighborSource> sourceFor(std::span<const NeighborObservat
     return result.source;
 }
 
-OrcaPopulation prepared(std::shared_ptr<const NeighborSource> source,
-                        OrcaPopulationSettings settings) {
+AvoidancePopulation prepared(std::shared_ptr<const NeighborSource> source,
+                             AvoidancePopulationSettings settings) {
     WorkBudget work(100000);
-    const auto result = OrcaPopulation::prepare(std::move(source), settings, work);
-    require(result.status == OrcaPopulationStatus::ready && result.population,
-            "valid ORCA population");
+    const auto result = AvoidancePopulation::prepare(std::move(source), settings, work);
+    require(result.status == NeighborStatus::ready && result.population, "valid ORCA population");
     return *result.population;
 }
 
 OrcaProposalRequest request(std::size_t index, Vec3 preferred = {2, 0, 0}, double speed = 2) {
-    return {populationId, populationFrame, 0, index, preferred, speed};
+    return {populationId, populationFrame, 0, index, preferred, speed, policy};
+}
+
+OrcaProposal propose(const AvoidancePopulation& population,
+                     const OrcaProposalRequest& request,
+                     std::span<std::size_t> indices,
+                     std::span<VelocityPlane> planes,
+                     WorkBudget& work) {
+    const auto constraints = constrainOrca(population, request, indices, planes, work);
+    return projectOrca(constraints, planes, request.preferred, work);
 }
 
 Vec3 proposed(const OrcaProposal& result) {
@@ -362,7 +370,7 @@ void populationCoverage() {
         std::array<std::size_t, 82> indices{};
         std::array<VelocityPlane, 82> planes{};
         WorkBudget work(10000);
-        const auto result = view.propose(request(0), indices, planes, work);
+        const auto result = propose(view, request(0), indices, planes, work);
         const auto velocity = proposed(result);
         const auto hits = std::span{indices}.first(result.statistics.requiredNeighbors);
         std::size_t reachable{};
@@ -403,7 +411,7 @@ void populationExternal() {
         std::array<std::size_t, 1> indices{};
         std::array<VelocityPlane, 1> planes{};
         WorkBudget work(1000);
-        return view.propose(request(0, {2, 0, 0}, speed), indices, planes, work);
+        return propose(view, request(0, {2, 0, 0}, speed), indices, planes, work);
     };
     const auto unknown = proposed(predict(2));
     require(unknown.x < -1.5 && unknown.y == 0 && unknown.z == 0,
@@ -442,7 +450,8 @@ void populationReciprocal() {
     for (std::size_t index = 0; index < actors.size(); ++index) {
         const auto preferred = actors[index].observation.state.velocity;
         const auto speed = index % 2 == 0 ? 3. : 4.;
-        const auto result = view.propose(request(index, preferred, speed), neighbors, planes, work);
+        const auto result =
+            propose(view, request(index, preferred, speed), neighbors, planes, work);
         velocities[index] = proposed(result);
         require(result.statistics.constraints == 3 && velocities[index].length() <= speed,
                 "one policy and distinct profile speed caps");
@@ -468,8 +477,8 @@ void populationValidity() {
     std::array<std::size_t, 1> neighbors{};
     std::array<VelocityPlane, 1> planes{};
     const auto expect =
-        [&](const OrcaPopulation& population, OrcaProposalRequest input, Status status) {
-            const auto result = population.propose(input, neighbors, planes, work);
+        [&](const AvoidancePopulation& population, OrcaProposalRequest input, Status status) {
+            const auto result = propose(population, input, neighbors, planes, work);
             require(result.status == status && !result.velocity, "typed population refusal");
         };
     expect(view, request(0), Status::notSeparated);
@@ -488,16 +497,18 @@ void populationValidity() {
     expect(prepared(sourceFor(actors, coverage), settings), request(0), Status::incompatiblePolicy);
     const auto narrow = sourceFor(actors, box({-5, -5, -5}, {5, 5, 5}));
     expect(prepared(narrow, settings), request(1), Status::missingCoverage);
-    require(OrcaPopulation::prepare(sourceFor(actors, {}), settings, work).status
-                == Status::missingCoverage,
+    require(AvoidancePopulation::prepare(sourceFor(actors, {}), settings, work).status
+                == NeighborStatus::missingCoverage,
             "no unspecified outside coverage");
     auto tooSmall = settings;
     tooSmall.maximumActorRadius = .2;
-    require(OrcaPopulation::prepare(source, tooSmall, work).status == Status::actorBounds,
+    require(AvoidancePopulation::prepare(source, tooSmall, work).status
+                == NeighborStatus::invalidSettings,
             "an observed shape exceeding the declared radius is refused at setup");
     auto invalid = settings;
     invalid.maximumActorSpeed = std::numeric_limits<double>::infinity();
-    require(OrcaPopulation::prepare(source, invalid, work).status == Status::invalidSettings,
+    require(AvoidancePopulation::prepare(source, invalid, work).status
+                == NeighborStatus::invalidSettings,
             "unbounded unknown actors have no finite model");
 }
 
@@ -510,38 +521,40 @@ void populationResources() {
     const auto coverage = box({-30000, -30000, -30000}, {30000, 30000, 30000});
     auto source = sourceFor(actors, coverage);
     WorkBudget shortSetup(actors.size());
-    require(OrcaPopulation::prepare(source, settings, shortSetup).status == Status::workLimit,
+    require(AvoidancePopulation::prepare(source, settings, shortSetup).status
+                == NeighborStatus::workLimit,
             "all observations must fit the setup grant");
     WorkBudget setup(actors.size() + 1);
-    const auto build = OrcaPopulation::prepare(source, settings, setup);
-    require(build.status == Status::ready && build.population && setup.used() == actors.size() + 1,
+    const auto build = AvoidancePopulation::prepare(source, settings, setup);
+    require(build.status == NeighborStatus::ready && build.population
+                && setup.used() == actors.size() + 1,
             "one credit per observation after setup");
     const std::weak_ptr<const NeighborSource> original = source;
     source.reset();
     require(!original.expired(), "view keeps the same source alive");
     const auto& view = *build.population;
     WorkBudget work(1000);
-    const auto sparse = view.propose(request(0), {}, {}, work);
+    const auto sparse = propose(view, request(0), {}, {}, work);
     (void)proposed(sparse);
     require(sparse.statistics.requiredNeighbors == 0 && sparse.statistics.query.testedBodies < 8,
             "sparse query does not scan the population");
     const auto cost = sparse.statistics.work;
     WorkBudget shortProposal(cost - 1);
-    const auto refused = view.propose(request(0), {}, {}, shortProposal);
+    const auto refused = propose(view, request(0), {}, {}, shortProposal);
     require(refused.status == Status::workLimit && !refused.velocity, "no proposal on short grant");
     WorkBudget exactProposal(cost);
-    (void)proposed(view.propose(request(0), {}, {}, exactProposal));
+    (void)proposed(propose(view, request(0), {}, {}, exactProposal));
     require(exactProposal.used() == cost
-                && view.propose(request(0), {}, {}, exactProposal).status == Status::workLimit,
+                && propose(view, request(0), {}, {}, exactProposal).status == Status::workLimit,
             "proposal shares the cumulative grant");
-    require(proposed(view.propose(request(0, {2, 0, 0}, 0), {}, {}, work)) == Vec3{},
+    require(proposed(propose(view, request(0, {2, 0, 0}, 0), {}, {}, work)) == Vec3{},
             "zero speed remains literal even with an allowance");
 
     const std::array dense{actor(1, {}, {}), actor(2, {4, 0, 0}, {}), actor(3, {0, 0, 4}, {})};
     const auto local = prepared(sourceFor(dense, coverage), settings);
     std::array<std::size_t, 2> neighbors{};
     std::array<VelocityPlane, 1> planes{};
-    const auto tooMany = local.propose(request(0), neighbors, planes, work);
+    const auto tooMany = propose(local, request(0), neighbors, planes, work);
     require(tooMany.status == Status::neighborLimit && !tooMany.velocity
                 && tooMany.statistics.requiredNeighbors == 2 && tooMany.statistics.constraints == 0,
             "capacity failure never truncates the neighbor set");

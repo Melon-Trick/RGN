@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/version.h>
 #include <rgn/motion/neighborhood.h>
+#include <rgn/motion/avoidance.h>
 #include <rgn/world/geometry.h>
 #include <rgn/world/volume.h>
 #include <rgn/planning/volume_search.h>
@@ -839,5 +840,12 @@ int main() {
     if (neighborQuery.status != rgn::NeighborStatus::ready || neighborQuery.count != 1
         || neighborOutput[0] != 0)
         return 104;
+    const auto bounded = rgn::AvoidancePopulation::prepare(
+        neighborBuild.source, {1, 1, 2, .1, {0, 1, 0}, 0, 1e-5, 1e-9}, neighborWork);
+    if (bounded.status != rgn::NeighborStatus::ready || !bounded.population)
+        return 105;
+    const rgn::AvoidancePhaseInput avoidance{*bounded.population, neighborOutput[0]};
+    if (avoidance.population.source() != neighborBuild.source.get() || avoidance.selfIndex != 0)
+        return 106;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

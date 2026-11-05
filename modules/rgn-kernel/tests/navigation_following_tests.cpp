@@ -80,8 +80,20 @@ struct Chain final : MovementSource {
                                          {{2, 2, 2}, {}, {}, 0},
                                          {{4, 2, 2}, {}, {}, 0},
                                          {{6, 2, 4}, {}, {}, 0}}};
-    std::shared_ptr<const MovementModel> model =
-        MovementBuilder(demo::flying({20, 40, 20, 10}, {1, 1, 0}, 100)).build({20, 1}).model;
+    std::shared_ptr<const MovementModel> model;
+    explicit Chain(bool ground = false, bool vertical = false)
+        : model(MovementBuilder(ground ? demo::walking({20, 40, 20, 10}, {1, 1, 0})
+                                       : demo::flying({20, 40, 20, 10}, {1, 1, 0}, 100))
+                    .build({20, 1})
+                    .model) {
+        if (ground) {
+            for (auto& state : states) {
+                state.position.y = 0;
+                state.support = MovementSupport{1};
+            }
+        } else if (vertical)
+            states[2].position.y = 3;
+    }
     SourceRevision revision() const noexcept override {
         return {22, 1};
     }
@@ -131,9 +143,8 @@ struct Fixture {
     WorkBudget setup{credits}, planning{credits}, physics{credits}, executionWork{credits};
     NavigationSettings options;
     NavigationConfiguration configuration;
-    std::shared_ptr<Chain> source = std::make_shared<Chain>();
-    std::shared_ptr<SceneWorld> world = std::make_shared<SceneWorld>(
-        BoxBodyWorld{{1}, {50, 1}, {}, {.1, .1, .1}, false, 0, 20}, std::vector<Platform>{});
+    std::shared_ptr<Chain> source;
+    std::shared_ptr<SceneWorld> world;
     std::shared_ptr<SteeringRegistry> registry = std::make_shared<SteeringRegistry>();
     std::array<std::shared_ptr<const MovementModel>, 1> allowed{source->model};
     SearchRegistry search;
@@ -146,19 +157,37 @@ struct Fixture {
     WorkContext actual;
     explicit Fixture(bool persistent = false,
                      std::size_t policyBytes = 65536,
-                     std::string_view key = steeringAlgorithms::seek)
+                     std::string_view key = steeringAlgorithms::seek,
+                     std::optional<PathAvoidanceSettings> avoidance = {},
+                     bool ground = false,
+                     bool vertical = false)
         : options([&] {
               auto s = settings(persistent);
               s.following->maximumPolicyBytes = policyBytes;
               s.following->selection.strategy = key;
+              s.following->selection.avoidance = avoidance;
               return s;
           }()),
           configuration(config(options, setup, memory)),
+          source(std::make_shared<Chain>(ground, vertical)),
+          world(std::make_shared<SceneWorld>(
+              BoxBodyWorld{
+                  {1}, {50, 1}, ground ? Vec3{0, -10, 0} : Vec3{}, {.1, .1, .1}, ground, 0, 20},
+              ground ? std::vector<Platform>{{-5, 10, -5, 10}} : std::vector<Platform>{})),
           host(*world,
                *world,
                {1},
                source->states[0],
-               {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 65536, ForceConstraint::freeSpace, 1e-7}),
+               {2,
+                1000,
+                20,
+                20,
+                1e-7,
+                1e-7,
+                1e-7,
+                65536,
+                ground ? ForceConstraint::support : ForceConstraint::freeSpace,
+                1e-7}),
           actual{physics, memory} {
         world->domain = Aabb::fromCorners({-5, -5, -5}, {10, 10, 10});
         NavigationBuilder b;
@@ -210,9 +239,9 @@ struct Fixture {
     ExecutionReport report() const {
         return plan ? execution->report() : *session->execution();
     }
-    ExecutionProposal propose() {
-        return plan ? execution->propose(host.observe({1}, actual), .125)
-                    : *session->propose(host.observe({1}, actual), .125);
+    ExecutionProposal propose(const AvoidancePhaseInput* avoidance = nullptr) {
+        return plan ? execution->propose(host.observe({1}, actual), .125, avoidance)
+                    : *session->propose(host.observe({1}, actual), .125, avoidance);
     }
     void acknowledge(const ExecutionReceipt& r) {
         if (plan)
@@ -806,6 +835,219 @@ void resources() {
         f.finish();
     }
 }
+
+constexpr SourceRevision crowdFrame{80, 1};
+constexpr PathAvoidanceSettings avoidanceSettings{crowdFrame, 1e-6, 4, 12};
+
+AvoidancePopulation population(Fixture& fixture,
+                               std::uint64_t revision,
+                               std::optional<Vec3> peer = {},
+                               double horizon = 4,
+                               SourceRevision frame = crowdFrame) {
+    const auto self = fixture.host.observe({1}, fixture.actual);
+    const auto envelope = [](Vec3 point) {
+        constexpr Vec3 half{.1, .1, .1};
+        return *Aabb::fromCorners(point - half, point + half);
+    };
+    std::vector<NeighborObservation> observations{
+        {self, envelope(self.state.position), NeighborKnowledge::linearVelocity, {}}};
+    if (peer)
+        observations.push_back({{{2}, self.source, 1, self.time, {*peer, {}, {}, 0}, {}},
+                                envelope(*peer),
+                                NeighborKnowledge::positionOnly,
+                                {}});
+    const auto snapshot = NeighborPopulationBuilder()
+                              .observations(observations)
+                              .build({{81, revision},
+                                      frame,
+                                      self.time,
+                                      self.time,
+                                      Aabb::fromCorners({-30, -30, -30}, {30, 30, 30})},
+                                     {2, 2, 65536},
+                                     fixture.setup,
+                                     fixture.memory);
+    require(snapshot.status == NeighborStatus::ready && snapshot.source,
+            "publish current neighbors");
+    const auto result = AvoidancePopulation::prepare(
+        snapshot.source, {horizon, 1, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9}, fixture.setup);
+    require(result.status == NeighborStatus::ready && result.population,
+            "prepare one shared population");
+    return *result.population;
+}
+
+void avoidanceConfiguration() {
+    Memory memory;
+    WorkBudget work(credits);
+    auto common = settings();
+    NavigationOverrides profile;
+    profile.following = common.following;
+    profile.following->selection.avoidance = avoidanceSettings;
+    const auto resolve = [&] {
+        return NavigationConfigurationBuilder()
+            .common(common, {60, 1})
+            .profile(profile, {60, 2})
+            .requestPolicy({})
+            .resolve({61, 1}, limits, work, memory);
+    };
+    const auto configured = resolve();
+    require(configured.configuration
+                && configured.configuration->origins().following == ConfigurationOrigin::profile
+                && configured.configuration->values().following->selection.avoidance->frame
+                       == crowdFrame
+                && !common.following->selection.avoidance,
+            "one profile enables avoidance with the existing whole-section origin");
+    common.following->selection.avoidance = PathAvoidanceSettings{{}, 1e-6, 4, 12};
+    require(resolve().status == ConfigurationStatus::invalidSettings,
+            "masked invalid avoidance settings are rejected");
+    for (bool persistent : {false, true}) {
+        Fixture fixture(persistent, 65536, steeringAlgorithms::seek, avoidanceSettings);
+        const auto* guide = fixture.prepared();
+        if (fixture.plan) {
+            require(!fixture.plan->execution({72, 1})
+                        && !fixture.plan->execution(fixture.execution, {72, 1}),
+                    "active profile requires following in both plan overloads");
+        } else
+            require(fixture.session->admit({72, 1}, work).status
+                        == NavigationAdmissionStatus::refused,
+                    "session does not bypass the enabled profile");
+        require(fixture.prepared() == guide && fixture.follow(work).committed,
+                "the guide remains available to follow");
+    }
+}
+
+void avoidanceJourneys() {
+    for (bool persistent : {false, true}) {
+        WorkBudget grant(credits);
+        Fixture reference(persistent, 65536, steeringAlgorithms::seek, {}, !persistent, persistent);
+        require(reference.follow(grant).committed, "ordinary steering reference");
+        const auto preferred = reference.propose();
+        require(preferred.command
+                    && preferred.command->candidate().request().terminal.velocity.x > .4,
+                "control prefers more forward speed");
+        Fixture fixture(persistent,
+                        65536,
+                        steeringAlgorithms::seek,
+                        avoidanceSettings,
+                        !persistent,
+                        persistent);
+        require(fixture.follow(fixture.executionWork).committed,
+                "avoidance uses the existing owner");
+        const Vec3 peer{5.8, persistent ? 2. : 0., 0};
+        std::uint64_t revisions{};
+        Vec3 firstVelocity;
+        for (unsigned tick = 0; tick < 100 && fixture.report().phase != ExecutionPhase::completed;
+             ++tick) {
+            const auto report = fixture.report();
+            const bool boundary =
+                report.phase == ExecutionPhase::ready || report.movementElapsed == 2;
+            const auto proposal = [&] {
+                if (!boundary)
+                    return fixture.propose();
+                const auto view = population(fixture, ++revisions, peer);
+                const AvoidancePhaseInput input{view, 0};
+                return fixture.propose(&input);
+            }();
+            require(proposal.command.has_value(), "fresh snapshot admits each phase");
+            const auto& command = *proposal.command;
+            if (command.kind() == MovementCommandKind::begin) {
+                firstVelocity = command.candidate().request().terminal.velocity;
+                require(firstVelocity.x > .3 && firstVelocity.x < .36
+                            && firstVelocity.x
+                                   < preferred.command->candidate().request().terminal.velocity.x,
+                        "projected preference changes the planned junction velocity");
+            }
+            if (report.movementIndex == 0 && report.movementElapsed == 2)
+                require((fixture.host.snapshot().state.velocity - firstVelocity).length() < 1e-6,
+                        "host actually reached the projected junction velocity");
+            const auto receipt = fixture.host.submit(command, fixture.actual);
+            require(receipt.status == ExecutionReceiptStatus::applied,
+                    "observed physical application");
+            fixture.acknowledge(receipt);
+        }
+        require(
+            revisions == 4 && fixture.report().phase == ExecutionPhase::completed
+                && !fixture.host.snapshot().owner
+                && (fixture.host.snapshot().state.position - fixture.source->states.back().position)
+                           .length()
+                       < 1e-6,
+            "four borrowed snapshots through arrival and release");
+        std::printf("avoidance %s snapshots=%llu junction_x=%.6f preparation_bytes=%zu\n",
+                    persistent ? "volume-session" : "support-plan",
+                    static_cast<unsigned long long>(revisions),
+                    firstVelocity.x,
+                    fixture.report().peakPreparationBytes);
+    }
+}
+
+void avoidanceEpochs() {
+    WorkBudget work(credits);
+    Fixture missing(false, 65536, steeringAlgorithms::seek, avoidanceSettings);
+    require(missing.follow(work).committed, "activate avoidance");
+    const auto refused = missing.propose();
+    require(!refused.command
+                && refused.update.report.problem.movement == MovementStatus::missingData
+                && !missing.host.snapshot().owner,
+            "missing snapshot never starts a phase");
+
+    Fixture wrong(false, 65536, steeringAlgorithms::seek, avoidanceSettings);
+    require(wrong.follow(work).committed, "activate with an expected frame");
+    const auto other = population(wrong, 1, {}, 4, {80, 2});
+    const AvoidancePhaseInput wrongInput{other, 0};
+    const auto mismatch = wrong.propose(&wrongInput);
+    require(!mismatch.command
+                && mismatch.update.report.problem.movement == MovementStatus::invalidInput,
+            "incompatible frame refused");
+
+    Fixture stale(true, 65536, steeringAlgorithms::seek, avoidanceSettings);
+    require(stale.follow(work).committed, "activate under persistent ownership");
+    const auto first = population(stale, 1);
+    const AvoidancePhaseInput firstInput{first, 0};
+    auto begin = stale.propose(&firstInput);
+    require(begin.command.has_value(), "current snapshot starts");
+    stale.acknowledge(stale.host.submit(*begin.command, stale.actual));
+    for (unsigned tick = 0; tick < 30 && stale.report().movementElapsed < 2; ++tick) {
+        const auto advance = stale.propose();
+        require(advance.command.has_value(), "admitted phase needs no replacement snapshot");
+        stale.acknowledge(stale.host.submit(*advance.command, stale.actual));
+    }
+    const auto expired = stale.propose(&firstInput);
+    require(!expired.command && expired.update.report.problem.movement == MovementStatus::stale
+                && expired.update.report.phase == ExecutionPhase::needsInterruption
+                && stale.host.snapshot().owner,
+            "stale transition preserves owner and requests interruption");
+}
+
+void avoidanceGeometry() {
+    WorkBudget work(credits);
+    Fixture fixture(false, 65536, steeringAlgorithms::seek, avoidanceSettings);
+    const std::array<std::size_t, 1> fixed{1};
+    auto input = fixture.input();
+    input.permissions.fixedJunctions = fixed;
+    require(fixture.plan->follow(fixture.execution, {72, 1}, input, work).committed,
+            "profile admits fixed-junction setup");
+    const auto view = population(fixture, 1, Vec3{1, 2, 0}, 2);
+    const AvoidancePhaseInput request{view, 0};
+    const auto result = fixture.propose(&request);
+    require(!result.command && result.update.report.problem.movement == MovementStatus::unsupported
+                && result.update.report.problem.refusal == MovementRefusal::coverage
+                && result.update.report.policy && !result.update.report.policy->targetChanged
+                && !fixture.host.snapshot().owner,
+            "a locked trajectory still needs continuous separation");
+}
+
+void avoidanceResources() {
+    auto settings = avoidanceSettings;
+    settings.maximumNeighbors = 0;
+    WorkBudget work(credits);
+    Fixture fixture(false, 65536, steeringAlgorithms::seek, settings);
+    require(fixture.follow(work).committed, "explicit zero-neighbor quota is valid configuration");
+    const auto view = population(fixture, 1, Vec3{5.8, 2, 0});
+    const AvoidancePhaseInput input{view, 0};
+    const auto result = fixture.propose(&input);
+    require(!result.command && result.update.report.problem.movement == MovementStatus::phaseLimit
+                && !fixture.host.snapshot().owner,
+            "zero capacity refuses a relevant neighbor without truncation");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -849,6 +1091,16 @@ int main(int argc, char** argv) {
             authority();
         else if (c == "resources")
             resources();
+        else if (c == "avoidance-configuration")
+            avoidanceConfiguration();
+        else if (c == "avoidance-journeys")
+            avoidanceJourneys();
+        else if (c == "avoidance-epochs")
+            avoidanceEpochs();
+        else if (c == "avoidance-geometry")
+            avoidanceGeometry();
+        else if (c == "avoidance-resources")
+            avoidanceResources();
         else
             return 2;
         std::printf("navigation following %s passed\n", argv[1]);

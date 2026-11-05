@@ -446,3 +446,10 @@ T17b/D58 relie trois travaux indépendants, S03 sur la validation continue,
 S113 sur les occupations bornées et S114 sur l'élimination par enveloppes.
 S102 compare l'alternative à accélération proportionnelle et ne certifie pas
 les programmes physiques des hôtes RGN.
+
+T17b/D59 s'appuie sur S01 pour séparer préférence et locomotion, S05 pour la
+projection d'une préférence sous contraintes de voisinage, S113 pour la
+validation continue sous occupations bornées et S103 pour les données
+temporelles et repères nécessaires à un filtre de mouvement. Le passage
+explicite d'un snapshot emprunté par tentative est une décision d'ownership
+RGN. L'adoption simultanée du modèle S05 reste une condition distincte.

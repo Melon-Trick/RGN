@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T17b/D59 : activation par profils, entrée de snapshot publique et raccord
+ORCA au suivi. Cinq catégories `rgn.navigation-avoidance-` et régressions
+directes suivi/phase/évitement/exécution sur Windows et Linux. Pilote
+navigation-following et ORCA instrumentés sous Linux. Vérifier installation
+et consommateur CMake dans les préfixes existants, format et nommage ciblés.
+
 T17b/D58 : vérifier la trajectoire préparée contre les occupations du voisinage
 dans la préparation de phase. Cinq catégories D58, régressions directes
 `rgn.phase-policy-`, `rgn.path-following-`, `rgn.orca-`,
