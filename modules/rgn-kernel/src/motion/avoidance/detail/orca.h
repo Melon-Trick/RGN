@@ -19,6 +19,9 @@ struct OrcaPair {
     double normalInset;            // dimensionless, into the polar cone
     double maximumViolation;       // reserve the D55 coefficient-space allowance
     OrcaResponsibility responsibility;
+    // Bound on other-center displacement away from otherVelocity*t, divided
+    // by t. Only full responsibility supports nonzero uncertainty.
+    double otherSpeedUncertainty{};
 };
 enum class OrcaConstraintStatus {
     ready,
@@ -33,7 +36,8 @@ struct OrcaConstraint {
     std::uint64_t work{};
 };
 // Kinematic constraint construction for positive spherical radii/horizon.
-// Full responsibility assumes B maintains otherVelocity. Reciprocal use
+// Full responsibility bounds B within otherSpeedUncertainty*t of its nominal
+// linear position at every t in the horizon. Reciprocal use
 // requires the opposite plane from the same pair data, policy and arithmetic,
 // with simultaneous adoption. Never infer this from execution ownership.
 // No allocations, retained state, fallbacks, partial plane or physical effect.

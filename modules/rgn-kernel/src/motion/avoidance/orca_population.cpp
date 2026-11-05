@@ -1,0 +1,270 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "detail/orca_population.h"
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace rgn::avoidance_detail {
+namespace {
+using Status = OrcaPopulationStatus;
+using interval_detail::Interval;
+using interval_detail::add;
+using interval_detail::down;
+using interval_detail::mul;
+using interval_detail::up;
+Interval point(double value) {
+    return {value, value};
+}
+bool nonnegative(double value) {
+    return std::isfinite(value) && value >= 0;
+}
+bool valid(SourceRevision value) {
+    return value.identity != 0 && value.revision != 0;
+}
+
+double distanceUpper(double a, double b) {
+    return a == b ? 0 : up(std::abs(a - b));
+}
+
+std::optional<double> radiusUpper(const NeighborObservation& actor) {
+    const auto center = actor.observation.state.position;
+    const auto lo = actor.envelope.minimum(), hi = actor.envelope.maximum();
+    return upperLength({std::max(distanceUpper(lo.x, center.x), distanceUpper(hi.x, center.x)),
+                        std::max(distanceUpper(lo.y, center.y), distanceUpper(hi.y, center.y)),
+                        std::max(distanceUpper(lo.z, center.z), distanceUpper(hi.z, center.z))});
+}
+
+double subtractionError(double rounded, double a, double b) {
+    // Equal operands or subtraction with zero are exact. Otherwise one step
+    // away from zero bounds the error. Adjacent magnitudes subtract exactly
+    // under gradual underflow. Both directions of the pair get the same bound.
+    if (a == b || a == 0 || b == 0)
+        return 0;
+    const auto magnitude = std::abs(rounded);
+    return up(magnitude) - magnitude;
+}
+
+Interval combinedRadius(Vec3 a, Vec3 b, Vec3 displacement, double rA, double rB, double clearance) {
+    const auto error = add(add(point(subtractionError(displacement.x, a.x, b.x)),
+                               point(subtractionError(displacement.y, a.y, b.y))),
+                           point(subtractionError(displacement.z, a.z, b.z)));
+    // L1 bounds the Euclidean shift of the center. Expand the obstacle by the
+    // same amount in both directions so reciprocal planes stay compatible.
+    return add(add(add(point(rA), point(rB)), point(clearance)), error);
+}
+
+std::optional<Aabb>
+queryBounds(Vec3 center, double radius, Interval travel, const OrcaPopulationSettings& settings) {
+    const auto otherDiameter = mul(point(2), point(settings.maximumActorRadius));
+    const auto reach =
+        add(add(add(point(radius), otherDiameter), travel), point(settings.clearance));
+    if (!reach.valid())
+        return {};
+    // One peer radius reaches the peer center, the second reaches its observed
+    // AABB even when the center lies outside it. Outward bounds preserve closed
+    // overlaps at large coordinate offsets and at the coverage boundary.
+    return Aabb::fromCorners(
+        {down(center.x - reach.hi), down(center.y - reach.hi), down(center.z - reach.hi)},
+        {up(center.x + reach.hi), up(center.y + reach.hi), up(center.z + reach.hi)});
+}
+
+bool outOfReach(Vec3 displacement, Interval radius, Interval travel) {
+    const auto reach = add(point(radius.hi), travel);
+    const auto limit = mul(reach, reach);
+    const auto distance = dotBounds(displacement, displacement);
+    return limit.valid() && distance.valid() && distance.lo > limit.hi;
+}
+
+Status queryStatus(NeighborStatus status) {
+    switch (status) {
+        case NeighborStatus::missingCoverage:
+            return Status::missingCoverage;
+        case NeighborStatus::outputLimit:
+            return Status::neighborLimit;
+        case NeighborStatus::workLimit:
+            return Status::workLimit;
+        case NeighborStatus::numericRange:
+            return Status::numericRange;
+        default:
+            return Status::invalidSource;
+    }
+}
+
+Status constraintStatus(OrcaConstraintStatus status) {
+    switch (status) {
+        case OrcaConstraintStatus::workLimit:
+            return Status::workLimit;
+        case OrcaConstraintStatus::notSeparated:
+            return Status::notSeparated;
+        default:
+            return Status::numericRange;
+    }
+}
+
+Status projectionStatus(ProjectionStatus status) {
+    switch (status) {
+        case ProjectionStatus::workLimit:
+            return Status::workLimit;
+        case ProjectionStatus::noCandidate:
+            return Status::noCandidate;
+        default:
+            return Status::numericRange;
+    }
+}
+} // namespace
+
+OrcaPopulation::OrcaPopulation(std::shared_ptr<const NeighborSource> source,
+                               const OrcaPopulationSettings& settings) noexcept
+    : source_(std::move(source)), settings_(settings) {}
+
+OrcaPopulationBuild OrcaPopulation::prepare(std::shared_ptr<const NeighborSource> source,
+                                            const OrcaPopulationSettings& settings,
+                                            WorkBudget& work) noexcept {
+    if (!work.consume(1))
+        return {Status::workLimit, {}};
+    if (!valid(settings.reciprocalPolicy) || !std::isfinite(settings.horizon)
+        || settings.horizon <= 0 || !nonnegative(settings.maximumActorSpeed)
+        || !std::isfinite(settings.maximumActorRadius) || settings.maximumActorRadius <= 0
+        || !nonnegative(settings.clearance) || !settings.sideAxis.finite()
+        || settings.sideAxis == Vec3{} || !nonnegative(settings.perpendicularTolerance)
+        || !nonnegative(settings.normalInset) || !nonnegative(settings.maximumViolation))
+        return {Status::invalidSettings, {}};
+    if (!source)
+        return {Status::invalidSource, {}};
+    const auto& description = source->description();
+    if (!valid(description.revision) || !valid(description.frame)
+        || !std::isfinite(description.sampledAt) || !std::isfinite(description.validUntil)
+        || description.sampledAt > description.validUntil)
+        return {Status::invalidSource, {}};
+    if (!description.coverage)
+        return {Status::missingCoverage, {}};
+    // N immutable observations checked once in O(N), no duplicated index or
+    // radius table. Only the source handle and settings are retained, O(1).
+    for (const auto& actor : source->observations()) {
+        if (!work.consume(1))
+            return {Status::workLimit, {}};
+        const auto& observed = actor.observation;
+        if (!observed.body.value || observed.time != description.sampledAt
+            || !observed.state.position.finite()
+            || (actor.knowledge != NeighborKnowledge::positionOnly
+                && actor.knowledge != NeighborKnowledge::linearVelocity)
+            || (actor.knowledge == NeighborKnowledge::linearVelocity
+                && !observed.state.velocity.finite())
+            || (actor.reciprocalPolicy
+                && (!valid(*actor.reciprocalPolicy)
+                    || actor.knowledge != NeighborKnowledge::linearVelocity)))
+            return {Status::invalidSource, {}};
+        const auto radius = radiusUpper(actor);
+        if (!radius)
+            return {Status::numericRange, {}};
+        if (*radius <= 0 || *radius > settings.maximumActorRadius)
+            return {Status::actorBounds, {}};
+    }
+    return {Status::ready, OrcaPopulation{std::move(source), settings}};
+}
+
+OrcaProposal OrcaPopulation::propose(const OrcaProposalRequest& request,
+                                     std::span<std::size_t> neighbors,
+                                     std::span<VelocityPlane> planes,
+                                     WorkBudget& work) const noexcept {
+    const auto before = work.used();
+    OrcaProposalStatistics statistics;
+    const auto finish = [&](Status status, std::optional<Vec3> velocity = {}) {
+        statistics.work = work.used() - before;
+        return OrcaProposal{status, velocity, statistics};
+    };
+    if (!work.consume(1))
+        return finish(Status::workLimit);
+    if (!source_)
+        return finish(Status::invalidSource);
+    if (!request.preferred.finite() || !nonnegative(request.maximumSpeed)
+        || request.maximumSpeed > settings_.maximumActorSpeed || !std::isfinite(request.sampledAt))
+        return finish(Status::invalidInput);
+    const auto& description = source_->description();
+    if (request.population != description.revision || request.sampledAt != description.sampledAt)
+        return finish(Status::stale);
+    if (request.frame != description.frame)
+        return finish(Status::incompatibleFrame);
+    const auto observed = source_->observations();
+    if (request.selfIndex >= observed.size())
+        return finish(Status::invalidInput);
+    const auto& self = observed[request.selfIndex];
+    if (self.reciprocalPolicy != settings_.reciprocalPolicy)
+        return finish(Status::incompatiblePolicy);
+
+    if (!work.consume(1))
+        return finish(Status::workLimit);
+    const auto center = self.observation.state.position;
+    const auto radius = radiusUpper(self);
+    const auto travel = mul(point(settings_.horizon),
+                            add(point(request.maximumSpeed), point(settings_.maximumActorSpeed)));
+    const auto bounds = radius ? queryBounds(center, *radius, travel, settings_) : std::nullopt;
+    if (!bounds)
+        return finish(Status::numericRange);
+    const auto workspace = neighbors.first(std::min(neighbors.size(), planes.size()));
+    const auto found = source_->query(
+        {request.population, request.frame, request.sampledAt, *bounds, self.observation.body},
+        workspace,
+        work);
+    statistics.query = found.statistics;
+    statistics.requiredNeighbors =
+        found.status == NeighborStatus::ready ? found.count : found.requiredCount;
+    if (work.exhausted())
+        return finish(Status::workLimit);
+    if (found.status != NeighborStatus::ready)
+        return finish(queryStatus(found.status));
+    if (found.count > workspace.size())
+        return finish(Status::invalidSource);
+
+    // K query matches, with one constant-size geometry calculation per match.
+    // O(K) scratch provided by the caller and O(1) local/retained space. Index
+    // traversal and the deterministic O(K^3) worst-case projection cost extra.
+    const auto allowance = std::min(request.maximumSpeed, settings_.maximumViolation);
+    for (const auto index : workspace.first(found.count)) {
+        if (!work.consume(1))
+            return finish(Status::workLimit);
+        if (index >= observed.size() || index == request.selfIndex)
+            return finish(Status::invalidSource);
+        const auto& other = observed[index];
+        const auto otherCenter = other.observation.state.position;
+        const auto displacement = otherCenter - center;
+        const auto otherRadius = radiusUpper(other);
+        if (!otherRadius || !displacement.finite())
+            return finish(Status::numericRange);
+        const auto sum = combinedRadius(
+            center, otherCenter, displacement, *radius, *otherRadius, settings_.clearance);
+        if (!sum.valid())
+            return finish(Status::numericRange);
+        if (outOfReach(displacement, sum, travel))
+            continue;
+        const bool reciprocal = other.reciprocalPolicy == settings_.reciprocalPolicy;
+        const auto plane = makeOrcaConstraint(
+            {displacement,
+             self.observation.state.velocity,
+             reciprocal ? other.observation.state.velocity : Vec3{},
+             sum.hi,
+             settings_.horizon,
+             settings_.sideAxis,
+             settings_.perpendicularTolerance,
+             settings_.normalInset,
+             allowance,
+             reciprocal ? OrcaResponsibility::reciprocal : OrcaResponsibility::full,
+             reciprocal ? 0 : settings_.maximumActorSpeed},
+            work);
+        if (!plane.plane)
+            return finish(constraintStatus(plane.status));
+        planes[statistics.constraints++] = *plane.plane;
+    }
+    // Reserve the speed allowance as well as the coefficient allowance. For a
+    // zero cap, allowance and the projected speed both stay exactly zero.
+    const auto cap = allowance > 0 && allowance < request.maximumSpeed
+                         ? down(request.maximumSpeed - allowance)
+                         : request.maximumSpeed - allowance;
+    const auto result = projectVelocity(
+        {planes.first(statistics.constraints), request.preferred, cap, allowance, planes.size()},
+        work);
+    if (!result.velocity)
+        return finish(projectionStatus(result.status));
+    return finish(Status::ready, result.velocity);
+}
+} // namespace rgn::avoidance_detail

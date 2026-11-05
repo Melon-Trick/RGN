@@ -10,6 +10,18 @@ interval_detail::Interval dotBounds(Vec3 a, Vec3 b) noexcept {
     return add(add(mul({a.x, a.x}, {b.x, b.x}), mul({a.y, a.y}, {b.y, b.y})),
                mul({a.z, a.z}, {b.z, b.z}));
 }
+std::optional<double> upperLength(Vec3 value) noexcept {
+    using namespace interval_detail;
+    const auto squared = dotBounds(value, value);
+    if (!squared.valid())
+        return {};
+    if (squared.hi == 0)
+        return 0;
+    // Verify one outward representable step by squaring its lower bound.
+    const auto length = up(std::sqrt(squared.hi));
+    const auto check = mul({length, length}, {length, length});
+    return check.valid() && check.lo >= squared.hi ? std::optional{length} : std::nullopt;
+}
 namespace {
 struct Point2 {
     double x{}, y{};

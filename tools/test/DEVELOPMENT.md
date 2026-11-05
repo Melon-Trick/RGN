@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T17b/D57 : composition ORCA sur NeighborSource. Cinq catégories ciblées
+`rgn.orca-population-` (coverage, external, reciprocal, validity, resources)
+sur Windows/Linux et ASan/UBSan. Rejouer les cinq catégories D56 et D55 dans
+les mêmes configurations pour la borne de norme partagée et le terme
+d'incertitude. Oracles de portée et de séparation indépendants. Format et
+nommage des unités touchées. Arbres CMake existants, sorties bornées.
+
 T17b/D56 : construction numérique ORCA d'une paire dans algorithms/orca.cpp,
 consommation du projecteur D55 et d'un voisinage dans le pilote. Nouveau calcul
 privé seulement : cinq `rgn.orca-` geometry/reciprocity/projection/validity/resources

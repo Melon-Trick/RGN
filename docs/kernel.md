@@ -4966,7 +4966,83 @@ Le contexte, les scripts et 17 journaux sont conservés dans
 [les preuves D56](evidence/orca-constraints.zip), 18 497 octets,
 SHA256 `afa2bbfdb4a59087ab3eff72fb823cccc2bba7c505fe901ae29990b12b4d7ea5`.
 
-T17b se poursuit avec le modèle de population et la sélection complète des
-voisins sous hypothèses déclarées, puis avec la consommation par l'autorité
-de mouvement existante. La prédiction des acteurs externes, l'accélération,
-la résolution des chevauchements et la coordination restent à qualifier.
+Le [service de population](#orca-population) assemble les contraintes sur le
+voisinage partagé et ajoute le cas d'un voisin externe à déplacement borné.
+
+<a id="orca-population"></a>
+
+## Voisinage et proposition ORCA — T17b/D57
+
+Une vue immuable prépare le calcul sur un `NeighborSource` existant. Elle
+valide la version, le repère, l'instant et les enveloppes en une passe sur
+les N observations. Elle retient le pointeur partagé et les réglages, sans
+copie des corps ni nouvel index. Une proposition reçoit l'indice stable du
+corps dans le snapshot, la version, le repère, l'instant exact, la préférence
+et la limite de vitesse du profil. La fraîcheur d'une observation après
+cet instant ne prolonge pas la validité de sa position pour ce calcul.
+
+La politique déclare un horizon `T`, une borne globale de rayon `M`, une
+borne `V` telle que chaque référence se déplace d'au plus `Vt` sur
+`[0,T]`, et une marge de séparation. L'hôte assure ces bornes, y compris
+pour les acteurs initialement hors couverture. Les sphères centrées sur les
+références doivent contenir les corps sur l'horizon, avec un rayon calculé
+depuis l'enveloppe initiale. Une apparition sans observation ou un changement
+du corps hors de cette borne invalide le modèle.
+
+Pour un corps de rayon `r` et une limite de vitesse `s`, un centre
+menaçant est à distance au plus `r + M + T(s+V) + marge`. Son enveloppe
+observée est à au plus `M` de ce centre même lorsque le pivot est à
+l'extérieur de l'enveloppe. Le demi-côté du cube interrogé ajoute donc
+un deuxième `M`. Les coins sont arrondis vers l'extérieur et le BVH exige
+la couverture complète du cube. Dans les résultats, une comparaison
+d'intervalles écarte uniquement les sphères prouvées hors d'atteinte.
+La différence des positions est calculée en double et son erreur L1
+symétrique est absorbée dans le rayon de la paire.
+
+La demi-responsabilité exige la même révision de politique et l'adoption
+simultanée de propositions compatibles. Pour tout autre acteur, connu ou
+position seulement, les centres futurs admissibles forment une boule de
+rayon `Vt` autour de sa référence observée. Dans l'espace des vitesses,
+cette enveloppe ajoute `V||n||` au support D56, avec responsabilité entière
+et sans gonfler la sphère initiale. La taille de l'ensemble reflète la borne
+commune, qui peut être trop large pour laisser une proposition.
+
+La vue ne conserve aucun tampon. Chaque appel fournit les spans d'indices
+et de plans, avec refus si tous les résultats bruts ne tiennent pas. En plus
+du parcours BVH, K voisins coûtent **O(K)** de préparation et de scratch
+appelant. La projection déterministe peut coûter **O(K³)** au pire. La vue et
+le calcul gardent **O(1)** de mémoire locale et de mémoire supplémentaire
+retenue. Le même budget couvre les étapes cumulatives. L'allowance est réservée
+dans les plans et dans la vitesse, avec une limite nulle effective à vitesse
+zéro. La saturation, l'incertitude numérique et l'absence de proposition
+sont distinctes des refus de modèle, de couverture ou de séparation.
+
+Le rayon supplémentaire de la requête couvre les pivots excentrés. Une
+requête limitée à un nombre de voisins pourrait en omettre. La prédiction
+ensembliste couvre les acteurs externes sous le modèle de déplacement déclaré,
+alors qu'une extrapolation de leur dernière vitesse aurait besoin d'une
+garantie supplémentaire. Sources et compromis dans
+[le catalogue D57](research/refoundation_sources.md).
+
+Les cinq catégories coverage/external/reciprocal/validity/resources et les dix
+régressions D55/D56 passent sur Windows, Linux et sous ASan/UBSan Linux.
+L'oracle exhaustif confirme la couverture de 82 acteurs à l'origine et avec
+un décalage de coordonnées de 2^40, dont un acteur au pivot extérieur. Le test
+de voisin externe vérifie le recul nécessaire, la marge continue et le refus
+en cas de vitesse de recul insuffisante. Quatre acteurs qui adoptent ensemble
+leur proposition avec deux limites de vitesse distinctes gardent leur
+séparation dans le modèle linéaire.
+
+Dans le corpus clairsemé de 257 acteurs, la préparation consomme 258 crédits.
+Chaque requête mesurée pour le corps isolé teste quatre enveloppes et consomme
+22 crédits. Un crédit manquant refuse, ainsi qu'un buffer qui tronquerait les
+résultats. Ces chiffres décrivent ce corpus, sans estimation de débit ou de
+coût en scène dense. Le format est conforme sur 174 fichiers et le contrôle
+de nommage couvre les quatre unités concernées, normales et instrumentées.
+Les [preuves D57](evidence/orca-population.zip) incluent le contexte, les
+commandes et 22 journaux. Archive de 22 292 octets, SHA256
+`4e2f7d3fe8a54a20899ae352ca07af5f15d45557a7a96c6e61a8eaa77ff7df76`.
+
+Le prochain raccord doit valider la trajectoire réellement préparée et la
+publication par l'autorité existante, notamment sous accélération. La
+proposition D57 porte sur le modèle de vitesse instantanée et constante.

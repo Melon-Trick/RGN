@@ -99,15 +99,13 @@ classé ; il ne représente pas 126 algorithmes déjà implémentés.
 
 Le [voisinage observé](docs/kernel.md#observed-neighbors) dispose d'un snapshot
 partagé, requêtes d'enveloppes sous quotas et refus sans résultats tronqués.
-Il prépare l'évitement ; aucun ORCA ou multi-agent coordonné n'est encore livré.
 Le diagnostic CPU des corpus denses est conservé avec ses compromis ; l'essai
 d'inlining n'a pas été retenu. Les [implémentations des familles](docs/architecture.md#séparation-des-stratégies-et-de-leur-backend--d54)
-sont séparées sous `algorithms/`, avec leurs backends partagés. L'évitement réel
-est la prochaine tranche.
-Le [calcul privé d'ORCA par paire](docs/kernel.md#orca-pair-constraints) construit
-des contraintes et les applique au modèle linéaire dans les tests natifs.
-La sélection des voisins en production, la prédiction et le raccord physique
-restent à qualifier.
+sont séparées sous `algorithms/`, avec leurs backends partagés.
+Le [service privé ORCA](docs/kernel.md#orca-population) réutilise le voisinage
+pour calculer une vitesse dans le modèle linéaire. Il traite les acteurs
+externes par une borne de déplacement et vérifie la couverture des voisins
+atteignables. L'admission physique et la coordination restent ouvertes.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des

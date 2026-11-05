@@ -213,8 +213,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   T17b : cinq catégories natives/instrumentées, résidus sous tolérance explicite
   et oracle indépendant. Le [calcul ORCA par paire](docs/kernel.md#orca-pair-constraints)
   est qualifié pour les sphères initialement séparées à vitesses constantes.
-  Modèle de population, sélection complète des voisins, coopération/prédiction
-  et réalisation physique restent ouverts.
+  Le [raccord de population D57](docs/kernel.md#orca-population) qualifie la
+  sélection locale, la couverture complète et la prédiction externe sous borne
+  de déplacement déclarée. Admission physique, adoption réciproque effective
+  et coordination restent ouvertes.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

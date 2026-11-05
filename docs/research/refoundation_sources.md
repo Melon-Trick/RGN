@@ -426,3 +426,14 @@ du signe près des tangences. RGN combine ces idées dans sa propre construction
 avec une normale rentrée dans le cône polaire et une vérification par intervalles.
 Les garanties pour une rampe d'accélération et pour un corps non sphérique
 nécessitent leur propre modèle et leur propre validation.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S113 | Althoff et Dolan, [Online Verification of Automated Road Vehicles Using Reachability Analysis](https://publications.ri.cmu.edu/online-verification-of-automated-road-vehicles-using-reachability-analysis) | Les occupations futures sont des ensembles déterminés par les incertitudes du modèle, comparés sur tout l'intervalle. Le modèle routier est distinct du noyau. RGN dérive ici sa propre enveloppe isotrope à partir d'une borne de déplacement. |
+
+T17b/D57 associe S05 pour la composition d'un obstacle de vitesse avec un
+ensemble de réponses possibles, S104 pour réutiliser l'index d'enveloppes,
+S113 pour la portée d'une prédiction ensembliste et S111 pour les bornes
+numériques. Les quatre travaux sont indépendants. La portée locale et le
+support de la boule grandissante sont dérivés dans le noyau et vérifiés par
+des oracles sur le modèle déclaré.

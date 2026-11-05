@@ -63,20 +63,9 @@ std::optional<Vec3> boundaryNormal(const OrcaPair& pair, Vec3 axis, double dista
     return result.finite() ? std::optional{result} : std::nullopt;
 }
 
-std::optional<double> upperLength(Vec3 value) {
-    const auto squared = dotBounds(value, value);
-    if (!squared.valid() || squared.hi <= 0)
-        return {};
-    // One outward representable step, then verify; never assume a library
-    // sqrt is a certificate or loop/retry if it does not produce one.
-    const auto length = up(std::sqrt(squared.hi));
-    const auto check = mul(point(length), point(length));
-    return check.valid() && check.lo >= squared.hi ? std::optional{length} : std::nullopt;
-}
-
 std::optional<double> supportUpper(const OrcaPair& pair, Vec3 outward) {
     const auto length = upperLength(outward);
-    if (!length)
+    if (!length || *length == 0)
         return {};
     const auto numerator =
         add(dotBounds(outward, pair.displacement), mul(point(pair.combinedRadius), point(*length)));
@@ -89,8 +78,11 @@ std::optional<double> supportUpper(const OrcaPair& pair, Vec3 outward) {
     const auto quotient = numerator.hi / pair.horizon;
     if (!std::isfinite(quotient))
         return {};
-    const auto result = up(quotient);
-    return std::isfinite(result) ? std::optional{result} : std::nullopt;
+    // The deviation ball grows as U*t in position space, so it contributes
+    // U*|n| to every velocity-space support without changing initial separation.
+    const auto support =
+        add(point(up(quotient)), mul(point(pair.otherSpeedUncertainty), point(*length)));
+    return support.valid() ? std::optional{support.hi} : std::nullopt;
 }
 } // namespace
 
@@ -109,7 +101,9 @@ OrcaConstraint makeOrcaConstraint(const OrcaPair& pair, WorkBudget& work) noexce
         || !pair.sideAxis.finite() || pair.sideAxis == Vec3{} || !std::isfinite(pair.combinedRadius)
         || pair.combinedRadius <= 0 || !std::isfinite(pair.horizon) || pair.horizon <= 0
         || !nonnegative(pair.perpendicularTolerance) || !nonnegative(pair.normalInset)
-        || !nonnegative(pair.maximumViolation)
+        || !nonnegative(pair.maximumViolation) || !nonnegative(pair.otherSpeedUncertainty)
+        || (pair.responsibility == OrcaResponsibility::reciprocal
+            && pair.otherSpeedUncertainty != 0)
         || (pair.responsibility != OrcaResponsibility::reciprocal
             && pair.responsibility != OrcaResponsibility::full))
         return finish(Status::invalidInput);

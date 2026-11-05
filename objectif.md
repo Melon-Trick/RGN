@@ -97,25 +97,29 @@ laisser explicitement ouverts les domaines et mouvements non qualifiés.
 
 ### Prochaine action
 
-Le [calcul privé D55/D56](docs/kernel.md#orca-pair-constraints) couvre désormais
-projection et construction des contraintes de paires dans le modèle sphérique
-linéaire. Le prochain lot doit raccorder ces calculs à une population réelle.
+Le [service de population D57](docs/kernel.md#orca-population) assemble le
+voisinage et rend une proposition cinématique. La prochaine tranche doit
+relier cette proposition à la trajectoire préparée et à son admission.
 
-1. Auditer les contrats de `NeighborSource`, les permissions de profils et la
-   préparation physique. Définir une politique de population qui rend explicites
-   repère, instant, horizons, corps, bornes de vitesse et hypothèses de réponse.
-2. Comparer les options de couverture. Chercher une requête locale qui exclut
-   seulement les acteurs hors d'atteinte sous une borne établie. Distinguer
-   bornes connues des acteurs hors couverture et données simplement absentes.
-   Étudier une enveloppe atteignable pour un acteur externe dont la vitesse
-   est inconnue, et le refus explicite lorsque sa prédiction est insuffisante.
-3. Spécifier les ressources et les erreurs avant code. Viser un snapshot partagé
-   sans balayage de tous les acteurs par agent, une marge de conversion monde →
-   déplacement relatif vérifiable, et une proposition testable avec les briques
-   privées existantes. Documenter les alternatives et trois sources indépendantes.
-4. Qualifier la composition population/projection sur plusieurs scènes et cas de
-   refus. Puis raccorder une tranche physique à l'autorité existante et vérifier
-   les limites d'accélération et d'engagement à partir des trajectoires réalisées.
+1. Auditer `MovementPhasePolicy`, `MovementExecution::preparePhase`,
+   `MovementTrajectory` et les vérificateurs continus existants. Localiser
+   la frontière entre une préférence de vitesse, la trajectoire que le modèle
+   prépare et la première commande susceptible d'être appliquée.
+2. Comparer la vérification continue de la trajectoire préparée contre des
+   occupations bornées, une enveloppe d'écart par rapport à la vitesse D57
+   et un modèle qui applique immédiatement la vitesse. Spécifier les domaines,
+   les bornes de repères/temps, la précision et les refus sous crédits avant
+   le code, avec au moins trois sources indépendantes. Garder le traitement
+   d'un acteur externe distinct d'un engagement réciproque.
+3. Raccorder une tranche physique via les propriétaires existants. Préserver
+   la version du snapshot, les permissions et la validation du corps, les
+   phases verrouillées, les interruptions et les reçus. Un refus ne publie
+   aucune proposition non vérifiée. La simultanéité de deux adoptions doit être
+   démontrée avant d'en utiliser la garantie.
+4. Qualifier trois à cinq catégories ciblées. Inclure un mouvement que D57
+   proposerait mais que sa réalisation physique doit refuser, un voisin
+   externe sous borne et des scénarios physiquement observés dans les domaines
+   supportés. Mesurer ressources et performance dans ce pipeline consommé.
 
 La couverture des **126 intentions steering** demeure ouverte : 9 primitives,
 6 recettes composées, 28 responsabilités hôtes, 83 capacités différées dans

@@ -37,6 +37,7 @@ list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/algorithms/bvh_neighbors.cpp
     src/motion/avoidance/algorithms/orca.cpp
+    src/motion/avoidance/orca_population.cpp
     src/motion/avoidance/detail/velocity_projection.cpp)
 list(APPEND kernelSources src/motion/smoothing/registry.cpp src/motion/smoothing/algorithms/greedy_shortcut.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
@@ -98,6 +99,10 @@ if(BUILD_TESTING)
     foreach(category geometry reciprocity projection validity resources)
         add_test(NAME "rgn.orca-${category}" COMMAND rgn.orca-contracts "${category}")
         set_tests_properties("rgn.orca-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    foreach(category coverage external reciprocal validity resources)
+        add_test(NAME "rgn.orca-population-${category}" COMMAND rgn.orca-contracts "population-${category}")
+        set_tests_properties("rgn.orca-population-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.velocity-projection-contracts tests/velocity_projection_tests.cpp)
     target_link_libraries(rgn.velocity-projection-contracts PRIVATE RGN::Kernel Threads::Threads)
