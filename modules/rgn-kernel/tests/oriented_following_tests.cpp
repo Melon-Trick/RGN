@@ -126,7 +126,7 @@ public:
         return source;
     }
     SourceRevision steeringFrame() const noexcept override {
-        return frame;
+        return activeFrame;
     }
     Vec3 gravity() const noexcept override {
         return {};
@@ -145,7 +145,7 @@ public:
                     o.body,
                     source,
                     o.version - (staleAt == observations),
-                    {basis(angle.angle) * -1, normal * angle.speed, {frame, o.time}},
+                    {basis(angle.angle) * -1, normal * angle.speed, {activeFrame, o.time}},
                     center,
                     motion}};
     }
@@ -270,6 +270,7 @@ public:
 
     Vec3 normal, center;
     MovementObservation current;
+    SourceRevision activeFrame{frame};
     double obstacleRadius{};
     unsigned observations{}, resolutions{}, sweeps{}, staleAt{}, expireAt{};
     bool allocate{};
@@ -326,7 +327,8 @@ private:
 };
 
 struct Fixture {
-    explicit Fixture(bool ground = true, bool obstacle = false) : host(ground) {
+    explicit Fixture(bool ground = true, bool obstacle = false, bool direct = true)
+        : world(std::make_shared<OrbitHost>(ground)), host(*world) {
         if (obstacle) {
             host.current.state.hostState = encode(-.55, 0);
             host.obstacleRadius = 3.10;
@@ -340,6 +342,8 @@ struct Fixture {
             states[i].velocity = cross(host.normal, host.basis(angle)) * 1.44;
         }
         host.current.state = states.front();
+        if (!direct)
+            return;
         std::array<MovementPhase, 4> phases;
         for (std::size_t i = 0; i < phases.size(); ++i)
             phases[i] = {models.front(), {}, interval, states[i + 1]};
@@ -416,7 +420,8 @@ struct Fixture {
         step(ExecutionEvent::advanced);
         step(final ? ExecutionEvent::completed : ExecutionEvent::advanced);
     }
-    OrbitHost host;
+    std::shared_ptr<OrbitHost> world;
+    OrbitHost& host;
     MovementChecks checks{8192, error, error};
     MovementExecutionSettings executionSettings{error, error, 0, tick, 8192};
     SteeringSettings steering{4,
@@ -440,9 +445,8 @@ struct Fixture {
     std::optional<MovementExecution> execution;
 };
 
-void arc(bool ground) {
-    Fixture f(ground);
-    f.install(f.build());
+template <class Route>
+void verifyArc(Route& f) {
     double maximumRadiusError{}, maximumFacingError{};
     for (std::size_t i = 0; i < f.states.size() - 1; ++i) {
         f.step(ExecutionEvent::began);
@@ -471,6 +475,12 @@ void arc(bool ground) {
                 maximumRadiusError,
                 maximumFacingError,
                 static_cast<unsigned long long>(f.work.used()));
+}
+
+void arc(bool ground) {
+    Fixture f(ground);
+    f.install(f.build());
+    verifyArc(f);
 }
 
 void collision() {
@@ -542,6 +552,298 @@ void observations() {
                 && quota.host.sweeps == 0 && !quota.host.current.owner,
             "swallowed scratch exhaustion prevents oriented admission");
 }
+
+class ArcSource final : public MovementSource {
+public:
+    ArcSource(const Fixture& fixture)
+        : states_(fixture.states), model_(fixture.models.front()),
+          body_(fixture.host.current.body) {}
+    SourceRevision revision() const noexcept override {
+        return {41, 1};
+    }
+    MovementNodeResult state(SearchState id, WorkContext& work) override {
+        if (!work.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        if (id.value >= states_.size())
+            return {SearchSourceStatus::invalid, {}};
+        return {SearchSourceStatus::ready, states_[id.value]};
+    }
+    MovementLookup describe(SearchAction action, WorkContext& work) override {
+        if (!work.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        const auto i = action.value;
+        if (i >= states_.size() - 1)
+            return {SearchSourceStatus::invalid, {}};
+        return {SearchSourceStatus::ready,
+                MovementTransition{
+                    {i}, {i + 1}, action, model_, {states_[i], states_[i + 1], body_, interval}}};
+    }
+    SearchSourceStatus
+    expand(SearchState id, MovementTransitionSink& sink, WorkContext& work) override {
+        return id.value < states_.size() - 1 ? offer({id.value}, sink, work)
+                                             : SearchSourceStatus::ready;
+    }
+    SearchSourceStatus
+    incoming(SearchState id, MovementTransitionSink& sink, WorkContext& work) override {
+        return id.value ? offer({id.value - 1}, sink, work) : SearchSourceStatus::ready;
+    }
+    SearchPresence presence(SearchState id, WorkContext&) override {
+        return {SearchSourceStatus::ready, id.value < states_.size()};
+    }
+
+private:
+    SearchSourceStatus offer(SearchAction action, MovementTransitionSink& sink, WorkContext& work) {
+        const auto edge = describe(action, work);
+        if (edge.transition)
+            sink.offer(*edge.transition);
+        return edge.status;
+    }
+    std::array<MovementState, 5> states_;
+    std::shared_ptr<const MovementModel> model_;
+    MovementBody body_;
+};
+
+class PlanningWorld final : public MovementWorld {
+public:
+    explicit PlanningWorld(OrbitHost& host) : host_(host) {}
+    SourceRevision revision() const noexcept override {
+        return host_.revision();
+    }
+    Vec3 gravity() const noexcept override {
+        return host_.gravity();
+    }
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& trajectory,
+                               WorkContext& work) override {
+        ++validations;
+        return host_.validate(candidate, trajectory, work);
+    }
+    unsigned validations{};
+
+private:
+    OrbitHost& host_;
+};
+
+constexpr NavigationResolutionLimits profileLimits{64, {0, 0, 0, 0}, 4, 8192};
+constexpr SourceRevision effectiveProfile{44, 1};
+NavigationSettings ownerSettings(const Fixture& f, bool persistent) {
+    return {std::string(persistent ? searchAlgorithms::dStarLite : searchAlgorithms::aStar),
+            {32, 64, 1 << 18},
+            f.checks,
+            {8, 1 << 16, 8192},
+            f.executionSettings,
+            8192,
+            NavigationIncrementalResources{8192, 16},
+            f.steering,
+            {},
+            {}};
+}
+NavigationFollowingSettings
+orientedSettings(const Fixture& f, std::string_view facingKey, std::size_t policyBytes = 8192) {
+    return {{"", 0, 1, 0, 1, 1, 1, 64, 4096, {}},
+            {},
+            policyBytes,
+            PathSteeringAxes{steeringAlgorithms::maintainRange,
+                             steeringAlgorithms::strafe,
+                             facingKey,
+                             f.host.normal,
+                             f.host.normal,
+                             {}}};
+}
+
+struct OwnerFixture : Fixture {
+    explicit OwnerFixture(bool persistent, bool capable = true, std::size_t policyBytes = 8192)
+        : Fixture(!persistent, false, false), snapshot(std::make_shared<PlanningWorld>(host)) {
+        const auto common = ownerSettings(*this, persistent);
+        std::string key(steeringAlgorithms::faceTarget);
+        NavigationOverrides overrides{};
+        overrides.following = orientedSettings(*this, key, policyBytes);
+        auto profile = NavigationConfigurationBuilder()
+                           .common(common, {42, 1})
+                           .profile(overrides, {43, 1})
+                           .requestPolicy({})
+                           .resolve(effectiveProfile, profileLimits, work, memory);
+        require(profile.configuration.has_value(), "resolve the oriented profile");
+        std::fill(key.begin(), key.end(), 'x');
+        const auto arcSource = std::make_shared<ArcSource>(*this);
+        const auto physicalWorld = capable ? std::shared_ptr<MovementWorld>(world) : snapshot;
+        const auto planningWorld = capable ? std::shared_ptr<MovementWorld>(snapshot) : world;
+        NavigationBuilder builder;
+        builder.body(host.current.body, physicalWorld)
+            .configuration(*profile.configuration)
+            .source(arcSource, {0}, {states.size() - 1});
+        if (persistent) {
+            session = builder.planning(planningWorld)
+                          .search(incremental)
+                          .buildSession(states.front(),
+                                        states.back(),
+                                        {arcSource->revision(), {45, 1}, {46, 1}},
+                                        work,
+                                        memory)
+                          .session;
+            require(bool(session), "build session for the arc");
+        } else {
+            plan = builder.search(search)
+                       .build(states.front(), states.back(), {46, 1}, work, memory)
+                       .plan;
+            require(bool(plan), "build plan for the arc");
+        }
+        ready();
+    }
+    const MovementSequence* prepared() const {
+        return plan ? plan->prepared() : session->prepared();
+    }
+    void ready() {
+        for (unsigned slice = 0; slice < 16; ++slice) {
+            if (prepared())
+                return;
+            if (plan)
+                plan->advance(64);
+            else
+                session->advance(64);
+        }
+        require(prepared() != nullptr, "arc proposal is ready");
+    }
+    NavigationFollowingInput input(SourceRevision guide) const {
+        return {registry, {{47, 1}, guide, models, {}}, {48, 1}};
+    }
+    NavigationAdmission follow(NavigationFollowingInput request) {
+        return plan ? plan->follow(execution, grant, std::move(request), admission)
+                    : session->follow(grant, std::move(request), admission);
+    }
+    void step(ExecutionEvent event) {
+        if (plan) {
+            Fixture::step(event);
+            return;
+        }
+        const auto proposal = session->propose(host.current, tick);
+        require(proposal && proposal->command, "session publishes an admitted command");
+        const auto receipt = host.submit(*proposal->command, physical);
+        const auto result = session->acknowledge(receipt);
+        require(result && result->event == event, "session reconciles the physical effect");
+    }
+    std::shared_ptr<PlanningWorld> snapshot;
+    WorkBudget admission{50000}, repair{50000};
+    SearchRegistry search;
+    IncrementalSearchRegistry incremental;
+    std::unique_ptr<NavigationPlan> plan;
+    std::unique_ptr<NavigationSession> session;
+};
+
+void ownerArc(bool persistent) {
+    OwnerFixture f(persistent);
+    const auto* guide = f.prepared();
+    const auto revision = guide->revision();
+    if (persistent)
+        require(f.session->admit(grant, f.admission).problem.issue
+                    == NavigationIssue::invalidSettings,
+                "plain session admission cannot bypass the oriented policy");
+    else
+        require(!f.plan->execution(grant) && !f.plan->execution(f.execution, grant),
+                "plain plan transfer cannot bypass the oriented policy");
+    require(f.prepared() == guide && !f.host.current.owner, "a refused bypass leaves the guide");
+    const auto admitted = f.follow(f.input(revision));
+    require(admitted.committed && admitted.following && admitted.following->input == revision
+                && admitted.following->configuration == effectiveProfile && !f.prepared()
+                && !f.host.current.owner && f.host.observations == 0,
+            "the oriented transfer commits planning data without physical effects");
+    const auto planned = f.snapshot->validations;
+    require(!persistent || planned > 0, "session has a distinct physical planning snapshot");
+    verifyArc(f);
+    require(f.snapshot->validations == planned, "runtime never queries the planning snapshot");
+}
+
+void ownerProfile() {
+    Fixture f(true, false, false);
+    auto common = ownerSettings(f, false);
+    std::string key(steeringAlgorithms::faceTarget);
+    common.following = orientedSettings(f, key);
+    const auto builder = NavigationConfigurationBuilder().common(common, {42, 1}).requestPolicy({});
+    auto profile = builder.resolve(effectiveProfile, profileLimits, f.work, f.memory);
+    require(profile.configuration.has_value(), "oriented common section is valid");
+    std::fill(key.begin(), key.end(), 'x');
+    const auto keys = profile.configuration->values().following->oriented->facing;
+    require(keys == steeringAlgorithms::faceTarget && keys.data() != key.data()
+                && profile.configuration->followingStatistics().candidates == 1,
+            "the resolved block owns oriented keys and counts one candidate");
+    const auto copied = NavigationConfigurationBuilder()
+                            .base(*profile.configuration)
+                            .resolve({44, 2}, profileLimits, f.work, f.memory);
+    require(copied.configuration && copied.configuration->followingStatistics().sharedTable
+                && copied.configuration->values().following->oriented->facing.data() == keys.data(),
+            "derivations share the immutable oriented block");
+    NavigationOverrides request{};
+    request.following = orientedSettings(f, steeringAlgorithms::faceTarget);
+    const auto forbidden = NavigationConfigurationBuilder()
+                               .base(*profile.configuration)
+                               .request(request, {49, 1})
+                               .resolve({44, 3}, profileLimits, f.work, f.memory);
+    require(forbidden.status == ConfigurationStatus::forbiddenOverride,
+            "request mode is authorized");
+    auto bounded = profileLimits;
+    bounded.maximumFollowingBytes = 0;
+    require(builder.resolve({44, 4}, bounded, f.work, f.memory).status
+                == ConfigurationStatus::memoryLimit,
+            "oriented keys share the configuration byte cap");
+    bounded = profileLimits;
+    bounded.maximumFollowingCandidates = 0;
+    require(builder.resolve({44, 4}, bounded, f.work, f.memory).status
+                == ConfigurationStatus::collectionLimit,
+            "the single oriented candidate still needs capacity");
+    const std::array weights{1.};
+    common.following->weights = weights;
+    require(builder.resolve({44, 4}, profileLimits, f.work, f.memory).status
+                == ConfigurationStatus::invalidSettings,
+            "an oriented profile cannot carry linear weights");
+}
+
+void ownerCapability() {
+    for (const bool persistent : {false, true}) {
+        OwnerFixture missing(persistent, false);
+        const auto* guide = missing.prepared();
+        const auto refused = missing.follow(missing.input(guide->revision()));
+        require(!refused.committed && refused.problem.movement == MovementStatus::unsupported
+                    && missing.prepared() == guide && !missing.host.current.owner
+                    && missing.host.observations == 0,
+                "capability must belong to the current world, not the planning snapshot");
+        OwnerFixture quota(persistent, true, 0);
+        const auto* before = quota.prepared();
+        const auto bounded = quota.follow(quota.input(before->revision()));
+        require(!bounded.committed && bounded.problem.movement == MovementStatus::memoryLimit
+                    && quota.prepared() == before && !quota.host.current.owner,
+                "policy quota refusal preserves the guide on either entry point");
+    }
+}
+
+void ownerEpochs() {
+    OwnerFixture f(true);
+    const auto old = f.input(f.prepared()->revision());
+    require(f.session->reanchor({1}, {46, 2}, f.repair).accepted(), "edit the canonical departure");
+    f.ready();
+    const auto* changed = f.prepared();
+    require(changed->revision() != old.permissions.input, "new guide revision");
+    const auto stale = f.follow(old);
+    require(!stale.committed && stale.problem.movement == MovementStatus::stale
+                && f.prepared() == changed,
+            "stale admission leaves the edited guide available");
+    f.host.current.state = f.states[1];
+    ++f.host.current.version;
+    require(f.follow(f.input(changed->revision())).committed, "bind edited guide explicitly");
+    f.step(ExecutionEvent::began);
+    const auto used = f.admission.used();
+    require(f.follow(old).status == NavigationAdmissionStatus::authorityUnresolved
+                && f.admission.used() == used && f.host.current.owner == grant,
+            "active authority rejects a second admission before preparation");
+    f.step(ExecutionEvent::advanced);
+    f.step(ExecutionEvent::advanced);
+    ++f.host.activeFrame.revision;
+    const auto revoked = f.session->propose(f.host.current, tick);
+    require(revoked && !revoked->command
+                && revoked->update.report.problem.movement == MovementStatus::stale
+                && f.host.current.owner == grant,
+            "an admitted policy cannot reuse its axes in another frame");
+    f.step(ExecutionEvent::interrupted);
+}
 }
 
 int main(int argc, char** argv) {
@@ -558,6 +860,16 @@ int main(int argc, char** argv) {
             fences();
         else if (category == "observations")
             observations();
+        else if (category == "owner-plan")
+            ownerArc(false);
+        else if (category == "owner-session")
+            ownerArc(true);
+        else if (category == "owner-profile")
+            ownerProfile();
+        else if (category == "owner-capability")
+            ownerCapability();
+        else if (category == "owner-epochs")
+            ownerEpochs();
         else
             require(false, "unknown contract");
         return 0;

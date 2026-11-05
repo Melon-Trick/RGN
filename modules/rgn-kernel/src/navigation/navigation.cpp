@@ -266,7 +266,7 @@ public:
             return {};
         }
         if (report_.phase != NavigationPhase::ready || !sequence_
-            || navigation_detail::requiresAvoidanceFollowing(configuration_.values()))
+            || navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return {};
         return std::optional<MovementExecution>(std::in_place,
                                                 std::move(sequence_),
@@ -285,7 +285,7 @@ public:
             return false;
         }
         if (destination || report_.phase != NavigationPhase::ready || !sequence_
-            || navigation_detail::requiresAvoidanceFollowing(configuration_.values()))
+            || navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return false;
         destination.emplace(std::move(sequence_),
                             world_,

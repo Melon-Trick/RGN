@@ -15,12 +15,14 @@ namespace rgn {
 struct NavigationIncrementalResources {
     std::size_t maximumScratchBytes, maximumChangedStates;
 };
-// Inputs borrow weights through resolve only. Published values borrow an
-// immutable block owned/shared by their NavigationConfiguration, not the host.
+// Inputs borrow weights and axis keys through resolve only. Published views
+// borrow the immutable block owned/shared by their NavigationConfiguration.
+// Oriented following selects one proposal and leaves the linear weights unset.
 struct NavigationFollowingSettings {
     PathFollowingSettings selection;
     std::span<const double> weights;
     std::size_t maximumPolicyBytes;
+    std::optional<PathSteeringAxes> oriented{};
 };
 struct NavigationSettings {
     std::string strategy;

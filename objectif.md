@@ -46,3 +46,37 @@ des poids dans `NavigationConfigurationBuilder`, puis la frontière
 entre la source de planning et le monde physique dans les deux
 transactions `follow`. Définir l'entrée de sélection, la preuve de
 capacité hôte et les garanties d'adoption avant le premier portage.
+
+**D70 — Sélection et admission communes.** La section de suivi
+du profil sélectionne l'orientation avec les axes typés de D69.
+Les poids linéaires et les clés orientées occupent l'un ou l'autre
+du bloc immuable existant. Les clés sont validées et copiées sous
+les limites de résolution, puis partagées lors d'une dérivation
+sans remplacement. Le builder de politique possède sa sélection
+durable. Il emprunte le monde physique et le PMR comme en D69.
+
+La transaction `follow` vérifie le sous-type
+`SteeringFollowingWorld` sur le monde physique qu'elle utilise.
+Une capacité séparée fournie par l'appelant pourrait décrire un
+autre monde. En Session, le snapshot de planning et le monde courant
+restent distincts. En Plan, le monde, le budget et le PMR survivent
+à l'exécution transférée selon le contrat de la façade. Un profil
+orienté exige le transfert avec politique. Un échec ordinaire de
+construction de cette politique préserve le guide avant publication.
+
+S18 (C.146 et R.30) motive la vérification explicite d'une capacité
+de classe et le choix d'un emprunt durant l'usage. S74 précise
+la durée de vie des blocs immuables partagés, sans étendre celle
+du PMR et du monde empruntés. S55 sépare adoption, résultat et
+annulation. S126 motive le contrôle physique au moment de préparer
+chaque mouvement. Une nouvelle façade doublerait la transaction
+existante. Une sélection passée seulement à l'admission contournerait
+les permissions de remplacement du profil.
+
+Validation D70. Les 35 tests ciblés passent sur Windows et Linux,
+dont les cinq cas Plan/Session, profil, capacité/quota et révision.
+Les cinq passent aussi sous ASan/UBSan. Le format, le nommage ciblé
+et les consommateurs du SDK installé passent. Plan sur support et
+Session en volume retrouvent les écarts observés de D69. Le test
+de capacité en Session utilise un snapshot orienté avec un monde
+courant dépourvu de cette capacité.

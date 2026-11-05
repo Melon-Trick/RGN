@@ -454,7 +454,7 @@ public:
         }
         if (report_.phase != NavigationSessionPhase::ready || !sequence_)
             return {NavigationAdmissionStatus::notReady, {}};
-        if (navigation_detail::requiresAvoidanceFollowing(configuration_.values()))
+        if (navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return {NavigationAdmissionStatus::refused, {NavigationIssue::invalidSettings}};
         if (lastExecution_ == identity)
             return {NavigationAdmissionStatus::refused, {NavigationIssue::invalidInput}};

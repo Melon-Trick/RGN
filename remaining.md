@@ -176,8 +176,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   fixée et refus avant publication si le corps touche un obstacle.
   [D69](docs/kernel.md#oriented-path-following) qualifie le builder C++ de
   suivi orienté et la recette CIRCLE_STRAFE sur un arc au sol et en volume.
-  Le passage par les façades Plan/Session et les autres recettes d'orbite
-  restent à qualifier.
+  [D70](docs/kernel.md#owner-oriented-following) qualifie la sélection
+  par profil et l'admission par Plan/Session, avec monde courant distinct,
+  révision du guide, repère et refus sans transfert. Les autres recettes
+  d'orbite restent à qualifier.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

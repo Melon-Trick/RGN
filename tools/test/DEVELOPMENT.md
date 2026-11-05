@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T16i/D70 couvre le profil orienté et son admission par Plan/Session.
+Cibler `rgn.oriented-following-`, `rgn.path-following-`,
+`rgn.steering-execution-` et `rgn.navigation-(following|avoidance)-`.
+Rejouer les cinq cas `owner-*` sous ASan/UBSan. Vérifier le
+format, le nommage ciblé et les consommateurs CMake installés.
+
 T16h/D69 vérifie le suivi orienté du builder sur un arc. Cibler
 `rgn.oriented-following-`, `rgn.steering-execution-`, `rgn.path-following-`,
 `rgn.phase-policy-` et `rgn.navigation-(following|avoidance)-`.

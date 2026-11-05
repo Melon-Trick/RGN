@@ -2,17 +2,26 @@
 #include "detail/oriented_following.h"
 #include "steering_status.h"
 #include <array>
+#include <cmath>
 
 namespace rgn::navigation_detail {
+bool validOrientedFollowing(const PathFollowingSettings& settings,
+                            std::span<const double> weights,
+                            const PathSteeringAxes& axes) noexcept {
+    const bool hasTangent = !axes.tangential.empty();
+    return settings.strategy.empty() && settings.lookAheadDistance == 0
+           && !settings.maximumLookAheadPhases && !settings.avoidance && weights.empty()
+           && std::isfinite(settings.maximumPhaseCost) && settings.maximumPhaseCost >= 0
+           && !axes.facing.empty() && hasTangent == axes.tangentNormal.has_value()
+           && (!axes.tangentNormal || axes.tangentNormal->unit())
+           && (!axes.facingNormal || axes.facingNormal->unit())
+           && (!axes.reversalAxis || axes.reversalAxis->unit());
+}
+
 MovementStatus validateFollowingAxes(const PathSteeringAxes& axes,
                                      const SteeringRegistry& registry,
                                      std::size_t maximumKeyBytes,
                                      WorkBudget& work) noexcept {
-    if (axes.facing.empty() || axes.tangential.empty() == bool(axes.tangentNormal)
-        || (axes.tangentNormal && !axes.tangentNormal->unit())
-        || (axes.facingNormal && !axes.facingNormal->unit())
-        || (axes.reversalAxis && !axes.reversalAxis->unit()))
-        return MovementStatus::invalidSettings;
     const std::array keys{std::pair{axes.radial, SteeringAxis::radial},
                           std::pair{axes.tangential, SteeringAxis::tangential},
                           std::pair{axes.facing, SteeringAxis::angular}};
@@ -28,11 +37,13 @@ MovementStatus validateFollowingAxes(const PathSteeringAxes& axes,
 }
 
 OrientedFollowing::OrientedFollowing(SteeringFollowingWorld& world,
+                                     SourceRevision frame,
                                      const PathSteeringAxes& axes,
                                      std::pmr::memory_resource& memory)
-    : world_(world), radial_(axes.radial, &memory), tangential_(axes.tangential, &memory),
-      facing_(axes.facing, &memory), tangentNormal_(axes.tangentNormal),
-      facingNormal_(axes.facingNormal), reversalAxis_(axes.reversalAxis) {}
+    : world_(world), frame_(frame), radial_(axes.radial, &memory),
+      tangential_(axes.tangential, &memory), facing_(axes.facing, &memory),
+      tangentNormal_(axes.tangentNormal), facingNormal_(axes.facingNormal),
+      reversalAxis_(axes.reversalAxis) {}
 
 void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
                                  const MovementPhaseContext& phase,
@@ -43,15 +54,14 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
                                  WorkContext& work) const {
     auto& target = out.target;
     const auto& observation = phase.observation;
-    const auto frame = world_.steeringFrame();
-    const SteeringEpoch epoch{frame, observation.time};
+    const SteeringEpoch epoch{frame_, observation.time};
+    if (world_.steeringFrame() != frame_) {
+        target.endpoint = {MovementStatus::stale, MovementRefusal::none, {}};
+        return;
+    }
     target.endpoint = {MovementStatus::ready, MovementRefusal::none, guide.terminal};
     if (!editable && observation.state.hostState == guide.initial.hostState)
         return;
-    if (!frame.identity || !frame.revision) {
-        target.endpoint = {MovementStatus::invalidInput, MovementRefusal::none, {}};
-        return;
-    }
     SteeringPhaseTarget proof{&world_,
                               observation.body,
                               observation.source,
@@ -85,7 +95,7 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
     const auto& observed = *snapshot.observation;
     if (observed.body.value != observation.body.value || observed.source != observation.source
         || observed.version != observation.version || observed.facing.epoch != epoch
-        || world_.steeringFrame() != frame || world_.revision() != observation.source) {
+        || world_.steeringFrame() != frame_ || world_.revision() != observation.source) {
         target.endpoint = {MovementStatus::stale, MovementRefusal::none, {}};
         return;
     }
@@ -120,7 +130,7 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
                                               guide.duration,
                                               &guide.terminal},
                                              work);
-    if (world_.steeringFrame() != frame || world_.revision() != observation.source)
+    if (world_.steeringFrame() != frame_ || world_.revision() != observation.source)
         target.endpoint = {MovementStatus::stale, MovementRefusal::none, {}};
     if (target.endpoint.status == MovementStatus::ready)
         target.steering = proof;

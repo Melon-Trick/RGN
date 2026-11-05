@@ -83,6 +83,9 @@ validation du balayage du corps. Les [jonctions orientées](docs/kernel.md#steer
 conservent la même autorité sur trois phases de rotation vérifiées.
 Le [suivi orienté du builder C++](docs/kernel.md#oriented-path-following)
 compose distance, tangente et cap sur un arc au sol et en volume.
+Le [profil de suivi orienté](docs/kernel.md#owner-oriented-following)
+sélectionne cette composition dans Plan et Session, avec admission
+par le monde physique courant.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation
 physique complète et conservation de l'autorité. Le [service natif de suivi](docs/kernel.md#path-following-native)

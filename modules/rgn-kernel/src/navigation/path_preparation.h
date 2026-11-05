@@ -96,8 +96,9 @@ inline void smoothingFailure(NavigationSmoothing& result, NavigationProblem prob
             result.report.statistics.sequence.controlBytes = 0;
     }
 }
-inline bool requiresAvoidanceFollowing(const NavigationSettings& settings) noexcept {
-    return settings.following && settings.following->selection.avoidance.has_value();
+inline bool requiresFollowingPolicy(const NavigationSettings& settings) noexcept {
+    return settings.following
+           && (settings.following->oriented || settings.following->selection.avoidance);
 }
 inline PathFollowingBuild prepareFollowing(const NavigationConfiguration& configuration,
                                            const MovementSequence& sequence,
@@ -108,14 +109,22 @@ inline PathFollowingBuild prepareFollowing(const NavigationConfiguration& config
     const auto& settings = configuration.values();
     if (!settings.following || !settings.steering)
         return {MovementStatus::invalidSettings, {}, {}};
-    return PathFollowingBuilder()
-        .steering(input.registry, *settings.steering)
+    PathFollowingBuilder builder;
+    builder.steering(input.registry, *settings.steering)
         .settings(settings.following->selection)
         .weights(settings.following->weights)
         .permissions(input.permissions)
-        .checks(settings.checks)
-        .build(
-            sequence, world, input.policy, settings.following->maximumPolicyBytes, work, upstream);
+        .checks(settings.checks);
+    if (settings.following->oriented) {
+        // One capability lookup per adoption, against the same world the
+        // execution will use. The planning snapshot never supplies callbacks.
+        auto* oriented = dynamic_cast<SteeringFollowingWorld*>(&world);
+        if (!oriented)
+            return {MovementStatus::unsupported, {}, {}};
+        builder.oriented(*oriented, *settings.following->oriented);
+    }
+    return builder.build(
+        sequence, world, input.policy, settings.following->maximumPolicyBytes, work, upstream);
 }
 inline NavigationFollowingReport followingReport(const NavigationConfiguration& configuration,
                                                  const MovementSequence& sequence,

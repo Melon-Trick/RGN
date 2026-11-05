@@ -563,6 +563,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
     Leave leave{busy_};
     const auto before = work.used();
     const auto input = guide.revision(), source = world.revision();
+    std::optional<SourceRevision> frame;
     std::shared_ptr<detail::QuotaResource> memory;
     std::shared_ptr<Following> policy;
     const auto health = [&] {
@@ -575,6 +576,8 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         require(guide.revision() == input && guide.sourceRevision() == source
                     && world.revision() == source,
                 MovementStatus::stale);
+        if (frame)
+            require(orientedWorld_->steeringFrame() == *frame, MovementStatus::stale);
     };
     const auto charge = [&] {
         require(work.consume(1), MovementStatus::workLimit);
@@ -588,11 +591,9 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         const auto& s = *settings_;
         const auto& p = *permissions_;
         const auto validSelection =
-            orientedWorld_
-                ? orientedWorld_ == &world && s.strategy.empty() && s.lookAheadDistance == 0
-                      && !s.maximumLookAheadPhases && !s.avoidance && weights_.empty()
-                      && steeringSettings_->facing && nonnegative(s.maximumPhaseCost)
-                : validPathFollowingSettings(s);
+            orientedWorld_ ? orientedWorld_ == &world && steeringSettings_->facing
+                                 && navigation_detail::validOrientedFollowing(s, weights_, axes_)
+                           : validPathFollowingSettings(s);
         require(validSelection && validSteeringSettings(*steeringSettings_)
                     && nonnegative(checks_->positionTolerance)
                     && nonnegative(checks_->velocityTolerance),
@@ -604,6 +605,8 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                 && weights_.size() <= s.maximumCandidates && s.strategy.size() <= s.maximumKeyBytes,
             MovementStatus::phaseLimit);
         if (orientedWorld_) {
+            frame = orientedWorld_->steeringFrame();
+            require(frame->identity && frame->revision, MovementStatus::unsupported);
             const auto status = navigation_detail::validateFollowingAxes(
                 axes_, *steering_, s.maximumKeyBytes, work);
             require(status == MovementStatus::ready, status);
@@ -632,6 +635,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
             policy->oriented_ = std::allocate_shared<OrientedFollowing>(
                 detail::SharedResourceAllocator<OrientedFollowing>(memory),
                 *orientedWorld_,
+                *frame,
                 axes_,
                 *memory);
         }

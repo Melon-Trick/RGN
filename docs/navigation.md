@@ -364,6 +364,10 @@ sens. Le [builder de suivi orienté D69](kernel.md#oriented-path-following)
 compose ces axes avec les limites du profil et la cible observée à
 chaque jonction éditable. La recette CIRCLE_STRAFE est qualifiée sur
 un arc guidé, avec contrôle continu du corps par les hôtes d'essai.
+[D70](kernel.md#owner-oriented-following) expose cette sélection dans
+le profil et la même transaction `follow` de Plan et Session. Le
+monde courant doit fournir la capacité orientée. Le snapshot de
+planning ne fournit pas les observations d'exécution.
 
 ### Première tranche de préférences
 

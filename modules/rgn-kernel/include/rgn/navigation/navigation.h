@@ -115,7 +115,8 @@ public:
     virtual bool execution(std::optional<MovementExecution>&, SourceRevision) = 0;
     // Explicit followed transfer of the LAST proposal, into an empty slot.
     // Preparation uses its supplied grant; execution retains the original one.
-    // Input spans borrow through the call; policy owns the copied permissions.
+    // Input spans borrow through the call; policy owns its selection and
+    // permissions. An oriented profile uses the current world's capability.
     virtual NavigationAdmission follow(std::optional<MovementExecution>&,
                                        SourceRevision,
                                        NavigationFollowingInput,

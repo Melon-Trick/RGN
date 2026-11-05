@@ -3,6 +3,9 @@
 #include <rgn/navigation/path_following.h>
 
 namespace rgn::navigation_detail {
+bool validOrientedFollowing(const PathFollowingSettings&,
+                            std::span<const double> weights,
+                            const PathSteeringAxes&) noexcept;
 MovementStatus validateFollowingAxes(const PathSteeringAxes&,
                                      const SteeringRegistry&,
                                      std::size_t maximumKeyBytes,
@@ -10,7 +13,10 @@ MovementStatus validateFollowingAxes(const PathSteeringAxes&,
 
 class OrientedFollowing {
 public:
-    OrientedFollowing(SteeringFollowingWorld&, const PathSteeringAxes&, std::pmr::memory_resource&);
+    OrientedFollowing(SteeringFollowingWorld&,
+                      SourceRevision frame,
+                      const PathSteeringAxes&,
+                      std::pmr::memory_resource&);
     void evaluate(PathFollowingEvaluation&,
                   const MovementPhaseContext&,
                   const MovementRequest& guide,
@@ -21,6 +27,7 @@ public:
 
 private:
     SteeringFollowingWorld& world_;
+    SourceRevision frame_;
     std::pmr::string radial_, tangential_, facing_;
     std::optional<Vec3> tangentNormal_, facingNormal_, reversalAxis_;
 };

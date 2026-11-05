@@ -5760,8 +5760,9 @@ toutes les 0,25 unité de temps, aux jonctions et entre elles. Le
 balayage physique du segment orienté, lui, couvre la trajectoire
 entière. Une variante refuse le troisième mouvement devant un
 obstacle, avant émission. Les résultats s'appliquent à ce modèle
-analytique, à un arc guidé et au builder C++ explicite. Les façades
-Plan/Session et les autres modes d'orbite restent à qualifier.
+analytique, à un arc guidé et au builder C++ explicite. L'admission par
+[Plan et Session](#owner-oriented-following) est traitée dans D70.
+Les autres modes d'orbite restent à qualifier.
 
 Les deux hôtes donnent les mêmes maxima observés sur le corpus.
 L'écart de rayon vaut 0,138187 unité, l'écart de visée 0,378633 rad.
@@ -5773,3 +5774,61 @@ consommateurs du SDK installé passent. Les
 [preuves D69](evidence/oriented-path-following.zip) regroupent le
 contexte, les scripts et 18 journaux en 29 990 octets, SHA256
 `5bd5ae35d91e83f98edc48cdf728905793d85117af16240398d2250c9b807924`.
+
+<a id="owner-oriented-following"></a>
+
+## Admission du suivi orienté par Plan et Session — T16i/D70
+
+`NavigationFollowingSettings::oriented` sélectionne les axes
+de D69 dans la section de suivi. La résolution vérifie leur forme,
+les limites de caractères et la capacité d'une proposition. Le bloc
+immuable possède les clés orientées ou les poids linéaires. Le
+profil peut être dérivé sans recopier ce bloc. Une requête peut
+changer le mode si son droit de remplacement du suivi le permet.
+La disponibilité des clés dans le registre est vérifiée lors de
+la construction de la politique. La configuration et le PMR ont
+les mêmes règles de durée de vie que le suivi linéaire.
+
+Le point d'entrée `follow` de Plan et Session transmet la même
+sélection effective au builder existant. L'admission vérifie la
+capacité `SteeringFollowingWorld` du monde physique courant et
+lie la politique à son repère. Le snapshot de Session est utilisé
+pour la planification. Les observations de cible et de cap viennent
+du monde d'exécution. Le Plan emprunte ce monde, le PMR et le budget
+pour la durée du contrôle transféré, selon son contrat public.
+La Session conserve son monde courant jusqu'au règlement du contrôle.
+
+Avec un profil orienté, le transfert passe par `follow`. Les erreurs
+ordinaires de capacité, de clé, de permission ou de quota rendent
+le guide encore disponible. Une autorité en cours interdit une seconde
+adoption. Une édition canonique produit un guide d'une nouvelle
+révision. Les permissions de l'ancien guide échouent avant transfert.
+Un changement de repère après admission demande une interruption
+si l'autorité est encore détenue.
+
+Pour K octets de clés, la résolution copie **O(K)** octets sous
+quota. Une dérivation sans remplacement partage le même bloc avec
+un handle **O(1)** après validation des clés. La vérification de
+capacité se fait une fois par admission, sans copie du monde.
+Le builder et la préparation de l'hôte gardent leurs propres coûts
+bornés. S18 motive l'identification explicite de la capacité et la
+durée d'emprunt. S74 motive le bloc immuable partagé. S55 distingue
+transfert, résultat physique et interruption. S126 rappelle que le
+balayage se vérifie sur chaque mouvement effectivement préparé. Voir
+les [sources](research/refoundation_sources.md).
+
+Les essais parcourent l'arc sur support via Plan et en volume via
+Session. Le test de capacité utilise aussi un snapshot orienté et un
+monde courant sans cette capacité. Les essais vérifient le transfert
+sans effet, l'exécution sous une seule autorité, les révisions et les
+deux quotas. Les mesures concernent les hôtes analytiques de D69.
+
+Les cinq nouveaux cas et les trente régressions directes passent
+sous Windows et Linux. Les cinq nouveaux cas passent aussi sous
+ASan/UBSan. Le format, le nommage des six unités ciblées et les
+consommateurs du SDK installé passent. Les reçus donnent les
+mêmes maxima de rayon et de visée que D69, respectivement
+0,138187 unité et 0,378633 rad. Les
+[preuves D70](evidence/owner-oriented-following.zip) regroupent
+le contexte, les scripts et 18 journaux en 29 826 octets, SHA256
+`3a538ee54bbf41f257045490b02f68a47cc2b3a6f857a2ee45f61f30252e8c5f`.
