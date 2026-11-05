@@ -10,6 +10,9 @@ struct SteeringLocomotionInput {
     const SteeringFacingObservation* facing;
     std::optional<Vec3> velocity, angularVelocity;
     double duration;
+    // For guided phases this endpoint fixes position/support. The model
+    // decides whether it can reach it with the requested terminal velocities.
+    const MovementState* guideEndpoint{};
 };
 // Opt-in world capability for a bounded local phase. Frame, body definitions
 // and capabilities are covered by the world revision. A selected axis supplies

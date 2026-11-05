@@ -5711,3 +5711,65 @@ avec la construction du guide et zéro octet de scratch à l'admission.
 Les [preuves D68](evidence/steering-guide-junctions.zip) regroupent
 le contexte, les scripts et 18 journaux en 30 887 octets, SHA256
 `066b54791e85b3a3f3eb5544e421daea17b31beb2102bb19349c17f144d60413`.
+
+<a id="oriented-path-following"></a>
+
+## Suivi orienté d'un arc — T16h/D69
+
+`PathFollowingBuilder::oriented` utilise les mêmes autorisations de
+modèles, clôtures et plafond de coût que le suivi linéaire. Il copie
+les clés des axes et utilise les limites de steering résolues par
+profil. La variante orientée prépare une proposition par phase.
+Le poids, l'anticipation et l'évitement du suivi linéaire demandent
+leur propre mode. Le monde opt-in est emprunté par la politique.
+
+À une jonction éditable, `SteeringFollowingWorld` retourne par valeur
+une observation de la cible et du cap, liée au corps, à la version
+physique, à la source, à l'instant et au repère. Une cible cinématique
+peut porter sa propre échéance. Le registre produit les consignes.
+La résolution hôte reçoit aussi l'extrémité du guide, puis le propriétaire
+prépare et contrôle le mouvement orienté complet selon D68. Une clôture
+conserve sa position, son support, sa vitesse et sa pose terminale.
+Si la pose entrante a été ajustée, son balayage est quand même contrôlé
+par la capacité orientée. Le refus conserve le dernier propriétaire
+confirmé jusqu'au reçu d'arrêt.
+
+Le stockage propre à cette variante contient les clés et les axes.
+Il est alloué uniquement pour une politique orientée, sous le quota
+du builder. À chaque phase, la requête et le résultat occupent un
+nombre fixe de valeurs, **O(1)** hors calcul du registre et de l'hôte.
+La sélection fait au plus trois recherches **O(K log R)** pour une
+clé de K caractères et R entrées. Les contrôles communs de permissions
+et de révisions restent bornés par leurs limites existantes. Aucun
+historique de cible par agent ou copie du guide n'est retenu.
+
+La recette **CIRCLE_STRAFE** compose MAINTAIN_RANGE, STRAFE et FACE_TARGET.
+Le champ de guidage de S128 sépare correction et tangente. L'anticipation
+de S129 vise le trajet, tandis que la recette régule la distance à une
+cible observée. Une courbe d'orbite imposée par le noyau doublerait les
+contraintes du modèle hôte. S130 distingue contrôle échantillonné et
+dynamique réelle. S131 borne les promesses de convergence sur une
+courbe fermée. Voir les [sources](research/refoundation_sources.md).
+
+Les hôtes d'essai réalisent quatre phases de 0,5 unité de temps sur
+un arc de 0,72 rad, avec trois jonctions ajustées et une pose finale
+fixée. Le sol utilise un support plan. L'essai en volume utilise un
+plan vertical décalé le long de sa normale. Le rayon de consigne est 4.
+Les mesures utilisent les reçus
+toutes les 0,25 unité de temps, aux jonctions et entre elles. Le
+balayage physique du segment orienté, lui, couvre la trajectoire
+entière. Une variante refuse le troisième mouvement devant un
+obstacle, avant émission. Les résultats s'appliquent à ce modèle
+analytique, à un arc guidé et au builder C++ explicite. Les façades
+Plan/Session et les autres modes d'orbite restent à qualifier.
+
+Les deux hôtes donnent les mêmes maxima observés sur le corpus.
+L'écart de rayon vaut 0,138187 unité, l'écart de visée 0,378633 rad.
+Chaque parcours utilise 210 crédits, préparation du guide et de la
+politique comprises. Les cinq nouveaux cas et trente régressions
+directes passent sous Windows et Linux. Les cinq cas passent aussi
+sous ASan/UBSan. Le format, les quatre unités ciblées et les
+consommateurs du SDK installé passent. Les
+[preuves D69](evidence/oriented-path-following.zip) regroupent le
+contexte, les scripts et 18 journaux en 29 990 octets, SHA256
+`5bd5ae35d91e83f98edc48cdf728905793d85117af16240398d2250c9b807924`.

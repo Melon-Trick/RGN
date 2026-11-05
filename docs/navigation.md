@@ -360,7 +360,10 @@ autres mouvements, avec un départ lié à l'observation et la pose vérifiée
 dans les reçus. [D68](kernel.md#steering-guide-junctions) permet à une
 politique de phase d'admettre une pose ajustée aux jonctions ordinaires
 du même modèle. L'état final et les événements du guide gardent leur
-sens. Le builder de suivi orienté et la recette circulaire restent ouverts.
+sens. Le [builder de suivi orienté D69](kernel.md#oriented-path-following)
+compose ces axes avec les limites du profil et la cible observée à
+chaque jonction éditable. La recette CIRCLE_STRAFE est qualifiée sur
+un arc guidé, avec contrôle continu du corps par les hôtes d'essai.
 
 ### Première tranche de préférences
 

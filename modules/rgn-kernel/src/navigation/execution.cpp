@@ -93,12 +93,14 @@ private:
                                    WorkContext& work) {
         if (!steering_)
             return world_.validate(candidate, trajectory, work);
-        const SteeringLocomotionInput input{phase_.observation,
-                                            steering_->limits,
-                                            steering_->facing ? &*steering_->facing : nullptr,
-                                            steering_->velocity,
-                                            steering_->angularVelocity,
-                                            candidate.request().duration};
+        const SteeringLocomotionInput input{
+            phase_.observation,
+            steering_->limits,
+            steering_->facing ? &*steering_->facing : nullptr,
+            steering_->velocity,
+            steering_->angularVelocity,
+            candidate.request().duration,
+            &phase_.guide.phases()[phase_.phase].candidate.request().terminal};
         navigation_detail::SteeringWorldView view(*steering_->world, input);
         return view.validate(candidate, trajectory, work);
     }

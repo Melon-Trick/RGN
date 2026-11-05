@@ -165,8 +165,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [régulation relative T16f](docs/kernel.md#steering-relative-range) ajoute
   maintain-range/maintain-band et FOLLOW, avec douze parcours physiques à trois
   pas et limites de bande souple explicites. La [couverture par intention](docs/steering_coverage.csv)
-  distingue 11 préférences natives, 6 recettes composées, 28 responsabilités
-  hôtes et 81 capacités différées. [D66](docs/kernel.md#steering-multi-axis)
+  distingue 11 préférences natives, 7 recettes composées, 28 responsabilités
+  hôtes et 80 capacités différées. [D66](docs/kernel.md#steering-multi-axis)
   qualifie le calcul de STRAFE et FACE_TARGET avec la distance et les limites
   résolues par profil. [D67](docs/kernel.md#steering-oriented-execution)
   qualifie leur réalisation simultanée sur une phase locale au sol et en
@@ -174,7 +174,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [D68](docs/kernel.md#steering-guide-junctions) vérifie trois phases
   orientées au sol et en volume sous la même autorité, avec pose finale
   fixée et refus avant publication si le corps touche un obstacle.
-  Le builder de suivi orienté et les recettes d'orbite restent ouverts.
+  [D69](docs/kernel.md#oriented-path-following) qualifie le builder C++ de
+  suivi orienté et la recette CIRCLE_STRAFE sur un arc au sol et en volume.
+  Le passage par les façades Plan/Session et les autres recettes d'orbite
+  restent à qualifier.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

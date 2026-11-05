@@ -1,5 +1,10 @@
 # Validation pendant la conception de la refonte
 
+T16h/D69 vérifie le suivi orienté du builder sur un arc. Cibler
+`rgn.oriented-following-`, `rgn.steering-execution-`, `rgn.path-following-`,
+`rgn.phase-policy-` et `rgn.navigation-(following|avoidance)-`.
+Rejouer les cinq cas d'arc sous ASan/UBSan et vérifier le SDK installé.
+
 T16h/D68 couvre le raccord orienté à l'admission de jonctions du guide.
 Cibler `rgn.steering-execution-`, `rgn.phase-policy-`,
 `rgn.sequence-`, `rgn.execution-`, `rgn.path-following-` et

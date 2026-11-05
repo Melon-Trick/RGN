@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/path_following.h>
+#include "detail/oriented_following.h"
 #include "phase_semantics.h"
 #include "steering_status.h"
 #include "../motion/avoidance/detail/orca_population.h"
@@ -255,7 +256,21 @@ public:
                 return !fence && allowed(phases[index].model.get())
                        && allowed(phases[index + 1].model.get());
             };
-            if (c.adjustableVelocity && editable(c.phase)) {
+            if (oriented_) {
+                require(!c.avoidance, MovementStatus::unsupported);
+                const auto adjustable = c.adjustableSteeringPose
+                                        && detail::editableSteeringPose(phases, c.phase)
+                                        && editable(c.phase);
+                std::pmr::monotonic_buffer_resource scratch(&memory);
+                WorkContext orientedWork{context.work, scratch};
+                oriented_->evaluate(out,
+                                    c,
+                                    current.candidate.request(),
+                                    adjustable,
+                                    *registry_,
+                                    steering_,
+                                    orientedWork);
+            } else if (c.adjustableVelocity && editable(c.phase)) {
                 Vec3 point = endpoint.position;
                 double remaining = distance_;
                 // W scanned future phases, M permitted models, F fences:
@@ -422,7 +437,8 @@ public:
             }
             epochs();
             health();
-            out.target.endpoint = {MovementStatus::ready, MovementRefusal::none, endpoint};
+            if (!oriented_)
+                out.target.endpoint = {MovementStatus::ready, MovementRefusal::none, endpoint};
             if (avoidance_ && c.avoidance && c.avoidance->permit)
                 out.target.coordination = c.avoidance->permit->revision;
         } catch (Failure failure) {
@@ -439,6 +455,8 @@ public:
         } catch (Failure failure) {
             out.target.endpoint = {failure.status, failure.refusal, {}};
         }
+        if (out.target.endpoint.status != MovementStatus::ready)
+            out.target.steering.reset();
         out.statistics.work = context.work.used() - before;
         out.statistics.peakBytes = memory.peak();
         return out;
@@ -452,6 +470,7 @@ public:
     MovementWorld& world_;
     SourceRevision revision_, input_, source_, permission_;
     std::optional<PathAvoidanceSettings> avoidance_;
+    std::shared_ptr<const navigation_detail::OrientedFollowing> oriented_;
     std::pmr::vector<Model> models_;
     std::pmr::vector<std::size_t> fixed_;
     std::pmr::vector<double> weights_;
@@ -517,6 +536,16 @@ PathFollowingBuilder& PathFollowingBuilder::checks(MovementChecks v) noexcept {
         checks_ = v;
     return *this;
 }
+PathFollowingBuilder& PathFollowingBuilder::oriented(SteeringFollowingWorld& world,
+                                                     PathSteeringAxes axes) noexcept {
+    if (busy_)
+        fault_ = true;
+    else {
+        orientedWorld_ = &world;
+        axes_ = axes;
+    }
+    return *this;
+}
 PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                                                MovementWorld& world,
                                                SourceRevision revision,
@@ -558,22 +587,33 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                 MovementStatus::invalidSettings);
         const auto& s = *settings_;
         const auto& p = *permissions_;
-        require(validPathFollowingSettings(s) && validSteeringSettings(*steeringSettings_)
+        const auto validSelection =
+            orientedWorld_
+                ? orientedWorld_ == &world && s.strategy.empty() && s.lookAheadDistance == 0
+                      && !s.maximumLookAheadPhases && !s.avoidance && weights_.empty()
+                      && steeringSettings_->facing && nonnegative(s.maximumPhaseCost)
+                : validPathFollowingSettings(s);
+        require(validSelection && validSteeringSettings(*steeringSettings_)
                     && nonnegative(checks_->positionTolerance)
                     && nonnegative(checks_->velocityTolerance),
                 MovementStatus::invalidSettings);
         require(p.input == input, MovementStatus::stale);
-        require(p.models.size() <= s.maximumModels
-                    && p.fixedJunctions.size() <= s.maximumFixedJunctions && !weights_.empty()
-                    && weights_.size() <= s.maximumCandidates
-                    && s.strategy.size() <= s.maximumKeyBytes,
-                MovementStatus::phaseLimit);
-        require(work.consume(s.strategy.size()), MovementStatus::workLimit);
-        if (!steering_->contains(s.strategy, SteeringAxis::linear))
-            throw Failure{MovementStatus::unsupported};
-        const auto weightsStatus = validatePathFollowingWeights(weights_, work);
-        if (weightsStatus != MovementStatus::ready)
-            throw Failure{weightsStatus};
+        require(
+            p.models.size() <= s.maximumModels && p.fixedJunctions.size() <= s.maximumFixedJunctions
+                && (orientedWorld_ ? s.maximumCandidates > 0 : !weights_.empty())
+                && weights_.size() <= s.maximumCandidates && s.strategy.size() <= s.maximumKeyBytes,
+            MovementStatus::phaseLimit);
+        if (orientedWorld_) {
+            const auto status = navigation_detail::validateFollowingAxes(
+                axes_, *steering_, s.maximumKeyBytes, work);
+            require(status == MovementStatus::ready, status);
+        } else {
+            require(work.consume(s.strategy.size()), MovementStatus::workLimit);
+            if (!steering_->contains(s.strategy, SteeringAxis::linear))
+                throw Failure{MovementStatus::unsupported};
+            const auto status = validatePathFollowingWeights(weights_, work);
+            require(status == MovementStatus::ready, status);
+        }
         memory = std::allocate_shared<detail::QuotaResource>(
             std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
             maximumBytes,
@@ -587,6 +627,14 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                                                  world,
                                                  revision,
                                                  *memory);
+        if (orientedWorld_) {
+            using navigation_detail::OrientedFollowing;
+            policy->oriented_ = std::allocate_shared<OrientedFollowing>(
+                detail::SharedResourceAllocator<OrientedFollowing>(memory),
+                *orientedWorld_,
+                axes_,
+                *memory);
+        }
         // P guide phases, M authorized models, F fences, K candidate weights:
         // O(P + M log(M+1) + F + K + key length) setup work; O(M+F+K+key)
         // new retained data, no copied guide/world and O(1) extra local states.

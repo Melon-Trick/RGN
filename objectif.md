@@ -78,3 +78,34 @@ du rayon et du cap entre les jonctions et continuité des vitesses sous
 une seule autorité. Ajouter un refus pendant une phase ultérieure, des
 clôtures et des observations périmées. Mesurer les erreurs avec leurs
 hypothèses et ne qualifier la recette dans le catalogue qu'après preuve.
+
+Décision D69. Le builder de suivi sélectionne explicitement la
+composition orientée. Il copie les clés et réutilise la sélection des
+modèles, les clôtures et le plafond de coût existants. Cette variante
+utilise une proposition par phase. Le poids et l'anticipation du
+suivi linéaire restent propres à ce dernier. La politique emprunte
+le monde et demande un instantané de cible et de cap à la jonction,
+avec corps, source, repère, temps et version identiques à l'observation
+du mouvement. Les données sont retournées par valeur. Le modèle hôte
+reçoit l'extrémité fixe du guide avec les consignes. Une phase verrouillée
+reprend son extrémité prescrite. Si la pose d'entrée a changé, son
+balayage exige le même contrôle orienté.
+
+Une liste de cibles préremplie par phase porterait un état supplémentaire
+et ne capterait pas les changements d'observation. Une courbe d'orbite
+imposée par le noyau doublerait la locomotion et ignorerait les modèles
+ou les supports. La composition réutilise la régulation radiale, la
+tangente et la visée, avec le profil et la durée de phase comme limites.
+Kapitanyuk et al. motivent la séparation correction/tangente. Coulter
+motive l'alternative géométrique du suivi par anticipation, adaptée
+au trajet plutôt qu'au rayon relatif. Nešić et Laila séparent le
+comportement discret de celui du système réel. Les résultats sur
+les courbes fermées motivent la qualification d'un arc et d'erreurs
+mesurées dans le domaine du modèle, sans supposer de convergence globale.
+
+Validation D69. Les 35 cas ciblés passent sur Windows et Linux.
+Les cinq cas d'arc passent sous ASan/UBSan. Les consommateurs CMake
+installés, le format et le contrôle des quatre unités C++ passent.
+Les reçus des deux parcours mesurent un écart maximal de rayon de
+0,138187 unité et un écart de cap de 0,378633 rad. Chaque parcours
+consomme 210 crédits, préparation du guide et du builder comprises.

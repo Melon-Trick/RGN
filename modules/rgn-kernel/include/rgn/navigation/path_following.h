@@ -28,6 +28,29 @@ struct PathFollowingPermissions {
     std::span<const std::shared_ptr<const MovementModel>> models;
     std::span<const std::size_t> fixedJunctions; // strictly increasing, [1,P)
 };
+struct PathSteeringAxes {
+    std::string_view radial, tangential, facing; // empty radial/tangential disables that axis
+    std::optional<Vec3> tangentNormal, facingNormal, reversalAxis;
+};
+struct PathSteeringObservation {
+    MovementBody body;
+    SourceRevision source;
+    std::uint64_t version;
+    SteeringFacingObservation facing;
+    Vec3 target;
+    std::optional<SteeringTargetMotion> targetMotion;
+};
+struct PathSteeringObservationResult {
+    MovementStatus status;
+    std::optional<PathSteeringObservation> observation;
+};
+// Synchronous coherent target/cap observation for the observed body and
+// version. Return data by value. Callbacks share work/scratch with preparation.
+class SteeringFollowingWorld : public SteeringMovementWorld {
+public:
+    virtual PathSteeringObservationResult observeSteering(const MovementObservation&,
+                                                          WorkContext&) = 0;
+};
 struct PathFollowingStatistics {
     std::uint64_t work{};
     std::size_t scannedPhases{}, attempts{}, peakBytes{};
@@ -75,6 +98,10 @@ public:
     PathFollowingBuilder& permissions(PathFollowingPermissions) noexcept;
     PathFollowingBuilder& weights(std::span<const double>) noexcept;
     PathFollowingBuilder& checks(MovementChecks) noexcept;
+    // A single guided composition, with the same model/fence permissions.
+    // Linear strategy, look-ahead, weights and avoidance are unset in this
+    // mode. Axes are copied at build and the typed world is borrowed.
+    PathFollowingBuilder& oriented(SteeringFollowingWorld&, PathSteeringAxes) noexcept;
     PathFollowingBuild build(const MovementSequence&,
                              MovementWorld&,
                              SourceRevision policy,
@@ -89,6 +116,8 @@ private:
     std::span<const double> weights_;
     std::optional<MovementChecks> checks_;
     std::optional<SteeringSettings> steeringSettings_;
+    SteeringFollowingWorld* orientedWorld_{};
+    PathSteeringAxes axes_{};
     mutable bool busy_{}, fault_{};
 };
 }

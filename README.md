@@ -81,7 +81,8 @@ calcule la distance, la tangente et le cap dans le même appel. La
 exécute cette composition sur les hôtes d'essai sol et volume après
 validation du balayage du corps. Les [jonctions orientées](docs/kernel.md#steering-guide-junctions)
 conservent la même autorité sur trois phases de rotation vérifiées.
-Le déplacement circulaire et son intégration au builder de suivi restent ouverts.
+Le [suivi orienté du builder C++](docs/kernel.md#oriented-path-following)
+compose distance, tangente et cap sur un arc au sol et en volume.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation
 physique complète et conservation de l'autorité. Le [service natif de suivi](docs/kernel.md#path-following-native)
