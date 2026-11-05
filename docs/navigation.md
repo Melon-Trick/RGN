@@ -372,6 +372,10 @@ planning ne fournit pas les observations d'exécution.
 angulaire de profil. La stratégie utilise la vitesse observée,
 avec ou sans projection, et demande un freinage de rotation quand
 la direction est nulle. L'admission continue reste celle de D68.
+[LOOK_AHEAD](kernel.md#predicted-facing) utilise le déplacement
+prévu du corps dans le même repère et à partir du même instant.
+Le profil borne son horizon et la phase préparée reste soumise
+au contrôle du corps entier.
 
 ### Première tranche de préférences
 

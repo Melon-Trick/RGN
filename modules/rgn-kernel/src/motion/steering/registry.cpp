@@ -44,6 +44,9 @@ bool known(SteeringStatus status) {
         case SteeringStatus::missingFacingObservation:
         case SteeringStatus::staleFacing:
         case SteeringStatus::incompatibleAxis:
+        case SteeringStatus::missingDisplacementPrediction:
+        case SteeringStatus::staleDisplacementPrediction:
+        case SteeringStatus::predictionHorizonExceeded:
             return true;
     }
     return false;
@@ -105,6 +108,10 @@ SteeringRegistry::SteeringRegistry() {
         SteeringAxis::angular);
     add(std::string(steeringAlgorithms::faceVelocity),
         steering_detail::faceVelocity,
+        {},
+        SteeringAxis::angular);
+    add(std::string(steeringAlgorithms::lookAhead),
+        steering_detail::lookAhead,
         {},
         SteeringAxis::angular);
 }
@@ -272,6 +279,7 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 require(facing->epoch.frame == epoch->frame, SteeringStatus::incompatibleFrame);
                 require(facing->epoch.time == epoch->time, SteeringStatus::staleFacing);
                 angular.facing = facing;
+                angular.displacementPrediction = c.facing->prediction;
                 if (c.facing->planeNormal) {
                     angular.planeNormal = c.facing->planeNormal->unit();
                     require(angular.planeNormal && !c.facing->reversalAxis,

@@ -15,11 +15,13 @@ inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
 inline constexpr std::string_view faceVelocity = "rgn.face-velocity";
+inline constexpr std::string_view lookAhead = "rgn.look-ahead";
 }
 struct FleeSettings {
     double safeDistance;
 };
 struct SteeringPredictionSettings {
+    // Bounds both target extrapolation and an explicit body forecast.
     double maximumPredictionTime;
 };
 // Host length/time units; ordered nonnegative distances, strictly positive time.
@@ -72,6 +74,15 @@ struct SteeringFacingObservation {
     Vec3 forward, angularVelocity; // Direction and world-space radians/time.
     SteeringEpoch epoch;
 };
+// Forecast of the observed body's displacement over a positive relative
+// horizon, in world length/time units. Epoch identifies the forecast's
+// starting observation, not the endpoint. This is a preference input,
+// independent of the whole-body check of the movement actually prepared.
+struct SteeringDisplacementPrediction {
+    Vec3 displacement;
+    double horizon;
+    SteeringEpoch epoch;
+};
 struct SteeringFacingRequest {
     std::string_view strategy;
     const SteeringFacingObservation* observed{};
@@ -79,6 +90,7 @@ struct SteeringFacingRequest {
     // The optional reversal axis disambiguates a spatial half-turn.
     std::optional<Vec3> planeNormal{}, reversalAxis{};
     std::optional<SteeringTarget> target{};
+    const SteeringDisplacementPrediction* prediction{};
 };
 struct SteeringComposition {
     SteeringTarget target;
@@ -104,6 +116,7 @@ struct SteeringInput {
     // Normalized by the registry for a composition callback.
     std::optional<Vec3> planeNormal{}, reversalAxis{};
     const SteeringFacingObservation* facing{};
+    const SteeringDisplacementPrediction* displacementPrediction{};
 };
 enum class SteeringStatus {
     ready,
@@ -124,7 +137,10 @@ enum class SteeringStatus {
     missingPlane,
     missingFacingObservation,
     staleFacing,
-    incompatibleAxis
+    incompatibleAxis,
+    missingDisplacementPrediction,
+    staleDisplacementPrediction,
+    predictionHorizonExceeded
 };
 // Radial returns a world-space velocity (including target drift), tangential
 // a relative increment and angular a world-space preference in radians/time.

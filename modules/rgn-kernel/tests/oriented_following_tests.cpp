@@ -132,7 +132,7 @@ public:
         return {};
     }
     PathSteeringObservationResult observeSteering(const MovementObservation& o,
-                                                  WorkContext&) override {
+                                                  WorkContext& work) override {
         ++observations;
         require(o.state == current.state && o.version == current.version, "observe physical state");
         const auto angle = decode(o.state.hostState);
@@ -140,6 +140,17 @@ public:
             expireAt == observations
                 ? std::optional{SteeringTargetMotion{{}, frame, {39, 1}, o.time - 1, o.time - tick}}
                 : std::nullopt;
+        std::optional<SteeringDisplacementPrediction> forecast;
+        if (!previewPath.empty()) {
+            if (!work.work.consume(1))
+                return {MovementStatus::workLimit, {}};
+            require(observations < previewPath.size(), "bounded preview has a next state");
+            const MovementRequest preview{o.state, previewPath[observations], o.body, interval};
+            forecast = SteeringDisplacementPrediction{
+                translation(preview).position(previewHorizon) - o.state.position,
+                previewHorizon,
+                {activeFrame, o.time - (stalePreviewAt == observations ? tick : 0)}};
+        }
         return {MovementStatus::ready,
                 PathSteeringObservation{
                     o.body,
@@ -147,7 +158,8 @@ public:
                     o.version - (staleAt == observations),
                     {basis(angle.angle) * -1, normal * angle.speed, {activeFrame, o.time}},
                     center,
-                    motion}};
+                    motion,
+                    forecast}};
     }
     MovementEndpointResult resolveSteering(const SteeringLocomotionInput& input,
                                            WorkContext& work) override {
@@ -164,6 +176,8 @@ public:
         auto endpoint = *input.guideEndpoint;
         const auto a = decode(input.observation.state.hostState);
         const auto w = dot(*input.angularVelocity, normal);
+        if (resolutions == 1)
+            firstRequestedAngularSpeed = w;
         require((*input.angularVelocity - normal * w).length() < error, "angular frame");
         if (input.velocity)
             endpoint.velocity = *input.velocity;
@@ -272,6 +286,9 @@ public:
     Vec3 normal, center;
     MovementObservation current;
     SourceRevision activeFrame{frame};
+    std::span<const MovementState> previewPath;
+    double previewHorizon{.375}, firstRequestedAngularSpeed{};
+    unsigned stalePreviewAt{};
     double obstacleRadius{};
     unsigned observations{}, resolutions{}, sweeps{}, staleAt{}, expireAt{};
     bool allocate{};
@@ -669,7 +686,8 @@ orientedSettings(const Fixture& f, std::string_view facingKey, std::size_t polic
 enum class FacingCase {
     target,
     velocity,
-    pause
+    pause,
+    prediction
 };
 struct OwnerFixture : Fixture {
     explicit OwnerFixture(bool persistent,
@@ -679,7 +697,11 @@ struct OwnerFixture : Fixture {
         : Fixture(!persistent, false, false), snapshot(std::make_shared<PlanningWorld>(host)) {
         if (facing != FacingCase::target) {
             for (auto& state : states)
-                state.hostState = encode(-1.2, 0);
+                state.hostState = encode(facing == FacingCase::prediction ? -1.47 : -1.2, 0);
+        }
+        if (facing == FacingCase::prediction) {
+            steering.prediction = SteeringPredictionSettings{interval};
+            host.previewPath = states;
         }
         if (facing == FacingCase::pause) {
             states[0].position = {2, 0, 0};
@@ -700,8 +722,10 @@ struct OwnerFixture : Fixture {
         }
         host.current.state = states.front();
         const auto common = ownerSettings(*this, persistent);
-        std::string key(facing == FacingCase::target ? steeringAlgorithms::faceTarget
-                                                     : steeringAlgorithms::faceVelocity);
+        const auto strategy = facing == FacingCase::prediction ? steeringAlgorithms::lookAhead
+                              : facing == FacingCase::target   ? steeringAlgorithms::faceTarget
+                                                               : steeringAlgorithms::faceVelocity;
+        std::string key(strategy);
         NavigationOverrides overrides{};
         overrides.following = orientedSettings(*this, key, policyBytes);
         if (facing == FacingCase::pause) {
@@ -830,6 +854,43 @@ void velocityStop() {
             "orientation changes are all swept and the final pose is preserved");
 }
 
+void lookAheadArc(bool persistent) {
+    OwnerFixture f(persistent, true, 8192, FacingCase::prediction);
+    const auto admitted = f.follow(f.input(f.prepared()->revision()));
+    require(admitted.committed && !f.host.current.owner,
+            "forecast policy is admitted before motion");
+    const auto actualHeading = f.host.basis(decode(f.host.current.state.hostState).angle) * -1;
+    require(dot(f.host.normal, cross(actualHeading, f.host.current.state.velocity)) < 0,
+            "instantaneous velocity would request a negative turn");
+    verifyArc(f, true);
+    require(f.host.firstRequestedAngularSpeed > .05,
+            "physical preview requests the positive turn before the velocity changes");
+}
+
+void lookAheadEpochs() {
+    OwnerFixture stale(false, true, 8192, FacingCase::prediction);
+    stale.host.stalePreviewAt = 2;
+    require(stale.follow(stale.input(stale.prepared()->revision())).committed, "forecast policy");
+    stale.phase();
+    const auto version = stale.host.current.version;
+    const auto rejected = stale.execution->propose(stale.host.current, tick);
+    require(!rejected.command && rejected.update.report.problem.movement == MovementStatus::stale
+                && stale.host.resolutions == 1 && stale.host.sweeps == 1
+                && stale.host.current.owner == grant && stale.host.current.version == version,
+            "stale forecast with fresh body observation refuses before the next sweep");
+    stale.step(ExecutionEvent::interrupted);
+    require(!stale.host.current.owner, "only the stop receipt releases the authority");
+
+    OwnerFixture missing(false, true, 8192, FacingCase::prediction);
+    missing.host.previewPath = {};
+    require(missing.follow(missing.input(missing.prepared()->revision())).committed,
+            "forecast policy");
+    const auto absent = missing.execution->propose(missing.host.current, tick);
+    require(!absent.command && absent.update.report.problem.movement == MovementStatus::missingData
+                && missing.host.sweeps == 0,
+            "missing forecast cannot fall back to velocity facing");
+}
+
 void ownerProfile() {
     Fixture f(true, false, false);
     auto common = ownerSettings(f, false);
@@ -953,6 +1014,12 @@ int main(int argc, char** argv) {
             ownerArc(true, true);
         else if (category == "velocity-stop")
             velocityStop();
+        else if (category == "look-ahead-plan")
+            lookAheadArc(false);
+        else if (category == "look-ahead-session")
+            lookAheadArc(true);
+        else if (category == "look-ahead-epochs")
+            lookAheadEpochs();
         else
             require(false, "unknown contract");
         return 0;

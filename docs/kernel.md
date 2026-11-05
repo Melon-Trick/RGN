@@ -5870,7 +5870,7 @@ résiduelle, freinage et reprise vers une nouvelle direction.
 Les commandes restent soumises au contrôle continu de l'hôte
 et conservent la pose finale prescrite. Cette qualification porte
 sur la vitesse observée et les hôtes analytiques du corpus.
-La prédiction LOOK_AHEAD reste une étape de T16j.
+La [prédiction LOOK_AHEAD](#predicted-facing) est traitée dans D72.
 
 Les cinq nouveaux cas et 25 régressions directes passent sur
 Windows et Linux. Les cinq nouveaux cas passent aussi sous
@@ -5881,3 +5881,61 @@ Le cas angulaire de référence utilise trois crédits sans
 allocation temporaire. Les [preuves D71](evidence/velocity-facing.zip)
 regroupent le contexte, les scripts et 18 journaux en 28 989 octets,
 SHA256 `80cc631aeb70d98bffbc4b7cac4c9a58f4bf60e61a08aeb891d85f2f17c66295`.
+
+<a id="predicted-facing"></a>
+
+## Cap selon le déplacement prévu — T16j/D72
+
+`rgn.look-ahead` oriente le corps selon un déplacement prévu
+par l'hôte. Le déplacement est un vecteur en unités de longueur
+depuis l'observation courante. Son horizon relatif est positif
+et au plus égal à `maximumPredictionTime`. L'instant et le repère
+de départ doivent correspondre à l'observation utilisée pour
+évaluer la stratégie. Un horizon au-delà du plafond est refusé
+car le déplacement déclaré appartient à son horizon original.
+L'hôte fournit la prévision avec le corps, la source et la
+version physique dans l'instantané de suivi.
+
+Le calcul réutilise la projection et la rotation de D71.
+Un déplacement nul ou sans projection demande de freiner
+la rotation dans les limites du profil. Une prévision absente
+ou périmée refuse la phase. L'hôte paie le calcul de la
+prévision avec les crédits et le scratch de préparation.
+Une fois la prévision fournie, la stratégie traite un nombre
+fixe de valeurs en **O(1)** travail et mémoire temporaire,
+hors recherche de clé et préparation du corps. Elle ne
+conserve aucun échantillon ni trajectoire.
+
+S01 distingue la prévision du déplacement et la projection
+sur le trajet. S129 décrit l'alternative d'un point de visée
+géométrique. S130 rappelle les conditions nécessaires pour
+transposer les garanties d'un modèle échantillonné. S126
+motive le contrôle du corps sur le mouvement entier. Une
+extrapolation à vitesse constante donnerait la direction
+actuelle. Une phase nominale du guide pourrait commencer
+dans un état différent de l'observation. La prévision hôte
+est donc liée à l'état observé, puis le modèle prépare et
+valide la trajectoire qui sera réellement proposée. Voir les
+[sources](research/refoundation_sources.md).
+
+Sur les arcs d'essai, le monde calcule le déplacement à
+0,375 unité de temps depuis l'état observé avec un modèle
+cubique jusqu'à la prochaine jonction. Le profil autorise
+un horizon de 0,5. Le premier cap tourne dans le sens opposé
+à celui que demanderait la vitesse instantanée. Plan sur
+support et Session en volume parcourent chacun les quatre
+phases sous une seule autorité. Le cas périmé bloque la
+transition avant la préparation orientée et conserve le
+dernier propriétaire jusqu'au reçu d'arrêt. Les résultats
+qualifient ce corpus et ce contrat de prévision hôte.
+
+Les cinq nouveaux cas et les trente régressions directes passent
+sur Windows et Linux. Les cinq nouveaux cas passent aussi sous
+ASan/UBSan. Le format, le nommage des cinq unités ciblées et les
+consommateurs du SDK installé passent. Sur les deux arcs, les
+reçus donnent un écart radial maximal de 0,138187 unité et un
+écart maximal de 0,619204 rad entre le cap et la vitesse instantanée.
+Le cas angulaire de référence utilise trois crédits sans allocation
+temporaire, hors prévision hôte. Les [preuves D72](evidence/predicted-facing.zip)
+regroupent le contexte, les scripts et 18 journaux en 30 753 octets,
+SHA256 `b7d7ab05dbd4676e9ef9d672feb6113017cd1ee09e24e28e88867f2b83730571`.

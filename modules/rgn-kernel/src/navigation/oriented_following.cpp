@@ -104,7 +104,13 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
         radial_.empty() ? std::nullopt : std::optional<std::string_view>{radial_},
         tangential_.empty() ? std::nullopt : std::optional<std::string_view>{tangential_},
         tangentNormal_,
-        SteeringFacingRequest{facing_, &observed.facing, facingNormal_, reversalAxis_}};
+        SteeringFacingRequest{facing_,
+                              &observed.facing,
+                              facingNormal_,
+                              reversalAxis_,
+                              {},
+                              observed.displacementPrediction ? &*observed.displacementPrediction
+                                                              : nullptr}};
     const auto preference = registry.compose(
         composition, observation.state, guide.duration, limits, work.work, work.memory, epoch);
     const auto status = movementStatus(preference.status);

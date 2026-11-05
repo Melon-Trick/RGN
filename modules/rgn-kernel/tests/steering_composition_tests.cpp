@@ -332,6 +332,68 @@ void velocityValidity() {
                 && !f.registry.contains(steeringAlgorithms::faceVelocity, SteeringAxis::linear),
             "velocity facing is an angular strategy");
 }
+
+void lookAheadHeading() {
+    Fixture f;
+    selectVelocityFacing(f);
+    f.intent.facing->strategy = steeringAlgorithms::lookAhead;
+    f.settings.prediction = SteeringPredictionSettings{.5};
+    f.body.velocity = {-1, 0, 0};
+    SteeringDisplacementPrediction forecast{{.1, 3, 0}, .375, f.epoch};
+    f.intent.facing->prediction = &forecast;
+    const auto predicted = f.compose();
+    require(!predicted.velocity && near(predicted.angularVelocity, {0, quarterTurn / 2, 0}),
+            "predicted turn can oppose the current projected velocity");
+    f.intent.facing->strategy = steeringAlgorithms::faceVelocity;
+    require(near(f.compose().angularVelocity, {0, -quarterTurn / 2, 0}),
+            "observed velocity selects the other direction");
+    f.intent.facing->strategy = steeringAlgorithms::lookAhead;
+    f.intent.facing->planeNormal.reset();
+    forecast.displacement = {0, 2, 0};
+    require(near(f.compose().angularVelocity, {-quarterTurn / 2, 0, 0}),
+            "spatial forecast follows a vertical displacement");
+    f.intent.facing->planeNormal = Vec3{0, 1, 0};
+    f.settings.facing->maximumAngularAcceleration = 2;
+    f.facing.angularVelocity = {0, 1, 0};
+    for (const auto displacement : {Vec3{0, 2, 0}, Vec3{}}) {
+        forecast.displacement = displacement;
+        const auto braked = f.compose();
+        require(!braked.velocity && near(braked.angularVelocity, {0, .5, 0}),
+                "forecast without a direction brakes at the configured acceleration");
+    }
+}
+
+void lookAheadValidity() {
+    Fixture f;
+    selectVelocityFacing(f);
+    f.intent.facing->strategy = steeringAlgorithms::lookAhead;
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.prediction = SteeringPredictionSettings{.5};
+    rejected(f.compose(), SteeringStatus::missingDisplacementPrediction);
+    SteeringDisplacementPrediction forecast{{1, 0, 0}, .5, f.epoch};
+    f.intent.facing->prediction = &forecast;
+    forecast.epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleDisplacementPrediction);
+    forecast.epoch = f.epoch;
+    ++forecast.epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    forecast.epoch = f.epoch;
+    forecast.horizon = 0;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    forecast.horizon = .75;
+    rejected(f.compose(), SteeringStatus::predictionHorizonExceeded);
+    forecast.horizon = .5;
+    forecast.displacement.x = std::numeric_limits<double>::infinity();
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    forecast.displacement = {1, 0, 0};
+    WorkBudget insufficient(2);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    const auto result = f.compose();
+    require(result.status == SteeringStatus::ready && result.statistics.work == 3
+                && result.statistics.peakBytes == 0,
+            "forecast at the limit needs only the normal three registry credits");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -351,6 +413,10 @@ int main(int argc, char** argv) {
             velocityHeading();
         else if (mode == "velocity-validity")
             velocityValidity();
+        else if (mode == "look-ahead-heading")
+            lookAheadHeading();
+        else if (mode == "look-ahead-validity")
+            lookAheadValidity();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

@@ -73,7 +73,7 @@ id,intent,family,placement,mechanism,limitations,proof
 71,ALIGN_ORIENTATION,Orientation,differee,,Axe distinct ; orientation et vitesse angulaire ne sont pas encore des champs génériques du MovementState. Capacité/état hôte explicites avant support.,
 72,FACE_TARGET,Orientation,native,rgn.face-target,Visee planaire ou spatiale avec realisation et balayage sur une phase locale chez les hotes d'essai. Roulis prescrit ouvert.,docs/kernel.md#steering-oriented-execution
 73,FACE_VELOCITY,Orientation,native,rgn.face-velocity,Cap selon la vitesse observee en plan ou espace. Freinage sans direction. Suivi physique guide chez les hotes d'essai.,docs/kernel.md#velocity-facing
-74,LOOK_AHEAD,Orientation,differee,,Axe distinct ; orientation et vitesse angulaire ne sont pas encore des champs génériques du MovementState. Capacité/état hôte explicites avant support.,
+74,LOOK_AHEAD,Orientation,native,rgn.look-ahead,Cap selon un deplacement prevu par l'hote dans le repere courant. Horizon borne et balayage oriente sur les parcours d'essai.,docs/kernel.md#predicted-facing
 75,MATCH_ORIENTATION,Orientation,differee,,Axe distinct ; orientation et vitesse angulaire ne sont pas encore des champs génériques du MovementState. Capacité/état hôte explicites avant support.,
 76,MATCH_ANGULAR_VELOCITY,Orientation,differee,,Axe distinct ; orientation et vitesse angulaire ne sont pas encore des champs génériques du MovementState. Capacité/état hôte explicites avant support.,
 77,ORBIT_POINT,"Cibles prédites, offsets et relations",differee,,Composition de cibles/repères/primitives. Prévision bornée et observation hôte ; ressorts et trails nécessitent état isolé/borné. ESCORT/GUARD demandent aussi politique et perception.,

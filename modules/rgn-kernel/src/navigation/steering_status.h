@@ -13,9 +13,13 @@ inline MovementStatus movementStatus(SteeringStatus status) {
         case SteeringStatus::missingPlane:
         case SteeringStatus::missingFacingObservation:
         case SteeringStatus::incompatibleAxis:
+        case SteeringStatus::predictionHorizonExceeded:
             return MovementStatus::unsupported;
+        case SteeringStatus::missingDisplacementPrediction:
+            return MovementStatus::missingData;
         case SteeringStatus::staleTarget:
         case SteeringStatus::staleFacing:
+        case SteeringStatus::staleDisplacementPrediction:
             return MovementStatus::stale;
         case SteeringStatus::incompatibleFrame:
         case SteeringStatus::incompatibleInterval:

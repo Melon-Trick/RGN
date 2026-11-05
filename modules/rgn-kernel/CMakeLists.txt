@@ -35,7 +35,8 @@ list(APPEND kernelSources src/motion/steering/registry.cpp
     src/motion/steering/algorithms/pursue.cpp src/motion/steering/algorithms/evade.cpp
     src/motion/steering/algorithms/maintain_range.cpp src/motion/steering/algorithms/maintain_band.cpp
     src/motion/steering/algorithms/strafe.cpp src/motion/steering/algorithms/face_target.cpp
-    src/motion/steering/algorithms/face_velocity.cpp src/motion/steering/detail/facing_geometry.cpp)
+    src/motion/steering/algorithms/face_velocity.cpp src/motion/steering/algorithms/look_ahead.cpp
+    src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/algorithms/bvh_neighbors.cpp
@@ -196,7 +197,8 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.steering-axes-contracts tests/steering_composition_tests.cpp)
     target_link_libraries(rgn.steering-axes-contracts PRIVATE RGN::Kernel)
-    foreach(category axes composition configuration validity resources velocity-heading velocity-validity)
+    foreach(category axes composition configuration validity resources velocity-heading velocity-validity
+            look-ahead-heading look-ahead-validity)
         add_test(NAME "rgn.steering-axes-${category}" COMMAND rgn.steering-axes-contracts "${category}")
         set_tests_properties("rgn.steering-axes-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -218,7 +220,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.oriented-following-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume collision fences observations
             owner-plan owner-session owner-profile owner-capability owner-epochs
-            velocity-plan velocity-session velocity-stop)
+            velocity-plan velocity-session velocity-stop look-ahead-plan look-ahead-session look-ahead-epochs)
         add_test(NAME "rgn.oriented-following-${category}" COMMAND rgn.oriented-following-contracts "${category}")
         set_tests_properties("rgn.oriented-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

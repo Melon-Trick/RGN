@@ -39,13 +39,15 @@ struct PathSteeringObservation {
     SteeringFacingObservation facing;
     Vec3 target;
     std::optional<SteeringTargetMotion> targetMotion;
+    std::optional<SteeringDisplacementPrediction> displacementPrediction{};
 };
 struct PathSteeringObservationResult {
     MovementStatus status;
     std::optional<PathSteeringObservation> observation;
 };
-// Synchronous coherent target/cap observation for the observed body and
-// version. Return data by value. Callbacks share work/scratch with preparation.
+// Synchronous coherent target/cap observation and optional body forecast for
+// the observed body and version. Return data by value. Charge forecast/model
+// queries to the same work/scratch supplied for preparation.
 class SteeringFollowingWorld : public SteeringMovementWorld {
 public:
     virtual PathSteeringObservationResult observeSteering(const MovementObservation&,

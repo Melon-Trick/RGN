@@ -66,3 +66,39 @@ vitesse actuelle, le freinage sans direction, le changement de
 repère et l'horizon hors limites. Vérifier une réalisation par les
 propriétaires existants au sol et en volume et préserver les
 régressions directes FACE_TARGET, FACE_VELOCITY et CIRCLE_STRAFE.
+
+Décision D72. La stratégie angulaire consomme un déplacement
+prévu depuis l'observation courante, en unités de longueur, avec
+un horizon strictement positif en unités de temps. Le plafond
+`SteeringPredictionSettings::maximumPredictionTime` borne
+l'horizon choisi par l'hôte. Une prévision dépassant le plafond
+est refusée car changer sa durée ne permet pas de déduire un
+nouveau déplacement. Le repère et l'instant de départ sont ceux
+du cap observé. En suivi guidé, la prévision appartient au même
+instantané que le corps, sa source et sa version physique.
+
+L'hôte produit cet instantané sous le budget existant. Le noyau
+peut l'utiliser avec une prévision issue du modèle physique,
+sans retenir de trajectoire ni créer de second moteur.
+Une extrapolation à vitesse constante ne distinguerait pas
+LOOK_AHEAD de FACE_VELOCITY. Évaluer systématiquement le guide
+pourrait utiliser une phase nominale qui ne part plus de l'état
+réel. Le déplacement prédit reste distinct du point de suivi.
+La stratégie partage le freinage de D71 si le déplacement ou sa
+projection est nul. Une prévision manquante, périmée, hors
+repère ou hors horizon est refusée.
+
+S01 distingue prévision de position et projection sur le trajet.
+S129 illustre l'alternative du point d'anticipation géométrique.
+S130 borne les conclusions tirées d'un modèle échantillonné.
+S126 motive la validation de toute la trajectoire après résolution
+des consignes, même si la direction prévisionnelle est cohérente.
+
+Validation D72. Les cinq nouveaux cas et les trente régressions
+directes passent sur Windows et Linux. Les cinq nouveaux cas
+passent sous ASan/UBSan. Le format, le nommage des cinq unités
+ciblées et les consommateurs du SDK installé passent. Les deux
+arcs mesurent un écart radial maximal de 0,138187 unité et un
+écart maximal de cap à la vitesse instantanée de 0,619204 rad
+sur leurs reçus. Le calcul de référence prend trois crédits
+sans allocation temporaire, hors prévision hôte.

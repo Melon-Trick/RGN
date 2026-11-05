@@ -1,5 +1,10 @@
 # Validation pendant la conception de la refonte
 
+T16j/D72 couvre la visée sur un déplacement prévu. Cibler
+`rgn.steering-axes-`, `rgn.steering-execution-` et `rgn.oriented-following-`.
+Rejouer les deux cas de registre et les trois cas physiques
+`look-ahead-*` sous ASan/UBSan. Vérifier format, nommage et SDK installé.
+
 T16j/D71 couvre la visée selon la vitesse observée. Cibler
 `rgn.steering-axes-`, `rgn.steering-execution-` et `rgn.oriented-following-`.
 Rejouer les deux cas `velocity-*` du registre et les trois cas physiques
