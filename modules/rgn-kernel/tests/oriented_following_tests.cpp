@@ -159,13 +159,14 @@ public:
                 // The owner checks the quota even if the host catches it.
             }
         }
-        require(input.guideEndpoint && input.velocity && input.angularVelocity && input.facing,
-                "all steering axes are resolved with the fixed guide endpoint");
+        require(input.guideEndpoint && input.angularVelocity && input.facing,
+                "angular steering is resolved with the fixed guide endpoint");
         auto endpoint = *input.guideEndpoint;
         const auto a = decode(input.observation.state.hostState);
         const auto w = dot(*input.angularVelocity, normal);
         require((*input.angularVelocity - normal * w).length() < error, "angular frame");
-        endpoint.velocity = *input.velocity;
+        if (input.velocity)
+            endpoint.velocity = *input.velocity;
         endpoint.hostState = encode(a.angle + (a.speed + w) * input.duration / 2, w);
         return {MovementStatus::ready, MovementRefusal::none, endpoint};
     }
@@ -410,6 +411,13 @@ struct Fixture {
     }
     void step(ExecutionEvent event) {
         const auto proposal = execution->propose(host.current, tick);
+        if (!proposal.command)
+            std::fprintf(stderr,
+                         "phase=%zu issue=%d movement=%d refusal=%d\n",
+                         proposal.update.report.movementIndex,
+                         static_cast<int>(proposal.update.report.problem.issue),
+                         static_cast<int>(proposal.update.report.problem.movement),
+                         static_cast<int>(proposal.update.report.problem.refusal));
         require(proposal.command.has_value(), "publish physically checked command");
         const auto applied = host.submit(*proposal.command, physical);
         const auto acknowledged = execution->acknowledge(applied);
@@ -446,16 +454,22 @@ struct Fixture {
 };
 
 template <class Route>
-void verifyArc(Route& f) {
+void verifyArc(Route& f, bool velocityFacing = false) {
     double maximumRadiusError{}, maximumFacingError{};
+    bool changedHeading{};
     for (std::size_t i = 0; i < f.states.size() - 1; ++i) {
         f.step(ExecutionEvent::began);
         for (unsigned j = 0; j < 2; ++j) {
             const bool final = i + 2 == f.states.size() && j == 1;
             f.step(final ? ExecutionEvent::completed : ExecutionEvent::advanced);
             const auto offset = f.host.current.state.position - f.host.center;
-            const auto direction = *offset.unit();
+            const auto direction =
+                velocityFacing ? *f.host.current.state.velocity.unit() * -1 : *offset.unit();
             const auto heading = f.host.basis(decode(f.host.current.state.hostState).angle);
+            changedHeading = changedHeading
+                             || std::abs(decode(f.host.current.state.hostState).angle
+                                         - decode(f.states.front().hostState).angle)
+                                    > .03;
             maximumRadiusError = std::max(maximumRadiusError, std::abs(offset.length() - 4));
             maximumFacingError = std::max(maximumFacingError,
                                           std::acos(std::clamp(dot(direction, heading), -1., 1.)));
@@ -466,15 +480,16 @@ void verifyArc(Route& f) {
             require(dot(f.host.current.state.velocity, radial) < -.2,
                     "radial correction participates alongside the lateral velocity");
     }
-    require(maximumRadiusError < .20 && maximumFacingError < .48
-                && (f.host.current.state.position - f.states.front().position).length() > 2
-                && f.host.current.state.hostState == f.states.back().hostState
-                && f.host.observations == 3 && f.host.sweeps == 4,
-            "physical arc keeps measured range, facing, and the final fence");
     std::printf("arc radius_error=%.6f facing_error=%.6f work=%llu\n",
                 maximumRadiusError,
                 maximumFacingError,
                 static_cast<unsigned long long>(f.work.used()));
+    require(maximumRadiusError < .20 && maximumFacingError < (velocityFacing ? .70 : .48)
+                && changedHeading
+                && (f.host.current.state.position - f.states.front().position).length() > 2
+                && f.host.current.state.hostState == f.states.back().hostState
+                && f.host.observations == 3 && f.host.sweeps == 4,
+            "physical arc keeps measured range, facing, and the final fence");
 }
 
 void arc(bool ground) {
@@ -651,13 +666,50 @@ orientedSettings(const Fixture& f, std::string_view facingKey, std::size_t polic
                              {}}};
 }
 
+enum class FacingCase {
+    target,
+    velocity,
+    pause
+};
 struct OwnerFixture : Fixture {
-    explicit OwnerFixture(bool persistent, bool capable = true, std::size_t policyBytes = 8192)
+    explicit OwnerFixture(bool persistent,
+                          bool capable = true,
+                          std::size_t policyBytes = 8192,
+                          FacingCase facing = FacingCase::target)
         : Fixture(!persistent, false, false), snapshot(std::make_shared<PlanningWorld>(host)) {
+        if (facing != FacingCase::target) {
+            for (auto& state : states)
+                state.hostState = encode(-1.2, 0);
+        }
+        if (facing == FacingCase::pause) {
+            states[0].position = {2, 0, 0};
+            states[0].velocity = {0, 0, -2};
+            states[1].position = states[0].position + states[0].velocity * (interval / 2);
+            states[1].velocity = {};
+            const Vec3 resumed{1, 0, -2};
+            states[2].position = states[1].position + resumed * (interval / 2);
+            states[2].velocity = resumed;
+            for (std::size_t i = 3; i < states.size(); ++i) {
+                states[i].position = states[i - 1].position + resumed * interval;
+                states[i].velocity = resumed;
+            }
+            steering.facing->maximumAngularAcceleration = 24;
+            // The final locked phase returns to the guide heading. Its
+            // derivative control hull can exceed 4 even at finite rotation.
+            steering.facing->maximumAngularSpeed = 5;
+        }
+        host.current.state = states.front();
         const auto common = ownerSettings(*this, persistent);
-        std::string key(steeringAlgorithms::faceTarget);
+        std::string key(facing == FacingCase::target ? steeringAlgorithms::faceTarget
+                                                     : steeringAlgorithms::faceVelocity);
         NavigationOverrides overrides{};
         overrides.following = orientedSettings(*this, key, policyBytes);
+        if (facing == FacingCase::pause) {
+            auto& axes = *overrides.following->oriented;
+            axes.radial = {};
+            axes.tangential = {};
+            axes.tangentNormal.reset();
+        }
         auto profile = NavigationConfigurationBuilder()
                            .common(common, {42, 1})
                            .profile(overrides, {43, 1})
@@ -730,8 +782,9 @@ struct OwnerFixture : Fixture {
     std::unique_ptr<NavigationSession> session;
 };
 
-void ownerArc(bool persistent) {
-    OwnerFixture f(persistent);
+void ownerArc(bool persistent, bool velocityFacing = false) {
+    OwnerFixture f(
+        persistent, true, 8192, velocityFacing ? FacingCase::velocity : FacingCase::target);
     const auto* guide = f.prepared();
     const auto revision = guide->revision();
     if (persistent)
@@ -749,8 +802,32 @@ void ownerArc(bool persistent) {
             "the oriented transfer commits planning data without physical effects");
     const auto planned = f.snapshot->validations;
     require(!persistent || planned > 0, "session has a distinct physical planning snapshot");
-    verifyArc(f);
+    verifyArc(f, velocityFacing);
     require(f.snapshot->validations == planned, "runtime never queries the planning snapshot");
+}
+
+void velocityStop() {
+    OwnerFixture f(false, true, 8192, FacingCase::pause);
+    require(f.follow(f.input(f.prepared()->revision())).committed, "velocity facing is admitted");
+    f.phase();
+    const auto moving = decode(f.host.current.state.hostState);
+    require(f.host.current.state.velocity == Vec3{} && std::abs(moving.speed) > .1
+                && f.host.current.owner == grant,
+            "linear stop leaves a finite angular rate to brake");
+    f.phase();
+    const auto braked = decode(f.host.current.state.hostState);
+    require(braked.speed == 0 && braked.angle < moving.angle
+                && f.host.current.state.velocity == f.states[2].velocity
+                && f.host.current.owner == grant,
+            "zero observed velocity brakes rotation while the guide resumes translation");
+    f.phase();
+    const auto resumed = decode(f.host.current.state.hostState);
+    require(resumed.speed < -.1 && resumed.angle < braked.angle && f.host.current.owner == grant,
+            "the next phase aims from the new observed velocity");
+    f.phase(true);
+    require(!f.host.current.owner && f.host.sweeps == 4
+                && f.host.current.state.hostState == f.states.back().hostState,
+            "orientation changes are all swept and the final pose is preserved");
 }
 
 void ownerProfile() {
@@ -870,6 +947,12 @@ int main(int argc, char** argv) {
             ownerCapability();
         else if (category == "owner-epochs")
             ownerEpochs();
+        else if (category == "velocity-plan")
+            ownerArc(false, true);
+        else if (category == "velocity-session")
+            ownerArc(true, true);
+        else if (category == "velocity-stop")
+            velocityStop();
         else
             require(false, "unknown contract");
         return 0;

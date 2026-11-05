@@ -14,6 +14,7 @@ inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-
 inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
+inline constexpr std::string_view faceVelocity = "rgn.face-velocity";
 }
 struct FleeSettings {
     double safeDistance;

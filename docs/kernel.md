@@ -5832,3 +5832,52 @@ mêmes maxima de rayon et de visée que D69, respectivement
 [preuves D70](evidence/owner-oriented-following.zip) regroupent
 le contexte, les scripts et 18 journaux en 29 826 octets, SHA256
 `3a538ee54bbf41f257045490b02f68a47cc2b3a6f857a2ee45f61f30252e8c5f`.
+
+<a id="velocity-facing"></a>
+
+## Cap selon la vitesse observée — T16j/D71
+
+`rgn.face-velocity` est un axe angulaire du registre. Il vise
+la vitesse linéaire actuelle du corps. La direction peut être
+projetée dans un plan ou suivie en espace. La marche arrière
+utilise le sens signé de la vitesse. Un demi-tour planaire
+utilise la normale orientée. Un demi-tour spatial demande un
+axe de repli lorsque l'axe de rotation est indéterminé. Les
+contrôles de repère et de fraîcheur du cap s'appliquent toujours.
+
+Une vitesse exactement nulle ou une projection exactement
+nulle demande une vitesse angulaire nulle. Le corps peut continuer
+à tourner le temps du freinage, sous la limite d'accélération du
+profil. En mouvement, chaque évaluation recalcule le cap depuis
+l'observation et garde le roulis libre en espace. La politique
+peut composer cet axe avec la distance et la tangente. Le
+modèle hôte doit encore réaliser le mouvement et vérifier son
+balayage.
+
+Le calcul de projection et de rotation partage le même code
+que FACE_TARGET. Pour deux directions de taille fixe, le coût
+est **O(1)** en travail et en mémoire temporaire, hors recherche
+de clé et préparation physique. La visée selon la vitesse ne
+garde aucun historique ni état propre par corps. S01 motive
+le cap selon la vitesse et l'absence de nouvelle visée à l'arrêt.
+S124 motive la rotation minimale, et S125 la distinction entre
+consigne de cap et dynamique angulaire réelle. Voir les
+[sources](research/refoundation_sources.md).
+
+Les essais physiques exercent l'arc orienté au sol par Plan et
+en volume par Session, puis un arrêt linéaire avec rotation
+résiduelle, freinage et reprise vers une nouvelle direction.
+Les commandes restent soumises au contrôle continu de l'hôte
+et conservent la pose finale prescrite. Cette qualification porte
+sur la vitesse observée et les hôtes analytiques du corpus.
+La prédiction LOOK_AHEAD reste une étape de T16j.
+
+Les cinq nouveaux cas et 25 régressions directes passent sur
+Windows et Linux. Les cinq nouveaux cas passent aussi sous
+ASan/UBSan. Le format, le nommage des six unités ciblées et les
+consommateurs du SDK installé passent. Les deux arcs donnent un
+écart maximal de visée à la vitesse de 0,539882 rad sur les reçus.
+Le cas angulaire de référence utilise trois crédits sans
+allocation temporaire. Les [preuves D71](evidence/velocity-facing.zip)
+regroupent le contexte, les scripts et 18 journaux en 28 989 octets,
+SHA256 `80cc631aeb70d98bffbc4b7cac4c9a58f4bf60e61a08aeb891d85f2f17c66295`.

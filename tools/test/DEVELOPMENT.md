@@ -1,5 +1,10 @@
 # Validation pendant la conception de la refonte
 
+T16j/D71 couvre la visée selon la vitesse observée. Cibler
+`rgn.steering-axes-`, `rgn.steering-execution-` et `rgn.oriented-following-`.
+Rejouer les deux cas `velocity-*` du registre et les trois cas physiques
+sous ASan/UBSan. Vérifier format, nommage et SDK installé.
+
 T16i/D70 couvre le profil orienté et son admission par Plan/Session.
 Cibler `rgn.oriented-following-`, `rgn.path-following-`,
 `rgn.steering-execution-` et `rgn.navigation-(following|avoidance)-`.

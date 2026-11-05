@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <numbers>
 #include <stdexcept>
 #include <vector>
@@ -259,6 +260,78 @@ void resources() {
     rejected(f.compose(), SteeringStatus::invalidInput);
     require(f.memory.live == 0, "temporary callback state does not escape");
 }
+
+void selectVelocityFacing(Fixture& f) {
+    f.intent.radial.reset();
+    f.intent.tangential.reset();
+    f.intent.target = {};
+    f.intent.facing->strategy = steeringAlgorithms::faceVelocity;
+}
+
+void velocityHeading() {
+    Fixture f;
+    selectVelocityFacing(f);
+    f.body.velocity = {3, 7, 0};
+    f.body.position = {-1e308, 0, 0};
+    f.intent.target.position = {1e308, 0, 0};
+    auto value = f.compose();
+    require(!value.velocity && near(value.angularVelocity, {0, quarterTurn / 2, 0}),
+            "planar heading uses projected velocity, independent of the position offset");
+    f.body.velocity = {std::numeric_limits<double>::denorm_min(), 0, 0};
+    require(near(f.compose().angularVelocity, {0, quarterTurn / 2, 0}),
+            "a nonzero representable speed has a direction without an implicit threshold");
+    f.intent.facing->planeNormal.reset();
+    f.body.velocity = {0, 1, 0};
+    require(near(f.compose().angularVelocity, {-quarterTurn / 2, 0, 0}),
+            "spatial heading follows a vertical velocity");
+    f.body.velocity = {0, 0, -2};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.facing->reversalAxis = Vec3{1, 0, 0};
+    require(near(f.compose().angularVelocity, {quarterTurn, 0, 0}),
+            "reverse motion selects the signed spatial half-turn axis");
+    f.intent.facing->reversalAxis.reset();
+    f.intent.facing->planeNormal = Vec3{0, 1, 0};
+    require(near(f.compose().angularVelocity, {0, quarterTurn, 0}),
+            "the plane normal defines the signed half-turn");
+
+    f.settings.facing->maximumAngularAcceleration = 2;
+    f.facing.angularVelocity = {0, 1, 0};
+    for (const auto velocity : {Vec3{}, Vec3{0, 2, 0}}) {
+        f.body.velocity = velocity;
+        const auto braking = f.compose();
+        require(!braking.velocity && near(braking.angularVelocity, {0, .5, 0}),
+                "zero and normal-only velocities brake rotation within the configured ramp");
+    }
+    f.facing.angularVelocity = {};
+    f.body.velocity = {3, 0, 0};
+    require(near(f.compose().angularVelocity, {0, .5, 0}), "fresh velocity resumes aiming");
+}
+
+void velocityValidity() {
+    Fixture f;
+    selectVelocityFacing(f);
+    f.body.velocity = {1, 0, 0};
+    f.facing.epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleFacing);
+    f.facing.epoch = f.epoch;
+    ++f.facing.epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    f.facing.epoch = f.epoch;
+    f.facing.forward = {};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.facing.forward = {0, 0, 1};
+    rejected(f.compose(4), SteeringStatus::incompatibleInterval);
+    WorkBudget insufficient(2);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    const auto result = f.compose();
+    require(result.status == SteeringStatus::ready && result.statistics.work == 3
+                && result.statistics.peakBytes == 0,
+            "one angular strategy consumes three credits and zero scratch");
+    require(f.registry.contains(steeringAlgorithms::faceVelocity, SteeringAxis::angular)
+                && !f.registry.contains(steeringAlgorithms::faceVelocity, SteeringAxis::linear),
+            "velocity facing is an angular strategy");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -274,6 +347,10 @@ int main(int argc, char** argv) {
             configuration();
         else if (mode == "resources")
             resources();
+        else if (mode == "velocity-heading")
+            velocityHeading();
+        else if (mode == "velocity-validity")
+            velocityValidity();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

@@ -47,8 +47,22 @@ dégénérée ne donne aucune direction de visée par elle-même.
 
 ### Prochaine action
 
-Commencer par FACE_VELOCITY. Identifier la partie commune du calcul
-angulaire et proposer une règle explicite pour la vitesse observée
-nulle ou sans projection dans le plan. Monter un cas de changement
-de direction sous un seul propriétaire avant d'étendre la même
-composition à la prédiction de LOOK_AHEAD.
+**D72 — LOOK_AHEAD.** [D71](docs/kernel.md#velocity-facing) qualifie
+FACE_VELOCITY, l'arrêt et la reprise depuis l'état observé. LOOK_AHEAD
+doit sélectionner une direction issue d'une prédiction fraîche et
+bornée du déplacement.
+
+Comparer une observation de prévision fournie par l'hôte, l'évaluation
+d'une trajectoire physique préparée et une extrapolation cinématique.
+Distinguer le point de suivi, la direction prédite et la vitesse
+actuelle. Fixer les unités, l'horizon, les révisions, le quota et
+le refus en cas de prévision absente ou périmée avant de modifier
+le contrat. Vérifier les sources primaires de prévision et de
+contrôle échantillonné mentionnées dans les critères ci-dessus.
+
+Réutiliser la géométrie angulaire et le contrôle continu du corps.
+Tester au moins une prévision qui annonce un virage différent de la
+vitesse actuelle, le freinage sans direction, le changement de
+repère et l'horizon hors limites. Vérifier une réalisation par les
+propriétaires existants au sol et en volume et préserver les
+régressions directes FACE_TARGET, FACE_VELOCITY et CIRCLE_STRAFE.

@@ -368,6 +368,10 @@ un arc guidé, avec contrôle continu du corps par les hôtes d'essai.
 le profil et la même transaction `follow` de Plan et Session. Le
 monde courant doit fournir la capacité orientée. Le snapshot de
 planning ne fournit pas les observations d'exécution.
+[FACE_VELOCITY](kernel.md#velocity-facing) est une alternative
+angulaire de profil. La stratégie utilise la vitesse observée,
+avec ou sans projection, et demande un freinage de rotation quand
+la direction est nulle. L'admission continue reste celle de D68.
 
 ### Première tranche de préférences
 

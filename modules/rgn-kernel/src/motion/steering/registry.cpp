@@ -103,6 +103,10 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::faceTarget,
         {},
         SteeringAxis::angular);
+    add(std::string(steeringAlgorithms::faceVelocity),
+        steering_detail::faceVelocity,
+        {},
+        SteeringAxis::angular);
 }
 bool SteeringRegistry::add(std::string key,
                            SteeringFunction function,
