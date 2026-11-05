@@ -3795,5 +3795,35 @@ interrompt physiquement après annulation du planning. Le SDK installé consomme
 deux nouvelles méthodes en plus du builder autonome. Ce périmètre ne qualifie ni
 concurrence multithread, hôte non coopératif, toutes géométries ni coordination.
 
+Les [preuves archivées](evidence/smoothing-owners.zip) identifient l'implémentation
+`025df857d`, les sources, commandes, logs et pilotes. Archive de 122 641 octets,
+SHA-256 `44cebd0e6b8c3d3b392388d264bacd9e28204ef7f2312bd7ded0b4ad8b15e4fd`.
+Résultat : 19 CTests distincts sur chacun de Windows/Linux, six cas instrumentés
+ASan/UBSan Linux, deux consommateurs de SDK installés et cinq contrôles de sources.
+Les nouveaux tests de retrait couvrent annulation, epoch perdu et réentrance
+après adoption ; les suites directes statique/session restent dans le scope.
+
+**Profilage opté.** Debug GCC 13.3/Linux, trois exécutions de 256 lots × quatre
+parcours : 3,970815 / 4,064582 / 4,002831 s, médiane 4,002831 s. Chaque exécution
+produit `steps=90112 work=7561984 attempts=4608 removed=3840 peak_pmr=39918`.
+Le compteur work inclut planning/smoothing/exécution, pas les grants séparés de
+setup/physique ; tous sont dans le temps mural. Ce profil owner exclut la
+proposition alternative sous autorité du profil T16b : charges différentes,
+aucun gain relatif déduit. Capture cpu-clock de poids 4 296 481 875 ns,
+brut 3 731 476 octets sous 8 MiB, supprimé avec son répertoire possédé dont
+l'absence est vérifiée. SVG inspecté et conservé ; PNG dérivé inspecté puis retiré.
+
+Parts inclusives détectées : MovementSearchSpace 39,18 %, prepareMovement
+35,09 %, ForceHost 14,50 %, SceneWorld::checkDomain 9,12 %, smoothPrepared 1,29 %.
+Les piles inconnues/tronquées restent visibles ; les parents manquants peuvent
+inverser les poids parent/enfant. Ces chiffres ne prouvent ni coût exact d'une
+boucle, ni latence Release, vitesse humaine ou RSS par agent. Sorties ≤16 MiB/fichier
+après le build explicite, entrées archivées ≤4 MiB, archive ≤256 KiB. Arbres et
+SDK réutilisés ; aucune écriture de profil ou reconstruction runtime implicite.
+L'audit confirme BestFirst, propriétaire incrémental, BinaryCost et compilateur
+physique de séquence LF-identiques à T16b, SDK/bibliothèques natives identiques,
+et fichier steering utilisateur conservé hors commit. Le helper de préparation
+partagé change uniquement pour le raccord de publication décrit ci-dessus.
+
 T16 reste ouverte pour le raccord Studio puis la consommation du steering de
 suivi compatible avec les mouvements ; aucune qualification desktop implicite.

@@ -65,8 +65,9 @@ Le premier [steering composable](docs/kernel.md#steering-preferences) fournit
 consommées par le builder commun et préparées/exécutées dans les tests physiques.
 Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit les
 séquences sous permission hôte, préserve les passages obligatoires et revalide
-corps/dynamique/coûts. Quatre parcours natifs Ground/Volume sont exécutés ; le
-raccord aux owners de planning/admission et au desktop Studio reste en cours.
+corps/dynamique/coûts. La [publication par les plans/sessions](docs/kernel.md#owner-smoothing)
+est qualifiée, y compris quatre parcours natifs Ground/Volume exécutés sous
+l'autorité existante. La consommation desktop Studio reste en cours.
 Le [catalogue des 126 intentions](docs/navigation.md#steering-composition) est
 classé ; il ne représente pas 126 algorithmes déjà implémentés.
 
