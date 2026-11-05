@@ -144,7 +144,9 @@ Décisions du 5 novembre, documentées avant code dans la délégation utilisate
   possibilités pour la suite, sans importer leurs garanties ni des options vides.
 - D07 : permission HÔTE explicite par modèle, bornée et empruntée pendant l'appel,
   plus jonctions obligatoires indexées dans la séquence d'entrée et version de
-  permission. Fusion uniquement d'un même modèle autorisé, sans impulsions
+  permission. La permission est liée à la révision exacte de la séquence : les
+  anciens indices ne se réappliquent pas implicitement après replanning
+  (S40/S18/S03). Fusion uniquement d'un même modèle autorisé, sans impulsions
   intérieures ni changement de contact/identité de programme/priorité. Préserver
   les états complets des extrémités et les impulsions extérieures ; modèle et
   validation corps peuvent refuser. S03, S84 et S83 sont trois travaux indépendants

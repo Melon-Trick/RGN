@@ -401,3 +401,127 @@ Le smoothing géométrique/physique reste à réaliser séparément : S03/OMPL
 S84/Detour et S83/Ruckig décrivent des approches distinctes. Une suppression de
 jonctions doit conserver les contraintes nécessaires et revalider un candidat à
 identité/coût propres ; aucune spline visuelle ou ligne de vue seule ne suffit.
+
+
+<a id="physical-shortcuts"></a>
+## Smoothing physique — premiers shortcuts T16b
+
+**Choix et alternatives.** Le premier service retire des phases de traversée
+intermédiaires au moyen du modèle hôte déjà sélectionné. S03/OMPL
+[PathSimplifier](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html),
+S84/Detour et S85/Kunz sont trois travaux indépendants confrontés : validité et
+coût de raccourcissement, transitions particulières, puis trajectoire temporelle
+sous capacités physiques. RGN n'assume ni métrique triangulaire ni connexion
+valide par visibilité seule. Retiming et blends S85/S83, modification des vitesses
+aux jonctions et paramétrage Catmull–Rom S86 restent des alternatives ; elles
+ne sont pas annoncées implémentées. Ni code tiers ni garanties d'optimalité,
+de jerk ou de courbure universelles ne sont repris.
+
+### Entrée, permission et sémantique
+
+`SmoothingRegistry` appartient à `motion`, avec la clé propriétaire réellement
+implémentée `smoothingAlgorithms::greedyShortcut`. L'entrée est une
+`MovementSequence` préparée, immuable, et le monde physique courant. Le host
+fournit `SmoothingPermissions` : révision de permission, modèles explicitement
+autorisés à supprimer leurs étapes intermédiaires, indices des jonctions à
+conserver et révision EXACTE de la séquence d'entrée. Ce dernier lien est
+obligatoire à la construction ; des indices d'un ancien chemin ne sont pas
+réappliqués sur un chemin réparé (refus stale). S40/S18/S03 motivent identité,
+propriété et validité, sans prouver la publication honnête de versions par l'hôte.
+
+Une permission est une déclaration sémantique de l'hôte : les traversées de ce
+modèle n'ont pas d'événement intermédiaire caché à garder. Une géométrie valide
+ne permet pas au kernel de déduire cela. Les points imposés, arrêts nécessaires
+ou autres exigences restent des jonctions obligatoires. Les indices strictement
+croissants sont les frontières 1..P−1 de la séquence d'entrée, pas des SearchState.
+Les modèles sont comparés par objet ; des clés/révisions égales ne rendent pas
+deux instances interchangeables. Les données de permission sont empruntées
+pendant l'appel ; elles ne deviennent pas une capacité ajoutée par une requête.
+Les modèles d'un profil résolu peuvent être partagés dans ce catalogue de
+permissions hôte, puis liés explicitement à chaque séquence.
+
+Un intervalle fusionné conserve le même modèle, le contact, la priorité et
+l'identité opaque de programme ; ses impulsions intérieures doivent être nulles.
+Les impulsions extérieures et les états COMPLETS des deux extrémités sont
+préservés. Un modèle non autorisé, une frontière obligatoire, un autre objet
+modèle ou une transition impulsive empêchent de traverser cette frontière.
+La nouvelle durée rejoint les mêmes bornes chronologiques représentables. Chaque
+nouvelle trajectoire est préparée par prepareMovement avec corps, dynamique,
+contacts et monde ; aucune branche walk/jump/dash/flight n'existe dans ce service.
+Une capacité refusée peut simplement rendre cet essai de shortcut inutilisable.
+
+Le prix binary64 du nouveau programme doit être inférieur ou égal à la somme
+EXACTE des prix des phases remplacées, via BinaryCost déjà qualifié. Comparer
+uniquement les coûts publics arrondis pourrait cacher une augmentation. La
+sortie est ensuite entièrement préparée par MovementSequenceBuilder, même pour
+les phases conservées ; prix, programmes, états, chronologie et epochs sont
+recontrôlés avant publication. Le coût et la révision propres à cette nouvelle
+proposition ne réécrivent jamais SearchReport, ses coûts ou ses IDs canoniques.
+Un shortcut absent du graphe change l'espace des propositions physiques : ce
+n'est pas une nouvelle preuve d'optimalité du graphe discret (S03/S40/S85/S80).
+
+### Composition, registres et ressources
+
+La stratégie greedy parcourt les runs admissibles, essaie d'abord l'extrémité
+la plus éloignée sous maximumSpan, puis des extrémités plus proches. Les essais
+sont comptés et limités par maximumAttempts. Une limite d'essais à zéro est
+explicite : le rapport indique attemptLimited s'il reste des possibilités,
+et une séquence ENTIÈRE est revalidée ; changed reste faux si aucune fusion
+n'est obtenue. Atteindre un plafond d'essais ne signifie pas avoir tout optimisé.
+L'épuisement des crédits/scratch ou une erreur ne publie aucune séquence.
+Il n'y a ni retry/grant caché ni croissance automatique des capacités physiques.
+
+Les extensions enregistrées choisissent les essais via un SmoothingPass borné ;
+elles peuvent examiner les phases, demander un shortcut admissible ou conserver
+la phase suivante. Elles passent toutes par le même compilateur/validateur,
+ne fabriquent pas directement une séquence certifiée et doivent couvrir toute
+l'entrée. Registre local, closures configurées immuables, appels sérialisés,
+coopératifs et non réentrants ; aucun contexte ou buffer ne peut échapper à
+l'appel. Erreurs ignorées, réentrance et mutation du registre sont latched.
+Le quota ne préempte pas un callback qui ne coopère pas. S18, S72 et S73 fondent
+responsabilités/ressources/vies, pas une garantie temps réel dur.
+
+`NavigationSettings::smoothing` est une section optionnelle du résolveur existant,
+remplacée entièrement aux niveaux commun/profil/requête, avec permission explicite,
+provenance et copie des valeurs/clés. Les couches invalides restent refusées même
+masquées. Les plafonds de modèles, jonctions, portée, essais, scratch et sortie
+sont publics. maximumSpan doit permettre au moins deux phases ; les autres quotas
+à zéro conservent leur sens littéral. Les clés sont bornées par le résolveur.
+
+La source d'entrée reste à son propriétaire pendant l'opération. Le scratch
+O(P+M) contient phases, epochs, runs admissibles et modèles triés ; pas de matrice
+des paires ou de monde copié par agent. Pour M modèles, F jonctions fixes, P phases,
+A essais de portée S, L mots de prix exact : O(M log(M+1) + P log(M+1) + P + F + A S L)
+travail propre, plus préparation/callbacks/allocateurs. Tri/recherches/comparaisons
+sont coopérativement chargés ; L est structurellement borné par BinaryCost.
+Les fins de run précomputées rendent l'accès à chaque fenêtre O(1). Les données
+de sortie ajoutées sont bornées par le minimum du plafond sequence et du plafond
+smoothing explicite ; entrée déjà détenue, contrôles fixes, configuration,
+registre et métadonnées d'allocateurs sont séparés. Les scratch de la préparation
+finale et de la passe coexistent sous le même plafond, sans double budget caché.
+Le résultat possède ses modèles/valeurs et emprunte seulement leurs éventuels
+programmes hôtes/PMR selon les contrats existants. Il ne retient ni entrée,
+registre, graphe ou géométrie. Si l'entrée dépend de MovementEndpointQueries,
+leur owner/révision reste requis ; les endpoints résolus ne sont pas interrogés
+de nouveau, et la séquence de sortie conserve cette dépendance d'exécution.
+
+### Consommation haut niveau
+
+Après le planning commun et avant admission :
+
+```cpp
+auto prepared = plan->takeSequence();
+auto proposal = builder.smooth(shortcuts, *prepared,
+    {permissionRevision, authorizedModels, requiredJunctions, prepared->revision()},
+    endpointQueries, proposalRevision, work, memory);
+```
+
+Le builder exige la configuration smoothing et le corps/monde courant choisis.
+Vérifier report.status avant d'utiliser proposal.sequence ; garder les owners
+monde/requêtes/programmes/PMR nécessaires pour MovementExecution. La permission
+et la configuration sont identifiées dans le rapport. Une entrée refusée ne
+modifie ni l'original ni une autorité/reçu/commande engagés. Admission et forces
+restent à MovementExecution et à l'hôte existants (S18/S03/S55).
+Ce raccord synchrone est réel ; la transformation automatique d'une session
+persistante et sa consommation dans le desktop Studio restent à raccorder dans
+T16. Aucun menu ou option ne simule ces étapes encore absentes.

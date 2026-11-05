@@ -7,6 +7,19 @@
 #include <vector>
 
 namespace rgn {
+SmoothingPreparation NavigationBuilder::smooth(const SmoothingRegistry& registry,const MovementSequence& input,SmoothingPermissions permissions,
+    MovementEndpointQueries* queries,SourceRevision revision,WorkBudget& work,std::pmr::memory_resource& memory)const{
+    SmoothingPreparation result;
+    if(busy_){fault_=true;result.report.status=MovementStatus::invalidInput;return result;}
+    if(!configuration_||!configuration_->values().smoothing||!world_||!body_)return result;
+    if(body_->value!=input.request().body.value){result.report.status=MovementStatus::invalidInput;return result;}
+    busy_=true;fault_=false;struct Leave{bool& busy;~Leave(){busy=false;}}leave{busy_};
+    const auto& settings=configuration_->values();
+    result=registry.prepare(input,permissions,*settings.smoothing,*world_,queries,settings.checks,settings.sequence,revision,work,memory);
+    if(fault_){result.report.status=MovementStatus::invalidInput;result.report.changed=false;result.sequence.reset();
+        result.report.statistics.sequence.residentBytes=result.report.statistics.sequence.controlBytes=0;}
+    result.report.configuration=configuration_->provenance().effective;return result;
+}
 SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,std::span<const SteeringTerm> terms,
     const MovementState& observed,double interval,WorkBudget& work,std::pmr::memory_resource& memory)const noexcept{
     if(busy_){fault_=true;return {SteeringStatus::invalidInput,{}};}

@@ -284,5 +284,19 @@ int main() {
         .steer(steering,terms,{{},{},{},0},.25,steeringWork,*std::pmr::new_delete_resource());
     if(preference.status!=rgn::SteeringStatus::ready||preference.velocity!=rgn::Vec3{1,0,0}
         ||preference.configuration!=rgn::SourceRevision{65,1})return 44;
+    auto smoothingValues=navigationOptions;
+    smoothingValues.smoothing=rgn::SmoothingSettings{std::string(rgn::smoothingAlgorithms::greedyShortcut),4,4,1,0,8192,8192};
+    auto smoothingConfig=rgn::NavigationConfigurationBuilder().common(smoothingValues,{66,1}).requestPolicy({}).resolve({67,1},128);
+    if(!smoothingConfig.configuration)return 45;
+    const rgn::MovementState smoothInitial{{-.5,0,0},{},{},0},smoothTerminal{{.5,0,0},{},{},0};
+    const std::array<rgn::MovementPhase,2> smoothPhases{{{flight.model,{},1,rgn::MovementState{{},{},{},0}},{flight.model,{},1,smoothTerminal}}};
+    rgn::WorkBudget smoothingWork(1000);
+    auto smoothInput=rgn::MovementSequenceBuilder().phases(smoothPhases).checks(smoothingValues.checks).limits(smoothingValues.sequence)
+        .prepare({smoothInitial,smoothTerminal,{1}},empty,nullptr,{68,1},smoothingWork,*std::pmr::new_delete_resource());
+    if(!smoothInput.sequence)return 46;
+    const std::array<std::shared_ptr<const rgn::MovementModel>,1> smoothAllowed{flight.model};rgn::SmoothingRegistry smoothingRegistry;
+    const auto smoothed=rgn::NavigationBuilder().body({1},empty).configuration(*smoothingConfig.configuration)
+        .smooth(smoothingRegistry,*smoothInput.sequence,{{69,1},smoothAllowed,{},smoothInput.sequence->revision()},nullptr,{70,1},smoothingWork,*std::pmr::new_delete_resource());
+    if(!smoothed.sequence||!smoothed.report.changed||smoothed.sequence->phases().size()!=1||smoothed.report.configuration!=rgn::SourceRevision{67,1})return 47;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

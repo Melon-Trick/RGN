@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/steering.h>
+#include <rgn/motion/smoothing.h>
 #include <rgn/planning/search.h>
 #include <rgn/movement/movement_catalogue.h>
 #include <string>
@@ -23,6 +24,7 @@ struct NavigationSettings {
     // Missing is valid for static attempts; incremental composition requires it.
     std::optional<NavigationIncrementalResources> incremental;
     std::optional<SteeringSettings> steering;
+    std::optional<SmoothingSettings> smoothing;
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -36,14 +38,16 @@ struct NavigationOverrides {
     // Whole-section replacement. nullopt inherits; no implicit clearing/merge.
     std::optional<NavigationIncrementalResources> incremental;
     std::optional<SteeringSettings> steering;
+    std::optional<SmoothingSettings> smoothing;
 };
-struct NavigationOverridePolicy {bool strategy,search,checks,sequence,execution,path;bool incremental{},steering{};};
+struct NavigationOverridePolicy {bool strategy,search,checks,sequence,execution,path;bool incremental{},steering{},smoothing{};};
 enum class ConfigurationOrigin { common,profile,request };
 struct NavigationOrigins {
     ConfigurationOrigin strategy,search,checks,sequence,execution,path;
     // No origin when no layer supplied incremental settings.
     std::optional<ConfigurationOrigin> incremental;
     std::optional<ConfigurationOrigin> steering;
+    std::optional<ConfigurationOrigin> smoothing;
 };
 struct NavigationProvenance {
     SourceRevision effective,common;
