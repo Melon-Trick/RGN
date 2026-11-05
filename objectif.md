@@ -47,10 +47,29 @@ des validations. La forme appartient au monde hôte.
    l'hôte d'essai ainsi que le coût, sans recopier la géométrie dans
    les états de recherche.
 
+### Décision P01 — Formes locales conservées par l'hôte
+
+PhysX et Box2D associent plusieurs formes au même corps. LaValle S126
+exige de couvrir les configurations intermédiaires lors du contrôle
+d'une transition. On réutilise donc l'identité de corps et le contrôle
+continu existants, avec une boîte locale par forme dans la fixture.
+Pour des translations monotones sur un seul axe, l'enveloppe du
+centre translatée et dilatée par chaque boîte couvre son balayage.
+L'enveloppe fusionnée est moins précise entre les formes. Un volume
+balayé précompilé imposerait des hypothèses sur les trajectoires et
+une invalidation liée à la forme et à sa révision. Il n'est pas
+nécessaire pour vérifier ce contrat. Les rotations nécessitent un
+contrôle distinct. Sources indépendantes du critère 1 ci-dessus.
+
 ### Prochaine action
 
-Repérer les fixtures de collision et de recherche réutilisables.
-Définir un premier corps à deux formes décalées et deux routes
-possibles. Le corps étroit doit passer par la route courte et la
-seconde forme doit obliger le corps composé à choisir le détour.
-Vérifier les garanties d'enveloppe continue avant l'implémentation.
+D73 vérifie la translation sur support et en volume avec des
+propositions fixes, puis l'admission, la vitesse, les révisions et
+les quotas. Les résultats et leurs limites sont consignés dans
+[le noyau](docs/kernel.md#compound-body-search).
+
+Vérifier une rotation de corps composé dont les poses terminales
+sont libres mais dont une forme décalée croise un obstacle pendant
+le mouvement. Comparer le contrôle de poses, une enveloppe
+conservatrice et la preuve analytique du corpus. Examiner ensuite
+le raccord aux providers natifs et à l'hôte Studio.

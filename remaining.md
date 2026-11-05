@@ -18,6 +18,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Définir et qualifier les contrats d’exécution, de ressources et d’extensions
   de ces propriétaires ; l’organisation des dossiers ne les prouve pas.
   [Contrats approuvés](docs/navigation.md), [premières valeurs communes qualifiées](docs/kernel.md).
+  Les [corps composés en translation](docs/kernel.md#compound-body-search) changent
+  le chemin et l'admission dans le graphe d'essai. La rotation et le raccord des
+  formes composées à l'hôte de démonstration restent à vérifier.
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
   qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.

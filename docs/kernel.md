@@ -5939,3 +5939,49 @@ Le cas angulaire de référence utilise trois crédits sans allocation
 temporaire, hors prévision hôte. Les [preuves D72](evidence/predicted-facing.zip)
 regroupent le contexte, les scripts et 18 journaux en 30 753 octets,
 SHA256 `b7d7ab05dbd4676e9ef9d672feb6113017cd1ee09e24e28e88867f2b83730571`.
+
+<a id="compound-body-search"></a>
+
+## Corps composés en translation — T18a/D73
+
+`MovementSearchSpace` prépare chaque transition proposée avant de la
+transmettre au solveur. Le modèle applique les contraintes déclarées sur
+la trajectoire. Le monde hôte valide le corps identifié dans la demande,
+les contacts et le balayage sur toute la durée. Les états de recherche
+portent la position, la vitesse vectorielle, le support et un état hôte
+opaque. Les formes restent dans l'hôte sous la révision du monde.
+
+La fixture reprend les formes locales attachées à un corps décrites par
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyCollision.html)
+et [Box2D](https://box2d.org/documentation/md_simulation.html). Le contrôle
+couvre le segment entier, suivant
+[LaValle, §5.3.4](https://lavalle.pl/planning/ch5.pdf). À orientation
+constante, la boîte de balayage d'une partie est la somme de la boîte
+locale et de l'enveloppe du centre. Les translations monotones sur un
+axe et les marges du corpus permettent de trancher les cas testés.
+Une boîte englobante unique remplit le vide entre les parties.
+Un volume précalculé dépendrait des trajectoires et des révisions.
+Le contrôle de P boîtes contre un obstacle coûte **O(P)** en travail et
+**O(1)** en scratch hors requête de bornes du modèle. L'hôte stocke les
+boîtes une seule fois, avec un crédit de travail par partie examinée.
+
+Sur la même topologie et avec le même modèle, la seconde boîte force
+un détour de trois phases (coût 8 contre 2 en direct). Quand l'obstacle
+est dans l'espace entre les boîtes, le direct reste possible. La boîte
+fusionnée choisit le détour. La hauteur seule change également le choix
+en volume et la limite de vitesse seule change le choix sur support.
+La première commande est proposée par l'autorité après préparation.
+Une révision périmée, un quota qui s'épuise pendant le balayage ou une
+couverture limitée aux extrémités empêchent d'autoriser le mouvement.
+
+Le corpus fixe les propositions d'un graphe hôte pour isoler le
+contrôle physique avec support ou en espace libre. Les parcours
+Ground/Volume natifs servent de régression distincte. La rotation d'un
+corps composé pendant la recherche reste à qualifier. Studio conserve
+sa boîte de démonstration et l'intégration physique Minecraft reste ouverte.
+
+Les quatre catégories du corpus et trois régressions passent sur
+Windows et Linux. Les quatre catégories passent aussi sous ASan/UBSan.
+Le formatage et le contrôle du nommage de la nouvelle unité passent.
+La [portée reproductible](../tools/test/DEVELOPMENT.md) reste limitée
+aux chemins, à la préparation et à l'admission touchés.

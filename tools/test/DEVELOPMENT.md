@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T18a/D73 couvre les corps composés en translation. Cibler
+`^rgn[.](compound-body-|navigation-(journeys|selection|snapshot-admission)$)`
+sur Windows et Linux. Rejouer les quatre catégories `ground`, `volume`,
+`constraints` et `revisions-quotas` dans `rgn.compound-body-sanitized`.
+Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
+pour isoler les contraintes physiques. Les parcours natifs existants
+restent une régression distincte.
+
 T16j/D72 couvre la visée sur un déplacement prévu. Cibler
 `rgn.steering-axes-`, `rgn.steering-execution-` et `rgn.oriented-following-`.
 Rejouer les deux cas de registre et les trois cas physiques
