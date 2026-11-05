@@ -5,117 +5,145 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T16e : cibles observées et primitives de translation
+## Tâche courante — T16f : régulation relative et distances de cible
 
-### Lot actif — T16e.2 : réalisation physique et vérification visuelle
+### Contexte et exigences
 
-Les [contrats et calculs D42](docs/kernel.md#steering-kinematic-targets) sont
-qualifiés : cible cinématique empruntée par appel, repère/époque/validité,
-paramètres typés, validation par stratégie et même builder/configuration.
-Contexte, décisions, alternatives, sources, preuves et limites sont dans docs/.
-La [couverture par intention D43](docs/navigation.md#couverture-par-intention--t16ed43)
-est explicite dans un seul catalogue documentaire. Elle ne qualifie pas des
-capacités absentes. T16e reste ouverte : les quatre nouvelles préférences n'ont
-pas encore leur démonstration physique/visuelle dédiée.
+U03/U05/U06 demandent mouvements hôtes, stratégies composables et couverture
+réelle du steering utilisateur. Ses intentions MAINTAIN_RANGE (8), MAINTAIN_BAND
+(9) et FOLLOW (19) exigent une distance relative ; matching de vitesse seul ne
+corrige pas cette distance. Le catalogue de couverture les conserve différées.
+
+Les [traces observées](docs/kernel.md#steering-realization) montrent des boucles
+avec PURSUE : préférence de croisière vers un point prédit, pas régulateur de
+suivi. Cette limite motive une primitive générique de distance, sans correctif
+propre à une scène et sans modifier silencieusement la sémantique de PURSUE.
+Les tests de réalisation ne qualifient ni convergence générale ni naturalité.
 
 ### Autorité et invariants
 
-- Choix techniques délégués : documenter avant code contexte, décision,
+- Choix techniques délégués : documenter avant code décision, raisons,
   alternatives, limites et trois sources primaires indépendantes pertinentes.
-  Pas de validation étape par étape ; demander seulement une intention produit
-  manquante ou un changement de périmètre. Travail seul sur main, commits/push
-  cohérents. Préserver steering utilisateur, Foxglove, licences et FlameGraph.
-- Un kernel, résolveur et autorité d'exécution existants. La préférence ne
-  certifie ni trajectoire, ni collision, ni arrivée. Les mouvements et effets
-  appartiennent à l'hôte ; aucun mode métier ajouté au kernel.
-- Cible fournie par données et observations réelles de l'hôte de démonstration.
-  Ne pas déplacer le corps depuis une courbe prévisionnelle ou confondre une
-  cible marquée avec un second agent coordonné. Temps/repères/epochs sont explicites,
-  emprunts stables pendant l'appel, état des agents jamais dans le registre partagé.
-- Les limites physiques restent celles du profil hôte. Une cible dynamique ne
-  permet pas d'annuler un mouvement engagé, de relâcher un contact ou d'inventer
-  une vitesse manquante. Préparer un endpoint complet compatible puis utiliser
-  l'autorité et les reçus existants. Aucun retarget en cours de phase.
-- Pas de réglage comportemental caché ou de budget renouvelé implicitement.
-  Valeurs/configurations et compteurs de travail restent publics et explicites.
-  Réutiliser arbres/SDK et plafonner les sorties optées ; pas de campagne complète.
+  Travail seul sur main, commit/push par unité ; pas d'approbation répétée.
+- Un kernel et les builders/résolveur/observations/autorité existants. Hôte
+  propriétaire de la physique ; aucune action walk/jump/dash/flight native.
+  Préférence sans effets, phase préparée avec corps entier, reçus et arrêt réels.
+- Configuration commune/profil/requête typée, bornes et unités explicites.
+  Aucun gain/rayon/temps/budget caché, renouvellement implicite ou snap de pose.
+- Mémoire constante par calcul lorsque possible, aucun historique d'agent dans
+  le registre partagé. Un .cpp par calcul réel, kernels communs sans fichiers
+  alias pour toutes les recettes. Contrats publics par famille, formatage épinglé.
+- Préserver steering utilisateur exactement, Foxglove, licences et FlameGraph.
+  Arbres/SDK existants, collectes optées et bornées ; tests du composant modifié
+  et de ses régressions directes seulement. Pas de campagne complète par défaut.
 
-### Décisions à instruire avant implémentation du consommateur
+### Recherche réalisée et direction à instruire — D46
 
-1. Inspecter la réalisation physique actuelle dans steering_tests.cpp et l'hôte
-   de forces Studio ; choisir une composition de test réutilisant les services.
-   La validation mathématique de T16e.1 ne doit pas devenir une fausse preuve de
-   mouvement réel. Sources : S01/Reynolds pour préférence/locomotion, S03/OMPL pour
-   validation du corps et S55/ROS Actions pour demande/reçu/terminaison observée.
-   Trois projets indépendants, aucune dépendance nouvelle importée.
-2. Définir comment l'hôte fournit les observations de cible : position à sampledAt,
-   vitesse, repère versionné, révision et validUntil, puis comment le builder est
-   appelé avant préparation d'une nouvelle phase. Publier les hypothèses de cible
-   et les limites ; pas de garantie de capture d'un acteur imprévisible.
-3. Définir un corpus court mais varié Ground/Volume pour FLEE, MATCH_VELOCITY,
-   PURSUE/EVADE, avec observations statiques/mobiles, limites et perturbations
-   pertinentes. Trois à cinq catégories réelles : réalisation, composition,
-   refus/capacités, autorité/epochs et ressources. Éviter les variantes qui ne font
-   que répéter la même assertion ou du code par situation.
-4. Choisir la vérification visuelle pertinente dans les consommateurs existants :
-   corps effectivement observé, cible et référence distingués, vitesses/états
-   publiés comme faits. Une figure de traces n'est pas un clic Studio ou un test
-   Minecraft. Ne pas ajouter les stratégies cinématiques au suivi de guide si
-   aucune observation de cible n'y existe réellement.
+Trois projets primaires indépendants relus le 5 novembre :
 
-### Validation et fin du lot
+1. S01/[Reynolds](https://www.red3d.com/cwr/steer/gdc99/), seek/pursuit/arrival
+   et leader following : décrit le dépassement et retour de seek, et le rôle
+   du ralentissement près d'une cible. Ne prouve aucune stabilité sous nos
+   commandes physiques échantillonnées ou une capture de cible imprévisible.
+2. S100/[ros2_control PID](https://control.ros.org/rolling/doc/api/classcontrol__toolbox_1_1Pid.html)
+   et [interfaces du contrôleur](https://control.ros.org/rolling/doc/ros2_controllers/pid_controller/doc/userdoc.html) :
+   erreurs mesurées, dérivées/temps explicites, feedforward et saturation.
+   Deux pages d'un projet, une seule source ; aucun type ROS ou PID importé.
+3. S101/[WPILib, feedforward/feedback](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/controllers/combining-feedforward-feedback.html)
+   et [saturation](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/common-control-issues.html) :
+   anticipation et correction séparées, limites des actionneurs et accumulation
+   intégrale. Même projet, une source ; exemples de moteurs, pas notre physique.
 
-**D44 — Réalisation de test réutilisant les propriétaires.** Après relecture de
-S01/Reynolds, S03/OMPL et S55/ROS Actions le 5 novembre, ajouter un consommateur
-natif de test, pas un contrôleur de production ou un moteur parallèle. Reprendre
-SceneWorld/ForceHost et les déclarations hôtes de mouvement déjà utilisées par
-steering_tests.cpp. L'hôte de ce corpus est holonome, accélération constante par
-phase : il fournit position terminale = position observée + (vitesse initiale +
-préférence)*durée/2, support/état conservés et durée explicite. Préparation du corps
-entier par MovementSequenceBuilder, exécution et reçus par MovementExecution.
-Aucune position du corps assignée depuis cette prédiction ; seul ForceHost intègre.
-Alternatives écartées : simulateur de steering qui écrit directement la position,
-contournement des contacts, nouvel acteur de coordination ou chemin Studio factice.
+**Direction retenue pour l'étude**, pas formule/API encore qualifiée : comparer
+une vitesse de cible explicite plus correction radiale d'erreur, sans intégrateur,
+à une composition arrival/matching et à une correction amortie de vitesse relative.
+Une bande doit éviter la correction de distance inutile à l'intérieur ; matching
+éventuel et dynamique courante ne doivent pas être confondus avec cette erreur.
+Raisons : réutiliser les observations/limites, séparer déplacement commun et écart,
+éviter l'état persistant et le windup d'un intégrateur non nécessaire au corpus.
 
-**D45 — Cibles, corpus et traces.** La cible est une balise cinématique de l'hôte,
-signal déterministe position0 + vitesse*t avec observation datée et latence
-explicite, pas un deuxième personnage physique ou coopératif. Même repère/temps
-que le corps, versions nouvelles à chaque observation. Fixtures explicites :
-quatre stratégies x Ground/Volume, avec perturbation de vitesse de cible pour
-matching/poursuite et translation du repère de certains essais. Réglages de
-test centralisés et crédits cumulatifs ; pas de réglage caché du runtime.
-Comparer préférences/endpoint et observations, vérifier phases et bornes ;
-ne pas exiger ni annoncer une convergence universelle de PURSUE/EVADE.
+Alternatives et limites à trancher avant code :
 
-Cinq catégories : réalisation, composition/isolation, refus physiques/données,
-autorité/reçus/interruption et ressources. Capture CSV stdout optée par CLI avec
-plafond de lignes obligatoire, catalogue d'en-tête dans le pilote et échec sur
-erreur d'écriture. Renderer scientifique hors runtime, traces observées et cible
-distinctes, compteurs/versions/configurations conservés. Les figures ne sont pas
-une démo Studio interactive ou une qualification Minecraft. Les limites de
-naturalité (oscillations/variation de vitesse) seront mesurées, pas masquées.
+- Seek/flee à seuil : léger mais changement abrupt, sans amortissement garanti.
+- Moyenne pondérée arrive/matching : disponible mais moyenne ne signifie pas
+  addition du feedforward et d'une correction ; écart permanent possible.
+- Régulation proportionnelle relative : état constant, mais conditions de pas
+  de temps, cible plus rapide, latence et saturation à analyser explicitement.
+- PD/ressort ou PID : amortissement/intégration possibles, hypothèses et gains
+  supplémentaires ; ne pas créer un framework de contrôle ou historique global.
+- Bande, coïncidence et distance nulle : ne pas inventer un axe d'échappement.
+  Une préférence ne certifie pas une contrainte dure ou l'absence de collision.
 
-Compiler seulement les composants/consommateurs modifiés et leurs régressions
-directes, préciser le scope avant exécution dans tools/test/DEVELOPMENT.md.
-Exiger des mouvements réellement préparés et intégrés, refus explicites sans
-faux effet/succès, et retrait réel des autorités. Mesurer ressources et travail,
-commenter toute optimisation avec tailles/complexité/hypothèses/coûts exclus.
-La mémoire de setup/observations et la PMR par appel restent des périmètres distincts.
+### Travail et critères de fin
 
-Les profils T16d.4 restent des références Debug à piles partielles ; ne pas les
-présenter comme une mesure des nouvelles préférences. Si une optimisation ou un
-profil devient nécessaire, choisir une charge comparable et des collectes optées
-bornées. Aucun gain ou coût nul déduit de l'absence d'un sample.
+**D46a — Première analyse, avant code runtime.** Pour une cible à vitesse
+constante, un seul axe (ou direction radiale fixe), sans saturation ni latence,
+noter e = cible - corps - décalage désiré, w = vitesse corps - vitesse cible,
+h la durée de phase, k > 0 le gain en 1/seconde. Une préférence terminale
+v_cible + k*e, réalisée par accélération constante, donne exactement :
 
-Mettre à jour les preuves propriétaires et les limites du catalogue de couverture
-seulement après cette qualification. T16e ne ferme ni les 126 intentions, ni ORCA,
-la coordination ou toutes dimensions. Sur fin réelle du lot : documenter contexte/
-décisions/preuves dans docs/, mettre remaining à jour, commit/push, puis remplacer
-entièrement ce bloc par la prochaine tâche nécessaire. Pas de journal ici.
+```text
+e_suivant = (1 - h*k/2)*e - h*w/2
+w_suivant = k*e
+a = h*k ; q = h*w
+[e_suivant ; q_suivant] = [[1-a/2, -1/2], [a, 0]] * [e ; q]
+polynôme propre : lambda² - (1-a/2)*lambda + a/2
+```
+
+Déduction RGN, non copiée des sources : stabilité asymptotique de ce modèle
+linéaire exactement pour 0 < a < 2 ; racines réelles positives jusqu'à
+a = 6 - 4*sqrt(2), puis racines complexes de module sqrt(a/2). À a=2, module 1 ;
+au-delà, produit des modules > 1. Cette condition ne garantit pas une erreur
+monotone avec toute vitesse initiale, ni stabilité des cas saturés/retardés,
+rotation de l'axe radial en 3D ou cible arbitraire. Un test favorable ne peut
+pas lever ces exclusions.
+
+Conséquence à instruire : SteeringInput expose actuellement état/cible/époque,
+mais pas la durée d'évaluation déjà reçue par le registre. Décider explicitement
+comment un calcul ou sa validation connaît h, avant de promettre une condition
+sur h*k. Ne pas déduire h de validUntil ou sampledAt : ce sont d'autres durées.
+Comparer aussi une correction de vitesse relative et les mélanges existants.
+Un oracle indépendant doit vérifier la récurrence contre l'intégrale de vitesse
+et conserver des contre-exemples hors du domaine, sans en faire du code produit.
+
+**Preuve initiale bornée.** [Étude D46a](docs/evidence/steering-relative-study.zip),
+2 864 octets, SHA-256
+`4cd1409dcca76a1b3fe4b080aee1f1b1aac5c8d061d34787ea708f34d85ebdbc` :
+pilote et 24 comparaisons récurrence/intégration par huit sous-intervalles,
+64 phases par cas, h = 0,125/0,5/1 et h*k de 0,125 à 4. Résidu relatif maximal
+8,24e-15 ; instabilités hors du domaine conservées. Contre-exemple de monotonie
+même avec racines positives : e=0,1, w=4, h=0,5, k=0,5 donne e_suivant=-0,9125.
+Calcul scalaire de développement uniquement ; ni contrat runtime ni qualification
+physique/3D/saturation/latence déduits de cette étude.
+
+1. Déduire la récurrence échantillonnée pour l'hôte à accélération constante
+   entre vitesses terminales ; caractériser le domaine où l'erreur décroît,
+   le rôle du pas/temps de réponse et les limites sous saturation/latence.
+   Ne pas déduire une stabilité universelle d'une simulation favorable.
+2. Consigner la décision mathématique et le contrat public dans ce fichier
+   avant réalisation : paramètres typés, unités, validation même à poids nul,
+   observations requises, configurations/capacités et refus numériques.
+   Pas de promesse de prise en charge avant implémentation et preuves.
+3. Réaliser dans motion/steering et le builder existant ; composer FOLLOW
+   seulement si la sémantique et les préconditions sont effectivement couvertes.
+   Retirer uniquement ce qui est réellement remplacé ; conserver PURSUE/EVADE
+   et leurs limites si leurs usages distincts demeurent pertinents.
+4. Déclarer le scope dans tools/test/DEVELOPMENT.md avant exécution. Cinq
+   catégories : géométrie/sémantique, dynamique relative/échantillonnage,
+   composition/configuration, refus/autorité et ressources. Oracles indépendants,
+   perturbations et plusieurs pas ; contre-exemples explicitement conservés.
+5. Réalisation native Ground/Volume observée dans l'hôte déclaré, traces comparables
+   et figures inspectées ; aucune substitution par une courbe prédite. Mesurer
+   erreurs de distance/vitesse et variations, pas seulement distance finale.
+   Windows/Linux et instrumentation ciblée ; profils seulement si mesure pertinente.
+6. Documenter contexte, décisions, preuves et limites dans docs/, couverture
+   par intention et remaining à jour sans surqualification ; commit/push puis
+   remplacer entièrement ce bloc par la prochaine tâche. Pas de journal ici.
 
 ### Prochaine action
 
-Inspecter le raccord physique de test existant, documenter la composition de
-réalisation et le corpus avant code. L'objectif entier demeure actif : orientation,
-évitement/ORCA, coordination, autres smoothing, dimensions, longue distance et
-bindings restent au backlog. Aucun blocage externe identifié.
+Comparer la correction relative aux alternatives et instruire l'accès explicite
+à la durée de phase ; consigner paramètres/refus et limites sous saturation/latence
+avant de modifier le runtime. L'objectif entier reste actif : ORCA, coordination, orientation,
+autres smoothing, dimensions, longue distance et bindings demeurent au backlog.
+Aucun blocage externe identifié.

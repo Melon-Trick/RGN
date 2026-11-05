@@ -364,3 +364,14 @@ S82 complété par [l'API primaire Nav2 Controller rolling](https://api.nav2.org
 L'API rolling actuelle a cinq arguments de calcul : ni dépendance RGN ni contrat
 copié de ROS. Prédiction linéaire = hypothèse explicite, pas borne d'incertitude
 ou preuve d'évitement d'un acteur inconnu.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S100 | ros2_control, [control_toolbox::Pid](https://control.ros.org/rolling/doc/api/classcontrol__toolbox_1_1Pid.html), complété par [PID Controller](https://control.ros.org/rolling/doc/ros2_controllers/pid_controller/doc/userdoc.html) | Erreur/temps/dérivée explicites, feedforward, saturation et état intégral. Un seul projet pour ces deux pages ; aucun contrôleur ou type ROS importé. Ne prouve ni stabilité ni gains adaptés à nos phases hôtes. |
+| S101 | WPILib, [Combining Feedforward and PID Control](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/controllers/combining-feedforward-feedback.html), avec [Common Control Loop Tuning Issues](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/common-control-issues.html) | Séparer anticipation et correction ; prendre en compte saturation et windup. Deux pages du même projet, une source indépendante de Reynolds et ros2_control. Documentation de mécanismes moteurs, pas preuve de notre régulation relative. |
+
+Relecture T16f/D46 : S01 décrit explicitement les dépassements/retours de seek
+et les compositions arrival/leader following. S100 et S101 aident à comparer
+une correction relative sans état à PD/PID. Aucune formule RGN n'est qualifiée
+par ces lectures. La récurrence échantillonnée D46a est une déduction RGN à
+vérifier contre une intégration indépendante, avec hypothèses et exclusions.
