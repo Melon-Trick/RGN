@@ -3398,3 +3398,148 @@ remesh, matching de pose, physique Minecraft, Studio dynamique, très longue
 distance ou coordination multi-agent qualifiés. Le raccord mobile D* Lite est
 disponible dans ce périmètre. T15 continue par D* original, distinct de D* Lite,
 avec ses hypothèses/capacités propres et le même produit unifié.
+
+<a id="original-dstar"></a>
+
+## D* original non focalisé — récurrence distincte dans le propriétaire commun
+
+**Contexte et D11.** U05 demande D* original en plus de LPA*/D* Lite. Le registre
+incrémental fournit maintenant searchAlgorithms::dStar, clé rgn.dstar. Il ne
+redirige pas vers D* Lite : h/k, RAISE/LOWER et tags NEW/OPEN/CLOSED réalisent la
+récurrence originale non focalisée. Aucun rhs, km ou clé heuristique n'intervient
+dans ce traitement. Le but reste fixe ; le départ peut sélectionner un autre
+ID canonique via les mêmes reanchor/update et NavigationSession.
+
+**Fondements.** S67 section 2.2 et section 3 relues, S08/S66 pour distinguer
+l'alternative LPA*/D* Lite, S75 pour le domaine ordonné/additif et la comparaison
+statique, S77 pour les limites flottantes traitées par D08 ; S18 pour la propriété.
+Trois groupes indépendants S67, S08/S66 et Boost, sans compter deux articles liés
+comme deux validations. [Catalogue](research/refoundation_sources.md).
+La notation c(X,Y) du papier concerne Y→X ; nos arcs gardent from→target et leurs
+actions physiques originales. Aucun code d'un projet externe n'est importé.
+La variante focalisée de D* et ses gains ne sont pas attribués à cette réalisation.
+
+**Adaptation RGN et invariants.** INSERT garde la clé minimale historique
+appropriée au tag ; après extraction, RAISE examine les sorties et LOWER propage
+vers les prédécesseurs. Les arêtes dirigées restent dans leur sens d'origine.
+Le couple `(coût exact,transitions)` D08 rend toute extension strictement positive,
+y compris pour un prix scalaire nul. Les comparaisons de monotonie portent sur
+ce couple, pas sur un double arrondi ou un epsilon. Les preuves à coûts positifs
+du papier ne prouvent pas automatiquement cette adaptation ou le programme C++.
+
+Un pilote Python/Fraction indépendant confronte la récurrence à Bellman-Ford :
+256 graphes dirigés de 3–9 sommets, 128 éditions locales chacun et starts mobiles,
+33 024 épisodes avec vérification des backpointers ; maximum observé 13 pops dans
+un épisode. La qualification native décrite ci-dessous est distincte de cette
+expérience de conception ; aucune performance native n'en est déduite.
+
+**Suppressions et parallélisme d'actions.** Le lot complet réactive ses endpoints
+visités avec la nouvelle valeur de leur liaison parent, même lorsque cette
+liaison a disparu de la nouvelle adjacency. Suppression = absence, pas un grand
+coût artificiel. NEW non encore découvert sera atteint depuis les endpoints
+connus ; une composante sans route ne devient pas une chaîne parent inventée.
+Les états retenus gardent leurs IDs/sens et leur résidence bornée, sans recycler
+un ID supprimé pour un autre état ou copier un historique de versions.
+
+Les actions parallèles entre mêmes états COMPLETS sont réduites localement à
+la moins chère, puis priorité et ID stable départagent. Un arc original est
+conservé ; source et catalogue conservent toutes les propositions. Cette dominance
+ne concerne que l'objectif du graphe discret déclaré, pas une règle de coordination
+temporelle future. Une action parent remplacée à coût égal doit aussi changer
+d'identité ; la copie ne conserve pas une action retirée. Tous les arcs collectés
+gardent leurs validations numériques/présence, y compris ceux dominés ensuite.
+
+**Organisation et ressources.** Une spécialisation privée de famille compile
+les recurrences dans le même protocole propriétaire : snapshots/lots, table,
+file indexée, grants, fautes latentes, réentrance, retrait et copie. Les records
+D* ne paient pas rhs, borne et double clé heuristique inutilisés ; une assertion
+structurelle vérifie leur taille inférieure aux records LPA*/D* Lite. Les tags
+utilisent discovered/position, pas un objet/interface par état ou un nouveau
+framework. La sélection de famille est au setup, sans variant dispatch par pop.
+
+Pour D sorties/I entrées, collecte/tri O(D log D + I log I), réduction en place
+O(D+I), vérifications croisées O(D log I), file O((D+I) log Q) dans un traitement ;
+scratch O(D+I), sans index inverse par agent. Hash/PMR/validation physique et
+coût des providers s'ajoutent. N records/Q≤N entrées restent sous les mêmes
+quotas publics ; la copie en avant et ses préfixes exacts partagent le staging
+borné de D* Lite. Overflow de somme/hops, données incomplètes ou capacité refusée
+restent explicites, sans saturation, fallback, retry ou crédits supplémentaires.
+
+Sur la même ligne de cinq sommets, copie comprise : D* original contrôle 528,
+pic retenu PMR 1 840, scratch 160 octets, 20 allocations et 153 crédits ; D* Lite
+528 / 2 608 / 160, 21 allocations et 176 crédits. Ce n'est ni RSS, une garantie
+par agent ou un gain universel. Le contrôle LPA* h=0 conserve 84 crédits,
+13 allocations, pic 1 360, scratch 80 et contrôle 528 octets.
+
+**Cinq catégories natives.** repair/moving-start/updates/resources/composition
+dans le binaire de comparaison existant, sélection de la vraie factory rgn.dstar.
+2 112 épisodes aléatoires par famille comparent les chaînes choisies à un oracle
+bitset exact/Bellman-Ford EN AVANT, avec lots locaux des seuls endpoints changés.
+Cas supplémentaires : cycles nuls déconnectés/reconnectés, présence retirée puis
+restaurée sans changement de sens, prix extrêmes/fractionnels/étendus, actions
+parallèles et suppression de l'action sélectionnée à coût total identique.
+Départs mobiles sur même snapshot, noeuds auparavant non retenus, révisions/but/
+domaines, fautes callbacks/orientation, chaque allocation du contrôle refusée,
+quotas/copie atomique, range et sessions isolées sur owners/lots partagés.
+
+23 CTests passent sur chaque OS, 22 catégories ASan/UBSan Linux et deux
+consommateurs des SDK installés réutilisés. Régressions : cinq catégories LPA*,
+cinq D* Lite, builder/config/owners/ressources, parcours fixes ET mobiles des
+deux domaines. Les parcours natifs couvrent found → obstacle/noPath → réouverture
+→ préparation commune → admission → forces/reçus → arrivée observée ; les mobiles
+atteignent puis arrêtent un état canonique exact avant la réparation du suffixe.
+[Preuve bornée, commandes, sources et profil](evidence/original-dstar.zip).
+
+| Réouverture fixe | Planning D* original | Exécution | Physique | Pas |
+| --- | ---: | ---: | ---: | ---: |
+| Ground direct | 3 251 | 99 | 54 | 16 |
+| Volume direct | 440 | 99 | 54 | 16 |
+| Ground détour | 6 130 | 325 | 210 | 48 |
+| Volume détour | 110 675 | 1 003 | 630 | 144 |
+
+Départ mobile Ground/Volume : reanchor seul 66/2 307 crédits, blocage 7 269/
+129 776, réouverture 5 181/97 091 ; changement départ+snapshot combiné : blocage
+7 271/129 784 puis même réouverture. Physique totale : 48/144 pas, comme le contrôle
+D* Lite. Ces crédits comprennent source/préparation/copie, pas seulement le solveur.
+
+**Profil réel opté.** Même binaire Linux/GCC 13.3 Debug, trois runs par stratégie,
+16 répétitions de directe+détour Ground/Volume (32 paires), fixtures/providers,
+génération, trois épisodes, préparation/copie et application physique incluses.
+D* original : 1,6274 / 1,7667 / 1,7613 s ; D* Lite : 3,3096 / 3,5396 / 3,2933 s.
+Médianes 1,7613 et 3,3096 s, ratio 0,5322 sur cette charge locale ; lancement WSL
+exclu, mesures séquentielles, pas de garantie statistique, Release, solveur isolé
+ou identité des chemins bit à bit. Une capture originale séparée cpu-clock 199 Hz
+garde 337 samples et 1 693 467 125 ns de poids ; échantillonnage grossier.
+MovementSearchGraph apparaît dans 61,42 %, prepareMovement 39,47 %, BinaryCost
+2,67 %, RepairSession 58,75 % du poids inclusif. Cadres superposés/inconnus gardés ;
+pas de somme de ces parts ou de coût nul déduit de l'absence d'un symbole.
+SVG inspecté visuellement. Brut 1 481 152 octets sous plafond 8 Mio, répertoire
+temporaire possédé absent après export vérifié séparément ; PNG d'inspection
+retiré, SVG/piles conservés. Sorties ≤16 Mio/fichier, archive ≤256 Kio.
+
+<a id="incremental-family"></a>
+
+## Audit de sortie T15 — stratégies et composition dans le périmètre déclaré
+
+L'audit porte sur les exigences de T15, pas sur tous les algorithmes/familles du
+produit. La [preuve originale](evidence/original-dstar.zip) référence les archives
+précédentes par SHA256 et vérifie les empreintes courantes des propriétaires
+statiques/numériques/physiques inchangés depuis leur qualification. Aucune ancienne
+preuve d'accumulation arrondie n'est présentée comme le contrat courant.
+
+| Exigence T15 | Preuve et état courant |
+| --- | --- |
+| Stratégies réelles et distinctes | A*/Dijkstra dans BestFirst, LPA*/D* Lite dans la famille cohérente et D* original dans sa récurrence RAISE/LOWER ; clés publiques/factories/SDK effectifs. [Statique](#dijkstra), [coût exact](#additive-cost), sections incrémentales ci-dessus. |
+| Graphe/IDs/versions/lots | [Contrats de graphes et lots](#search-changes), [vues physiques](#movement-graph), domaines et présences explicites. Lots complets exigés du publisher ; from/to et versions vérifiés, omission générique non prouvable sans relire le monde. |
+| Réparation/coûts/présences | Oracles exacts indépendants, zéros/hops, changements locaux dirigés et actions parallèles ; cinq catégories par stratégie incrémentale dans le lot courant. Prix/publications suivent D08. |
+| Travail/mémoire/callbacks/vies | Quotas publics distincts, grants explicites, heap indexé, allocations refusées, source/host faults, copies atomiques et adoption avant retrait. Mesures contrôle/payload séparées ; pas de monde/versions copiés par agent. |
+| Haut niveau et autorité | [NavigationSession](#navigation-session), [départ physique mobile](#mobile-navigation), catalogue/profils et configuration résolue, même préparation et MovementExecution. Réparations ne remplacent pas une autorité engagée ou un reçu inconnu. |
+| Consommation effective | Package/consommateurs Windows/Linux installés, Ground/Volume réellement exécutés à ancrages fixes et mobiles. Les programmes statiques, BinaryCost, séquences, préparation et corpus de test statique sont inchangés depuis [leur preuve exacte](evidence/additive-cost.zip). |
+
+**Conclusion de tâche.** T15 est close dans ces contrats : les cinq stratégies
+demandées et leur composition native sont réalisées et qualifiées. Cela ne
+garantit pas toutes les sources hôtes possibles, les triples heuristiques non
+visités, remesh, départ arbitraire hors catalogue, géométrie continue complète,
+desktop Studio dynamique, Minecraft, très longue distance ou coordination.
+Ces périmètres restent au backlog. L'objectif global de refonte demeure actif ;
+la suite traite smoothing/steering composables, pas une nouvelle passe CBS.

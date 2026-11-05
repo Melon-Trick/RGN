@@ -242,7 +242,7 @@ int main() {
     auto sessionVolume=volumes.build(geometry,{*bounds,{},{54,1}},rgn::VolumeSettings(4),{0,0,1},sessionSetup,*std::pmr::new_delete_resource());
     if(!sessionVolume.volume)return 32;
     std::shared_ptr<const rgn::Volume> retainedVolume=std::move(sessionVolume.volume);
-    auto sessionValues=navigationOptions;sessionValues.strategy=rgn::searchAlgorithms::dStarLite;
+    auto sessionValues=navigationOptions;sessionValues.strategy=rgn::searchAlgorithms::dStar;
     sessionValues.incremental=rgn::NavigationIncrementalResources{8192,16};
     auto sessionConfig=rgn::NavigationConfigurationBuilder().common(sessionValues,{55,1}).requestPolicy({}).resolve({56,1},128);
     if(!sessionConfig.configuration)return 33;

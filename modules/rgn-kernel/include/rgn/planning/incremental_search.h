@@ -4,7 +4,7 @@
 #include <rgn/planning/search_registry.h>
 
 namespace rgn {
-// Built-in LPA*/D* Lite order by exact sum of binary64 arc values, then transition count; no
+// Built-in LPA*/D* Lite/D* order by exact sum of binary64 arc values, then transition count; no
 // epsilon or quantization. Hop minimality is among EXACT-cost ties, not equal
 // rounded display values. Keys/bounds share that additive domain. Public cost
 // and path prefixes round once, nearest/even. Overflow of the finite output
@@ -46,7 +46,9 @@ public:
     virtual IncrementalSearchUpdate update(std::shared_ptr<const RevisableSearchGraph>,const SearchChangeSet&,
         IncrementalSearchRequest,WorkBudget&)=0;
     // Same immutable graph, newer request revision and explicit episode grant.
-    // D* Lite permits a different PRESENT canonical initial ID, terminal fixed.
+    // D* Lite and original D* permit a different PRESENT canonical initial ID,
+    // terminal fixed. Original D* uses historical h/k and NEW/OPEN/CLOSED tags;
+    // it does not use heuristic keys/km, rhs or alias the D* Lite recurrence.
     // No ID mutation/physical actuation. No-op requests cannot buy new grants.
     // LPA* and extensions without this capability explicitly require restart.
     virtual IncrementalSearchUpdate reanchor(IncrementalSearchRequest,WorkBudget&){

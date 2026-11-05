@@ -484,3 +484,13 @@ soit seize CTests par OS. Linux instrumente les quinze catégories hors package.
 Pas de campagne providers/Studio ou des solveurs statiques inchangés ; réutiliser
 arbres/SDK/consommateurs. Les parcours natifs doivent réellement progresser,
 réparer depuis un autre état complet puis exécuter, sans projection de pose.
+
+D* original T15 : cinq catégories `rgn.dstar-` repair/moving-start/updates/
+resources/composition dans le binaire incrémental de comparaison existant.
+Régressions : cinq incremental, cinq dstar-lite, trois parcours session
+native-dstar/native-original/mobile-original, mobile-native,
+session selection/ownership/resources et package, soit 23 CTests par OS.
+Linux instrumente les 22 hors package.
+Les essais D* doivent ajouter actions parallèles, présence/suppression et lots
+locaux complets ; oracle exact indépendant, pas simple comparaison à D* Lite.
+Réutiliser arbres/SDK/consommateurs ; pas de campagne providers/Studio/statique.

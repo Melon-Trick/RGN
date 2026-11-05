@@ -3,6 +3,7 @@
 #include "support/cost_oracle.h"
 #include "support/tracking_resource.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <functional>
@@ -14,6 +15,7 @@ namespace {
 using namespace rgn;using Memory=rgn_tests::TrackingResource;using Cost=rgn_tests::CostOracle;
 constexpr std::uint64_t credits=10000000;
 constexpr IncrementalSearchLimits caps{512,512,1<<20,1<<20,512};
+std::string_view algorithm=searchAlgorithms::dStarLite;
 void require(bool value,const char* text){if(!value)throw std::runtime_error(text);}
 struct Graph final:RevisableSearchGraph{
     SourceRevision version{810,1};std::size_t count;std::vector<SearchArc> edges;std::vector<bool> live;
@@ -43,16 +45,16 @@ struct Graph final:RevisableSearchGraph{
 };
 IncrementalSearchRequest request(const Graph& g,std::size_t start=0,std::uint64_t epoch=1){return {{start},{g.count-1},{811,epoch}};}
 auto create(std::shared_ptr<Graph> g,WorkBudget& work,Memory& memory,IncrementalSearchLimits limits=caps){
-    auto made=IncrementalSearchRegistry().create(searchAlgorithms::dStarLite,g,request(*g),limits,work,memory);
+    auto made=IncrementalSearchRegistry().create(algorithm,g,request(*g),limits,work,memory);
     require(made.status==IncrementalCreationStatus::ready&&bool(made.session),"actual D* Lite factory");return std::move(made.session);
 }
 IncrementalSearchReport finish(IncrementalSearchSession& session){
     for(unsigned n=0;n<10000;++n){auto r=session.advance(1);if(r.search.status!=SearchStatus::inProgress)return r;}
     throw std::runtime_error("finite D* Lite must terminate");
 }
-SearchChangeSet batch(const Graph& from,const Graph& to){
+SearchChangeSet batch(const Graph& from,const Graph& to,std::span<const SearchState> local={}){
     std::vector<SearchState> ids;for(std::size_t i=0;i<to.count;++i)ids.push_back({i});WorkBudget work(credits);
-    auto made=SearchChangeSetBuilder().states(ids).build(from.version,to.version,{512,1<<20},work,*std::pmr::new_delete_resource());
+    auto made=SearchChangeSetBuilder().states(local.empty()?std::span<const SearchState>(ids):local).build(from.version,to.version,{512,1<<20},work,*std::pmr::new_delete_resource());
     require(bool(made.changes),"complete batch owned");return *made.changes;
 }
 void verify(IncrementalSearchSession& session,const Graph& g,std::size_t start){
@@ -82,7 +84,8 @@ void repair(){
         for(unsigned edit=0;edit<32;++edit){auto next=std::make_shared<Graph>(*g);++next->version.revision;
             const auto a=random()%g->count,b=random()%g->count;next->edge(a,b,random()%4?std::optional(double(random()%4)):std::nullopt);
             const auto start=random()%g->count;auto grant=std::make_unique<WorkBudget>(credits);
-            require(session->update(next,batch(*g,*next),request(*next,start,edit+2),*grant).accepted(),"graph change and canonical start move accepted together");
+            const std::array<SearchState,2> dirty{{{a},{b}}};
+            require(session->update(next,batch(*g,*next,dirty),request(*next,start,edit+2),*grant).accepted(),"local complete graph change and canonical start move accepted together");
             work=std::move(grant);g=std::move(next);verify(*session,*g,start);++episodes;}
     }
     for(double scale:{std::ldexp(1.,-1000),1.,std::ldexp(1.,900)}){Memory memory;auto g=line();g->unit=scale;
@@ -95,14 +98,31 @@ void repair(){
     {Memory memory;auto g=line(4);g->edges[0].cost=1;g->edges[1].cost=std::numeric_limits<double>::denorm_min();g->edges[2].cost=g->edges[1].cost;
         WorkBudget work(credits),moved(credits);auto session=create(g,work,memory);verify(*session,*g,0);
         require(session->reanchor(request(*g,1,2),moved).accepted(),"wide suffix retained after canonical start move");verify(*session,*g,1);}
-    std::printf("D* Lite exact oracle episodes=%zu, plus informed/fractional cases\n",episodes);
+    {Memory memory;auto g=std::make_shared<Graph>(4);g->edge(0,1,0);g->edge(1,2,0);g->edge(2,1,0);g->edge(2,3,1);
+        WorkBudget work(credits);auto s=create(g,work,memory);verify(*s,*g,0);
+        auto owner=std::make_unique<WorkBudget>(credits);
+        for(unsigned edit=0;edit<4;++edit){auto next=std::make_shared<Graph>(*g);++next->version.revision;
+            if(edit<2)next->edge(2,3,edit==0?std::nullopt:std::optional(1.));else next->live[1]=edit==3;
+            auto grant=std::make_unique<WorkBudget>(credits);require(s->update(next,batch(*g,*next),request(*next,0,edit+2),*grant).accepted(),"zero cycle disconnection/return and state presence change");
+            owner=std::move(grant);g=next;verify(*s,*g,0);}
+    }
+    {Memory memory;auto g=line(3);auto alternative=g->edges.front();alternative.action={999};alternative.cost=7;g->edges.push_back(alternative);
+        WorkBudget initial(credits),raised(credits),replaced(credits);auto s=create(g,initial,memory);verify(*s,*g,0);
+        auto next=std::make_shared<Graph>(*g);++next->version.revision;next->edge(0,1,10);
+        require(s->update(next,batch(*g,*next),request(*next,0,2),raised).accepted(),"parallel alternative becomes cheapest after selected action raises");verify(*s,*next,0);
+        auto final=std::make_shared<Graph>(*next);++final->version.revision;final->edge(0,1,7);
+        std::erase_if(final->edges,[](const SearchArc& edge){return edge.action.value==999;});
+        require(s->update(final,batch(*next,*final),request(*final,0,3),replaced).accepted(),"selected action removed but exact total unchanged");verify(*s,*final,0);
+    }
+    std::printf("%.*s exact oracle episodes=%zu, plus informed/fractional/presence/parallel cases\n",int(algorithm.size()),algorithm.data(),episodes);
 }
 void moving(){
     Memory memory;auto g=std::make_shared<Graph>(5);g->unit=1;g->edge(0,4,4);g->edge(1,4,10);g->edge(2,4,100);g->edge(3,4,100);
     WorkBudget initial(credits),moved(credits),back(credits),goal(credits);auto session=create(g,initial,memory);verify(*session,*g,0);
     const auto states=session->report().search.statistics.states;std::weak_ptr<Graph> owner=g;
     require(session->reanchor(request(*g,3,2),moved).accepted(),"new start on SAME snapshot needs no fake graph revision");verify(*session,*g,3);
-    require(session->report().search.statistics.staleEntries>0&&session->report().search.statistics.states==states,"lazy km rekeys retain workspace without rebuilding all records");
+    require((algorithm==searchAlgorithms::dStar||session->report().search.statistics.staleEntries>0)
+        &&session->report().search.statistics.states==states,"algorithm preserves workspace; D* Lite exercises lazy km rekeys");
     require(session->reanchor(request(*g,0,3),back).accepted(),"canonical departure can move back without remapping IDs");verify(*session,*g,0);
     require(session->reanchor(request(*g,4,4),goal).accepted(),"start reaches terminal");verify(*session,*g,4);
     require(session->report().search.pathSize==1,"zero-transition arrival");
@@ -137,7 +157,7 @@ void updates(){
 }
 void resources(){
     std::size_t count{};{Memory memory;auto g=line();WorkBudget work(credits);auto session=create(g,work,memory);verify(*session,*g,0);count=memory.allocations;
-        auto r=session->report();std::printf("D* Lite control=%zu peak=%zu scratch=%zu allocations=%zu work=%llu\n",r.search.statistics.controlBytes,r.search.statistics.peakBytes,r.peakScratchBytes,count,(unsigned long long)r.search.statistics.work);}
+        auto r=session->report();std::printf("%.*s control=%zu peak=%zu scratch=%zu allocations=%zu work=%llu\n",int(algorithm.size()),algorithm.data(),r.search.statistics.controlBytes,r.search.statistics.peakBytes,r.peakScratchBytes,count,(unsigned long long)r.search.statistics.work);}
     for(std::size_t i=0;i<count;++i){Memory memory;memory.successfulLimit=i;auto g=line();WorkBudget work(credits);auto session=create(g,work,memory);
         const auto r=finish(*session);if(r.search.status==SearchStatus::found){std::vector<SearchPathStep> output(r.search.pathSize,{{999},std::nullopt,-1});
             require(session->copyPath(output)!=SearchCopyStatus::copied,"injected copy allocation refusal");
@@ -150,12 +170,14 @@ void resources(){
         require(status==(cap==0?SearchStatus::stateLimit:cap==1?SearchStatus::frontierLimit:SearchStatus::memoryLimit),"public capacities enforced without growth");}
     {Memory memory;auto g=line();WorkBudget work(credits),denied(0);auto s=create(g,work,memory);verify(*s,*g,0);
         require(s->reanchor(request(*g,1,2),denied).problem==SearchStatus::workLimit&&s->report().episode==1,"zero grant preflight does not commit");}
-    {Memory memory;auto g=line(2);g->unit=std::numeric_limits<double>::max();g->edges[0].cost=g->unit;
+    if(algorithm==searchAlgorithms::dStarLite){Memory memory;auto g=line(2);g->unit=std::numeric_limits<double>::max();g->edges[0].cost=g->unit;
         WorkBudget work(credits),arrival(credits),overflow(credits);auto s=create(g,work,memory);verify(*s,*g,0);
         require(s->reanchor(request(*g,1,2),arrival).accepted(),"maximum finite km remains finite");verify(*s,*g,1);
         const auto refused=s->reanchor(request(*g,0,3),overflow);
         require(refused.status==IncrementalUpdateStatus::refused&&refused.problem==SearchStatus::numericRange
             &&s->report().episode==2,"km overflow refuses before commit, never resets history");}
+    else{Memory memory;auto g=line(3);g->edges[0].cost=std::numeric_limits<double>::max();g->edges[1].cost=std::numeric_limits<double>::denorm_min();
+        WorkBudget grant(credits);auto s=create(g,grant,memory);require(finish(*s).search.status==SearchStatus::numericRange,"original D* refuses an exact cost beyond max instead of saturating");}
 }
 void composition(){
     Memory memory;auto g=line();WorkBudget a(credits),b(credits),c(credits);auto first=create(g,a,memory),second=create(g,b,memory);
@@ -167,7 +189,8 @@ void composition(){
     verify(*first,*next,2);verify(*second,*next,0);first->cancel();require(second->report().search.status==SearchStatus::noPath,"cancel cannot contaminate other owner");
 }
 }
-int main(int argc,char** argv){try{require(argc==2,"one D* Lite category");std::string_view name=argv[1];
+int main(int argc,char** argv){try{require(argc==2||argc==3,"one incremental category and optional original strategy");
+    if(argc==3){require(std::string_view(argv[2])=="dstar","known strategy selector");algorithm=searchAlgorithms::dStar;}std::string_view name=argv[1];
     if(name=="repair")repair();else if(name=="moving-start")moving();else if(name=="updates")updates();else if(name=="resources")resources();else if(name=="composition")composition();else return 2;
-    std::printf("PASS D* Lite %s\n",argv[1]);return 0;
-}catch(const std::exception& e){std::fprintf(stderr,"D* Lite: %s\n",e.what());return 1;}}
+    std::printf("PASS %.*s %s\n",int(algorithm.size()),algorithm.data(),argv[1]);return 0;
+}catch(const std::exception& e){std::fprintf(stderr,"incremental comparison: %s\n",e.what());return 1;}}

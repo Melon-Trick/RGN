@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -33,15 +34,25 @@ Distance extend(Distance from,double cost,std::pmr::memory_resource& memory){
     return {*total,from.steps+1};
 }
 struct Parent {std::size_t index;SearchAction action;double cost;};
-struct Node {
+struct ConsistentNode {
     SearchState state;double bound;Distance g,rhs;std::optional<Parent> parent;
     Key key;int priority{};std::optional<std::size_t> position;
 };
-enum class Algorithm {lpaStar,dStarLite};
-// One workspace/ownership implementation, two actual recurrences. D* Lite
-// roots at the terminal and propagates original incoming arcs; it is not LPA*
-// exposed under another key. No inverse movement or per-session reverse graph.
-class RepairSession final:public IncrementalSearchSession {
+struct OriginalNode {
+    SearchState state;Distance g;std::optional<Parent> parent;Distance key;
+    int priority{};std::optional<std::size_t> position;bool discovered{};
+};
+static_assert(sizeof(OriginalNode)<sizeof(ConsistentNode));
+enum class Algorithm {lpaStar,dStarLite,dStar};
+enum class Family {consistent,original};
+// One ownership/workspace protocol, separately compiled original D* and
+// consistent-search recurrences with appropriately sized records. The latter
+// contains forward LPA* and backward D* Lite. No strategy aliases, inverse
+// movements or per-session reverse graph. Family selection is private setup,
+// not a per-expansion variant dispatch or a public behavioral knob.
+template<Family family>class RepairSession final:public IncrementalSearchSession {
+    static constexpr bool original=family==Family::original;
+    using Node=std::conditional_t<original,OriginalNode,ConsistentNode>;
     struct View {
         const RevisableSearchGraph& graph;SourceRevision revision;WorkBudget& work;detail::QuotaResource& scratch;
         std::uint64_t before,calls{},generated{};
@@ -67,7 +78,9 @@ public:
             health(view);
             if(!initialized_){
                 require(present(request_.initial,view)&&present(request_.terminal,view),SearchStatus::invalidSource);
-                refresh(request_.terminal,view,true);refresh(request_.initial,view,true);initialized_=true;
+                refresh(request_.terminal,view,true);refresh(request_.initial,view,true);
+                if constexpr(original)insertOriginal(*find(request_.terminal),{0,0},view);
+                initialized_=true;
             }
             std::uint64_t steps{};
             while(steps<maximumSteps){
@@ -80,6 +93,12 @@ public:
                 }
                 if(anchorDirty_){refresh(request_.initial,view,true);anchorDirty_=false;++steps;continue;}
                 const auto goal=find(backward()?request_.initial:request_.terminal);require(bool(goal),SearchStatus::invalidSource);
+                if constexpr(original){
+                    const auto& start=nodes_[*goal];
+                    if(heap_.empty()||(start.discovered&&!start.position&&!(nodes_[heap_.front()].key<start.g))){finish(*goal,view);break;}
+                    charge(view);const auto current=heap_.front();const auto old=nodes_[current].key;
+                    remove(current,view);++search_.statistics.expansions;++steps;processOriginal(current,old,view);
+                }else{
                 const auto& terminal=nodes_[*goal];
                 if((heap_.empty()||!(nodes_[heap_.front()].key<key(terminal,view)))&&terminal.g==terminal.rhs){finish(*goal,view);break;}
                 require(!heap_.empty(),SearchStatus::invalidSource);charge(view);
@@ -102,6 +121,7 @@ public:
                 // O(outdegree + max d(v)) scratch; source/allocator costs extra.
                 // Deliberately no retained reverse graph per session/agent.
                 for(const auto& edge:outgoing){validate(edge,view);refresh(backward()?edge.from:edge.target,view);}
+                }
             }
         }catch(Failure failure){fail(failure.status);}
         catch(const std::bad_alloc&){fail(memory_.exhausted()||scratch.exhausted()?SearchStatus::memoryLimit:SearchStatus::allocationFailure);}
@@ -143,8 +163,8 @@ public:
             if(changes)for(const auto state:changes->states()){
                 charge(view);if(present(state,view))static_cast<void>(backward()?heuristic(request.initial,state,view):bound(state,view));
             }
-            const auto movement=backward()?heuristic(request_.initial,request.initial,view):0.;
-            require(bool(detail::BinaryCost::sum(km_,movement,scratch)),SearchStatus::numericRange);
+            const auto movement=!original&&backward()?heuristic(request_.initial,request.initial,view):0.;
+            if constexpr(!original)require(bool(detail::BinaryCost::sum(km_,movement,scratch)),SearchStatus::numericRange);
             health(view);
             // No record copy/rollback log on commit. D* Lite may allocate a wide
             // km under retained quota AFTER metadata adoption; such failure is
@@ -156,8 +176,11 @@ public:
             auto previous=std::move(graph_);graph_=std::move(next);graphRevision_=revision;request_=request;pending_=changes;dirty_=0;work_=&work;++episode_;
             search_=SearchReport{};search_.revision=request.revision;status=Status::accepted;problem=SearchStatus::inProgress;
             if(backward()){
+                if constexpr(!original){
                 const auto adjusted=detail::BinaryCost::sum(km_,movement,memory_);require(bool(adjusted),SearchStatus::numericRange);
-                km_=*adjusted;anchorDirty_=true;
+                km_=*adjusted;
+                }
+                anchorDirty_=true;
             }
             previous.reset();health(view);
         }catch(Failure failure){problem=failure.status;if(fault_)fail(*fault_);}
@@ -204,7 +227,7 @@ public:
         account(view,true);peakScratch_=std::max(peakScratch_,scratch.peak());return result;
     }
 private:
-    bool backward()const noexcept{return algorithm_==Algorithm::dStarLite;}
+    bool backward()const noexcept{return original||algorithm_==Algorithm::dStarLite;}
     void fail(SearchStatus status)noexcept{fault_=status;search_.status=status;search_.pathSize=0;search_.cost=0;}
     void health(View& view)const{
         if(fault_)throw Failure{*fault_};
@@ -236,18 +259,21 @@ private:
             &&(from!=to||result.value==0),SearchStatus::invalidSource);return result.value;
     }
     double bound(SearchState state,View& view){
+        if constexpr(original)return heuristic(state,request_.terminal,view);
+        else{
         if(backward())return heuristic(request_.initial,state,view);
         const auto result=heuristic(state,request_.terminal,view);
         if(const auto old=find(state))require(nodes_[*old].bound==result,SearchStatus::invalidSource);
         return result;
+        }
     }
     void validate(const SearchArc& edge,View& view){
         charge(view);require(present(edge.from,view)&&present(edge.target,view),SearchStatus::invalidSource);
         const auto first=bound(edge.from,view),last=bound(edge.target,view);
         // If the comparison's right-hand sum exceeds max, every finite first
         // bound is below it. Do not overflow an otherwise unused comparison.
-        const auto sum=detail::BinaryCost::sum(edge.cost,backward()?first:last,view.scratch);
-        if(sum)require(detail::BinaryCost(backward()?last:first)<=*sum,SearchStatus::invalidSource);
+        if constexpr(!original){const auto sum=detail::BinaryCost::sum(edge.cost,backward()?first:last,view.scratch);
+            if(sum)require(detail::BinaryCost(backward()?last:first)<=*sum,SearchStatus::invalidSource);}
     }
     std::pmr::vector<SearchArc> arcs(SearchState state,SearchAdjacency direction,View& view){
         std::pmr::vector<SearchArc> result(&view.scratch);
@@ -314,7 +340,106 @@ private:
             heap_.push_back(index);nodes_[index].position=heap_.size()-1;}
         fix(*nodes_[index].position,view);
     }
+    std::size_t originalNode(SearchState state,View& view){
+        if(const auto old=find(state))return *old;charge(view);
+        require(nodes_.size()<limits_.maximumStates,SearchStatus::stateLimit);
+        // N retained IDs: expected amortized O(1), O(N) worst relocation/hash.
+        // Indexes survive relocation; no maximal heuristic/rhs payload in this
+        // family's records. Peak accounts for simultaneous old/new buffers.
+        const auto index=nodes_.size();nodes_.push_back(Node{state,{},{},{},0,{},false});indices_.emplace(state.value,index);return index;
+    }
+    std::pmr::vector<SearchArc> originalArcs(SearchState state,SearchAdjacency direction,View& view){
+        auto result=arcs(state,direction,view);for(const auto& edge:result)validate(edge,view);
+        // D original directed actions: after the common O(D log D) sort, O(D)
+        // in-place dominance reduction/O(1) extra memory. Complete endpoint
+        // states make a more expensive parallel action dominated. Keep the
+        // cheapest ORIGINAL action, priority then stable action ID on ties.
+        // Provider validation/allocations are additional, never inverse physics.
+        std::size_t kept{};
+        for(std::size_t i=0;i<result.size();){auto best=result[i++];
+            while(i<result.size()&&result[i].from==best.from&&result[i].target==best.target){charge(view);const auto& edge=result[i++];
+                if(edge.cost<best.cost||(edge.cost==best.cost&&(edge.priority>best.priority
+                    ||(edge.priority==best.priority&&edge.action.value<best.action.value))))best=edge;}
+            result[kept++]=best;
+        }
+        result.resize(kept);return result;
+    }
+    void insertOriginal(std::size_t index,Distance next,View& view){
+        charge(view);auto& node=nodes_[index];
+        // INSERT of original D*: NEW -> next; OPEN -> min(old key,next);
+        // CLOSED -> min(old h,next). Position encodes OPEN, discovered encodes
+        // NEW/CLOSED. Q entries: O(log Q), O(1) metadata, one entry per state.
+        node.key=!node.discovered?next:std::min(node.position?node.key:node.g,next);
+        node.g=next;node.discovered=true;
+        if(!node.position){require(heap_.size()<limits_.maximumQueuedEntries,SearchStatus::frontierLimit);
+            heap_.push_back(index);node.position=heap_.size()-1;}
+        fix(*node.position,view);
+    }
+    void attachOriginal(std::size_t state,std::size_t next,const SearchArc& edge,View& view){
+        auto& node=nodes_[state];const auto changed=node.priority!=edge.priority;
+        node.parent=Parent{next,edge.action,edge.cost};node.priority=edge.priority;
+        // Equal-cost action replacement is still semantic data. Repair heap
+        // priority when OPEN; never leave a removed parallel action published.
+        if(changed&&node.position)fix(*node.position,view);
+    }
+    void modifyOriginal(SearchState state,View& view,bool keep){
+        charge(view);auto existing=find(state);const auto live=present(state,view);
+        if(!existing){if(!keep)return;require(live,SearchStatus::invalidSource);existing=originalNode(state,view);}
+        if(keep)return;
+        const auto index=*existing;if(!nodes_[index].discovered)return;
+        Distance next;
+        if(live&&state==request_.terminal)next={0,0};
+        else if(live&&nodes_[index].parent){
+            const auto target=nodes_[nodes_[index].parent->index].state;const auto outgoing=originalArcs(state,SearchAdjacency::outgoing,view);
+            for(const auto& edge:outgoing)if(edge.target==target){const auto successor=nodes_[index].parent->index;
+                next=extend(nodes_[successor].g,edge.cost,memory_);attachOriginal(index,successor,edge,view);break;}
+        }
+        if(!next.cost.finite())nodes_[index].parent.reset();
+        // Complete batches include both endpoints of removed arcs/states. Seed
+        // their old descendant even when new adjacency no longer enumerates it.
+        // Historical key retains the old lower bound for the ensuing RAISE.
+        insertOriginal(index,next,view);
+    }
+    void processOriginal(std::size_t current,Distance old,View& view){
+        // Original PROCESS-STATE: k<h is RAISE, k==h is LOWER. Strictly
+        // positive (exact cost,hops) edges preserve monotonic backpointer order
+        // even with zero scalar prices. No rhs, km, heuristic key or restart.
+        // D outgoing + I incoming actions: O(D log D + I log I) collection/
+        // reduction, O(D log I) cross-direction checks plus O((D+I) log Q)
+        // queue work, O(D+I) temporary arcs. Hash/PMR/provider costs additional.
+        const auto state=nodes_[current].state;
+        const auto outgoing=originalArcs(state,SearchAdjacency::outgoing,view);
+        const auto incoming=originalArcs(state,SearchAdjacency::incoming,view);
+        if(old<nodes_[current].g){
+            for(const auto& edge:outgoing){charge(view);const auto next=find(edge.target);if(!next)continue;
+                const auto proposed=extend(nodes_[*next].g,edge.cost,memory_);
+                if(!(old<nodes_[*next].g)&&proposed<nodes_[current].g){attachOriginal(current,*next,edge,view);nodes_[current].g=proposed;}
+            }
+        }
+        const auto lower=old==nodes_[current].g;
+        for(const auto& edge:incoming){charge(view);const auto previous=originalNode(edge.from,view);
+            const auto proposed=extend(nodes_[current].g,edge.cost,memory_);
+            const auto child=nodes_[previous].parent&&nodes_[previous].parent->index==current;
+            if(!nodes_[previous].discovered||(child&&nodes_[previous].g!=proposed)
+                ||(lower&&!child&&proposed<nodes_[previous].g)){
+                attachOriginal(previous,current,edge,view);insertOriginal(previous,proposed,view);
+            }else if(child){attachOriginal(previous,current,edge,view);}
+            else if(!lower&&proposed<nodes_[previous].g)insertOriginal(current,nodes_[current].g,view);
+        }
+        if(!lower)for(const auto& edge:outgoing){charge(view);const auto next=find(edge.target);if(!next)continue;
+            const auto& node=nodes_[*next];if((node.parent&&node.parent->index==current)||!node.discovered||node.position||!(old<node.g))continue;
+            if(!(extend(node.g,edge.cost,memory_)<nodes_[current].g))continue;
+            // The L23 branch applies only when L15-L21 did not handle this
+            // neighbor. Binary search the reduced ORIGINAL reverse incidence;
+            // no O(N^2) reverse graph or synthesized movement is retained.
+            const auto reverse=std::lower_bound(incoming.begin(),incoming.end(),edge.target,[&](const SearchArc& arc,SearchState target){charge(view);return arc.from.value<target.value;});
+            if(reverse!=incoming.end()&&reverse->from==edge.target&&extend(nodes_[current].g,reverse->cost,memory_)<node.g)continue;
+            insertOriginal(*next,node.g,view);
+        }
+    }
     void refresh(SearchState state,View& view,bool keep=false){
+        if constexpr(original){modifyOriginal(state,view,keep);}
+        else{
         charge(view);auto existing=find(state);
         if(!present(state,view)){
             if(existing){auto& node=nodes_[*existing];node.rhs={};node.parent.reset();node.priority=0;queue(*existing,view);}return;
@@ -342,6 +467,7 @@ private:
         }
         auto& node=nodes_[*existing];node.rhs=rhs;node.parent=parent;node.priority=priority;
         queue(*existing,view);
+        }
     }
     void finish(std::size_t goal,View& view){
         if(!nodes_[goal].g.cost.finite()){
@@ -349,7 +475,8 @@ private:
         }
         auto current=goal;std::size_t length{};
         while(true){charge(view);require(++length<=nodes_.size(),SearchStatus::invalidSource);const auto& node=nodes_[current];
-            require(node.g==node.rhs,SearchStatus::invalidSource);
+            if constexpr(original)require(node.discovered&&!node.position,SearchStatus::invalidSource);
+            else require(node.g==node.rhs,SearchStatus::invalidSource);
             if(!node.parent){require(node.state==(backward()?request_.terminal:request_.initial)&&node.g==Distance{0,0},SearchStatus::invalidSource);break;}
             require(node.parent->index<nodes_.size(),SearchStatus::invalidSource);const auto& previous=nodes_[node.parent->index];
             require(detail::BinaryCost::sumEquals(previous.g.cost,node.parent->cost,node.g.cost)
@@ -368,10 +495,14 @@ private:
 }
 std::unique_ptr<IncrementalSearchSession> makeLpaStar(std::shared_ptr<const RevisableSearchGraph> graph,
     IncrementalSearchRequest request,IncrementalSearchLimits limits,WorkBudget& work,std::pmr::memory_resource& memory){
-    return std::make_unique<RepairSession>(Algorithm::lpaStar,std::move(graph),request,limits,work,memory);
+    return std::make_unique<RepairSession<Family::consistent>>(Algorithm::lpaStar,std::move(graph),request,limits,work,memory);
 }
 std::unique_ptr<IncrementalSearchSession> makeDStarLite(std::shared_ptr<const RevisableSearchGraph> graph,
     IncrementalSearchRequest request,IncrementalSearchLimits limits,WorkBudget& work,std::pmr::memory_resource& memory){
-    return std::make_unique<RepairSession>(Algorithm::dStarLite,std::move(graph),request,limits,work,memory);
+    return std::make_unique<RepairSession<Family::consistent>>(Algorithm::dStarLite,std::move(graph),request,limits,work,memory);
+}
+std::unique_ptr<IncrementalSearchSession> makeDStar(std::shared_ptr<const RevisableSearchGraph> graph,
+    IncrementalSearchRequest request,IncrementalSearchLimits limits,WorkBudget& work,std::pmr::memory_resource& memory){
+    return std::make_unique<RepairSession<Family::original>>(Algorithm::dStar,std::move(graph),request,limits,work,memory);
 }
 } // namespace rgn::search_detail

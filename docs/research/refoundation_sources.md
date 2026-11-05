@@ -267,3 +267,13 @@ exécution. L'intention d'annulation ne prouve pas l'arrêt réel ; un shared_pt
 ne reconstitue pas un snapshot déjà muté. Aucun import d'OMPL/ROS ou transposition
 de leur thread safety. Contrats, alternatives et preuves propres à RGN :
 [NavigationSession mobile](../kernel.md#mobile-navigation).
+
+D* original T15 : S67 section 2.2 (PROCESS-STATE/INSERT/MODIFY-COST) et
+section 3 relues. Sa notation c(X,Y) est le coût de Y→X, à traduire vers nos arcs
+from→target ; la propagation conserve les actions physiques originales.
+S08/S66 distinguent l'alternative D* Lite ; S75 donne l'algèbre d'ordre/addition
+et la comparaison statique ; S77 motive D08. S67, S08/S66 et Boost sont trois
+groupes indépendants, complétés par S18 pour les propriétaires. Ni ces lectures
+ni le pilote Fraction ne prouvent le programme C++ ou l'extension aux coûts nuls :
+raisonnement/adaptation, corpus indépendants, mesures et limites dans
+[le lot original](../kernel.md#original-dstar) et [l'audit T15](../kernel.md#incremental-family).

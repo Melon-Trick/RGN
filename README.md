@@ -49,13 +49,16 @@ registre incrémental. Le solveur réutilise son état après changement de dép
 canonique et répare des graphes dirigés. Le [départ mobile de NavigationSession](docs/kernel.md#mobile-navigation)
 résout l'état complet depuis la source : progression réellement observée,
 réparation et exécution du suffixe Ground/Volume passent dans le builder commun.
-Remesh et D* original restent ouverts.
+[D* original](docs/kernel.md#original-dstar) est également sélectionnable, avec sa
+récurrence et ses records propres dans le propriétaire incrémental commun.
+La famille demandée est qualifiée dans [le périmètre T15](docs/kernel.md#incremental-family) ;
+remesh, Studio dynamique et coordination restent ouverts.
 
 Le [domaine de coût commun](docs/kernel.md#additive-cost) additionne exactement
 les valeurs binary64 fournies par l'hôte, puis arrondit les résultats publics une
 fois. A*, Dijkstra, LPA* et préparation physique partagent ce calcul ; les anciennes
 gardes d'arrondis sont retirées. Mémoire et CPU supplémentaires sont mesurés,
-sans annoncer D* original ou une coordination déjà disponibles.
+sans annoncer une coordination déjà disponible.
 
 Ce socle reste une refonte en cours. Recherches incrémentales,
 smoothing/steering/ORCA, multi-agent, couverture complète des

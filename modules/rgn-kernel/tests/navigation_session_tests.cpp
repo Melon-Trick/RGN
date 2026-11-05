@@ -144,7 +144,7 @@ void native(std::string_view strategy=searchAlgorithms::lpaStar){for(bool detour
 void selection(){
     Fixture f;WorkBudget work(credits);auto values=settings();values.incremental.reset();f.config=resolve(values);
     require(f.build(work).problem.issue==NavigationIssue::invalidSettings&&work.used()==0,"missing incremental section rejected before generation");
-    for(auto key:{searchAlgorithms::aStar,searchAlgorithms::dijkstra,std::string_view{"rgn.dstar"}}){
+    for(auto key:{searchAlgorithms::aStar,searchAlgorithms::dijkstra}){
         values=settings();values.strategy=key;f.config=resolve(values);auto made=f.build(work);
         require(!made.session&&made.strategy==IncrementalCreationStatus::unknownStrategy,"incremental registry never aliases absent/static strategy");
     }
@@ -327,8 +327,8 @@ void prefix(NavigationSession& session,ForceHost& host,WorkContext& context,cons
     }
     require(host.snapshot().state==target.state,"force-applied prefix reaches exact canonical endpoint");
 }
-void mobileNative(){for(bool combined:{false,true})for(bool flight:{false,true}){
-    Fixture f(flight,true);auto options=settings();options.strategy=searchAlgorithms::dStarLite;f.config=resolve(options);
+void mobileNative(std::string_view strategy=searchAlgorithms::dStarLite){for(bool combined:{false,true})for(bool flight:{false,true}){
+    Fixture f(flight,true);auto options=settings();options.strategy=strategy;f.config=resolve(options);
     WorkBudget planning(credits),execution(credits),physics(credits),move(credits),block(credits),reopen(credits),nextExecution(credits);
     auto made=f.build(planning);require(bool(made.session),"mobile native builder");auto& s=*made.session;ready(s);const auto point=departure(s);
     Contacts contacts(flight);ForceHost host(*f.current,contacts,{1},f.initial,forceSettings(flight));WorkContext live{physics,f.memory};
@@ -505,12 +505,14 @@ void mobileComposition(){
 }
 }
 int main(int argc,char** argv){try{require(argc>=2,"one session category");const std::string_view category=argv[1];
-    if(category=="profile"||category=="profile-dstar"){require(argc==3,"explicit profile repetitions");unsigned count{};const std::string_view value=argv[2];
+    if(category=="profile"||category=="profile-dstar"||category=="profile-original"){require(argc==3,"explicit profile repetitions");unsigned count{};const std::string_view value=argv[2];
         const auto parsed=std::from_chars(value.data(),value.data()+value.size(),count);
         require(parsed.ec==std::errc{}&&parsed.ptr==value.data()+value.size()&&count>0,"positive profile count");
-        for(unsigned i=0;i<count;++i)native(category=="profile-dstar"?searchAlgorithms::dStarLite:searchAlgorithms::lpaStar);return 0;}
+        const auto strategy=category=="profile-original"?searchAlgorithms::dStar:category=="profile-dstar"?searchAlgorithms::dStarLite:searchAlgorithms::lpaStar;
+        for(unsigned i=0;i<count;++i)native(strategy);return 0;}
     require(argc==2,"one session category");
     if(category=="native")native();else if(category=="native-dstar")native(searchAlgorithms::dStarLite);else if(category=="selection")selection();else if(category=="ownership")ownership();
+    else if(category=="native-original")native(searchAlgorithms::dStar);else if(category=="mobile-original")mobileNative(searchAlgorithms::dStar);
     else if(category=="mobile-native")mobileNative();
     else if(category=="mobile-identities")mobileIdentities();else if(category=="mobile-resources")mobileResources();
     else if(category=="mobile-authority")mobileAuthority();else if(category=="mobile-composition")mobileComposition();

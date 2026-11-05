@@ -308,6 +308,12 @@ fixes. Le builder sélectionne réellement les deux stratégies ; le
 session, sans reconstruire source/monde ou remplacer une autorité engagée.
 Le choix est l'ID canonique ; son état complet vient de la source, sous quotas.
 
+[D* original](kernel.md#original-dstar) est réalisé séparément de D* Lite dans
+le propriétaire incrémental commun, avec sa propre récurrence h/k et des records
+adaptés. Les cinq stratégies et leurs raccords sont qualifiés dans
+[le périmètre final T15](kernel.md#incremental-family) ; cet audit ne qualifie
+ni remesh, Studio dynamique, coordination ou toutes les familles du produit.
+
 Accord utilisateur explicite dans la conversation ; revue du périmètre, des
 alternatives et sources, des frontières d’ownership et des cinq catégories
 ci-dessus. Cette validation de conception n’est ni un test de navigation ni

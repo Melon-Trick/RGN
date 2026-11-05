@@ -31,6 +31,7 @@ namespace rgn {
 IncrementalSearchRegistry::IncrementalSearchRegistry(){
     factories_.emplace(searchAlgorithms::lpaStar,search_detail::makeLpaStar);
     factories_.emplace(searchAlgorithms::dStarLite,search_detail::makeDStarLite);
+    factories_.emplace(searchAlgorithms::dStar,search_detail::makeDStar);
 }
 bool IncrementalSearchRegistry::add(std::string key,IncrementalSearchFactory factory){
     return !key.empty()&&factory&&factories_.emplace(std::move(key),std::move(factory)).second;
