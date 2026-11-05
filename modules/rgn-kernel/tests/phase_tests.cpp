@@ -45,6 +45,13 @@ void expect(const MovementSequencePreparation& result,MovementStatus status,Move
     require(result.status==status&&result.refusal==refusal,"typed sequence refusal");require(bool(result.sequence)==(status==MovementStatus::ready),"whole sequence publication only");
 }
 void composition(){
+    for(const auto tiny:{std::ldexp(1.,-53),std::numeric_limits<double>::denorm_min()}){Fixture priced;WorkBudget work(credits);
+        const std::array costs{1.,tiny,tiny};
+        for(std::size_t i=0;i<costs.size();++i)priced.phases[i].model=MovementBuilder(demo::dashing({20,40,20,10},{0,costs[i],0})).build({152,i+1}).model;
+        auto prepared=priced.prepare(work);expect(prepared,MovementStatus::ready);
+        const auto expected=tiny==std::numeric_limits<double>::denorm_min()?1.:std::nextafter(1.,2.);
+        require(prepared.sequence->cost()==expected&&prepared.sequence->duration()==5,"phase objective sums exactly while physical chronology is unchanged");
+    }
     Fixture f;WorkBudget work(credits);auto prepared=f.prepare(work);expect(prepared,MovementStatus::ready);const auto& sequence=*prepared.sequence;
     require(sequence.duration()==5&&sequence.cost()==11&&sequence.phases().size()==3,"composed duration/objective");
     require(sequence.revision()==SourceRevision{53,1}&&sequence.sourceRevision()==f.world.revision()&&sequence.queryRevision()==f.queries.revision(),"complete provenance");

@@ -454,3 +454,16 @@ répète le lot native : fixtures/providers, génération, trois épisodes et ar
 observée Ground/Volume, avec copie du chemin. Ne pas l'annoncer comme un timing du
 solveur seul. Une capture FlameGraph bornée et trois timings natifs servent de
 référence de composition, sans gain comparatif revendiqué.
+
+Domaine additif T15 avant D* Lite : quatre catégories privées `rgn.cost-`
+arithmetic/order/range/resources. Régressions directes : cinq search, cinq
+dijkstra, cinq incremental, cinq phases, cinq navigation-session, navigation
+selection/journeys/repaired-preparation/validity/resources, cinq snapshot et package,
+soit 40 CTests par OS (les snapshots consomment aussi la fixture Line étendue).
+Regex direct : `^rgn\.(cost-|((search|dijkstra)-(paths|identities|resources|invalidation|composition)$)|incremental-|phase-|navigation-session-|navigation-(selection|journeys|repaired-preparation|validity|resources)$|navigation-snapshot-|kernel-build-contract$)`.
+Linux instrumente les mêmes propriétaires numériques/physiques touchés : quatre
+cost, dix search/dijkstra, cinq incremental, cinq phases, cinq session et les trois
+navigation ciblées, complétées par validity/resources et les cinq snapshots.
+Réutiliser SDK/consommateurs et arbres existants. Oracle
+indépendant basé sur bitset et Bellman-Ford, témoin Python Fraction ; pas de
+campagne des providers ou du rendu. Ce lot ne livre pas encore D* Lite.

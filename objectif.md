@@ -250,8 +250,9 @@ S75 pour index et opérations de graphe. Alternative : tas lazy à entrées cumu
 qui exigerait ses propres limites et compactages explicitement budgétés.
 
 **P07 — Coûts nuls conservés, adaptation à qualifier.** Adopter le couple
-coût/nombre de transitions décrit ci-dessus, interne à la stratégie. Coût
-publié inchangé, aucun epsilon. Borne cohérente et stabilité des estimations
+coût/nombre de transitions décrit ci-dessus, interne à la stratégie. Les prix
+d'arcs restent inchangés, sans epsilon ; D08 remplace l'ancienne accumulation
+arrondie par la somme exacte et précise l'arrondi des rapports. Borne cohérente et stabilité des estimations
 sous le même domaine ; vérifier les arêtes rencontrées et documenter ce qui
 reste une garantie du fournisseur. Les gains du papier LPA* ne sont pas
 transposés automatiquement à cette adaptation. Avant qualification : preuve
@@ -342,18 +343,13 @@ encore sous garde de réentrance, puis contrôle des fautes latentes. Une annula
 de destructeur ne peut être effacée par l'initialisation du nouvel épisode.
 Réutiliser les mécanismes PMR existants, pas un framework de transactions.
 
-Numérique S66/S67/S75/S77 : l'argument du couple positif/cohérence s'applique à
-l'addition exacte ; l'addition double n'est pas un monoïde ordonné général.
-Le témoin `1` / `nextafter(1,2)` suivi de `2^100` distingue ordre de préfixe et
-minimum global de transitions parmi totaux arrondis égaux. Ce dernier n'est pas
-promis. Conserver coût publié, contrôles stricts et overflow explicite ; aucune
-epsilon ou quantification cachée. L'oracle entier teste coût/transitions, le
-corpus flottant h=0 teste coût scalaire et actions. La preuve numérique générale
-reste à approfondir avant de qualifier toute la navigation incrémentale.
-La [terminaison LPA* informée](docs/kernel.md#informed-rounding) corrige désormais
-un surcoût scalaire reproduit sous arrondis : garde des préfixes O(Q) sous grant,
-aucun second tas, chemin h=0 inchangé. Témoins, alternatives, sources et limites
-restent dans docs/ ; cette correction ne qualifie pas à elle seule le raccord.
+Numérique S66/S67/S75/S77 : l'argument du couple positif/cohérence demande une
+addition compatible avec l'ordre. D08 établit le
+[domaine exact commun](docs/kernel.md#additive-cost) pour les algorithmes et la
+préparation. Les anciens témoins et gardes d'accumulation arrondie restent dans
+les preuves historiques, pas dans le code courant. Les oracles flottants testent
+désormais coût exact de la chaîne et transitions, sans confondre égalité des
+rapports doubles et égalité exacte. Aucune preuve universelle du produit déduite.
 
 ### Raccord haut niveau — P09–P12 approuvés le 5 novembre
 
@@ -506,6 +502,48 @@ pas le propriétaire haut niveau. Celui-ci a maintenant sa
 [preuve ciblée propre](docs/kernel.md#navigation-session) : cinq catégories,
 dix-sept CTests par OS, dix catégories instrumentées et deux consommateurs installés.
 
+### Décision D08 applicable à la suite
+
+**D08 — Domaine additif commun avant D* Lite.** Le témoin Python/Fraction conservé
+dans [la preuve du domaine](docs/evidence/additive-cost.zip) montre un renversement strict
+d'ordre de deux suffixes selon le préfixe : quatre demi-ULP sont plus chers
+qu'une ULP depuis zéro, mais deviennent moins chers après 1 avec l'accumulation
+arrondie à chaque étape. Une unique distance scalaire vers le but ne représente
+donc pas cette métrique. Ce problème est structurel, pas un cas à corriger par
+une autre garde de terminaison ou un budget supérieur.
+
+Retenir la somme EXACTE des valeurs binary64 non négatives fournies par les
+arcs ; arrondir une seule fois les valeurs publiques/prefixes, au plus proche
+avec départage pair. Le domaine de sortie reste fini : somme exacte supérieure
+au plus grand double fini = numericRange explicite. Pas de quantum, epsilon,
+poids changé ou restriction aux entiers. Cette décision technique déléguée
+remplace l'ancien choix d'accumulation arrondie en sens départ→but ; des chemins
+différant seulement sous ces arrondis peuvent changer. Coûts de phases/chemins
+et recherches doivent utiliser la même arithmétique, pas deux engines métriques.
+Le temps physique d'exécution conserve son contrat chronologique distinct.
+
+Représentation privée : significande entier normalisé + exposant ; cas usuel
+64 bits en place, extension immuable partagée sous la PMR de son propriétaire
+seulement si nécessaire. Aucune chaîne de préfixes ou copie de monde. Compter
+la mémoire étendue dans les quotas existants et documenter le scratch de taille
+structurelle fixe. Supprimer les gardes/scans imposés uniquement par la métrique
+arrondie, une fois les mêmes contrats validés. Mesurer les nouveaux contrôles et
+coûts ; ne pas prétendre à un gain de mémoire par rapport à un simple double.
+
+Alternatives : long double/Kahan déplacent ou réduisent l'erreur sans fournir
+l'associativité exacte ; quantification impose un nouveau choix utilisateur et
+perd des valeurs ; accumulateur maximal dans chaque label gaspille la résidence ;
+conserver deux métriques masquerait des divergences entre stratégies. Fondements
+indépendants relus : S77 (arrondis/non-associativité), S75 (monoïde/ordre), S80
+(sommation exacte puis arrondi), S81 (adaptation du coût de précision). Le code
+RGN est original, pas une reprise de ces bibliothèques/implémentations. Les
+performances de ces travaux ne sont pas celles de RGN. Oracle distinct bitset/
+Bellman-Ford et témoin Fraction ; périmètre ciblé avant codage dans DEVELOPMENT.md.
+
+Contexte, qualification, compromis mémoire/CPU et retrait des gardes sont maintenant
+dans [docs/kernel.md](docs/kernel.md#additive-cost). Cette base est disponible ;
+ne pas reprendre son implémentation ou sa campagne pour différer le départ mobile.
+
 ### Prochaine action
 
 **Priorité — poursuivre la famille incrémentale avec départ mobile.** P09–P12
@@ -524,12 +562,11 @@ qui rejoint un état canonique existant d'un nouvel ancrage arbitraire imposant
 de nouvelles données. Ne pas déplacer l'état d'un ID sous une ancienne source
 pour donner l'apparence d'une réparation. Pas d'alias LPA*/D* Lite/D*.
 
-Confronter les doubles et cycles nuls à S77/S75 et à l'adaptation LPA* RGN :
-les gardes scalaires corrigent les témoins reproduits, pas toutes les preuves
-numériques. D* Lite calcule vers le but : une somme de suffixe arrondie n'est pas
-automatiquement le coût publié par une accumulation de préfixes en sens départ
-→ but. Reproduire cette non-associativité et fixer le domaine de coût commun
-avant de copier les relaxations de LPA* à l'envers. Définir hypothèses/refus et assertions avant codage, avec oracle
+Utiliser D08 pour les distances, clés et km de D* Lite, sans restaurer les scans
+ou l'ancienne accumulation arrondie. Confronter cycles nuls, bornes et départ
+mobile à S77/S75 et aux hypothèses S08/S66. Le suffixe exact reste indépendant
+du préfixe ; les rapports doubles servent à inspecter, pas à comparer les labels.
+Définir hypothèses/refus et assertions avant codage, avec oracle
 statique, trois à cinq catégories et seulement leurs régressions directes.
 La coordination future consomme des données inspectables, jamais les tables
 internes du solveur ou une autorité engagée remplacée silencieusement.

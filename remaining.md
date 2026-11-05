@@ -127,11 +127,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   est désormais [raccordé au solveur et à l'autorité existante](docs/kernel.md#navigation-session) :
   cinq catégories natives avec snapshots, profils, reçus inconnus et interruptions
   observées sont qualifiées. Départ mobile, remesh et autres familles restent ouverts.
-  [Terminaison LPA* informée corrigée](docs/kernel.md#informed-rounding) après
-  reproduction d'un surcoût scalaire sous arrondis ; contrôles h=0 inchangés,
-  garanties numériques générales et autres familles toujours ouvertes.
-  [Terminaison A* statique corrigée](docs/kernel.md#static-rounding) sur le même
-  critère double publié ; contrôle Dijkstra et compteurs natifs h=0 conservés.
+  [Domaine additif commun qualifié](docs/kernel.md#additive-cost) : coûts d'arcs
+  binary64 sommés exactement dans A*/Dijkstra/LPA* et préparation physique,
+  résultats publics arrondis une fois. Il remplace la métrique d'accumulation
+  arrondie et ses anciennes gardes de terminaison, retirées du code.
+  Oracles indépendants, refus numériques/PMR et surcoûts mémoire/CPU mesurés ;
+  D* Lite/D*, départ mobile et garanties générales restent ouverts.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

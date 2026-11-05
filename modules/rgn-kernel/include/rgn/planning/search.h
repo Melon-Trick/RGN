@@ -36,10 +36,11 @@ public:
 // Costs/heuristics are finite and nonnegative, goal h=0. The source guarantees
 // state identity (position alone may be insufficient).
 // Admissibility is required by A* and other heuristic-guided strategies.
-// A* keeps h for ranking; with nonzero h, candidate completion also checks
-// current frontier prefixes against the published forward-rounded cost.
-// It can explore the Dijkstra cost ball under the same explicit quotas;
-// no second search workspace is constructed.
+// Objective is the EXACT sum of supplied binary64 arc values. Finite sums above
+// max binary64 refuse numericRange. Keys use the same exact arithmetic, not a
+// direction-dependent rounded prefix/suffix sum or a quantized replacement.
+// Reports/path prefixes round once, nearest/even; equal displayed doubles need
+// not mean equal internal costs. These summaries never become search keys.
 // Dijkstra orders by accumulated cost only, but still validates numeric heuristic
 // metadata and propagates all evaluate/expand refusals; goal h=0 stays common.
 // Its source revision includes geometry, goal, profile, models and cost semantics.
@@ -75,10 +76,11 @@ struct SearchReport {
     SourceRevision revision;
     SearchStatus status{SearchStatus::inProgress};
     std::size_t pathSize{};
-    double cost{};
+    double cost{}; // correctly rounded exact objective, not a reusable label
     SearchStatistics statistics;
 };
-// action enters this state; absent at the root. cost is accumulated from root.
+// action enters this state; absent at root. cost rounds the exact prefix ONCE;
+// summing these displayed values is not the objective or an exact tie test.
 struct SearchPathStep { SearchState state; std::optional<SearchAction> action; double cost; };
 enum class SearchCopyStatus { copied, notReady, bufferTooSmall, workLimit, stale };
 // Source, work budget and upstream resource outlive the query. No concurrent

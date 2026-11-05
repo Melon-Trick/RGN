@@ -7,6 +7,7 @@
 #include "support/volume_scene.h"
 #include <charconv>
 #include <cstdio>
+#include <cmath>
 #include <limits>
 #include <string_view>
 
@@ -38,7 +39,8 @@ void configuration(){
     require(builder.resolve({4,2},256).status==ConfigurationStatus::invalidSettings,"invalid common not masked by valid later layer");
 }
 struct Line final:MovementSource {
-    SourceRevision version{10,1};std::array<MovementState,3> states{{{{0,0,0},{},{},0},{{2,0,0},{},{},0},{{4,0,0},{},{},0}}};
+    SourceRevision version{10,1};std::vector<MovementState> states{{{0,0,0},{},{},0},{{2,0,0},{},{},0},{{4,0,0},{},{},0}};
+    std::vector<std::shared_ptr<const MovementModel>> edgeModels;
     std::shared_ptr<const MovementModel> model=MovementBuilder(demo::dashing({20,40,20,10},{1,0,0})).build({11,1}).model;
     std::function<void(WorkContext&)> callback,stateCallback;
     SourceRevision revision()const noexcept override{return version;}
@@ -49,11 +51,17 @@ struct Line final:MovementSource {
     }
     MovementLookup describe(SearchAction id,WorkContext& c)override{
         if(!c.work.consume(1))return {SearchSourceStatus::workLimit,{}};
-        if(id.value>=2)return {SearchSourceStatus::invalid,{}};
-        return {SearchSourceStatus::ready,MovementTransition{{id.value},{id.value+1},id,model,{states[id.value],states[id.value+1],{1},2}}};
+        if(id.value>=states.size()-1)return {SearchSourceStatus::invalid,{}};
+        return {SearchSourceStatus::ready,MovementTransition{{id.value},{id.value+1},id,edgeModels.empty()?model:edgeModels[id.value],{states[id.value],states[id.value+1],{1},2}}};
     }
     SearchSourceStatus expand(SearchState id,MovementTransitionSink& sink,WorkContext& c)override{
-        if(callback)callback(c);if(id.value>=2)return SearchSourceStatus::ready;auto edge=describe({id.value},c);
+        if(callback)callback(c);if(id.value>=states.size()-1)return SearchSourceStatus::ready;auto edge=describe({id.value},c);
+        if(edge.status!=SearchSourceStatus::ready)return edge.status;
+        return sink.offer(*edge.transition)?SearchSourceStatus::ready:SearchSourceStatus::invalid;
+    }
+    SearchPresence presence(SearchState id,WorkContext&)override{return {SearchSourceStatus::ready,id.value<states.size()};}
+    SearchSourceStatus incoming(SearchState id,MovementTransitionSink& sink,WorkContext& c)override{
+        if(id.value==0)return SearchSourceStatus::ready;auto edge=describe({id.value-1},c);
         if(edge.status!=SearchSourceStatus::ready)return edge.status;
         return sink.offer(*edge.transition)?SearchSourceStatus::ready:SearchSourceStatus::invalid;
     }
@@ -225,6 +233,27 @@ struct PhysicalLineGraph final:RevisableSearchGraph {
     SearchSourceStatus exhaustionStatus()const noexcept override{return space->exhaustionStatus();}
 };
 void repairedPreparation(){
+    for(const auto tiny:{std::ldexp(1.,-53),std::numeric_limits<double>::denorm_min()}){
+        auto source=std::make_shared<Line>();source->states.push_back({{6,0,0},{},{},0});const std::array costs{1.,tiny,tiny};
+        for(std::size_t i=0;i<costs.size();++i)source->edgeModels.push_back(MovementBuilder(demo::dashing({20,40,20,10},{0,costs[i],0})).build({111,i+1}).model);
+        rgn_tests::TrackingResource memory;WorkBudget work(credits);auto current=std::make_shared<rgn_tests::BoxWorld>();
+        auto snapshot=std::make_shared<rgn_tests::BoxWorld>();const auto expected=tiny==std::numeric_limits<double>::denorm_min()?1.:std::nextafter(1.,2.);
+        SearchRegistry ordinary;
+        for(auto strategy:{searchAlgorithms::aStar,searchAlgorithms::dijkstra}){auto values=settings();values.strategy=strategy;auto config=resolved(values);
+            auto built=NavigationBuilder().body({1},*current).configuration(config).search(ordinary).source(*source,{0},{3})
+                .build(source->states.front(),source->states.back(),{112,1},work,memory);
+            require(bool(built.plan),"fractional static path composed");ready(*built.plan);auto sequence=built.plan->takeSequence();
+            require(sequence&&sequence->cost()==expected&&sequence->phases().size()==3,"static path and physical phases share exact additive objective");
+        }
+        auto values=settings();values.strategy=searchAlgorithms::lpaStar;values.incremental=NavigationIncrementalResources{1<<20,64};
+        auto config=resolved(values);IncrementalSearchRegistry registry;
+        auto built=NavigationBuilder().body({1},current).planning(snapshot).configuration(config).search(registry).source(source,{0},{3})
+            .buildSession(source->states.front(),source->states.back(),{{10,1},{113,1},{114,1}},work,memory);
+        require(bool(built.session),"fractional incremental path composed");
+        for(unsigned slice=0;slice<100&&built.session->report().phase==NavigationSessionPhase::planning;++slice)built.session->advance(16);
+        require(built.session->prepared()&&built.session->prepared()->cost()==expected
+            &&built.session->prepared()->phases().size()==3,"LPA* and common physical prefix preparation agree through compact/wide sums");
+    }
     rgn_tests::TrackingResource memory;Line base;IncrementalSearchRegistry registry;
     auto graph=std::make_shared<PhysicalLineGraph>(1,base,false);auto work=std::make_unique<WorkBudget>(credits);
     auto made=registry.create(searchAlgorithms::lpaStar,graph,{{0},{2},{81,1}},{64,64,1<<20,1<<20,3},*work,memory);

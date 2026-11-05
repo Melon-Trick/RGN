@@ -45,6 +45,12 @@ régressions sont qualifiées sur Windows/Linux. Les reçus inconnus et l'arrêt
 restent indépendants de l'annulation du planning ; remesh et départ mobile
 restent ouverts.
 
+Le [domaine de coût commun](docs/kernel.md#additive-cost) additionne exactement
+les valeurs binary64 fournies par l'hôte, puis arrondit les résultats publics une
+fois. A*, Dijkstra, LPA* et préparation physique partagent ce calcul ; les anciennes
+gardes d'arrondis sont retirées. Mémoire et CPU supplémentaires sont mesurés,
+sans annoncer D* Lite/D* ou une coordination déjà disponibles.
+
 Ce socle reste une refonte en cours. Recherches incrémentales,
 smoothing/steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).

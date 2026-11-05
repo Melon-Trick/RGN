@@ -2,6 +2,7 @@
 #include <rgn/planning/incremental_search.h>
 #include "builtins.h"
 #include "../../support/quota_resource.h"
+#include "../../support/binary_cost.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -13,10 +14,9 @@ namespace {
 struct Failure{SearchStatus status;};
 void require(bool value,SearchStatus status){if(!value)throw Failure{status};}
 struct Distance {
-    // Lexicographic prefix labels, not exact-real arithmetic. A large suffix
-    // can round distinct prefix costs to one total: hops then do NOT promise
-    // a global minimum-hop path among all equal rounded output totals.
-    double cost{std::numeric_limits<double>::infinity()};std::uint64_t steps{};
+    // Exact additive cost, then transition count. Strict hop growth makes zero
+    // cycles well founded without changing weights or using an epsilon.
+    detail::BinaryCost cost;std::uint64_t steps{};
     friend bool operator==(Distance,Distance)=default;
     friend bool operator<(Distance a,Distance b)noexcept{return a.cost!=b.cost?a.cost<b.cost:a.steps<b.steps;}
 };
@@ -26,11 +26,11 @@ struct Key {
         return a.estimated==b.estimated?a.actual<b.actual:a.estimated<b.estimated;
     }
 };
-Distance extend(Distance from,double cost){
-    if(!std::isfinite(from.cost))return {};
-    const auto total=from.cost+cost;
-    require(std::isfinite(total)&&from.steps<std::numeric_limits<std::uint64_t>::max(),SearchStatus::numericRange);
-    return {total,from.steps+1};
+Distance extend(Distance from,double cost,std::pmr::memory_resource& memory){
+    if(!from.cost.finite())return {};
+    const auto total=detail::BinaryCost::sum(from.cost,detail::BinaryCost(cost),memory);
+    require(bool(total)&&from.steps<std::numeric_limits<std::uint64_t>::max(),SearchStatus::numericRange);
+    return {*total,from.steps+1};
 }
 struct Parent {std::size_t index;SearchAction action;double cost;};
 struct Node {
@@ -76,8 +76,7 @@ public:
                 }
                 const auto goal=find(request_.terminal);require(bool(goal),SearchStatus::invalidSource);
                 const auto& terminal=nodes_[*goal];
-                if((heap_.empty()||!(nodes_[heap_.front()].key<key(terminal)))&&terminal.g==terminal.rhs
-                    &&!frontierBelow(terminal.g,view)){finish(*goal,view);break;}
+                if((heap_.empty()||!(nodes_[heap_.front()].key<key(terminal)))&&terminal.g==terminal.rhs){finish(*goal,view);break;}
                 require(!heap_.empty(),SearchStatus::invalidSource);charge(view);
                 const auto current=heap_.front();remove(current,view);++search_.statistics.expansions;++steps;
                 if(nodes_[current].rhs<nodes_[current].g)nodes_[current].g=nodes_[current].rhs;
@@ -148,7 +147,7 @@ public:
             // O(L) indexed record reads, O(1) scratch for L path steps. The
             // strict hop descent/chain was checked before found. Reserve ALL
             // copy credits before writes; no source callback or reverse buffer.
-            while(position){const auto& node=nodes_[current];output[--position]={node.state,node.parent?std::optional(node.parent->action):std::nullopt,node.g.cost};
+            while(position){const auto& node=nodes_[current];output[--position]={node.state,node.parent?std::optional(node.parent->action):std::nullopt,node.g.cost.rounded()};
                 if(node.parent)current=node.parent->index;}
             result=SearchCopyStatus::copied;
         }catch(Failure failure){fail(failure.status);if(failure.status==SearchStatus::workLimit)result=SearchCopyStatus::workLimit;}
@@ -193,7 +192,8 @@ private:
         const auto first=bound(edge.from,view),last=bound(edge.target,view);
         // If the comparison's right-hand sum exceeds max, every finite first
         // bound is below it. Do not overflow an otherwise unused comparison.
-        if(edge.cost<=std::numeric_limits<double>::max()-last)require(first<=edge.cost+last,SearchStatus::invalidSource);
+        const auto sum=detail::BinaryCost::sum(edge.cost,last,view.scratch);
+        if(sum)require(detail::BinaryCost(first)<=*sum,SearchStatus::invalidSource);
     }
     std::pmr::vector<SearchArc> arcs(SearchState state,SearchAdjacency direction,View& view){
         std::pmr::vector<SearchArc> result(&view.scratch);
@@ -223,23 +223,10 @@ private:
             require(a.from!=b.from||a.target!=b.target||a.action!=b.action,SearchStatus::invalidSource);}
         return result;
     }
-    Key key(const Node& node)const{
-        const auto best=std::min(node.g,node.rhs);if(!std::isfinite(best.cost))return {};
-        const auto estimated=best.cost+node.bound;require(std::isfinite(estimated),SearchStatus::numericRange);
-        return {{estimated,best.steps},best};
-    }
-    bool frontierBelow(Distance goal,View& view){
-        // A consistent REAL suffix bound need not bound a forward-rounded
-        // total: (1 + 2^-53) + 2^-53 == 1, but 1 + (2^-53 + 2^-53) > 1.
-        // Keep h for queue ordering, not as the sole termination certificate.
-        // Q inconsistent records: O(Q) charged reads, O(1) temporary storage,
-        // no second heap/reverse graph. Only a candidate completion scans;
-        // all-zero h already orders by the same prefix labels and skips it.
-        // Graph/health callbacks and allocator costs remain additional.
-        if(!informed_)return false;
-        for(const auto index:heap_){charge(view);const auto& node=nodes_[index];
-            if(std::min(node.g,node.rhs)<goal)return true;}
-        return false;
+    Key key(const Node& node){
+        const auto best=std::min(node.g,node.rhs);if(!best.cost.finite())return {};
+        const auto estimated=detail::BinaryCost::sum(best.cost,detail::BinaryCost(node.bound),memory_);require(bool(estimated),SearchStatus::numericRange);
+        return {{*estimated,best.steps},best};
     }
     bool before(std::size_t a,std::size_t b)const noexcept{
         const auto& left=nodes_[a];const auto& right=nodes_[b];
@@ -283,14 +270,14 @@ private:
             const auto incoming=arcs(state,SearchAdjacency::incoming,view);
             for(const auto& edge:incoming){validate(edge,view);
                 if(const auto predecessor=find(edge.from)){
-                    const auto proposed=extend(nodes_[*predecessor].g,edge.cost);
-                    if(proposed<rhs||(proposed==rhs&&std::isfinite(proposed.cost)&&edge.priority>priority)){
+                    const auto proposed=extend(nodes_[*predecessor].g,edge.cost,memory_);
+                    if(proposed<rhs||(proposed==rhs&&proposed.cost.finite()&&edge.priority>priority)){
                         rhs=proposed;parent=Parent{*predecessor,edge.action,edge.cost};priority=edge.priority;}
                 }
             }
         }
         if(!existing){
-            if(!keep&&!std::isfinite(rhs.cost))return;
+            if(!keep&&!rhs.cost.finite())return;
             require(nodes_.size()<limits_.maximumStates,SearchStatus::stateLimit);
             // N records: expected amortized O(1) vector/hash insertion, O(N)
             // worst-case relocation/rehash or hash lookup, not a CPU deadline.
@@ -299,10 +286,10 @@ private:
             const auto index=nodes_.size();nodes_.push_back(Node{state,estimate,{},{},{},{},0,{}});indices_.emplace(state.value,index);existing=index;
         }
         auto& node=nodes_[*existing];node.rhs=rhs;node.parent=parent;node.priority=priority;
-        informed_=informed_||estimate>0;queue(*existing,view);
+        queue(*existing,view);
     }
     void finish(std::size_t goal,View& view){
-        if(!std::isfinite(nodes_[goal].g.cost)){
+        if(!nodes_[goal].g.cost.finite()){
             charge(view);++view.calls;accepted(view.graph.exhaustionStatus(),view);search_.status=SearchStatus::noPath;return;
         }
         auto current=goal;std::size_t length{};
@@ -310,16 +297,17 @@ private:
             require(node.g==node.rhs,SearchStatus::invalidSource);
             if(!node.parent){require(node.state==request_.initial&&node.g==Distance{0,0},SearchStatus::invalidSource);break;}
             require(node.parent->index<nodes_.size(),SearchStatus::invalidSource);const auto& previous=nodes_[node.parent->index];
-            require(extend(previous.g,node.parent->cost)==node.g&&previous.g.steps<node.g.steps,SearchStatus::invalidSource);current=node.parent->index;
+            require(detail::BinaryCost::sumEquals(previous.g.cost,node.parent->cost,node.g.cost)
+                &&previous.g.steps<node.g.steps&&previous.g.steps+1==node.g.steps,SearchStatus::invalidSource);current=node.parent->index;
         }
         require(nodes_[goal].g.steps==length-1,SearchStatus::invalidSource);
-        search_.status=SearchStatus::found;search_.cost=nodes_[goal].g.cost;search_.pathSize=length;
+        search_.status=SearchStatus::found;search_.cost=nodes_[goal].g.cost.rounded();search_.pathSize=length;
     }
     std::shared_ptr<const RevisableSearchGraph> graph_;SourceRevision graphRevision_;IncrementalSearchRequest request_;IncrementalSearchLimits limits_;
     WorkBudget* work_;std::pmr::memory_resource& upstream_;detail::QuotaResource memory_;
     std::pmr::vector<Node> nodes_;std::pmr::unordered_map<std::uint64_t,std::size_t> indices_;std::pmr::vector<std::size_t> heap_;
     SearchReport search_{};std::optional<SearchStatus> fault_;std::optional<SearchChangeSet> pending_;
-    std::size_t dirty_{},peakScratch_{};std::uint64_t episode_{1},totalWork_{};bool initialized_{},busy_{},informed_{};
+    std::size_t dirty_{},peakScratch_{};std::uint64_t episode_{1},totalWork_{};bool initialized_{},busy_{};
 };
 }
 std::unique_ptr<IncrementalSearchSession> makeLpaStar(std::shared_ptr<const RevisableSearchGraph> graph,

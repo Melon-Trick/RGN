@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <array>
 #include <span>
+#include <cmath>
 
 // Compile-only assertions verify transitive C++20 and self-contained public
 // metadata through both the build-tree and independently installed package.
@@ -28,6 +29,14 @@ static_assert(!versionText.empty());
 static_assert(versionText.back() == '\0');
 
 namespace {
+struct AdditiveFixture final:rgn::SearchSpace {
+    rgn::SourceRevision revision()const noexcept override{return {61,1};}
+    rgn::SearchEvaluation evaluate(rgn::SearchState s,rgn::WorkContext&)override{return {rgn::SearchSourceStatus::ready,s.value==3,0};}
+    rgn::SearchSourceStatus expand(rgn::SearchState s,rgn::SearchTransitionSink& sink,rgn::WorkContext&)override{
+        if(s.value<3)static_cast<void>(sink.offer({{s.value+1},{s.value},s.value==0?1.:std::ldexp(1.,-53),0}));
+        return rgn::SearchSourceStatus::ready;
+    }
+};
 struct InitialGoal final : rgn::SearchSpace {
     rgn::SourceRevision revision() const noexcept override { return {1, 1}; }
     rgn::SearchEvaluation evaluate(rgn::SearchState, rgn::WorkContext&) override {
@@ -249,5 +258,8 @@ int main() {
     if(!navigationSession.session->requestInterruption()
         ||navigationSession.session->execution()->phase!=rgn::ExecutionPhase::interrupted)return 37;
     navigationSession.session->cancel();
+    AdditiveFixture additive;rgn::WorkBudget additiveWork(128);
+    auto exact=registry.create(rgn::searchAlgorithms::dijkstra,additive,{0},additiveWork,{8,8,8192},*std::pmr::new_delete_resource());
+    if(!exact.query||exact.query->advance(16).cost!=std::nextafter(1.,2.))return 38;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

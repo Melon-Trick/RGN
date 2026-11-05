@@ -60,6 +60,8 @@ public:
     virtual SourceRevision sourceRevision()const noexcept=0;
     virtual std::optional<SourceRevision> queryRevision()const noexcept=0;
     virtual double duration()const noexcept=0;
+    // Correctly rounded exact sum of the prepared phases' binary64 costs.
+    // duration()/phase timing keep their separate chronological contract.
     virtual double cost()const noexcept=0;
 };
 struct MovementSequencePreparation {

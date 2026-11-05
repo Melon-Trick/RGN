@@ -2211,6 +2211,10 @@ avant écriture, sans callback ou tampon inverse. Aucun calendrier, admission,
 réservation ou autorité de mouvement ne découle du chemin trouvé.
 
 **Distances et limites numériques.** Comparaison lexicographique locale des
+préfixes décrite ici à la première livraison ; cette métrique historique et les
+limites de départage ci-dessous sont remplacées par le
+[domaine additif commun](#additive-cost). Les preuves archivées restent datées.
+À cette première livraison, comparaison des
 préfixes `(coût double, transitions)`, zéro admis sans epsilon ; infini distinct
 du double fini maximal. Overflow = numericRange. Le tas utilise la clé LPA*,
 puis priorité et ID stable ; pas une promesse FIFO. Avant found, contrôle de la
@@ -2622,6 +2626,9 @@ en revue ; ces tests ne valent pas approbation de P09–P12 et T15 reste ouverte
 
 ### T15 — Terminaison LPA* avec heuristique et additions arrondies
 
+**Historique remplacé par [le domaine additif](#additive-cost).** La garde O(Q)
+décrite dans cette preuve a été supprimée ; ce n'est plus le contrat courant.
+
 **Défaut reproduit avant correction.** Graphe à cinq états : chaîne de coûts
 0,5 / 0,5 / 2^-53 / 2^-53, et arête directe de coût nextafter(1,2). Bornes des
 cinq états : 0 / (0,5 + 2^-52) / 2^-52 / 2^-53 / 0. Ces bornes sont réellement
@@ -2694,6 +2701,9 @@ ne sélectionne pas P09–P12 ; T15 et le raccord haut niveau restent ouverts.
 <a id="static-rounding"></a>
 
 ### T15 — Même critère scalaire pour la terminaison A* statique
+
+**Historique remplacé par [le domaine additif](#additive-cost).** Le candidat
+provisoire et son scan décrits ici sont supprimés du noyau courant.
 
 **Défaut vérifié.** Le témoin de sept états, avec quatre petites arêtes de
 2^-53 après un préfixe 1, donne initialement nextafter(1,2) dans A* et 1 dans
@@ -2989,6 +2999,132 @@ bruts temporaires possédés retirés après export. Pas de gain comparatif reve
 **Limites.** Ancrages/sources fixes, epochs hôtes honnêtes et callbacks sérialisés.
 Ces quatre parcours et les défauts injectés ne qualifient ni physique Minecraft,
 Studio dynamique, remesh, départ mobile, D* Lite/D*, sûreté générale d'acteurs
-inconnus ou coordination multi-agent. LPA* conserve ses limites numériques
-explicites. La suite de T15 reste dans objectif.md ; aucune famille globale
+inconnus ou coordination multi-agent. Les coûts suivent désormais le
+[domaine additif commun](#additive-cost), avec ses limites explicites.
+Les anciennes preuves numériques restent historiques.
+La suite de T15 reste dans objectif.md ; aucune famille globale
 du backlog n'est cochée par cette tranche.
+
+<a id="additive-cost"></a>
+
+## Coût additif commun — base de la recherche vers le but
+
+**Contexte.** D* Lite calcule des distances depuis le but. L'ancien contrat
+additionnait des doubles en sens départ→but en arrondissant à chaque arête.
+Un témoin indépendant Python/Fraction montre que cette métrique ne permet pas
+un label scalaire de suffixe indépendant du préfixe. Avec h = 2^-53, le suffixe
+P = [h,h,h,h] coûte plus que Q = [2h] depuis zéro ; après un préfixe 1,
+l'ancienne accumulation donne P = 1, inférieur à Q = 1+2^-52.
+Une garde de terminaison supplémentaire ne corrige pas cette incompatibilité.
+
+**Décision technique déléguée D08, distincte des exigences utilisateur.**
+Sommer EXACTEMENT les valeurs binary64 finies non négatives fournies par les
+arcs. Rapports et préfixes publics doubles arrondissent cette somme une fois,
+au plus proche avec départage pair. La sélection utilise les valeurs exactes,
+jamais l'égalité de leurs affichages arrondis. Un total exact supérieur au plus
+grand double fini est numericRange, même si son affichage arrondi serait maximal.
+Infini reste un état inaccessible distinct du maximum fini, sans saturation.
+
+Cela remplace l'ancien objectif d'accumulation arrondie : certains chemins et
+coûts publiés peuvent changer de quelques ULP. Les prix d'arcs ne changent pas.
+L'exactitude porte sur LEURS valeurs binary64, pas sur une intention décimale,
+les produits de tarification, l'intégration physique ou les requêtes hôtes.
+Durées et chronologie gardent leur contrat. Une future coordination ne doit pas
+déduire une égalité exacte de deux rapports doubles égaux. Aucun nouvel objet
+public de coût exact ni garantie d'optimalité multi-agent n'est livré ici.
+
+**Fondements et alternatives.** S77/Goldberg explique la non-associativité ;
+S75/Boost.Graph explicite ordre, combinaison et identité du domaine de distance ;
+S80/Neal étudie la somme exacte puis correctement arrondie ; S81/Shewchuk motive
+l'adaptation du coût de précision. Ce sont des groupes indépendants, pas trois
+pages d'un article. S08/S66 éclairent les recherches incrémentales et comptent
+comme une seule famille. Références, portions lues et limites sont dans
+[le catalogue](research/refoundation_sources.md). La page auteur S81 a été lue,
+pas son PostScript inaccessible au lecteur ; aucune performance de ces travaux
+n'est transposée à RGN, aucun code arithmétique externe n'est repris.
+
+Long double ou Kahan réduiraient/déplaceraient l'erreur sans garantir cette
+algèbre associative. Un quantum imposerait de nouvelles restrictions et un
+réglage produit ; un accumulateur maximal par sommet gaspillerait la résidence.
+Garder deux métriques selon le sens du solveur rendrait les résultats incohérents.
+Le couple LPA* `(coût exact, transitions)` ajoute `(c,1)` strictement positif même
+pour c nul ; l'ordre lexicographique est compatible avec l'addition, et `(h,0)`
+est une borne admissible/cohérente quand h respecte le contrat scalaire exact.
+Ce raisonnement RGN adapte les hypothèses positives du papier ; les sources ne
+certifient pas le programme. Les égalités de doubles affichés ne sont pas des
+égalités de ce couple.
+
+**Un mécanisme privé commun.** support/binary_cost.h fournit uniquement
+l'arithmétique, pas un nouvel algorithme de navigation. Coefficient entier impair
+normalisé et exposant, coefficient 64 bits en place ; extension immutable partagée
+par PMR seulement si nécessaire. Aucun lien vers un préfixe/ancêtre ou historique
+retenu. Contrôles partagés ET chiffres de l'extension sont dans le quota du
+propriétaire ; sa PMR doit survivre à toutes les copies. Les résultats publics
+ne font pas échapper ces owners. Émissions nearest/even par encodage IEEE,
+indépendantes du mode d'arrondi flottant actif ; pas de promesse sur toute la
+physique hôte sous des modes non standards. Plateforme binary64 vérifiée au build.
+
+Pour L mots alignés, addition/comparaison O(L), L≤33 pour ce domaine borné ;
+cas compact O(1), arrondi O(1). Une addition utilise un tableau structurel de
+33 mots, 264 octets sur la pile, séparés des pics de payload PMR. Les allocations
+et callbacks restent des coûts supplémentaires. Vérifier un lien parent par
+addition alignée en flux est O(L), O(1) mémoire, sans reconstruire d'owner étendu.
+Le coût compact mesure 24 octets sur les deux compilateurs, contre 8 auparavant.
+Ce choix évite un accumulateur maximal dans chaque label, sans promettre moins
+de mémoire qu'un double. 4 096 ajouts de 0,05 restent compacts sans allocation ;
+1+denorm_min requiert deux allocations, 200 octets demandés vivants, contrôles
+compris. Ce ne sont pas des mesures RSS, métadonnées d'allocateur comprises.
+
+A*, Dijkstra, LPA*, prix des séquences et path_preparation utilisent cette même
+arithmétique. A* retrouve la terminaison normale sur extraction du but sous
+heuristique admissible ; LPA* garde sa terminaison par clés cohérentes. Les scans
+frontierBelow et l'état candidat provisoire imposés par l'ancienne métrique sont
+supprimés. Les contrôles d'identité/révision, chaîne/transitions, quota, physique
+et grants restent explicites. Aucun retry ou crédit supplémentaire implicite.
+
+**Qualification ciblée, quatre catégories.** arithmetic : 256×16 entrées,
+préfixes, sens inverse et permutation ; order : 512 cas, translation,
+associativité et coûts exacts distincts malgré affichage égal ; range :
+subnormaux, retenues, extrêmes, overflow strict, ties/sticky et quatre modes
+d'arrondi ; resources : cas compact, partage étendu, chaque allocation refusée,
+quota insuffisant d'un octet et libération complète. Oracle indépendant sur
+bitset global, à représentation et algorithme différents de la production.
+
+Les corpus search/incremental comparent les chaînes choisies à Bellman-Ford
+avec cet oracle exact, y compris le nombre de transitions LPA* sur les épisodes
+flottants. Les anciens témoins de collision d'affichage sont conservés avec le
+nouveau critère déclaré. Trois phases réellement préparées avec prix 1/h/h ou
+1/denorm/denorm vérifient séquences, builders A*/Dijkstra et NavigationSession.
+Un consommateur installé vérifie également la somme arrondie une fois.
+40 CTests passent par OS, 39 catégories ASan/UBSan Linux, deux consommateurs des
+SDK installés réutilisés et cinq contrôles foundation. Aucun nouveau SDK copié,
+pas de campagne complète ou de qualification du rendu.
+[Preuve bornée, commandes, empreintes et comparaison](evidence/additive-cost.zip).
+
+**Compromis mesurés.** Contrôle h=0 statique : mêmes 16 crédits/6 allocations,
+pic PMR 368→448 octets ; LPA* : mêmes 84 crédits/13 allocations, pic 976→1 360,
+scratch 80 et contrôle fixe 496 inchangés. Ne pas comparer les crédits des anciens
+témoins informés pour annoncer un gain : leur objectif et chemin ont changé.
+Les quatre cas natifs entiers du raccord conservent les compteurs publiés plus
+haut (planning, exécution, physique et pas), ainsi que leurs résultats observés.
+
+Même charge complète Linux/GCC 13.3 Debug : 16 répétitions, directe+détour
+Ground/Volume, soit 32 paires. Trois timings 4,5846 / 4,5808 / 4,3419 s, médiane
+4,5808 s contre 4,1837 s dans navigation-session.zip : **+9,49 %** sur ces mesures
+locales séquentielles, sans garantie statistique ou comparaison Release. Le fixture
+native est inchangé ; les sorties imprimées sont identiques, sans prétendre
+prouver une trajectoire entière identique bit à bit. Captures distinctes des timings.
+923 samples cpu-clock 199 Hz, poids 4 638 190 375 ns ; BinaryCost apparaît dans
+6,50 %, MovementSearchGraph 65,22 % et prepareMovement 28,17 % du poids inclusif.
+Cadres superposés et inconnus conservés : ces parts ne s'additionnent pas et
+l'absence d'un symbole ne signifie pas un coût nul. SVG inspecté visuellement.
+Brut 4 026 916 octets sous plafond 8 Mio, répertoire temporaire possédé absent
+après export vérifié séparément ; PNG d'inspection retiré, SVG/piles conservés.
+Sorties du pilote ≤16 Mio/fichier, entrées archivées ≤4 Mio, archive ≤256 Kio.
+
+**Suite.** Ce domaine résout l'incompatibilité métrique reproduite et rend
+possible un même calcul de distances dans les deux sens. Il ne livre pas encore
+D* Lite/D*, départ mobile, remesh, Studio dynamique ou coordination. L'admissibilité
+des bornes, les deltas complets et la physique demeurent des contrats hôtes ; les
+corpus finis ne prouvent pas l'ensemble du produit. T15 reste ouverte pour le
+départ mobile dans les propriétaires existants.

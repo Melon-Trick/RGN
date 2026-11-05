@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_sequence.h>
 #include "../support/quota_resource.h"
+#include "../support/binary_cost.h"
 #include <cmath>
 #include <vector>
 
@@ -78,7 +79,7 @@ MovementSequencePreparation MovementSequenceBuilder::prepare(MovementSequenceReq
             require(!phase.endpoint||finite(*phase.endpoint),MovementStatus::invalidInput);
             models.push_back(phase.model->revision());healthy();
         }
-        auto initial=request.initial;
+        auto initial=request.initial;detail::BinaryCost objective(0);
         for(std::size_t index=0;index<phases_.size();++index){
             const auto& phase=phases_[index];require(work.consume(1),MovementStatus::workLimit);
             require(phase.model->revision()==models[index],MovementStatus::stale);
@@ -99,9 +100,9 @@ MovementSequencePreparation MovementSequenceBuilder::prepare(MovementSequenceReq
             healthy();if(prepared.status!=MovementStatus::ready)throw Failure{prepared.status,prepared.refusal};
             require(prepared.candidate&&prepared.candidate->modelRevision()==models[index]
                 &&prepared.candidate->sourceRevision()==source,MovementStatus::stale);
-            const auto cost=sequence->objective+prepared.candidate->program().cost;require(std::isfinite(cost),MovementStatus::numericRange);
+            const auto cost=detail::BinaryCost::sum(objective,prepared.candidate->program().cost,scratch);require(bool(cost),MovementStatus::numericRange);
             sequence->items.push_back({phase.model,*prepared.candidate,sequence->time,end});
-            sequence->time=end;sequence->objective=cost;initial=terminal;
+            sequence->time=end;objective=*cost;sequence->objective=objective.rounded();initial=terminal;
         }
         if(initial!=request.terminal)throw Failure{MovementStatus::refused,MovementRefusal::endpoint};
         for(std::size_t index=0;index<phases_.size();++index){

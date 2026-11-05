@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "builtins.h"
 #include "../../support/quota_resource.h"
+#include "../../support/binary_cost.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -11,12 +12,12 @@
 namespace rgn::search_detail {
 namespace {
 struct Record {
-    double cost;
+    detail::BinaryCost cost;
     std::optional<SearchState> parent;
     std::optional<SearchAction> action;
     bool goal;
 };
-struct Entry { SearchState state; double cost, score; int priority; std::uint64_t sequence; };
+struct Entry { SearchState state; detail::BinaryCost cost, score; int priority; std::uint64_t sequence; };
 struct Later {
     bool operator()(const Entry& a, const Entry& b) const noexcept {
         if (a.score != b.score) return a.score > b.score;
@@ -61,13 +62,6 @@ public:
             }
             std::uint64_t expanded{};
             while (expanded < maximumExpansions && healthy()) {
-                if (candidate_) {
-                    const auto goal = records_.find(goal_.value);
-                    assert(goal != records_.end());
-                    const auto lower = frontierBelow(goal->second.cost);
-                    if (!healthy()) break;
-                    if (!lower) { finish(goal_); break; }
-                }
                 if (frontier_.empty()) { exhausted(); break; }
                 if (!charge()) break;
                 std::pop_heap(frontier_.begin(), frontier_.end(), Later{});
@@ -87,9 +81,7 @@ public:
                 // no asymptotic speedup over other heap implementations is claimed.
                 if (next.cost != current->second.cost) { ++result_.statistics.staleEntries; continue; }
                 if (current->second.goal) {
-                    if (!informed_) { finish(next.state); break; }
-                    if (!candidate_ || next.cost < records_.find(goal_.value)->second.cost) goal_ = next.state;
-                    candidate_ = true; continue;
+                    finish(next.state);break;
                 }
                 scratch_.clear();
                 if (!charge()) break;
@@ -106,14 +98,14 @@ public:
                 // charged to the same byte/work quotas; capacity is retained
                 // between expansions. Source computation is not included in D.
                 for (const auto& transition : scratch_) {
-                    const auto cost = next.cost + transition.cost;
-                    if (!std::isfinite(cost)) { fail(SearchStatus::numericRange); break; }
-                    if (!relax(transition.target, cost, next.state, transition.action, transition.priority)) break;
+                    const auto cost = detail::BinaryCost::sum(next.cost,detail::BinaryCost(transition.cost),memory_);
+                    if (!cost) { fail(SearchStatus::numericRange); break; }
+                    if (!relax(transition.target, *cost, next.state, transition.action, transition.priority)) break;
                 }
                 scratch_.clear();
             }
             if (healthy() && frontier_.empty()) {
-                if (candidate_) finish(goal_); else exhausted();
+                exhausted();
             }
         } catch (const std::bad_alloc&) {
             collecting_ = false;
@@ -136,7 +128,7 @@ public:
             const auto found = records_.find(state.value);
             assert(found != records_.end());
             const auto& record = found->second;
-            output[--position] = {state, record.action, record.cost};
+            output[--position] = {state, record.action, record.cost.rounded()};
             if (record.parent) state = *record.parent;
         }
         return SearchCopyStatus::copied;
@@ -155,7 +147,6 @@ private:
             result_.status = status;
             result_.pathSize = 0;
             result_.cost = 0;
-            candidate_ = false;
         }
     }
     bool healthy() noexcept {
@@ -170,23 +161,6 @@ private:
         if (!healthy()) return false;
         if (!work_.consume(1)) { fail(SearchStatus::workLimit); return false; }
         return true;
-    }
-    bool frontierBelow(double goalCost) {
-        // A real-admissible h need not bound FORWARD-rounded totals. Defer a
-        // popped goal while a current cheaper prefix remains; h still ranks.
-        // Q lazy entries/N records: O(Q) expected charged reads/hash lookups,
-        // O(Q*N) worst-case hash work, O(1) temporary/extra retained storage.
-        // Stale entries are not unsettled prefixes. Repeated candidate checks
-        // sum these costs; they can require the whole Dijkstra cost ball.
-        // No second heap. Dijkstra/all-zero-h A* finish through the old path.
-        // Metadata/callback/allocator costs remain additional.
-        for (const auto& entry : frontier_) {
-            if (!charge()) return false;
-            const auto record = records_.find(entry.state.value);
-            assert(record != records_.end());
-            if (entry.cost == record->second.cost && entry.cost < goalCost) return true;
-        }
-        return false;
     }
     bool accept(SearchSourceStatus status) noexcept {
         if (!healthy()) return false;
@@ -204,7 +178,7 @@ private:
         scratch_.push_back(transition);
         return true;
     }
-    bool relax(SearchState state, double cost, std::optional<SearchState> parent,
+    bool relax(SearchState state, detail::BinaryCost cost, std::optional<SearchState> parent,
                std::optional<SearchAction> action, int priority) {
         if (!charge()) return false;
         const auto previous = records_.find(state.value);
@@ -223,15 +197,14 @@ private:
             || (evaluation.goal && evaluation.heuristic != 0)) {
             fail(SearchStatus::invalidSource); return false;
         }
-        // O(1) time/space per successful relaxation, no extra frontier or
+        // Compact exact cost arithmetic (O(L), L<=33 words), no extra frontier or
         // records. Dijkstra never adds the heuristic (even g+h overflow must
         // not refuse its finite distance). Numeric source checks above remain
         // common. Heap/hash/callback/allocation costs are separate, below/above.
-        const auto score = ranking_ == Ranking::distance ? cost : cost + evaluation.heuristic;
-        if (!std::isfinite(score)) { fail(SearchStatus::numericRange); return false; }
-        informed_ = informed_ || (ranking_ == Ranking::estimatedTotal && evaluation.heuristic > 0);
+        const auto score = ranking_ == Ranking::distance ? std::optional{cost} : detail::BinaryCost::sum(cost,detail::BinaryCost(evaluation.heuristic),memory_);
+        if (!score) { fail(SearchStatus::numericRange); return false; }
         records_.insert_or_assign(state.value, Record{cost, parent, action, evaluation.goal});
-        frontier_.push_back({state, cost, score, priority, sequence_++});
+        frontier_.push_back({state, cost, *score, priority, sequence_++});
         std::push_heap(frontier_.begin(), frontier_.end(), Later{});
         return true;
     }
@@ -247,9 +220,8 @@ private:
         }
         goal_ = state;
         result_.pathSize = count;
-        result_.cost = records_.find(state.value)->second.cost;
+        result_.cost = records_.find(state.value)->second.cost.rounded();
         result_.status = SearchStatus::found;
-        candidate_ = false;
     }
     const Ranking ranking_;
     SearchSpace& source_;
@@ -263,7 +235,7 @@ private:
     SearchReport result_{};
     SearchState goal_{};
     std::uint64_t sequence_{};
-    bool initialized_{}, busy_{}, collecting_{}, informed_{}, candidate_{};
+    bool initialized_{}, busy_{}, collecting_{};
 };
 } // namespace
 std::unique_ptr<SearchQuery> makeAStar(SearchSpace& source, SearchState start,

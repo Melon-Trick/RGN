@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/search_registry.h>
+#include "support/cost_oracle.h"
 #include "support/tracking_resource.h"
 #include <algorithm>
 #include <array>
@@ -98,8 +99,8 @@ Graph roundedGoals(){
     graph.otherGoal=graph.goal;graph.goal=graph.edges.size()-1;
     graph.edges[0].back().target={graph.goal};graph.edges[0].back().action={graph.goal};return graph;
 }
-double referenceCost(const Graph& graph){
-    std::vector<double> distance(graph.edges.size(),std::numeric_limits<double>::infinity());distance[0]=0;
+rgn_tests::CostOracle referenceCost(const Graph& graph){
+    std::vector<rgn_tests::CostOracle> distance(graph.edges.size());distance[0]=0;
     // Independent Bellman-Ford reference, no production queue or heuristic.
     for(std::size_t pass=1;pass<distance.size();++pass){const auto old=distance;
         for(std::size_t from=0;from<graph.edges.size();++from)for(const auto& edge:graph.edges[from])
@@ -108,23 +109,23 @@ double referenceCost(const Graph& graph){
 }
 void verifyPath(const Graph& graph,SearchQuery& query,const SearchReport& report){
     const auto expected=referenceCost(graph);
-    require(std::isfinite(expected)?report.status==SearchStatus::found&&report.cost==expected:report.status==SearchStatus::noPath,
-        "independent forward-rounded scalar cost/status disagreement");
+    require(expected.finite()?report.status==SearchStatus::found&&report.cost==expected.rounded():report.status==SearchStatus::noPath,
+        "independent exact additive cost/status disagreement");
     if(report.status!=SearchStatus::found)return;
     std::vector<SearchPathStep> path(report.pathSize);require(query.copyPath(path)==SearchCopyStatus::copied,"whole reference path copied");
     require(path.front().state==SearchState{0}&&!path.front().action&&path.front().cost==0
         &&(path.back().state.value==graph.goal||path.back().state.value==graph.otherGoal),"reference endpoints/root");
-    double sum{};for(std::size_t i=1;i<path.size();++i){const auto& edges=graph.edges[path[i-1].state.value];
+    rgn_tests::CostOracle sum(0);for(std::size_t i=1;i<path.size();++i){const auto& edges=graph.edges[path[i-1].state.value];
         const auto edge=std::find_if(edges.begin(),edges.end(),[&](const auto& e){return e.target==path[i].state&&path[i].action==e.action;});
-        require(edge!=edges.end(),"reference action has original direction");sum+=edge->cost;
-        require(path[i].cost==sum,"copied prefix matches actual forward additions");}
-    require(sum==report.cost,"published cost matches whole action chain");
+        require(edge!=edges.end(),"reference action has original direction");sum=sum+edge->cost;
+        require(path[i].cost==sum.rounded(),"copied prefix is rounded once from exact actions");}
+    require(sum==expected&&sum.rounded()==report.cost,"selected chain is exactly optimal, not merely tied after rounding");
 }
 void roundedPaths(){
     std::size_t witnesses{},oracles{};std::mt19937 random(20261105);
     for(int exponent:{-1021,-500,-1,0,1,500,1000}){
         for(unsigned length:{2,4,8,16}){auto graph=roundedGraph(exponent,length);WorkBudget work(credits);auto candidate=query(graph,work);
-            const auto report=finish(*candidate,length%3+1);require(report.cost==std::ldexp(1.,exponent),"static rounded witness cost");
+            const auto report=finish(*candidate,length%3+1);require(report.cost==referenceCost(graph).rounded(),"static exact witness cost");
             verifyPath(graph,*candidate,report);++witnesses;}
         for(unsigned trial=0;trial<8;++trial){auto graph=roundedGraph(exponent);
             if(trial%2){graph.otherGoal=graph.goal-1;graph.heuristic[*graph.otherGoal]=0;}
@@ -201,23 +202,23 @@ void paths() {
 }
 void identities() {
     {auto graph=roundedGoals();WorkBudget work(credits);auto candidate=query(graph,work);
-        candidate->advance(1);const auto pending=candidate->advance(1);
+        const auto pending=candidate->advance(1);
         require(pending.status==SearchStatus::inProgress&&pending.pathSize==0&&pending.cost==0,
-            "popped provisional goal is not an output while a cheaper prefix remains");
+            "incomplete search never exposes a provisional path");
         std::array<SearchPathStep,1> marker{{{{999},{},-1}}};
         require(candidate->copyPath(marker)==SearchCopyStatus::notReady&&marker[0].cost==-1,"candidate never leaks a partial result");
         const auto report=finish(*candidate);verifyPath(graph,*candidate,report);std::vector<SearchPathStep> path(report.pathSize);
-        require(candidate->copyPath(path)==SearchCopyStatus::copied&&path.back().state.value==graph.otherGoal,
-            "another goal can replace the first popped goal with a cheaper rounded route");}
+        require(candidate->copyPath(path)==SearchCopyStatus::copied&&path.back().state.value==graph.goal,
+            "exact cost selects the cheaper goal despite forward-rounding artifacts");}
     {Graph graph(2);graph.edge(0,1,1);graph.heuristic[0]=1;graph.exhaustedStatus=SearchSourceStatus::missingData;
         WorkBudget work(credits);auto candidate=query(graph,work);const auto report=finish(*candidate);
         require(report.status==SearchStatus::found&&report.cost==1&&graph.exhaustionCalls==0,
             "empty frontier completes a candidate, never calls noPath completeness metadata");}
     if(algorithm==searchAlgorithms::aStar){Graph graph(4);graph.edge(0,3,10);graph.edge(0,2,8);graph.edge(0,1,1);graph.edge(1,2,1);
-        graph.heuristic={0,9,100,0};WorkBudget work(credits);auto candidate=query(graph,work);const auto report=finish(*candidate);
+        graph.heuristic={0,0,100,0};WorkBudget work(credits);auto candidate=query(graph,work);const auto report=finish(*candidate);
         verifyPath(graph,*candidate,report);
-        require(report.statistics.queued==1&&report.statistics.staleEntries==0,
-            "cheaper but stale lazy entry is not an unsettled prefix and need not be popped");}
+        require(report.statistics.queued==2&&report.statistics.staleEntries==0,
+            "exact admissible keys may leave current and stale cheaper prefixes without scanning the Dijkstra ball");}
     Graph graph(4);
     // States 1 and 2 can denote the same position with spent/ready dash state.
     // The cheap spent state has no continuation; position-only merging fails.
@@ -251,7 +252,7 @@ void identities() {
 using Tracking = rgn_tests::TrackingResource;
 void roundedResources(){
     auto graph=roundedGraph();Tracking memory;WorkBudget work(credits);auto candidate=query(graph,work,limits,memory);
-    const auto report=finish(*candidate);require(report.status==SearchStatus::found&&report.cost==1,"rounded resource baseline");
+    const auto report=finish(*candidate);require(report.status==SearchStatus::found&&report.cost==referenceCost(graph).rounded(),"exact resource baseline");
     const auto needed=work.used();const auto allocations=memory.allocations,peak=memory.peak;
     candidate.reset();require(memory.live==0,"rounded baseline cleanup");
     for(std::uint64_t n=0;n<needed;++n){Tracking local;WorkBudget cut(n);auto stopped=query(graph,cut,limits,local);
@@ -337,8 +338,8 @@ void resources() {
     require(slicedEmpty.used()==absentWork.used()&&absent.exhaustionCalls==1,"slicing does not duplicate terminal checks");
 }
 void invalidation() {
-    for(unsigned fault=0;fault<3;++fault){auto graph=roundedGraph();WorkBudget work(credits);auto candidate=query(graph,work);
-        candidate->advance(1);require(candidate->advance(1).status==SearchStatus::inProgress,"candidate remains unpublished before pending failure");
+    for(unsigned fault=0;fault<3;++fault){auto graph=roundedGraph();graph.edges[0].pop_back();WorkBudget work(credits);auto candidate=query(graph,work);
+        require(candidate->advance(1).status==SearchStatus::inProgress,"incomplete search remains unpublished before failure");
         const auto calls=graph.expansionOrder.size();
         if(fault==0)candidate->cancel();
         if(fault==1)++graph.version.revision;

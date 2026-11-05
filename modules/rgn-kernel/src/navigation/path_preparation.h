@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/navigation/navigation.h>
 #include "../support/quota_resource.h"
+#include "../support/binary_cost.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -61,14 +62,16 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,const SearchRep
         guard();if(prepared.status!=MovementStatus::ready)throw Failure{{NavigationIssue::movement,SearchSourceStatus::ready,
             SearchCreationStatus::ready,prepared.status,prepared.refusal}};
         require(prepared.sequence&&prepared.sequence->cost()==search.cost&&prepared.sequence->phases().size()==count,NavigationIssue::path);
-        double prefix{};
+        detail::BinaryCost prefix(0);
         // O(A) charged indexed comparisons, O(1) extra scratch. Check EVERY
         // published prefix, not merely the final sum, against prepared actions.
-        // Uses the same forward double additions, no epsilon/relaxed safety.
+        // Same exact additive objective, rounded once per public prefix.
+        // Wide coefficients use this same scratch quota, no relaxed checks.
         for(std::size_t index=0;index<count;++index){
             require(work.consume(1),NavigationIssue::workLimit);
-            prefix+=prepared.sequence->phases()[index].candidate.program().cost;
-            require(path[index+1].cost==prefix,NavigationIssue::path);
+            const auto next=detail::BinaryCost::sum(prefix,prepared.sequence->phases()[index].candidate.program().cost,scratch);
+            require(bool(next),NavigationIssue::path);prefix=*next;
+            require(path[index+1].cost==prefix.rounded(),NavigationIssue::path);
         }
         guard();result.sequence=std::move(prepared.sequence);
     }catch(Failure failure){result.problem=failure.problem;}

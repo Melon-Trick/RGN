@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/incremental_search.h>
 #include "support/tracking_resource.h"
+#include "support/cost_oracle.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -61,25 +62,25 @@ SearchChangeSet changes(const Graph& from,const Graph& to,std::span<const Search
     WorkBudget work(credits);auto made=SearchChangeSetBuilder().states(dirty).build(from.version,to.version,{512,1<<20},work,*std::pmr::new_delete_resource());
     require(bool(made.changes),"complete immutable batch");return *made.changes;
 }
-using Distance=std::pair<double,std::uint64_t>;
+using Distance=std::pair<rgn_tests::CostOracle,std::uint64_t>;
 Distance oracle(const Graph& graph){
-    std::vector<Distance> d(graph.ids.size(),{std::numeric_limits<double>::infinity(),0});d[0]={0,0};
+    std::vector<Distance> d(graph.ids.size());d[0]={0,0};
     for(std::size_t pass=1;pass<d.size();++pass){const auto old=d;
-        for(const auto& e:graph.edges){const auto from=graph.index(e.from),to=graph.index(e.target);if(!graph.live[from]||!graph.live[to]||!std::isfinite(old[from].first))continue;
+        for(const auto& e:graph.edges){const auto from=graph.index(e.from),to=graph.index(e.target);if(!graph.live[from]||!graph.live[to]||!old[from].first.finite())continue;
             d[to]=std::min(d[to],Distance{old[from].first+e.cost,old[from].second+1});}}
     return d.back();
 }
-void verify(IncrementalSearchSession& session,const Graph& graph,std::uint64_t slice=1,bool compareHops=true){
+void verify(IncrementalSearchSession& session,const Graph& graph,std::uint64_t slice=1){
     const auto expected=oracle(graph);const auto report=finish(session,slice);
     if(report.search.status!=SearchStatus::found&&report.search.status!=SearchStatus::noPath)
         std::fprintf(stderr,"incremental failure status=%d episode=%llu nodes=%zu queue=%zu work=%llu\n",int(report.search.status),static_cast<unsigned long long>(report.episode),report.search.statistics.states,report.search.statistics.queued,static_cast<unsigned long long>(report.search.statistics.work));
-    require(std::isfinite(expected.first)?report.search.status==SearchStatus::found&&report.search.cost==expected.first:report.search.status==SearchStatus::noPath,"fresh Bellman-Ford cost/status agreement");
+    require(expected.first.finite()?report.search.status==SearchStatus::found&&report.search.cost==expected.first.rounded():report.search.status==SearchStatus::noPath,"fresh exact Bellman-Ford cost/status agreement");
     if(report.search.status==SearchStatus::found){
         std::vector<SearchPathStep> path(report.search.pathSize);require(session.copyPath(path)==SearchCopyStatus::copied,"complete copied path");
         require(path.front().state==graph.ids.front()&&!path.front().action&&path.front().cost==0&&path.back().state==graph.ids.back(),"canonical endpoints and root");
-        double cost{};for(std::size_t i=1;i<path.size();++i){auto edge=std::find_if(graph.edges.begin(),graph.edges.end(),[&](auto& e){return e.from==path[i-1].state&&e.target==path[i].state&&path[i].action==e.action;});
-            require(edge!=graph.edges.end(),"copied action exists in current original direction");cost+=edge->cost;require(cost==path[i].cost,"prefix cost matches actual actions");}
-        require(cost==report.search.cost&&(!compareHops||path.size()-1==expected.second),"cost/hops match independent oracle");
+        rgn_tests::CostOracle cost(0);for(std::size_t i=1;i<path.size();++i){auto edge=std::find_if(graph.edges.begin(),graph.edges.end(),[&](auto& e){return e.from==path[i-1].state&&e.target==path[i].state&&path[i].action==e.action;});
+            require(edge!=graph.edges.end(),"copied action exists in current original direction");cost=cost+edge->cost;require(cost.rounded()==path[i].cost,"prefix rounded from exact actions");}
+        require(cost==expected.first&&cost.rounded()==report.search.cost&&path.size()-1==expected.second,"exact cost/hops match independent oracle");
     }
 }
 std::shared_ptr<Graph> line(std::size_t size=3){auto graph=std::make_shared<Graph>(size);for(std::size_t i=1;i<size;++i)graph->edge(i-1,i,1);return graph;}
@@ -94,7 +95,7 @@ void informedRepairs(){
     std::mt19937 random(20261105);std::size_t episodes{};
     for(int exponent:{-1021,-500,0,500,1000})for(unsigned trial=0;trial<4;++trial){
         Memory memory;auto graph=informedGraph(exponent);const auto scale=std::ldexp(1.,exponent),tiny=std::ldexp(1.,exponent-53);
-        auto work=std::make_unique<WorkBudget>(credits);auto session=create(graph,*work,memory);verify(*session,*graph,1,false);++episodes;
+        auto work=std::make_unique<WorkBudget>(credits);auto session=create(graph,*work,memory);verify(*session,*graph,1);++episodes;
         for(unsigned edit=0;edit<24;++edit){auto next=std::make_shared<Graph>(*graph);++next->version.revision;
             const auto from=random()%next->ids.size(),to=random()%next->ids.size();
             const auto difference=std::max(0.,next->bounds[from]-next->bounds[to]);
@@ -105,7 +106,7 @@ void informedRepairs(){
             next->edge(from,to,random()%4?std::optional(std::max(difference,extra)):std::nullopt);
             auto batch=changes(*graph,*next,next->ids);auto nextWork=std::make_unique<WorkBudget>(credits);
             require(session->update(next,batch,request(*next),*nextWork).accepted(),"informed rounded repair accepted");
-            work=std::move(nextWork);graph=next;verify(*session,*graph,edit%3+1,false);++episodes;
+            work=std::move(nextWork);graph=next;verify(*session,*graph,edit%3+1);++episodes;
         }
     }
     std::printf("informed rounded repair oracle episodes=%zu\n",episodes);
@@ -147,19 +148,17 @@ void repair(){
             auto nextWork=std::make_unique<WorkBudget>(credits);require(session->update(next,batch,request(*next),*nextWork).accepted(),"large indexed-heap update");
             graph=next;work=std::move(nextWork);verify(*session,*graph,edit+1);}
         require(session->report().search.statistics.states>32,"record growth/rehash keeps indexed parents and queue valid");}
-    // Extreme floating scales use only the scalar oracle objective: different
-    // prefix costs can collapse after a suffix, so global rounded-total hops
-    // are deliberately not the claimed objective (see the validity witness).
+    // Exact scalar objective, then hops; rounded display is never an ordering key.
     const double costs[]{0,.1,.2,std::nextafter(1.,2.),1e-20,1e20,std::ldexp(1.,100)};
     std::size_t floatingEpisodes{};
     for(unsigned trial=0;trial<16;++trial){Memory memory;auto graph=std::make_shared<Graph>(trial%5+4);
         for(std::size_t a=0;a<graph->ids.size();++a)for(std::size_t b=0;b<graph->ids.size();++b)if(random()%3==0)graph->edge(a,b,costs[random()%7]);
-        auto work=std::make_unique<WorkBudget>(credits);auto session=create(graph,*work,memory);verify(*session,*graph,2,false);++floatingEpisodes;
+        auto work=std::make_unique<WorkBudget>(credits);auto session=create(graph,*work,memory);verify(*session,*graph,2);++floatingEpisodes;
         for(unsigned edit=0;edit<32;++edit){auto next=std::make_shared<Graph>(*graph);++next->version.revision;
             const auto from=random()%next->ids.size(),to=random()%next->ids.size();next->edge(from,to,random()%3?std::optional(costs[random()%7]):std::nullopt);
             auto batch=changes(*graph,*next,next->ids);auto nextWork=std::make_unique<WorkBudget>(credits);
             require(session->update(next,batch,request(*next),*nextWork).accepted(),"floating scalar repair update");work=std::move(nextWork);graph=next;
-            verify(*session,*graph,2,false);++floatingEpisodes;
+            verify(*session,*graph,2);++floatingEpisodes;
         }
     }
     std::printf("incremental native oracle integer_episodes=%zu floating_scalar_episodes=%zu plus zero-cycle, informed-bound and large-frontier changes\n",episodes,floatingEpisodes);
@@ -184,7 +183,7 @@ void updates(){
 }
 void informedResources(){
     auto graph=informedGraph();Memory memory;WorkBudget work(credits);auto measured=create(graph,work,memory);
-    const auto report=finish(*measured);require(report.search.status==SearchStatus::found&&report.search.cost==1,"informed resource baseline");
+    const auto report=finish(*measured);require(report.search.status==SearchStatus::found&&report.search.cost==oracle(*graph).first.rounded(),"informed exact resource baseline");
     const auto needed=work.used(),allocations=memory.allocations;measured.reset();require(memory.live==0,"informed baseline releases payload");
     for(std::uint64_t n=0;n<needed;++n){Memory local;WorkBudget cut(n);auto limited=create(graph,cut,local);
         require(finish(*limited).search.status==SearchStatus::workLimit&&cut.used()<=n,"every informed work prefix, including completion scan, refuses whole output");
@@ -243,8 +242,8 @@ void resources(){
 void validity(){
     for(int exponent:{-1021,-500,-1,0,1,500,1000})for(unsigned length:{2,4,8,16}){auto graph=informedGraph(exponent,length);
         Memory memory;WorkBudget work(credits);auto session=create(graph,work,memory);const auto report=finish(*session);
-        require(report.search.cost==std::ldexp(1.,exponent),"real-consistent informed bound cannot publish rounded scalar overcost");
-        verify(*session,*graph,1,false);}
+        require(report.search.cost==oracle(*graph).first.rounded(),"informed bound uses exact additive metric");
+        verify(*session,*graph,1);}
     const std::vector nested{
         std::pair{SearchSourceStatus::missingData,SearchStatus::missingData},std::pair{SearchSourceStatus::unsupported,SearchStatus::unsupported},
         std::pair{SearchSourceStatus::workLimit,SearchStatus::workLimit},std::pair{SearchSourceStatus::memoryLimit,SearchStatus::memoryLimit},
@@ -276,13 +275,12 @@ void validity(){
     {auto graph=line();graph->edge(0,1,std::numeric_limits<double>::max());graph->edge(1,2,0);Memory memory;WorkBudget work(credits);auto session=create(graph,work,memory);verify(*session,*graph);}
     {auto graph=std::make_shared<Graph>(4);graph->edge(0,1,.5);graph->edge(1,2,.5);graph->edge(0,2,std::nextafter(1.,2.));graph->edge(2,3,std::ldexp(1.,100));
         Memory memory;WorkBudget work(credits);auto session=create(graph,work,memory);const auto result=finish(*session);
-        // Local prefix ordering is not a global minimum-hop objective among
-        // totals merged by floating rounding. The oracle's final labels can
-        // retain the higher scalar prefix; explicitly expose that distinction.
+        // The two public totals round to the same value, but their exact costs
+        // differ. Minimize exact cost before hops; never treat display as a key.
         const auto expected=oracle(*graph);std::vector<SearchPathStep> path(result.search.pathSize);
-        require(result.search.status==SearchStatus::found&&result.search.cost==expected.first&&expected.second==2
+        require(result.search.status==SearchStatus::found&&result.search.cost==expected.first.rounded()&&expected.second==3
             &&result.search.pathSize==4&&session->copyPath(path)==SearchCopyStatus::copied&&path[2].cost==1,
-            "rounding collision preserves lower scalar prefix, not global rounded-total hop optimality");}
+            "rounded display collision preserves exact lower-cost path");}
     {auto graph=line();Memory memory;WorkBudget work(credits),repairWork(credits);auto session=create(graph,work,memory);verify(*session,*graph);
         auto next=std::make_shared<Graph>(*graph);++next->version.revision;next->onPresence=[&](auto&){session->cancel();};auto batch=changes(*graph,*next,next->ids);
         const auto result=session->update(next,batch,request(*next),repairWork);
@@ -307,8 +305,9 @@ void composition(){
         std::fill(zero->bounds.begin(),zero->bounds.end(),0);Memory memory;WorkBudget informedWork(credits),zeroWork(credits);
         auto first=create(informed,informedWork,memory),second=create(zero,zeroWork,memory);
         while(first->report().search.status==SearchStatus::inProgress||second->report().search.status==SearchStatus::inProgress){first->advance(1);second->advance(1);}
-        verify(*first,*informed,1,false);verify(*second,*zero,1,false);
-        require(first->report().search.cost==1&&second->report().search.cost==1,"informed flag/termination is per session, with same published scalar objective");}
+        verify(*first,*informed,1);verify(*second,*zero,1);
+        require(first->report().search.cost==oracle(*informed).first.rounded()&&second->report().search.cost==first->report().search.cost,
+            "informed and zero-bound sessions share the exact objective independently");}
     auto graph=line();Memory memory;WorkBudget firstWork(credits),secondWork(credits);auto first=create(graph,firstWork,memory),second=create(graph,secondWork,memory);
     while(first->report().search.status==SearchStatus::inProgress||second->report().search.status==SearchStatus::inProgress){first->advance(1);second->advance(1);}
     require(first->report().search.cost==2&&second->report().search.cost==2,"interleaved sessions share graph without sharing workspace");

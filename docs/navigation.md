@@ -287,6 +287,17 @@ L'utilisateur demande ensuite de ne plus valider chaque étape d'architecture :
 les décisions dans le périmètre produit sont déléguées, documentées et fortement
 sourcées. Le [cycle de développement](developpement.md) décrit cette règle.
 
+**Précision du coût commun — décision technique déléguée T15.** Les valeurs
+binary64 finies non négatives des arcs sont additionnées exactement ; rapports et
+préfixes publics sont arrondis une fois au plus proche/pair. Deux rapports doubles
+égaux ne prouvent pas une égalité des coûts exacts. Ce choix remplace l'ancienne
+accumulation arrondie à chaque arête et peut modifier ses chemins sensibles aux
+arrondis ; il ne modifie ni les prix fournis ni la chronologie physique.
+A*/Dijkstra/LPA* et préparation utilisent le même mécanisme privé. Ce n'est pas
+une nouvelle exigence exprimée par l'utilisateur : alternatives, fondements
+indépendants S75/S77/S80/S81, quotas et compromis mesurés sont dans
+[le contrat numérique](kernel.md#additive-cost).
+
 ## Validation de la décision et suite
 
 Accord utilisateur explicite dans la conversation ; revue du périmètre, des
