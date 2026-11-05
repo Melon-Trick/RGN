@@ -19,8 +19,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de ces propriétaires ; l’organisation des dossiers ne les prouve pas.
   [Contrats approuvés](docs/navigation.md), [premières valeurs communes qualifiées](docs/kernel.md).
   Les [corps composés en translation](docs/kernel.md#compound-body-search) changent
-  le chemin et l'admission dans le graphe d'essai. La rotation et le raccord des
-  formes composées à l'hôte de démonstration restent à vérifier.
+  le chemin et l'admission dans le graphe d'essai. Le [balayage en
+  rotation](docs/kernel.md#compound-body-rotation) y refuse un contact
+  entre deux poses libres. Le raccord des formes composées aux parcours
+  natifs et à l'hôte de démonstration reste à vérifier.
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
   qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.

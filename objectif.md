@@ -61,15 +61,40 @@ une invalidation liée à la forme et à sa révision. Il n'est pas
 nécessaire pour vérifier ce contrat. Les rotations nécessitent un
 contrôle distinct. Sources indépendantes du critère 1 ci-dessus.
 
-### Prochaine action
+### Décision P02 — Balayage d'un demi-tour dans un monde analytique
 
-D73 vérifie la translation sur support et en volume avec des
-propositions fixes, puis l'admission, la vitesse, les révisions et
-les quotas. Les résultats et leurs limites sont consignés dans
-[le noyau](docs/kernel.md#compound-body-search).
+Conserver les boîtes locales et faire tourner le corps autour de
+son axe vertical à centre fixe. Les deux routes atteignent la même
+pose. Un demi-tour passe devant un obstacle plan et le détour
+angulaire passe derrière. La projection d'une boîte par rapport au
+plan donne une borne sur tout l'intervalle et une pose cardinale
+exacte témoigne du contact. Toute trajectoire que ces bornes ne
+permettent pas de trancher reste sans certificat. Le modèle hôte
+borne aussi vitesse et accélération angulaires pour ce mouvement.
 
-Vérifier une rotation de corps composé dont les poses terminales
-sont libres mais dont une forme décalée croise un obstacle pendant
-le mouvement. Comparer le contrôle de poses, une enveloppe
-conservatrice et la preuve analytique du corpus. Examiner ensuite
-le raccord aux providers natifs et à l'hôte Studio.
+La rotation d'un point décalé suit S125
+[Baraff](https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf).
+S126 [LaValle](https://lavalle.pl/planning/ch5.pdf) motive une preuve
+sur tout le segment. S127
+[Catto](https://box2d.org/documentation/md_collision.html) décrit
+les limites d'un contrôle temporel approximatif avec rotation.
+Les seules poses extrêmes manquent le contact du demi-tour.
+Une enveloppe indépendante de l'angle est sûre pour accepter
+un volume disjoint, mais trop large pour distinguer les deux routes.
+Une subdivision avec bornes pourrait traiter des courbes plus
+générales, au prix d'un coût dépendant de la marge. La fixture
+privilégie ici un témoin exact à coût borné sans changer l'API.
+
+### Qualification et suite
+
+[D73](docs/kernel.md#compound-body-search) prouve le choix en
+translation, avec dimensions, limites de vitesse, révisions et quotas.
+[D74](docs/kernel.md#compound-body-rotation) prouve le choix en
+rotation entre deux poses libres et l'admission sur les deux domaines.
+Cinq catégories, trois régressions directes sur Windows/Linux et
+cinq passages ASan/UBSan. Formatage et nommage contrôlés.
+
+Ground et Volume portent déjà l'identité du corps et les variantes
+d'état. Studio reste lié à une seule boîte dans la scène, la validation
+et l'affichage. Qualifier ensuite les formes multiples dans ses parcours
+natifs et dans son contrôle du mouvement intégré.

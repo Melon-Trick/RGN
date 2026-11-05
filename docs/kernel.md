@@ -5976,12 +5976,56 @@ couverture limitée aux extrémités empêchent d'autoriser le mouvement.
 
 Le corpus fixe les propositions d'un graphe hôte pour isoler le
 contrôle physique avec support ou en espace libre. Les parcours
-Ground/Volume natifs servent de régression distincte. La rotation d'un
-corps composé pendant la recherche reste à qualifier. Studio conserve
-sa boîte de démonstration et l'intégration physique Minecraft reste ouverte.
+Ground/Volume natifs servent de régression distincte. Le
+[balayage en rotation](#compound-body-rotation) a son propre corpus.
+Studio conserve sa boîte de démonstration et l'intégration physique
+Minecraft reste ouverte.
 
 Les quatre catégories du corpus et trois régressions passent sur
 Windows et Linux. Les quatre catégories passent aussi sous ASan/UBSan.
 Le formatage et le contrôle du nommage de la nouvelle unité passent.
 La [portée reproductible](../tools/test/DEVELOPMENT.md) reste limitée
 aux chemins, à la préparation et à l'admission touchés.
+
+<a id="compound-body-rotation"></a>
+
+## Corps composés en rotation — T18a/D74
+
+Un modèle hôte fait pivoter le corps autour de l'axe vertical,
+à centre fixe et avec une vitesse angulaire nulle aux jonctions.
+L'orientation est portée par l'état hôte. Le modèle vérifie les
+maxima de vitesse et d'accélération angulaires du profil cubique.
+La boîte décalée tourne avec le corps, suivant la cinématique de
+S125. Une pose cardinale fournit le témoin exact d'un contact avec
+le demi-espace obstacle. Sur le demi-tour opposé, la projection
+de chaque boîte sur la normale donne une borne de dégagement sur
+tout l'intervalle, conformément à S126. Des poses isolées peuvent
+manquer ce contact, et une borne indépendante de l'angle recouvre
+l'obstacle dans les deux sens. S127 décrit un risque similaire pour
+les tests temporels approximatifs en rotation. Voir les
+[sources S125–S127](research/refoundation_sources.md).
+
+Les deux poses extrêmes sont libres avec les deux formes. Avec
+la seule boîte centrale, la recherche retient le demi-tour de coût
+2. La boîte décalée provoque un contact intermédiaire. Le détour
+angulaire de coût 8 est alors retenu et admis, sur support et en
+espace libre. Le modèle refuse séparément les dépassements de
+vitesse et d'accélération. Si une borne chevauche l'obstacle et
+qu'aucun contact ne peut être établi par la preuve de la fixture,
+la validation retourne `unsupported` sans candidat.
+
+Le contrôle coûte **O(P)** crédits et **O(1)** scratch pour
+P boîtes et un demi-espace, en plus de la préparation du modèle.
+Ce corpus analytique isole la validation et l'admission sur un
+graphe hôte. Il ne réalise pas de commande dans un moteur
+physique, et sa borne ne couvre pas la rotation 3D arbitraire.
+Ground accepte déjà les variantes via le sampler et Volume via
+ses variantes d'état. Les deux produisent des demandes pour la
+même identité de corps. Studio utilise encore une boîte fixe pour
+la planification et la validation du mouvement intégré. Les
+essais natifs et Studio des formes multiples ont leur propre lot.
+
+Les cinq catégories et les trois régressions directes passent sur
+Windows et Linux. Les cinq catégories passent aussi sous ASan/UBSan,
+avec format et nommage vérifiés. Voir la
+[portée des tests](../tools/test/DEVELOPMENT.md).
