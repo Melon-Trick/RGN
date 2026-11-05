@@ -104,6 +104,9 @@ Le diagnostic CPU des corpus denses est conservé avec ses compromis ; l'essai
 d'inlining n'a pas été retenu. Les [implémentations des familles](docs/architecture.md#séparation-des-stratégies-et-de-leur-backend--d54)
 sont séparées sous `algorithms/`, avec leurs backends partagés. L'évitement réel
 est la prochaine tranche.
+Un [backend privé de projection de vitesses](docs/kernel.md#velocity-projection)
+est qualifié sur contraintes numériques ; les contraintes ORCA et leur
+réalisation physique restent à construire.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des

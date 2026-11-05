@@ -406,3 +406,15 @@ T17a/D53 : S18/Core Guidelines F.5, S107/GCC et S108/Abseil motivent l'essai
 de visibilité des six comparaisons AABB inchangées, après mesure optimisée.
 Trois groupes indépendants ; aucune réorganisation du BVH ou nouvelle garantie
 de performance déduite de ces textes. Les résultats natifs tranchent l'essai.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S109 | Seidel, [Small-Dimensional Linear Programming and Convex Hulls Made Easy](https://people.eecs.berkeley.edu/~jrs/meshpapers/SeidelLP.pdf) | Réduction de dimension après ajout d'une contrainte. La borne espérée dépend de l'ordre aléatoire et de la dimension fixe ; elle ne justifie pas une borne linéaire pour notre ordre déterministe. Pas de code repris. |
+| S110 | Boyd/Vandenberghe, [Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf), chapitres 2, 4 et 5 | Séparation objectif/ensemble convexe, projection et conditions de validité. La boule de vitesse est une contrainte convexe ; un candidat numérique n'est pas un certificat de déplacement physique ou d'optimalité exacte. |
+| S111 | Shewchuk, [Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates](https://www.cs.cmu.edu/~quake/robust.html) | Erreurs de signe près des dégénérescences et nécessité de vérifier les bornes. Long double et epsilon caché ne prouvent pas la robustesse. Aucun code/arithmétique arbitraire importé ; les intervalles communs RGN vérifient seulement les résidus déclarés. |
+| S112 | CGAL, [Linear and Quadratic Programming Solver](https://doc.cgal.org/latest/QP_solver/index.html) | Statuts, exactitude et certificats distincts. Alternative documentaire pour objectif quadratique avec contraintes linéaires ; la boule n'est pas directement une contrainte linéaire de cette API. Pas de bibliothèque CGAL intégrée. |
+
+T17b/D55 : S109, S110 et S111 sont trois travaux indépendants. Ils motivent le
+backend de projection fixe, sa complexité pessimiste et le contrôle numérique,
+pas la certification d'ORCA ou d'un corps. L'énumération d'ensembles actifs sert
+d'oracle indépendant sur corpus finis ; elle n'est pas le calcul natif.

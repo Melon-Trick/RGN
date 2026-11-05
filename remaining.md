@@ -209,6 +209,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   refus de couverture/troncature et lectures concurrentes qualifiées. T17a est
   terminée : diagnostic dense conservé, essai d'inlining rejeté pour ses compromis.
   Ni évitement/ORCA ni coordination cochés.
+  Le [backend privé de projection](docs/kernel.md#velocity-projection) prépare
+  T17b : cinq catégories natives/instrumentées, résidus sous tolérance explicite
+  et oracle indépendant. Construction ORCA, modèles de coopération/prédiction
+  et réalisation physique restent ouverts ; aucune intention steering clôturée.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

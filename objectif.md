@@ -98,5 +98,25 @@ laisser explicitement ouverts les domaines et mouvements non qualifiés.
 
 ### Prochaine action
 
-Terminer l'audit de domaine et consigner la première décision concrète avant de
-coder ORCA ou son raccord physique. Pas de blocage externe identifié.
+Le [backend privé D55](docs/kernel.md#velocity-projection) est implémenté et
+qualifié dans son périmètre numérique. Son contexte/décisions/preuves sont
+conservés dans ce propriétaire ; T17b reste ouverte, sans API/clé ORCA disponible.
+
+**Étape D56 à définir avant code.** Spécifier le corps géométrique conservateur,
+le modèle de prédiction des voisins, horizons/repères et coopération explicites,
+la construction des demi-espaces et les marges numériques réservées avant appel
+à D55. Relire la formulation originale et les alternatives, conserver trois
+sources indépendantes pertinentes, puis réaliser l'algorithme concret sous
+avoidance/algorithms et sa composition dans les owners existants. Aucune vitesse
+inconnue supposée nulle ni responsabilité réciproque attribuée à un acteur inconnu.
+L'absence de candidat et les limitations physiques restent des refus explicites.
+
+La couverture des **126 intentions steering** demeure ouverte : 9 primitives,
+6 recettes composées, 28 responsabilités hôtes, 83 capacités différées dans
+[le catalogue](docs/steering_coverage.csv). Ce classement n'est pas un compteur
+d'implémentations terminées. Composition pondérée native disponible ; composition
+avancée, orientation, autres modes et leurs réalisations restent au backlog,
+comme les autres dimensions, la longue distance et les bindings. ORCA est une
+prochaine tranche, pas le dernier travail de l'objectif global.
+
+Pas de blocage externe identifié.

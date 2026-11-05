@@ -1,0 +1,54 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include <rgn/world/geometry.h>
+#include <rgn/support/work_budget.h>
+#include <span>
+#include <cstddef>
+
+namespace rgn::avoidance_detail {
+// Computed coefficient space: dot(normal, velocity) <= offset. This is NOT
+// geometry, cooperation, an ORCA construction or a physical motion certificate.
+struct VelocityPlane {
+    Vec3 normal;
+    double offset;
+};
+struct VelocityProjection {
+    std::span<const VelocityPlane> planes;
+    Vec3 preferred;
+    double maximumSpeed;
+    // Caller-owned numerical allowance, in coefficient/velocity units. The
+    // candidate is checked conservatively against offset+allowance and speed
+    // maximumSpeed+allowance. A safety composition MUST reserve this allowance;
+    // it cannot advertise these relaxed computed planes as physical guarantees.
+    // Zero stays literal and may refuse a rounded boundary candidate.
+    double maximumViolation;
+    std::size_t maximumPlanes;
+};
+enum class ProjectionStatus {
+    candidate,
+    invalidInput,
+    planeLimit,
+    workLimit,
+    numericRange,
+    noCandidate // No exact infeasibility certificate is claimed.
+};
+struct ProjectionStatistics {
+    std::uint64_t work{}, planeTests{}, lineTests{}, planeSolves{}, lineSolves{};
+};
+struct ProjectedVelocity {
+    ProjectionStatus status;
+    std::optional<Vec3> velocity;
+    ProjectionStatistics statistics;
+    // Conservative computed-coefficient bounds, meaningful only for candidate.
+    double maximumViolationBound{}, squaredSpeedUpper{};
+};
+// Deterministic closest-point construction in fixed 3D; a planar subspace is
+// expressed with opposing planes. Finite intermediates required. Numerical
+// feasibility is checked, exact optimality and physical execution are NOT.
+// Borrows input only through this call. No callbacks, allocations, retained
+// state, retries, partial result or implicit work grant. Shared immutable inputs
+// and separate budgets allow concurrent calls. Units/numerical margin belong to
+// caller. Same arithmetic prerequisites as the common interval kernels: IEC 559
+// doubles, gradual underflow, no fast-math. No rounding/flush mode changes.
+ProjectedVelocity projectVelocity(const VelocityProjection&, WorkBudget&) noexcept;
+} // namespace rgn::avoidance_detail

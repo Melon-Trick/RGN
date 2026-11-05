@@ -1,5 +1,20 @@
 # Validation pendant la conception de la refonte
 
+T17b/D55 : backend privé velocity_projection, nouveau calcul seulement. Cible
+`rgn.velocity-projection-contracts`, cinq catégories geometry/dimensions/optimality/
+validity/resources Windows/Linux ; mêmes cinq sous ASan/UBSan Linux. Pas de campagne
+solveurs/Studio/providers ni installation SDK (aucune API publique changée).
+Oracle indépendant par ensembles actifs, ressources et ordres ; formatter et
+naming des seules sources nouvelles. T17b/ORCA et raccord physique restent ouverts.
+Dernier ajout limité à resources : tailles 8/64/1024 sur plans redondants,
+compteur d'allocations et même budget partagé. Rebuild des deux exécutables puis
+rejouer resources seulement Windows/Linux et sous instrumentation Linux ; les
+quatre autres catégories déjà passées restent inchangées.
+Dernière correction du vérificateur : borner inférieurement la somme vitesse+
+tolérance avant son carré pour ne pas élargir une permission par arrondi. Rejouer
+les cinq projection Windows/Linux et les cinq instrumentés Linux après ce delta
+numérique ; aucune autre famille touchée.
+
 T17a.1/D54 : séparation des implémentations sous algorithms/ et helpers sous
 detail/ ; classement A*/Dijkstra par fonction native immutable dans le même owner.
 Construire seulement search/incremental/original-D*/D*Lite, steering/targets/range,

@@ -4818,3 +4818,88 @@ base d1a8a1dbe, 52 membres : décisions avant code, sources/empreintes LF, étud
 structurelle, pilotes exacts, logs de validation et 54 mesures par OS. Formateur
 22.1.8, 161 fichiers ; vérification finale séparée. Pas de copie SDK/arbre nouveau,
 sorties de mesure explicites sous 64 Kio, aucune écriture runtime implicite.
+
+<a id="velocity-projection"></a>
+
+## Projection privée de vitesses — T17b/D55
+
+**Contexte et audit.** Le voisinage décrit des états/enveloppes à sampledAt,
+pas une trajectoire future ni un rayon ORCA. Une vitesse connue n'est pas une
+promesse de constance ; une politique réciproque ne se déduit pas d'owner.
+MovementPhasePolicy ne change que des vitesses de frontières autorisées ;
+MovementExecution re-prépare le corps, conserve endpoint/support/durée/événements
+et possède la seule autorité. Un solveur cinématique ne remplace aucun de ces
+propriétaires. Le raccord physique et les hypothèses de réciprocité restent ouverts.
+
+**Premier calcul réel, privé.** avoidance/detail/velocity_projection.{h,cpp}
+cherche la projection d'une préférence 3D dans une boule de vitesse et des
+demi-espaces `dot(normal, velocity) <= offset`. Les contraintes opposées décrivent
+aussi un sous-espace plan, sans moteur 2D recopié. Aucun nouvel acteur, monde,
+registre/clé ORCA, API publique ou paramètre inactif n'est exposé par ce lot.
+La construction des contraintes à partir des voisins reste à implémenter.
+
+Réduction incrémentale : boule 3D, disque sur le plan actif, puis segment borné
+par les lignes précédentes. Les données restent empruntées/immuables ; aucun
+plan transformé n'est conservé en tableau, aucune closure/historique par agent.
+Ordre déterministe : pire **O(N³)** temps, **O(1)** mémoire locale à dimension
+fixe, zéro allocation C++ dans les appels observés et zéro mémoire conservée.
+L'entrée O(N), la pile et les coûts de bibliothèque mathématique ne sont pas
+une mémoire totale nulle. Les crédits sont cumulatifs pour validation, scans,
+constructions et vérification finale ; pas de reset, retry ou résultat partiel.
+
+Choix D55 : [S109/Seidel](https://people.eecs.berkeley.edu/~jrs/meshpapers/SeidelLP.pdf)
+pour la réduction de dimension, [S110/Boyd–Vandenberghe](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf)
+pour ensemble convexe/objectif, [S111/Shewchuk](https://www.cs.cmu.edu/~quake/robust.html)
+pour les limites des prédicats numériques. Trois travaux indépendants ; pas de
+code repris. La borne espérée linéaire de Seidel n'est pas revendiquée sans son
+ordre aléatoire. Alternatives : énumérer les ensembles actifs (retenu comme
+oracle, plus coûteux), bibliothèques externes (pas de dépendance ajoutée), deux
+implémentations par dimension (duplication). S112/CGAL décrit des QP à contraintes
+linéaires, pas directement notre contrainte de boule ; ce n'est pas un backend importé.
+
+**Contrat numérique.** Préférence/coefficients finis, normales non nulles de
+longueur représentable, vitesse/tolérance non négatives finies, limite de plans
+et WorkBudget explicites. Aucun défaut comportemental. Même arithmétique que
+les intervalles communs : IEC 559, sous-normaux graduels et absence de fast-math.
+Le résultat est un **candidat numérique**, publié seulement après contrôle
+conservateur des résidus et de la vitesse sous l'allocation de précision fournie.
+La borne basse de vitesse+tolérance est utilisée avant son carré, sans élargir
+une permission par arrondi de cette somme.
+
+La tolérance reste dans les unités des coefficients/vitesses. Un consommateur de
+sûreté doit la réserver dans ses contraintes ; elle n'autorise pas à relâcher une
+limite physique. À zéro, le contrôle reste littéral et peut refuser une frontière
+arrondie. Entrée/limite/travail/numérique et absence de candidat restent distincts.
+`noCandidate` n'est pas un certificat exact d'infaisabilité ; le statut candidat
+ne certifie ni optimalité exacte ni trajectoire physique. Étendue intermédiaire
+finie requise, même si tous les paramètres sont individuellement finis.
+
+**Qualification ciblée.** Cinq catégories geometry/dimensions/optimality/validity/
+resources sur Windows GCC 13.1 et Linux GCC 13.3, cinq sous ASan/UBSan Linux.
+L'oracle indépendant énumère les ensembles actifs avec matrices de Gram,
+déterminants et intersections sphériques ; il ne reprend ni le repère ni le
+clipping natif. **512 problèmes, deux ordres, 1 024 comparaisons par OS**, sur un
+corpus fini à coefficients variés. Plans embarqués, espace libre, points tangents,
+contraintes contradictoires/redondantes, vitesse nulle, entrées invalides,
+refus numériques et appels concurrents figurent dans les catégories.
+
+Sonde à trois plans : 21 crédits, 6 tests de plans, 4 de lignes, 3 résolutions de
+plans et 3 de segments. Tous les grants de 0 à 20 refusent sans candidat ; le
+grant exact réussit puis ne se renouvelle pas. Sur le corpus redondant favorable
+8/64/1024 plans empruntés : 27/195/3075 crédits, aucune allocation C++ observée,
+même candidat. Ce cas linéaire n'est pas la borne du cas général ni une mesure
+CPU/throughput. Le compteur de tests observe les allocations C++ ordinaires,
+pas l'ensemble des allocations du processus ou d'une bibliothèque arbitraire.
+
+Formatage 169 fichiers conforme, naming des deux nouvelles unités vérifié en
+configurations normale/instrumentée. Aucun changement de l'arithmétique commune,
+des headers publics, des services existants ou de leur SDK ; aucune campagne
+générale ou qualification Studio déduite. [Contexte, commandes et preuves](evidence/velocity-projection.zip)
+bornés à 17 565 octets, base `bfb3ecbde`, 24 membres, SHA256
+`3d538e40d37af5dc6a3772433cf4d40e191575c1712356f2620f6e688199f1f9`.
+
+**T17b reste ouverte.** Prochaine étape : modèle de corps/prediction/coopération,
+construction ORCA sous marges numériques réservées, puis consommation physique
+par les propriétaires existants. Le steering reste à 9 natives, 6 recettes,
+28 responsabilités hôtes et 83 différées ; ce backend ne coche aucune des 126
+intentions ni la composition avancée ou la coordination multi-agent.
