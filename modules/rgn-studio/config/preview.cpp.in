@@ -1,5 +1,6 @@
 // Original RGN code; see modules/LICENSE. Generated from the owned scene catalogue.
 #include "scene/preview.h"
+#include <array>
 #include <stdexcept>
 
 namespace rgn::studio {
@@ -11,7 +12,7 @@ Aabb configuredBox(Vec3 low,Vec3 high){
 }
 }
 PreviewDefinition defaultPreview(){
-    return {@origin@,@bodyHalf@,@spawn@,@goal@,{@platforms@},{@obstacles@},
+    return {@origin@,@body@,@spawn@,@goal@,{@platforms@},{@obstacles@},
         {@cellSize@,@cellHeight@,@bodyHeight@,@bodyRadius@,@maximumClimb@,
          @maximumSlopeDegrees@,@maximumContourErrorCells@,@maximumEdgeLengthCells@,
          @minimumRegionAreaCells@,@mergeRegionAreaCells@,@maximumVerticesPerPolygon@,@maximumInputError@},

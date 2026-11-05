@@ -1,5 +1,6 @@
 // Original RGN code; see modules/LICENSE.
 #pragma once
+#include "simulation/body_boxes.h"
 #include <rgn/world/ground.h>
 #include <rgn/world/volume.h>
 #include <vector>
@@ -18,7 +19,9 @@ struct SceneBuilders {
     const VolumeBuilder& volume;
 };
 struct PreviewDefinition {
-    Vec3 origin, bodyHalf, spawn, goal;
+    Vec3 origin;
+    simulation::BodyBoxes body;
+    Vec3 spawn, goal;
     std::vector<Aabb> platforms, obstacles;
     GroundSettings ground;
     GroundBuildLimits groundLimits;

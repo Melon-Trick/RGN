@@ -105,7 +105,8 @@ enum class EditIssue {
     bodyState,
     collision,
     allocation,
-    revisionExhausted
+    revisionExhausted,
+    workLimit
 };
 struct EditReport {
     EditPhase phase;

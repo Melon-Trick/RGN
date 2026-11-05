@@ -79,13 +79,15 @@ void finish(SceneJourney& journey) {
 }
 void actualClearance(const PreviewDefinition& d, const MovementObservation& observed) {
     const auto p = observed.state.position - d.origin;
-    const auto body = *Aabb::fromCorners(p - d.bodyHalf, p + d.bodyHalf);
-    for (const auto& obstacle : d.obstacles)
-        require(!obstacle.overlaps(body), "actual observed body clears obstacles");
-    if (d.domain == SceneDomain::volume)
-        require(d.localBounds.classify(body.minimum()) == PointRelation::inside
-                    && d.localBounds.classify(body.maximum()) == PointRelation::inside,
-                "actual observed body stays in known volume");
+    for (const auto& part : d.body.parts()) {
+        const auto body = *Aabb::fromCorners(p + part.minimum(), p + part.maximum());
+        for (const auto& obstacle : d.obstacles)
+            require(!obstacle.overlaps(body), "actual observed body clears obstacles");
+        if (d.domain == SceneDomain::volume)
+            require(d.localBounds.classify(body.minimum()) == PointRelation::inside
+                        && d.localBounds.classify(body.maximum()) == PointRelation::inside,
+                    "actual observed body stays in known volume");
+    }
 }
 void journeys() {
     struct Case {

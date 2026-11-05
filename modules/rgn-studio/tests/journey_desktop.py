@@ -24,8 +24,10 @@ def main():
     spawn = [a+b for a, b in zip(config["spawn"], config["origin"])]
     goal = [a+b for a, b in zip(config["goal"], config["origin"])]
     last = config["platforms"][-1] if args.domain == "ground" else None
+    bottom_offset = (-min(box[0][1] for box in config["bodyParts"])
+                     if "bodyParts" in config else config["bodyHalf"][1])
     edited_goal = [(last[0][0]+last[1][0])/2+config["origin"][0],
-                   last[1][1]+config["bodyHalf"][1]+config["origin"][1],
+                   last[1][1]+bottom_offset+config["origin"][1],
                    (last[0][2]+last[1][2])/2+config["origin"][2]] if last else goal
     results = []
     cases = [("forward", "forward", 240, "arrived"),

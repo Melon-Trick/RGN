@@ -953,14 +953,84 @@ Le corpus compare une trajectoire préparée à une trajectoire de
 force indépendante. Une boîte décalée bloque les deux, et placer
 l'obstacle entre les boîtes les laisse passer. Le contrôle refuse
 un budget qui s'épuise avant la seconde forme et une marge incertaine.
-À cette étape, les scènes et leur rendu lisent encore la boîte unique
-du catalogue. Le raccord aux parcours composés, la publication et la
-visualisation restent dans la tâche T18b.
+La [composition des scènes](#studio-compound-journeys) complète ensuite
+ce validateur avec les parcours natifs, la publication et le rendu.
 
 Les 11 tests Studio et les 14 régressions des consommateurs directs
 passent sur Windows et Linux. Quatre cas Studio passent aussi sous
 ASan/UBSan. Le formatage et le nommage des huit unités modifiées
 passent. Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
+<a id="studio-compound-journeys"></a>
+
+## Corps composés dans les parcours natifs — T18b/D76
+
+`PreviewDefinition` porte une seule forme locale et immuable.
+Le catalogue de scène accepte `bodyHalf` pour une boîte centrée
+ou `bodyParts` pour une liste de paires min/max. Le volume
+fourni utilise deux boîtes. Les octets retenus des formes sont
+imputés au quota de géométrie. Le moteur de navigation reçoit
+la même identité de corps et délègue toujours le contrôle à l'hôte.
+Le rendu soumet douze triangles par partie à la position réellement
+observée, avec un contrôle préalable de la capacité de sommets.
+Une copie de forme composée partage le stockage en O(1). Valider P
+parties ou les dessiner coûte O(P), hors contrôles de trajectoire,
+triangles du décor et coûts du pilote.
+
+Ground garde son contact ponctuel sur surfaces coplanaires. Une
+boîte au niveau le plus bas doit couvrir la verticale du point de
+référence, dont la hauteur au-dessus du support découle de ce bas.
+Le navmesh garde ses paramètres de génération. Volume prépare et
+intègre la trajectoire dans son repère local, puis transforme la
+position observée pour le rendu. Voir
+[PhysX PxShape](https://nvidia-omniverse.github.io/PhysX/physx/5.4.0/_api_build/class_px_shape.html),
+[Box2D](https://box2d.org/documentation/md_simulation.html) et
+[Baraff](https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf)
+pour le repère d'une forme et la séparation entre forme et corps.
+
+Une édition conserve l'identité du corps, la pose et l'heure. La
+publication attend l'arrêt et réutilise le contrôle de trajectoire
+à durée nulle dans la scène candidate. Les crédits de cette admission
+sont ceux de l'action d'édition, plafonnés par le profil candidat.
+Ils ne renouvellent pas le budget d'arrêt du monde précédent.
+Collision, pose indécidable, quota épuisé ou changement de plan de
+contact Ground refusent l'édition et laissent la scène publiée intacte.
+
+Un intervalle indécidable ne termine plus le balayage tant qu'il
+reste des intervalles et des crédits. Un témoin trouvé plus tard
+suffit à refuser pour collision. Sans témoin, un seul intervalle
+indécidable suffit à refuser la couverture. FastTwoSum préserve
+les sommes exactes, puis arrondit la borne requise selon le signe
+du résidu. La translation d'une boîte coûte toujours O(1) temps
+et scratch. Le contact de faces exactement représentable est prouvé.
+La marge sous l'ULP du corpus et un contact de coin que les bornes de
+trajectoire ne permettent pas d'isoler restent indécidables.
+Voir [Ogita, Rump et Oishi](https://doi.org/10.1137/030601818),
+[Shewchuk](https://people.eecs.berkeley.edu/~jrs/papers/robustr.pdf)
+et [Kahan](https://people.eecs.berkeley.edu/~wkahan/Mindless.pdf)
+pour la transformation exacte et le contrôle de l'inclusion.
+
+L'ajout d'une boîte au-dessus du corps fait passer le coût Ground
+de 0,5 à 1 et le coût Volume de 2 à 4. Les deux itinéraires
+replanifiés ont deux phases et arrivent par intégration physique.
+Les observations conservent l'identité et le repère à la publication.
+Le cas Ground de parcours réserve une marge au détour. Le corpus
+physique qualifie séparément le contact exact, le témoin après un
+intervalle indécidable et le cas sous l'ULP. Les refus d'édition
+incluent un obstacle touchant uniquement la forme ajoutée et un
+quota nul.
+
+Les 25 tests Studio et cinq régressions du noyau passent sur
+Windows et Linux. Cinq cas Studio passent sous ASan/UBSan.
+Formatage et nommage des dix unités modifiées vérifiés. La
+[portée des tests](../tools/test/DEVELOPMENT.md) donne les suites.
+La fenêtre Windows Volume montre deux formes distinctes et l'arrivée
+à (14, 4, 4), avec autorité libérée et vitesse nulle. La capture
+1024 × 720 en PPM fait 2 211 856 octets, SHA256
+`19621747cafb87b9e504c61521ad10e7f81a6e57da9825dc183a60fc786d72c5`.
+Elle reste dans l'arbre local de validation. La commande de capture
+du scénario `forward` utilise 700 images, `--simulation-delta 0.05`,
+`--yaw 0.2`, `--pitch 0.58` et `--capture-bytes 4194304`.
 
 <a id="studio-smoothing"></a>
 ## Smoothing physique dans les parcours Studio — T16c.2

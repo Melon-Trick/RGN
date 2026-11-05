@@ -148,6 +148,54 @@ void geometry() {
     require(physical.validateActual({1}, outside, checked).refusal == MovementRefusal::coverage,
             "subdivision never admits a body actually outside");
 }
+void compoundBody() {
+    const auto box = [](Vec3 low, Vec3 high) { return *Aabb::fromCorners(low, high); };
+    auto d = defaultVolumePreview();
+    const auto centered = d.body.parts().front();
+    d.body = simulation::BodyBoxes(std::span(&centered, 1), d.maximumGeometryBytes);
+    d.origin = {1000, -500, 300};
+    d.spawn = {2, 7.5, 3};
+    d.goal = {6, 7.5, 3};
+    d.obstacles = {box({3.75, 8.125, 2.75}, {4.25, 8.375, 3.25})};
+    auto world = scene(d);
+    auto config = defaultVolumeJourneySettings();
+    config.smoothing.enabled = false;
+    SceneJourney journey(
+        world, {builder, volumeBuilder}, config, {42}, *std::pmr::new_delete_resource());
+    const auto original = journey.view().observation;
+    require(journey.plan(false), "plan with the centered volume box");
+    ready(journey);
+    const auto direct = *journey.report().proposal;
+    require(direct.phases == 1, "same-leaf direct route clears obstacle above the body");
+
+    const std::array parts{centered, box({-.125, .75, -.125}, {.125, 1, .125})};
+    d.body = simulation::BodyBoxes(parts, d.maximumGeometryBytes);
+    require(journey.requestEdit(d, config), "queue Volume shape change");
+    journey.frame(0);
+    const auto changed = journey.view().observation;
+    require(journey.editReport().phase == EditPhase::published && !journey.report().proposal
+                && changed.body.value == original.body.value && changed.state == original.state
+                && changed.time == original.time
+                && changed.source.revision == original.source.revision + 1,
+            "new Volume geometry keeps body identity and world position");
+    require(journey.plan(false), "replan through the sparse Volume provider");
+    ready(journey);
+    const auto detour = *journey.report().proposal;
+    require(detour.phases > 1 && detour.cost > direct.cost,
+            "upper box causes a longer Volume path");
+    finish(journey);
+    const auto actual = journey.view().observation;
+    require(journey.phase() == JourneyPhase::arrived && !actual.owner && !actual.state.support
+                && actual.body.value == original.body.value && actual.time > original.time
+                && (actual.state.position - (d.goal + d.origin)).length()
+                       <= config.execution.positionTolerance,
+            "compound Volume body physically arrives in the declared frame");
+    std::printf("compound Volume direct_cost=%.9g detour_cost=%.9g phases=%zu\n",
+                direct.cost,
+                detour.cost,
+                detour.phases);
+}
+
 void journeys() {
     for (unsigned variant = 0; variant < 4; ++variant) {
         auto d = defaultVolumePreview();
@@ -189,12 +237,16 @@ void journeys() {
                     const auto p = actual.state.position - d.origin;
                     maximumY = std::max(maximumY, p.y);
                     maximumZ = std::max(maximumZ, p.z);
-                    const auto body = *Aabb::fromCorners(p - d.bodyHalf, p + d.bodyHalf);
-                    require(d.localBounds.classify(body.minimum()) == PointRelation::inside
-                                && d.localBounds.classify(body.maximum()) == PointRelation::inside,
-                            "observed full body stays in known world");
-                    for (const auto& solid : d.obstacles)
-                        require(!body.overlaps(solid), "observed body never intersects solids");
+                    for (const auto& part : d.body.parts()) {
+                        const auto body =
+                            *Aabb::fromCorners(p + part.minimum(), p + part.maximum());
+                        require(d.localBounds.classify(body.minimum()) == PointRelation::inside
+                                    && d.localBounds.classify(body.maximum())
+                                           == PointRelation::inside,
+                                "observed full body stays in known world");
+                        for (const auto& solid : d.obstacles)
+                            require(!body.overlaps(solid), "observed body never intersects solids");
+                    }
                     if (actual.owner) {
                         if (grant)
                             require(actual.owner == grant, "same authority across Volume phases");
@@ -495,6 +547,8 @@ int main(int argc, char** argv) {
             edits();
         else if (category == "resources")
             resources();
+        else if (category == "compound-body")
+            compoundBody();
         else
             throw std::runtime_error("Unknown Volume category");
         std::printf("studio Volume %s: passed\n", argv[1]);

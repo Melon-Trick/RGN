@@ -79,19 +79,22 @@ SceneJourney::world(const PreviewScene& scene, const JourneySettings& settings, 
                != (free ? simulation::ForceConstraint::freeSpace
                         : simulation::ForceConstraint::support))
         throw std::invalid_argument("Scene/profile actuator domain mismatch");
+    const auto bottom = d.body.bottomOffset();
     const auto plane = free ? std::numeric_limits<double>::quiet_NaN()
-                            : d.platforms.front().maximum().y + d.origin.y + d.bodyHalf.y;
+                            : d.platforms.front().maximum().y + d.origin.y + bottom;
+    if (!free && !std::isfinite(plane))
+        throw std::invalid_argument("Development contact plane range");
     simulation::BoxBodyWorld box(body,
                                  scene.revision(),
                                  settings.gravity,
-                                 d.bodyHalf,
+                                 d.body,
                                  !free,
                                  plane,
                                  settings.maximumSubdivision);
     std::vector<simulation::Platform> surfaces;
     surfaces.reserve(d.platforms.size());
     for (const auto& p : d.platforms) {
-        if (p.maximum().y + d.origin.y + d.bodyHalf.y != plane)
+        if (p.maximum().y + d.origin.y + bottom != plane)
             throw std::invalid_argument("Development host requires coplanar horizontal platforms");
         surfaces.push_back({p.minimum().x + d.origin.x,
                             p.maximum().x + d.origin.x,
@@ -273,8 +276,10 @@ bool SceneJourney::requestEdit(const PreviewDefinition& definition,
     // Bound the retained draft BEFORE copying external vectors. For B boxes,
     // O(B) copy/O(B) payload; later scene construction separately caps triangles,
     // Ground and retained capacities. Caller storage/allocator metadata excluded.
-    const auto boxes = definition.maximumGeometryBytes / sizeof(Aabb);
-    if (definition.platforms.size() > boxes
+    const auto bodyBytes = definition.body.retainedBytes();
+    const auto limit = definition.maximumGeometryBytes;
+    const auto boxes = (limit - std::min(limit, bodyBytes)) / sizeof(Aabb);
+    if (bodyBytes > limit || definition.platforms.size() > boxes
         || definition.obstacles.size() > boxes - definition.platforms.size()) {
         editPhase_ = EditPhase::refused;
         editIssue_ = EditIssue::geometryLimit;
@@ -304,7 +309,8 @@ void SceneJourney::stageEdit() {
     try {
         editIssue_ = EditIssue::settings;
         auto configured = profile(request.settings, revision, memory_);
-        if (request.definition.bodyHalf != scene_.definition().bodyHalf) {
+        if (!request.settings.volume
+            && request.definition.body.bottomOffset() != scene_.definition().body.bottomOffset()) {
             editPhase_ = EditPhase::refused;
             editIssue_ = EditIssue::bodyShape;
             return;
@@ -358,25 +364,20 @@ void SceneJourney::publishEdit() {
         || before.state.hostState != 0)
         issue = EditIssue::bodyState;
     else {
-        const auto half = candidate.scene.definition().bodyHalf;
-        const auto infinity = std::numeric_limits<double>::infinity();
-        const auto p = before.state.position;
-        auto low = p - half, high = p + half;
-        low = {std::nextafter(low.x, -infinity),
-               std::nextafter(low.y, -infinity),
-               std::nextafter(low.z, -infinity)};
-        high = {std::nextafter(high.x, infinity),
-                std::nextafter(high.y, infinity),
-                std::nextafter(high.z, infinity)};
-        const auto body = Aabb::fromCorners(low, high);
-        if (!body || !candidate.world.admits(*body))
+        WorkBudget work(candidate.settings.physicalWork);
+        WorkContext context{work, memory_};
+        const simulation::ForceMotion still{before.state.position, {}, {}, {}};
+        simulation::ForceTrajectory pose(still, 0, 0);
+        const auto checked = candidate.world.validateActual(body_, pose, context);
+        if (checked.status == MovementStatus::workLimit)
+            issue = EditIssue::workLimit;
+        else if (checked.status == MovementStatus::refused
+                 && checked.refusal == MovementRefusal::collision)
+            issue = EditIssue::collision;
+        else if (checked.status != MovementStatus::ready
+                 || checked.coverage != MovementCoverage::wholeMovement
+                 || checked.source != candidate.scene.revision())
             issue = EditIssue::bodyState;
-        else
-            for (const auto& obstacle : candidate.world.physics.obstacles)
-                if (body->overlaps(obstacle)) {
-                    issue = EditIssue::collision;
-                    break;
-                }
     }
     if (issue != EditIssue::none) {
         pendingEdit_.reset();
@@ -815,7 +816,7 @@ const char* editIssueName(EditIssue issue) noexcept {
         case EditIssue::settings:
             return "Reglages de parcours invalides";
         case EditIssue::bodyShape:
-            return "Changer la forme du corps n'est pas pris en charge";
+            return "La forme change le plan de contact du corps Ground";
         case EditIssue::bodyState:
             return "Etat physique non admissible dans le nouveau monde";
         case EditIssue::collision:
@@ -824,6 +825,8 @@ const char* editIssueName(EditIssue issue) noexcept {
             return "Allocation du candidat refusee";
         case EditIssue::revisionExhausted:
             return "Identite de revision epuisee";
+        case EditIssue::workLimit:
+            return "Quota de verification du corps a la publication";
     }
     return "Inconnu";
 }

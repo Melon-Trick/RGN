@@ -132,6 +132,76 @@ void journeys() {
         }
     }
 }
+void compoundBody() {
+    const auto box = [](Vec3 low, Vec3 high) { return *Aabb::fromCorners(low, high); };
+    auto d = defaultPreview();
+    d.origin = {1000, 0, -1000};
+    d.platforms = {box({0, -1, -3}, {8, -.5, 3})};
+    // Offset from the sampled lattice so the routing case has a margin;
+    // exact contacts and unresolved sub-ULP margins have force-level tests.
+    d.obstacles = {box({1.875, .75, -.36}, {2.125, 1.125, .36})};
+    d.spawn = {1, 0, 0};
+    d.goal = {3, 0, 0};
+    auto world = scene(d);
+    auto config = defaultJourneySettings();
+    config.smoothing.enabled = false;
+    SceneJourney journey(
+        world, {builder, volumeBuilder}, config, {41}, *std::pmr::new_delete_resource());
+    const auto original = journey.view().observation;
+    require(journey.plan(false), "plan with legacy centered body");
+    ready(journey);
+    const auto direct = *journey.report().proposal;
+    require(direct.phases == 1
+                && direct.cost == config.walk.objective.costPerSecond * config.durations[0],
+            "one walking phase clears the overhead obstacle");
+
+    const std::array parts{d.body.parts().front(), box({-.125, .625, -.125}, {.125, 1, .125})};
+    d.body = simulation::BodyBoxes(parts, d.maximumGeometryBytes);
+    auto exhausted = config;
+    exhausted.physicalWork = 0;
+    require(journey.requestEdit(d, exhausted), "explicit edit with zero publication credits");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::refused
+                && journey.editReport().issue == EditIssue::workLimit
+                && journey.view().observation.source == original.source
+                && journey.report().proposal->revision == direct.revision,
+            "failed admission preserves old shape and route");
+    auto blocked = d;
+    blocked.obstacles.push_back(box({.875, .75, -.25}, {1.125, 1.125, .25}));
+    require(journey.requestEdit(blocked, config), "queue a collision on the added hitbox at rest");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::refused
+                && journey.editReport().issue == EditIssue::collision
+                && journey.view().observation.source == original.source
+                && world.definition().body.parts().size() == 1,
+            "the added hitbox blocks publication at the current pose");
+    require(journey.requestEdit(d, config), "queue same-plane compound body");
+    journey.frame(0);
+    const auto changed = journey.view().observation;
+    require(journey.editReport().phase == EditPhase::published
+                && world.definition().body.parts().size() == 2 && !journey.report().proposal
+                && changed.body.value == original.body.value && changed.state == original.state
+                && changed.time == original.time
+                && changed.source.revision == original.source.revision + 1,
+            "publication changes shape under the same body and reference pose");
+    require(journey.plan(false), "replan with compound body");
+    ready(journey);
+    const auto detour = *journey.report().proposal;
+    require(detour.cost > direct.cost && journey.report().search.cost > direct.cost,
+            "Ground search chooses a different physically admissible route");
+    finish(journey);
+    const auto actual = journey.view().observation;
+    require(journey.phase() == JourneyPhase::arrived && !actual.owner && actual.state.support
+                && actual.body.value == original.body.value && actual.time > original.time
+                && (actual.state.position - (d.goal + d.origin)).length()
+                       <= config.execution.positionTolerance,
+            "compound Ground body physically reaches the destination");
+    std::printf("compound Ground direct_cost=%.9g detour_cost=%.9g phases=%zu\n",
+                direct.cost,
+                detour.cost,
+                detour.phases);
+}
+
 void controls() {
     auto geometry = scene();
     SceneJourney journey(geometry,
@@ -424,7 +494,7 @@ void editAdmission() {
     bad.platforms.clear();
     refuses(bad, settings, EditIssue::buildOrDefinition);
     bad = geometry.definition();
-    bad.bodyHalf.y *= 2;
+    bad.body = simulation::BodyBoxes(Vec3{.25, 1, .25});
     refuses(bad, settings, EditIssue::bodyShape);
     bad = geometry.definition();
     bad.obstacles.push_back(*Aabb::fromCorners({.9, -.5, -.1}, {1.1, .5, .1}));
@@ -708,6 +778,8 @@ int main(int argc, char** argv) {
             profiles();
         else if (category == "resources")
             resources();
+        else if (category == "compound-body")
+            compoundBody();
         else if (category == "edit-admission")
             editAdmission();
         else if (category == "edit-publication")

@@ -134,13 +134,17 @@ void journeys() {
                                 "no intermediate release/reacquire");
                     if (flight) {
                         const auto p = observed.state.position - d.origin;
-                        const auto body = *Aabb::fromCorners(p - d.bodyHalf, p + d.bodyHalf);
-                        require(d.localBounds.classify(body.minimum()) == PointRelation::inside
-                                    && d.localBounds.classify(body.maximum())
-                                           == PointRelation::inside,
-                                "actual whole body in known domain");
-                        for (const auto& obstacle : d.obstacles)
-                            require(!body.overlaps(obstacle), "actual whole body avoids obstacles");
+                        for (const auto& part : d.body.parts()) {
+                            const auto body =
+                                *Aabb::fromCorners(p + part.minimum(), p + part.maximum());
+                            require(d.localBounds.classify(body.minimum()) == PointRelation::inside
+                                        && d.localBounds.classify(body.maximum())
+                                               == PointRelation::inside,
+                                    "actual whole body in known domain");
+                            for (const auto& obstacle : d.obstacles)
+                                require(!body.overlaps(obstacle),
+                                        "actual whole body avoids obstacles");
+                        }
                     }
                 }
                 const auto actual = journey.view().observation;

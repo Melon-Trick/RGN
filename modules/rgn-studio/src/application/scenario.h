@@ -55,7 +55,7 @@ public:
                 if (definition.domain == SceneDomain::ground) {
                     const auto& destination = definition.platforms.back();
                     definition.goal = {destination.center().x,
-                                       destination.maximum().y + definition.bodyHalf.y,
+                                       destination.maximum().y + definition.body.bottomOffset(),
                                        destination.center().z};
                 }
                 definition.obstacles.clear();

@@ -57,10 +57,17 @@ public:
             throw std::length_error("Viewport target limit");
         const auto triangles = scene.triangles();
         const auto* mesh = scene.ground().mesh.get();
-        if (limits_.maximumVertices < 36
-            || triangles.size() > (static_cast<std::size_t>(limits_.maximumVertices) - 36) / 3)
+        const auto parts = scene.definition().body.parts();
+        constexpr std::size_t verticesPerBox = 36; // Twelve triangles.
+        if (limits_.maximumVertices <= 0)
             throw std::length_error("Viewport vertex limit");
-        std::size_t vertices = triangles.size() * 3 + 36; // Body box has twelve triangles.
+        const auto maximumVertices = static_cast<std::size_t>(limits_.maximumVertices);
+        if (parts.size() > maximumVertices / verticesPerBox)
+            throw std::length_error("Body vertex limit");
+        const auto bodyVertices = parts.size() * verticesPerBox;
+        if (triangles.size() > (maximumVertices - bodyVertices) / 3)
+            throw std::length_error("Viewport vertex limit");
+        std::size_t vertices = triangles.size() * 3 + bodyVertices;
         if (motion.prediction.size()
             > (static_cast<std::size_t>(limits_.maximumVertices) - vertices) / 2)
             throw std::length_error("Prediction vertex limit");
@@ -96,7 +103,7 @@ public:
         sgl_begin_triangles();
         // Fixed three directional face tints communicate shape without adding
         // a lighting/navigation subsystem. All N triangles are submitted once:
-        // O(N+E+M) time with Ground edges and M prediction segments; O(1)
+        // O(N+P+E+M) time with P body parts, Ground edges and M prediction segments; O(1)
         // temporary, bounded retained buffers. Driver/callback costs excluded.
         for (const auto& t : triangles) {
             const auto normal = cross(t.b - t.a, t.c - t.a).unit();
@@ -106,17 +113,13 @@ public:
             vertex(t.b);
             vertex(t.c);
         }
-        const auto& d = scene.definition();
-        const auto body = Aabb::fromCorners(motion.observation.state.position - d.bodyHalf,
-                                            motion.observation.state.position + d.bodyHalf);
-        if (!body)
-            throw std::runtime_error("Invalid preview body");
         sgl_c3f(.2F, .8F, .4F);
-        forBoxTriangle(*body, {}, [&](const Triangle& t) {
-            vertex(t.a);
-            vertex(t.b);
-            vertex(t.c);
-        });
+        for (const auto& part : parts)
+            forBoxTriangle(part, motion.observation.state.position, [&](const Triangle& t) {
+                vertex(t.a);
+                vertex(t.b);
+                vertex(t.c);
+            });
         sgl_end();
         if (!motion.prediction.empty()) {
             constexpr std::array<std::array<float, 3>, 4> colors{

@@ -1,5 +1,19 @@
 # Validation pendant la conception de la refonte
 
+T18b/D76 couvre la forme composée canonique de scène, le changement de
+trajet et l'admission d'une édition. Cibler les binaires Studio `preview`,
+`journey`, `volume`, `following`, `smoothing` et `force`.
+Portée CTest Windows/Linux :
+`^rgn[.]studio-(preview-(geometry|precision|admission|resources|compound-body)$|journey-(journeys|controls|compound-body)$|volume-|edit-|following-(journeys|edits)$|smoothing-(journeys|edits)$|force-(compound-body|resources)$)`.
+Instrumenter les deux parcours `compound-body` dans `journey-sanitized`
+et `volume-sanitized`, puis `edit-admission` et `edit-resources` dans
+`journey-sanitized`. Rejouer `compound-body` dans `force-sanitized`.
+La fenêtre Volume utilise la forme composée du catalogue. Une capture
+Windows bornée via `journey_desktop.py --domain volume --case forward`
+vérifie le même exécutable avec arrivée observée.
+Pour les bornes partagées, rejouer les cinq régressions directes du noyau
+`^rgn[.](movement-(physical|numerics)$|navigation-journeys$|volume-movement-(routes|validity)$)`.
+
 T18b/D75 couvre le balayage partagé du corps à plusieurs boîtes dans l'hôte.
 Studio Windows/Linux : `^rgn[.]studio-(force-|journey-journeys$|volume-(geometry|journeys|interruption)$|edit-admission$)`.
 Sous ASan/UBSan, rejouer `compound-body`, `stopping`, `maintenance` et

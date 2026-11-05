@@ -23,8 +23,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   rotation](docs/kernel.md#compound-body-rotation) y refuse un contact
   entre deux poses libres. L'hôte Studio partage désormais le
   [balayage par forme](docs/studio.md#studio-body-boxes) entre préparation
-  et intégration. Le raccord aux scènes, au rendu et aux parcours natifs
-  de corps composés reste à vérifier.
+  et intégration. Les [parcours composés Studio](docs/studio.md#studio-compound-journeys)
+  qualifient la forme de scène, le changement de route Ground et Volume,
+  l'édition, les quotas et l'affichage Windows pour des boîtes à orientation fixe.
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
   qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.

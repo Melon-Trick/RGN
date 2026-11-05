@@ -113,7 +113,8 @@ private:
     MovementBodyCheck
     validateGeometry(MovementTrajectory& path, const Aabb& whole, WorkContext& context) {
         if (obstacles.empty())
-            return answer(MovementStatus::ready);
+            return answer(outerBodyBox(whole, shape.envelope()) ? MovementStatus::ready
+                                                                : MovementStatus::numericRange);
         struct Interval {
             double begin, end;
             unsigned depth;
@@ -121,6 +122,8 @@ private:
         std::pmr::vector<Interval> pending(&context.memory);
         Interval interval{0, path.duration(), 0};
         auto bound = MovementBoundsResult{MovementStatus::ready, whole};
+        const bool stationary = whole.minimum() == whole.maximum();
+        bool unproven = false;
         for (;;) {
             if (!context.work.consume(1))
                 return answer(MovementStatus::workLimit);
@@ -162,17 +165,22 @@ private:
                     if (*overlap)
                         return answer(MovementStatus::refused, MovementRefusal::collision);
                 }
-                if (interval.depth == maximumSubdivision || middle == interval.begin
-                    || middle == interval.end)
-                    return answer(MovementStatus::unsupported, MovementRefusal::coverage);
-                pending.push_back({middle, interval.end, interval.depth + 1});
-                interval = {interval.begin, middle, interval.depth + 1};
-            } else {
-                if (pending.empty())
-                    return answer(MovementStatus::ready);
-                interval = pending.back();
-                pending.pop_back();
+                if (interval.depth < maximumSubdivision && middle > interval.begin
+                    && middle < interval.end && !stationary) {
+                    pending.push_back({middle, interval.end, interval.depth + 1});
+                    interval = {interval.begin, middle, interval.depth + 1};
+                    bound = path.bounds(interval.begin, interval.end);
+                    continue;
+                }
+                // A later interval can still witness contact. Remember this
+                // uncovered interval in O(1) space and preserve the same budget.
+                unproven = true;
             }
+            if (pending.empty())
+                return unproven ? answer(MovementStatus::unsupported, MovementRefusal::coverage)
+                                : answer(MovementStatus::ready);
+            interval = pending.back();
+            pending.pop_back();
             bound = path.bounds(interval.begin, interval.end);
         }
     }

@@ -140,6 +140,31 @@ void admission() {
     });
     require(alternate.calls == 1, "substitutable builder refusal propagated");
 }
+void compoundBody() {
+    RecastGroundBuilder builder;
+    auto d = defaultPreview();
+    require(d.body.parts().size() == 1 && d.body.retainedBytes() == 0,
+            "legacy catalog normalizes to one inline box");
+    d.origin = {1000, 0, -1000};
+    const auto lateral = *Aabb::fromCorners({-.125, -.5, 4.5}, {.125, .25, 5});
+    const std::array parts{d.body.parts().front(), lateral};
+    d.body = simulation::BodyBoxes(parts, d.maximumGeometryBytes);
+    const auto construct = [&] {
+        return PreviewScene(d, {builder, volumeBuilder}, {41, 1}, *std::pmr::new_delete_resource());
+    };
+    const auto scene = construct();
+    require(scene.definition().body.parts().data() == d.body.parts().data()
+                && scene.bounds().maximum().z == d.origin.z + d.spawn.z + 5
+                && scene.definition().body.bottomOffset() == .5,
+            "offset geometry shares shape storage and contributes to world framing");
+    const auto quota = d.maximumGeometryBytes;
+    d.maximumGeometryBytes = d.body.retainedBytes() - 1;
+    refuses([&] { construct(); });
+    d.maximumGeometryBytes = quota;
+    d.body = simulation::BodyBoxes(std::span(&lateral, 1), quota);
+    refuses([&] { construct(); });
+}
+
 void resources() {
     ViewportLimits limits{100, 1000, 8, 80000};
     require(admitViewport(100, 100, limits)->bytes == 80000, "exact two-attachment payload cap");
@@ -186,6 +211,8 @@ int main(int argc, char** argv) {
             admission();
         else if (category == "resources")
             resources();
+        else if (category == "compound-body")
+            compoundBody();
         else
             throw std::runtime_error("unknown preview category");
         std::printf("preview %s: passed\n", argv[1]);

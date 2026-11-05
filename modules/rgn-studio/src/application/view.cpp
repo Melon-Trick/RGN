@@ -175,6 +175,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
     const auto observed = journey_.view().observation;
     ImGui::TextWrapped(
         "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
+    ImGui::Text("Hitboxes : %zu", scene_.definition().body.parts().size());
     ImGui::TextUnformatted(journeyPhaseName(report.phase));
     ImGui::TextWrapped("Temps physique : %.3f s", observed.time);
     ImGui::TextWrapped("Position : %.3f %.3f %.3f",

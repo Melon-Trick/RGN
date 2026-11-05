@@ -42,24 +42,40 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
       ground_{GroundBuildStatus::invalidInput, {}, {}},
       volume_{VolumeStatus::invalidInput, {}, {}} {
     const auto& d = definition_;
-    if (!d.origin.finite() || !d.bodyHalf.finite() || d.bodyHalf.x <= 0 || d.bodyHalf.y <= 0
-        || d.bodyHalf.z <= 0 || !d.spawn.finite() || !d.goal.finite()
+    if (!d.origin.finite() || !d.spawn.finite() || !d.goal.finite()
         || (d.domain == SceneDomain::ground && (d.platforms.empty() || d.volume))
         || (d.domain == SceneDomain::volume && (!d.platforms.empty() || !d.volume))
         || (d.domain != SceneDomain::ground && d.domain != SceneDomain::volume))
         throw std::invalid_argument("Invalid preview definition");
     const auto count = d.platforms.size() + d.obstacles.size();
     const auto boxesCapacity = d.platforms.capacity() + d.obstacles.capacity();
-    constexpr auto bytesPerBox = 12 * sizeof(Triangle) + sizeof(Aabb);
+    const auto bodyBytes = d.body.retainedBytes();
+    if (bodyBytes > d.maximumGeometryBytes)
+        throw std::length_error("Scene body geometry byte limit");
+    const auto available = d.maximumGeometryBytes - bodyBytes;
     if (count < d.platforms.size() || boxesCapacity < d.platforms.capacity()
-        || boxesCapacity > d.maximumGeometryBytes / sizeof(Aabb)
-        || count > d.maximumGeometryBytes / bytesPerBox)
+        || boxesCapacity > available / sizeof(Aabb))
+        throw std::length_error("Scene geometry byte limit");
+    const auto maximumTriangles = (available - boxesCapacity * sizeof(Aabb)) / sizeof(Triangle);
+    if (count > maximumTriangles / 12)
         throw std::length_error("Scene geometry byte limit");
     triangles_.reserve(count * 12);
-    if (triangles_.capacity()
-        > (d.maximumGeometryBytes - boxesCapacity * sizeof(Aabb)) / sizeof(Triangle))
+    if (triangles_.capacity() > maximumTriangles)
         throw std::length_error("Scene retained geometry limit");
     WorkBudget work(d.maximumBuildWork);
+    bool supportsReference = false;
+    for (const auto& part : d.body.parts()) {
+        if (!work.consume(1))
+            throw std::runtime_error("Scene body geometry work limit");
+        const auto low = part.minimum(), high = part.maximum();
+        if (low.x == high.x || low.y == high.y || low.z == high.z)
+            throw std::invalid_argument("Empty scene body part");
+        if (low.y == d.body.envelope().minimum().y
+            && part.classify({0, low.y, 0}) == PointRelation::inside)
+            supportsReference = true;
+    }
+    if (d.domain == SceneDomain::ground && (!supportsReference || d.body.bottomOffset() < 0))
+        throw std::invalid_argument("Ground body requires support below its reference position");
     for (const auto* boxes : {&d.platforms, &d.obstacles})
         for (const auto& box : *boxes) {
             if (!work.consume(1))
@@ -74,7 +90,8 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
     for (const auto* boxes : {&d.platforms, &d.obstacles})
         for (const auto& box : *boxes)
             localBounds = localBounds.merged(box);
-    const auto body = Aabb::fromCorners(d.spawn - d.bodyHalf, d.spawn + d.bodyHalf);
+    const auto body = Aabb::fromCorners(d.spawn + d.body.envelope().minimum(),
+                                        d.spawn + d.body.envelope().maximum());
     if (!body)
         throw std::invalid_argument("Invalid preview body");
     localBounds = localBounds.merged(*body);

@@ -80,18 +80,83 @@ prouve rien. Une marge qui demeure indécidable produit un refus de
 couverture. Chaque forme et chaque paire testée ont un débit de travail.
 Ce premier lot garde la translation des boîtes alignées, sans rotation.
 
-### Prochaine action
+### Décision P02 — Une forme de scène et une édition sous révision
 
-[D75](docs/studio.md#studio-body-boxes) qualifie le stockage des formes,
-le balayage commun à la préparation et à l'intégration, ainsi que le
-refus de couverture et d'allocation. Les 25 tests ciblés passent par OS.
-Quatre cas Studio passent sous ASan/UBSan.
+`PreviewDefinition` porte directement la liste immuable. Le catalogue
+décode soit `bodyHalf` vers une boîte centrée, soit `bodyParts` vers des
+boîtes locales, avec exactement une représentation renseignée.
+La scène compte le stockage des boîtes dans son quota existant.
+Le rendu utilise la position observée et les parties du corps. Il
+vérifie la quantité de sommets avant la soumission.
 
-Raccorder la forme canonique à PreviewDefinition puis à PreviewScene
-et SceneJourney. Les catalogues existants `preview` et `volume`
-construisent aujourd'hui leur `bodyHalf` via CMake. Le rendu, la
-pose initiale, les cibles de scénario, le plan de contact Ground
-et l'admission d'une édition utilisent aussi cette valeur. Réutiliser
-le contrôle du corps au moment de publier une édition. Vérifier la
-cohérence des anciennes scènes et du repère avant de qualifier un
-parcours composé Ground et un parcours Volume.
+Ground conserve son support ponctuel et ses surfaces coplanaires.
+Le bas du corps fixe la distance du point de référence au sol. Une
+partie à ce niveau doit couvrir le point de référence horizontal.
+Les capacités du navmesh restent des paramètres du provider et la
+validation hôte juge chaque transition. Volume conserve le même repère
+local que son provider. Aucun décalage de forme n'est traité comme un
+nouvel agent. Voir [PhysX PxShape](https://nvidia-omniverse.github.io/PhysX/physx/5.4.0/_api_build/class_px_shape.html)
+pour la pose relative au corps, [Box2D Simulation](https://box2d.org/documentation/md_simulation.html)
+pour les formes et l'état de l'acteur, et S125
+[Baraff](https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf) pour le
+lien entre repère du corps et géométrie. La démo ne recalcule ni centre
+de masse ni inertie à partir des boîtes.
+
+Une édition peut remplacer la géométrie sous le même identifiant
+après libération de l'autorité et validation de la pose courante
+par le balayage à durée nulle. Elle utilise un budget propre à
+l'action d'édition, plafonné par la configuration physique candidate.
+Le support Ground refuse un changement du plan du point de référence.
+S126 motive le contrôle à la frontière d'admission. Garder toute forme
+figée simplifierait l'édition mais empêcherait la replanification avec
+la nouvelle hitbox. Publier une forme en mouvement exigerait un modèle
+de transition et de contact que la démo ne fournit pas.
+
+### Décision P03 — Conserver l'incertitude jusqu'à la fin du balayage
+
+Le parcours Ground composé a isolé un bord indécidable à la
+profondeur maximale, juste avant un autre intervalle encore à visiter.
+Abandonner au premier bord peut masquer une collision démontrable.
+Conserver ce défaut de couverture, poursuivre sous le même quota et
+refuser pour collision dès qu'une borne intérieure la prouve. Un
+balayage sans témoin reste indécidable si un intervalle l'est.
+La borne ponctuelle du centre permet de s'arrêter sans subdivision
+pour une pose fixe. S126 motive le raisonnement sur tout le chemin,
+S52 borne l'incertitude numérique et S114 sépare l'enveloppe du
+témoin de collision. Transformer l'incertitude en collision ou en
+séparation modifierait les garanties de recherche et d'admission.
+
+### Décision P04 — Préserver les additions exactes des bornes
+
+Ground a aussi proposé un trajet de cote constante `-1000.5`.
+Le bord de la forme à `+0.125` touche exactement l'obstacle à
+`-1000.375`. Rétrécir systématiquement la borne intérieure d'une
+ULP perd ce contact. Pour la somme d'une coordonnée et d'un décalage,
+conserver le résultat exact lorsque le résidu FastTwoSum vaut zéro.
+Sinon, décaler uniquement la borne requise par le signe du résidu.
+Le calcul est à précision binaire arrondie au plus proche, sans
+réassociation et avec sous-flux graduel. Un résultat non fini reste
+invalide. Voir
+[Ogita, Rump et Oishi](https://doi.org/10.1137/030601818),
+[Shewchuk](https://people.eecs.berkeley.edu/~jrs/papers/robustr.pdf)
+et [Kahan](https://people.eecs.berkeley.edu/~wkahan/Mindless.pdf)
+pour la transformation exacte et l'inclusion par arrondis dirigés.
+Une tolérance géométrique ou un changement de la carte masquerait
+le contact. La preuve conserve aussi le refus quand la séparation
+est inférieure à une ULP et que les intervalles ne la tranchent pas.
+
+### Qualification et suite
+
+[D75](docs/studio.md#studio-body-boxes) qualifie le stockage, le
+balayage commun et les refus de couverture et d'allocation.
+[D76](docs/studio.md#studio-compound-journeys) raccorde la forme
+unique de scène au contrôle et au rendu. Les parcours natifs
+Ground et Volume changent de route sous la même identité du corps,
+puis atteignent la cible. La publication refuse la collision sur la
+forme ajoutée et le quota nul. La capture Volume vérifie les deux
+formes visibles. Vingt-cinq tests Studio, cinq régressions du noyau
+sur Windows/Linux et cinq cas sous ASan/UBSan passent.
+
+Passer à la qualification de Ground avec relief et niveaux, au-delà
+du support coplanaire de la démonstration. Garder les limites de ce
+corpus dans le backlog et le contrat hôte générique dans le noyau.

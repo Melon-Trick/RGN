@@ -496,11 +496,31 @@ void compoundBody() {
     require(world.validateActual({1}, path, shortContext).status == MovementStatus::workLimit
                 && tooFewCredits.exhausted(),
             "pair quota cannot skip a part");
+    world.maximumSubdivision = 2;
+    world.obstacles = {box({1.25, -.125, 1.375}, {1.375, .125, 1.625})};
+    ++world.version.revision;
+    require(predicted().refusal == MovementRefusal::collision
+                && actual().refusal == MovementRefusal::collision,
+            "a later interval witnesses contact after an inconclusive grazing bound");
+    world.maximumSubdivision = 0;
     world.obstacles = {box({1.75, -.125, .25}, {2.25, .125, .375})};
     ++world.version.revision;
-    require(predicted().refusal == MovementRefusal::coverage
-                && actual().refusal == MovementRefusal::coverage && memory.live == 0,
-            "ambiguous touching bounds exhaust depth without declaring a collision or success");
+    require(predicted().refusal == MovementRefusal::collision
+                && actual().refusal == MovementRefusal::collision,
+            "exactly representable touching faces witness contact");
+    auto subUlpRequest = request;
+    auto subUlpMotion = motion;
+    subUlpMotion.position.z = -std::ldexp(1., -56);
+    subUlpRequest.initial.position.z = subUlpMotion.position.z;
+    subUlpRequest.terminal.position.z = subUlpMotion.position.z;
+    ForceTrajectory subUlpPath(subUlpMotion, 0, 2);
+    const auto ambiguous =
+        prepareMovement(*model, subUlpRequest, world, {4096, 1e-7, 1e-7}, work, memory);
+    require(ambiguous.refusal == MovementRefusal::coverage && !ambiguous.candidate
+                && world.validateActual({1}, subUlpPath, context).refusal
+                       == MovementRefusal::coverage
+                && memory.live == 0,
+            "sub-ULP separation stays indeterminate under the declared bound");
 }
 
 void profile(unsigned count) {
