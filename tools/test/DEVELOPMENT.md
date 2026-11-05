@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T16h/D68 couvre le raccord orienté à l'admission de jonctions du guide.
+Cibler `rgn.steering-execution-`, `rgn.phase-policy-`,
+`rgn.sequence-`, `rgn.execution-`, `rgn.path-following-` et
+`rgn.navigation-(following|avoidance)-`. Rejouer les cinq cas
+`guided-*` sous ASan/UBSan et vérifier les consommateurs du SDK.
+
 T16g/D67 couvre la préparation orientée et le raccord à l'autorité.
 Exécuter les cinq `rgn.steering-execution-` et les régressions directes
 `rgn.steering-axes-`, `rgn.steering-realization-`, `rgn.execution-` et

@@ -79,7 +79,9 @@ capacités différées. Le [steering multi-axes](docs/kernel.md#steering-multi-a
 calcule la distance, la tangente et le cap dans le même appel. La
 [phase locale orientée](docs/kernel.md#steering-oriented-execution)
 exécute cette composition sur les hôtes d'essai sol et volume après
-validation du balayage du corps. Son enchaînement avec un guide reste ouvert.
+validation du balayage du corps. Les [jonctions orientées](docs/kernel.md#steering-guide-junctions)
+conservent la même autorité sur trois phases de rotation vérifiées.
+Le déplacement circulaire et son intégration au builder de suivi restent ouverts.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation
 physique complète et conservation de l'autorité. Le [service natif de suivi](docs/kernel.md#path-following-native)

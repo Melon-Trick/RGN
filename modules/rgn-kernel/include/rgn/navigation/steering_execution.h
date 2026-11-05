@@ -31,6 +31,21 @@ public:
                                                MovementTrajectory&,
                                                WorkContext&) = 0;
 };
+// Evidence to check a phase target against the observed body and typed world.
+// The policy resolves the endpoint, then passes the inputs the host needs to
+// verify it. Settings and facing data survive the target callback by value.
+// The world's lifetime is that of the execution. Its physical check must
+// preserve all non-orientation semantics of the guide's hostState.
+struct SteeringPhaseTarget {
+    SteeringMovementWorld* world;
+    MovementBody body;
+    SourceRevision source;
+    std::uint64_t observationVersion;
+    SteeringEpoch epoch;
+    SteeringSettings limits;
+    std::optional<SteeringFacingObservation> facing;
+    std::optional<Vec3> velocity, angularVelocity;
+};
 struct SteeringExecutionBuild {
     MovementStatus status{MovementStatus::invalidSettings};
     MovementRefusal refusal{MovementRefusal::none};

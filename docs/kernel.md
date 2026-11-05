@@ -5652,3 +5652,62 @@ préparation et d'évaluation, avec zéro octet de scratch alloué.
 Les [preuves D67](evidence/steering-oriented-execution.zip) regroupent
 le contexte, les scripts et 18 journaux en 31 699 octets, SHA256
 `8f11e3b2f1e1792a216fca9472fb8d2fff2e3f0b616b21217607e5bb1f045a8c`.
+
+<a id="steering-guide-junctions"></a>
+
+## Admission orientée aux jonctions — T16h/D68
+
+Une politique de phase peut joindre un `SteeringPhaseTarget` à
+son extrémité. Il lie les préférences et les limites au monde,
+au corps, à la source, à la version de l'observation, au repère
+et au temps utilisés. Les paramètres et l'observation de cap
+sont copiés par valeur pour la durée de la préparation. La
+validation du corps passe par le même adaptateur typé que dans
+[D67](#steering-oriented-execution), puis la politique applique
+son contrôle additionnel. L'attestation de phase et ses données
+empruntées ne persistent pas dans les commandes.
+
+L'orientation peut être ajustée entre deux phases seulement si
+la jonction est ordinaire et si les phases partagent la même
+instance de modèle et sa révision. Le guide conserve ses positions,
+supports, événements et état final. Le plafond de coût de la politique
+reste vérifié avant publication. Une politique
+respecte en plus les clôtures sémantiques fournies par son hôte.
+L'identité opaque ne peut représenter que des changements d'état
+autorisés par cette politique et vérifiés par le monde typé.
+Lorsqu'une phase suivante démarre avec une pose observée différente
+de celle du guide, elle exige une nouvelle validation orientée,
+y compris si sa propre sortie est verrouillée. Les permis
+coordonnés utilisent leur contrat d'admission dédié.
+
+Les comparaisons consultent deux phases voisines à chaque
+jonction, avec un coût **O(1)** en temps et mémoire hors modèle,
+monde et politique. La préparation, les limites de travail
+et le quota temporaire sont ceux du propriétaire existant.
+L'état de recherche, le candidat et le protocole de reçus
+gardent leur représentation. En cas de refus, le dernier
+propriétaire confirmé garde l'autorité jusqu'au reçu d'arrêt.
+
+Reynolds (S01) motive la séparation de la préférence et de sa
+réalisation. Shoemake (S124) et Baraff (S125) motivent la continuité
+de la pose et de ses vitesses. LaValle (S126) motive la vérification
+du corps sur le segment entier. L'autre option examinée, enchaîner
+des phases locales D67, ferait repasser chaque frontière par un
+relâchement et une nouvelle acquisition du droit de mouvement.
+Voir les [sources](research/refoundation_sources.md).
+
+Les hôtes analytiques d'essai réalisent trois phases au sol et en
+volume, avec inversion de vitesse angulaire et retour à la pose
+finale prescrite. Une variante touche le mur pendant l'inversion
+alors que les deux extrémités sont libres. Le suivi circulaire
+avec déplacement du centre et l'intégration au builder de suivi
+restent des étapes de T16h.
+
+Les cinq nouveaux cas et les 35 régressions directes passent sous
+Windows et Linux. ASan/UBSan valide les cinq nouveaux cas. Les
+consommateurs du SDK installé, le format et le contrôle des trois
+unités C++ ciblées passent. Les parcours utilisent chacun 91 crédits
+avec la construction du guide et zéro octet de scratch à l'admission.
+Les [preuves D68](evidence/steering-guide-junctions.zip) regroupent
+le contexte, les scripts et 18 journaux en 30 887 octets, SHA256
+`066b54791e85b3a3f3eb5544e421daea17b31beb2102bb19349c17f144d60413`.

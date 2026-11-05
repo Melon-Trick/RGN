@@ -101,9 +101,19 @@ public:
     Vec3 gravity() const noexcept override {
         return {};
     }
-    MovementBodyCheck
-    validate(const MovementCandidate&, MovementTrajectory&, WorkContext&) override {
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& trajectory,
+                               WorkContext&) override {
         ++ordinaryChecks;
+        const auto& request = candidate.request();
+        if (neutralGuide && request.initial == current.state && request.terminal == current.state) {
+            const auto bounds = trajectory.bounds(0, trajectory.duration());
+            if (bounds.status == MovementStatus::ready
+                && bounds.bounds->minimum() == current.state.position
+                && bounds.bounds->maximum() == current.state.position
+                && dot(current.state.position, cross(axis, forward)) < wall)
+                return checked(MovementStatus::ready, MovementRefusal::none);
+        }
         return checked(MovementStatus::unsupported, MovementRefusal::coverage);
     }
     MovementEndpointResult resolveSteering(const SteeringLocomotionInput& in,
@@ -167,16 +177,22 @@ public:
         if (current.state.support
             && (bounds.bounds->minimum().y != 0 || bounds.bounds->maximum().y != 0))
             return checked(MovementStatus::refused, MovementRefusal::support);
-        if (first.speed < 0 || last.speed < 0 || first.angle < 0 || last.angle > std::numbers::pi)
+        // The analytic constant-acceleration angle can reverse once. Include
+        // its interior extremum, then bound the tip over the entire angle
+        // interval. O(1) work/scratch excluding trajectory bounds. Separate
+        // maxima for centre and tip conservatively cover combined motion.
+        auto minimum = double(std::min(first.angle, last.angle));
+        auto maximum = double(std::max(first.angle, last.angle));
+        if (double(first.speed) * last.speed < 0) {
+            const auto acceleration = (double(last.speed) - first.speed) / t.duration();
+            const auto extremum =
+                first.angle - double(first.speed) * first.speed / (2 * acceleration);
+            minimum = std::min(minimum, extremum);
+            maximum = std::max(maximum, extremum);
+        }
+        if (minimum < 0 || maximum > std::numbers::pi)
             return checked(MovementStatus::unsupported, MovementRefusal::coverage);
-
-        // An oriented unit segment against a half-space. Its rotation is
-        // monotone over [0, pi] so the sine maximum is at an endpoint or pi/2.
-        // O(1) work/storage for this fixture, excluding trajectory bounds. The
-        // sum of separate centre/tip maxima is conservative when translating.
-        const auto a = double(first.angle);
-        const auto b = double(last.angle);
-        const auto tip = std::sin(std::clamp(std::numbers::pi / 2, a, b));
+        const auto tip = std::sin(std::clamp(std::numbers::pi / 2, minimum, maximum));
         if (dot(bounds.bounds->maximum(), side) + tip >= wall)
             return checked(MovementStatus::refused, MovementRefusal::collision);
         return checked(MovementStatus::ready, MovementRefusal::none);
@@ -202,6 +218,8 @@ public:
         } else {
             require(current.owner == command.execution(),
                     "only the existing owner drives the body");
+            if (command.kind() == MovementCommandKind::transition)
+                require(current.state == r.initial, "transition starts from the observed pose");
             if (command.kind() == MovementCommandKind::advance) {
                 // Independent physical integration over the requested tick,
                 // with forces from the host's own constant-acceleration law.
@@ -247,7 +265,8 @@ public:
     Vec3 axis;
     MovementObservation current;
     double wall{100};
-    bool unsupported{}, endpointsOnly{}, memoryFailure{}, mutateRevision{}, deviate{};
+    bool unsupported{}, endpointsOnly{}, memoryFailure{}, mutateRevision{}, deviate{},
+        neutralGuide{};
     unsigned resolutions{}, sweeps{}, ordinaryChecks{};
     std::optional<ExecutionReceipt> lastReceipt;
 };
@@ -494,6 +513,214 @@ void resources() {
                 static_cast<unsigned long long>(success.work.used()),
                 ready.preparation.peakBytes);
 }
+
+constexpr SourceRevision guideRevision{24, 1};
+enum class GuideCase {
+    standard,
+    otherModel,
+    unlockedFinal,
+    missingProof,
+    staleProof
+};
+
+class GuidePolicy final : public MovementPhasePolicy {
+public:
+    GuidePolicy(Fixture& fixture, GuideCase scenario) : fixture_(fixture), scenario_(scenario) {}
+    SourceRevision revision() const noexcept override {
+        return {25, 1};
+    }
+    SourceRevision inputRevision() const noexcept override {
+        return guideRevision;
+    }
+    MovementPhaseTarget target(const MovementPhaseContext& context,
+                               WorkContext& work) const override {
+        const auto& observation = context.observation;
+        const auto& base = context.guide.phases()[context.phase].candidate.request();
+        auto& host = fixture_.host;
+        const auto side = cross(host.axis, forward);
+        const auto state = pose(observation.state.hostState);
+        const auto heading = forward * std::cos(state.angle) + side * std::sin(state.angle);
+        const SteeringEpoch epoch{host.steeringFrame(), observation.time};
+        const SteeringFacingObservation facing{heading, host.axis * state.speed, epoch};
+        const auto direction =
+            context.phase == 0 || (context.phase == 2 && scenario_ == GuideCase::unlockedFinal)
+                ? side
+                : (context.phase == 1 ? side * -1 : heading);
+        const SteeringComposition composition{
+            {observation.state.position + direction},
+            {},
+            {},
+            {},
+            SteeringFacingRequest{steeringAlgorithms::faceTarget, &facing, host.axis}};
+        const auto& settings = *fixture_.configuration->values().steering;
+        const auto preference = fixture_.registry.compose(
+            composition, observation.state, base.duration, settings, work.work, work.memory, epoch);
+        if (preference.status != SteeringStatus::ready)
+            return {{MovementStatus::invalidInput, MovementRefusal::none, {}}, 1};
+        auto endpoint = host.resolveSteering({observation,
+                                              settings,
+                                              &facing,
+                                              preference.velocity,
+                                              preference.angularVelocity,
+                                              base.duration},
+                                             work);
+        const auto version = observation.version - (scenario_ == GuideCase::staleProof ? 1 : 0);
+        const SteeringPhaseTarget proof{&host,
+                                        observation.body,
+                                        observation.source,
+                                        version,
+                                        epoch,
+                                        settings,
+                                        facing,
+                                        preference.velocity,
+                                        preference.angularVelocity};
+        return {std::move(endpoint),
+                1,
+                {},
+                scenario_ == GuideCase::missingProof && context.phase ? std::nullopt
+                                                                      : std::optional{proof}};
+    }
+    MovementBodyCheck validatePrepared(const MovementPhaseContext&,
+                                       const MovementCandidate& candidate,
+                                       MovementTrajectory&,
+                                       WorkContext&) const override {
+        ++admitted;
+        return {MovementStatus::ready,
+                MovementRefusal::none,
+                MovementCoverage::wholeMovement,
+                candidate.sourceRevision()};
+    }
+    mutable unsigned admitted{};
+
+private:
+    Fixture& fixture_;
+    GuideCase scenario_;
+};
+
+std::shared_ptr<GuidePolicy> installGuide(Fixture& fixture,
+                                          GuideCase scenario = GuideCase::standard) {
+    const auto initial = fixture.host.current.state;
+    fixture.host.neutralGuide = true;
+    std::array phases{MovementPhase{fixture.model, {}, .5},
+                      MovementPhase{fixture.model, {}, .5},
+                      MovementPhase{fixture.model, {}, .5}};
+    if (scenario == GuideCase::otherModel)
+        phases[1].model = std::make_shared<AngularRamp>();
+    const auto& config = fixture.configuration->values();
+    auto guide = MovementSequenceBuilder()
+                     .phases(phases)
+                     .checks(config.checks)
+                     .limits({phases.size(), 4096, 8192})
+                     .prepare({initial, initial, fixture.host.current.body},
+                              fixture.host,
+                              nullptr,
+                              guideRevision,
+                              fixture.work,
+                              fixture.memory);
+    require(guide.status == MovementStatus::ready && guide.sequence, "prepare neutral guide");
+    auto policy = std::make_shared<GuidePolicy>(fixture, scenario);
+    fixture.execution.emplace(std::move(guide.sequence),
+                              fixture.host,
+                              nullptr,
+                              config.execution,
+                              config.checks,
+                              grant,
+                              fixture.work,
+                              fixture.memory,
+                              policy);
+    return policy;
+}
+
+void advancePhase(Fixture& fixture, ExecutionEvent final = ExecutionEvent::advanced) {
+    fixture.tick(ExecutionEvent::began);
+    fixture.tick(ExecutionEvent::advanced);
+    fixture.tick(final);
+}
+
+void guided(bool ground) {
+    Fixture f(ground);
+    const auto policy = installGuide(f);
+    advancePhase(f);
+    require(f.host.current.owner == grant && f.host.current.state.hostState == token(.5, 2),
+            "first junction carries measured angular state under the original grant");
+    advancePhase(f);
+    require(f.host.current.owner == grant && f.host.current.state.hostState == token(.5, -2)
+                && f.execution->report().movementIndex == 1,
+            "second phase starts from the actual pose and reverses angular speed");
+    advancePhase(f, ExecutionEvent::completed);
+    require(!f.host.current.owner && f.host.current.state.hostState == token(0, 0)
+                && f.host.sweeps == 3 && f.host.ordinaryChecks == 3 && policy->admitted == 3,
+            "oriented sweep precedes policy approval on every phase including the locked endpoint");
+    require(bool(f.host.current.state.support) == ground, "the original support is preserved");
+    std::printf("guided phases work=%llu peak_preparation_bytes=%zu\n",
+                static_cast<unsigned long long>(f.work.used()),
+                f.execution->report().peakPreparationBytes);
+}
+
+void guidedSweep() {
+    Fixture f;
+    f.host.wall = .6;
+    const auto policy = installGuide(f);
+    advancePhase(f);
+    require(std::sin(.5) < f.host.wall && std::sin(.75) > f.host.wall,
+            "second phase endpoints clear but angular reversal hits");
+    const auto rejected = f.execution->propose(f.host.current, .25);
+    require(!rejected.command && rejected.update.report.authority == ExecutionAuthority::owned
+                && rejected.update.report.problem.refusal == MovementRefusal::collision
+                && f.host.current.state.hostState == token(.5, 2) && policy->admitted == 1,
+            "a refused sweep publishes no transition and preserves the last observed pose");
+    f.tick(ExecutionEvent::interrupted);
+    require(!f.host.current.owner, "release occurs on the interruption receipt");
+}
+
+void guidedJunctions() {
+    Fixture otherModel;
+    installGuide(otherModel, GuideCase::otherModel);
+    const auto changed = otherModel.execution->propose(otherModel.host.current, .25);
+    require(!changed.command
+                && changed.update.report.problem.movement == MovementStatus::invalidInput
+                && otherModel.host.sweeps == 0,
+            "identical revision tokens do not authorize a pose transfer across model instances");
+
+    Fixture missing;
+    installGuide(missing, GuideCase::missingProof);
+    advancePhase(missing);
+    const auto noProof = missing.execution->propose(missing.host.current, .25);
+    require(!noProof.command
+                && noProof.update.report.problem.movement == MovementStatus::invalidInput
+                && missing.host.sweeps == 1,
+            "an altered observed pose requires typed validation at the next phase");
+    missing.tick(ExecutionEvent::interrupted);
+
+    Fixture locked;
+    installGuide(locked, GuideCase::unlockedFinal);
+    advancePhase(locked);
+    advancePhase(locked);
+    const auto final = locked.execution->propose(locked.host.current, .25);
+    require(!final.command && final.update.report.problem.movement == MovementStatus::invalidInput
+                && locked.host.sweeps == 2,
+            "typed steering cannot rewrite the final pose");
+    locked.tick(ExecutionEvent::interrupted);
+}
+
+void guidedObservation() {
+    Fixture stale;
+    installGuide(stale, GuideCase::staleProof);
+    const auto replay = stale.execution->propose(stale.host.current, .25);
+    require(!replay.command && replay.update.report.problem.movement == MovementStatus::stale
+                && stale.host.sweeps == 0,
+            "same time with an older observation version is stale");
+
+    Fixture quota;
+    quota.configure(0);
+    installGuide(quota);
+    quota.host.memoryFailure = true;
+    const auto exhausted = quota.execution->propose(quota.host.current, .25);
+    require(!exhausted.command
+                && exhausted.update.report.problem.movement == MovementStatus::memoryLimit
+                && quota.host.sweeps == 0,
+            "callback scratch exhaustion prevents admission");
+}
 }
 
 int main(int argc, char** argv) {
@@ -510,6 +737,16 @@ int main(int argc, char** argv) {
             authority();
         else if (category == "resources")
             resources();
+        else if (category == "guided-ground")
+            guided(true);
+        else if (category == "guided-volume")
+            guided(false);
+        else if (category == "guided-sweep")
+            guidedSweep();
+        else if (category == "guided-junctions")
+            guidedJunctions();
+        else if (category == "guided-observation")
+            guidedObservation();
         else
             require(false, "unknown contract category");
         return 0;

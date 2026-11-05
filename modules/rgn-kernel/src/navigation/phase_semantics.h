@@ -22,6 +22,14 @@ inline bool editablePhaseVelocity(std::span<const PreparedMovementPhase> phases,
            && a.candidate.request().initial.hostState == a.candidate.request().terminal.hostState
            && b.candidate.request().initial.hostState == b.candidate.request().terminal.hostState;
 }
+// Pose IDs are defined by the live host/model. An ordinary junction cannot
+// carry a retargeted pose between different model instances or revisions.
+inline bool editableSteeringPose(std::span<const PreparedMovementPhase> phases,
+                                 std::size_t index) noexcept {
+    return editablePhaseVelocity(phases, index) && phases[index].model == phases[index + 1].model
+           && phases[index].candidate.modelRevision()
+                  == phases[index + 1].candidate.modelRevision();
+}
 // O(1) exact comparisons, no allocation. A fixed event may resolve a different
 // impulse delta from an already-tolerated actual initial state. Zero-event
 // guides cannot acquire impulses; identical inputs cannot acquire new effects.

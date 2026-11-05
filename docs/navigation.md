@@ -357,7 +357,10 @@ Le [builder d'exécution orientée D67](kernel.md#steering-oriented-execution)
 prépare une phase locale avec un modèle sélectionné et une capacité hôte
 de balayage orienté. La phase s'exécute sous la même autorité que les
 autres mouvements, avec un départ lié à l'observation et la pose vérifiée
-dans les reçus. L'admission orientée à l'intérieur d'un guide reste ouverte.
+dans les reçus. [D68](kernel.md#steering-guide-junctions) permet à une
+politique de phase d'admettre une pose ajustée aux jonctions ordinaires
+du même modèle. L'état final et les événements du guide gardent leur
+sens. Le builder de suivi orienté et la recette circulaire restent ouverts.
 
 ### Première tranche de préférences
 

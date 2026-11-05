@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/execution.h>
 #include "../support/quota_resource.h"
+#include "detail/steering_world.h"
 #include "phase_semantics.h"
 #include <algorithm>
 #include <cmath>
@@ -58,8 +59,9 @@ class PhaseWorld final : public MovementWorld {
 public:
     PhaseWorld(MovementWorld& world,
                const MovementPhasePolicy& policy,
-               const MovementPhaseContext& phase)
-        : world_(world), policy_(policy), phase_(phase) {}
+               const MovementPhaseContext& phase,
+               const SteeringPhaseTarget* steering)
+        : world_(world), policy_(policy), phase_(phase), steering_(steering) {}
     SourceRevision revision() const noexcept override {
         return world_.revision();
     }
@@ -69,7 +71,7 @@ public:
     MovementBodyCheck validate(const MovementCandidate& candidate,
                                MovementTrajectory& trajectory,
                                WorkContext& work) override {
-        const auto body = world_.validate(candidate, trajectory, work);
+        const auto body = validateBody(candidate, trajectory, work);
         if (body.status != MovementStatus::ready || body.refusal != MovementRefusal::none
             || body.coverage != MovementCoverage::wholeMovement
             || body.source != candidate.sourceRevision() || revision() != body.source
@@ -86,10 +88,46 @@ public:
     }
 
 private:
+    MovementBodyCheck validateBody(const MovementCandidate& candidate,
+                                   MovementTrajectory& trajectory,
+                                   WorkContext& work) {
+        if (!steering_)
+            return world_.validate(candidate, trajectory, work);
+        const SteeringLocomotionInput input{phase_.observation,
+                                            steering_->limits,
+                                            steering_->facing ? &*steering_->facing : nullptr,
+                                            steering_->velocity,
+                                            steering_->angularVelocity,
+                                            candidate.request().duration};
+        navigation_detail::SteeringWorldView view(*steering_->world, input);
+        return view.validate(candidate, trajectory, work);
+    }
+
     MovementWorld& world_;
     const MovementPhasePolicy& policy_;
     const MovementPhaseContext& phase_;
+    const SteeringPhaseTarget* steering_;
 };
+
+MovementStatus validateSteeringTarget(const SteeringPhaseTarget& steering,
+                                      const MovementObservation& observation,
+                                      const MovementWorld& world) {
+    if (steering.world != &world || steering.body.value != observation.body.value
+        || !steering.epoch.frame.identity || !steering.epoch.frame.revision
+        || !validSteeringSettings(steering.limits)
+        || (steering.velocity && !steering.velocity->finite())
+        || (steering.angularVelocity
+            && (!steering.angularVelocity->finite() || !steering.facing || !steering.limits.facing))
+        || (steering.facing
+            && (!steering.facing->forward.finite() || !steering.facing->angularVelocity.finite())))
+        return MovementStatus::invalidInput;
+    if (steering.source != observation.source || steering.observationVersion != observation.version
+        || steering.epoch.time != observation.time
+        || steering.epoch.frame != steering.world->steeringFrame()
+        || (steering.facing && steering.facing->epoch != steering.epoch))
+        return MovementStatus::stale;
+    return MovementStatus::ready;
+}
 }
 MovementExecution::MovementExecution(std::shared_ptr<const MovementModel> model,
                                      MovementCandidate candidate,
@@ -218,7 +256,8 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
                                                     const MovementObservation& observation,
                                                     const AvoidancePhaseInput* avoidance,
                                                     std::optional<SourceRevision>& coordination) {
-    const auto& base = movements_->phases()[index];
+    const auto phases = movements_->phases();
+    const auto& base = phases[index];
     auto request = base.candidate.request();
     request.initial = observation.state;
     if (!policy_)
@@ -227,15 +266,19 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
     const auto before = work_.used();
     std::size_t policyPeak = 0;
     double maximumCost = base.candidate.program().cost;
+    std::optional<SteeringPhaseTarget> steering;
     const MovementPhaseContext phase{*movements_,
                                      observation,
                                      index,
-                                     detail::editablePhaseVelocity(movements_->phases(), index),
-                                     avoidance};
+                                     detail::editablePhaseVelocity(phases, index),
+                                     avoidance,
+                                     detail::editableSteeringPose(phases, index)};
     const auto health = [&] {
         if (const auto p = coherent(); p.issue != ExecutionIssue::none)
             return p.movement == MovementStatus::ready ? MovementStatus::invalidInput : p.movement;
         if (base.model->revision() != base.candidate.modelRevision())
+            return MovementStatus::stale;
+        if (steering && steering->world->steeringFrame() != steering->epoch.frame)
             return MovementStatus::stale;
         if (work_.exhausted())
             return MovementStatus::workLimit;
@@ -296,16 +339,36 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
                     // Retain the old value: assigning request.terminal below
                     // must not also change the diagnostic's comparison operand.
                     const auto original = request.terminal;
+                    const bool changedPose = state.hostState != original.hostState;
+                    const bool changedInitialPose =
+                        request.initial.hostState != base.candidate.request().initial.hostState;
                     if (!state.velocity.finite() || state.position != original.position
                         || state.support != original.support
-                        || state.hostState != original.hostState
+                        || (changedPose
+                            && (!phase.adjustableSteeringPose || !target.steering
+                                || !target.steering->angularVelocity))
+                        || (changedInitialPose
+                            && (!index || !target.steering
+                                || !detail::editableSteeringPose(phases, index - 1)))
                         || (!phase.adjustableVelocity && state != original)
-                        || !std::isfinite(maximumCost) || maximumCost < 0)
+                        || !std::isfinite(maximumCost) || maximumCost < 0
+                        || (target.steering && target.coordination))
                         result.status = MovementStatus::invalidInput;
-                    else {
+                    else if (target.steering) {
+                        result.status =
+                            validateSteeringTarget(*target.steering, observation, world_);
+                        if (result.status == MovementStatus::ready && target.steering->velocity
+                            && (state.velocity - *target.steering->velocity).length()
+                                   > junctionChecks_->velocityTolerance) {
+                            result.status = MovementStatus::refused;
+                            result.refusal = MovementRefusal::velocity;
+                        }
+                    }
+                    if (result.status == MovementStatus::ready) {
                         request.terminal = state;
                         policyReport_->targetChanged = state != original;
                         coordination = target.coordination;
+                        steering = std::move(target.steering);
                     }
                 }
             }
@@ -313,7 +376,7 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
         if (const auto status = health(); status != MovementStatus::ready)
             result.status = status;
         if (result.status == MovementStatus::ready) {
-            PhaseWorld checked(world_, *policy_, phase);
+            PhaseWorld checked(world_, *policy_, phase, steering ? &*steering : nullptr);
             result =
                 prepareMovement(*base.model, request, checked, *junctionChecks_, work_, upstream_);
             if (result.status == MovementStatus::ready

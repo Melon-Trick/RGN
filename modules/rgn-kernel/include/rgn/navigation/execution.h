@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/movement/engagement.h>
-#include <rgn/movement/movement_sequence.h>
+#include <rgn/navigation/steering_execution.h>
 #include <memory>
 
 namespace rgn {
@@ -45,15 +45,19 @@ struct MovementPhaseContext {
     // permissions (models/mandatory junctions) belong to the trusted host policy.
     bool adjustableVelocity;
     const AvoidancePhaseInput* avoidance{};
+    bool adjustableSteeringPose{};
 };
 struct MovementPhaseTarget {
     MovementEndpointResult endpoint;
     double maximumCost;
     std::optional<SourceRevision> coordination{};
+    std::optional<SteeringPhaseTarget> steering{};
 };
 // A trusted admission policy, not an actuator/controller. Return the guide's
 // endpoint, possibly with a different velocity, and an explicit finite cost cap.
-// Point/support/hostState/body/duration and event semantics remain immutable.
+// Point/support/body/duration and event semantics remain immutable. A typed
+// steering target can change orientation at an adjustable junction only if
+// the policy permits it. Semantic fences remain the policy's responsibility.
 // A fixed impulse event is still resolved by its model from the actual initial
 // state, under the existing observation tolerances and whole-body validation.
 // The owner ALWAYS physically prepares the result. Same inputs/epochs imply

@@ -50,9 +50,31 @@ refusée ne change ni le plan ni l'autorité physique.
 
 ### Prochaine action
 
-Relever les champs verrouillés par `preparePhase`, les références
-de modèle conservées par les commandes et les conditions d'admission
-du guide. Construire un cas circulaire où la deuxième phase démarre
-avec une pose non nulle observée et où une troisième phase est
-refusée si son balayage touche un obstacle. Définir le raccord et ses
-sources avant d'écrire le contrat.
+**D69 — Parcours circulaire avec suivi orienté.** Le
+[raccord D68](docs/kernel.md#steering-guide-junctions) conserve la même
+autorité et la pose finale sur trois phases orientées. Il valide chaque
+balayage depuis la pose observée. Les essais D68 gardent le centre fixe.
+
+Construire la politique C++ de suivi qui transforme des observations
+fraîches en cibles D68 avec le registre et les limites du profil.
+Réutiliser les autorisations de modèles et les jonctions fixes du
+builder existant. Comparer une cible fournie par phase à une requête
+hôte dans le contexte de phase. Éviter de retenir des observations
+empruntées ou de recalculer une préférence à partir d'un reçu ancien.
+Le modèle reste responsable du raccord à la position du guide et
+la validation orientée porte sur le candidat complet.
+
+Comparer la correction radiale et la tangente d'un
+[champ de guidage](https://arxiv.org/abs/1610.04391) avec le
+[suivi par anticipation](https://www.ri.cmu.edu/publication_view.html?pub_id=278).
+Le [résultat sur les courbes fermées](https://arxiv.org/abs/2012.01826)
+délimite les promesses de convergence. Étudier l'effet du pas et de la
+saturation avec [Nešić et Laila](https://eprints.soton.ac.uk/203207/)
+avant de choisir une correction supplémentaire. Utiliser une recette
+sur les primitives existantes lorsqu'elles suffisent.
+
+Vérifier un arc au sol et en volume avec déplacement observé, contrôle
+du rayon et du cap entre les jonctions et continuité des vitesses sous
+une seule autorité. Ajouter un refus pendant une phase ultérieure, des
+clôtures et des observations périmées. Mesurer les erreurs avec leurs
+hypothèses et ne qualifier la recette dans le catalogue qu'après preuve.

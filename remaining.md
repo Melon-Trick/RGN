@@ -171,7 +171,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   résolues par profil. [D67](docs/kernel.md#steering-oriented-execution)
   qualifie leur réalisation simultanée sur une phase locale au sol et en
   volume, avec contrôle continu du corps et reçus sous l'autorité existante.
-  L'enchaînement de phases orientées et les recettes d'orbite restent ouverts.
+  [D68](docs/kernel.md#steering-guide-junctions) vérifie trois phases
+  orientées au sol et en volume sous la même autorité, avec pose finale
+  fixée et refus avant publication si le corps touche un obstacle.
+  Le builder de suivi orienté et les recettes d'orbite restent ouverts.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

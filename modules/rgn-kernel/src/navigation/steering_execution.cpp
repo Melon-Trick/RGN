@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
 #include "../support/quota_resource.h"
+#include "detail/steering_world.h"
 #include "steering_status.h"
 #include <algorithm>
 #include <cmath>
@@ -14,34 +15,6 @@ struct Leave {
     }
 };
 
-// The existing preparation owns trajectory checks and resources. This scoped
-// view selects the opted-in whole-body check; it never enters the execution.
-class SteeringWorldView final : public MovementWorld {
-public:
-    SteeringWorldView(SteeringMovementWorld& world, const SteeringLocomotionInput& input)
-        : world_(world), input_(input) {}
-    SourceRevision revision() const noexcept override {
-        return world_.revision();
-    }
-    Vec3 gravity() const noexcept override {
-        return world_.gravity();
-    }
-    MovementBodyCheck validate(const MovementCandidate& candidate,
-                               MovementTrajectory& trajectory,
-                               WorkContext& context) override {
-        const auto checked = world_.validateSteering(input_, candidate, trajectory, context);
-        if (static_cast<unsigned>(checked.status)
-                > static_cast<unsigned>(MovementStatus::phaseLimit)
-            || static_cast<unsigned>(checked.refusal)
-                   > static_cast<unsigned>(MovementRefusal::endpoint))
-            return {MovementStatus::invalidInput, MovementRefusal::none, {}, revision()};
-        return checked;
-    }
-
-private:
-    SteeringMovementWorld& world_;
-    const SteeringLocomotionInput& input_;
-};
 }
 
 SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
@@ -207,7 +180,7 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
         return result;
     }
 
-    SteeringWorldView checked(locomotion, input);
+    navigation_detail::SteeringWorldView checked(locomotion, input);
     const auto prepared =
         prepareMovement(*model,
                         {observation.state, *endpoint.state, observation.body, duration},
