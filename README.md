@@ -117,7 +117,9 @@ qualifie le refus avant effet et le freinage différé après un passage protég
 Une [branche de freinage préparée](docs/kernel.md#coordination-contingency)
 autorise aussi un arrêt anticipé à un instant défini quand les deux
 trajectoires sont compatibles avec le passage. Les acteurs externes gardent
-leurs bornes de déplacement. L'adoption de groupe reste ouverte.
+leurs bornes de déplacement. Un [goulet avec refuge](docs/kernel.md#coordination-corridor)
+est qualifié avec des créneaux explicites sur support et en volume.
+L'adoption de groupe et le choix en ligne des créneaux restent ouverts.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des

@@ -5364,3 +5364,61 @@ objets externes. Le format et le nommage ciblé passent. Les
 [preuves D62](evidence/coordination-contingency.zip) contiennent le contexte,
 les scripts et 39 journaux. Archive de 34 955 octets, SHA256
 `043562fc1d65b0b9d6e3eadcdbed00f46a328ee590390ae0024caeb049fd5efb`.
+
+<a id="coordination-corridor"></a>
+
+## Échange dans un couloir à une voie — T17c/D63
+
+Le pilote compose deux hôtes de forces avec le suivi natif et les permis
+existants. Les murs délimitent une voie de 0,32 unité pour des corps de
+0,20 unité de largeur. Le domaine limite aussi la hauteur libre à 0,32
+unité. Un refuge ouvre le mur latéral au centre. L'essai sur support et
+l'essai en volume partagent le plan de déplacement. Le corps sur support
+suit sa contrainte de contact.
+
+L'échange comprend cinq créneaux de deux secondes. Le premier corps
+atteint le milieu et entre dans le refuge, le second traverse la voie,
+puis le premier revient dans la voie et poursuit jusqu'à l'autre bout.
+Chaque créneau utilise le maintien physiquement appliqué de l'autre corps
+avec un reçu et un permis frais. Les deux reçus terminaux précèdent la
+réattribution des rôles. La comparaison du créneau central conserve le
+même trajet et la même observation du pair. Elle retire son engagement et
+applique la borne externe de déplacement du voisinage.
+
+Le contrôle sans refuge conserve les mêmes bornes verticales. Lorsque
+les deux corps partagent une abscisse, les positions accessibles en
+largeur et en hauteur ne permettent pas à leurs enveloppes de se croiser.
+Le pilote demande une sortie latérale puis un échange frontal. Il teste
+aussi le refus d'un ancien permis après remplacement du maintien et la
+consommation du quota de voisins par un pair engagé.
+
+L'horaire est choisi par le pilote. Le noyau prépare, vérifie et exécute
+les phases individuelles. La mémoire de coordination est bornée à un
+permis actif pour deux corps dans cet essai. L'adoption simultanée de
+plusieurs nouveaux programmes, le choix en ligne des créneaux et le
+passage à l'échelle restent des travaux distincts.
+
+Les quatre nouvelles catégories et les 22 régressions du pilote passent
+sur Windows et Linux. Les 26 scénarios passent aussi sous ASan/UBSan.
+Le créneau central est refusé avec la seule observation du pair et admis
+avec son maintien engagé. Sans refuge, la sortie latérale rencontre le
+mur et l'échange frontal est refusé avant tout pas physique. Un permis
+ancien et un quota de voisins insuffisant empêchent aussi l'application.
+Les deux corps échangent leurs extrémités à 10 s. Chaque essai observe
+160 pas physiques et un écart minimal de 0,75 unité aux observations
+synchronisées. Le pilote consomme 3 006 crédits sur support et 2 608 en
+volume, dont la préparation, le contrôle indépendant et la physique.
+Le pic de stockage suivi par le PMR est de 3 816 octets sur les deux
+parcours et revient à zéro en fin d'essai. Cette mesure exclut les objets
+du pilote et les allocations hors PMR. Le format et le nommage passent.
+
+Le profil Linux Debug répète les deux parcours 256 fois, soit 512
+échanges et 1 024 arrivées. La médiane de trois exécutions est de 1,466 s.
+La FlameGraph compte 273 échantillons à 199 Hz. Les poids inclusifs sont
+de 34,1 % pour l'application physique des pas, 11,0 % pour le contrôle
+du domaine et 2,2 % pour la vérification continue entre corps. Ces
+pourcentages peuvent se recouvrir. Le profil inclut le montage du
+scénario et son contrôle indépendant. Les
+[preuves D63](evidence/coordination-corridor.zip) conservent 35 journaux,
+le contexte, les scripts et la FlameGraph en 60 343 octets, SHA256
+`4c159985a784b4fdc5bb1bde4a87554b612ba49201715c280f6fd1f3282d4674`.

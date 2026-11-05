@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T17c/D63 couvre l'échange physique dans un goulet avec ou sans refuge.
+Cibler `rgn.corridor-` et les régressions de coordination, contingence et
+suivi du même pilote. Rejouer cette portée sous ASan/UBSan. Le profil
+opté `rgn.navigation-following-contracts profile-corridor 256` couvre les
+échanges sur support et en volume. Réutiliser les arbres existants,
+vérifier le format et le nommage de l'unité de test.
+
 T17c/D62 couvre le freinage à une frontière d'horloge et le maintien à
 l'arrêt. Cibler `rgn.contingency-` avec les régressions de coordination,
 suivi, exécution et admission continue. Rejouer le pilote de suivi sous

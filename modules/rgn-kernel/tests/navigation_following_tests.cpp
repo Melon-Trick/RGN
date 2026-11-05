@@ -842,14 +842,15 @@ void resources() {
 constexpr SourceRevision crowdFrame{80, 1};
 constexpr PathAvoidanceSettings avoidanceSettings{crowdFrame, 1e-6, 4, 12};
 
-AvoidancePopulation population(Fixture& fixture,
+AvoidancePopulation population(const MovementObservation& self,
+                               WorkBudget& work,
+                               std::pmr::memory_resource& memory,
                                std::uint64_t revision,
                                std::optional<Vec3> peer = {},
                                double horizon = 4,
                                SourceRevision frame = crowdFrame,
                                std::optional<MovementObservation> engaged = {},
                                double maximumActorSpeed = 1) {
-    const auto self = fixture.host.observe({1}, fixture.actual);
     const auto envelope = [](Vec3 point) {
         constexpr Vec3 half{.1, .1, .1};
         return *Aabb::fromCorners(point - half, point + half);
@@ -873,17 +874,34 @@ AvoidancePopulation population(Fixture& fixture,
                                       self.time,
                                       Aabb::fromCorners({-30, -30, -30}, {30, 30, 30})},
                                      {observations.size(), 2, 65536},
-                                     fixture.setup,
-                                     fixture.memory);
+                                     work,
+                                     memory);
     require(snapshot.status == NeighborStatus::ready && snapshot.source,
             "publish current neighbors");
     const auto result = AvoidancePopulation::prepare(
         snapshot.source,
         {horizon, maximumActorSpeed, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
-        fixture.setup);
+        work);
     require(result.status == NeighborStatus::ready && result.population,
             "prepare one shared population");
     return *result.population;
+}
+AvoidancePopulation population(Fixture& fixture,
+                               std::uint64_t revision,
+                               std::optional<Vec3> peer = {},
+                               double horizon = 4,
+                               SourceRevision frame = crowdFrame,
+                               std::optional<MovementObservation> engaged = {},
+                               double maximumActorSpeed = 1) {
+    return population(fixture.host.observe({1}, fixture.actual),
+                      fixture.setup,
+                      fixture.memory,
+                      revision,
+                      peer,
+                      horizon,
+                      frame,
+                      engaged,
+                      maximumActorSpeed);
 }
 
 void avoidanceConfiguration() {
@@ -1061,7 +1079,7 @@ void avoidanceResources() {
 }
 // A serialized test scheduler for one active dependency, not a general
 // coordinator. Admission, each tick, and retirement use O(1) work/storage.
-class CrossingCoordination final : public ForceCoordination {
+class PairCoordination final : public ForceCoordination {
 public:
     void bind(const ForceHost& host, const MovementExecution& execution) {
         leaderHost_ = &host;
@@ -1187,7 +1205,7 @@ private:
 };
 
 struct Crossing {
-    CrossingCoordination coordination;
+    PairCoordination coordination;
     Fixture follower;
     SceneWorld leaderWorld;
     MovementState first, last;
@@ -1754,11 +1772,308 @@ void contingencyResources() {
                 && !crossing.follower.host.snapshot().owner,
             "contingency verification shares the execution credits without publishing effects");
 }
+
+// Physical corridor shared by the support and free-space cases. The ceiling
+// and wall spacing prevent an unnoticed second lane or vertical bypass.
+SceneWorld corridorWorld(MovementBody body, bool ground, bool refuge) {
+    const double level = ground ? 0. : 2.;
+    SceneWorld world(
+        BoxBodyWorld{body, {50, 1}, ground ? Vec3{0, -10, 0} : Vec3{}, {.1, .1, .1}, ground, 0, 20},
+        ground ? std::vector<Platform>{{-3, 3, -.5, 1.5}} : std::vector<Platform>{});
+    world.domain = Aabb::fromCorners({-2.5, level - .16, -.4}, {2.5, level + .16, 1.1});
+    const auto wall = [&](double first, double last, double near, double far) {
+        world.physics.obstacles.push_back(
+            *Aabb::fromCorners({first, level - .3, near}, {last, level + .3, far}));
+    };
+    wall(-3, 3, -.5, -.16);
+    if (refuge) {
+        wall(-3, -.35, .16, 1.5);
+        wall(.35, 3, .16, 1.5);
+    } else
+        wall(-3, 3, .16, 1.5);
+    return world;
+}
+
+MovementState corridorState(bool ground, double x, double z = 0) {
+    return {
+        {x, ground ? 0. : 2., z}, {}, ground ? std::optional(MovementSupport{1}) : std::nullopt, 0};
+}
+
+struct CorridorActor {
+    SceneWorld world;
+    ForceHost host;
+    CorridorActor(
+        MovementBody body, bool ground, bool refuge, double start, ForceCoordination& coordination)
+        : world(corridorWorld(body, ground, refuge)),
+          host(world,
+               world,
+               body,
+               corridorState(ground, start),
+               {2,
+                1000,
+                20,
+                20,
+                1e-7,
+                1e-7,
+                1e-7,
+                65536,
+                ground ? ForceConstraint::support : ForceConstraint::freeSpace,
+                1e-7},
+               &coordination) {}
+};
+
+struct Corridor {
+    PairCoordination coordination;
+    Memory memory;
+    WorkBudget work{credits};
+    WorkContext actual{work, memory};
+    CorridorActor left, right;
+    std::array<std::shared_ptr<const MovementModel>, 1> models;
+    std::shared_ptr<const SteeringRegistry> steering = std::make_shared<SteeringRegistry>();
+    std::uint64_t nextExecution{}, nextPopulation{};
+    double minimumGap = std::numeric_limits<double>::max();
+    static constexpr double duration = 2, tick = .125;
+    static constexpr unsigned ticks = static_cast<unsigned>(duration / tick);
+    static inline const MovementChecks checks{65536, 1e-7, 1e-7};
+    static inline const MovementExecutionSettings executionSettings{1e-6, 1e-6, 1e-6, tick, 65536};
+
+    Corridor(bool ground, bool refuge)
+        : left({1}, ground, refuge, -2, coordination), right({2}, ground, refuge, 2, coordination),
+          models{Chain(ground).model} {}
+
+    std::unique_ptr<MovementExecution>
+    nominate(CorridorActor& actor,
+             MovementState goal,
+             bool useFollowing,
+             PathAvoidanceSettings avoidance = avoidanceSettings) {
+        const auto before = actor.host.snapshot();
+        const SourceRevision execution{88, ++nextExecution};
+        if (!useFollowing) {
+            const auto prepared = prepareMovement(*models[0],
+                                                  {before.state, goal, before.body, duration},
+                                                  actor.world,
+                                                  checks,
+                                                  work,
+                                                  memory);
+            require(prepared.candidate.has_value(), "corridor holder has a physically valid phase");
+            return std::make_unique<MovementExecution>(models[0],
+                                                       *prepared.candidate,
+                                                       actor.world,
+                                                       executionSettings,
+                                                       execution,
+                                                       work,
+                                                       memory);
+        }
+        const std::array phases{MovementPhase{models[0], {}, duration, goal}};
+        auto prepared = MovementSequenceBuilder()
+                            .phases(phases)
+                            .checks(checks)
+                            .limits({1, 65536, 65536})
+                            .prepare({before.state, goal, before.body},
+                                     actor.world,
+                                     nullptr,
+                                     {89, nextExecution},
+                                     work,
+                                     memory);
+        require(prepared.sequence != nullptr, "corridor follower phase clears static geometry");
+        auto options = settings();
+        options.following->selection.avoidance = avoidance;
+        const auto policy =
+            PathFollowingBuilder()
+                .steering(steering, *options.steering)
+                .settings(options.following->selection)
+                .permissions({{90, 1}, prepared.sequence->revision(), models, {}})
+                .weights(weights)
+                .checks(checks)
+                .build(*prepared.sequence, actor.world, {91, nextExecution}, 65536, work, memory);
+        require(policy.policy != nullptr, "corridor builds the shared following policy");
+        return std::make_unique<MovementExecution>(std::move(prepared.sequence),
+                                                   actor.world,
+                                                   nullptr,
+                                                   executionSettings,
+                                                   checks,
+                                                   execution,
+                                                   work,
+                                                   memory,
+                                                   policy.policy);
+    }
+
+    void
+    apply(CorridorActor& actor, MovementExecution& execution, const ExecutionProposal& proposal) {
+        require(proposal.command.has_value(), "corridor command available");
+        const auto receipt = actor.host.submit(*proposal.command, actual);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "corridor command physically applied");
+        execution.acknowledge(receipt);
+    }
+
+    void beginPeer(CorridorActor& actor, MovementExecution& execution) {
+        coordination.bind(actor.host, execution);
+        apply(actor, execution, execution.propose(actor.host.snapshot(), tick));
+        require(execution.engagement().has_value(), "peer phase is backed by the applied receipt");
+    }
+
+    ExecutionProposal propose(CorridorActor& actor,
+                              MovementExecution& execution,
+                              const MovementEngagement& hold,
+                              bool committed = true) {
+        const auto before = actor.host.snapshot();
+        const auto neighbors = population(before,
+                                          work,
+                                          memory,
+                                          ++nextPopulation,
+                                          {},
+                                          duration,
+                                          crowdFrame,
+                                          hold.observation(),
+                                          5);
+        if (!committed) {
+            const AvoidancePhaseInput input{neighbors, 0};
+            return execution.propose(before, tick, &input);
+        }
+        const std::array entries{AvoidanceCommitment{1, hold, 1e-6}};
+        const auto& permit =
+            coordination.offer(before, hold, neighbors.source()->description().revision, nullptr);
+        const AvoidancePhaseInput input{neighbors, 0, entries, &permit};
+        return execution.propose(before, tick, &input);
+    }
+
+    // One holder and one follower per slot. Both release on their observed
+    // endpoints before the pilot can select the next pair of roles.
+    void leg(CorridorActor& mover,
+             CorridorActor& waiter,
+             MovementState target,
+             bool compareIndependent = false) {
+        const auto waitState = waiter.host.snapshot().state;
+        auto moving = nominate(mover, target, true);
+        auto waiting = nominate(waiter, waitState, false);
+        beginPeer(waiter, *waiting);
+        const auto hold = waiting->engagement();
+        if (compareIndependent) {
+            auto independent = nominate(mover, target, true);
+            const auto refused = propose(mover, *independent, *hold, false);
+            require(!refused.command && !mover.host.snapshot().owner
+                        && refused.update.report.problem.refusal == MovementRefusal::coverage,
+                    "a merely observed waiter does not authorize the same confined pass");
+        }
+        apply(mover, *moving, propose(mover, *moving, *hold));
+        for (unsigned step = 0; step < ticks; ++step) {
+            const auto a = waiting->propose(waiter.host.snapshot(), tick);
+            const auto b = moving->propose(mover.host.snapshot(), tick);
+            apply(waiter, *waiting, a);
+            apply(mover, *moving, b);
+            const auto held = waiter.host.snapshot(), moved = mover.host.snapshot();
+            require(held.time == moved.time && held.state == waitState,
+                    "the declared hold stays stationary on the physical clock");
+            minimumGap =
+                std::min(minimumGap, (held.state.position - moved.state.position).length());
+        }
+        require(mover.host.snapshot().state == target && !mover.host.snapshot().owner
+                    && !waiter.host.snapshot().owner
+                    && waiting->report().phase == ExecutionPhase::completed
+                    && moving->report().phase == ExecutionPhase::completed,
+                "both terminal receipts precede role changes");
+    }
+};
+
+void corridorPass(bool reportMetrics = true) {
+    for (const bool ground : {true, false}) {
+        Corridor corridor(ground, true);
+        auto& a = corridor.left;
+        auto& b = corridor.right;
+        const auto west = a.host.snapshot().state, east = b.host.snapshot().state;
+        const auto junction = corridorState(ground, 0);
+        const auto refuge = corridorState(ground, 0, .75);
+        corridor.leg(a, b, junction);
+        corridor.leg(a, b, refuge);
+        corridor.leg(b, a, west, true);
+        corridor.leg(a, b, junction);
+        corridor.leg(a, b, east);
+        require(a.host.snapshot().state == east && b.host.snapshot().state == west
+                    && a.host.snapshot().time == 10 && b.host.snapshot().time == 10
+                    && corridor.minimumGap > .7 && corridor.memory.tracked.live == 0,
+                "the two bodies exchange ends in the walled scene and retire tracked storage");
+        if (reportMetrics)
+            std::printf("corridor %s gap=%.6f ticks=%llu work=%llu tracked_peak=%zu\n",
+                        ground ? "support" : "volume",
+                        corridor.minimumGap,
+                        static_cast<unsigned long long>(a.host.physicsSteps + b.host.physicsSteps),
+                        static_cast<unsigned long long>(corridor.work.used()),
+                        corridor.memory.tracked.peak);
+    }
+}
+
+void corridorDenied() {
+    for (const bool ground : {true, false}) {
+        Corridor corridor(ground, false);
+        auto& a = corridor.left;
+        auto& b = corridor.right;
+        const auto lateral = prepareMovement(
+            *corridor.models[0],
+            {corridorState(ground, 0), corridorState(ground, 0, .75), {1}, Corridor::duration},
+            a.world,
+            Corridor::checks,
+            corridor.work,
+            corridor.memory);
+        require(!lateral.candidate && lateral.status == MovementStatus::refused
+                    && lateral.refusal == MovementRefusal::collision,
+                "closing the bay prevents lateral escape in both domains");
+        const auto west = a.host.snapshot(), east = b.host.snapshot();
+        auto moving = corridor.nominate(a, east.state, true);
+        auto opposing = corridor.nominate(b, west.state, false);
+        corridor.beginPeer(b, *opposing);
+        const auto result = corridor.propose(a, *moving, *opposing->engagement());
+        require(!result.command && result.update.report.problem.refusal == MovementRefusal::coverage
+                    && a.host.snapshot().version == west.version && !a.host.snapshot().owner
+                    && a.host.physicsSteps == 0 && b.host.physicsSteps == 0,
+                "static paths are valid but a head-on exchange fails before a physical step");
+    }
+}
+
+void corridorHandoff() {
+    Corridor corridor(true, true);
+    auto& a = corridor.left;
+    auto& b = corridor.right;
+    auto moving = corridor.nominate(a, corridorState(true, 0), true);
+    auto holding = corridor.nominate(b, b.host.snapshot().state, false);
+    corridor.beginPeer(b, *holding);
+    const auto offered = corridor.propose(a, *moving, *holding->engagement());
+    require(offered.command.has_value(), "candidate has the first hold's permit");
+    for (unsigned i = 0; i < Corridor::ticks; ++i)
+        corridor.apply(b, *holding, holding->propose(b.host.snapshot(), Corridor::tick));
+    require(!b.host.snapshot().owner && holding->report().phase == ExecutionPhase::completed,
+            "the holder reaches its observed terminal receipt");
+    auto replacement = corridor.nominate(b, b.host.snapshot().state, false);
+    corridor.beginPeer(b, *replacement);
+    const auto before = a.host.snapshot();
+    const auto refused = a.host.submit(*offered.command, corridor.actual);
+    require(refused.status == ExecutionReceiptStatus::declined
+                && refused.problem.movement == MovementStatus::stale
+                && a.host.snapshot().version == before.version && !a.host.snapshot().owner,
+            "a subsequent stationary hold cannot spend the old permit");
+}
+
+void corridorResources() {
+    Corridor corridor(false, true);
+    auto& a = corridor.left;
+    auto& b = corridor.right;
+    auto capped = avoidanceSettings;
+    capped.maximumNeighbors = 0;
+    auto moving = corridor.nominate(a, corridorState(false, 0), true, capped);
+    auto waiting = corridor.nominate(b, b.host.snapshot().state, false);
+    corridor.beginPeer(b, *waiting);
+    const auto refused = corridor.propose(a, *moving, *waiting->engagement());
+    require(!refused.command && refused.update.report.problem.movement == MovementStatus::phaseLimit
+                && !a.host.snapshot().owner,
+            "the protected waiter counts against the configured neighbor capacity");
+}
 }
 int main(int argc, char** argv) {
     try {
         const std::string_view mode = argc > 1 ? argv[1] : "";
-        if (argc == 3 && (mode == "profile" || mode == "profile-coordination")) {
+        if (argc == 3
+            && (mode == "profile" || mode == "profile-coordination"
+                || mode == "profile-corridor")) {
             std::size_t count{};
             const std::string_view s = argv[2];
             auto v = std::from_chars(s.data(), s.data() + s.size(), count);
@@ -1768,6 +2083,12 @@ int main(int argc, char** argv) {
                 for (std::size_t i = 0; i < count; ++i)
                     coordinationCrossing(false);
                 std::printf("sets=%zu crossings=%zu arrivals=%zu\n", count, count * 2, count * 4);
+                return 0;
+            }
+            if (mode == "profile-corridor") {
+                for (std::size_t i = 0; i < count; ++i)
+                    corridorPass(false);
+                std::printf("sets=%zu exchanges=%zu arrivals=%zu\n", count, count * 2, count * 4);
                 return 0;
             }
             Metrics total;
@@ -1838,6 +2159,14 @@ int main(int argc, char** argv) {
             contingencyBinding();
         else if (c == "contingency-resources")
             contingencyResources();
+        else if (c == "corridor-pass")
+            corridorPass();
+        else if (c == "corridor-denied")
+            corridorDenied();
+        else if (c == "corridor-handoff")
+            corridorHandoff();
+        else if (c == "corridor-resources")
+            corridorResources();
         else
             return 2;
         std::printf("navigation following %s passed\n", argv[1]);

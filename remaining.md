@@ -227,8 +227,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les reçus liés au permis, ainsi que l'arrêt après libération d'une phase
   dépendante sur l'hôte synchronisé. La [contingence D62](docs/kernel.md#coordination-contingency)
   qualifie un freinage préparé et le maintien à l'arrêt, avec preuve des
-  deux branches jusqu'à la fin de la phase dépendante. Les fenêtres de
-  bascule, la révocation générale et l'adoption conjointe restent ouvertes.
+  deux branches jusqu'à la fin de la phase dépendante. Le
+  [goulet D63](docs/kernel.md#coordination-corridor) qualifie un échange à
+  cinq créneaux prescrits avec refuge et le refus sans dégagement. Le
+  choix des créneaux, les fenêtres de bascule, la révocation générale et
+  l'adoption conjointe restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

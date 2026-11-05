@@ -49,29 +49,30 @@ d'interruption et les mouvements d'acteurs externes ont leur propre preuve.
 
 ### Prochaine action
 
-Les [permis et reçus](docs/kernel.md#coordination-permits) et la
-[contingence à frontière préparée](docs/kernel.md#coordination-contingency)
-couvrent le passage dépendant d'une phase déjà engagée. La suite doit
-qualifier les goulets et les situations où l'ordre d'admission est
-insuffisant alors que plusieurs nouvelles phases seraient compatibles.
+Le [goulet D63](docs/kernel.md#coordination-corridor) distingue un échange
+possible avec refuge et un échange impossible dans la voie fermée. Les
+créneaux prescrits utilisent un engagement déjà appliqué. Il reste à
+préparer et valider ensemble des phases dont aucune ne peut avancer
+face aux autres corps maintenus sur place.
 
-1. Construire deux contrôles géométriques serrés avec le même hôte
-   physique. Un passage alterné doit être possible sous occupations
-   compatibles. Un échange sans espace de dégagement doit être refusé.
-   Comparer le résultat au suivi indépendant et à l'ordre D60–D62.
-2. Comparer l'attente avec créneaux, l'ordre local par priorité et la
-   préparation de quelques nouvelles phases adoptées conjointement.
-   Expliciter le rôle du temps et des occupations avec
-   [Andreychuk et al.](https://arxiv.org/abs/1901.05506), les conditions
-   topologiques de progression avec
-   [Okumura et al.](https://arxiv.org/abs/1901.11282) et le lien entre
-   horaire et dynamique avec
-   [Hönig et al.](https://act.cs.brown.edu/publications/Hoenig_TRO2018.pdf).
-   Conserver la séparation préparation/application de S116.
-3. Réutiliser la vérification continue et les propriétaires existants.
-   Qualifier les refus sans effet, les reçus partiels, les passages sous
-   contraintes et les ressources avant d'étendre à davantage de corps.
-   Documenter le périmètre vérifié et les limites de la première tranche.
+1. Construire une rotation courte de trois corps sur les côtés d'un
+   triangle. Le but de chacun est le point de départ du suivant. Comparer
+   l'immobilité des autres, l'admission ordonnée et l'application commune.
+   Vérifier la séparation continue avec le modèle et les enveloppes
+   physiques existants, sans supposer que l'ordre des messages tient lieu
+   de preuve.
+2. Auditer les frontières de `MovementExecution::issue` et
+   `ForceHost::begin`. Distinguer candidat, commande en attente, effet
+   et reçu appliqué. Comparer une préparation de groupe côté hôte, une
+   admission ordonnée sous créneaux et un échange de priorités local.
+   S116 motive la séparation préparation/application. S121–S123
+   documentent le rôle des conflits continus, de la topologie et de la
+   dynamique. Une phase préparée ne constitue pas un engagement D60.
+3. Qualifier un lot borné sur l'hôte synchronisé avec conservation d'une
+   autorité par corps. Couvrir la rotation, un conflit physique, une
+   observation périmée avant effet, une réconciliation partielle ou
+   inconnue et les plafonds de travail/mémoire. Garder les occupations
+   externes et les contingences déjà engagées dans la preuve.
 
 La couverture des [126 intentions steering](docs/steering_coverage.csv) et
 la composition multi-axes restent ouvertes dans le backlog global. La

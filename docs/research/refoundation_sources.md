@@ -487,3 +487,15 @@ au même état physique et à un instant admissible. Le contrôle des deux
 occupations est distinct, en suivant la logique d'inclusion de S113. La
 bascule à instant fixe réduit le nombre de cas à couvrir. Une fenêtre de
 bascule étendrait le contrat aux états intermédiaires possibles.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S121 | Andreychuk et al., [Multi-Agent Pathfinding with Continuous Time](https://arxiv.org/abs/1901.05506) | Les créneaux peuvent tenir compte de conflits en temps continu et de durées différentes. Les garanties du solveur de l'article dépendent de son modèle d'actions et d'occupation. |
+| S122 | Okumura et al., [Priority Inheritance with Backtracking](https://arxiv.org/abs/1901.11282) | La priorité locale règle des conflits adjacents sous hypothèses de graphe. La garantie de progression s'appuie sur des cycles et ne s'étend pas à un couloir sans dégagement. |
+| S123 | Preiss et al., [Downwash-Aware Trajectory Planning for Large Quadrotor Teams](https://arxiv.org/abs/1704.04852) | Le plan discret et la réalisation continue ont des responsabilités séparées. Le corps, le suivi et le domaine physique conditionnent la validation de la trajectoire. |
+
+D63 isole le choix des créneaux dans le pilote et les vérifie avec les
+contrats physiques existants. S121 et S122 motivent les comparaisons
+temporelles et topologiques. S123 motive la validation du corps et de la
+trajectoire à partir des créneaux. Le maintien observé et les reçus viennent
+des contrats D60–D62.
