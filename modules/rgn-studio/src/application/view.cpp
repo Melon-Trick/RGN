@@ -5,6 +5,7 @@
 #include <imgui_internal.h>
 #include <rgn/version.h>
 #include <cfloat>
+#include <limits>
 #include <stdexcept>
 
 namespace rgn::studio {
@@ -19,6 +20,12 @@ bool vectorInput(const char* label,Vec3& value){
 void scalarInput(const char* label,double& value){
     ImGui::TextUnformatted(label);ImGui::PushID(label);ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::InputDouble("##value",&value,0,0,"%.9g");ImGui::PopID();
+}
+void countInput(const char* label,std::size_t& value){
+    auto candidate=static_cast<std::uint64_t>(value);
+    ImGui::TextUnformatted(label);ImGui::PushID(label);ImGui::SetNextItemWidth(-FLT_MIN);
+    if(ImGui::InputScalar("##value",ImGuiDataType_U64,&candidate)&&candidate<=std::numeric_limits<std::size_t>::max())value=static_cast<std::size_t>(candidate);
+    ImGui::PopID();
 }
 void boxesInput(const char* label,std::vector<Aabb>& boxes,bool& invalid){
     if(!ImGui::TreeNode(label))return;
@@ -94,6 +101,17 @@ ViewCommand Workspace::draw(const Frame& frame) {
     ImGui::Text("Controle : %s",observed.owner?"tenu":"libre");
     ImGui::Text("Action : %zu",report.action);
     ImGui::Text("Modele : %.*s",static_cast<int>(report.model.size()),report.model.data()?report.model.data():"");
+    if(report.search.status==SearchStatus::found)ImGui::TextWrapped("Recherche : cout %.6g, %zu etats",report.search.cost,report.search.pathSize);
+    if(report.proposal){const auto& proposal=*report.proposal;
+        ImGui::TextWrapped("Proposition : cout %.6g, %zu phases",proposal.cost,proposal.phases);
+        ImGui::TextWrapped("Revision : %llu:%llu",static_cast<unsigned long long>(proposal.revision.identity),static_cast<unsigned long long>(proposal.revision.revision));
+    }
+    if(report.smoothing){const auto& stage=*report.smoothing;
+        ImGui::TextWrapped("Lissage physique : %s (statut %d)",stage.committed?"publie":"refuse",static_cast<int>(stage.report.status));
+        ImGui::TextWrapped("Tentatives : %zu ; raccourcis : %zu%s",stage.report.statistics.attempts,stage.report.statistics.shortcuts,
+            stage.report.statistics.attemptLimited?" ; plafond atteint":"");
+        ImGui::TextWrapped("Travail lissage : %llu",static_cast<unsigned long long>(stage.work));
+    }else ImGui::TextWrapped("Lissage physique : %s",journey_.settings().smoothing.enabled?"en attente":"desactive");
     const auto& profile=journey_.configuration();
     if(ImGui::TreeNode("Profil effectif")){
         for(const auto& movement:profile.movements()){
@@ -129,6 +147,10 @@ ViewCommand Workspace::draw(const Frame& frame) {
         }else{scalarInput("Portee marche",draftSettings_.walk.limits.maximumRange);
             scalarInput("Portee saut",draftSettings_.jump.limits.maximumRange);
             scalarInput("Portee dash",draftSettings_.dash.limits.maximumRange);}
+        ImGui::Checkbox("Lissage physique",&draftSettings_.smoothing.enabled);
+        countInput("Tentatives de raccourci",draftSettings_.smoothing.settings.maximumAttempts);
+        countInput("Portee en phases",draftSettings_.smoothing.settings.maximumSpan);
+        ImGui::TextWrapped("Applique au prochain plan apres publication de l'edition. Les mouvements autorises viennent du profil hote.");
         if(invalidBox_)ImGui::TextWrapped("Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");
         ImGui::BeginDisabled(invalidBox_);
         if(ImGui::Button("Appliquer edition"))journey_.requestEdit(draft_,draftSettings_);

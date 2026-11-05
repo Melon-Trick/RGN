@@ -304,8 +304,10 @@ int main() {
         .build(smoothInitial,smoothTerminal,{73,1},ownerPlanWork,*std::pmr::new_delete_resource());
     if(!ownerPlan.plan||ownerPlan.plan->advance(32).phase!=rgn::NavigationPhase::ready||!ownerPlan.plan->prepared())return 48;
     const auto transformed=ownerPlan.plan->smooth(smoothingRegistry,{{74,1},smoothAllowed,{},ownerPlan.plan->prepared()->revision()},{75,1},ownerSmoothWork);
+    std::optional<rgn::MovementExecution> ownerExecution;
     if(!transformed.accepted()||transformed.problem.issue!=rgn::NavigationIssue::none||!ownerPlan.plan->report().smoothing
-        ||ownerPlan.plan->prepared()->revision()!=rgn::SourceRevision{75,1}||!ownerPlan.plan->execution({76,1}))return 49;
+        ||ownerPlan.plan->prepared()->revision()!=rgn::SourceRevision{75,1}
+        ||!ownerPlan.plan->execution(ownerExecution,{76,1})||!ownerExecution||ownerPlan.plan->execution(ownerExecution,{76,2}))return 49;
     auto ownerValues=smoothingValues;ownerValues.strategy=rgn::searchAlgorithms::lpaStar;
     ownerValues.incremental=rgn::NavigationIncrementalResources{8192,16};
     auto ownerConfig=rgn::NavigationConfigurationBuilder().common(ownerValues,{77,1}).requestPolicy({}).resolve({78,1},128);

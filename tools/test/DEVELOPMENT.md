@@ -1,5 +1,20 @@
 # Validation pendant la conception de la refonte
 
+T16c.2 Studio smoothing : `^rgn[.]studio-smoothing-` couvre cinq catégories
+`journeys permissions authority edits resources` dans `rgn.studio-smoothing`.
+Régressions directes : `^rgn[.]studio-(journey-|edit-|volume-)` (15 cas existants),
+plus build/help du desktop Windows dont l'inspecteur consomme le nouveau rapport.
+Linux : `rgn.studio-smoothing-sanitized`, mêmes cinq catégories ; contrôler aussi
+les parcours/interruption/édition/ressources directement touchés du modèle
+instrumenté existant, sans campagne des solveurs. Scénarios desktop bornés sol/vol,
+arrivée/interruption/édition ; captures optées dans un dossier possédé, limites
+explicites et retrait après inspection. Réutiliser arbres et SDK déjà qualifiés.
+FlameGraph opté sur ce pipeline réel, sans comparaison de temps à charge différente.
+Le transfert du plan vers un optional vide ajoute seulement les régressions
+kernel `^rgn[.]navigation-smoothing-` et `rgn.kernel-build-contract`, avec leurs
+SDK/consommateurs installés et l'intégration instrumentée concernée. Aucun test
+de solveur inchangé n'est relancé.
+
 T16c.1 owners smoothing : `^rgn[.]navigation-smoothing-` cible `composition
 transactions authority resources integration`. Ajouter seulement les régressions
 statiques `selection journeys validity resources` et session `selection ownership

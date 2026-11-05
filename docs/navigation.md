@@ -528,6 +528,13 @@ permissions et grant sont empruntés pendant l'appel seulement. Aucun effet hôt
 relancement de recherche, nouveau contrôleur ou renouvellement de grant implicite.
 Le transfert statique conserve son grant d'exécution d'origine et ses vies
 monde/PMR ; une session admet sous le grant d'exécution explicitement fourni.
+Pour un stockage différé comme Studio, `plan.execution(destination, revision)`
+construit cette même autorité dans un `optional<MovementExecution>` VIDE possédé
+par le consommateur. Le refus laisse cible et proposition inchangées ; aucune
+cible présente, même terminale, n'est écrasée implicitement. Ce raccord évite
+de rendre l'autorité active déplaçable ou d'ajouter un contrôleur/wrapper heap.
+Le retour optionnel par valeur reste utilisable à l'initialisation d'une variable
+locale, par élision C++ ; MovementExecution demeure non copiable/non déplaçable.
 
 `committed` indique l'adoption, même si un callback de retrait annule ensuite
 le planning. `problem` et la phase courante décrivent cette issue. Un refus avant
@@ -545,7 +552,8 @@ compilateur dans `report.statistics.work`.
 
 Le service `NavigationBuilder::smooth` reste disponible pour les séquences
 fournies directement par l'hôte, y compris leurs requêtes d'endpoints. Les owners
-de planning préparent déjà leurs endpoints résolus sans ces requêtes. Le raccord
-desktop Studio et le suivi piloté par steering restent dans T16 ; aucun menu
-n'annonce ces étapes avant consommation réelle. Contexte/sources/qualification :
-[publication par les propriétaires](kernel.md#owner-smoothing).
+de planning préparent déjà leurs endpoints résolus sans ces requêtes.
+[Studio consomme désormais ce flux](studio.md#studio-smoothing), avec permissions
+de profil et inspection du candidat réellement exécuté. Le suivi piloté par
+steering reste dans T16 ; aucun menu ne l'annonce avant consommation réelle.
+Contexte/sources/qualification : [publication par les propriétaires](kernel.md#owner-smoothing).

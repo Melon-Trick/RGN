@@ -10,6 +10,20 @@
 namespace rgn::studio {
 namespace {
 constexpr std::array modelKeys{simulation::demonstration::keys::walk,simulation::demonstration::keys::jump,simulation::demonstration::keys::dash,simulation::demonstration::keys::flight};
+bool validSmoothing(const JourneySettings& settings)noexcept{
+    const auto& stage=settings.smoothing;
+    if(!validSmoothingSettings(stage.settings)||stage.settings.strategy.size()>settings.maximumStrategyKeyLength
+        ||stage.models.size()>modelKeys.size()||stage.models.size()>stage.settings.maximumModels)return false;
+    const auto selected=settings.volume?std::span(modelKeys).last(1):std::span(modelKeys).first(modelKeys.size()-1);
+    // K permission keys, M host declarations: O(K*M+K^2) bounded comparisons,
+    // O(1) temporary storage, no model construction or string/vector copy. The
+    // finite demo keys bound admitted key bytes too; caller storage is separate.
+    for(std::size_t i=0;i<stage.models.size();++i){
+        if(std::find(selected.begin(),selected.end(),stage.models[i])==selected.end())return false;
+        for(std::size_t j=0;j<i;++j)if(stage.models[i]==stage.models[j])return false;
+    }
+    return true;
+}
 MovementState supported(const simulation::SceneWorld& world,Vec3 position){
     const auto support=world.contact(position,{});if(!support&&!world.platforms.empty())throw std::invalid_argument("Position outside supported development surfaces");
     return {position,{},support,0};
@@ -38,7 +52,7 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,So
     const auto nonnegative=[](double value){return std::isfinite(value)&&value>=0;};
     const auto positive=[&](double value){return nonnegative(value)&&value>0;};
     const auto holdingForce=settings.gravity*(-settings.physics.mass);
-    if(!std::isfinite(settings.physicalStep)||settings.physicalStep<=0||!std::isfinite(settings.playbackRate)||settings.playbackRate<=0
+    if(!validSmoothing(settings)||!std::isfinite(settings.physicalStep)||settings.physicalStep<=0||!std::isfinite(settings.playbackRate)||settings.playbackRate<=0
         ||!settings.maximumStepsPerFrame||!settings.searchExpansionsPerTick||!settings.previewSamplesPerAction
         ||!settings.gravity.finite()||(!settings.volume&&(settings.gravity.x!=0||settings.gravity.z!=0||settings.gravity.y>=0))
         ||(!settings.volume&&(!positive(settings.generation.edgeSpacing)||!nonnegative(settings.generation.maximumProjectionDistance)))
@@ -69,8 +83,9 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,So
     if(available.status==MovementCatalogueStatus::allocationFailure)throw std::bad_alloc();
     if(!available.catalogue)throw std::invalid_argument("Development movement catalogue refused");
     const auto selected=settings.volume?std::span(modelKeys).last(1):std::span(modelKeys).first(descriptions.size());
-    const NavigationSettings values{settings.strategy,settings.searchLimits,settings.checks,settings.sequenceLimits,
+    NavigationSettings values{settings.strategy,settings.searchLimits,settings.checks,settings.sequenceLimits,
         settings.execution,settings.maximumPathBytes};
+    if(settings.smoothing.enabled)values.smoothing=settings.smoothing.settings;
     auto resolved=NavigationConfigurationBuilder().common(values,revision).requestPolicy({})
         .movements(*available.catalogue,selected,revision).movementRequestPolicy({})
         .resolve(revision,{settings.maximumStrategyKeyLength,settings.profile.resolution},work,memory);
@@ -93,11 +108,11 @@ void SceneJourney::retireRoute()noexcept{
     // Destroy borrowers before their world/mesh/profile. O(S+Q+A+P) teardown
     // for states, queue, prepared phases, preview; allocator costs excluded.
     // NavigationPlan retires its own search/source on completion. No refund.
-    execution_.reset();plan_.reset();prediction_.clear();
+    execution_.reset();plan_.reset();prediction_.clear();proposal_.reset();smoothing_.reset();
 }
 bool SceneJourney::requestEdit(const PreviewDefinition& definition,const JourneySettings& settings){
     if(queued_!=JourneyAction::none||requestedEdit_||pendingEdit_)return false;
-    if(definition.domain!=scene_.definition().domain||bool(settings.volume)!=(definition.domain==SceneDomain::volume)
+    if(!validSmoothing(settings)||definition.domain!=scene_.definition().domain||bool(settings.volume)!=(definition.domain==SceneDomain::volume)
         ||(settings.volume&&definition.origin!=scene_.definition().origin)||settings.strategy.size()>settings.maximumStrategyKeyLength
         ||(settings.volume&&settings.volume->variants.size()>settings.volume->source.maximumRetainedBytes/sizeof(VolumeMovementVariant))){
         editPhase_=EditPhase::refused;editIssue_=EditIssue::settings;return false;}
@@ -201,8 +216,29 @@ std::size_t SceneJourney::modelIndex(const MovementModel& model)const{
     throw std::runtime_error("Unknown profile model");
 }
 void SceneJourney::found(){
-    auto sequence=plan_->takeSequence();
+    const auto* sequence=plan_->prepared();
     if(!sequence)throw std::runtime_error("Complete prepared sequence missing");
+    proposal_=JourneyProposal{sequence->revision(),sequence->phases().size(),sequence->cost()};
+    if(settings_.smoothing.enabled){
+        // K allowed keys, M selected movements: O(K*M), O(M) fixed stack handles,
+        // no per-phase lookup or copied model/geometry. Setup registry storage and
+        // compiler work/scratch/output have their own contracts. Only this host's
+        // admitted finite demo catalogue bounds the stack, never the kernel API.
+        std::array<std::shared_ptr<const MovementModel>,modelKeys.size()> allowed{};std::size_t count=0;
+        for(const auto& key:settings_.smoothing.models){
+            const auto selected=std::find_if(configured_.movements().begin(),configured_.movements().end(),
+                [&](const auto& value){return value.entry->key()==key;});
+            if(selected==configured_.movements().end()||count==allowed.size())throw std::runtime_error("Smoothing permission outside host profile");
+            allowed[count++]=selected->entry->choice().model;
+        }
+        SmoothingRegistry shortcuts;
+        smoothing_=plan_->smooth(shortcuts,{{attempt_,1},std::span(allowed).first(count),{},sequence->revision()},
+            {attempt_,2},*navigation_);
+        navigationReport_=plan_->report();
+        if(!smoothing_->committed||smoothing_->problem.issue!=NavigationIssue::none){fail("Physical smoothing refused");return;}
+        sequence=plan_->prepared();if(!sequence)throw std::runtime_error("Published smoothed sequence missing");
+        proposal_=JourneyProposal{sequence->revision(),sequence->phases().size(),sequence->cost()};
+    }
     const auto phases=sequence->phases();
     const auto maximumSegments=settings_.maximumPreviewBytes/sizeof(PredictionSegment);
     if(phases.size()>maximumSegments/settings_.previewSamplesPerAction)throw std::length_error("Prediction output byte limit");
@@ -225,9 +261,7 @@ void SceneJourney::found(){
             prediction_.push_back({before+displayOrigin(),sampled.sample.position+displayOrigin(),style});before=sampled.sample.position;
         }
     }
-    const auto& resolved=plan_->configuration().values();
-    execution_.emplace(std::move(sequence),world_,nullptr,resolved.execution,resolved.checks,
-        SourceRevision{attempt_,1},*navigation_,memory_);
+    if(!plan_->execution(execution_,{attempt_,1}))throw std::runtime_error("Prepared execution transfer refused");
     plan_.reset();phase_=JourneyPhase::ready;
 }
 void SceneJourney::synchronize(){
@@ -292,7 +326,7 @@ bool SceneJourney::request(JourneyAction action)noexcept{
     if(action==JourneyAction::none||queued_!=JourneyAction::none||requestedEdit_||pendingEdit_)return false;queued_=action;return true;
 }
 JourneyReport SceneJourney::report()const noexcept{
-    return {phase_,running(),queued_!=JourneyAction::none||bool(requestedEdit_)||bool(pendingEdit_),navigationUsed(),physicalUsed(),accumulated_,next_,modelName_,problem_,navigationReport_.search.status,navigationReport_.problem.source,executionProblem_,navigationReport_.problem};
+    return {phase_,running(),queued_!=JourneyAction::none||bool(requestedEdit_)||bool(pendingEdit_),navigationUsed(),physicalUsed(),accumulated_,next_,modelName_,problem_,navigationReport_.search,navigationReport_.problem.source,executionProblem_,navigationReport_.problem,proposal_,smoothing_};
 }
 const char* journeyPhaseName(JourneyPhase phase)noexcept{
     switch(phase){case JourneyPhase::idle:return "Au depart";case JourneyPhase::planning:return "Recherche";case JourneyPhase::ready:return "Pret";

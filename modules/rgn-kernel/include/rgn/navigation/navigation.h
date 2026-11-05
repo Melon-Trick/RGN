@@ -56,6 +56,10 @@ public:
     virtual std::unique_ptr<MovementSequence> takeSequence()noexcept=0;
     // One transfer, no new heap/control object. Same authority as direct users.
     virtual std::optional<MovementExecution> execution(SourceRevision)=0;
+    // Same one-time transfer into an EMPTY caller-owned slot. Execution is
+    // deliberately nonmovable; never overwrite an existing authority, even
+    // an unstarted/terminal one. No allocation, actuation or implicit retirement.
+    virtual bool execution(std::optional<MovementExecution>&,SourceRevision)=0;
 };
 struct NavigationBuild {NavigationProblem problem;std::unique_ptr<NavigationPlan> plan;};
 struct NavigationSessionRevisions {SourceRevision source,graph,request;};

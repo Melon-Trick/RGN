@@ -907,3 +907,92 @@ ajoutée couvre le cubic tardif avec profondeur zéro puis affinée, crédit zé
 corps sortant réellement du domaine et inclusion immédiate sous refus PMR. Les
 parcours, interruptions, éditions et ressources existants restent vérifiés ;
 ce lot ne qualifie pas un nouveau desktop ou le smoothing dans son interface.
+
+
+<a id="studio-smoothing"></a>
+## Smoothing physique dans les parcours Studio — T16c.2
+
+**Contexte.** U04–U07/U09/U16–U22 demandent un kernel unifié, des mouvements hôtes
+et un Studio qui consomme les services réels. Les shortcuts et leur publication
+par les propriétaires sont [qualifiés séparément](kernel.md#owner-smoothing).
+SceneJourney consomme maintenant `plan.prepared/smooth/execution` : plus
+d'extraction/reconstruction manuelle d'un contrôleur dans found(). Le candidat
+inspecté est celui transféré à l'unique MovementExecution existante ; corps,
+commandes, reçus, interruption, éditions et physique gardent leurs propriétaires.
+Aucun algorithme de recherche ou protocole d'exécution n'est réimplémenté.
+
+**Décisions et alternatives.** Les choix D15–D17 sont réalisés dans ce périmètre :
+
+| Frontière | Décision, alternative écartée et fondements indépendants |
+| --- | --- |
+| Transfert | L'autorité est non déplaçable. Le plan peut construire dans un optional VIDE appartenant au consommateur ; il refuse toute cible occupée, même terminale. Pas de contrôleur/wrapper heap ni autorité active rendue déplaçable. S18/R.1/R.3/R.5 pour vies et emplacement, S55 pour autorité, S03 pour préparation physique. Le retour par valeur reste disponible pour initialisation locale par élision. |
+| Profil et format | JourneySettings possède activation, SmoothingSettings et clés autorisées. journey.json est la source des valeurs communes ; volume.json remplace la sélection. Clés inconnues/hors profil/doublons et dépassements refusés avant copie d'édition, paramètres invalides refusés même stage désactivé. S18/valeurs, S03/validité spécifique au corps, S40/actions/états/coûts ; S16/string(JSON) complète la génération sans IO/parseur runtime. Écarter nouveau format/JSON runtime et défauts dupliqués par domaine. |
+| Publication | Appel synchrone, registre local et références aux modèles sélectionnés, grant navigation cumulatif existant. Erreur visible, aucun repli sur l'ancien candidat. S18/ownership, S03/MotionValidator, S55/Actions. Écarter second moteur, nouveau grant implicite ou mutation d'un programme engagé. |
+| Inspection/édition | SearchReport canonique, snapshot révision/coût/phases de proposition et résultat complet de smoothing séparés de l'observation. Un seul snapshot par stage, remis à zéro au nouveau plan/à l'édition publiée. L'activation et les plafonds de tentatives/span se modifient dans le brouillon existant ; application par le flux d'édition après arrêt. S03/validité, S55/statuts et S18/contrats, complétés par S01/steering-locomotion ; aucun menu factice. |
+
+Les références sont dans le [catalogue primaire](research/refoundation_sources.md).
+Les travaux motivent ces contrats, pas une preuve de toute la navigation. CMake
+ne compte qu'une source et Nav2/ROS ne sont pas comptés comme groupes indépendants.
+Les choix restent dans le produit délégué, sans nouveau passage d'approbation.
+
+Par défaut, le profil Ground autorise seulement sa déclaration de marche, Volume
+seulement celle de vol. Jump/dash restent des déclarations hôtes ; aucune branche
+ou clé métier nouvelle dans le kernel. L'hôte de démonstration n'impose pas de
+waypoint sémantique intermédiaire : jonctions obligatoires explicitement vides,
+liées à la révision d'entrée exacte de chaque tentative. Modèles non autorisés,
+impulsions/contacts et limites physiques restent les barrières du compilateur.
+Ne pas persister d'anciens indices après nouvelle recherche/édition.
+
+Les plafonds du JSON de développement sont publics : 64 tentatives, span128,
+quatre modèles, 128 jonctions possibles, scratch4MiB et sortie1MiB. Ils ne sont
+ni une promesse de temps réel ni des valeurs de production imposées. Autorisation
+vide conserve/revalide le chemin complet sans essai ; activation fausse ne lance
+aucun stage. Un budget zéro refuse explicitement, sans renouvellement automatique.
+
+Pour K clés et M déclarations hôtes, la validation est O(K×M+K²), résolution
+O(K×M), table temporaire O(M) de références, sans copie de modèles/géométrie ni
+recherche par échantillon. Le petit M fermé appartient à cette démo, pas au
+kernel extensible. Contrôle/configurations/strings et coûts des callbacks,
+registre et allocateur restent séparés des quotas de scratch/sortie. La
+préparation physique possède ses propres scans/grants, commentés dans le kernel.
+L'inspecteur copie des snapshots de taille constante ; aucune histoire par agent.
+
+**Qualification ciblée.** Vingt CTests Studio par OS : cinq nouveaux smoothing,
+cinq parcours, cinq éditions et cinq Volume. Sept CTests kernel par OS couvrent
+les owners et le package ; le test composition du transfert est recompilé/rejoué
+après ajout de l'assertion PMR, pas compté comme un huitième comportement.
+Deux consommateurs SDK installés et le help Windows passent. Linux : quinze cas
+instrumentés du modèle Studio (kernel importé normal), plus deux cas du kernel
+instrumenté pour le transfert/son exécution. Pas de campagne des solveurs.
+
+| Catégorie | Preuve directe |
+| --- | --- |
+| Parcours | Sol mixte conservant marche/saut/dash, sol ouvert avec stops réellement retirés, vol ouvert, vol avec obstacle et origine éloignée. Providers natifs, recherche, smoothing, preview du résultat exact, forces indépendantes et arrivée observée sans release intermédiaire. |
+| Permissions/refus | Clés inconnues/hors profil/dupliquées, limites, paramètres invalides même désactivés, autorisation vide, stage désactivé et stratégie absente. Refus visible après recherche trouvée, sans effets/repli. |
+| Autorité | Mouvement réellement engagé, pause conservant le contrôle, demande d'interruption puis freinage/atterrissage observé avant release. Le transfert refuse un optional prêt ou terminal déjà présent et reste unique/sans crédits ni allocation PMR. Reçus inconnus couverts par la régression owner kernel. |
+| Éditions/provenance | Brouillon invalide refusé sans perdre le candidat ; publication valide retire les snapshots, conserve corps/horloge puis exige une nouvelle planification. Zéro tentative et désactivation modifient réellement le prochain stage ; nouvelles permissions/configuration liées à son résultat. |
+| Ressources/isolation | Scratch/sortie nuls et allocation PMR refusée spécifiquement au smoothing, sans route exécutée ni fuite ; profils intercalés sur topologie partagée, grants cumulés et payloads retirés. Les suites existantes conservent leurs refus/arrêts après épuisement. |
+
+**Desktop.** Six scénarios Windows/D3D11 bornés à400 images : arrivée,
+interruption et édition pour Ground et Volume. Captures1200×850 et observations
+terminales indépendantes de l'image ; contrôle libéré dans les six cas. Le
+catalogue stdout opté précise désormais coûts/revision/phases et disposition du
+stage. L'inspecteur montre recherche, proposition et corps observé séparément.
+Sur le parcours Volume avec obstacle, 12 états de recherche, coût22 et 11 phases
+initiales donnent trois phases, même coût22, avec 11 essais et trois shortcuts.
+Le corps arrive ; après édition retirant l'obstacle, un seul mouvement est exécuté.
+Au sol mixte, le stage publie six phases au même coût14,5, refuse son unique essai
+et conserve les transitions hôtes : ce n'est pas un gain de coût ou un succès
+inventé. Le sol ouvert dédié qualifie séparément une fusion effective de marche.
+
+Captures rendues inspectées ; aucun clic manuel automatisé du nouveau formulaire
+n'est revendiqué. Les changements de données passent par les contrôles CPU
+d'édition et la liaison GUI réelle compilée. Sokol signale le debug layer D3D11
+indisponible et utilise son fallback NON-debug préexistant, journalisé : aucun
+code vendor modifié, rendu D3D11 et captures produits. Le desktop Linux n'est pas
+qualifié. Les limites de l'hôte restent explicites : supports sol horizontaux
+coplanaires, boîtes sans rotation ; aucune physique Minecraft ou coordination.
+
+T16 reste active pour le steering de suivi compatible avec le mouvement, puis
+son audit. Les 126 intentions, autres familles, multi-agent/ORCA, toutes dimensions,
+longue distance et bindings restent au backlog global.

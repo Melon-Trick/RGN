@@ -11,6 +11,7 @@ namespace scenario_format {
 // Owned opt-in stdout record, for the desktop fixture consumer.
 inline constexpr auto summary="RGN Journey: phase=%s time=%.17g position=%.17g,%.17g,%.17g owner=%s nav=%llu host=%llu velocity=%.17g,%.17g,%.17g\n";
 inline constexpr auto editSummary="RGN Edit: phase=%s revision=%llu issue=%u replanned=%s\n";
+inline constexpr auto proposalSummary="RGN Prepared: revision=%llu:%llu search_cost=%.17g proposal_cost=%.17g phases=%zu smoothing=%s attempts=%zu shortcuts=%zu\n";
 }
 class ScenarioDriver {
 public:
@@ -45,6 +46,13 @@ public:
         std::printf(scenario_format::summary,phase,observation.time,p.x,p.y,p.z,observation.owner?"held":"free",
             static_cast<unsigned long long>(journey_.navigationUsed()),static_cast<unsigned long long>(journey_.physicalUsed()),
             observation.state.velocity.x,observation.state.velocity.y,observation.state.velocity.z);
+        const auto prepared=journey_.report();
+        if(prepared.proposal){const auto& proposal=*prepared.proposal;
+            std::printf(scenario_format::proposalSummary,static_cast<unsigned long long>(proposal.revision.identity),
+                static_cast<unsigned long long>(proposal.revision.revision),prepared.search.cost,proposal.cost,proposal.phases,
+                prepared.smoothing?(prepared.smoothing->committed?"published":"refused"):(journey_.settings().smoothing.enabled?"pending":"disabled"),
+                prepared.smoothing?prepared.smoothing->report.statistics.attempts:0,prepared.smoothing?prepared.smoothing->report.statistics.shortcuts:0);
+        }
         if(settings_.scenario==Scenario::edit){const auto edit=journey_.editReport();
             std::printf(scenario_format::editSummary,edit.phase==EditPhase::published?"published":edit.phase==EditPhase::refused?"refused":"pending",
                 static_cast<unsigned long long>(edit.revision.revision),static_cast<unsigned>(edit.issue),replanned_?"yes":"no");}

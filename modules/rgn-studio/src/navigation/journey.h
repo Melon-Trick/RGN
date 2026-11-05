@@ -16,6 +16,10 @@ struct JourneyProfileSettings {
     std::uint64_t work;
     MovementCatalogueLimits catalogue,resolution;
 };
+struct JourneySmoothingSettings {
+    bool enabled;SmoothingSettings settings;
+    std::vector<std::string> models; // explicit keys from this HOST's selected profile
+};
 struct JourneySettings {
     MovementDescription walk,dash,jump;
     std::array<double,3> durations;
@@ -30,6 +34,7 @@ struct JourneySettings {
     std::string strategy;std::size_t maximumStrategyKeyLength;
     JourneyProfileSettings profile;
     std::optional<VolumeJourneySettings> volume;
+    JourneySmoothingSettings smoothing;
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
@@ -43,12 +48,16 @@ enum class JourneyAction{none,planForward,planReverse,play,pause,step,interrupt}
 enum class EditPhase{none,queued,waitingForStop,published,refused};
 enum class EditIssue{none,geometryLimit,buildOrDefinition,settings,bodyShape,bodyState,collision,allocation,revisionExhausted};
 struct EditReport{EditPhase phase;EditIssue issue;SourceRevision revision;};
+struct JourneyProposal {SourceRevision revision;std::size_t phases;double cost;};
 struct JourneyReport {
     JourneyPhase phase;bool playing,pending;
     std::uint64_t navigationWork,physicalWork;double backlog;
     std::size_t action;std::string_view model,problem;
-    SearchStatus search;SearchSourceStatus source;ExecutionProblem execution;
+    SearchReport search;SearchSourceStatus source;ExecutionProblem execution;
     NavigationProblem navigation;
+    // Last preparation stages, not a live validity certificate or observation.
+    // Cleared by a new plan/published edit; retained on failure for inspection.
+    std::optional<JourneyProposal> proposal;std::optional<NavigationSmoothing> smoothing;
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.
@@ -113,6 +122,7 @@ private:
     std::vector<PredictionSegment> prediction_;
     std::optional<MovementExecution> execution_;
     NavigationReport navigationReport_{};ExecutionProblem executionProblem_{};
+    std::optional<JourneyProposal> proposal_;std::optional<NavigationSmoothing> smoothing_;
     JourneyPhase phase_{JourneyPhase::idle};bool playing_{},simulationRunning_{};double accumulated_{};
     std::uint64_t attempt_{};std::size_t next_{};std::string problem_;std::string_view modelName_;
     JourneyAction queued_{JourneyAction::none};

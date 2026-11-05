@@ -14,6 +14,11 @@
   "playbackRate":1,"maximumStepsPerFrame":4,"previewSamplesPerAction":16,"maximumPreviewBytes":131072,"maximumPathBytes":32768,
   "maximumSequencePhases":128,"maximumSequenceScratchBytes":4194304,"maximumSequenceRetainedBytes":1048576,
   "strategy":"rgn.astar","maximumStrategyKeyLength":256,
+  "smoothing": {
+    "enabled":true,"strategy":"rgn.greedy-shortcut","models":["rgn.walk"],
+    "maximumAttempts":64,"maximumSpan":128,"maximumModels":4,"maximumFixedJunctions":128,
+    "maximumScratchBytes":4194304,"maximumOutputBytes":1048576
+  },
   "profile": {
     "work":100000,
     "catalogue":{"maximumEntries":16,"maximumKeyBytes":4096,"maximumDurations":64,"maximumBytes":65536},

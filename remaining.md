@@ -156,10 +156,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   quatre parcours natifs et cinq régressions Studio Volume.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
-  existantes, refus/epochs/retrait et ressources bornés. La consommation desktop
+  existantes, refus/epochs/retrait et ressources bornés.
+  [Consommation Studio T16c.2](docs/studio.md#studio-smoothing) qualifiée : profils/
+  permissions, proposition inspectée puis transférée, refus sans repli, éditions,
+  parcours physiques sol/vol et scénarios desktop Windows. Le steering de suivi
   reste à raccorder.
   Orientation, coordination, autres primitives/compositions, suivi de parcours,
-  autres familles de smoothing et raccord Studio restent ouverts ; pas de clôture
+  autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.
 - [ ] Préparer et qualifier la composition multi-agent : observations/corps,
   résultats/validité temporelle, limites individuelles et partagées, état isolé,

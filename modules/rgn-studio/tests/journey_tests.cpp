@@ -21,7 +21,7 @@ PreviewScene scene(PreviewDefinition d=defaultPreview()){
 void ready(SceneJourney& journey){
     for(unsigned i=0;i<10000&&journey.phase()==JourneyPhase::planning;++i)journey.step();
     if(journey.phase()!=JourneyPhase::ready&&journey.phase()!=JourneyPhase::arrived){
-        const auto r=journey.report();std::fprintf(stderr,"not ready: %.*s source=%d search=%d\n",int(r.problem.size()),r.problem.data(),int(r.source),int(r.search));}
+        const auto r=journey.report();std::fprintf(stderr,"not ready: %.*s source=%d search=%d\n",int(r.problem.size()),r.problem.data(),int(r.source),int(r.search.status));}
     require(journey.phase()==JourneyPhase::ready||journey.phase()==JourneyPhase::arrived,"complete route ready");
 }
 void finish(SceneJourney& journey){
@@ -104,7 +104,7 @@ void profiles(){
     SceneJourney sourceOnly(geometry,{builder,volumeBuilder},disabledSearch,{1},sourceOnlyMemory);const auto sourceProfileBytes=sourceOnlyMemory.live;sourceOnly.plan();finish(sourceOnly);
     require(sourceOnly.phase()==JourneyPhase::failed,"disabled search retains only source");
     SceneJourney restricted(geometry,{builder,volumeBuilder},settings,{1},terminatedMemory);const auto restrictedProfileBytes=terminatedMemory.live;require(restricted.plan(),"restricted source builds");
-    finish(restricted);require(restricted.phase()==JourneyPhase::failed&&restricted.report().search==SearchStatus::noPath,"finite profile cannot bridge wide gap");
+    finish(restricted);require(restricted.phase()==JourneyPhase::failed&&restricted.report().search.status==SearchStatus::noPath,"finite profile cannot bridge wide gap");
     require(restricted.view().observation.time==0&&!restricted.view().observation.owner,"no path has no effects");
     require(sourceProfileBytes>0&&restrictedProfileBytes>0&&terminatedMemory.live==restrictedProfileBytes&&sourceOnlyMemory.live==sourceProfileBytes,"planner retires source/search while the resolved profile remains owned and accounted");
     require(restricted.configuration().movements().size()==3&&restricted.configuration().movementProvenance()->selection==ConfigurationOrigin::profile,"Ground selects only its three host declarations");
@@ -224,7 +224,7 @@ void editProfiles(){
         &&journey.configuration().movements().back().entry->description()->limits.maximumRange==4
         &&previous.movementProvenance()->effective.revision+1==journey.configuration().movementProvenance()->effective.revision,"publication replaces the profile snapshot without mutating retained previous data");
     require(journey.plan(),"restricted edited plan accepted");finish(journey);
-    require(journey.phase()==JourneyPhase::failed&&journey.report().search==SearchStatus::noPath&&journey.view().observation.time==0,"edited range produces finite noPath, no fake execution");
+    require(journey.phase()==JourneyPhase::failed&&journey.report().search.status==SearchStatus::noPath&&journey.view().observation.time==0,"edited range produces finite noPath, no fake execution");
     auto wider=geometry.definition();wider.platforms[2]=*Aabb::fromCorners({12,-1,-2},{17,-.5,2});
     require(journey.requestEdit(wider,settings),"platform and profile edited together");journey.frame(0);
     require(journey.editReport().phase==EditPhase::published&&journey.plan(),"coherent geometry/profile replan");ready(journey);finish(journey);

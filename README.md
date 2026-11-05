@@ -67,7 +67,9 @@ Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit le
 séquences sous permission hôte, préserve les passages obligatoires et revalide
 corps/dynamique/coûts. La [publication par les plans/sessions](docs/kernel.md#owner-smoothing)
 est qualifiée, y compris quatre parcours natifs Ground/Volume exécutés sous
-l'autorité existante. La consommation desktop Studio reste en cours.
+l'autorité existante. [Studio consomme le même flux](docs/studio.md#studio-smoothing),
+avec permissions explicites et inspection séparée du plan, du candidat lissé
+et du corps observé. Le steering de suivi reste à raccorder.
 Le [catalogue des 126 intentions](docs/navigation.md#steering-composition) est
 classé ; il ne représente pas 126 algorithmes déjà implémentés.
 

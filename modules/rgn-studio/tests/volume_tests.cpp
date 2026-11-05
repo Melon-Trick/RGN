@@ -21,7 +21,7 @@ PreviewScene scene(PreviewDefinition definition=defaultVolumePreview()){
 void ready(SceneJourney& journey){
     for(unsigned i=0;i<10000&&journey.phase()==JourneyPhase::planning;++i)journey.step();
     if(journey.phase()!=JourneyPhase::ready)std::fprintf(stderr,"Volume plan: %.*s nav=%d source=%d search=%d\n",int(journey.problem().size()),journey.problem().data(),
-        int(journey.report().navigation.issue),int(journey.report().source),int(journey.report().search));
+        int(journey.report().navigation.issue),int(journey.report().source),int(journey.report().search.status));
     require(journey.phase()==JourneyPhase::ready,"real Volume sequence prepared");
 }
 void finish(SceneJourney& journey){

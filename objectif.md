@@ -86,6 +86,60 @@ pertinentes, compter les travaux indépendants, compléter si un choix précis
 n'est pas couvert. Les sources motivent les décisions, elles ne prouvent pas
 l'implémentation RGN. Aucun code distant n'est importé implicitement.
 
+### Précisions D16–D17 après inspection — avant code
+
+- D16a : JourneySettings possède un bloc smoothing (activation explicite,
+  SmoothingSettings et liste de clés hôtes). journey.json définit valeurs et
+  limites communes ; volume.json remplace uniquement la sélection par le modèle
+  de vol. Les catalogues CMake existants produisent ces données sans parseur/IO
+  runtime. Refuser les clés inconnues, doublons, modèles hors profil et dépassements
+  avant de copier un brouillon ; valider aussi les paramètres d'un stage désactivé.
+  S18/valeurs possédées, S03/permission physique et S40/actions admissibles fondent
+  ce choix ; S16/string(JSON) précise booléens ON/OFF et génération. Alternative :
+  nouvelle bibliothèque JSON ou duplication des défauts par domaine, inutiles ici.
+  Seules marche et vol sont autorisés par défaut dans leurs profils respectifs.
+  L'hôte n'impose aucun waypoint sémantique intermédiaire dans ces deux démos :
+  la liste de jonctions obligatoires est explicitement vide, liée à l'entrée
+  courante ; les transitions non autorisées/impulsions restent les barrières du
+  compilateur. Ne pas persister des indices réutilisés sur un autre résultat.
+- D16b : found() appelle plan.smooth sous le grant navigation cumulatif existant,
+  puis échantillonne la vue prepared et transfère par execution ; registre local
+  synchrone, permissions résolues en références dans une petite table bornée par
+  les déclarations hôtes déjà connues. Même résultat inspecté et exécuté.
+  S18/R.1/R.3/R.5, S03/MotionValidator et S55/Actions motivent vies, validation et
+  autorité séparées. Alternative : nouveau grant/contrôleur ou repli sur l'ancienne
+  proposition après erreur, refusés. Toute erreur reste visible et sans actuation.
+  Les valeurs du JSON sont un profil de développement mesuré, pas un budget temps
+  réel ou de production ; aucun kernel walk/jump/dash/flight n'est ajouté.
+- D17a : JourneyReport expose le SearchReport canonique plutôt que son seul statut,
+  un snapshot de proposition (révision/coût/phases) et le résultat de smoothing,
+  y compris refus/commit/travail. Pas de journal retenu. Remettre ces snapshots à
+  zéro lors du nouveau plan ou de la publication d'édition ; conserver les causes
+  d'échec. Inspecteur : coûts recherche/proposition et statut du stage, séparés
+  de l'observation physique ; édition réelle de l'activation et des quotas de
+  tentative/span, appliquée par le flux d'édition existant. S03/validité,
+  S55/statuts et S18/contrats/vies fondent cette présentation ; S01 distingue
+  steering et locomotion. Alternative : afficher une ligne « optimisée » sans
+  preuve ou ajouter un menu sans consommation, écartée.
+  Le catalogue stdout opté du ScenarioDriver publiera aussi le snapshot de
+  proposition/coûts/phases et la disposition du stage, pour confronter captures
+  desktop et résultat réellement transféré ; aucune sortie ajoutée hors scénario.
+
+Inspection complémentaire D15a : MovementExecution est non copiable ET non
+déplaçable ; le retour optionnel actuel convient à une initialisation locale,
+pas au stockage différé déjà possédé par SceneJourney. Ajouter au plan un
+transfert vers `optional<MovementExecution>&` VIDE, refusant tout écrasement.
+Même constructeur/monde/grant/PMR et aucune allocation/actuation. Préféré à
+rendre une autorité active déplaçable ou à ajouter un wrapper heap/contrôleur.
+S18/ownership et RAII, S55/autorité non remplacée et S03/préparation physique
+sont trois groupes pertinents. Qualifier refus de cible occupée, transfert unique,
+exécution réelle et consommateur SDK ; pas de modification du protocole physique.
+
+Cinq catégories : parcours sol/vol, permissions/refus, contrôle/interruption,
+édition/provenance, ressources/isolation. Étendre les tests Studio existants et
+un lot smoothing ciblé ; aucun solveur modifié. Seul le transfert d'emplacement
+du propriétaire statique complète son API, sans autre moteur.
+
 ### Travail à réaliser et qualification
 
 1. Lire les formats et propriétaires ciblés : config/journey.json, journey.cmake,
@@ -114,9 +168,11 @@ l'implémentation RGN. Aucun code distant n'est importé implicitement.
 
 ### Prochaine action et sortie attendue
 
-Inspecter les fichiers Studio ci-dessus, compléter D16 avec les décisions de
-format/permissions et fixer le scope avant de porter SceneJourney. Aucune nouvelle
-validation d'architecture à demander. À la fin de T16, conserver contexte/résultats
+Archiver les validations/captures/profilage bornés, vérifier les empreintes et
+retirer leurs dérivés temporaires possédés. Documenter/pousser T16c.2, puis remplacer
+ce lot par l'étude et la consommation du steering de suivi compatible avec les
+mouvements. Aucune nouvelle validation d'architecture à demander.
+À la fin de T16, conserver contexte/résultats
 et preuves dans docs/, remaining.md sur preuves, supprimer les chemins/dossiers
 réellement remplacés, commit/push puis remplacer tout le bloc courant selon
 [le cycle](docs/developpement.md). Aucun blocage externe identifié.

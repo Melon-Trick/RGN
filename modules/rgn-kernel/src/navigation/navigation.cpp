@@ -105,6 +105,12 @@ public:
         return std::optional<MovementExecution>(std::in_place,std::move(sequence_),world_,nullptr,
             configuration_.values().execution,configuration_.values().checks,identity,work_,upstream_);
     }
+    bool execution(std::optional<MovementExecution>& destination,SourceRevision identity)override {
+        if(busy_){fault_=true;return false;}
+        if(destination||report_.phase!=NavigationPhase::ready||!sequence_)return false;
+        destination.emplace(std::move(sequence_),world_,nullptr,configuration_.values().execution,
+            configuration_.values().checks,identity,work_,upstream_);return true;
+    }
     void assemble() {
         const auto& settings=configuration_.values();
         static_cast<void>(navigation_detail::pathTransitions(report_.search.pathSize,settings));

@@ -16,6 +16,8 @@ JourneySettings defaultJourneySettings(){
         @physicalStep@,@playbackRate@,@maximumStepsPerFrame@,@previewSamplesPerAction@,@maximumPreviewBytes@,@maximumPathBytes@,
         {@maximumSequencePhases@,@maximumSequenceScratchBytes@,@maximumSequenceRetainedBytes@},"@strategy@",@maximumStrategyKeyLength@,
         {@profileWork@,{@catalogue_maximumEntries@,@catalogue_maximumKeyBytes@,@catalogue_maximumDurations@,@catalogue_maximumBytes@},
-        {@resolution_maximumEntries@,@resolution_maximumKeyBytes@,@resolution_maximumDurations@,@resolution_maximumBytes@}}, {}};
+        {@resolution_maximumEntries@,@resolution_maximumKeyBytes@,@resolution_maximumDurations@,@resolution_maximumBytes@}}, {},
+        {@smoothing_enabled@,{"@smoothing_strategy@",@smoothing_maximumAttempts@,@smoothing_maximumSpan@,@smoothing_maximumModels@,
+            @smoothing_maximumFixedJunctions@,@smoothing_maximumScratchBytes@,@smoothing_maximumOutputBytes@},{@smoothing_models@}}};
 }
 } // namespace rgn::studio

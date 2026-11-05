@@ -89,7 +89,18 @@ struct Fixture {
     bool failed()const{return plan?plan->report().phase==NavigationPhase::failed:session->report().phase==NavigationSessionPhase::failed;}
     SearchReport canonical()const{return plan?plan->report().search:session->report().search.search;}
 };
-void composition(){for(bool persistent:{false,true}){
+void composition(){
+    {Fixture first(false),second(false);std::optional<MovementExecution> destination;
+        const auto* next=second.prepared();const auto before=first.planning.used();const auto allocations=first.memory.tracked.allocations;
+        require(first.plan->execution(destination,{72,1})&&destination&&!first.prepared()
+            &&first.planning.used()==before&&first.memory.tracked.allocations==allocations,"empty-slot transfer has no work, allocation or effects");
+        require(!first.plan->execution(destination,{72,2})&&!second.plan->execution(destination,{72,2})
+            &&second.prepared()==next&&destination->report().phase==ExecutionPhase::ready,"occupied slot preserves BOTH old authority and new proposal");
+        destination->requestInterruption();require(destination->report().phase==ExecutionPhase::interrupted
+            &&!second.plan->execution(destination,{72,2}),"terminal slot is not implicitly overwritten");
+        destination.reset();require(second.plan->execution(destination,{72,2})&&!second.prepared(),"caller explicitly retires terminal authority before next transfer");
+    }
+    for(bool persistent:{false,true}){
     Fixture f(persistent);const auto before=f.canonical();const auto oldPlanning=f.planning.used();WorkBudget work(credits);
     // A separate transformation grant remains usable even after the original
     // planning grant is exhausted. No search retry/implicit budget increase.
@@ -187,9 +198,9 @@ void authority(){
 void integration(){for(bool persistent:{false,true}){
     Fixture f(persistent);WorkBudget smoothing(credits),physics(credits),authority(credits);require(f.smooth(smoothing).accepted(),"smoothed owner");
     Contacts contacts;ForceHost host(*f.current,contacts,{1},f.source->states[0],physicsSettings());WorkContext context{physics,f.memory};
-    auto executor=f.plan?f.plan->execution({72,1}):std::optional<MovementExecution>{};
+    std::optional<MovementExecution> executor;
     if(persistent)require(f.session->admit({72,1},authority).status==NavigationAdmissionStatus::ready,"session admission");
-    else require(bool(executor)&&!f.plan->prepared(),"existing execution transfer, no manual owner reconstruction");
+    else require(f.plan->execution(executor,{72,1})&&executor&&!f.plan->prepared(),"existing execution transfer, no manual owner reconstruction");
     for(unsigned i=0;i<1024;++i){
         auto report=persistent?*f.session->execution():executor->report();if(report.phase==ExecutionPhase::completed)break;
         auto proposal=persistent?*f.session->propose(host.observe({1},context),.125):executor->propose(host.observe({1},context),.125);
