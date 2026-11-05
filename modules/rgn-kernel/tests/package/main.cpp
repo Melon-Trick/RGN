@@ -100,6 +100,14 @@ struct PackageGraph final:rgn::RevisableSearchGraph {
 };
 }
 
+struct PackagePhasePolicy final:rgn::MovementPhasePolicy {
+    rgn::SourceRevision revision()const noexcept override{return {85,1};}
+    rgn::SourceRevision inputRevision()const noexcept override{return {68,1};}
+    rgn::MovementPhaseTarget target(const rgn::MovementPhaseContext& context,rgn::WorkContext&)const override{
+        const auto& candidate=context.guide.phases()[context.phase].candidate;
+        return {{rgn::MovementStatus::ready,rgn::MovementRefusal::none,candidate.request().terminal},candidate.program().cost};
+    }
+};
 int main() {
     const auto bounds = rgn::Aabb::fromCorners({-1, -2, -3}, {1, 2, 3});
     if (!bounds || bounds->center() != rgn::Vec3{}
@@ -320,5 +328,11 @@ int main() {
         {{82,1},smoothAllowed,{},ownerSession.session->prepared()->revision()},{83,1},ownerSmoothWork);
     if(!transformedSession.accepted()||transformedSession.problem.issue!=rgn::NavigationIssue::none
         ||!ownerSession.session->report().smoothing||ownerSession.session->admit({84,1},executionWork).status!=rgn::NavigationAdmissionStatus::ready)return 52;
+    rgn::WorkBudget policyWork(1000);
+    rgn::MovementExecution policyExecution(std::move(smoothInput.sequence),empty,nullptr,smoothingValues.execution,
+        smoothingValues.checks,{86,1},policyWork,*std::pmr::new_delete_resource(),std::make_shared<PackagePhasePolicy>());
+    const auto policyCommand=policyExecution.propose({{1},empty.revision(),1,0,smoothInitial,{}},.125);
+    if(!policyCommand.command||!policyExecution.report().policy||policyExecution.report().policy->revision!=rgn::SourceRevision{85,1}
+        ||policyExecution.report().policy->status!=rgn::MovementStatus::ready)return 53;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

@@ -161,6 +161,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   permissions, proposition inspectée puis transférée, refus sans repli, éditions,
   parcours physiques sol/vol et scénarios desktop Windows. Le steering de suivi
   reste à raccorder.
+  [Raccord physique T16d.1](docs/kernel.md#phase-admission-policy) qualifié :
+  proposition de vitesse aux frontières des phases, observation réelle, validation
+  physique, événements/epochs/reçus et ressources. Le service natif configurable,
+  ses builders/profils et sa consommation de suivi Studio restent à réaliser.
   Orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

@@ -63,6 +63,9 @@ sans annoncer une coordination déjà disponible.
 Le premier [steering composable](docs/kernel.md#steering-preferences) fournit
 `stop/seek/arrive` et leurs préférences pondérées, configurables par profil,
 consommées par le builder commun et préparées/exécutées dans les tests physiques.
+Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
+de réaliser une vitesse proposée depuis l'observation réelle, avec validation
+physique complète et conservation de l'autorité. Le service de suivi reste ouvert.
 Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit les
 séquences sous permission hôte, préserve les passages obligatoires et revalide
 corps/dynamique/coûts. La [publication par les plans/sessions](docs/kernel.md#owner-smoothing)

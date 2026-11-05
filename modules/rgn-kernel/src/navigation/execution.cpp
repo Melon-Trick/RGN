@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/execution.h>
+#include "../support/quota_resource.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -30,16 +31,17 @@ MovementExecution::MovementExecution(std::shared_ptr<const MovementModel> model,
     :model_(std::move(model)),candidate_(candidate),world_(world),settings_(settings),execution_(execution),work_(work),upstream_(upstream) {}
 MovementExecution::MovementExecution(std::unique_ptr<MovementSequence> movements,MovementWorld& world,
     const MovementEndpointQueries* queries,MovementExecutionSettings settings,MovementChecks checks,
-    SourceRevision execution,WorkBudget& work,std::pmr::memory_resource& upstream) noexcept
+    SourceRevision execution,WorkBudget& work,std::pmr::memory_resource& upstream,std::shared_ptr<const MovementPhasePolicy> policy) noexcept
     :movements_(std::move(movements)),queries_(queries),junctionChecks_(checks),world_(world),settings_(settings),
-     execution_(execution),work_(work),upstream_(upstream) {
+     execution_(execution),work_(work),upstream_(upstream),policy_(std::move(policy)) {
+    if(policy_&&policy_.use_count()>0)policyRevision_=policy_->revision();
     if(movements_&&!movements_->phases().empty()) {
         model_=movements_->phases().front().model;candidate_=movements_->phases().front().candidate;
     }
 }
 ExecutionReport MovementExecution::report() const noexcept {
     return {phase_,authority_,problem_,phaseBegin_+elapsed_,interruptRequested_,work_.used(),peakSamplingBytes_,
-        movementIndex_,elapsed_,peakPreparationBytes_};
+        movementIndex_,elapsed_,peakPreparationBytes_,policyReport_};
 }
 bool MovementExecution::validSettings() const noexcept {
     return std::isfinite(settings_.positionTolerance)&&settings_.positionTolerance>=0
@@ -50,6 +52,11 @@ bool MovementExecution::validSettings() const noexcept {
             &&std::isfinite(junctionChecks_->velocityTolerance)&&junctionChecks_->velocityTolerance>=0));
 }
 ExecutionProblem MovementExecution::coherent() const noexcept {
+    if(policy_){
+        if(policy_.use_count()==0)return {ExecutionIssue::invalidInput};
+        if(!movements_)return {ExecutionIssue::invalidInput};
+        if(policy_->revision()!=policyRevision_||policy_->inputRevision()!=movements_->revision())return movement(MovementStatus::stale);
+    }
     if(movements_) {
         if(world_.revision()!=movements_->sourceRevision())return movement(MovementStatus::stale);
         if(movements_->queryRevision()) {
@@ -82,6 +89,97 @@ ExecutionProblem MovementExecution::admit() {
     }
     if(initial!=movements_->request().terminal||begin!=movements_->duration())return {ExecutionIssue::invalidInput};
     admissionChecked_=true;return coherent();
+}
+bool MovementExecution::adjustableVelocity(std::size_t index)const noexcept {
+    const auto phases=movements_->phases();if(index+1>=phases.size())return false;
+    const auto& a=phases[index];const auto& b=phases[index+1];
+    const auto& x=a.candidate.program();const auto& y=b.candidate.program();
+    // Two adjacent phases: O(1) metadata, no future/nearest-point scan or
+    // storage. Semantic authorization remains the trusted policy's job.
+    return x.initialVelocityChange==Vec3{}&&x.terminalVelocityChange==Vec3{}
+        &&y.initialVelocityChange==Vec3{}&&y.terminalVelocityChange==Vec3{}
+        &&x.contact!=MovementContact::takeoffAndLanding&&x.contact==y.contact
+        &&x.extension==y.extension&&x.priority==y.priority
+        &&a.candidate.request().initial.support==a.candidate.request().terminal.support
+        &&b.candidate.request().initial.support==b.candidate.request().terminal.support
+        &&a.candidate.request().initial.hostState==a.candidate.request().terminal.hostState
+        &&b.candidate.request().initial.hostState==b.candidate.request().terminal.hostState;
+}
+MovementPreparation MovementExecution::preparePhase(std::size_t index,const MovementObservation& observation){
+    const auto& base=movements_->phases()[index];auto request=base.candidate.request();request.initial=observation.state;
+    if(!policy_)return prepareMovement(*base.model,request,world_,*junctionChecks_,work_,upstream_);
+    MovementPreparation result{MovementStatus::invalidInput,MovementRefusal::none,{},{}};
+    const auto before=work_.used();std::size_t policyPeak=0;double maximumCost=base.candidate.program().cost;
+    const auto health=[&]{
+        if(const auto p=coherent();p.issue!=ExecutionIssue::none)return p.movement==MovementStatus::ready?MovementStatus::invalidInput:p.movement;
+        if(base.model->revision()!=base.candidate.modelRevision())return MovementStatus::stale;
+        if(work_.exhausted())return MovementStatus::workLimit;
+        if(interruptRequested_||problem_.issue!=ExecutionIssue::none)return MovementStatus::invalidInput;
+        return MovementStatus::ready;
+    };
+    try{
+        result.status=health();
+        if(policy_&&result.status==MovementStatus::ready){
+            policyReport_=MovementPhasePolicyReport{policyRevision_,index,MovementStatus::invalidInput,false,0,0};
+            MovementPhaseTarget target{{MovementStatus::invalidInput,MovementRefusal::none,{}},0};
+            {
+                // One callback's scratch retires BEFORE physical preparation.
+                // Peak temporary storage is max(policy, physical), not their
+                // sum. No callback-local allocation may escape this boundary.
+                detail::QuotaResource quota(junctionChecks_->maximumBytes,upstream_);
+                try{
+                    if(!work_.consume(1))result.status=MovementStatus::workLimit;
+                    else {std::pmr::monotonic_buffer_resource scratch(&quota);WorkContext context{work_,scratch};
+                        target=policy_->target({*movements_,observation,index,adjustableVelocity(index)},context);}
+                }catch(const std::bad_alloc&){result.status=MovementStatus::allocationFailure;}
+                catch(...){result.status=MovementStatus::callbackFailure;}
+                policyPeak=quota.peak();
+                if(quota.exhausted())result.status=MovementStatus::memoryLimit;
+                else if(quota.allocationFailed())result.status=MovementStatus::allocationFailure;
+            }
+            if(result.status==MovementStatus::ready){
+                const auto& endpoint=target.endpoint;maximumCost=target.maximumCost;
+                if(static_cast<unsigned>(endpoint.status)>static_cast<unsigned>(MovementStatus::phaseLimit)
+                    ||static_cast<unsigned>(endpoint.refusal)>static_cast<unsigned>(MovementRefusal::endpoint)
+                    ||bool(endpoint.state)!=(endpoint.status==MovementStatus::ready)
+                    ||(endpoint.status==MovementStatus::ready&&endpoint.refusal!=MovementRefusal::none))result.status=MovementStatus::invalidInput;
+                else {result.status=endpoint.status;result.refusal=endpoint.refusal;}
+                if(result.status==MovementStatus::ready){
+                    const auto& state=*endpoint.state;const auto& original=request.terminal;
+                    if(!state.velocity.finite()||state.position!=original.position||state.support!=original.support
+                        ||state.hostState!=original.hostState||(!adjustableVelocity(index)&&state!=original)
+                        ||!std::isfinite(maximumCost)||maximumCost<0)result.status=MovementStatus::invalidInput;
+                    else {request.terminal=state;policyReport_->targetChanged=state!=original;}
+                }
+            }
+        }
+        if(const auto status=health();status!=MovementStatus::ready)result.status=status;
+        if(result.status==MovementStatus::ready){
+            result=prepareMovement(*base.model,request,world_,*junctionChecks_,work_,upstream_);
+            if(result.status==MovementStatus::ready&&(!result.candidate||result.candidate->modelRevision()!=base.candidate.modelRevision()))result.status=MovementStatus::stale;
+            if(policy_&&result.status==MovementStatus::ready){
+                const auto& program=result.candidate->program();const auto& original=base.candidate.program();
+                // O(1) exact state/effect comparisons. A fixed event may need a
+                // different impulse DELTA for an already-tolerated observation;
+                // copying the old delta would target the wrong velocity. The
+                // model/body validator still proves that event from real state.
+                // Zero-event guides cannot acquire impulses, nor can identical
+                // inputs change effects under an allegedly coherent model epoch.
+                const bool exactEffects=request.initial==base.candidate.request().initial
+                    ||(original.initialVelocityChange==Vec3{}&&original.terminalVelocityChange==Vec3{});
+                if((exactEffects&&(program.initialVelocityChange!=original.initialVelocityChange||program.terminalVelocityChange!=original.terminalVelocityChange))
+                    ||program.contact!=original.contact||program.priority!=original.priority||program.extension!=original.extension)
+                    result.status=MovementStatus::invalidInput;
+                else if(program.cost>maximumCost){result.status=MovementStatus::refused;result.refusal=MovementRefusal::capability;}
+            }
+        }
+    }catch(const std::bad_alloc&){result.status=MovementStatus::allocationFailure;}
+    catch(...){result.status=MovementStatus::callbackFailure;}
+    if(const auto status=health();status!=MovementStatus::ready)result.status=status;
+    if(result.status!=MovementStatus::ready)result.candidate.reset();
+    if(result.status!=MovementStatus::refused&&result.status!=MovementStatus::unsupported)result.refusal=MovementRefusal::none;
+    if(policyReport_){policyReport_->status=result.status;policyReport_->work=work_.used()-before;policyReport_->peakBytes=policyPeak;}
+    peakPreparationBytes_=std::max({peakPreparationBytes_,policyPeak,result.statistics.peakBytes});return result;
 }
 ExecutionUpdate MovementExecution::fail(ExecutionProblem problem) noexcept {
     if (problem_.issue==ExecutionIssue::none||transient(problem_.issue)) problem_=problem;
@@ -154,6 +252,12 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
         if (const auto problem=admit();problem.issue!=ExecutionIssue::none)return {fail(problem),{}};
         startTime_=observation.time;observed_=observation;
         if(movements_&&movements_->phases().empty()){phase_=ExecutionPhase::completed;return {update(ExecutionEvent::completed),{}};}
+        if(policy_){
+            const auto prepared=preparePhase(0,observation);
+            if(interruptRequested_||problem_.issue!=ExecutionIssue::none)return {update(ExecutionEvent::failed),{}};
+            if(prepared.status!=MovementStatus::ready)return {fail({ExecutionIssue::movementFailure,prepared.status,prepared.refusal}),{}};
+            return issue(MovementCommandKind::begin,observation,0,model_,*prepared.candidate);
+        }
         return issue(MovementCommandKind::begin,observation,0);
     }
     if (const auto problem=compare(observation,elapsed_,phaseFinished_);problem.issue!=ExecutionIssue::none) return {fail(problem),{}};
@@ -161,8 +265,7 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
     if(phaseFinished_) {
         const auto& next=movements_->phases()[movementIndex_+1];
         if(next.model->revision()!=next.candidate.modelRevision())return {fail(movement(MovementStatus::stale)),{}};
-        auto request=next.candidate.request();request.initial=observation.state;
-        const auto prepared=prepareMovement(*next.model,request,world_,*junctionChecks_,work_,upstream_);
+        const auto prepared=preparePhase(movementIndex_+1,observation);
         peakPreparationBytes_=std::max(peakPreparationBytes_,prepared.statistics.peakBytes);
         if(prepared.status!=MovementStatus::ready)return {fail({ExecutionIssue::movementFailure,prepared.status,prepared.refusal}),{}};
         if (const auto problem=coherent();problem.issue!=ExecutionIssue::none)return {fail(problem),{}};
@@ -212,6 +315,7 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
         ++movementIndex_;phaseBegin_=movements_->phases()[movementIndex_].begin;
         model_=command.model();candidate_=command.candidate();elapsed_=0;phaseFinished_=false;
     }
+    else if(command.kind()==MovementCommandKind::begin&&policy_){model_=command.model();candidate_=command.candidate();}
     // Applied effects/authority are facts even when later checks fail. Never
     // claim rollback, release or stopping merely because navigation refused.
     if (receipt.problem.issue!=ExecutionIssue::none) return fail(receipt.problem);

@@ -26,6 +26,35 @@ struct ExecutionProblem {
     MovementStatus movement{MovementStatus::ready}; // Preserves nested sampling/refusal cause.
     MovementRefusal refusal{MovementRefusal::none};
 };
+struct MovementPhaseContext {
+    const MovementSequence& guide;const MovementObservation& observation;
+    std::size_t phase;
+    // Structural events/final endpoint cannot change. Further semantic
+    // permissions (models/mandatory junctions) belong to the trusted host policy.
+    bool adjustableVelocity;
+};
+struct MovementPhaseTarget {MovementEndpointResult endpoint;double maximumCost;};
+// A trusted admission policy, not an actuator/controller. Return the guide's
+// endpoint, possibly with a different velocity, and an explicit finite cost cap.
+// Point/support/hostState/body/duration and event semantics remain immutable.
+// A fixed impulse event is still resolved by its model from the actual initial
+// state, under the existing observation tolerances and whole-body validation.
+// The owner ALWAYS physically prepares the result. Same inputs/epochs imply
+// reproducible output; no retained context, effects or shared agent history.
+// Callback scratch and work are cumulative/bounded, owner-thread/non-reentrant.
+// Retained programs/PMR/closure inputs outlive execution, including pending receipts.
+class MovementPhasePolicy {
+public:
+    virtual ~MovementPhasePolicy()=default;
+    virtual SourceRevision revision()const noexcept=0;
+    virtual SourceRevision inputRevision()const noexcept=0;
+    virtual MovementPhaseTarget target(const MovementPhaseContext&,WorkContext&)const=0;
+};
+struct MovementPhasePolicyReport {
+    SourceRevision revision;std::size_t phase;MovementStatus status;bool targetChanged;
+    // Work includes physical preparation; peakBytes is callback scratch only.
+    std::uint64_t work;std::size_t peakBytes;
+};
 struct ExecutionReport {
     ExecutionPhase phase;
     ExecutionAuthority authority;
@@ -37,6 +66,7 @@ struct ExecutionReport {
     std::size_t movementIndex;
     double movementElapsed;
     std::size_t peakPreparationBytes;
+    std::optional<MovementPhasePolicyReport> policy; // last preparation, not an applied-effect certificate
 };
 enum class ExecutionEvent { none, commandReady, awaitingReceipt, began, advanced, completed, interruptionRequested, interrupted, declined, failed, ignored };
 struct ExecutionUpdate { ExecutionEvent event; ExecutionReport report; };
@@ -125,7 +155,7 @@ public:
     // each junction, using the same cumulative credits. No retry or state snap.
     MovementExecution(std::unique_ptr<MovementSequence>,MovementWorld&,const MovementEndpointQueries*,
         MovementExecutionSettings,MovementChecks junctionChecks,SourceRevision execution,
-        WorkBudget&,std::pmr::memory_resource&) noexcept;
+        WorkBudget&,std::pmr::memory_resource&,std::shared_ptr<const MovementPhasePolicy> = {}) noexcept;
     MovementExecution(const MovementExecution&)=delete;
     MovementExecution& operator=(const MovementExecution&)=delete;
     ExecutionReport report() const noexcept;
@@ -139,6 +169,8 @@ private:
     bool validSettings() const noexcept;
     ExecutionProblem coherent() const noexcept;
     ExecutionProblem admit();
+    MovementPreparation preparePhase(std::size_t,const MovementObservation&);
+    bool adjustableVelocity(std::size_t)const noexcept;
     ExecutionProblem compare(const MovementObservation&,double elapsed,bool terminal);
     ExecutionUpdate fail(ExecutionProblem) noexcept;
     ExecutionUpdate update(ExecutionEvent event) const noexcept {return {event,report()};}
@@ -155,5 +187,7 @@ private:
     std::size_t peakSamplingBytes_{};bool interruptRequested_{},interruptIssued_{},busy_{};
     std::size_t movementIndex_{},peakPreparationBytes_{};double phaseBegin_{};
     bool admissionChecked_{},phaseFinished_{};
+    std::shared_ptr<const MovementPhasePolicy> policy_;SourceRevision policyRevision_{};
+    std::optional<MovementPhasePolicyReport> policyReport_;
 };
 } // namespace rgn

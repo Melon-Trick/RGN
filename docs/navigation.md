@@ -557,3 +557,19 @@ de planning préparent déjà leurs endpoints résolus sans ces requêtes.
 de profil et inspection du candidat réellement exécuté. Le suivi piloté par
 steering reste dans T16 ; aucun menu ne l'annonce avant consommation réelle.
 Contexte/sources/qualification : [publication par les propriétaires](kernel.md#owner-smoothing).
+
+### Réalisation d'une vitesse à l'admission de phase
+
+`MovementExecution` peut retenir une `MovementPhasePolicy` liée à la révision
+exacte du guide. À begin/transition seulement, elle reçoit l'observation réelle,
+l'index et le guide immuable, puis propose un endpoint (vitesse seule modifiable)
+et un plafond de coût fini. Le noyau garde position/support/hostState, durée/corps,
+événements et endpoint final, et appelle sa préparation physique complète.
+Le snapshot de policy ne prouve ni application ni validité future ; seuls les
+reçus et observations font progresser l'autorité. Pas de repli après refus,
+nouvel appel sous reçu inconnu, retarget d'une phase engagée ou ID canonique
+inventé depuis la nouvelle vitesse. Les corrections d'impulsion d'une phase
+fixe restent résolues depuis l'état réel sous les tolérances déjà admises.
+Fondements et preuves : [raccord d'admission](kernel.md#phase-admission-policy).
+Ce point d'extension est disponible ; le suivi natif configurable, ses builders
+et sa consommation Studio restent dans T16d.

@@ -1,5 +1,17 @@
 # Validation pendant la conception de la refonte
 
+T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
+`composition barriers authority resources integration` via
+`rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.
+Régressions directes du propriétaire : `^rgn\.(execution-|sequence-|kernel-build-contract$)`.
+Pas de campagne recherche/Studio inchangés ; SDK et consommateurs réutilisés.
+Ajouter seulement `rgn.navigation-journeys` et `rgn.navigation-session-authority`
+pour les deux propriétaires qui composent la valeur ExecutionReport modifiée.
+Recompiler les exécutables sélectionnés avant CTest ; Linux ajoute les cinq
+catégories instrumentées `rgn.sequence-sanitized` du protocole directement partagé.
+Le modèle de forces de test existant réalise les corps ; ce lot n'annonce
+ni service de suivi complet ni interface Studio raccordée.
+
 T16c.2 Studio smoothing : `^rgn[.]studio-smoothing-` couvre cinq catégories
 `journeys permissions authority edits resources` dans `rgn.studio-smoothing`.
 Régressions directes : `^rgn[.]studio-(journey-|edit-|volume-)` (15 cas existants),

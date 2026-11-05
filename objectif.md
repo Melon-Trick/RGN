@@ -85,6 +85,58 @@ précises d'API, de progression, de permissions, de réalisation et d'erreurs se
 écrites ici après confrontation avec le code, avant implémentation. La délégation
 technique reste active ; ce travail n'attend pas une nouvelle approbation.
 
+### Décisions D19–D21 — raccord d'admission, avant code
+
+D19 : conserver un guide fini immuable, et réaliser chaque phase depuis
+MovementObservation à son admission (begin/transition), avant toute commande.
+Une MovementPhasePolicy possédée peut proposer UNIQUEMENT la vitesse terminale
+et un plafond de coût explicite ; le noyau prépare/revalide corps, trajectoire,
+contacts et dynamique avec prepareMovement. Point, support, hostState, durée,
+corps et impulsions/contact/extension/priorité restent ceux du guide. Dernier
+endpoint et frontières d'événements structurels sont fixes. S01/Reynolds,
+S03/OMPL et S83/Ruckig (état cinématique complet) sont trois groupes indépendants.
+Le guide/search reste canonique ; une vitesse réalisée n'est pas un nouvel ID
+de graphe ni une preuve d'optimalité. Le coût réellement proposé est dans la
+commande, distinct du coût de guide ; la policy fournit son plafond fini/public.
+Précision après confrontation à compare()/prepareMovement : les phases à
+impulsions ne sont jamais éditables par la policy. Si leur état initial observé
+diffère du guide dans les tolérances EXISTANTES, le modèle conserve sa résolution
+physique de l'impulsion depuis cet état réel (pas une valeur delta copiée qui
+viserait une mauvaise vitesse). À état initial identique, ou sans impulsion
+dans le guide, le programme doit garder ses deltas exacts. Contact/priorité/
+extension restent fixes dans tous les cas. S03/validation complète, S83/état
+cinématique complet et S55/effets réels fondent cette distinction ; aucun seuil
+ou élargissement de tolérance nouveau, aucun événement nouveau autorisé.
+
+D20 : policy retenue par shared_ptr const, liée à l'exacte révision du guide,
+avec epoch contrôlée par le propriétaire.
+Un alias shared_ptr sans propriétaire est refusé avant ses callbacks ; le
+shared_ptr seul ne prouve pas l'honnêteté des vies de toutes les données hôtes.
+Callbacks sérialisés, grants cumulatifs, scratch sous MovementChecks.maximumBytes ;
+callback scratch retiré AVANT la
+préparation physique, pas deux caps simultanés. Un snapshot de dernier appel
+documente status/phase/work/pic/changement, sans historique. S18/RAII, S03/validité
+et S55/Actions fondent vies/effets/refus. Reçu inconnu bloque toute nouvelle
+évaluation ; begin/transition APPLIQUÉ change la primitive effective même si
+une vérification ultérieure échoue. Annulation/réentrance/stale/erreur avant
+publication n'émet aucune commande ; une autorité déjà tenue passe à l'arrêt
+existant. Aucune reprise silencieuse de l'ancien programme après refus.
+
+D21 : préférer ce point commun au retarget de programmes actifs, au pré-calcul
+de toutes les vitesses depuis des états appelés observés, ou à une seconde
+autorité/loop. S01/séparation steering-locomotion, S55/autorité et S88/Coulter/
+limites dynamiques indépendants. La réaction est AUX FRONTIÈRES DES PHASES ;
+aucune adaptation au milieu d'un saut/dash engagé, promesse ORCA/continuum ou
+préemption. Un streaming à horizon glissant sera une capacité distincte :
+il exige une sémantique sûre de continuation/hold/grants et ne doit pas être
+simulé ici. Cette décision ne retire pas longue distance ni réactions futures.
+
+Réaliser d'abord ce raccord physique dans le propriétaire existant, puis le
+service de suivi configuré derrière le registre (permissions hôtes/cible bornée),
+builders/profils et consommation Studio. Le raccord générique seul ne clôt pas
+T16d. Cinq catégories ciblées : contrats/physique, événements/permissions,
+autorité/reçus, ressources/epochs, consommation SDK.
+
 ### Travail à réaliser et preuve attendue
 
 1. Lire steering.h/evaluate, séquences/programmes déclaratifs/requêtes d'endpoints,

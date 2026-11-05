@@ -3827,3 +3827,93 @@ partagé change uniquement pour le raccord de publication décrit ci-dessus.
 
 T16 reste ouverte pour le raccord Studio puis la consommation du steering de
 suivi compatible avec les mouvements ; aucune qualification desktop implicite.
+
+
+<a id="phase-admission-policy"></a>
+## T16d.1 — réalisation d'une phase avant admission physique
+
+**Contexte et décision.** Une préférence du registre steering ne peut pas
+remplacer la vitesse d'un programme engagé. U03/U06/U19–U22 demandent une
+composition générique ; la frontière choisie est begin/transition de l'unique
+MovementExecution, depuis MovementObservation réelle. Le guide immuable reste
+la proposition canonique, pas un relevé des états physiques effectivement réalisés.
+Aucun moteur, contrôleur, actionneur ou logique par nom de mouvement n'est ajouté.
+
+D19 conserve position/support/hostState, corps, durée et événements du guide ;
+une MovementPhasePolicy possédée ne propose qu'une vitesse terminale et un plafond
+de coût fini/non négatif. Le noyau appelle TOUJOURS prepareMovement après cette
+proposition, avec l'état initial réel, corps entier et contrôles hôtes existants.
+S01/Reynolds sépare steering/locomotion, S03/OMPL distingue état et mouvement
+valide, S83/Ruckig illustre l'importance de l'état cinématique complet. Ces trois
+travaux indépendants motivent cette frontière, pas une garantie de jerk/optimalité
+ou une reprise de leur logiciel. Les sources sont dans le
+[catalogue primaire](research/refoundation_sources.md).
+
+D20 retient la policy par shared_ptr const et révision liée au guide exact ;
+un alias sans propriétaire est refusé avant callback. Les données hôtes restent
+soumises à leurs vies/honnêteté explicites. Un callback par phase admise,
+scratch sous MovementChecks.maximumBytes, retiré avant préparation physique ;
+pic temporaire max(policy, physique), hors guide/objets/config/registre/allocateur.
+Le dernier snapshot de policy rapporte phase/status/work/pic/targetChanged,
+sans journal. work comprend la préparation physique ; peakBytes est seulement
+le scratch du callback. S18/RAII, S03/validité et S55/Actions sont trois groupes
+indépendants pour cette propriété et les refus. Métadonnées d'epochs O(1),
+callbacks sérialisés/coopératifs, aucune préemption ou garantie temps réel dur.
+
+D21 écarte mutation active, pré-calcul depuis de prétendues observations futures
+et deuxième contrôleur. S01, S55 et S88/Coulter (limites dynamiques de son suivi)
+sont trois groupes indépendants. La réaction est aux frontières des PHASES,
+pas à chaque tick ni au milieu d'un mouvement engagé. Le streaming à horizon
+glissant reste une capacité distincte, avec continuation/hold/grants à définir ;
+la très longue distance et la coordination restent des exigences du produit.
+
+**Contrat réalisé.** Le contexte emprunte guide, observation, index et indicateur
+structural adjustableVelocity pendant l'appel. Cet indicateur ne donne pas une
+permission métier universelle : le fournisseur hôte doit encore conserver ses
+modèles autorisés et passages obligatoires. Le futur service natif de suivi
+portera ces données ; l'extension générique n'est pas ce builder déjà livré.
+
+La dernière cible, les phases takeoffAndLanding, impulsions, changements de
+contact/support/hostState/extension/priorité forment des frontières fixes.
+Point/support/hostState du résultat doivent être identiques au guide ; vitesse
+finie et coût maximal fini explicite. Les deltas d'impulsions restent exacts
+pour un état initial identique ou un guide sans impulsions. Une phase événement
+NON éditable peut recalculer son delta depuis une observation déjà admise dans
+les tolérances EXISTANTES : copier l'ancien delta viserait une mauvaise vitesse.
+Le modèle/validateur hôte conserve ce calcul et ses bornes ; aucun nouvel événement,
+aucune tolérance ajoutée. S03/S83/S55 fondent cette distinction entre état et effet.
+
+Contact/priorité/extension ne changent jamais. Le coût du programme réalisé doit
+respecter le plafond fourni ; un dépassement refuse (capability), sans baisse
+silencieuse des exigences ou réutilisation de l'ancien candidat. Ce coût apparaît
+dans la commande réellement proposée ; aucun coût/path/ID de recherche n'est
+réécrit et aucune optimalité du parcours réalisé n'est annoncée.
+
+Erreur de shape/énumération, exception, quota, coût, epoch, annulation ou réentrance
+avant publication n'émet aucune commande. Sous autorité détenue, le protocole
+existant exige une interruption physique. Un reçu inconnu bloque tout nouvel appel
+de policy ; jamais de réémission cachée. Un begin/transition APPLIQUÉ adopte la
+primitive effective AVANT les vérifications ultérieures, même si le reçu porte
+un problème après effets. L'arrêt vise donc le mouvement réellement actif.
+Le chemin sans policy conserve l'admission initiale précédente et la préparation
+de jonction d'origine ; aucune activation, allocation callback ou travail nouveau
+n'y est introduit. Le contrôle fixe et le report sont agrandis, à mesurer séparément.
+
+**Qualification ciblée.** Dix-huit CTests sur chacun de Windows/Linux : cinq
+nouveaux, cinq exécution, cinq séquence, package et deux consommateurs owners
+statiques/persistants. Dix cas instrumentés Linux (cinq policy et cinq séquence),
+deux SDK installés/consommateurs. Les cas enrichis sont recompilés/rejoués dans
+les cinq catégories concernées, sans compter une seconde fois les mêmes suites.
+
+| Catégorie | Preuve directe |
+| --- | --- |
+| Composition physique | Registre seek existant depuis observations réelles, guide de trois phases, corps sur support et en espace libre 3D, vitesses de passage non nulles puis arrivée observée. Aucune autorité libérée entre phases. |
+| Frontières | Position/support/hostState/vitesse/forme de résultat/énumérations/coût et exception refusés ; priorité du programme gardée, dernier endpoint fixe, saut non altéré, impulsion recalculée depuis une vitesse réelle tolérée puis corps réellement arrivé. |
+| Autorité | Reçu inconnu sans nouvelle évaluation, begin appliqué avec problème puis arrêt de sa primitive effective, annulation/réentrance pendant callback sans commande. |
+| Ressources/epochs | Chaque grant insuffisant du petit scénario et grant exact, scratch nul, allocation amont refusée, annulation au retrait du scratch, epochs policy/monde, aucun effet/fuite. |
+| Consommation/vies | Interface du SDK installé, policy conservée après retrait du handle hôte, alias sans propriétaire refusé, guide vide confirmé depuis observation exacte sans callback/actuation. |
+
+Les scènes de ce lot sont des hôtes de forces sur support/en espace libre ;
+elles ne reconstruisent pas de providers Recast/SVO. Aucun nouveau menu Studio,
+service complet de suivi, évitement/ORCA ou coordination n'est qualifié ici.
+T16d reste active pour le service natif/configuration/builders et sa consommation.
