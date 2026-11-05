@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/version.h>
+#include <rgn/motion/neighborhood.h>
 #include <rgn/world/geometry.h>
 #include <rgn/world/volume.h>
 #include <rgn/planning/volume_search.h>
@@ -817,5 +818,26 @@ int main() {
     if (!commanded.command
         || followedOwner->report().policy->revision != rgn::SourceRevision{94, 1})
         return 59;
+    const auto neighborRegion = *rgn::Aabb::fromCorners({-1, -1, -1}, {1, 1, 1});
+    const std::array<rgn::NeighborObservation, 1> neighborInputs{
+        {{{{1}, {301, 1}, 1, 0, {{}, {}, {}, 0}, {}},
+          neighborRegion,
+          rgn::NeighborKnowledge::linearVelocity,
+          {}}}};
+    rgn::WorkBudget neighborWork(4096);
+    const rgn::NeighborDescription neighborDescription{{302, 1}, {303, 1}, 0, 1, neighborRegion};
+    const auto neighborBuild =
+        rgn::NeighborPopulationBuilder()
+            .observations(neighborInputs)
+            .build(
+                neighborDescription, {1, 1, 65536}, neighborWork, *std::pmr::new_delete_resource());
+    if (!neighborBuild.source)
+        return 103;
+    std::array<std::size_t, 1> neighborOutput{};
+    const auto neighborQuery = neighborBuild.source->query(
+        {{302, 1}, {303, 1}, 0, neighborRegion, {}}, neighborOutput, neighborWork);
+    if (neighborQuery.status != rgn::NeighborStatus::ready || neighborQuery.count != 1
+        || neighborOutput[0] != 0)
+        return 104;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

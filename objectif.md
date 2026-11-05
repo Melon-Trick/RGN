@@ -80,6 +80,80 @@ limites de requête et propriété du stockage restent à décider explicitement
 
 ### Réalisation et critères de fin
 
+**D49 — Étude d'index avant choix natif.** Relire trois sources indépendantes :
+[PBRT 4, BVH](https://pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies),
+[CGAL AABB Tree](https://doc.cgal.org/latest/AABB_tree/index.html),
+[Boost.Geometry Index](https://www.boost.org/doc/libs/latest/libs/geometry/doc/html/geometry/spatial_indexes/introduction.html).
+PBRT motive stockage unique des primitives et aplatissement, mais avertit de la
+qualité moindre du partitionnement égal ; CGAL sépare ID, enveloppe et requête,
+sans promettre de résoudre tous les couples ; Boost décrit le compromis
+construction/recouvrement/requêtes et les alternatives R-tree. Aucun code importé.
+Avant de choisir : prototype de développement sur les mêmes AABB, oracle linéaire,
+BVH à feuilles groupées, kd-tree de centres dilaté conservativement pour les
+tailles, grille avec grands corps explicitement séparés. Mesurer tests de boîtes,
+références stockées et résultats exacts ; le temps Python n'est pas du CPU C++.
+Tailles/feuilles/cellules sont des fixtures explicites, pas défauts du produit.
+
+**D49 — Résultat structurel et choix.** Prototype borné, 256/2048/8192 corps,
+32 requêtes par corpus sparse/dense/tailles mixtes ; ensembles exacts contre
+oracle complet pour les quatre approches. À 8192 corps mixtes : BVH 2330 tests
+de nœuds +1712 de corps ; kd dilaté 7822+20896 ; grille 109 cellules +4106 corps,
+11553 références conservées contre 8192 identités et 2047 nœuds BVH. Sur sparse,
+la grille teste moins de corps (10 contre 200 BVH) ; sur dense, 122475 contre
+50776. Pas de vainqueur universel ni conclusion CPU C++ depuis Python.
+Retenir BVH aplati à partitions médianes, maxLeafActors public : mémoire linéaire
+prévisible, pas de duplication des grands corps et aucune taille de cellule
+comportementale. Qualité SAH non revendiquée ; fournisseur hôte substituable.
+Le cas feuille >=N sert de parcours linéaire comparable dans le même noyau,
+sans maintenir une deuxième implémentation de production. Sources PBRT/CGAL/Boost
+ci-dessus ; limites explicites des médianes et du recouvrement dense.
+
+**D50 — Contrat retenu avant code.** Déplacer MovementObservation inchangé dans
+movement/movement.h, déjà propriétaire du corps/état/source ; execution.h le
+consomme transitivement. Aucun second type ni header par petit record, aucun
+changement de layout. Évite une dépendance motion → propriétaire d'exécution.
+Les trois sources D48 motivent état/locomotion/perception distincts ; D49 motive
+le contrat de requête d'enveloppes/IDs et son stockage. Tout reste un kernel.
+
+- NeighborObservation réutilise MovementObservation et ajoute une AABB hôte
+  conservative à l'instant observé, connaissance positionOnly/linearVelocity et
+  éventuelle révision de politique réciproque. PositionOnly ne transforme jamais
+  le champ velocity en une vitesse connue nulle ; coopération absente par défaut,
+  jamais déduite d'owner. Politique réciproque sans vitesse connue refusée.
+- Description de population : frame/revision non nuls, sampledAt/validUntil
+  finis ordonnés, couverture AABB complète déclarée facultative. Observations
+  alignées exactement sur sampledAt par l'hôte, IDs uniques non nuls, versions
+  et sources valides, état fini ; aucune extrapolation cachée ou tolérance.
+  Enveloppes éventuellement hors couverture restent conservées. Couverture
+  absente ou requête dépassant sa boîte : refus missingCoverage, pas liste vide.
+- Source immuable polymorphe, observables et requête AABB, implémentation native
+  BVH sous motion/avoidance. Builder copie une fois les entrées de setup ; tous
+  les agents partagent la source. Source hôte externe possible sous le même
+  contrat de cohérence/quotas/lifetime, pas une nouvelle simulation.
+- Requête : révision attendue, frame, temps de fraîcheur, boîte et corps à exclure
+  facultatif ; sortie dans un span d'indices fourni par le consommateur, sans
+  allocation par requête. Indices propres à la révision, IDs de corps stables
+  hôtes. Aucun ordre de proximité promis. Le résultat décrit les enveloppes à
+  sampledAt, pas une couverture physique de maintenant ou d'un horizon futur.
+- Deux parcours : compter et vérifier les crédits/capacité, puis réserver le
+  travail exact de l'émission avant toute écriture. Échec : count=0, buffer
+  intact ; outputLimit publie seulement le nombre requis complet. Pas de
+  résultats partiels, callback pendant l'émission ou seconde liste temporaire.
+  Source immutable et buffer/WorkBudget propres à l'appel permettent lectures
+  concurrentes ; aucun état mutable/bus de requête global.
+- maximumActors, maximumLeafActors, maximumRetainedBytes explicites. Un corps
+  n'apparaît que dans une feuille, nœuds préordonnés avec échappement pour requête
+  sans pile. Budget cumulatif pendant validation/tri/construction/requête ; refus
+  explicite sous allocation/bytes/travail, ancien snapshot partagé intact.
+  Réutiliser QuotaResource/SharedResourceAllocator ; ressource amont empruntée
+  doit survivre aux fortes/faibles références comme les autres snapshots natifs.
+  Coûts bootstrap quota/contrôle, vecteurs, pile de build et sortie séparés.
+- AABB fermées et dégénérées admises : même service 3D pour plans/couches/volume,
+  sans moteur 2D séparé. Pas de métrique projetée, sphère d'ORCA, évitement,
+  certification de corps ou adaptation de physique déduite de ce voisinage.
+  Ce lot n'ajoute pas une section avoidance inactive au résolveur ; le builder
+  de population expose seulement construction et requête réellement disponibles.
+
 1. Compléter l'audit des corps/repères/observations et consommateurs. Définir dans
    ce fichier le contrat minimum : identités stables, géométrie conservative
    fournie par l'hôte, source/temps/validité, couverture et coopération explicites.
@@ -106,8 +180,16 @@ limites de requête et propriété du stockage restent à décider explicitement
 
 ### Prochaine action
 
-Définir les enveloppes/epochs/couverture en réutilisant MovementObservation et
-MovementBody, puis comparer les voies de voisinage avant de fixer l'API et le
-stockage. L'objectif complet demeure actif : évitement/ORCA et coordination,
+Le [service natif D49/D50](docs/kernel.md#observed-neighbors) est implémenté et
+qualifié dans ses cinq catégories, sur les deux OS et sous instrumentation ;
+régressions sequence/package et consommateurs installés passent. Étude sur
+trois tailles/corpus et lectures concurrentes conservées. Le corpus niveaux a
+été séparé réellement du volume puis geometry seul revalidé. T17a reste ouverte :
+le BVH médian est parfois plus lent que la feuille unique en dense malgré moins
+de crédits. Prochaine action : profilage CPU ciblé du calcul de requête dense,
+séparé de l'oracle/tri du pilote, et décision sourcée sur ce compromis avant
+clôture ; aucune adaptation cachée ou gain Release supposé.
+
+L'objectif complet demeure actif : évitement/ORCA et coordination,
 orientation, autres smoothing, dimensions, longue distance et bindings restent
 au backlog. Aucun blocage externe identifié.

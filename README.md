@@ -97,6 +97,11 @@ et du corps observé ; le suivi consomme ensuite ce dernier guide commun.
 Le [catalogue des 126 intentions](docs/navigation.md#steering-composition) est
 classé ; il ne représente pas 126 algorithmes déjà implémentés.
 
+Le [voisinage observé](docs/kernel.md#observed-neighbors) dispose d'un snapshot
+partagé, requêtes d'enveloppes sous quotas et refus sans résultats tronqués.
+Il prépare l'évitement ; aucun ORCA ou multi-agent coordonné n'est encore livré.
+Le diagnostic CPU des corpus denses reste dans la tâche courante.
+
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).

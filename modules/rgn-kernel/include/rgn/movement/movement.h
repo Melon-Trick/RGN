@@ -26,6 +26,18 @@ struct MovementState {
     std::uint64_t hostState{};
     friend bool operator==(const MovementState&, const MovementState&) = default;
 };
+// Source covers environment/body definition; version covers observed body state.
+// Clock units/frame match the candidate. Owner is the exclusive control writer,
+// not ownership of the host physics engine or proof of reciprocal cooperation.
+// Versions are never reused while live.
+struct MovementObservation {
+    MovementBody body;
+    SourceRevision source;
+    std::uint64_t version;
+    double time;
+    MovementState state;
+    std::optional<SourceRevision> owner;
+};
 struct MovementRequest {
     MovementState initial, terminal;
     MovementBody body;

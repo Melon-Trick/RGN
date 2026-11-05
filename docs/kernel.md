@@ -4645,3 +4645,118 @@ base e049a7d09, 101 membres : contexte D46/D47, sources/empreintes LF, pilotes,
 rouge, validations par étape, métriques, traces et figures. T16f qualifiée dans
 ce périmètre ; [autres intentions](steering_coverage.csv), ORCA/coordination,
 orientation et couverture générale des dimensions restent ouvertes.
+
+<a id="observed-neighbors"></a>
+## Population et voisinage observés — T17a, socle natif
+
+**Contexte D48–D50.** U02/U03/U07 demandent multi-agent, corps hôtes et mémoire
+bornée. Le steering produit des préférences ; il lui manquait une population
+voisine cohérente. MovementObservation est déplacé inchangé de execution.h vers
+movement.h, propriétaire commun de l'état/corps/source. Ancien include compatible
+transitivement, aucun second type, changement de layout ou simulateur ajouté.
+Les régressions du protocole d'exécution restent qualifiées séparément.
+
+**Choix et sources.** S01/Reynolds, S05–S06–S102/ORCA–RVO–AVO (un groupe lié)
+et S103/Nav2 motivent perception datée, réciprocité explicite et séparation de la
+physique. Pour l'index, trois projets primaires indépendants :
+[S104/PBRT](https://pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies),
+[S105/CGAL](https://doc.cgal.org/latest/AABB_tree/index.html),
+[S106/Boost.Geometry](https://www.boost.org/doc/libs/latest/libs/geometry/doc/html/geometry/spatial_indexes/introduction.html).
+Pas de code ou dépendance repris. Les sources exposent alternatives/limites,
+elles ne prouvent pas notre sûreté ou performance.
+
+Étude structurelle avant choix : 256/2048/8192 AABB, 32 requêtes par corpus
+sparse/dense/tailles mixtes. Ensembles vérifiés contre parcours complet pour
+BVH, kd-tree de centres dilaté conservativement et grille avec grands corps
+séparés. La grille est meilleure sur certains cas sparse, mais duplique des
+références et exige une taille de cellule. À 8192 corps mixtes : BVH 2330 tests
+de nœuds +1712 corps, kd dilaté 7822+20896, grille 109 cellules +4106 corps et
+11553 références. Ce sont des comptes Python, pas du temps C++ ni une preuve
+contre tous les kd-trees/grilles. Retenir BVH médian aplati : taille linéaire,
+un seul exemplaire de chaque corps, maximumLeafActors public ; aucune qualité
+SAH ou supériorité universelle revendiquée. Une feuille >=N fournit le parcours
+linéaire comparable dans le même noyau, sans deuxième implémentation native.
+
+**Contrat et propriété.** NeighborObservation réutilise MovementObservation,
+enveloppe AABB conservative hôte, connaissance positionOnly/linearVelocity et
+politique réciproque facultative versionnée. Une positionOnly n'est pas une
+vitesse nulle connue ; owner n'implique aucune coopération. Une politique sans
+vitesse connue refuse. Identités de corps uniques non nulles, sources/versions
+valides, états finis et temps exactement alignés sur sampledAt par l'hôte.
+
+NeighborDescription possède révision/repère, sampledAt/validUntil et couverture
+complète AABB facultative. Absence ou requête débordant la couverture :
+missingCoverage, jamais liste vide qualifiée. Les enveloppes sont figées à
+sampledAt ; la fraîcheur n'est ni un swept bound ni une garantie de perception
+future. Des enveloppes hors couverture peuvent rester conservées. Plans plats,
+niveaux superposés et volumes utilisent les mêmes AABB fermées, dégénérées admises ;
+ni projection automatique ni qualification générale de navigation par dimension.
+
+NeighborPopulationBuilder copie une fois les données de setup et publie un
+NeighborSource immutable partageable. Interface hôte substituable sous le même
+contrat ; son implémentation externe n'est pas qualifiée par nos tests. Pas de
+copie du snapshot ou index par agent, historique dans un registre, clé ORCA ou
+option d'évitement inactive. Aucun appel à l'autorité ou effet sur les corps.
+
+La requête reçoit révision attendue, repère, temps de fraîcheur, AABB et corps à
+exclure facultatif. Span de sortie fourni par le consommateur : indices propres
+à cette source/révision, pas un ordre de proximité. Deux parcours : compter puis
+réserver exactement le travail d'émission avant toute écriture. Sous budget ou
+capacité insuffisante : count=0 et buffer intact ; outputLimit indique seulement
+le nombre requis complet. Aucun résultat tronqué publié. Source conservée par
+l'appelant ; buffers/budgets indépendants pour lectures simultanées.
+
+**Ressources.** maximumActors/maximumLeafActors/maximumRetainedBytes publics.
+Le quota natif compte arrays et objet/contrôle partagé de données. Bootstrap du
+quota (objet 48 octets observés, contrôle partagé standard supplémentaire),
+métadonnées allocateur, pile de build/STL, buffer d'entrée hôte et sortie sont
+hors de ce plafond ; la copie observée native est bien incluse. Une ressource
+amont bornée peut limiter l'agrégat des snapshots vivants. Elle doit survivre aux
+fortes et faibles références ; mécanismes QuotaResource/SharedResourceAllocator
+existants réutilisés, retraite effective testée jusqu'à la dernière référence faible.
+
+216 octets par observation native sur les deux OS ; permutation 4 octets/corps,
+nœud 64 octets. À trois corps : 1036 octets retenus/pic, dont 648 observations,
+76 index et 312 contrôle natif ; query complète 12 crédits, zéro allocation.
+Construction attendue O(N log N) avec nth_element moyen-linéaire, tris/merges
+comptés ; O(N+M) retenu, M<=2N-1, pile O(log N) hors PMR. Requête stackless
+O(V+B+K), deux passes si résultat non vide, O(1) local sans allocation ; pire
+O(N), pas O(log N) universel. Délais CPU/préemption et coûts allocateur/STL
+supplémentaires ne sont pas garantis par les crédits.
+
+**Qualification native.** Cinq catégories data/geometry/ownership/composition/
+resources ; oracle indépendant de boîtes fermées, plans/niveaux espacés/volume,
+grands corps et contacts aux limites, sorties/budgets insuffisants, révisions et
+faibles références. Deux hôtes de forces fournissent leurs observations réelles ;
+deux lecteurs asynchrones font cent requêtes chacun avec budgets/buffers séparés,
+sans commande, appropriation d'autorité ou effet physique. Ce n'est pas de
+l'évitement coordonné. Onze CTests par OS avec cinq sequence et package ; dix
+catégories ASan/UBSan Linux. Après ajout du test concurrent/pilote : seuls les
+cinq neighbor rejoués ; dernier delta de corpus ne rejoue que geometry sur
+Windows/Linux et sous instrumentation. SDK et consommateurs existants vérifiés.
+
+**Mesures natives Debug, tâche encore ouverte.** 256/2048/8192 corps, trois
+corpus, 32 requêtes et trois répétitions ; oracles et tri des sorties hors
+chronométrage. Index feuilles 8 contre feuille unique, mêmes ensembles vérifiés.
+À 8192 corps : 1933560 octets retenus contre 1802616, index 163776 contre 32832.
+Médianes Linux, temps cumulé des 32 requêtes :
+
+| Corpus | BVH feuilles 8 | Feuille unique |
+| --- | --- | --- |
+| Sparse | 0,035 ms | 5,690 ms |
+| Tailles mixtes | 0,095 ms | 5,819 ms |
+| Dense | 7,398 ms | 6,643 ms |
+
+Le dense est aussi moins favorable au BVH sous Windows (16,826 contre 9,946 ms).
+Les crédits BVH peuvent être moindres sans temps moindre : travail compté et coût
+CPU ne sont pas proportionnels. Trois répétitions Debug ne sont ni un résultat
+Release, ni une cible de produit. Aucun basculement/retry caché ajouté ;
+maximumLeafActors permet un choix explicite. Diagnostic CPU/profilage du cas
+dense à poursuivre avant clôture de T17a, pas d'optimisation arbitraire par fixture.
+
+[Preuve native bornée](evidence/neighborhood-native.zip) : 52 119 octets,
+SHA-256 `9561acf1191257cc8476e1498c9cdf6fcc6c99e15c66d96fb3daddb59c744125`,
+base d1a8a1dbe, 52 membres : décisions avant code, sources/empreintes LF, étude
+structurelle, pilotes exacts, logs de validation et 54 mesures par OS. Formateur
+22.1.8, 161 fichiers ; vérification finale séparée. Pas de copie SDK/arbre nouveau,
+sorties de mesure explicites sous 64 Kio, aucune écriture runtime implicite.

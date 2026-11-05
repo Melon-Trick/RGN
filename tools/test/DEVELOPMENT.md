@@ -1,5 +1,24 @@
 # Validation pendant la conception de la refonte
 
+T17a/D49–50 : cinq catégories `rgn.neighbor-` data/geometry/ownership/composition/
+resources. Nouveau service uniquement ; régressions directes du déplacement de
+MovementObservation : cinq sequence et package, soit onze CTests par OS.
+Scope `^rgn\.(neighbor-|sequence-|kernel-build-contract$)` ; mêmes dix catégories
+hors package sous ASan/UBSan Linux. Installer dans les SDK existants et vérifier
+les consommateurs installés. Pas de campagne steering/solveurs/Studio ; le
+consommateur de tests réutilise les observations de l'hôte physique sans annoncer
+un évitement. Comparaisons d'index bornées sur corpus identiques, sorties optées.
+Mode explicite `rgn.neighbor-contracts measure` : 256/2048/8192 corps, trois
+corpus, 32 requêtes et trois répétitions, feuilles 8 contre feuille unique ;
+oracles complets hors chronométrage. Rebuild de cette seule cible après ajout
+du pilote de mesure ; sortie stdout plafonnée à 64 Kio par le pilote opté.
+Dernier ajout au consommateur : deux lecteurs asynchrones avec budgets/buffers
+distincts dans composition ; rejouer seulement les cinq neighbor sur les deux
+OS et sous instrumentation, puis le mode measure sur les deux OS.
+Dernière correction du corpus : les variantes niveaux/volume utilisaient encore
+les mêmes coordonnées ; niveaux espacés explicitement séparés du volume. Rejouer
+seulement neighbor geometry Windows/Linux et ASan/UBSan après ce delta de tests.
+
 T16f/D47 : cinq catégories `rgn.steering-range-` geometry/dynamics/configuration/
 validity/resources. Étendre le consommateur physique existant (range/band,
 Ground/Volume et plusieurs pas), mêmes cinq catégories steering-realization.

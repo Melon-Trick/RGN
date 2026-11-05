@@ -386,3 +386,13 @@ S103/Nav2. La présence de voisins est une entrée de perception, pas une preuve
 de séparation future. Le paramètre de voisinage tronqué peut invalider les
 hypothèses de sécurité ; une autorité d'exécution observée ne prouve pas qu'un
 autre acteur respecte une responsabilité réciproque.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S104 | Pharr, Jakob, Humphreys, [PBRT 4 — Bounding Volume Hierarchies](https://pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies) | Partitions de primitives sans duplication, aplatissement et compromis de construction. Les partitions égales peuvent être de qualité moindre que SAH ; référence de rendu, pas preuve de notre voisinage ou de sa latence. Aucun code repris. |
+| S105 | CGAL, [AABB Tree User Manual](https://doc.cgal.org/latest/AABB_tree/index.html) | Requêtes d'intersection d'objets 2D/3D et IDs distincts de la géométrie. Distingue ces requêtes de la recherche de tous les couples ; aucune bibliothèque CGAL importée. |
+| S106 | Boost.Geometry, [Spatial Indexes Introduction](https://www.boost.org/doc/libs/latest/libs/geometry/doc/html/geometry/spatial_indexes/introduction.html) | Alternatives R-tree, recouvrement et compromis construction/requêtes/données. Les chiffres publiés ne sont pas des mesures RGN ; pas de dépendance Boost introduite. |
+
+T17a/D49 compare d'abord les ensembles/structures sur un prototype borné,
+puis les deux configurations du même noyau natif. Ces trois projets sont
+indépendants ; aucun ne désigne les médianes comme meilleur index universel.

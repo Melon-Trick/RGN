@@ -33,6 +33,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp
     src/motion/steering/pursue.cpp src/motion/steering/evade.cpp
     src/motion/steering/maintain_range.cpp src/motion/steering/maintain_band.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
+list(APPEND kernelSources src/motion/avoidance/bvh_neighbors.cpp)
 list(APPEND kernelSources src/motion/smoothing/registry.cpp src/motion/smoothing/greedy_shortcut.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
@@ -71,6 +72,7 @@ install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revis
 install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h
     include/rgn/movement/movement_catalogue.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
+install(FILES include/rgn/motion/neighborhood.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h
     include/rgn/navigation/path_following.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
@@ -86,6 +88,13 @@ if(PROJECT_IS_TOP_LEVEL)
     include(CTest)
 endif()
 if(BUILD_TESTING)
+    add_executable(rgn.neighbor-contracts tests/neighbor_tests.cpp)
+    target_link_libraries(rgn.neighbor-contracts PRIVATE RGN::Kernel Threads::Threads)
+    target_include_directories(rgn.neighbor-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+    foreach(category data geometry ownership composition resources)
+        add_test(NAME "rgn.neighbor-${category}" COMMAND rgn.neighbor-contracts "${category}")
+        set_tests_properties("rgn.neighbor-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     add_executable(rgn.navigation-following-contracts tests/navigation_following_tests.cpp)
     target_link_libraries(rgn.navigation-following-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-following-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
@@ -374,6 +383,13 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.steering-range-sanitized EXCLUDE_FROM_ALL tests/steering_range_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        add_executable(rgn.neighbor-sanitized EXCLUDE_FROM_ALL tests/neighbor_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        target_compile_features(rgn.neighbor-sanitized PRIVATE cxx_std_20)
+        target_link_libraries(rgn.neighbor-sanitized PRIVATE Threads::Threads)
+        target_include_directories(rgn.neighbor-sanitized PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+        target_compile_options(rgn.neighbor-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(rgn.neighbor-sanitized PRIVATE -fsanitize=address,undefined)
         target_compile_features(rgn.steering-range-sanitized PRIVATE cxx_std_20)
         target_include_directories(rgn.steering-range-sanitized PRIVATE include)
         target_compile_options(rgn.steering-range-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

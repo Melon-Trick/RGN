@@ -4,17 +4,6 @@
 #include <memory>
 
 namespace rgn {
-// Source covers environment/body definition; version covers observed body state.
-// Clock units/frame match the candidate. Owner is the exclusive control writer,
-// not ownership of the host physics engine. Versions are never reused while live.
-struct MovementObservation {
-    MovementBody body;
-    SourceRevision source;
-    std::uint64_t version;
-    double time;
-    MovementState state;
-    std::optional<SourceRevision> owner;
-};
 enum class ExecutionPhase {
     ready,
     active,
