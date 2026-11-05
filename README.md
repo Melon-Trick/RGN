@@ -77,7 +77,9 @@ une préférence souple, avec un excès fini observé dans deux cas. La
 onze préférences natives, les recettes, les responsabilités hôtes et les
 capacités différées. Le [steering multi-axes](docs/kernel.md#steering-multi-axis)
 calcule la distance, la tangente et le cap dans le même appel. La
-réalisation physique de cette composition reste ouverte.
+[phase locale orientée](docs/kernel.md#steering-oriented-execution)
+exécute cette composition sur les hôtes d'essai sol et volume après
+validation du balayage du corps. Son enchaînement avec un guide reste ouvert.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation
 physique complète et conservation de l'autorité. Le [service natif de suivi](docs/kernel.md#path-following-native)

@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T16g/D67 couvre la préparation orientée et le raccord à l'autorité.
+Exécuter les cinq `rgn.steering-execution-` et les régressions directes
+`rgn.steering-axes-`, `rgn.steering-realization-`, `rgn.execution-` et
+`rgn.path-following-` dans les arbres configurés. Rejouer les cinq
+nouveaux cas sous ASan/UBSan. Vérifier le format, le nommage ciblé et
+les consommateurs CMake du SDK installé.
+
 T16g/D66 couvre les préférences de distance, tangente et cap.
 Cibler `rgn.steering-` et les régressions directes `rgn.path-following-`
 et `rgn.navigation-(following|avoidance)-`. Rejouer les axes et le steering

@@ -353,6 +353,11 @@ coordination auront des capacités typées avant d'être annoncés disponibles.
 tangente et de cap au même registre. Le builder compose distance,
 tangente et rotation avec les limites de profil. Le catalogue suit
 séparément les préférences disponibles et leur réalisation physique.
+Le [builder d'exécution orientée D67](kernel.md#steering-oriented-execution)
+prépare une phase locale avec un modèle sélectionné et une capacité hôte
+de balayage orienté. La phase s'exécute sous la même autorité que les
+autres mouvements, avec un départ lié à l'observation et la pose vérifiée
+dans les reçus. L'admission orientée à l'intérieur d'un guide reste ouverte.
 
 ### Première tranche de préférences
 

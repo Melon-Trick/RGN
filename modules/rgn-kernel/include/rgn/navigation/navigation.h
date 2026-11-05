@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/navigation/configuration.h>
+#include <rgn/navigation/steering_execution.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/volume_movement.h>
@@ -266,6 +267,21 @@ public:
                                        WorkBudget&,
                                        std::pmr::memory_resource&,
                                        std::optional<SteeringEpoch> = {}) const noexcept;
+    // Local motion from a fresh observation. Uses the configured body/world,
+    // profile and the chosen model (which must be selected if a catalogue is
+    // configured). Installs the existing owner in an EMPTY slot only on success.
+    // The host retains world/program data, budget and upstream through execution.
+    // No submission, guide edits, replacement of an active owner or fallback.
+    SteeringExecutionBuild buildSteeringExecution(std::optional<MovementExecution>&,
+                                                  SteeringMovementWorld&,
+                                                  const std::shared_ptr<const MovementModel>&,
+                                                  const SteeringRegistry&,
+                                                  const SteeringComposition&,
+                                                  const MovementObservation&,
+                                                  double duration,
+                                                  SourceRevision execution,
+                                                  WorkBudget&,
+                                                  std::pmr::memory_resource&) const;
     // Explicit proposal transformation before admission. Requires current body/
     // world and configured smoothing. No mutation of input/search or authority.
     SmoothingPreparation smooth(const SmoothingRegistry&,

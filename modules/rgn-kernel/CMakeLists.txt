@@ -28,6 +28,7 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp)
+list(APPEND kernelSources src/navigation/steering_execution.cpp)
 list(APPEND kernelSources src/motion/steering/registry.cpp
     src/motion/steering/algorithms/stop.cpp src/motion/steering/algorithms/seek.cpp src/motion/steering/algorithms/arrive.cpp
     src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
@@ -81,7 +82,7 @@ install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_buil
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h
-    include/rgn/navigation/path_following.h
+    include/rgn/navigation/path_following.h include/rgn/navigation/steering_execution.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
@@ -197,6 +198,12 @@ if(BUILD_TESTING)
     foreach(category axes composition configuration validity resources)
         add_test(NAME "rgn.steering-axes-${category}" COMMAND rgn.steering-axes-contracts "${category}")
         set_tests_properties("rgn.steering-axes-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.steering-execution-contracts tests/steering_execution_tests.cpp)
+    target_link_libraries(rgn.steering-execution-contracts PRIVATE RGN::Kernel)
+    foreach(category ground volume sweep authority resources)
+        add_test(NAME "rgn.steering-execution-${category}" COMMAND rgn.steering-execution-contracts "${category}")
+        set_tests_properties("rgn.steering-execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.steering-realization-contracts tests/steering_realization_tests.cpp)
     target_link_libraries(rgn.steering-realization-contracts PRIVATE RGN::Kernel)
@@ -477,6 +484,12 @@ if(BUILD_TESTING)
         target_include_directories(rgn.steering-axes-sanitized PRIVATE include)
         target_compile_options(rgn.steering-axes-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(rgn.steering-axes-sanitized PRIVATE -fsanitize=address,undefined)
+        add_executable(rgn.steering-execution-sanitized EXCLUDE_FROM_ALL tests/steering_execution_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        target_compile_features(rgn.steering-execution-sanitized PRIVATE cxx_std_20)
+        target_include_directories(rgn.steering-execution-sanitized PRIVATE include)
+        target_compile_options(rgn.steering-execution-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(rgn.steering-execution-sanitized PRIVATE -fsanitize=address,undefined)
         add_executable(rgn.steering-realization-sanitized EXCLUDE_FROM_ALL tests/steering_realization_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         target_compile_features(rgn.steering-realization-sanitized PRIVATE cxx_std_20)

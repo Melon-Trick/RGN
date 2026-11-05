@@ -168,7 +168,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   distingue 11 préférences natives, 6 recettes composées, 28 responsabilités
   hôtes et 81 capacités différées. [D66](docs/kernel.md#steering-multi-axis)
   qualifie le calcul de STRAFE et FACE_TARGET avec la distance et les limites
-  résolues par profil. Leur réalisation physique simultanée reste ouverte.
+  résolues par profil. [D67](docs/kernel.md#steering-oriented-execution)
+  qualifie leur réalisation simultanée sur une phase locale au sol et en
+  volume, avec contrôle continu du corps et reçus sous l'autorité existante.
+  L'enchaînement de phases orientées et les recettes d'orbite restent ouverts.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.
@@ -197,7 +200,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   au sol à la largeur par défaut ; [mesures et FlameGraph du pipeline](docs/studio.md#profil-du-pipeline-suivi-et-fin-de-t16d4)
   conservés sur les deux parcours, avec limites explicites de déroulage des piles.
   T16d.4 est qualifiée dans ce périmètre ; cela ne clôt pas cette famille complète.
-  Orientation, coordination, autres primitives/compositions, suivi de parcours,
+  Autres stratégies d'orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.
 - [ ] Préparer et qualifier la composition multi-agent : observations/corps,

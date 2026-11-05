@@ -59,23 +59,59 @@ la distance, la tangente et le cap. La suite doit faire passer ces
 préférences dans le pipeline de préparation et dans l'unique
 `MovementExecution` avant publication.
 
-Comparer une capacité de pose opt-in, une pose typée et un programme
-propre au modèle hôte. `MovementPhaseTarget` ne transporte actuellement
-qu'un changement de vitesse linéaire, et `MovementProgram::extension`
-appartient au modèle. Évaluer les durées de vie et le coût de chaque
-option afin de garder les états de recherche ordinaires compacts.
-Partir des trois sources ci-dessus pour séparer préférence, orientation
-et dynamique, puis vérifier les références primaires adaptées au
-balayage d'un corps en rotation avant de choisir le raccord.
+La première réalisation prépare une phase locale explicite via le
+builder commun. L'hôte choisit le modèle et déclare une capacité
+de locomotion qui résout l'extrémité puis vérifie la trajectoire
+orientée entière avec le pipeline physique existant. L'évaluation,
+la résolution et la validation partagent les crédits de travail.
+Les préférences sont des consignes de fin de phase pour les axes
+sélectionnés. L'hôte refuse une consigne qu'il ne peut réaliser
+sous les limites du profil, y compris l'accélération et les contacts.
+Un axe absent reste à la disposition de la locomotion.
 
-Le contrat devra lier le corps, le repère, le temps, les révisions et
-les observations d'admission. Définir les limites angulaires, les
-contacts, les poses initiale et finale, et le refus d'une capacité
-absente. Vérifier le balayage du corps orienté sur toute la trajectoire
-et la cohérence des reçus avec le modèle et l'autorité existante.
+Le cap calculé par D66 laisse le roulis libre. L'identité `hostState`
+porte la pose, la vitesse angulaire et les autres contraintes dont
+l'hôte a besoin. Le modèle décrit la pose pendant toute la phase.
+Le reçu fournit l'identité physique observée et l'exécution la
+compare au modèle. Un quaternion dans chaque état de recherche
+augmenterait le coût même pour les corps invariants en rotation.
+Le champ `MovementProgram::extension` peut décrire la courbe du modèle
+mais ne suffit pas pour comparer la pose observée aux reçus.
+La politique de suivi garde ses invariants de trajectoire et de
+jonction. La première phase locale ne modifie aucun guide existant.
+
+Reynolds (S01) sépare les préférences du modèle de locomotion.
+Shoemake (S124) et Baraff (S125) motivent la distinction entre cap,
+pose complète et vitesse angulaire. LaValle
+([chapitre 5, §5.3.4](https://lavalle.pl/planning/ch5.pdf))
+borne le déplacement des points du corps entre deux configurations.
+Redon et al. ([S114](https://gamma-web.iacs.umd.edu/ARTICULATE/))
+montrent l'usage d'enveloppes par intervalles avant le test fin.
+La documentation [Box2D](https://box2d.org/documentation/md_collision.html)
+indique que son approximation de temps d'impact peut manquer des
+collisions en rotation. Le raccord exige donc une couverture
+conservatrice de la phase entière fournie par l'hôte. Le noyau
+n'intègre aucun de ces solveurs. Une enveloppe trop large peut
+conduire à un refus conservateur.
+
+Le builder vérifie le corps, le repère, la source et l'instant de
+l'observation. L'exécution exige la même version et le même instant
+au départ, puis l'hôte vérifie atomiquement le droit d'appliquer
+la commande. Le contrat de révision du monde couvre les modifications
+de repère, de corps et de capacités. Les données durables de pose
+appartiennent à l'hôte, sous quotas explicites. Le builder ne garde
+ni préférence, ni référence empruntée aux callbacks.
+Un horizon ou un premier pas maximal irreprésentable sur l'horloge
+observée est refusé avant résolution.
 
 Préparer des cas sur support et en volume qui combinent distance,
 tangente et cap, dont un obstacle que le corps touche en tournant
 autour d'un centre fixe. Couvrir les limites numériques, l'autorité,
 les quotas et les régressions directes de translation. Marquer la
 réalisation dans le catalogue après preuve.
+
+Validation D67 obtenue sur le code final. Les cinq nouveaux cas et
+les vingt régressions directes passent sous Windows et Linux. Les
+cinq nouveaux cas passent sous ASan/UBSan. Le SDK installé se
+compile et s'exécute dans les consommateurs CMake des deux OS.
+Le format et le nommage des quatre unités ciblées passent.

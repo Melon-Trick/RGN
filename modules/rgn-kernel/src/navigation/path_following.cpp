@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/path_following.h>
 #include "phase_semantics.h"
+#include "steering_status.h"
 #include "../motion/avoidance/detail/orca_population.h"
 #include "../support/quota_resource.h"
 #include "../support/shared_resource_allocator.h"
@@ -32,41 +33,7 @@ struct Model {
     std::shared_ptr<const MovementModel> value;
     SourceRevision revision;
 };
-MovementStatus movementStatus(SteeringStatus s) {
-    switch (s) {
-        case SteeringStatus::ready:
-            return MovementStatus::ready;
-        case SteeringStatus::unknownStrategy:
-        case SteeringStatus::missingTargetMotion:
-        case SteeringStatus::undefinedDirection:
-        case SteeringStatus::missingPlane:
-        case SteeringStatus::missingFacingObservation:
-        case SteeringStatus::incompatibleAxis:
-            return MovementStatus::unsupported;
-        case SteeringStatus::staleTarget:
-        case SteeringStatus::staleFacing:
-            return MovementStatus::stale;
-        case SteeringStatus::incompatibleFrame:
-        case SteeringStatus::incompatibleInterval:
-            return MovementStatus::invalidInput;
-        case SteeringStatus::invalidSettings:
-            return MovementStatus::invalidSettings;
-        case SteeringStatus::termLimit:
-            return MovementStatus::phaseLimit;
-        case SteeringStatus::workLimit:
-            return MovementStatus::workLimit;
-        case SteeringStatus::memoryLimit:
-            return MovementStatus::memoryLimit;
-        case SteeringStatus::allocationFailure:
-            return MovementStatus::allocationFailure;
-        case SteeringStatus::callbackFailure:
-            return MovementStatus::callbackFailure;
-        case SteeringStatus::numericRange:
-            return MovementStatus::numericRange;
-        default:
-            return MovementStatus::invalidInput;
-    }
-}
+using navigation_detail::movementStatus;
 Failure avoidanceFailure(avoidance_detail::OrcaPopulationStatus status) {
     using Status = avoidance_detail::OrcaPopulationStatus;
     switch (status) {

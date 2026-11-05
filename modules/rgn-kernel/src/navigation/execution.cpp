@@ -97,9 +97,10 @@ MovementExecution::MovementExecution(std::shared_ptr<const MovementModel> model,
                                      MovementExecutionSettings settings,
                                      SourceRevision execution,
                                      WorkBudget& work,
-                                     std::pmr::memory_resource& upstream) noexcept
+                                     std::pmr::memory_resource& upstream,
+                                     std::optional<MovementObservation> admission) noexcept
     : model_(std::move(model)), candidate_(candidate), world_(world), settings_(settings),
-      execution_(execution), work_(work), upstream_(upstream) {}
+      execution_(execution), work_(work), upstream_(upstream), observed_(admission) {}
 MovementExecution::MovementExecution(std::unique_ptr<MovementSequence> movements,
                                      MovementWorld& world,
                                      const MovementEndpointQueries* queries,
@@ -471,6 +472,11 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
     if (!work_.consume(1))
         return {fail(movement(MovementStatus::workLimit)), {}};
     if (phase_ == ExecutionPhase::ready) {
+        if (observed_
+            && (observation.version != observed_->version || observation.time != observed_->time
+                || observation.source != observed_->source
+                || observation.body.value != observed_->body.value))
+            return {fail({ExecutionIssue::staleObservation}), {}};
         if (observation.owner)
             return {fail({ExecutionIssue::ownership}), {}};
         const auto initial =

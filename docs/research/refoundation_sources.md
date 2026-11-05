@@ -516,6 +516,8 @@ la frontière au repos conserve les occupations déjà vérifiées selon S113.
 | --- | --- | --- |
 | S124 | Shoemake, [Animating Rotation with Quaternion Curves](https://www.cs.cmu.edu/~kiranb/animation/p245-shoemake.pdf) | Les quaternions unitaires représentent et interpolent une rotation complète. Un cap seul exprime une direction de visée et laisse le roulis indéterminé. |
 | S125 | Baraff, [Physically Based Modeling, Rigid Body Simulation](https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf) | La vitesse angulaire et la vitesse linéaire décrivent des effets distincts. Une rotation transforme les points du corps même si son centre reste fixe. |
+| S126 | LaValle, [Planning Algorithms, §5.3.4](https://lavalle.pl/planning/ch5.pdf) | La validation d'un segment entier peut s'appuyer sur une borne de déplacement des points du corps qui inclut la rotation. Des poses isolées, même sans collision, laissent des intervalles non vérifiés. |
+| S127 | Catto, [Box2D Collision, Time of Impact](https://box2d.org/documentation/md_collision.html) | Le temps d'impact approximatif de Box2D peut manquer certaines collisions en rotation. Le contrat hôte de RGN doit donc demander la couverture conservatrice du mouvement qu'il exécute. |
 
 D66 applique S01 à la composition de préférences. S124 motive la
 distinction entre visée et orientation complète. S125 motive un résultat

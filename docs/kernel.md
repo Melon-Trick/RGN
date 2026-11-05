@@ -5589,3 +5589,66 @@ octet de scratch alloué, hors mise en place du registre et physique hôte.
 Les [preuves D66](evidence/steering-multi-axis.zip) regroupent le contexte,
 les scripts et 34 journaux en 30 309 octets, SHA256
 `0c8e9e39948956c1d372e50daef22e707d782ae1040a9f8b97b0067b948b559e`.
+
+<a id="steering-oriented-execution"></a>
+
+## Réalisation d'une phase locale orientée — T16g/D67
+
+`NavigationBuilder::buildSteeringExecution` résout les préférences à
+l'instant de l'observation, dans le repère du monde opt-in et avec les
+limites du profil. Si un catalogue est configuré, le modèle doit
+figurer dans la sélection effective. Le builder refuse une autorité
+existante, une observation issue d'une autre source et un horizon ou
+un premier pas maximal irreprésentable sur l'horloge observée.
+
+`SteeringMovementWorld` résout l'extrémité du mouvement et vérifie la
+trajectoire produite par le modèle dans la préparation commune. La
+translation et la rotation sélectionnées sont des consignes terminales.
+Un axe absent reste au choix de l'hôte. La validation hôte couvre les
+capacités, les contacts, l'état initial et les limites physiques pendant
+la phase entière. Un retour limité aux extrémités est refusé. Le monde
+couvre le repère et la géométrie du corps dans sa révision. L'hôte
+conserve la pose, les vitesses angulaires et la courbe derrière les
+identités d'état et de programme existantes. Reynolds (S01), Shoemake
+(S124) et Baraff (S125) motivent la séparation entre préférence, pose et
+dynamique. Redon et al. (S114), LaValle (S126) et Catto (S127) éclairent
+le contrôle continu et les limites des contrôles approchés. Voir les
+[sources](research/refoundation_sources.md).
+
+Un seul `MovementExecution` est installé après la préparation. Il
+conserve le modèle et la version exacte de l'observation d'admission.
+Les commandes et l'interruption suivent le protocole existant. Une
+variation de version entre la préparation et le départ exige une nouvelle
+préparation. L'hôte contrôle atomiquement le droit d'appliquer chaque
+commande et déclare l'état physique réellement observé dans le reçu.
+Une divergence de l'identité de pose entraîne un échec de suivi. Si
+l'autorité est toujours détenue, elle reste à résoudre par interruption.
+
+Le noyau ne rajoute aucun champ aux états de recherche ou candidats.
+Le contrôle du modèle sélectionné parcourt au plus M entrées du profil,
+en **O(M)** crédits et **O(1)** espace temporaire, hors références
+partagées déjà configurées. La résolution libère sa mémoire temporaire
+avant la préparation. Le pic de ces deux étapes est leur maximum.
+Les crédits sont cumulatifs sur l'évaluation, la résolution et la
+préparation. Les données de pose durables et le coût de l'actuation
+appartiennent à l'hôte et sont hors de ces mesures.
+
+Les tests exercent une translation accélérée et une rotation couplées
+avec un segment orienté, un axe vertical sur support plan et un axe
+horizontal en volume. Le cas en rotation seule heurte une demi-zone
+interdite uniquement entre ses deux poses extrêmes. Le modèle de test
+borne séparément le déplacement du centre et celui de l'extrémité.
+L'hôte d'essai intègre sa dynamique avant de publier un reçu. Ce
+périmètre couvre une phase locale. L'enchaînement orienté dans un
+guide, le roulis prescrit et les intégrations Studio ou Minecraft
+restent ouverts.
+
+Les cinq nouveaux cas et vingt régressions directes passent sous
+Windows et Linux. Les cinq nouveaux cas passent sous ASan/UBSan.
+Les consommateurs CMake du SDK installé passent sur les deux OS.
+Les quatre unités ciblées passent le contrôle de nommage et le
+format est conforme. Le cas de référence utilise 15 crédits de
+préparation et d'évaluation, avec zéro octet de scratch alloué.
+Les [preuves D67](evidence/steering-oriented-execution.zip) regroupent
+le contexte, les scripts et 18 journaux en 31 699 octets, SHA256
+`8f11e3b2f1e1792a216fca9472fb8d2fff2e3f0b616b21217607e5bb1f045a8c`.

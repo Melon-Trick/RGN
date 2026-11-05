@@ -260,13 +260,17 @@ public:
 // never establish completion. Report elapsed is global, movementElapsed local.
 class MovementExecution {
 public:
+    // An optional admission binds the first command to the exact observation
+    // version/time used by a local preparation. The candidate still defines
+    // the initial state and the world still defines the live source revision.
     MovementExecution(std::shared_ptr<const MovementModel>,
                       MovementCandidate,
                       MovementWorld&,
                       MovementExecutionSettings,
                       SourceRevision execution,
                       WorkBudget&,
-                      std::pmr::memory_resource&) noexcept;
+                      std::pmr::memory_resource&,
+                      std::optional<MovementObservation> admission = {}) noexcept;
     // Takes ownership of prepared data, never adds a controller per phase.
     // Query metadata (when captured), world/work/upstream outlive this session.
     // Explicit checks bound ONE fresh preparation from the observed state at
