@@ -1431,3 +1431,51 @@ Bruts perf/script temporaires retirés à la sortie, sorties conservées sous 32
 pas de nouvelle copie SDK/build. Cette qualification clôt **T16d.4 dans ces deux
 parcours de développement**, pas toutes les familles de steering, le multi-agent,
 toutes dimensions, Minecraft ou la navigation longue distance.
+<a id="mixed-force-host"></a>
+
+## Hôte physique de Studio pour contacts mixtes — T18g/D82
+
+L'hôte `ForceHost` peut exécuter une séquence autorisée qui quitte un
+support, traverse l'espace libre et se pose sur un autre support. Il garde
+un seul corps, le même intégrateur et la même autorité. `SceneWorld`
+vérifie les supports déclarés contre les contacts réels. Le plan de
+référence horizontal borne le corps pendant toute la trajectoire, avec
+une tolérance de couverture explicite. Les obstacles restent vérifiés avec
+la forme entière, pour les candidats et pour les traces intégrées.
+
+En cas d'interruption, l'hôte freine sous gravité en vol libre, puis
+compense la gravité au repos. Une réception déjà engagée continue tant que
+le corps est en l'air. L'arrêt sur support vérifie la couverture du
+freinage, puis relâche l'autorité au repos. Une révision périmée, un budget
+épuisé ou un balayage refusé maintiennent le dernier état publié. Le reçu
+d'arrêt reste en attente tant que l'arrêt physique n'est pas observé.
+La gravité du régime mixte est verticale et descendante. Le contrôle mixte
+de groupe reste une capacité séparée.
+
+Un intégrateur par régime dupliquerait les vérifications et la transition
+de l'état observé. Des parcours indépendants sépareraient la propriété du
+corps au changement de représentation. L'hôte utilise les contacts de la
+phase et l'état observé pour choisir la continuation, le freinage ou le
+maintien. [LaValle, transitions hybrides](https://lavalle.pl/planning/ch7.pdf),
+[MuJoCo, contacts et forces](https://mujoco.readthedocs.io/en/stable/computation/index.html),
+[Box2D, observations après le pas physique](https://box2d.org/documentation/md_simulation.html),
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html).
+
+Les deux tests de contact aux extrémités coûtent **O(P)** crédits pour P
+plateformes. La couverture du plan réutilise la subdivision bornée de
+l'enveloppe. Pour une profondeur D, elle effectue au plus **O(2^D)**
+requêtes de bornes et conserve **O(D)** intervalles temporaires. Le régime
+utilise **O(1)** état supplémentaire dans l'actuateur. Les balayages du
+corps, modèles et callbacks gardent leurs propres coûts et quotas.
+
+Le corpus commande cinq phases déclarées et observe le corps huit secondes
+simulées. Il vérifie l'arrêt au sol, le freinage et le maintien en vol, la
+fin de réception, ainsi que les refus de collision, de contact, de
+gravité, de révision et de budget. Le raccord aux providers dans `PreviewScene`
+et `SceneJourney`, ainsi que la qualification de la fenêtre mixte, restent
+dans T18g. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
+
+Les trois catégories mixtes et onze régressions directes passent sur
+Windows et Linux. Les trois cas mixtes, les parcours au sol et
+l'interruption en vol passent sous ASan/UBSan Linux. Le format et le
+nommage ont été vérifiés sur l'hôte et le corpus concernés.

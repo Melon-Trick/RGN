@@ -16,6 +16,9 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
     BoxBodyWorld physics;
     std::vector<Platform> platforms;
     std::optional<Aabb> domain; // Explicit known world envelope for the free-space scene.
+    // Opt-in mixed contacts. The global horizontal reference plane bounds
+    // the lowest body position, including in gaps between platforms.
+    std::optional<double> mixedContactTolerance;
     bool admits(const Aabb& body) const noexcept {
         return !domain
                || (domain->classify(body.minimum()) == PointRelation::inside
@@ -30,8 +33,13 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
         // callback quota, plus bound/allocator costs. Every visited interval is
         // charged; unchanged outward padding and explicit depth/credits bound
         // refinement. No clipping, expanded domain or success at exhausted depth.
-        if (!domain)
+        if (!domain && !mixedContactTolerance)
             return physics.answer(MovementStatus::ready);
+        const auto minimumReference = mixedContactTolerance ? plane() - *mixedContactTolerance : 0;
+        if (mixedContactTolerance
+            && (platforms.empty() || !std::isfinite(*mixedContactTolerance)
+                || *mixedContactTolerance < 0 || !std::isfinite(minimumReference)))
+            return physics.answer(MovementStatus::invalidSettings);
         if (!std::isfinite(path.duration()) || path.duration() < 0)
             return physics.answer(MovementStatus::invalidInput);
         struct Interval {
@@ -48,12 +56,13 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
                 return physics.answer(bound.status);
             if (!bound.bounds)
                 return physics.answer(MovementStatus::invalidInput);
-            if (!bound.bounds)
-                return physics.answer(MovementStatus::invalidInput);
             const auto swept = outerBodyBox(*bound.bounds, physics.shape.envelope());
             if (!swept)
                 return physics.answer(MovementStatus::numericRange);
-            if (admits(*swept)) {
+            if (mixedContactTolerance && bound.bounds->maximum().y < minimumReference)
+                return physics.answer(MovementStatus::refused, MovementRefusal::support);
+            if (admits(*swept)
+                && (!mixedContactTolerance || bound.bounds->minimum().y >= minimumReference)) {
                 if (pending.empty())
                     return physics.answer(MovementStatus::ready);
                 interval = pending.back();
@@ -129,20 +138,34 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
         const auto check = checkDomain(path, context);
         if (check.status != MovementStatus::ready)
             return check;
-        if (platforms.empty()) {
+        const auto& request = candidate.request();
+        if (mixedContactTolerance) {
+            // Two endpoint checks, O(P) work and O(1) scratch for P supports.
+            // Reserve the worst-case scan before asking the contact oracle.
+            const bool required = candidate.program().contact != MovementContact::endpointSupport;
+            for (const auto* state : {&request.initial, &request.terminal}) {
+                if (!context.work.consume(platforms.size()))
+                    return physics.answer(MovementStatus::workLimit);
+                if ((required && !state->support)
+                    || contact(state->position, state->velocity) != state->support)
+                    return physics.answer(MovementStatus::refused, MovementRefusal::support);
+            }
+        } else if (platforms.empty()) {
             if (candidate.request().initial.support || candidate.request().terminal.support
                 || candidate.program().contact != MovementContact::endpointSupport)
                 return physics.answer(MovementStatus::refused, MovementRefusal::support);
             return physics.validateBody(candidate, path, context);
-        }
-        for (const auto* state : {&candidate.request().initial, &candidate.request().terminal}) {
-            if (!state->support || state->support->value == 0
-                || state->support->value > platforms.size())
-                return physics.answer(MovementStatus::refused, MovementRefusal::support);
-            const auto& p = platforms[state->support->value - 1];
-            if (state->position.y != plane() || state->position.x < p.x0 || state->position.x > p.x1
-                || state->position.z < p.z0 || state->position.z > p.z1)
-                return physics.answer(MovementStatus::refused, MovementRefusal::support);
+        } else {
+            for (const auto* state : {&request.initial, &request.terminal}) {
+                if (!state->support || state->support->value == 0
+                    || state->support->value > platforms.size())
+                    return physics.answer(MovementStatus::refused, MovementRefusal::support);
+                const auto& p = platforms[state->support->value - 1];
+                if (state->position.y != plane() || state->position.x < p.x0
+                    || state->position.x > p.x1 || state->position.z < p.z0
+                    || state->position.z > p.z1)
+                    return physics.answer(MovementStatus::refused, MovementRefusal::support);
+            }
         }
         if (candidate.program().contact == MovementContact::continuousSupport) {
             struct Interval {

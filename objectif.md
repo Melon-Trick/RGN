@@ -44,8 +44,44 @@ un monde physique cohérent et une seule autorité de mouvement.
 [Box2D, observations de contact après intégration](https://box2d.org/documentation/md_simulation.html),
 [OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html).
 
+### P01 — Un intégrateur Studio, avec contacts observés par phase
+
+`PreviewScene` choisit aujourd'hui un seul provider. `SceneJourney` résout
+les modèles pour le domaine choisi et crée un `SceneWorld` qui interdit
+les états sans support dès qu'il possède des plateformes. `ForceHost`
+interdit les cibles aériennes en mode support et exige une capacité de
+maintien en mode vol. Il intègre cependant déjà la même force et la même
+gravité pour les deux régimes. La première unité D82 ouvre explicitement
+les contacts mixtes dans ces deux propriétaires, avant le raccord Journey.
+
+Le monde mixte vérifie les supports déclarés aux extrémités contre la
+géométrie, conserve la preuve continue des phases supportées et borne le
+balayage physique au-dessus du plan de référence avec une tolérance hôte
+explicite. La preuve réutilise la subdivision bornée de l'enveloppe et les
+budgets du monde. Elle est volontairement conservatrice pour les mouvements
+sous le plan commun, même entre plateformes. Les observations du même corps
+continuent d'être dérivées de l'intégration, du contact et du reçu de la même
+autorité. Une phase aérienne qui peut rester en vol se freine sous gravité.
+Une phase engagée vers un support finit sa réception si elle est encore en
+l'air. Sur support, le freinage doit rester couvert par la géométrie. Une
+continuation mixte refuse un programme de révision périmée. Le contrôle
+de groupe mixte est réservé à une qualification distincte.
+
+Plusieurs intégrateurs derrière le même propriétaire du corps dupliqueraient
+les transitions, l'intégration et les contrôles de budget. Deux parcours
+séparés imposeraient une nouvelle admission et un transfert de l'autorité.
+Le régime par phase reste explicite via les contacts du programme, avec
+la géométrie observée pour le freinage et la réception. LaValle distingue
+modes et états continus. MuJoCo motive la distinction entre contact détecté
+et effort de contrainte. Box2D publie les observations de contact après
+intégration. OMPL distingue validité d'un état et balayage d'un mouvement.
+Voir les quatre sources ci-dessus.
+
 ### Prochaine action
 
-Relever où le régime global interdit aujourd'hui un transfert vers ou depuis
-l'espace libre. Définir la frontière entre la commande autorisée, la preuve
-physique et la transition observée, puis choisir le point d'extension commun.
+[D82](docs/studio.md#mixed-force-host) qualifie l'hôte sur la séquence
+déclarée, avec trois catégories mixtes, onze régressions par OS et cinq
+cas instrumentés. Relier `PreviewScene` aux deux providers depuis la même
+géométrie et `SceneJourney` à `JoinedMovementSource`, avec propriété
+explicite de la vue, des liens et des snapshots. Qualifier la recherche
+de bout en bout, la publication et l'entrée Studio habituelle.

@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T18g/D82 couvre le régime mixte dans l'hôte physique Studio. Cibler
+`^rgn[.]studio-(force-|journey-(journeys|controls)$|volume-(journeys|interruption)$|edit-admission$)`
+sur Windows et Linux. Sous ASan/UBSan, rejouer `mixed-journey`,
+`mixed-interruption` et `mixed-refusals` dans `rgn.studio-force-sanitized`,
+`journeys` dans `rgn.studio-journey-sanitized` et `interruption` dans
+`rgn.studio-volume-sanitized`. La qualification D82 porte la séquence
+physique et ses refus. Le raccord des providers et la fenêtre restent T18g.
+
 T18f/D81 couvre le transport cardinal du raccord Ground–Volume. Cibler
 `^rgn[.](joined-movement-|ground-(generation|precision)$|ground-levels-(frame|relief)$|planar-movement-(route|frame|plane)$|navigation-snapshot-admission$)`
 sur Windows et Linux. Rejouer `rotated`, `axes`, `frame-errors`, `frame`

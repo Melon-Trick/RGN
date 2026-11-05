@@ -523,6 +523,256 @@ void compoundBody() {
             "sub-ULP separation stays indeterminate under the declared bound");
 }
 
+struct MixedFixture {
+    static constexpr MovementBody body{1};
+    static constexpr SourceRevision authority{122, 1};
+    static constexpr double step = .125;
+    static constexpr MovementLimits limits{32, 64, 16, 2};
+    static constexpr MovementObjective objective{1, 0, 0};
+    const MovementChecks checks{1 << 16, 1e-7, 1e-7};
+    Memory memory;
+    WorkBudget navigation{credits}, physical{credits};
+    WorkContext context{physical, memory};
+    SceneWorld world{BoxBodyWorld(body, {120, 1}, {0, -8, 0}, {.25, .25, .25}, false, 0, 26),
+                     {{0, 6, -2, 2}, {10, 16, -2, 2}}};
+    const MovementState initial{{2, 0, 0}, {}, MovementSupport{1}, 0};
+    const MovementState launch{{4, 0, 0}, {}, MovementSupport{1}, 0};
+    const MovementState airStart{{4, 4, 0}, {0, 3, 0}, {}, 0};
+    const MovementState airEnd{{12, 4, 0}, {0, -3, 0}, {}, 0};
+    const MovementState landing{{12, 0, 0}, {}, MovementSupport{2}, 0};
+    const MovementState goal{{14, 0, 0}, {}, MovementSupport{2}, 0};
+    const ForceBodySettings config = settings(160, 8, ForceConstraint::mixedContacts);
+    ForceHost host{world, world, body, initial, config};
+    std::optional<MovementExecution> execution;
+
+    MixedFixture() {
+        world.mixedContactTolerance = 1e-6;
+        world.domain = Aabb::fromCorners({-2, -1, -4}, {18, 9, 4});
+    }
+    static std::shared_ptr<const MovementModel> model(const MovementDescription& description,
+                                                      std::uint64_t revision) {
+        auto created = MovementBuilder(description).build({121, revision});
+        require(bool(created.model), "mixed fixture model");
+        return std::move(created.model);
+    }
+    MovementSequencePreparation prepare() {
+        const auto ground = model(demonstration::walking(limits, objective), 1);
+        const auto air = model(demonstration::flying(limits, objective, 64), 2);
+        const auto link = model(demonstration::dashing(limits, objective), 3);
+        const std::array phases{MovementPhase{ground, {}, 1, launch},
+                                MovementPhase{link, {}, 2, airStart},
+                                MovementPhase{air, {}, 2, airEnd},
+                                MovementPhase{link, {}, 2, landing},
+                                MovementPhase{ground, {}, 1, {}}};
+        return MovementSequenceBuilder()
+            .phases(phases)
+            .checks(checks)
+            .limits({8, 1 << 18, 1 << 18})
+            .prepare({initial, goal, body}, world, nullptr, {122, 2}, navigation, memory);
+    }
+    void start() {
+        auto prepared = prepare();
+        require(bool(prepared.sequence), "mixed sequence physically prepared");
+        execution.emplace(std::move(prepared.sequence),
+                          world,
+                          nullptr,
+                          MovementExecutionSettings{1e-7, 1e-7, 1e-7, step, 1 << 16},
+                          checks,
+                          authority,
+                          navigation,
+                          memory);
+    }
+    MovementCommand tick() {
+        const auto next = execution->propose(host.snapshot(), step);
+        require(bool(next.command), "mixed command available");
+        const auto receipt = host.submit(*next.command, context);
+        if (receipt.problem.issue != ExecutionIssue::none)
+            std::fprintf(
+                stderr,
+                "mixed command failure phase=%zu time=%g issue=%d movement=%d refusal=%d\n",
+                execution->report().movementIndex,
+                host.snapshot().time,
+                static_cast<int>(receipt.problem.issue),
+                static_cast<int>(receipt.problem.movement),
+                static_cast<int>(receipt.problem.refusal));
+        require(receipt.status == ExecutionReceiptStatus::applied
+                    && receipt.problem.issue == ExecutionIssue::none,
+                "mixed phase integrates and publishes its observation");
+        execution->acknowledge(receipt);
+        require(host.appliedForce().length() <= config.maximumForce,
+                "every observed force is within the configured actuator bound");
+        return *next.command;
+    }
+    void reach(std::size_t phase, double elapsed) {
+        for (unsigned tickIndex = 0; tickIndex < 96; ++tickIndex) {
+            const auto report = execution->report();
+            if (report.movementIndex == phase && report.movementElapsed == elapsed)
+                return;
+            tick();
+        }
+        require(false, "expected mixed phase reached");
+    }
+    MovementCommand stop() {
+        execution->requestInterruption();
+        const auto before = host.snapshot();
+        const auto next = execution->propose(before, step);
+        require(next.command && next.command->kind() == MovementCommandKind::interrupt,
+                "one authority requests mixed interruption");
+        const auto receipt = host.submit(*next.command, context);
+        execution->acknowledge(receipt);
+        require(receipt.status == ExecutionReceiptStatus::unknown
+                    && host.snapshot().state == before.state && host.snapshot().owner == authority,
+                "mixed stop request retains the current body and owner");
+        return *next.command;
+    }
+    void settle(const MovementCommand& command) {
+        for (unsigned tickIndex = 0; tickIndex < 32 && host.stopping(); ++tickIndex) {
+            host.safetyTick(step, context);
+            require(host.appliedForce().length() <= config.maximumForce,
+                    "mixed braking stays within force limits");
+            execution->acknowledge(
+                host.reconcile(command.execution(), command.sequence(), context));
+        }
+        require(execution->report().phase == ExecutionPhase::interrupted && !host.snapshot().owner
+                    && host.snapshot().state.velocity == Vec3{},
+                "observed mixed stop and release");
+    }
+};
+
+void mixedJourney() {
+    MixedFixture fixture;
+    fixture.start();
+    const std::array endpoints{
+        fixture.launch, fixture.airStart, fixture.airEnd, fixture.landing, fixture.goal};
+    std::size_t reached = 0;
+    for (unsigned tickIndex = 0;
+         tickIndex < 96 && fixture.execution->report().phase != ExecutionPhase::completed;
+         ++tickIndex) {
+        const auto command = fixture.tick();
+        const auto observed = fixture.host.snapshot();
+        require(
+            observed.body.value == MixedFixture::body.value
+                && (command.final() ? !observed.owner : observed.owner == MixedFixture::authority),
+            "same body and owner through all mixed phases");
+        if (command.phaseFinal()) {
+            require(reached < endpoints.size() && observed.state == endpoints[reached],
+                    "integrated phase endpoint preserves support and nonzero air velocity");
+            ++reached;
+        }
+    }
+    require(reached == endpoints.size() && fixture.host.snapshot().time == 8
+                && fixture.host.canPublishScene() && fixture.host.appliedForce() == Vec3{},
+            "arrival rests on the observed receiving platform before publication");
+}
+
+void mixedInterruption() {
+    for (const std::size_t phase : {0U, 2U, 3U}) {
+        MixedFixture fixture;
+        fixture.start();
+        fixture.reach(phase, .5);
+        const auto before = fixture.host.snapshot();
+        const auto command = fixture.stop();
+        fixture.settle(command);
+        const auto after = fixture.host.snapshot();
+        require(after.time > before.time && after.state.position != before.state.position,
+                "mixed interruption has a finite physical stopping trajectory");
+        if (phase == 2) {
+            require(!after.state.support && fixture.host.appliedForce() == Vec3{0, 16, 0},
+                    "airborne brake releases into a verified gravity hold");
+            fixture.host.idleTick(MixedFixture::step, fixture.context);
+            require(fixture.host.snapshot().state == after.state,
+                    "mixed air rest remains supported by the actual actuator");
+        } else if (phase == 3) {
+            require(after.state == fixture.landing && fixture.host.appliedForce() == Vec3{},
+                    "committed descent finishes at its observed contact");
+        } else {
+            require(after.state.support == before.state.support
+                        && fixture.host.appliedForce() == Vec3{},
+                    "supported braking stays on its covered platform");
+        }
+    }
+}
+
+void mixedRefusals() {
+    {
+        MixedFixture fixture;
+        fixture.world.physics.obstacles.push_back(
+            *Aabb::fromCorners({3.5, 1.25, -.5}, {4.5, 2, .5}));
+        const auto result = fixture.prepare();
+        require(result.status == MovementStatus::refused
+                    && result.refusal == MovementRefusal::collision && !result.sequence
+                    && fixture.host.canPublishScene(),
+                "blocked launch has no effect");
+    }
+    {
+        MixedFixture fixture;
+        const auto link = MixedFixture::model(
+            demonstration::dashing(MixedFixture::limits, MixedFixture::objective), 3);
+        auto falseSupport = fixture.launch;
+        falseSupport.support.reset();
+        const auto labelled =
+            prepareMovement(*link,
+                            {falseSupport, fixture.airStart, MixedFixture::body, 2},
+                            fixture.world,
+                            fixture.checks,
+                            fixture.navigation,
+                            fixture.memory);
+        require(labelled.status == MovementStatus::refused
+                    && labelled.refusal == MovementRefusal::support,
+                "contact observation rejects a falsely airborne anchor");
+        auto below = falseSupport;
+        below.position.y = -.25;
+        const auto penetration = prepareMovement(*link,
+                                                 {below, below, MixedFixture::body, 1},
+                                                 fixture.world,
+                                                 fixture.checks,
+                                                 fixture.navigation,
+                                                 fixture.memory);
+        require(penetration.status == MovementStatus::refused
+                    && penetration.refusal == MovementRefusal::support,
+                "mixed physical coverage rejects a below-plane body");
+    }
+    {
+        MixedFixture fixture;
+        fixture.world.physics.field.x = 1;
+        fixture.start();
+        const auto before = fixture.host.snapshot();
+        const auto next = fixture.execution->propose(before, MixedFixture::step);
+        require(bool(next.command), "mixed field capability is checked by the actuator");
+        const auto receipt = fixture.host.submit(*next.command, fixture.context);
+        require(receipt.status == ExecutionReceiptStatus::declined
+                    && receipt.problem.movement == MovementStatus::unsupported
+                    && !fixture.host.snapshot().owner
+                    && fixture.host.snapshot().state == before.state,
+                "unsupported gravity direction cannot commit a mixed command");
+    }
+    for (const auto expected : {MovementStatus::stale, MovementStatus::workLimit}) {
+        MixedFixture fixture;
+        fixture.start();
+        fixture.reach(3, .5);
+        fixture.stop();
+        require(!fixture.host.canPublishScene(), "an owned mixed landing blocks publication");
+        if (expected == MovementStatus::stale)
+            ++fixture.world.physics.version.revision;
+        WorkBudget noCredits(0);
+        WorkContext limited{noCredits, fixture.memory};
+        const auto before = fixture.host.snapshot();
+        bool failed = false;
+        try {
+            fixture.host.safetyTick(MixedFixture::step,
+                                    expected == MovementStatus::workLimit ? limited
+                                                                          : fixture.context);
+        } catch (const std::exception&) {
+            failed = true;
+        }
+        const auto after = fixture.host.snapshot();
+        require(failed && fixture.host.physicsProblem().movement == expected
+                    && before.state == after.state && before.time == after.time
+                    && before.owner == after.owner && fixture.host.stopping(),
+                "failed mixed continuation keeps the body and authority at the last receipt");
+    }
+}
+
 void profile(unsigned count) {
     require(count > 0, "positive trials");
     std::uint64_t work{}, steps{};
@@ -569,6 +819,12 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "compound-body")
             compoundBody();
+        else if (category == "mixed-journey")
+            mixedJourney();
+        else if (category == "mixed-interruption")
+            mixedInterruption();
+        else if (category == "mixed-refusals")
+            mixedRefusals();
         else
             throw std::runtime_error("unknown category");
         std::printf("force %s: passed\n", argv[1]);

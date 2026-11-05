@@ -165,9 +165,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   seule autorité sous translation. Le [parcours 2D](docs/kernel.md#planar-physical-navigation)
   qualifie les détours pour deux empreintes fixes et le refus hors plan.
   Le [raccord cardinal](docs/kernel.md#mixed-frame-movement) qualifie la
-  conversion des poses et vitesses des sources aux axes différents. Restent
-  les rotations non cardinales, les empreintes tournantes et l'intégration
-  des jonctions mixtes aux hôtes cibles.
+  conversion des poses et vitesses des sources aux axes différents.
+  L'[hôte physique mixte de Studio](docs/studio.md#mixed-force-host) exécute
+  une séquence déclarée et traite les interruptions. Restent le raccord aux
+  providers dans Studio, la fenêtre mixte, les empreintes tournantes, les
+  rotations non cardinales et la qualification dans les hôtes cibles.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,

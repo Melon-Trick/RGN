@@ -17,7 +17,8 @@ public:
 };
 enum class ForceConstraint {
     support,
-    freeSpace
+    freeSpace,
+    mixedContacts
 };
 struct ForceBodySettings {
     ForceBodySettings(double mass,
@@ -48,7 +49,8 @@ struct ForceBodySettings {
                && nonnegative(contactPositionTolerance) && nonnegative(impulseSpeedTolerance)
                && nonnegative(settlingSpeedTolerance)
                && (constraint == ForceConstraint::support
-                   || constraint == ForceConstraint::freeSpace);
+                   || constraint == ForceConstraint::freeSpace
+                   || constraint == ForceConstraint::mixedContacts);
     }
 };
 // Independent physical trajectory: integrals of actual acceleration/jerk from
@@ -223,12 +225,13 @@ public:
         const auto observed = snapshot();
         const auto& anchor = engagement.observation();
         if (!context.work.consume(1) || !state_.active || state_.stop || !settings_.valid()
-            || !revision.identity || !revision.revision || !std::isfinite(switchOffset)
-            || !std::isfinite(coverage) || switchOffset < 0 || switchOffset >= coverage
-            || coverage > engagement.remaining() || anchor.body.value != observed.body.value
-            || anchor.owner != observed.owner || anchor.source != observed.source
-            || anchor.version != observed.version || anchor.time != observed.time
-            || anchor.state != observed.state || engagement.receiptSequence() != state_.lastSequence
+            || settings_.constraint == ForceConstraint::mixedContacts || !revision.identity
+            || !revision.revision || !std::isfinite(switchOffset) || !std::isfinite(coverage)
+            || switchOffset < 0 || switchOffset >= coverage || coverage > engagement.remaining()
+            || anchor.body.value != observed.body.value || anchor.owner != observed.owner
+            || anchor.source != observed.source || anchor.version != observed.version
+            || anchor.time != observed.time || anchor.state != observed.state
+            || engagement.receiptSequence() != state_.lastSequence
             || state_.active->candidate().program().contact == MovementContact::takeoffAndLanding)
             return {};
         const auto switchTime = state_.clock + switchOffset,
@@ -383,8 +386,7 @@ public:
         if (command.phaseFinal() && coordination_)
             coordination_->completed(command, snapshot());
         if (command.final()) {
-            if (settings_.constraint == ForceConstraint::freeSpace)
-                state_.appliedForce = holdingForce();
+            settleForce();
             state_.owner.reset();
             state_.active.reset();
         }
@@ -408,6 +410,13 @@ public:
         checkPhysical(context.work.consume(1),
                       {ExecutionIssue::movementFailure, MovementStatus::workLimit},
                       "physical safety budget");
+        const bool mixed = settings_.constraint == ForceConstraint::mixedContacts;
+        if (mixed)
+            checkPhysical(scene_.revision() == state_.active->candidate().sourceRevision()
+                              && state_.active->model()->revision()
+                                     == state_.active->candidate().modelRevision(),
+                          {ExecutionIssue::movementFailure, MovementStatus::stale},
+                          "mixed interruption source changed");
         const auto held = protection();
         const auto duration = state_.active->candidate().request().duration;
         if (held || (state_.active->coordination() && state_.elapsed < duration)) {
@@ -420,7 +429,12 @@ public:
             }
             return;
         }
-        if (settings_.constraint == ForceConstraint::freeSpace) {
+        // A committed descent keeps its proved landing while unsupported.
+        // Other mixed phases brake in the current observed contact regime.
+        if (mixed && !state_.body.support
+            && state_.active->candidate().request().terminal.support) {
+            continueForStop(step, context);
+        } else if (settings_.constraint == ForceConstraint::freeSpace || mixed) {
             if (state_.body.velocity != Vec3{})
                 brakeStep(step, context);
             else
@@ -444,8 +458,7 @@ public:
             if (time == speed / settings_.brakingAcceleration)
                 state_.body.velocity = {}; // Analytic zero-speed event, after finite deceleration.
         }
-        if ((state_.body.support || settings_.constraint == ForceConstraint::freeSpace)
-            && state_.body.velocity == Vec3{})
+        if ((state_.body.support || usesAirControl(state_.body)) && state_.body.velocity == Vec3{})
             completeStop();
     }
     // Explicit host simulation, not a hidden navigation command or timer.
@@ -457,7 +470,7 @@ public:
                           && step > 0,
                       {ExecutionIssue::invalidInput},
                       "idle physical state/step");
-        checkPhysical(settings_.constraint == ForceConstraint::freeSpace && settings_.valid(),
+        checkPhysical(usesAirControl(state_.body) && settings_.valid(),
                       {ExecutionIssue::invalidSettings},
                       "idle actuator capability");
         checkPhysical(context.work.consume(1),
@@ -564,8 +577,7 @@ private:
     }
 
     void completeStop() {
-        if (settings_.constraint == ForceConstraint::freeSpace)
-            state_.appliedForce = holdingForce();
+        settleForce();
         checkPhysical(state_.version != std::numeric_limits<std::uint64_t>::max(),
                       {ExecutionIssue::movementFailure, MovementStatus::numericRange},
                       "physical version exhausted");
@@ -606,6 +618,16 @@ private:
                        MovementRefusal::capability},
                       "gravity hold exceeds actuator");
         return force;
+    }
+    bool usesAirControl(const MovementState& state) const noexcept {
+        return settings_.constraint == ForceConstraint::freeSpace
+               || (settings_.constraint == ForceConstraint::mixedContacts && !state.support);
+    }
+    void settleForce() {
+        if (usesAirControl(state_.body))
+            state_.appliedForce = holdingForce();
+        else if (settings_.constraint == ForceConstraint::mixedContacts)
+            state_.appliedForce = {};
     }
     bool
     checkTrace(MovementTrajectory& path, const MovementCandidate* candidate, WorkContext& context) {
@@ -655,7 +677,7 @@ private:
         return true;
     }
     void validateRest(WorkContext& context) {
-        const auto force = holdingForce();
+        const auto force = usesAirControl(state_.body) ? holdingForce() : Vec3{};
         ForceMotion hold{state_.body.position, state_.body.velocity, {}, {}, 0};
         ForceTrajectory actual(hold, 0, 0);
         checkPhysical(checkTrace(actual, nullptr, context),
@@ -672,7 +694,7 @@ private:
     };
     Brake
     prepareBrake(const MovementState& initial, double time, double step, WorkContext& context) {
-        const auto supported = settings_.constraint == ForceConstraint::support;
+        const auto supported = !usesAirControl(initial);
         const auto hold = supported ? Vec3{} : holdingForce();
         const auto direction = initial.velocity.unit();
         const auto speed = initial.velocity.length();
@@ -824,7 +846,17 @@ private:
                             {ExecutionIssue::movementFailure,
                              MovementStatus::unsupported,
                              MovementRefusal::capability});
-        if (settings_.constraint == ForceConstraint::freeSpace) {
+        if (settings_.constraint == ForceConstraint::mixedContacts) {
+            const auto gravity = scene_.gravity();
+            if (coordination_ || group_ || c.coordination() || !gravity.finite() || gravity.x != 0
+                || gravity.y >= 0 || gravity.z != 0)
+                return declined(c,
+                                {ExecutionIssue::movementFailure,
+                                 MovementStatus::unsupported,
+                                 MovementRefusal::capability});
+        }
+        if (usesAirControl(c.candidate().request().initial)
+            || usesAirControl(c.candidate().request().terminal)) {
             const auto hold = scene_.gravity() * (-settings_.mass);
             if (!hold.finite() || hold.length() > settings_.maximumForce)
                 return declined(c,
@@ -1007,6 +1039,8 @@ private:
             state_.body.velocity =
                 state_.body.velocity + candidate.program().terminalVelocityChange;
         state_.body.support = support(state_.body.position, state_.body.velocity);
+        if (settings_.constraint == ForceConstraint::mixedContacts)
+            return state_.body.support == candidate.request().terminal.support;
         return !candidate.request().terminal.support || state_.body.support.has_value();
     }
     ForceWorld& scene_;
