@@ -143,7 +143,8 @@ de notre synthèse, pas d'une norme universelle. Alternative écartée : fichier
 monolithique par famille ; autre excès écarté : fichier qui ne fait que renommer
 une fabrique. Le découpage change les dépendances de compilation : rebuild et
 régressions directes de chaque famille avant de déclarer la migration réalisée.
-Cette décision ne prétend pas que le rangement actuel est déjà migré.
+La première migration motion est qualifiée ci-dessous ; le rangement des
+recherches statiques/incrémentales reste à réaliser selon ces mêmes frontières.
 
 **Rappel du brainstorm le 4 novembre : builders et composition.** La surface
 habituelle est constituée de builders C++ haut niveau : corps/géométrie, requêtes
@@ -262,3 +263,51 @@ passaient avant implémentation ; aucune compilation ou performance n’en est d
 Les références S01–S29 sont dans [le dossier de recherche](research/refoundation_sources.md).
 Le contrat de réalisation du socle et ses validations est désormais dans
 [la tâche courante](../objectif.md).
+
+## Rangement des implémentations motion — D33
+
+**Contexte.** Après application du formateur, l'utilisateur demande des fichiers
+repérables par mode/algorithme. steering.cpp mélangeait calculs des trois modes,
+registre et régulation ; smoothing.cpp contenait le choix glouton et le service
+physique partagé. S18/S91/S92 et les alternatives ci-dessus fondent le découpage.
+
+**Réalisation.** Les sources privées deviennent :
+
+```text
+motion/
+  steering/
+    registry.cpp             mélange, régulation, crédits, erreurs et extensions
+    stop.cpp                 préférence nulle
+    seek.cpp                 vitesse de croisière vers la cible
+    arrive.cpp               ralentissement entre les rayons configurés
+    builtins.h               déclarations internes des trois calculs
+    target_geometry.h        offset/distance validés partagés, sans mode
+  smoothing/
+    registry.cpp             pass physique, autorisations, ressources et publication
+    greedy_shortcut.cpp      ordre des essais de raccourcis
+    builtins.h               déclaration interne de la stratégie
+```
+
+Chaque fichier de stratégie porte un calcul réel, pas un alias de fabrique.
+Le booléen towards(arrival) est retiré : seek et arrive possèdent leur règle de
+vitesse, sans recopier le contrôle géométrique. Le mélange/accélération et le
+pass de smoothing restent uniques. Les headers publics, clés, paramètres,
+budgets, callbacks et propriété des résultats sont conservés. CMake possède la
+même liste pour le produit et les objets instrumentés ; les deux anciens .cpp
+sont supprimés. Six objets compilés orphelins des deux anciens chemins ont été
+retirés dans les arbres possédés, après fin des builds, sans nettoyage récursif.
+
+**Validation.** [Preuve bornée](evidence/motion-layout.zip), 13 130 octets,
+base `d1fa03ee0` : 22 CTests par OS, dix catégories ASan/UBSan Linux, deux
+consommateurs de SDK installé, 21 logs et pilote exact. Les cinq catégories
+steering et smoothing couvrent composition, validité, ressources, configuration
+et intégration physique ; les régressions directes propriétaires/suivi passent.
+Les corps de evaluate/prepare partagés sont conservés, les headers publics sont
+inchangés et aucun header privé n'est installé. Formateur idempotent : 139 sources
+sélectionnées, zéro modification restante ; cinq contrôles de fondation passent.
+
+**Limites et suite.** Aucun algorithme nouveau, gain CPU/mémoire, test graphique
+ou qualification de solveur n'est annoncé. Les preuves historiques restent
+attachées à leur commit malgré les chemins/lignes déplacés. Séparer ensuite les
+récurrences incrémentales du protocole de session, en conservant les mécanismes
+communs, avant le raccord Studio déjà décrit dans objectif.md.

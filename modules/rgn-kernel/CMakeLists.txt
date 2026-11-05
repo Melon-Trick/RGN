@@ -26,9 +26,10 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp)
-list(APPEND kernelSources src/motion/steering.cpp)
+list(APPEND kernelSources src/motion/steering/registry.cpp
+    src/motion/steering/stop.cpp src/motion/steering/seek.cpp src/motion/steering/arrive.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
-list(APPEND kernelSources src/motion/smoothing.cpp)
+list(APPEND kernelSources src/motion/smoothing/registry.cpp src/motion/smoothing/greedy_shortcut.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 add_library(rgn_kernel STATIC ${kernelSources} $<TARGET_OBJECTS:rgn_ground_backend>)

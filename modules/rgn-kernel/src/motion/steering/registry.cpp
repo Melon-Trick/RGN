@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/steering.h>
-#include "../support/quota_resource.h"
+#include "builtins.h"
+#include "../../support/quota_resource.h"
 #include <algorithm>
 #include <cmath>
 
@@ -21,23 +22,6 @@ Vec3 limited(Vec3 value, double maximum) {
     const auto length = value.length();
     require(std::isfinite(length), SteeringStatus::numericRange);
     return length > maximum ? value * (maximum / length) : value;
-}
-SteeringVelocity
-towards(const SteeringInput& input, const SteeringSettings& settings, bool arrival) {
-    const auto offset = input.target - input.observed.position;
-    if (!offset.finite())
-        return {SteeringStatus::numericRange, {}};
-    const auto distance = offset.length();
-    if (!std::isfinite(distance))
-        return {SteeringStatus::numericRange, {}};
-    if (distance == 0 || (arrival && distance <= settings.arrivalRadius))
-        return {SteeringStatus::ready, Vec3{}};
-    const auto scale = arrival && distance < settings.slowingRadius
-                           ? (distance - settings.arrivalRadius)
-                                 / (settings.slowingRadius - settings.arrivalRadius)
-                           : 1.;
-    const auto direction = offset.unit();
-    return {SteeringStatus::ready, *direction * (settings.maximumSpeed * scale)};
 }
 bool known(SteeringStatus status) {
     switch (status) {
@@ -62,13 +46,9 @@ bool validSteeringSettings(const SteeringSettings& v) noexcept {
            && v.slowingRadius > v.arrivalRadius;
 }
 SteeringRegistry::SteeringRegistry() {
-    functions_.emplace(steeringAlgorithms::stop, [](const auto&, const auto&, auto&) {
-        return SteeringVelocity{SteeringStatus::ready, Vec3{}};
-    });
-    functions_.emplace(steeringAlgorithms::seek,
-                       [](const auto& i, const auto& s, auto&) { return towards(i, s, false); });
-    functions_.emplace(steeringAlgorithms::arrive,
-                       [](const auto& i, const auto& s, auto&) { return towards(i, s, true); });
+    functions_.emplace(steeringAlgorithms::stop, steering_detail::stop);
+    functions_.emplace(steeringAlgorithms::seek, steering_detail::seek);
+    functions_.emplace(steeringAlgorithms::arrive, steering_detail::arrive);
 }
 bool SteeringRegistry::add(std::string key, SteeringFunction function) {
     if (busy_) {

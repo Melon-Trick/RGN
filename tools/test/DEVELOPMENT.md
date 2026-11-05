@@ -6,6 +6,17 @@ modèle Studio sur les deux OS, desktop/help Windows ; pas de campagne des
 solveurs. Sources tierces/références/intégrations/templates/sorties exclues.
 Le contrôle de caractères ne constitue pas une preuve sémantique générale.
 
+Rangement motion T16/D33 : reconstruire `rgn.steering-contracts`,
+`rgn.smoothing-contracts`, `rgn.navigation-smoothing-contracts`,
+`rgn.path-following-contracts` et `rgn.kernel-build-contract` ; sélectionner
+`^rgn\.(steering-|smoothing-|navigation-smoothing-|path-following-|kernel-build-contract$)`.
+Ces vingt-deux CTests couvrent les cinq catégories des deux familles et leurs
+consommateurs directs (avec intégration native smoothing). Windows/Linux ;
+Linux ajoute les dix catégories existantes steering/smoothing instrumentées.
+Pas de nouvelle campagne de solveurs, providers ou Studio inchangés ; réutiliser
+les SDK/consommateurs installés. Format write/check avant compilation ; inspecter
+l'absence des anciens chemins CMake et de headers privés dans le SDK installé.
+
 T16d.3 profils/owners du suivi : cinq catégories `configuration composition
 transactions authority resources` dans `rgn.navigation-following-contracts`,
 `^rgn[.]navigation-following-`, et même modèle ASan/UBSan Linux. Régressions :

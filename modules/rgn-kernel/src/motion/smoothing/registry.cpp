@@ -1,7 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/smoothing.h>
-#include "../support/quota_resource.h"
-#include "../support/binary_cost.h"
+#include "builtins.h"
+#include "../../support/quota_resource.h"
+#include "../../support/binary_cost.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -27,24 +28,6 @@ bool nonnegative(double value) {
 }
 bool compatible(const MovementProgram& a, const MovementProgram& b) {
     return a.contact == b.contact && a.priority == b.priority && a.extension == b.extension;
-}
-MovementStatus greedy(SmoothingPass& pass, WorkContext&) {
-    while (pass.position() < pass.phases().size()) {
-        const auto first = pass.position();
-        for (auto end = pass.windowEnd(); end > first + 1 && pass.attemptsRemaining(); --end) {
-            const auto trial = pass.shortcut(end);
-            if (trial.status != MovementStatus::ready)
-                return trial.status;
-            if (trial.accepted)
-                break;
-        }
-        if (pass.position() == first) {
-            const auto status = pass.keep();
-            if (status != MovementStatus::ready)
-                return status;
-        }
-    }
-    return MovementStatus::ready;
 }
 struct Selection {
     std::size_t end;
@@ -358,7 +341,7 @@ bool validSmoothingSettings(const SmoothingSettings& settings) noexcept {
     return !settings.strategy.empty() && settings.maximumSpan >= 2;
 }
 SmoothingRegistry::SmoothingRegistry() {
-    functions_.emplace(smoothingAlgorithms::greedyShortcut, greedy);
+    functions_.emplace(smoothingAlgorithms::greedyShortcut, smoothing_detail::greedyShortcut);
 }
 bool SmoothingRegistry::add(std::string key, SmoothingFunction function) {
     if (busy_) {

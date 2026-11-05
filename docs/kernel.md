@@ -3556,11 +3556,12 @@ fondées sur Reynolds, RVO2, Nav2, OMPL, Detour, Ruckig, C++/ROS/Protobuf pour l
 vies/ressources ; les regroupements de sources indépendantes sont explicités dans
 le [catalogue](research/refoundation_sources.md). Aucun code tiers nouveau importé.
 
-**Réalisation.** Un header `motion/steering.h` et une source `motion/steering.cpp`
-possèdent le registre et les trois primitives stop/seek/arrive. Le builder de
+**Réalisation.** Le header `motion/steering.h` définit le service ; les sources
+privées sous `motion/steering/` séparent désormais le registre et les trois
+primitives stop/seek/arrive ([rangement D33](architecture.md#rangement-des-implémentations-motion--d33)). Le builder de
 navigation compose ce service et le résolveur existant possède sa section typée
-commune/profil/requête, permissions et provenance. Pas de mode/fichier par nom,
-de contrôleur concurrent, d'historique par agent ou de copie de géométrie.
+commune/profil/requête, permissions et provenance. Pas de contrôleur concurrent,
+d'historique par agent ou de copie de géométrie.
 Le résultat est une vitesse préférée régulée depuis l'observation ; la vitesse
 de croisière ne justifie jamais de rabattre instantanément un corps en survitesse.
 Une composition pondérée peut annuler ses propres termes ; elle n'est pas un
