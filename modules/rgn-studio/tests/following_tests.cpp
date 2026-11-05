@@ -180,6 +180,23 @@ void journeys() {
                         "eligible continuous route changes real prepared velocities");
             require(journey.report().policy && journey.report().command,
                     "last diagnostics survive terminal retirement");
+            if (flight) {
+                const auto navigation = journey.navigationUsed();
+                const auto command = journey.report().command->sequence;
+                for (unsigned tick = 0; tick < 8; ++tick) {
+                    journey.step();
+                    actualClearance(d, journey.view().observation);
+                }
+                const auto held = journey.view().observation;
+                require(
+                    journey.phase() == JourneyPhase::arrived && !held.owner
+                        && held.time > terminal.time && held.state.velocity == Vec3{}
+                        && (held.state.position - terminal.state.position).length()
+                               <= options.execution.positionTolerance
+                        && journey.navigationUsed() == navigation
+                        && journey.report().command->sequence == command,
+                    "real gravity hold settles roundoff after followed arrival without new navigation");
+            }
             std::printf(
                 "following %s %s smooth=%d changed=%zu phases=%zu nav=%llu host=%llu peak=%zu\n",
                 flight ? "Volume" : "Ground",

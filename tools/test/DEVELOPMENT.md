@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T16/D40 freinage à durée sous-résolution : preuve rouge maintenance du ForceHost
+avant modification, puis cinq `rgn.studio-force-*`, cinq following et cinq Volume
+par OS (en-tête hôte partagé). Instrumentation Linux : cinq force et cinq
+following. Recompiler aussi desktop Windows ; rejouer ses scénarios suivi.
+Pas de changement kernel/ABI, donc pas de campagne solveurs ou réinstallation SDK.
+
 T16d.4 activation desktop : seul parseur/settings, composition main et rapport
 ScenarioDriver changent. Construire `rgn.studio-settings` sur Windows/Linux,
 exécuter `^rgn[.]studio-settings$` ; construire desktop Windows et exécuter

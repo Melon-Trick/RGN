@@ -483,10 +483,27 @@ private:
             checkPhysical(force.finite() && force.length() <= settings_.maximumForce,
                           {ExecutionIssue::movementFailure, MovementStatus::numericRange},
                           "stopping force bound");
-            const auto duration = speed / acceleration;
+            auto duration = speed / acceleration;
             checkPhysical(std::isfinite(duration) && duration > 0,
                           {ExecutionIssue::movementFailure, MovementStatus::numericRange},
                           "stopping time range");
+            if (clock_ + duration == clock_) {
+                // Positive motion must advance the published clock. Choose a
+                // representable physical interval, then REDUCE braking force;
+                // never increment the clock independently or erase the initial
+                // velocity. Fixed 3D: O(1) arithmetic/storage, no allocation.
+                // Full sweep/step validation and callback costs remain below.
+                duration = std::nextafter(clock_, std::numeric_limits<double>::infinity()) - clock_;
+                acceleration = speed / duration;
+                checkPhysical(std::isfinite(duration) && duration > 0 && duration <= step
+                                  && std::isfinite(acceleration) && acceleration > 0,
+                              {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                              "representable stopping interval");
+                force = *direction * (-acceleration * settings_.mass) + hold;
+                checkPhysical(force.finite() && force.length() <= settings_.maximumForce,
+                              {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                              "representable stopping force bound");
+            }
             ForceMotion motion{body_.position,
                                body_.velocity,
                                (gravity * settings_.mass + force) / settings_.mass,

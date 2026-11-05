@@ -1161,3 +1161,57 @@ positif trop court pour avancer l'horloge double. Refus `stopping physical step`
 conservé, pas compté comme succès. La qualification graphique complète, les
 clics et le profil restent ouverts ; corriger cet hôte dans un lot séparé avec
 preuve rouge/verte, sans snap de destination ou sécurité relâchée.
+
+### Freinage et temps représentable — T16/D40
+
+Le refus précédent est corrigé dans le seul hôte physique de développement,
+sans changement du kernel. Une durée speed/acceleration positive peut être
+absorbée par l'addition à l'horloge. Dans ce cas, l'hôte choisit l'intervalle
+nextafter(clock,+inf)-clock et réduit l'accélération à speed/durée. La force
+réelle est recalculée et intégrée depuis la vitesse observée ; validation de
+la trajectoire entière puis du pas, capacité, epochs et crédits sont conservés.
+L'horloge n'est jamais avancée seule. La projection résiduelle de l'événement
+analytique existant reste conditionnée à settlingSpeedTolerance ; aucune
+projection avant intégration, aucun changement de position vers la destination.
+
+S77/Goldberg étaye l'absorption et les ulp ; S94/WG14 nextafter étaye le voisin
+représentable ; S71/MIT Newton et LaValle ch.13 étayent force et intégration.
+Trois groupes indépendants au minimum, pas une preuve du correctif RGN.
+Alternatives écartées : seuil de vitesse avec arrêt instantané, correction du
+timestamp sans intégrale, refonte globale de l'horloge sans besoin démontré.
+Coût O(1) en dimension fixe, aucune allocation ou nouvelle valeur comportementale.
+Si l'intervalle n'est pas fini/positif, dépasse le pas demandé, ou si force/
+intégrale/volume balayé ne sont pas prouvables, refus explicite conservé.
+Les calculs restent en double ; cela ne garantit pas tous les temps/capacités.
+
+[Preuve](evidence/studio-representable-braking.zip), 204 073 octets, SHA-256
+`fb4dbc336b0196ab8a4c78c4c9b030535b5f2df82ed038e0c952d02e3e37497d` :
+base `1680533fa`, sources identifiées, preuve rouge maintenance avant correction,
+quinze CTests directs par OS (force/following/Volume), puis les deux tests
+renforcés recompilés/rejoués Windows. Dix catégories ASan/UBSan Linux pour
+force/following ; kernel installé non instrumenté par cette cible Studio.
+Horloges 22, 10^6 et 2^40 : intervalle réel, force bornée, validation complète
+et par pas, pas de commande de navigation ; 2^52 refuse un quantum supérieur
+au pas sans effets. Les sept parcours positifs testent aussi le maintien après
+vol suivi, sans nouvelle commande/recherche. Les anciens cas de capacités,
+collision, epochs et ressources gardent leurs refus.
+
+Huit scénarios Windows/D3D11 avec `--following on` passent : forward, roundtrip,
+interrupt et edit, pour Ground et Volume. Arrivées/retours sous les tolérances
+publiques, vitesse nulle et propriétaire libéré ; interruptions arrêtées loin
+du but. Les éditions publient la révision 2, configuration 1:2, puis une nouvelle
+demande explicite. Le vol forward maintient réellement jusqu'à 35,55 s simulées,
+le retour jusqu'à 71,05 s. Ces durées dépendent du nombre de frames/pas demandé,
+pas d'une mesure CPU. Le guide final est fixe ; une interruption peut conserver
+une dernière préparation ajustable (`target_changed=yes`), ce qui est correct.
+
+Les deux captures PNG conservées ont été inspectées : géométrie/détour visibles,
+corps vert observé, guide de référence explicitement nommé, admission,
+préparation, commande et observation séparées dans l'inspecteur. Les paramètres
+du formulaire sont repliés : ces captures ne prouvent pas leurs clics. Le backend
+D3D11 annonce l'indisponibilité de sa couche debug et utilise le mode normal,
+comme dans les captures précédentes ; aucun fallback de navigation.
+6 120 032 octets de PPM dérivés ont été supprimés après vérification des chemins,
+empreintes et égalité de tous les pixels avec les PNG conservés ; trace dans
+l'archive. Pas de copie SDK ou nouvel arbre de build. Clics du formulaire et
+profil CPU/FlameGraph du pipeline suivi restent à qualifier avant l'audit T16.

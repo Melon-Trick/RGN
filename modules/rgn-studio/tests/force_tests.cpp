@@ -156,6 +156,45 @@ void stopping() {
     }
 }
 void maintenance() {
+    for (double clock : {22., 1e6, std::ldexp(1., 40)}) {
+        Fixture f({}, {0, -10, 0});
+        f.host.idleTick(clock, f.physical);
+        const Vec3 residual{0, -std::ldexp(1., -49), std::ldexp(1., -51)};
+        f.host.impulse(residual);
+        const auto before = f.host.snapshot();
+        const auto quantum = std::nextafter(clock, std::numeric_limits<double>::infinity()) - clock;
+        require(before.time + residual.length() / f.config.brakingAcceleration == before.time,
+                "fixture braking duration is absorbed by the current clock");
+        const auto checks = f.world.actualCalls;
+        const auto steps = f.host.physicsSteps;
+        const auto commands = f.host.appliedCommands;
+        f.host.idleTick(.05, f.physical);
+        const auto after = f.host.snapshot();
+        require(after.time == before.time + quantum && after.state.velocity == Vec3{}
+                    && !after.owner && f.host.physicsSteps == steps + 1
+                    && f.world.actualCalls == checks + 2 && f.host.appliedCommands == commands
+                    && f.host.appliedForce().length() <= f.config.maximumForce,
+                "tiny residual uses a real validated bounded-force interval without navigation");
+        f.host.idleTick(.05, f.physical);
+        require(f.host.snapshot().time > after.time && f.host.snapshot().state == after.state,
+                "physical gravity hold continues after representable braking");
+    }
+    {
+        Fixture f({}, {});
+        f.host.idleTick(std::ldexp(1., 52), f.physical);
+        f.host.impulse({1e-15, 0, 0});
+        const auto before = f.host.snapshot();
+        bool refused = false;
+        try {
+            f.host.idleTick(.05, f.physical);
+        } catch (const std::runtime_error&) {
+            refused = true;
+        }
+        require(refused && f.host.physicsProblem().movement == MovementStatus::numericRange
+                    && f.host.snapshot().state == before.state
+                    && f.host.snapshot().time == before.time,
+                "clock quantum beyond requested step refuses without growing the tick");
+    }
     {
         ForceMotion constant{{1e12, -1e12, 7}, {}, {}, {}, 0};
         const auto box = constant.bounds(-10, 1e6);

@@ -172,8 +172,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   ressources passent sur l'hôte déclaré. Le [modèle Studio du suivi](docs/studio.md#studio-following-model)
   est raccordé : sept parcours physiques positifs et cinq catégories CPU, avec
   portées de génération distinctes des capacités et refus physique conservé.
-  Formulaire compilé ; scénarios graphiques/clics et profilage de ce nouveau
-  pipeline restent ouverts, avec les autres limites déjà indiquées.
+  Formulaire compilé ; [huit scénarios graphiques avec suivi](docs/studio.md#freinage-et-temps-représentable--t16d40)
+  passent (aller/retour/interruption/édition sol et vol), avec captures inspectées
+  et correction physique d'un freinage sous-résolution du temps. Clics du
+  formulaire et profilage de ce pipeline restent ouverts, avec les autres limites.
   Orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

@@ -342,3 +342,9 @@ du découpage sont dans architecture.md. Aucun code externe nouveau intégré.
 | ID | Source primaire | Apport et limite |
 | --- | --- | --- |
 | S93 | Steven M. LaValle, [Planning Algorithms — chapitre 12, Planning Under Sensing Uncertainty](https://lavalle.pl/planning/ch12.pdf) | État imparfait et modèles d'incertitude bornée explicites. Motive de distinguer génération et capacités physiques ; aucune formule de réserve universelle ou preuve de notre suivi n'est déduite. Ouvrage de 2006, pas du code repris. |
+| S94 | WG14, [N1570 §7.12.11.3 nextafter](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf), avec le synopsis C++ cmath | Valeur représentable adjacente dans une direction donnée. Une seule source normative pour ces deux langages, aucune promesse sur l'intégration physique ou l'absence d'arrondis. Relu pour D40 avec S77/Goldberg et S71/MIT Newton. |
+
+Pour D40, [LaValle chapitre 13](https://lavalle.pl/planning/ch13.pdf) complète
+S93 sur les modèles différentiels et l'intégration. Même ouvrage, jamais une
+source indépendante supplémentaire du chapitre 12. Ni ces sources ni nextafter
+ne prouvent notre contrôleur ; les preuves rouges/vertes restent nécessaires.

@@ -14,8 +14,9 @@ Plan.follow commun après smoothing : configuration possédée, permissions par
 identité, une autorité, diagnostics distincts et enveloppes de génération hôtes.
 Contexte, décisions D35–D37, sept parcours positifs, refus à portée exacte,
 qualifications CPU et limites sont dans docs/. Le formulaire est raccordé et
-compilé ; cela ne qualifie ni ses clics, ni les scénarios graphiques avec suivi,
-ni le coût CPU de ce nouveau pipeline. Finir ces preuves avant l'audit T16.
+compilé ; les [scénarios graphiques et le freinage libre](docs/studio.md#freinage-et-temps-représentable--t16d40)
+ont leur preuve distincte. Cela ne qualifie ni les clics du formulaire, ni le
+coût CPU de ce nouveau pipeline. Finir ces preuves avant l'audit T16.
 
 ### Autorité et invariants
 
@@ -58,30 +59,29 @@ comparé à une charge différente ou de qualification générale depuis une fla
 
 ### Travail et qualification attendus
 
-1. Lire parseur/main, ScenarioDriver, format stdout, launcher et anciens pilotes
-   graphiques/profilage ; préciser options, vies et plafonds avant code.
-2. Modifier ces seuls consommateurs et leurs tests directs. Scope à préciser
-   dans tools/test/DEVELOPMENT.md : parseur/settings, build/help desktop et cas
-   graphiques concernés. Le modèle/solveurs inchangés ne justifient pas une
-   nouvelle campagne complète ; refaire ses catégories seulement si modifié.
-3. Cinq catégories : activation/provenance/refus ; parcours et vraie arrivée ;
-   pause/interruption/autorité ; édition/epochs ; ressources/capture/inspection.
-   Réutiliser le modèle CPU qualifié, vérifier le rendu par captures bornées et
-   inspection, et les contrôles manuels nécessaires. Pas de desktop Linux ou
-   Minecraft annoncé sans leur propre preuve.
-4. Conserver commandes/configuration/sources, mesures répétées non instrumentées,
+Le [correctif D40 et ses décisions/preuves](docs/studio.md#freinage-et-temps-représentable--t16d40)
+sont documentés chez leur propriétaire ; aucun travail de solveur n'en découle.
+
+1. Ouvrir le formulaire réel : vérifier activation, poids, permissions et édition
+   via le protocole existant, navigation des sections et lisibilité. Capturer
+   les faits utiles avec emplacements/plafonds explicites, sans surinterpréter
+   les deux captures finales déjà inspectées. Tester seulement les consommateurs
+   modifiés si une correction UI devient nécessaire.
+2. Profiler le pipeline CPU réel avec configuration identifiée et répétitions
+   bornées. Éviter de mesurer un autre parcours ou les seuls validateurs du test.
+   Réutiliser arbres/SDK/outils ; inspecter les piles et distinguer CPU, PMR,
+   géométrie et allocations ordinaires. Pas de qualification desktop Linux.
+3. Conserver commandes/configuration/sources, mesures répétées non instrumentées,
    travail/PMR avec périmètre explicite et FlameGraph inspecté. Pas d'IO ou
    reconstruction implicite du runtime ; pas de SDK copié à chaque essai.
-5. Documenter résultats/contexte/limites dans Studio/docs, mettre remaining à
+4. Documenter résultats/contexte/limites dans Studio/docs, mettre remaining à
    jour seulement sur preuves, commit/push, puis remplacer ce bloc par l'audit
    T16 et sa prochaine famille réellement nécessaire.
 
 ### Prochaine action
 
-Isoler puis corriger le freinage libre à durée sous-résolution de l'horloge :
-le scénario vol suivi arrive, puis refuse son premier idleTick. Préserver ce
-refus dans les preuves avant correction, tester physiquement sans projection
-instantanée de vitesse. Reprendre ensuite D39. L'objectif
+Inspecter les contrôles du formulaire, puis finir le profil CPU/FlameGraph D39.
+L'objectif
 complet reste actif : autres primitives/compositions, orientation, évitement/ORCA,
 coordination, dimensions, longue distance et bindings demeurent au backlog global.
 Aucun blocage externe identifié ; ne pas confondre cette étape avec le produit fini.
