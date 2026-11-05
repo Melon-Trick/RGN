@@ -3957,3 +3957,99 @@ produit ; les preuves antérieures, licences, Foxglove et l'édition steering
 utilisateur sont conservés.
 
 T16d reste active pour le service natif/configuration/builders et sa consommation.
+
+<a id="path-following-native"></a>
+## T16d.2 — service natif de suivi sous permissions
+
+**Contexte et décisions.** U02/U04–U07/U16/U18–U22 demandent une composition
+native configurable, pas un callback de suivi à réécrire dans chaque jeu.
+PathFollowingBuilder produit maintenant une PathFollowingPolicy possédée,
+consommable par MovementExecution. Elle réutilise SteeringRegistry et
+prepareMovement ; les règles structurelles/événements sont partagées avec
+l'autorité existante dans un helper privé. Aucun nouveau contrôleur/actionneur,
+comportement métier ou moteur par domaine. Cette livraison native ne raccorde
+pas encore configuration/profils, NavigationPlan/Session ni l'interface Studio.
+
+D22 retient clé/poids/fences copiés et modèles/registre partagés, sous quota,
+avec guide lié à sa révision exacte. S01/Reynolds sépare préférence/locomotion,
+S03/OMPL garde la validation du mouvement entier et S18/RAII motive les vies
+explicites : trois groupes indépendants, sans code importé.
+D23 sélectionne depuis l'ordinal établi par observations/reçus, vers l'avant,
+sous distance/nombre de phases et frontières fixes. S01, S03 et S83/Ruckig
+III–IV (état complet, durée et contraintes) motivent ce choix ; pas une preuve
+de suivi générique déduite des références. S88/Pure Pursuit et S89/RPP gardent
+leurs hypothèses de véhicule ; pas de courbure automobile appliquée à toute 3D.
+Les sources/sections/limites figurent dans le [catalogue primaire](research/refoundation_sources.md).
+
+D24 choisit une famille FINIE EXPLICITE de poids strictement décroissants dans
+[0,1] : interpolation de la vitesse du guide vers la préférence du registre,
+première paire réalisable retenue. Pour chaque poids, préparer la phase courante
+depuis l'observation puis la suivante vers son endpoint complet ORIGINAL ;
+respecter événements et plafond absolu public de coût PAR PHASE. Ce second
+mouvement est une continuation prédite, pas observée. S01/S03/S83 sont trois
+fondements indépendants pour cette adaptation RGN ; elle n'est ni DWA ni Ruckig.
+Une préférence unique peut échouer dans un virage malgré un guide valide.
+Retiming global et streaming exigent d'autres contrats, non simulés ici.
+
+D25 garde le pool standard local sous cap, sans cache/historique par agent,
+avec contrôle des epochs, crédits et allocations après callbacks/retrait.
+S18, S03 et S55/autorité motivent vies/validité/effets. Un pool standard n'offre
+pas de taille de bloc normative ; son pic réel est plafonné et mesuré. Les
+références ne prouvent ni ce programme, ni gain CPU ou temps réel dur.
+
+**Contrats disponibles.** L'hôte fournit SteeringRegistry possédé, clé existante,
+SteeringSettings, distance/fenêtre de cible, plafond de coût, limites de modèles/
+fences/candidats/clé/scratch, liste de poids et MovementChecks. Aucun défaut
+comportemental ou poids ajouté. Les setters empruntent les données jusqu'au build ;
+la policy copie ses données, partage modèles/registre, emprunte monde et PMR.
+Ces derniers et les programmes hôtes survivent aux handles forts/faibles.
+Un alias shared_ptr sans propriétaire est refusé. Le budget de construction
+inclut ses allocations payload/contrôle ; quotaControlBytes sépare le propriétaire
+du quota, registre/modèles/allocateur externes exclus.
+
+Permissions par IDENTITÉ d'objet, jamais nom ou simple égalité de révisions.
+Fences strictement croissantes dans [1,P), sous révision exacte du guide final
+(après smoothing éventuel). Le service expose révisions policy/entrée/permissions.
+La dernière cible, événements/impulsions et frontières structurelles restent fixes.
+Le hint adjustableVelocity ne peut élargir ces règles. La cible part du terminal
+actuel et avance sur les segments futurs : zéro distance/fenêtre conserve ce
+terminal ; un endpoint fixe peut être visé mais jamais traversé par le scan.
+Aucune recherche globale du point le plus proche aux boucles/intersections.
+
+Les refus physiques et unsupported rejettent un candidat. Exception, erreur,
+epoch périmée ou quota épuisé terminent sans nouvel essai. Zéro doit figurer
+EXPLICITEMENT pour essayer la vitesse du guide ; aucun ajout/repli après une
+liste épuisée. La préparation peut choisir une vitesse moins proche du souhait,
+sans élargir la sécurité ou modifier le guide/coût/IDs canoniques.
+Le résultat local expose cible/préférence, scans/essais/poids retenu/travail/pic ;
+ces diagnostics ne sont pas un certificat d'application. MovementExecution
+prépare encore la proposition choisie avant toute commande, et conserve ses
+reçus inconnus/arrêt observé. Réaction aux frontières des phases seulement.
+
+Pour P phases, M modèles, F fences et K poids : setup
+O(P + M log(M+1) + F + K + longueur de clé), données retenues
+O(M+F+K+longueur de clé), pas de copie du monde/guide par policy. Évaluation :
+deux scans d'epochs O(M), scan W borné O(W(log(M+1)+log(F+1))), au plus 2K
+préparations communes puis la préparation d'admission du propriétaire.
+États/candidats locaux O(1), chunks du pool plafonnés par scratch public.
+Coûts hôtes/registre/physique/allocateur et données déjà partagées sont distincts.
+
+**Qualification ciblée.** 19 CTests distincts sur Windows et Linux : cinq suivi,
+cinq phase-policy, cinq sequence, trois steering et package. Les cinq catégories
+de suivi et le package enrichis sont recompilés/rejoués, sans les recompter
+comme nouvelles suites. Dix catégories ASan/UBSan Linux (cinq suivi/cinq policy)
+et deux consommateurs SDK installés passent. Arbres/SDK réutilisés.
+
+| Catégorie | Preuve directe |
+| --- | --- |
+| Sélection | Distance/fenêtre zéro, borne de scan, fences, boucle/retour, permission par objet et stratégie hôte enregistrée réellement consommée. Guide immuable. |
+| Physique | Neuf arrivées réelles : six routes support/espace libre 3D, virages serrés/retours, collision du corps malgré endpoint clair, vitesse réduite pour la phase suivante et événements de saut conservés. Refus de liste/coût sans actuation. |
+| Autorité | Reçu inconnu sans nouvel appel, monde modifié sous contrôle détenu puis interruption physique, annulation/réentrance/modèle périmé/exception et priorité altérée sans commande cachée. |
+| Ressources | Chaque grant insuffisant setup/appel, grant exact, chaque allocation de construction injectée, scratch nul/amont refusé, erreurs aval ignorées néanmoins fatales et epochs mutées au retrait, sans fuite. |
+| Consommation/vies | Nouveau header/service dans les SDK, données copiées, registre/policy retenus par l'autorité après retrait hôte puis libérés, alias vide et anciennes permissions refusés, ordinal invalide et dernier état protégé. |
+
+La famille finie est incomplète, sans garantie d'optimalité/viabilité infinie,
+jerk, naturalité universelle ou évitement d'un obstacle apparaissant au milieu
+d'une phase. Les hôtes de forces de ce lot ne reconstruisent pas Recast/SVO ;
+les raccords Ground/Volume haut niveau, profils et Studio gardent leur validation
+propre à réaliser dans T16d. Aucun ORCA, multi-agent ou streaming qualifié ici.

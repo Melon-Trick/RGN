@@ -27,6 +27,7 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp)
 list(APPEND kernelSources src/motion/steering.cpp)
+list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/smoothing.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
@@ -66,6 +67,7 @@ install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_buil
     include/rgn/movement/movement_catalogue.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h
+    include/rgn/navigation/path_following.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
@@ -79,6 +81,13 @@ if(PROJECT_IS_TOP_LEVEL)
     include(CTest)
 endif()
 if(BUILD_TESTING)
+    add_executable(rgn.path-following-contracts tests/path_following_tests.cpp)
+    target_link_libraries(rgn.path-following-contracts PRIVATE RGN::Kernel)
+    target_include_directories(rgn.path-following-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+    foreach(category selection physics authority resources integration)
+        add_test(NAME "rgn.path-following-${category}" COMMAND rgn.path-following-contracts "${category}")
+        set_tests_properties("rgn.path-following-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     add_executable(rgn.phase-policy-contracts tests/phase_policy_tests.cpp)
     target_link_libraries(rgn.phase-policy-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.phase-policy-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
@@ -286,6 +295,12 @@ if(BUILD_TESTING)
         target_include_directories(rgn.phase-policy-sanitized PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
         target_compile_options(rgn.phase-policy-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(rgn.phase-policy-sanitized PRIVATE -fsanitize=address,undefined)
+        add_executable(rgn.path-following-sanitized EXCLUDE_FROM_ALL tests/path_following_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        target_compile_features(rgn.path-following-sanitized PRIVATE cxx_std_20)
+        target_include_directories(rgn.path-following-sanitized PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+        target_compile_options(rgn.path-following-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(rgn.path-following-sanitized PRIVATE -fsanitize=address,undefined)
         add_executable(rgn.volume-sanitized EXCLUDE_FROM_ALL tests/volume_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.search-sanitized EXCLUDE_FROM_ALL tests/search_tests.cpp

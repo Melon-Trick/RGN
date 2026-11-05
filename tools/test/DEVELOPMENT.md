@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T16d.2 service natif de suivi : cinq catégories `selection physics authority
+resources integration` via `rgn.path-following-contracts`, tests
+`^rgn[.]path-following-`. Régressions directes de la règle de jonction partagée :
+cinq phase-policy et cinq sequence ; registre consommé : steering composition/
+validity/resources ; package installé. Soit 19 CTests par OS. Linux : les cinq
+catégories `rgn.path-following-sanitized` et les cinq `rgn.phase-policy-sanitized`.
+SDK/consommateurs et arbres existants réutilisés. Pas de campagne des solveurs,
+providers ou du desktop tant que leur raccord n'est pas modifié. Cinq catégories
+physiques/ressources n'annoncent pas les futurs profils/owners/Studio raccordés.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

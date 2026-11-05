@@ -170,7 +170,6 @@ private:
     ExecutionProblem coherent() const noexcept;
     ExecutionProblem admit();
     MovementPreparation preparePhase(std::size_t,const MovementObservation&);
-    bool adjustableVelocity(std::size_t)const noexcept;
     ExecutionProblem compare(const MovementObservation&,double elapsed,bool terminal);
     ExecutionUpdate fail(ExecutionProblem) noexcept;
     ExecutionUpdate update(ExecutionEvent event) const noexcept {return {event,report()};}

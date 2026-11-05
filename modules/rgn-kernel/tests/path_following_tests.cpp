@@ -1,0 +1,212 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/navigation/path_following.h>
+#include "simulation/scene_world.h"
+#include "simulation/movement_descriptions.h"
+#include "support/tracking_resource.h"
+#include <array>
+#include <charconv>
+#include <cstdio>
+#include <functional>
+#include <limits>
+
+namespace {
+using namespace rgn;using namespace rgn::studio::simulation;
+namespace demo=rgn::studio::simulation::demonstration;
+constexpr std::uint64_t credits=1000000;
+void require(bool b,const char* message){if(!b)throw std::runtime_error(message);}
+bool near(Vec3 a,Vec3 b){return (a-b).length()<1e-10;}
+struct Memory final:std::pmr::memory_resource{
+    rgn_tests::TrackingResource data;bool armed{};std::function<void()> retirement;
+    void* do_allocate(std::size_t n,std::size_t a)override{return data.allocate(n,a);}
+    void do_deallocate(void* p,std::size_t n,std::size_t a)override{data.deallocate(p,n,a);if(armed&&retirement){armed=false;retirement();}}
+    bool do_is_equal(const std::pmr::memory_resource& other)const noexcept override{return &other==this;}
+};
+struct Model final:MovementModel{
+    SourceRevision version{91,1};std::shared_ptr<const MovementModel> base;
+    std::function<void(const MovementRequest&,WorkContext&)> hook;bool priority{};
+    SourceRevision revision()const noexcept override{return version;}
+    MovementPrediction predict(const MovementRequest& r,Vec3 g,WorkContext& w)const override{
+        if(hook)hook(r,w);auto result=base->predict(r,g,w);if(priority&&r.terminal.velocity!=Vec3{})++result.program.priority;return result;
+    }
+    MovementSampleResult sample(const MovementCandidate& c,double t,WorkContext& w)const override{return base->sample(c,t,w);}
+    MovementBoundsResult bounds(const MovementCandidate& c,double a,double b,WorkContext& w)const override{return base->bounds(c,a,b,w);}
+};
+struct World final:MovementWorld{
+    SceneWorld& scene;std::function<std::optional<MovementBodyCheck>(const MovementCandidate&,WorkContext&)> hook;
+    std::size_t validations{};explicit World(SceneWorld& s):scene(s){}
+    SourceRevision revision()const noexcept override{return scene.revision();}Vec3 gravity()const noexcept override{return scene.gravity();}
+    MovementBodyCheck validate(const MovementCandidate& c,MovementTrajectory& t,WorkContext& w)override{
+        ++validations;if(hook){auto result=hook(c,w);if(result)return *result;}return scene.validate(c,t,w);
+    }
+};
+struct Fixture{
+    Memory memory;bool flight;SceneWorld scene;World world;
+    std::shared_ptr<SteeringRegistry> registry=std::make_shared<SteeringRegistry>();
+    std::shared_ptr<Model> model=std::make_shared<Model>();std::vector<std::shared_ptr<const MovementModel>> permitted;
+    std::vector<MovementState> states;std::vector<std::size_t> fixed;std::vector<double> weights{1,.5,0};
+    PathFollowingSettings settings{std::string(steeringAlgorithms::seek),{1,2,0,1,1,65536},1,100,4,4,8,8,128,65536};
+    WorkBudget setup{credits},physics{credits};WorkContext actual{physics,memory};ForceHost host;
+    explicit Fixture(bool flying=false):flight(flying),scene({{1},{90,1},flying?Vec3{}:Vec3{0,-10,0},{.1,.1,.1},!flying,0,20},
+            flying?std::vector<Platform>{}:std::vector<Platform>{{-10,10,-10,10}}),world(scene),
+        states{{{0,flying?2.:0.,0},{},flying?std::nullopt:std::optional{MovementSupport{1}},0},
+            {{2,flying?2.:0.,0},{},flying?std::nullopt:std::optional{MovementSupport{1}},0},
+            {{2,flying?3.:0.,2},{},flying?std::nullopt:std::optional{MovementSupport{1}},0},
+            {{4,flying?2.:0.,2},{},flying?std::nullopt:std::optional{MovementSupport{1}},0}},
+        host(scene,scene,{1},states[0],{2,1000,20,20,1e-7,1e-7,1e-7,65536,flying?ForceConstraint::freeSpace:ForceConstraint::support,1e-7}){
+        scene.domain=Aabb::fromCorners({-10,-2,-10},{10,10,10});
+        model->base=MovementBuilder(flying?demo::flying({20,40,20,10},{1,1,0},100):demo::walking({20,40,20,10},{1,1,0})).build({92,1}).model;
+        require(bool(model->base),"host declarative model");permitted={model};
+    }
+    std::unique_ptr<MovementSequence> guide(){
+        std::vector<MovementPhase> phases;for(std::size_t i=1;i<states.size();++i)phases.push_back({model,{},2,states[i]});
+        auto result=MovementSequenceBuilder().phases(phases).checks({65536,1e-7,1e-7}).limits({32,1<<18,1<<18})
+            .prepare({states.front(),states.back(),{1}},world,nullptr,{93,1},setup,memory);
+        require(result.sequence&&result.status==MovementStatus::ready,"canonical prepared guide");return std::move(result.sequence);
+    }
+    PathFollowingBuilder builder(const MovementSequence& g){return PathFollowingBuilder().steering(registry).settings(settings)
+        .permissions({{94,1},g.revision(),permitted,fixed}).weights(weights).checks({65536,1e-7,1e-7});}
+    std::shared_ptr<const PathFollowingPolicy> policy(const MovementSequence& g){auto result=builder(g).build(g,world,{95,1},65536,setup,memory);
+        require(result.status==MovementStatus::ready&&result.policy,"native data builder");return std::move(result.policy);}
+    PathFollowingEvaluation evaluate(const PathFollowingPolicy& p,const MovementSequence& g,WorkBudget& work,std::size_t phase=0,bool adjustable=true){
+        WorkContext context{work,memory};return p.evaluate({g,host.snapshot(),phase,adjustable},context);
+    }
+    MovementExecution execution(std::unique_ptr<MovementSequence> g,std::shared_ptr<const MovementPhasePolicy> p,WorkBudget& work){
+        return MovementExecution(std::move(g),world,nullptr,{1e-6,1e-6,1e-6,.125,65536},{1<<18,1e-7,1e-7},{96,1},work,memory,std::move(p));
+    }
+    ExecutionProposal propose(MovementExecution& e){return e.propose(host.observe({1},actual),.125);}
+    void tick(MovementExecution& e){const auto p=propose(e);require(bool(p.command),"physical command");
+        const auto receipt=host.submit(*p.command,actual);require(receipt.status==ExecutionReceiptStatus::applied,"independently integrated forces");e.acknowledge(receipt);}
+    void finish(MovementExecution& e){for(unsigned i=0;i<2000&&e.report().phase!=ExecutionPhase::completed;++i)tick(e);
+        require(e.report().phase==ExecutionPhase::completed&&!host.snapshot().owner&&near(host.snapshot().state.position,states.back().position)
+            &&near(host.snapshot().state.velocity,states.back().velocity),"full observed final state and release");}
+    void boundary(MovementExecution& e){for(unsigned i=0;i<100&&e.report().movementElapsed<2;++i)tick(e);
+        require(e.report().movementElapsed==2&&host.snapshot().owner,"owned observed intermediate waypoint");}
+    void stop(MovementExecution& e){e.requestInterruption();const auto p=propose(e);require(p.command&&p.command->kind()==MovementCommandKind::interrupt,"real interruption command");
+        e.acknowledge(host.submit(*p.command,actual));for(unsigned i=0;i<1000&&host.stopping();++i)host.safetyTick(.125,actual);
+        e.acknowledge(host.reconcile(p.command->execution(),p.command->sequence(),actual));require(e.report().phase==ExecutionPhase::interrupted&&!host.snapshot().owner,"stop observed before release");}
+};
+void selection(){
+    {Fixture f;auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);const auto r=f.evaluate(*p,*g,work);
+        require(r.target.endpoint.status==MovementStatus::ready&&r.targetPoint&&near(*r.targetPoint,{2,0,1})&&r.statistics.scannedPhases==1
+            &&r.statistics.selectedWeight==1&&r.statistics.attempts==1,"distance along ordered future segment, not nearest segment");
+        require(near(*r.preference,*Vec3{2,0,1}.unit())&&g->phases()[0].candidate.request().terminal.velocity==Vec3{},"registry preference without guide mutation");}
+    for(unsigned mode=0;mode<4;++mode){Fixture f;auto g=f.guide();
+        if(mode==0)f.settings.lookAheadDistance=0;if(mode==1)f.settings.maximumLookAheadPhases=0;
+        if(mode==2){f.settings.lookAheadDistance=100;f.settings.maximumLookAheadPhases=1;}
+        if(mode==3){f.settings.lookAheadDistance=100;f.fixed={2};}
+        auto p=f.policy(*g);WorkBudget work(credits);const auto r=f.evaluate(*p,*g,work);
+        require(r.target.endpoint.status==MovementStatus::ready&&r.targetPoint&&near(*r.targetPoint,mode<2?Vec3{2,0,0}:Vec3{2,0,2}),"zero/window/fixed junction bound look-ahead literally");
+    }
+    {Fixture f;f.states.push_back(f.states[0]);auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);
+        auto r=f.evaluate(*p,*g,work,1);require(r.targetPoint&&r.targetPoint->x>2&&r.statistics.scannedPhases==1,"loop/crossing uses observed ordinal, never globally nearest old branch");}
+    for(bool permission:{false,true}){Fixture f;if(permission)f.fixed={1};else f.permitted={};auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);
+        const auto r=f.evaluate(*p,*g,work);require(r.target.endpoint.status==MovementStatus::ready&&!r.preference&&r.statistics.attempts==0
+            &&r.target.endpoint.state==g->phases()[0].candidate.request().terminal,"host model and junction consent required");}
+    {Fixture f;auto other=std::make_shared<Model>();other->base=f.model->base;f.permitted={other};auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);
+        require(!f.evaluate(*p,*g,work).preference,"identical model revision does not grant another object's permission");}
+    {Fixture f;std::size_t calls{};require(f.registry->add("host.preference",[&](const auto&,const auto&,auto&){++calls;return SteeringVelocity{SteeringStatus::ready,Vec3{.25,0,0}};}),"extensible steering key");
+        f.settings.strategy="host.preference";auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);const auto r=f.evaluate(*p,*g,work);
+        require(calls==1&&r.preference==Vec3{.25,0,0}&&r.target.endpoint.status==MovementStatus::ready,"following consumes configured registry strategy, no algorithm branch by key");}
+}
+struct Metrics{std::uint64_t navigation{},physics{},steps{};std::size_t peak{};};
+Metrics journeys(){Metrics total;
+    for(bool flight:{false,true})for(unsigned route=0;route<3;++route){Fixture f(flight);
+        if(route==1){f.states[2].position={1,flight?3.:0.,.25};f.states[3].position={-1,flight?2.:0.,2};}
+        if(route==2){f.states[2].position={0,flight?3.:0.,0};f.states[3].position={2,flight?2.:0.,-2};}
+        auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);auto e=f.execution(std::move(g),p,work);f.boundary(e);
+        require(f.host.snapshot().state.velocity.length()>0,"curved route retains nonzero observed waypoint velocity");f.finish(e);
+        total.navigation+=work.used();total.physics+=f.physics.used();total.steps+=f.host.physicsSteps;total.peak=std::max(total.peak,f.memory.data.peak);
+    }
+    return total;
+}
+void physics(){static_cast<void>(journeys());
+    {Fixture f;f.scene.physics.obstacles.push_back(*Aabb::fromCorners({.5,-.3,-.27},{1.6,.3,-.22}));auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);
+        const auto r=f.evaluate(*p,*g,work);require(r.target.endpoint.status==MovementStatus::ready&&r.statistics.attempts==2&&r.statistics.selectedWeight==.5,
+            "whole BODY collision rejects full preference despite clear endpoint and original guide");auto e=f.execution(std::move(g),p,work);f.finish(e);}
+    {Fixture f;auto g=f.guide();auto p=f.policy(*g);f.world.hook=[&](const auto& c,auto&)->std::optional<MovementBodyCheck>{
+        if(c.request().initial.position==f.states[1].position&&c.request().initial.velocity.length()>.6)
+            return f.scene.physics.answer(MovementStatus::refused,MovementRefusal::acceleration);return {};};
+        WorkBudget work(credits);const auto r=f.evaluate(*p,*g,work);require(r.target.endpoint.status==MovementStatus::ready
+            &&r.statistics.attempts==2&&r.statistics.selectedWeight==.5,"reject locally valid velocity when NEXT phase is not physically viable");
+        auto e=f.execution(std::move(g),p,work);f.finish(e);}
+    {Fixture f;f.weights={1};auto g=f.guide();auto p=f.policy(*g);f.world.hook=[&](const auto&,auto&)->std::optional<MovementBodyCheck>{return f.scene.physics.answer(MovementStatus::refused,MovementRefusal::collision);};
+        WorkBudget work(credits);const auto r=f.evaluate(*p,*g,work);require(r.target.endpoint.status==MovementStatus::refused
+            &&r.target.endpoint.refusal==MovementRefusal::collision&&r.statistics.attempts==1&&!r.target.endpoint.state,"no implicit guide candidate after configured list exhaustion");}
+    {Fixture f;f.settings.maximumPhaseCost=0;auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);auto e=f.execution(std::move(g),p,work);
+        require(!f.propose(e).command&&e.report().problem.movement==MovementStatus::refused&&!f.host.snapshot().owner,"absolute per-phase cost cap enforced without actuation");}
+    {Fixture f;f.model->base=MovementBuilder(demo::jumping({20,40,20,10},{1,1,0},12,12)).build({92,1}).model;
+        auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);const auto r=f.evaluate(*p,*g,work);
+        require(r.target.endpoint.status==MovementStatus::ready&&!r.preference&&r.statistics.attempts==0,"host impulse semantics cannot be steered away");auto e=f.execution(std::move(g),p,work);f.finish(e);}
+}
+void authority(){
+    {Fixture f;auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);auto e=f.execution(std::move(g),p,work);const auto first=f.propose(e);
+        require(bool(first.command),"initial native following command");auto receipt=f.host.submit(*first.command,f.actual);
+        e.acknowledge({receipt.execution,receipt.sequence,ExecutionReceiptStatus::unknown,{},{}});const auto used=work.used();
+        require(!f.propose(e).command&&work.used()==used,"unknown receipt blocks all selection and preparation");e.acknowledge(receipt);f.boundary(e);
+        f.scene.physics.version={90,2};require(!f.propose(e).command&&e.report().phase==ExecutionPhase::needsInterruption,"world changes retain engaged authority for interruption");f.stop(e);}
+    for(unsigned fault=0;fault<4;++fault){Fixture f;auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);auto e=f.execution(std::move(g),p,work);
+        f.model->hook=[&](const auto&,auto&){if(fault==0)e.requestInterruption();if(fault==1)f.propose(e);if(fault==2)f.model->version={91,2};if(fault==3)throw std::runtime_error("model fault");};
+        require(!f.propose(e).command&&!f.host.snapshot().owner,"cancel/reentry/stale/exception never actuates");}
+    {Fixture f;auto g=f.guide();auto p=f.policy(*g);WorkBudget work(credits);f.model->priority=true;const auto r=f.evaluate(*p,*g,work);
+        require(r.target.endpoint.status==MovementStatus::invalidInput&&r.statistics.attempts==1,"semantic violation is fatal, never hidden by another candidate");}
+}
+void resources(){
+    Fixture f;auto g=f.guide();auto p=f.policy(*g);WorkBudget all(credits);const auto live=f.memory.data.live;auto baseline=f.evaluate(*p,*g,all);
+    require(baseline.target.endpoint.status==MovementStatus::ready&&f.memory.data.live==live,"evaluation releases all scratch");
+    for(std::uint64_t cap=0;cap<all.used();++cap){WorkBudget work(cap);const auto r=f.evaluate(*p,*g,work);
+        require(r.target.endpoint.status==MovementStatus::workLimit&&!r.target.endpoint.state&&f.memory.data.live==live,"each insufficient cumulative grant refuses and leaks nothing");}
+    {WorkBudget work(all.used());require(f.evaluate(*p,*g,work).target.endpoint.status==MovementStatus::ready&&work.used()==all.used(),"exact grant succeeds");}
+    for(unsigned fault=0;fault<4;++fault){Fixture q;if(fault==0)q.settings.maximumScratchBytes=0;auto guide=q.guide();auto policy=q.policy(*guide);const auto retained=q.memory.data.live;WorkBudget work(credits);
+        if(fault==1)q.memory.data.refuse=true;
+        if(fault>=2)q.model->hook=[&](const auto&,auto& c){std::pmr::vector<int> v(&c.memory);v.resize(8);q.memory.armed=true;
+            q.memory.retirement=[&]{if(fault==2)q.scene.physics.version={90,2};else q.model->version={91,2};};};
+        const auto r=q.evaluate(*policy,*guide,work);q.memory.data.refuse=false;
+        require(r.target.endpoint.status==(fault==0?MovementStatus::memoryLimit:fault==1?MovementStatus::allocationFailure:MovementStatus::stale)
+            &&!r.target.endpoint.state&&q.memory.data.live==retained,"scratch/upstream/retirement epochs refuse without leaks");}
+    for(std::size_t limit:{std::size_t{0},std::size_t{128}}){WorkBudget work(credits);auto result=f.builder(*g).build(*g,f.world,{95,1},limit,work,f.memory);
+        require(result.status==MovementStatus::memoryLimit&&!result.policy&&f.memory.data.live==live,"construction byte quota bounds all new retained allocation");}
+    {const auto before=f.memory.data.allocations;WorkBudget work(credits);auto result=f.builder(*g).build(*g,f.world,{95,1},65536,work,f.memory);
+        const auto allocations=f.memory.data.allocations-before,required=work.used();require(result.policy&&allocations>0,"construction allocation/work baseline");result.policy.reset();
+        for(std::size_t i=0;i<allocations;++i){f.memory.data.successfulLimit=f.memory.data.allocations+i;WorkBudget grant(credits);
+            auto failed=f.builder(*g).build(*g,f.world,{95,1},65536,grant,f.memory);f.memory.data.successfulLimit=std::numeric_limits<std::size_t>::max();
+            require(failed.status==MovementStatus::allocationFailure&&!failed.policy&&f.memory.data.live==live,"every constructor allocation failure releases payload and quota owner");}
+        for(std::uint64_t cap=0;cap<required;++cap){WorkBudget grant(cap);auto failed=f.builder(*g).build(*g,f.world,{95,1},65536,grant,f.memory);
+            require(failed.status==MovementStatus::workLimit&&!failed.policy&&f.memory.data.live==live,"each insufficient setup grant refuses atomically");}}
+    for(bool ignoredAllocation:{false,true}){Fixture q;auto guide=q.guide();auto policy=q.policy(*guide);WorkBudget grant(credits);
+        q.model->hook=[&](const auto&,auto& c){if(ignoredAllocation){try{std::pmr::vector<int> excess(&c.memory);excess.resize(1<<20);}catch(const std::bad_alloc&) {}}
+            else static_cast<void>(c.work.consume(credits));};
+        const auto r=q.evaluate(*policy,*guide,grant);require(r.target.endpoint.status==(ignoredAllocation?MovementStatus::memoryLimit:MovementStatus::workLimit)
+            &&r.statistics.attempts==1&&!r.target.endpoint.state,"swallowed budget/allocation failure stays fatal, never starts next candidate");}
+    for(unsigned invalid=0;invalid<6;++invalid){Fixture q;auto guide=q.guide();if(invalid==0)q.weights={.5,.5};if(invalid==1)q.weights={0,1};
+        if(invalid==2)q.weights={std::numeric_limits<double>::quiet_NaN()};if(invalid==3)q.settings.maximumCandidates=0;
+        if(invalid==4)q.fixed={2,1};if(invalid==5)q.settings.strategy="unknown";
+        WorkBudget work(credits);auto result=q.builder(*guide).build(*guide,q.world,{95,1},65536,work,q.memory);
+        require(result.status!=MovementStatus::ready&&!result.policy,"invalid setup/strategy never becomes silent behavior");}
+}
+void integration(){
+    Fixture f(true);auto g=f.guide();auto p=f.policy(*g);std::weak_ptr<const SteeringRegistry> registry=f.registry;std::weak_ptr<const PathFollowingPolicy> life=p;
+    require(p->inputRevision()==g->revision()&&p->permissionsRevision()==SourceRevision{94,1},"policy exposes exact input/permission provenance");
+    f.registry.reset();f.settings.strategy.clear();f.weights.clear();f.fixed={1};f.permitted={};
+    WorkBudget work(credits);{auto e=f.execution(std::move(g),p,work);p.reset();require(!life.expired()&&!registry.expired(),"execution pins copied data and registry beyond host builder handles");f.finish(e);}
+    require(life.expired()&&registry.expired(),"owned data released with last policy handle");
+    {Fixture alias;auto guide=alias.guide();std::shared_ptr<const SteeringRegistry> borrowed(std::shared_ptr<int>{},alias.registry.get());WorkBudget setup(credits);
+        auto result=alias.builder(*guide).steering(borrowed).build(*guide,alias.world,{95,1},65536,setup,alias.memory);require(!result.policy&&result.status==MovementStatus::invalidSettings,"alias without registry owner rejected");}
+    {Fixture q;auto guide=q.guide();WorkBudget setup(credits);auto result=q.builder(*guide).permissions({{94,1},{93,2},q.permitted,{}}).build(*guide,q.world,{95,1},65536,setup,q.memory);
+        require(!result.policy&&result.status==MovementStatus::stale,"old permission ordinals cannot bind a new guide");}
+    {Fixture q;auto guide=q.guide();auto policy=q.policy(*guide);WorkBudget work(credits);WorkContext context{work,q.memory};
+        const auto end=policy->evaluate({*guide,q.host.snapshot(),guide->phases().size(),true},context);
+        require(end.target.endpoint.status==MovementStatus::invalidInput,"invalid progression ordinal refused without projection");
+        const auto fixed=policy->evaluate({*guide,q.host.snapshot(),guide->phases().size()-1,true},context);
+        require(fixed.target.endpoint.status==MovementStatus::ready&&!fixed.preference&&fixed.target.endpoint.state==guide->request().terminal,"final full endpoint fixed even if caller claims editable");}
+}
+}
+int main(int argc,char** argv){try{
+    if(argc==3&&std::string_view(argv[1])=="profile"){std::size_t count{};const std::string_view s=argv[2];auto value=std::from_chars(s.data(),s.data()+s.size(),count);
+        if(value.ec!=std::errc{}||value.ptr!=s.data()+s.size()||!count||count>1000000)return 2;Metrics total;
+        for(std::size_t i=0;i<count;++i){auto m=journeys();total.navigation+=m.navigation;total.physics+=m.physics;total.steps+=m.steps;total.peak=std::max(total.peak,m.peak);}
+        std::printf("sets=%zu navigation=%llu physics=%llu ticks=%llu peak_pmr=%zu\n",count,static_cast<unsigned long long>(total.navigation),
+            static_cast<unsigned long long>(total.physics),static_cast<unsigned long long>(total.steps),total.peak);return 0;}
+    if(argc!=2)return 2;const std::string_view category=argv[1];if(category=="selection")selection();else if(category=="physics")physics();
+    else if(category=="authority")authority();else if(category=="resources")resources();else if(category=="integration")integration();else return 2;
+    std::printf("path following %s passed\n",argv[1]);return 0;
+}catch(const std::exception& e){std::fprintf(stderr,"path following: %s\n",e.what());return 1;}}

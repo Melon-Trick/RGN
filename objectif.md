@@ -99,6 +99,40 @@ Les références, sections consultées et limites figurent dans
 motivent un choix ; elles ne constituent pas une preuve du programme RGN.
 Aucune nouvelle approbation utilisateur n'est attendue pour ce lot.
 
+**D24 — Réalisation retenue avant code.** Une liste publique finie de poids,
+strictement décroissante dans [0,1], interpole la vitesse du guide vers la
+préférence du registre ; aucun poids/défaut ajouté implicitement. Tester dans
+cet ordre la phase actuelle depuis l'observation, puis la phase suivante vers
+son endpoint complet ORIGINAL. Choisir le premier candidat dont ces deux
+préparations communes respectent événements et plafond public absolu de coût
+PAR PHASE. Les refus physiques/unsupported rejettent ce candidat ; erreurs,
+stale et épuisements terminent l'appel sans autre essai. La liste peut omettre
+zéro : aucun repli vers le guide n'est alors inventé. Une liste finie reste
+incomplète ; aucune optimalité, viabilité infinie ou évitement dynamique garanti.
+La continuation est une prédiction validée dans le snapshot, pas un reçu ;
+l'autorité prépare encore le candidat effectivement choisi avant commande.
+S01/Reynolds (préférence/locomotion et virages), S03/OMPL (validation du mouvement)
+et S83/Ruckig III–IV (état/durée/faisabilité) sont trois groupes indépendants.
+Cette adaptation RGN n'est ni DWA ni Ruckig. Une seule préférence se montre trop
+fragile aux virages ; le retiming global et le streaming exigent d'autres contrats.
+
+**D25 — Données et bornes retenues avant code.** PathFollowingBuilder copie
+clé/poids/permissions sous quota possédé ; modèles et registre partagés sous
+ownership vérifié, monde et PMR empruntés explicitement. Les fences sont triées
+et liées à la révision exacte du guide ; seules les deux phases autorisées par
+identité peuvent partager une vitesse éditée. Réutiliser la même règle
+structurelle de jonction dans le service et MovementExecution. Cible partant
+du terminal actuel, avancée le long des segments futurs sous distance et nombre
+de phases publics, arrêt sur la première frontière fixe ; zéro conserve sa
+sémantique. Temporaire total sous cap public, pool standard local pour réutiliser
+les allocations de préparations successives, aucun cache retenu par agent.
+Consigner scans/essais/préférence/poids retenu dans un résultat local, pas un
+dernier-état mutable partagé. S18/RAII, S03/validité et S55/autorité sont les
+trois groupes pour les vies et erreurs ; S01/S03/S83 pour la sélection.
+Les epochs de modèles/monde et les quotas sont revérifiés après callbacks ET
+retrait du scratch. Le pool n'a pas une taille de bloc normative ; son pic réel
+est compté et plafonné. Les contrôles fixes/registre/allocateurs sont séparés.
+
 ### Travail et qualification attendus
 
 1. Confronter la réalisation bornée aux modèles/programmes actuels, effets,

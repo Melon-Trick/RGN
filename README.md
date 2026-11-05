@@ -65,7 +65,9 @@ Le premier [steering composable](docs/kernel.md#steering-preferences) fournit
 consommées par le builder commun et préparées/exécutées dans les tests physiques.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation
-physique complète et conservation de l'autorité. Le service de suivi reste ouvert.
+physique complète et conservation de l'autorité. Le [service natif de suivi](docs/kernel.md#path-following-native)
+dispose maintenant d'un builder, de permissions et d'une sélection bornée de
+vitesses physiquement revalidées. Son raccord aux profils/owners et à Studio reste ouvert.
 Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit les
 séquences sous permission hôte, préserve les passages obligatoires et revalide
 corps/dynamique/coûts. La [publication par les plans/sessions](docs/kernel.md#owner-smoothing)

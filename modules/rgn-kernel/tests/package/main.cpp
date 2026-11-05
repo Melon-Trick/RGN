@@ -15,6 +15,7 @@
 #include <rgn/planning/ground_movement.h>
 #include <rgn/navigation/execution.h>
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/path_following.h>
 #include <rgn/support/interval_arithmetic.h>
 
 #include <cstdio>
@@ -328,6 +329,17 @@ int main() {
         {{82,1},smoothAllowed,{},ownerSession.session->prepared()->revision()},{83,1},ownerSmoothWork);
     if(!transformedSession.accepted()||transformedSession.problem.issue!=rgn::NavigationIssue::none
         ||!ownerSession.session->report().smoothing||ownerSession.session->admit({84,1},executionWork).status!=rgn::NavigationAdmissionStatus::ready)return 52;
+    rgn::WorkBudget followingWork(10000);
+    const std::array<double,2> followingWeights{1,0};
+    const rgn::PathFollowingSettings followingSettings{std::string(rgn::steeringAlgorithms::seek),{1,4,0,1,1,65536},.25,100,4,1,0,2,128,65536};
+    auto following=rgn::PathFollowingBuilder().steering(std::make_shared<rgn::SteeringRegistry>()).settings(followingSettings)
+        .permissions({{87,1},smoothInput.sequence->revision(),smoothAllowed,{}}).weights(followingWeights).checks(smoothingValues.checks)
+        .build(*smoothInput.sequence,empty,{88,1},65536,followingWork,*std::pmr::new_delete_resource());
+    if(following.status!=rgn::MovementStatus::ready||!following.policy)return 54;
+    rgn::WorkContext followingContext{followingWork,*std::pmr::new_delete_resource()};
+    const auto followed=following.policy->evaluate({*smoothInput.sequence,{{1},empty.revision(),1,0,smoothInitial,{}},0,true},followingContext);
+    if(followed.target.endpoint.status!=rgn::MovementStatus::ready||!followed.statistics.selectedWeight
+        ||followed.target.endpoint.state->velocity==rgn::Vec3{}||following.policy->permissionsRevision()!=rgn::SourceRevision{87,1})return 55;
     rgn::WorkBudget policyWork(1000);
     rgn::MovementExecution policyExecution(std::move(smoothInput.sequence),empty,nullptr,smoothingValues.execution,
         smoothingValues.checks,{86,1},policyWork,*std::pmr::new_delete_resource(),std::make_shared<PackagePhasePolicy>());

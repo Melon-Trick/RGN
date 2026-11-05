@@ -1,0 +1,200 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/navigation/path_following.h>
+#include "phase_semantics.h"
+#include "../support/quota_resource.h"
+#include "../support/shared_resource_allocator.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
+namespace rgn {
+namespace {
+struct Failure {MovementStatus status;MovementRefusal refusal{MovementRefusal::none};};
+void require(bool value,MovementStatus status){if(!value)throw Failure{status};}
+bool nonnegative(double v){return std::isfinite(v)&&v>=0;}
+struct Leave{bool& busy;~Leave(){busy=false;}};
+struct Model {std::shared_ptr<const MovementModel> value;SourceRevision revision;};
+MovementStatus movementStatus(SteeringStatus s){
+    switch(s){
+    case SteeringStatus::ready:return MovementStatus::ready;
+    case SteeringStatus::unknownStrategy:return MovementStatus::unsupported;
+    case SteeringStatus::invalidSettings:return MovementStatus::invalidSettings;
+    case SteeringStatus::termLimit:return MovementStatus::phaseLimit;
+    case SteeringStatus::workLimit:return MovementStatus::workLimit;
+    case SteeringStatus::memoryLimit:return MovementStatus::memoryLimit;
+    case SteeringStatus::allocationFailure:return MovementStatus::allocationFailure;
+    case SteeringStatus::callbackFailure:return MovementStatus::callbackFailure;
+    case SteeringStatus::numericRange:return MovementStatus::numericRange;
+    default:return MovementStatus::invalidInput;
+    }
+}
+class Following final:public PathFollowingPolicy {
+public:
+    Following(std::shared_ptr<const SteeringRegistry> registry,const PathFollowingSettings& s,PathFollowingPermissions p,
+        MovementChecks checks,MovementWorld& world,SourceRevision revision,std::pmr::memory_resource& memory)
+        :registry_(std::move(registry)),key_(s.strategy,&memory),steering_(s.steering),distance_(s.lookAheadDistance),
+         cost_(s.maximumPhaseCost),scan_(s.maximumLookAheadPhases),scratch_(s.maximumScratchBytes),checks_(checks),
+         world_(world),revision_(revision),input_(p.input),source_(world.revision()),permission_(p.revision),models_(&memory),fixed_(&memory),weights_(&memory){}
+    SourceRevision revision()const noexcept override{return revision_;}
+    SourceRevision inputRevision()const noexcept override{return input_;}
+    SourceRevision permissionsRevision()const noexcept override{return permission_;}
+    PathFollowingEvaluation evaluate(const MovementPhaseContext& c,WorkContext& context)const override{
+        PathFollowingEvaluation out{{{MovementStatus::invalidInput,MovementRefusal::none,{}},cost_},{},{},{}};
+        if(busy_){fault_=true;return out;}busy_=true;fault_=false;Leave leave{busy_};
+        const auto before=context.work.used();detail::QuotaResource memory(scratch_,context.memory);
+        const auto health=[&]{
+            require(!fault_,MovementStatus::invalidInput);require(!context.work.exhausted(),MovementStatus::workLimit);
+            require(!memory.exhausted(),MovementStatus::memoryLimit);require(!memory.allocationFailed(),MovementStatus::allocationFailure);
+            require(world_.revision()==source_&&c.guide.revision()==input_&&c.guide.sourceRevision()==source_,MovementStatus::stale);
+        };
+        const auto charge=[&]{require(context.work.consume(1),MovementStatus::workLimit);health();};
+        const auto epochs=[&]{for(const auto& model:models_){charge();require(model.value->revision()==model.revision,MovementStatus::stale);}};
+        try{
+            health();charge();epochs();const auto phases=c.guide.phases();
+            require(c.phase<phases.size()&&c.observation.body.value==c.guide.request().body.value,MovementStatus::invalidInput);
+            require(c.observation.source==source_,MovementStatus::stale);
+            require(c.observation.state.position.finite()&&c.observation.state.velocity.finite(),MovementStatus::invalidInput);
+            const auto& current=phases[c.phase];auto endpoint=current.candidate.request().terminal;
+            const auto allowed=[&](const MovementModel* model){
+                const auto less=[&](const Model& a,const MovementModel* b){charge();return std::less<const MovementModel*>{}(a.value.get(),b);};
+                const auto i=std::lower_bound(models_.begin(),models_.end(),model,less);
+                return i!=models_.end()&&i->value.get()==model;
+            };
+            const auto editable=[&](std::size_t index){
+                charge();if(!detail::editablePhaseVelocity(phases,index))return false;
+                const bool fence=std::binary_search(fixed_.begin(),fixed_.end(),index+1,[&](auto a,auto b){charge();return a<b;});
+                return !fence&&allowed(phases[index].model.get())&&allowed(phases[index+1].model.get());
+            };
+            if(c.adjustableVelocity&&editable(c.phase)){
+                Vec3 point=endpoint.position;double remaining=distance_;
+                // W scanned future phases, M permitted models, F fences:
+                // O(W*(log(M+1)+log(F+1))) selection time, O(1) local
+                // storage, no nearest-point search or O(P) per-agent guide copy.
+                // The two complete permission-epoch scans add O(M) metadata.
+                // Includes fixed endpoint as target, NEVER traverses its barrier.
+                // Physics/registry work and bounded allocator storage are extra.
+                for(std::size_t n=0,i=c.phase+1;n<scan_&&i<phases.size()&&remaining>0;++n,++i){
+                    charge();++out.statistics.scannedPhases;
+                    const auto next=phases[i].candidate.request().terminal.position;const auto offset=next-point;
+                    require(offset.finite(),MovementStatus::numericRange);const auto length=offset.length();require(std::isfinite(length),MovementStatus::numericRange);
+                    if(length>remaining){const auto ratio=remaining/length;
+                        point={std::lerp(point.x,next.x,ratio),std::lerp(point.y,next.y,ratio),std::lerp(point.z,next.z,ratio)};break;}
+                    point=next;remaining-=length;if(!editable(i))break;
+                }
+                require(point.finite(),MovementStatus::numericRange);out.targetPoint=point;
+                // Standard callback-local pool reuses scratch released by each
+                // common preparation instead of accumulating one arena per
+                // trial on the owner's outer arena. Implementation chunk sizes
+                // are NOT assumed O(1): all live chunks share this public cap.
+                {
+                    std::pmr::unsynchronized_pool_resource pool(&memory);
+                    const std::array<SteeringTerm,1> terms{{{key_,point,1}}};
+                    const auto preferred=registry_->evaluate(terms,c.observation.state,current.candidate.request().duration,steering_,context.work,pool);
+                    health();const auto status=movementStatus(preferred.status);if(status!=MovementStatus::ready)throw Failure{status};
+                    require(bool(preferred.velocity),MovementStatus::invalidInput);out.preference=preferred.velocity;
+                    MovementRefusal refusal=MovementRefusal::capability;bool found=false;
+                    const auto trial=[&](const PreparedMovementPhase& base,MovementState initial,MovementState terminal){
+                        charge();require(base.model->revision()==base.candidate.modelRevision(),MovementStatus::stale);
+                        auto request=base.candidate.request();request.initial=initial;request.terminal=terminal;
+                        const auto result=prepareMovement(*base.model,request,world_,checks_,context.work,pool);health();
+                        require(static_cast<unsigned>(result.status)<=static_cast<unsigned>(MovementStatus::phaseLimit)
+                            &&static_cast<unsigned>(result.refusal)<=static_cast<unsigned>(MovementRefusal::endpoint),MovementStatus::invalidInput);
+                        if(result.status==MovementStatus::refused||result.status==MovementStatus::unsupported){refusal=result.refusal;return false;}
+                        if(result.status!=MovementStatus::ready)throw Failure{result.status};
+                        require(result.candidate&&result.candidate->modelRevision()==base.candidate.modelRevision(),MovementStatus::stale);
+                        require(detail::preservesPhaseEvents(base.candidate,*result.candidate),MovementStatus::invalidInput);
+                        if(result.candidate->program().cost>cost_){refusal=MovementRefusal::capability;return false;}return true;
+                    };
+                    // K explicit weights: <=2K common preparations, first
+                    // feasible pair wins. O(K) fixed candidate arithmetic and
+                    // O(1) local states, plus physics/validation callbacks and
+                    // pool chunks under scratch cap. No retained trials, zero
+                    // budget renewal or implicit extra weight/guide fallback.
+                    for(const auto weight:weights_){
+                        charge();++out.statistics.attempts;const auto guide=endpoint.velocity;const auto wish=*preferred.velocity;
+                        auto candidate=endpoint;candidate.velocity={std::lerp(guide.x,wish.x,weight),std::lerp(guide.y,wish.y,weight),std::lerp(guide.z,wish.z,weight)};
+                        require(candidate.velocity.finite(),MovementStatus::numericRange);
+                        if(trial(current,c.observation.state,candidate)
+                            &&trial(phases[c.phase+1],candidate,phases[c.phase+1].candidate.request().terminal)){
+                            endpoint=candidate;out.statistics.selectedWeight=weight;found=true;break;
+                        }
+                    }
+                    if(!found)throw Failure{MovementStatus::refused,refusal};
+                }
+            }
+            epochs();health();out.target.endpoint={MovementStatus::ready,MovementRefusal::none,endpoint};
+        }catch(Failure failure){out.target.endpoint={failure.status,failure.refusal,{}};}
+        catch(const std::bad_alloc&){out.target.endpoint={MovementStatus::allocationFailure,MovementRefusal::none,{}};}
+        catch(...){out.target.endpoint={MovementStatus::callbackFailure,MovementRefusal::none,{}};}
+        // Recheck AFTER pool retirement, including allocator-triggered reentry,
+        // epoch changes or a swallowed allocation/work failure. No effects.
+        try{health();}catch(Failure failure){out.target.endpoint={failure.status,failure.refusal,{}};}
+        out.statistics.work=context.work.used()-before;out.statistics.peakBytes=memory.peak();return out;
+    }
+    std::shared_ptr<const SteeringRegistry> registry_;std::pmr::string key_;SteeringSettings steering_;
+    double distance_,cost_;std::size_t scan_,scratch_;MovementChecks checks_;MovementWorld& world_;
+    SourceRevision revision_,input_,source_,permission_;std::pmr::vector<Model> models_;std::pmr::vector<std::size_t> fixed_;
+    std::pmr::vector<double> weights_;mutable bool busy_{},fault_{};
+};
+}
+PathFollowingBuilder& PathFollowingBuilder::steering(std::shared_ptr<const SteeringRegistry> v)noexcept{if(busy_)fault_=true;else steering_=std::move(v);return *this;}
+PathFollowingBuilder& PathFollowingBuilder::settings(const PathFollowingSettings& v)noexcept{if(busy_)fault_=true;else settings_=&v;return *this;}
+PathFollowingBuilder& PathFollowingBuilder::permissions(PathFollowingPermissions v)noexcept{if(busy_)fault_=true;else permissions_=v;return *this;}
+PathFollowingBuilder& PathFollowingBuilder::weights(std::span<const double> v)noexcept{if(busy_)fault_=true;else weights_=v;return *this;}
+PathFollowingBuilder& PathFollowingBuilder::checks(MovementChecks v)noexcept{if(busy_)fault_=true;else checks_=v;return *this;}
+PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,MovementWorld& world,SourceRevision revision,
+    std::size_t maximumBytes,WorkBudget& work,std::pmr::memory_resource& upstream)const{
+    PathFollowingBuild result{MovementStatus::invalidSettings,{},{}};if(busy_){fault_=true;result.status=MovementStatus::invalidInput;return result;}
+    busy_=true;fault_=false;Leave leave{busy_};const auto before=work.used();const auto input=guide.revision(),source=world.revision();
+    std::shared_ptr<detail::QuotaResource> memory;std::shared_ptr<Following> policy;
+    const auto health=[&]{
+        require(!fault_,MovementStatus::invalidInput);require(!work.exhausted(),MovementStatus::workLimit);
+        if(memory){require(!memory->exhausted(),MovementStatus::memoryLimit);require(!memory->allocationFailed(),MovementStatus::allocationFailure);}
+        require(guide.revision()==input&&guide.sourceRevision()==source&&world.revision()==source,MovementStatus::stale);
+    };
+    const auto charge=[&]{require(work.consume(1),MovementStatus::workLimit);health();};
+    try{
+        charge();require(settings_&&permissions_&&checks_&&steering_&&steering_.use_count()>0,MovementStatus::invalidSettings);
+        const auto& s=*settings_;const auto& p=*permissions_;
+        require(!s.strategy.empty()&&validSteeringSettings(s.steering)&&nonnegative(s.lookAheadDistance)&&nonnegative(s.maximumPhaseCost)
+            &&nonnegative(checks_->positionTolerance)&&nonnegative(checks_->velocityTolerance),MovementStatus::invalidSettings);
+        require(p.input==input,MovementStatus::stale);
+        require(p.models.size()<=s.maximumModels&&p.fixedJunctions.size()<=s.maximumFixedJunctions
+            &&!weights_.empty()&&weights_.size()<=s.maximumCandidates&&s.strategy.size()<=s.maximumKeyBytes,MovementStatus::phaseLimit);
+        require(work.consume(s.strategy.size()),MovementStatus::workLimit);
+        if(!steering_->contains(s.strategy))throw Failure{MovementStatus::unsupported};
+        memory=std::allocate_shared<detail::QuotaResource>(std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),maximumBytes,upstream);
+        policy=std::allocate_shared<Following>(detail::SharedResourceAllocator<Following>(memory),steering_,s,p,*checks_,world,revision,*memory);
+        // P guide phases, M authorized models, F fences, K candidate weights:
+        // O(P + M log(M+1) + F + K + key length) setup work; O(M+F+K+key)
+        // new retained data, no copied guide/world and O(1) extra local states.
+        // Shared models/registry/programs, refcount and allocator costs excluded.
+        policy->models_.reserve(p.models.size());policy->fixed_.reserve(p.fixedJunctions.size());policy->weights_.reserve(weights_.size());
+        for(const auto& model:p.models){charge();require(model&&model.use_count()>0,MovementStatus::invalidInput);policy->models_.push_back({model,model->revision()});}
+        std::sort(policy->models_.begin(),policy->models_.end(),[&](const Model& a,const Model& b){charge();return std::less<const MovementModel*>{}(a.value.get(),b.value.get());});
+        for(std::size_t i=1;i<policy->models_.size();++i){charge();require(policy->models_[i-1].value.get()!=policy->models_[i].value.get(),MovementStatus::invalidInput);}
+        std::size_t previous{};for(const auto fence:p.fixedJunctions){charge();require(fence>previous&&fence<guide.phases().size(),MovementStatus::invalidInput);policy->fixed_.push_back(fence);previous=fence;}
+        std::optional<double> last;for(const auto weight:weights_){charge();require(nonnegative(weight)&&weight<=1&&(!last||weight<*last),MovementStatus::invalidSettings);policy->weights_.push_back(weight);last=weight;}
+        auto state=guide.request().initial;double elapsed{};
+        require(state.position.finite()&&state.velocity.finite(),MovementStatus::invalidInput);
+        for(const auto& phase:guide.phases()){
+            charge();const auto& r=phase.candidate.request();require(phase.model&&phase.model.use_count()>0,MovementStatus::invalidInput);
+            require(phase.model->revision()==phase.candidate.modelRevision()&&phase.candidate.sourceRevision()==source,MovementStatus::stale);
+            require(r.initial==state&&r.terminal.position.finite()&&r.terminal.velocity.finite()&&r.body.value==guide.request().body.value
+                &&std::isfinite(r.duration)&&r.duration>0&&phase.begin==elapsed&&std::isfinite(phase.end)&&phase.end>elapsed
+                &&phase.end==elapsed+r.duration,MovementStatus::invalidInput);state=r.terminal;elapsed=phase.end;
+        }
+        require(state==guide.request().terminal&&elapsed==guide.duration(),MovementStatus::invalidInput);
+        for(const auto& model:policy->models_){charge();require(model.value->revision()==model.revision,MovementStatus::stale);}
+        health();result.status=MovementStatus::ready;
+    }catch(Failure failure){result.status=failure.status;}
+    catch(const std::bad_alloc&){result.status=MovementStatus::allocationFailure;}
+    catch(...){result.status=MovementStatus::callbackFailure;}
+    if(result.status!=MovementStatus::ready)policy.reset();
+    try{health();}catch(Failure failure){result.status=failure.status;policy.reset();}
+    if(memory)result.statistics={work.used()-before,memory->resident(),memory->peak(),sizeof(detail::QuotaResource)};
+    else result.statistics.work=work.used()-before;
+    result.policy=std::move(policy);return result;
+}
+}

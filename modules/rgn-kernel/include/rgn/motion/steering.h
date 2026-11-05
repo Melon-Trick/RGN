@@ -46,6 +46,7 @@ public:
     SteeringRegistry(const SteeringRegistry&)=delete;
     SteeringRegistry& operator=(const SteeringRegistry&)=delete;
     bool add(std::string,SteeringFunction);
+    bool contains(std::string_view key)const noexcept{return functions_.find(key)!=functions_.end();}
     SteeringEvaluation evaluate(std::span<const SteeringTerm>,const MovementState&,double interval,
         const SteeringSettings&,WorkBudget&,std::pmr::memory_resource&)const noexcept;
 private:

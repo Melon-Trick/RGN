@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/execution.h>
 #include "../support/quota_resource.h"
+#include "phase_semantics.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -90,21 +91,6 @@ ExecutionProblem MovementExecution::admit() {
     if(initial!=movements_->request().terminal||begin!=movements_->duration())return {ExecutionIssue::invalidInput};
     admissionChecked_=true;return coherent();
 }
-bool MovementExecution::adjustableVelocity(std::size_t index)const noexcept {
-    const auto phases=movements_->phases();if(index+1>=phases.size())return false;
-    const auto& a=phases[index];const auto& b=phases[index+1];
-    const auto& x=a.candidate.program();const auto& y=b.candidate.program();
-    // Two adjacent phases: O(1) metadata, no future/nearest-point scan or
-    // storage. Semantic authorization remains the trusted policy's job.
-    return x.initialVelocityChange==Vec3{}&&x.terminalVelocityChange==Vec3{}
-        &&y.initialVelocityChange==Vec3{}&&y.terminalVelocityChange==Vec3{}
-        &&x.contact!=MovementContact::takeoffAndLanding&&x.contact==y.contact
-        &&x.extension==y.extension&&x.priority==y.priority
-        &&a.candidate.request().initial.support==a.candidate.request().terminal.support
-        &&b.candidate.request().initial.support==b.candidate.request().terminal.support
-        &&a.candidate.request().initial.hostState==a.candidate.request().terminal.hostState
-        &&b.candidate.request().initial.hostState==b.candidate.request().terminal.hostState;
-}
 MovementPreparation MovementExecution::preparePhase(std::size_t index,const MovementObservation& observation){
     const auto& base=movements_->phases()[index];auto request=base.candidate.request();request.initial=observation.state;
     if(!policy_)return prepareMovement(*base.model,request,world_,*junctionChecks_,work_,upstream_);
@@ -130,7 +116,7 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,const Move
                 try{
                     if(!work_.consume(1))result.status=MovementStatus::workLimit;
                     else {std::pmr::monotonic_buffer_resource scratch(&quota);WorkContext context{work_,scratch};
-                        target=policy_->target({*movements_,observation,index,adjustableVelocity(index)},context);}
+                        target=policy_->target({*movements_,observation,index,detail::editablePhaseVelocity(movements_->phases(),index)},context);}
                 }catch(const std::bad_alloc&){result.status=MovementStatus::allocationFailure;}
                 catch(...){result.status=MovementStatus::callbackFailure;}
                 policyPeak=quota.peak();
@@ -147,7 +133,7 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,const Move
                 if(result.status==MovementStatus::ready){
                     const auto& state=*endpoint.state;const auto& original=request.terminal;
                     if(!state.velocity.finite()||state.position!=original.position||state.support!=original.support
-                        ||state.hostState!=original.hostState||(!adjustableVelocity(index)&&state!=original)
+                        ||state.hostState!=original.hostState||(!detail::editablePhaseVelocity(movements_->phases(),index)&&state!=original)
                         ||!std::isfinite(maximumCost)||maximumCost<0)result.status=MovementStatus::invalidInput;
                     else {request.terminal=state;policyReport_->targetChanged=state!=original;}
                 }
@@ -158,18 +144,8 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,const Move
             result=prepareMovement(*base.model,request,world_,*junctionChecks_,work_,upstream_);
             if(result.status==MovementStatus::ready&&(!result.candidate||result.candidate->modelRevision()!=base.candidate.modelRevision()))result.status=MovementStatus::stale;
             if(policy_&&result.status==MovementStatus::ready){
-                const auto& program=result.candidate->program();const auto& original=base.candidate.program();
-                // O(1) exact state/effect comparisons. A fixed event may need a
-                // different impulse DELTA for an already-tolerated observation;
-                // copying the old delta would target the wrong velocity. The
-                // model/body validator still proves that event from real state.
-                // Zero-event guides cannot acquire impulses, nor can identical
-                // inputs change effects under an allegedly coherent model epoch.
-                const bool exactEffects=request.initial==base.candidate.request().initial
-                    ||(original.initialVelocityChange==Vec3{}&&original.terminalVelocityChange==Vec3{});
-                if((exactEffects&&(program.initialVelocityChange!=original.initialVelocityChange||program.terminalVelocityChange!=original.terminalVelocityChange))
-                    ||program.contact!=original.contact||program.priority!=original.priority||program.extension!=original.extension)
-                    result.status=MovementStatus::invalidInput;
+                const auto& program=result.candidate->program();
+                if(!detail::preservesPhaseEvents(base.candidate,*result.candidate))result.status=MovementStatus::invalidInput;
                 else if(program.cost>maximumCost){result.status=MovementStatus::refused;result.refusal=MovementRefusal::capability;}
             }
         }
