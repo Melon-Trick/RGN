@@ -204,9 +204,49 @@ public:
             physical();const auto& settings=configuration_.values();
             execution_.emplace(std::move(sequence_),*current_,nullptr,settings.execution,settings.checks,identity,work,upstream_);
             lastExecution_=identity;
-            if(cancelled_||fault_){execution_->requestInterruption();settle();return {NavigationAdmissionStatus::refused,{NavigationIssue::invalidInput}};}
-            return {NavigationAdmissionStatus::ready,{}};
+            if(cancelled_||fault_){execution_->requestInterruption();settle();return {NavigationAdmissionStatus::refused,{NavigationIssue::invalidInput},{},true};}
+            return {NavigationAdmissionStatus::ready,{}, {},true};
         }catch(Failure failure){failed(failure.problem);return {NavigationAdmissionStatus::refused,failure.problem};}
+    }
+    NavigationAdmission follow(SourceRevision identity,NavigationFollowingInput input,WorkBudget& work)override{
+        NavigationAdmission result{NavigationAdmissionStatus::refused,{}};
+        if(busy_){fault_=true;result.problem.issue=NavigationIssue::invalidInput;return result;}
+        if(execution_){const auto r=execution_->report();
+            if(execution_->pending()||r.authority!=ExecutionAuthority::notOwned||!terminal(r.phase)){
+                result.status=NavigationAdmissionStatus::authorityUnresolved;return result;}
+        }
+        if(report_.phase!=NavigationSessionPhase::ready||!sequence_){result.status=NavigationAdmissionStatus::notReady;return result;}
+        if(lastExecution_==identity){result.problem.issue=NavigationIssue::invalidInput;return result;}
+        busy_=true;Leave leave{busy_};bool stale=false;
+        const auto guard=[&]{
+            stale=source_->revision()!=revisions_.source||graph_->revision()!=revisions_.graph||snapshot_->revision()!=current_->revision();
+            require(!stale,NavigationIssue::stale);physical();require(!work.exhausted(),NavigationIssue::workLimit);
+        };
+        {
+            try{
+                guard();auto prepared=navigation_detail::prepareFollowing(configuration_,*sequence_,input,*current_,work,upstream_);
+                result.following=navigation_detail::followingReport(configuration_,*sequence_,input,prepared);guard();
+                result.problem=navigation_detail::movementProblem(prepared.status,MovementRefusal::none);
+                if(prepared.status==MovementStatus::ready){
+                    require(bool(prepared.policy),NavigationIssue::invalidInput);
+                    // Terminal old control is explicitly retired BEFORE new
+                    // publication. Its PMR/model destructors may cancel/reenter.
+                    // At most old+new data, no copied geometry or authority gap
+                    // while moving: the old physical authority is already gone.
+                    execution_.reset();guard();const auto& settings=configuration_.values();
+                    execution_.emplace(std::move(sequence_),*current_,nullptr,settings.execution,settings.checks,identity,work,upstream_,std::move(prepared.policy));
+                    lastExecution_=identity;result.committed=true;result.status=NavigationAdmissionStatus::ready;
+                }
+            }catch(Failure failure){result.problem=failure.problem;}
+            catch(const std::bad_alloc&){result.problem.issue=NavigationIssue::allocationFailure;}
+            catch(...){result.problem.issue=NavigationIssue::callbackFailure;}
+        }
+        input.registry.reset(); // Retire an uncommitted last setup owner while still guarded.
+        try{guard();}catch(Failure failure){result.problem=failure.problem;result.status=NavigationAdmissionStatus::refused;}
+        if(stale)failed({NavigationIssue::stale});
+        if((cancelled_||fault_||stale)&&result.committed)execution_->requestInterruption();
+        settle();if(cancelled_||fault_||stale)result.status=NavigationAdmissionStatus::refused;
+        return result;
     }
     std::optional<ExecutionReport> execution()const noexcept override{return execution_?std::optional{execution_->report()}:std::nullopt;}
     std::optional<ExecutionProposal> propose(const MovementObservation& observation,double step)override{

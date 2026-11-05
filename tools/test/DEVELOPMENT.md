@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+T16d.3 profils/owners du suivi : cinq catégories `configuration composition
+transactions authority resources` dans `rgn.navigation-following-contracts`,
+`^rgn[.]navigation-following-`, et même modèle ASan/UBSan Linux. Régressions :
+cinq path-following (surface native unifiée), cinq navigation-smoothing et leur
+native-integration (cible `rgn.smoothing-contracts` à reconstruire), navigation
+configuration et ses trois configuration-incremental, profils resolution/lifetime/
+integration, steering configuration, session selection/authority/resources et
+package. Compiler ces seules cibles ; SDK/consommateurs existants réutilisés.
+Le raccord d'admission consomme des parcours physiques natifs ; pas de campagne
+solveurs/providers/desktop inchangés. Le desktop sera qualifié lors de son portage.
+
 T16d.2 service natif de suivi : cinq catégories `selection physics authority
 resources integration` via `rgn.path-following-contracts`, tests
 `^rgn[.]path-following-`. Régressions directes de la règle de jonction partagée :

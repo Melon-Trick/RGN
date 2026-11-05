@@ -3,6 +3,7 @@
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/steering.h>
 #include <rgn/motion/smoothing.h>
+#include <rgn/navigation/path_following.h>
 #include <rgn/planning/search.h>
 #include <rgn/movement/movement_catalogue.h>
 #include <string>
@@ -13,6 +14,12 @@ namespace rgn {
 // Zero is an explicit quota, never an automatic limit or an inherited default.
 struct NavigationIncrementalResources {
     std::size_t maximumScratchBytes,maximumChangedStates;
+};
+// Inputs borrow weights through resolve only. Published values borrow an
+// immutable block owned/shared by their NavigationConfiguration, not the host.
+struct NavigationFollowingSettings {
+    PathFollowingSettings selection;std::span<const double> weights;
+    std::size_t maximumPolicyBytes;
 };
 struct NavigationSettings {
     std::string strategy;
@@ -25,6 +32,7 @@ struct NavigationSettings {
     std::optional<NavigationIncrementalResources> incremental;
     std::optional<SteeringSettings> steering;
     std::optional<SmoothingSettings> smoothing;
+    std::optional<NavigationFollowingSettings> following;
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -39,8 +47,9 @@ struct NavigationOverrides {
     std::optional<NavigationIncrementalResources> incremental;
     std::optional<SteeringSettings> steering;
     std::optional<SmoothingSettings> smoothing;
+    std::optional<NavigationFollowingSettings> following;
 };
-struct NavigationOverridePolicy {bool strategy,search,checks,sequence,execution,path;bool incremental{},steering{},smoothing{};};
+struct NavigationOverridePolicy {bool strategy,search,checks,sequence,execution,path;bool incremental{},steering{},smoothing{},following{};};
 enum class ConfigurationOrigin { common,profile,request };
 struct NavigationOrigins {
     ConfigurationOrigin strategy,search,checks,sequence,execution,path;
@@ -48,6 +57,7 @@ struct NavigationOrigins {
     std::optional<ConfigurationOrigin> incremental;
     std::optional<ConfigurationOrigin> steering;
     std::optional<ConfigurationOrigin> smoothing;
+    std::optional<ConfigurationOrigin> following;
 };
 struct NavigationProvenance {
     SourceRevision effective,common;
@@ -82,8 +92,14 @@ struct MovementConfigurationStatistics {
     // value/string/control allocations are separate, never counted as zero RSS.
     std::size_t residentBytes{},peakBytes{},quotaControlBytes{};bool sharedTable{};
 };
-struct NavigationResolutionLimits {std::size_t maximumStrategyKeyLength;MovementCatalogueLimits movements;};
-namespace navigation_detail {struct MovementConfiguration;}
+struct NavigationResolutionLimits {
+    std::size_t maximumStrategyKeyLength;MovementCatalogueLimits movements;
+    std::size_t maximumFollowingCandidates{},maximumFollowingBytes{};
+};
+struct FollowingConfigurationStatistics {
+    std::uint64_t work{};std::size_t candidates{},residentBytes{},peakBytes{},quotaControlBytes{};bool sharedTable{};
+};
+namespace navigation_detail {struct MovementConfiguration;struct FollowingConfiguration;}
 class NavigationConfigurationBuilder;
 class NavigationConfiguration {
 public:
@@ -97,6 +113,7 @@ public:
     std::span<const MovementChoice> movementChoices()const noexcept;
     const std::optional<MovementConfigurationProvenance>& movementProvenance()const noexcept{return movementProvenance_;}
     MovementConfigurationStatistics movementStatistics()const noexcept{return movementStatistics_;}
+    FollowingConfigurationStatistics followingStatistics()const noexcept{return followingStatistics_;}
 private:
     friend class NavigationConfigurationBuilder;
     NavigationConfiguration(NavigationSettings values,NavigationOrigins origins,NavigationProvenance provenance)
@@ -106,8 +123,11 @@ private:
     std::shared_ptr<const navigation_detail::MovementConfiguration> movements_;
     std::optional<MovementConfigurationProvenance> movementProvenance_;
     MovementConfigurationStatistics movementStatistics_;
+    std::shared_ptr<const navigation_detail::FollowingConfiguration> following_;
+    FollowingConfigurationStatistics followingStatistics_;
 };
-enum class ConfigurationStatus { ready,invalidSettings,forbiddenOverride,keyLimit,allocationFailure,movement,resourcesRequired };
+enum class ConfigurationStatus { ready,invalidSettings,forbiddenOverride,keyLimit,allocationFailure,movement,resourcesRequired,
+    collectionLimit,workLimit,memoryLimit,callbackFailure };
 struct NavigationConfigurationResult {
     ConfigurationStatus status;std::optional<NavigationConfiguration> configuration;
     MovementCatalogueStatus movementIssue{MovementCatalogueStatus::ready};
@@ -135,13 +155,15 @@ public:
         SourceRevision profileRevision,std::span<const MovementOverride> profileOverrides={})noexcept;
     NavigationConfigurationBuilder& movementRequest(const MovementRequestOverrides&,SourceRevision)noexcept;
     NavigationConfigurationBuilder& movementRequestPolicy(MovementRequestPolicy)noexcept;
-    // Legacy navigation-only entry point refuses movement inputs explicitly.
+    // Legacy navigation-only entry point requires the resourceful overload for
+    // movement/following inputs; no collection/quota bypass through this call.
     NavigationConfigurationResult resolve(SourceRevision,std::size_t maximumStrategyKeyLength)const noexcept;
     // Movement input collections/new live bytes use explicit quotas and work.
     // PMR outlives all strong/weak references; owner-thread as the catalogue.
     NavigationConfigurationResult resolve(SourceRevision,NavigationResolutionLimits,WorkBudget&,std::pmr::memory_resource&)const;
 private:
-    NavigationConfigurationResult resolveNavigation(SourceRevision,std::size_t)const noexcept;
+    NavigationConfigurationResult resolveNavigation(SourceRevision,std::size_t,const NavigationResolutionLimits* = nullptr,
+        WorkBudget* = nullptr,std::pmr::memory_resource* = nullptr)const noexcept;
     const NavigationSettings* common_{};const NavigationOverrides* profile_{};const NavigationOverrides* request_{};
     SourceRevision commonRevision_{};std::optional<SourceRevision> profileRevision_,requestRevision_;
     std::optional<NavigationOverridePolicy> policy_;
@@ -149,5 +171,6 @@ private:
     std::span<const std::string_view> selection_;std::span<const MovementOverride> movementOverrides_;
     SourceRevision movementProfileRevision_{};const MovementRequestOverrides* movementRequest_{};
     std::optional<SourceRevision> movementRequestRevision_;std::optional<MovementRequestPolicy> movementPolicy_;
+    mutable bool busy_{},fault_{};
 };
 } // namespace rgn

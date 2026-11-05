@@ -106,7 +106,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   cinq stratégies réelles, contrats de ressources/versions et raccords natifs
   dans leurs domaines déclarés ; aucun remesh ou multi-agent qualifié par cette ligne.
   Fractionner advance ne qualifie pas une réparation après modification du monde.
-  [Contrat T15 approuvé](objectif.md) : graphe révisable, sessions isolées et lots
+  [Contrat T15 approuvé](docs/kernel.md#incremental-family) : graphe révisable, sessions isolées et lots
   partagés. [Contrat de graphe et lots natifs qualifiés](docs/kernel.md#search-changes) ;
   [session LPA* native](docs/kernel.md#lpa-session) testée sur graphes et package,
   avec cycles nuls et limites numériques explicites. Les [vues physiques natives
@@ -166,7 +166,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   physique, événements/epochs/reçus et ressources. Le [service natif T16d.2](docs/kernel.md#path-following-native)
   et son builder sont qualifiés sur l'hôte de forces : cible bornée, permissions,
   famille de vitesses et continuation physique, arrivées sol/3D et quotas.
-  Le raccord aux profils/owners et sa consommation de suivi Studio restent à réaliser.
+  Le [raccord profils/owners T16d.3](docs/kernel.md#owner-following) est qualifié :
+  section commune/profil/requête, poids partagés sous quotas, admission explicite
+  du dernier guide dans Plan/Session ; huit parcours natifs et leurs refus/epochs/
+  ressources passent sur l'hôte déclaré. La consommation de suivi Studio reste
+  à réaliser, avec les autres limites déjà indiquées.
   Orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

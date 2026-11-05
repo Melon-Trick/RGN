@@ -32,8 +32,8 @@ MovementStatus movementStatus(SteeringStatus s){
 class Following final:public PathFollowingPolicy {
 public:
     Following(std::shared_ptr<const SteeringRegistry> registry,const PathFollowingSettings& s,PathFollowingPermissions p,
-        MovementChecks checks,MovementWorld& world,SourceRevision revision,std::pmr::memory_resource& memory)
-        :registry_(std::move(registry)),key_(s.strategy,&memory),steering_(s.steering),distance_(s.lookAheadDistance),
+        SteeringSettings steering,MovementChecks checks,MovementWorld& world,SourceRevision revision,std::pmr::memory_resource& memory)
+        :registry_(std::move(registry)),key_(s.strategy,&memory),steering_(steering),distance_(s.lookAheadDistance),
          cost_(s.maximumPhaseCost),scan_(s.maximumLookAheadPhases),scratch_(s.maximumScratchBytes),checks_(checks),
          world_(world),revision_(revision),input_(p.input),source_(world.revision()),permission_(p.revision),models_(&memory),fixed_(&memory),weights_(&memory){}
     SourceRevision revision()const noexcept override{return revision_;}
@@ -147,7 +147,17 @@ public:
     std::pmr::vector<double> weights_;mutable bool busy_{},fault_{};
 };
 }
-PathFollowingBuilder& PathFollowingBuilder::steering(std::shared_ptr<const SteeringRegistry> v)noexcept{if(busy_)fault_=true;else steering_=std::move(v);return *this;}
+bool validPathFollowingSettings(const PathFollowingSettings& s)noexcept{
+    return !s.strategy.empty()&&nonnegative(s.lookAheadDistance)&&nonnegative(s.maximumPhaseCost);
+}
+MovementStatus validatePathFollowingWeights(std::span<const double> weights,WorkBudget& work)noexcept{
+    if(weights.empty())return MovementStatus::invalidSettings;
+    std::optional<double> last;
+    for(const auto weight:weights){if(!work.consume(1))return MovementStatus::workLimit;
+        if(!nonnegative(weight)||weight>1||(last&&weight>=*last))return MovementStatus::invalidSettings;last=weight;}
+    return MovementStatus::ready;
+}
+PathFollowingBuilder& PathFollowingBuilder::steering(std::shared_ptr<const SteeringRegistry> v,SteeringSettings settings)noexcept{if(busy_)fault_=true;else {steering_=std::move(v);steeringSettings_=settings;}return *this;}
 PathFollowingBuilder& PathFollowingBuilder::settings(const PathFollowingSettings& v)noexcept{if(busy_)fault_=true;else settings_=&v;return *this;}
 PathFollowingBuilder& PathFollowingBuilder::permissions(PathFollowingPermissions v)noexcept{if(busy_)fault_=true;else permissions_=v;return *this;}
 PathFollowingBuilder& PathFollowingBuilder::weights(std::span<const double> v)noexcept{if(busy_)fault_=true;else weights_=v;return *this;}
@@ -164,17 +174,18 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,Mov
     };
     const auto charge=[&]{require(work.consume(1),MovementStatus::workLimit);health();};
     try{
-        charge();require(settings_&&permissions_&&checks_&&steering_&&steering_.use_count()>0,MovementStatus::invalidSettings);
+        charge();require(settings_&&permissions_&&checks_&&steeringSettings_&&steering_&&steering_.use_count()>0,MovementStatus::invalidSettings);
         const auto& s=*settings_;const auto& p=*permissions_;
-        require(!s.strategy.empty()&&validSteeringSettings(s.steering)&&nonnegative(s.lookAheadDistance)&&nonnegative(s.maximumPhaseCost)
+        require(validPathFollowingSettings(s)&&validSteeringSettings(*steeringSettings_)
             &&nonnegative(checks_->positionTolerance)&&nonnegative(checks_->velocityTolerance),MovementStatus::invalidSettings);
         require(p.input==input,MovementStatus::stale);
         require(p.models.size()<=s.maximumModels&&p.fixedJunctions.size()<=s.maximumFixedJunctions
             &&!weights_.empty()&&weights_.size()<=s.maximumCandidates&&s.strategy.size()<=s.maximumKeyBytes,MovementStatus::phaseLimit);
         require(work.consume(s.strategy.size()),MovementStatus::workLimit);
         if(!steering_->contains(s.strategy))throw Failure{MovementStatus::unsupported};
+        const auto weightsStatus=validatePathFollowingWeights(weights_,work);if(weightsStatus!=MovementStatus::ready)throw Failure{weightsStatus};
         memory=std::allocate_shared<detail::QuotaResource>(std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),maximumBytes,upstream);
-        policy=std::allocate_shared<Following>(detail::SharedResourceAllocator<Following>(memory),steering_,s,p,*checks_,world,revision,*memory);
+        policy=std::allocate_shared<Following>(detail::SharedResourceAllocator<Following>(memory),steering_,s,p,*steeringSettings_,*checks_,world,revision,*memory);
         // P guide phases, M authorized models, F fences, K candidate weights:
         // O(P + M log(M+1) + F + K + key length) setup work; O(M+F+K+key)
         // new retained data, no copied guide/world and O(1) extra local states.
@@ -184,7 +195,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,Mov
         std::sort(policy->models_.begin(),policy->models_.end(),[&](const Model& a,const Model& b){charge();return std::less<const MovementModel*>{}(a.value.get(),b.value.get());});
         for(std::size_t i=1;i<policy->models_.size();++i){charge();require(policy->models_[i-1].value.get()!=policy->models_[i].value.get(),MovementStatus::invalidInput);}
         std::size_t previous{};for(const auto fence:p.fixedJunctions){charge();require(fence>previous&&fence<guide.phases().size(),MovementStatus::invalidInput);policy->fixed_.push_back(fence);previous=fence;}
-        std::optional<double> last;for(const auto weight:weights_){charge();require(nonnegative(weight)&&weight<=1&&(!last||weight<*last),MovementStatus::invalidSettings);policy->weights_.push_back(weight);last=weight;}
+        for(const auto weight:weights_){charge();policy->weights_.push_back(weight);}
         auto state=guide.request().initial;double elapsed{};
         require(state.position.finite()&&state.velocity.finite(),MovementStatus::invalidInput);
         for(const auto& phase:guide.phases()){

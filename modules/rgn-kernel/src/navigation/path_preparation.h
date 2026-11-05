@@ -16,7 +16,7 @@ inline std::size_t pathTransitions(std::size_t size,const NavigationSettings& se
     require(size<=settings.maximumPathBytes/sizeof(SearchPathStep),NavigationIssue::memoryLimit);
     require(size-1<=settings.sequence.maximumPhases,NavigationIssue::memoryLimit);return size-1;
 }
-inline NavigationProblem smoothingProblem(MovementStatus status,MovementRefusal refusal){
+inline NavigationProblem movementProblem(MovementStatus status,MovementRefusal refusal){
     NavigationIssue issue=NavigationIssue::movement;
     switch(status){
     case MovementStatus::ready:issue=NavigationIssue::none;break;
@@ -48,6 +48,18 @@ inline void smoothingFailure(NavigationSmoothing& result,NavigationProblem probl
     if(!result.committed){result.report.changed=false;
         result.report.statistics.sequence.residentBytes=result.report.statistics.sequence.controlBytes=0;}
 }
+inline PathFollowingBuild prepareFollowing(const NavigationConfiguration& configuration,const MovementSequence& sequence,
+    const NavigationFollowingInput& input,MovementWorld& world,WorkBudget& work,std::pmr::memory_resource& upstream){
+    const auto& settings=configuration.values();
+    if(!settings.following||!settings.steering)return {MovementStatus::invalidSettings,{},{}};
+    return PathFollowingBuilder().steering(input.registry,*settings.steering).settings(settings.following->selection)
+        .weights(settings.following->weights).permissions(input.permissions).checks(settings.checks)
+        .build(sequence,world,input.policy,settings.following->maximumPolicyBytes,work,upstream);
+}
+inline NavigationFollowingReport followingReport(const NavigationConfiguration& configuration,const MovementSequence& sequence,
+    const NavigationFollowingInput& input,const PathFollowingBuild& result){
+    return {sequence.revision(),input.policy,input.permissions.revision,configuration.provenance().effective,result.status,result.statistics};
+}
 inline SmoothingPreparation prepareSmoothing(const NavigationConfiguration& configuration,const SmoothingRegistry& registry,
     const MovementSequence& input,SmoothingPermissions permissions,MovementWorld& world,MovementEndpointQueries* queries,
     SourceRevision revision,WorkBudget& work,std::pmr::memory_resource& upstream){
@@ -77,7 +89,7 @@ NavigationSmoothing smoothPrepared(std::unique_ptr<MovementSequence>& sequence,M
         {
             auto prepared=prepareSmoothing(configuration,registry,*sequence,permissions,world,nullptr,revision,work,upstream);
             result.report=prepared.report;guard();
-            if(prepared.report.status!=MovementStatus::ready)throw Failure{smoothingProblem(prepared.report.status,prepared.report.refusal)};
+            if(prepared.report.status!=MovementStatus::ready)throw Failure{movementProblem(prepared.report.status,prepared.report.refusal)};
             require(bool(prepared.sequence),NavigationIssue::invalidInput);
             const auto epochs=[&](const MovementSequence& value){
                 require(value.sourceRevision()==world.revision(),NavigationIssue::stale);

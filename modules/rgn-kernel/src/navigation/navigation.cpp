@@ -111,6 +111,45 @@ public:
         destination.emplace(std::move(sequence_),world_,nullptr,configuration_.values().execution,
             configuration_.values().checks,identity,work_,upstream_);return true;
     }
+    NavigationAdmission follow(std::optional<MovementExecution>& destination,SourceRevision identity,
+        NavigationFollowingInput input,WorkBudget& preparationWork)override{
+        NavigationAdmission result{NavigationAdmissionStatus::refused,{}};
+        if(busy_){fault_=true;result.problem.issue=NavigationIssue::invalidInput;return result;}
+        if(destination){result.status=NavigationAdmissionStatus::authorityUnresolved;return result;}
+        if(report_.phase!=NavigationPhase::ready||!sequence_){result.status=NavigationAdmissionStatus::notReady;return result;}
+        busy_=true;Leave leave{busy_};bool stale=false;
+        const auto guard=[&]{
+            require(!cancelled_&&!fault_,NavigationIssue::invalidInput);
+            stale=world_.revision()!=worldRevision_;require(!stale,NavigationIssue::stale);
+            require(!work_.exhausted(),NavigationIssue::workLimit);
+            require(!preparationWork.exhausted(),NavigationIssue::workLimit);
+        };
+        { // Retire every uncommitted policy BEFORE the final owner guards.
+            try{
+                guard();auto prepared=navigation_detail::prepareFollowing(configuration_,*sequence_,input,world_,preparationWork,upstream_);
+                result.following=navigation_detail::followingReport(configuration_,*sequence_,input,prepared);guard();
+                result.problem=navigation_detail::movementProblem(prepared.status,MovementRefusal::none);
+                if(prepared.status==MovementStatus::ready){
+                    require(bool(prepared.policy),NavigationIssue::invalidInput);
+                    destination.emplace(std::move(sequence_),world_,nullptr,configuration_.values().execution,
+                        configuration_.values().checks,identity,work_,upstream_,std::move(prepared.policy));
+                    result.committed=true;result.status=NavigationAdmissionStatus::ready;
+                }
+            }catch(Failure failure){result.problem=failure.problem;}
+            catch(const std::bad_alloc&){result.problem.issue=NavigationIssue::allocationFailure;}
+            catch(...){result.problem.issue=NavigationIssue::callbackFailure;}
+        }
+        input.registry.reset(); // Retire an uncommitted last setup owner while still guarded.
+        try{guard();}catch(Failure failure){result.problem=failure.problem;result.status=NavigationAdmissionStatus::refused;}
+        if(cancelled_||fault_||stale){
+            report_.phase=cancelled_?NavigationPhase::cancelled:NavigationPhase::failed;
+            report_.problem=cancelled_?NavigationProblem{}:fault_?NavigationProblem{NavigationIssue::invalidInput}:NavigationProblem{NavigationIssue::stale};
+            sequence_.reset();if(result.committed)destination->requestInterruption();
+            if(cancelled_){report_.phase=NavigationPhase::cancelled;report_.problem={};}
+            result.status=NavigationAdmissionStatus::refused;
+        }
+        return result;
+    }
     void assemble() {
         const auto& settings=configuration_.values();
         static_cast<void>(navigation_detail::pathTransitions(report_.search.pathSize,settings));

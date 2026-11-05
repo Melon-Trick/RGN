@@ -67,7 +67,9 @@ Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation
 physique complète et conservation de l'autorité. Le [service natif de suivi](docs/kernel.md#path-following-native)
 dispose maintenant d'un builder, de permissions et d'une sélection bornée de
-vitesses physiquement revalidées. Son raccord aux profils/owners et à Studio reste ouvert.
+vitesses physiquement revalidées. Le [raccord des profils et owners](docs/kernel.md#owner-following)
+compose maintenant ce service après smoothing, avec partage des poids et admission
+explicite dans Plan/Session. Sa consommation Studio reste ouverte.
 Le [premier smoothing physique](docs/kernel.md#physical-shortcuts) raccourcit les
 séquences sous permission hôte, préserve les passages obligatoires et revalide
 corps/dynamique/coûts. La [publication par les plans/sessions](docs/kernel.md#owner-smoothing)

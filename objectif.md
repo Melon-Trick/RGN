@@ -91,6 +91,40 @@ L'API exacte d'admission, les collections possédées et les erreurs de résolut
 seront inscrites ici avant implémentation, après lecture des owners/résolveurs.
 Ce lot n'attend aucune nouvelle approbation utilisateur.
 
+**D29 — Contrat de données retenu avant code.** Retirer SteeringSettings de
+PathFollowingSettings ; le builder natif reçoit explicitement registre et
+SteeringSettings. NavigationSettings/Overrides ajoutent une section following
+(sélection native, span de poids, maximumPolicyBytes). Le résolveur copie les
+poids choisis dans un bloc PMR immuable partagé par les copies de configuration ;
+la vue publiée reste possédée par NavigationConfiguration. Pas de vecteur de
+poids recopié par agent. Le resolve avec ressources reçoit maximumFollowingCandidates
+et maximumFollowingBytes ; l'ancien resolve sans grant refuse ces inputs avec
+resourcesRequired. Valider toutes les couches sous crédits, bornes de clé et
+collection ; partager le bloc d'une base non modifiée, sans ancestry retenue.
+Refus distincts collection/work/memory/allocation, zéro et provenance préservés.
+Les allocations du bloc sont plafonnées ; les clés/valeurs natives standard et
+contrôles externes gardent leur comptabilité séparée, pas de promesse RSS.
+S69/S70/S79 fondent les couches/présence, S18/S74/S73 les propriétaires et PMR
+(trois travaux distincts pour chaque frontière). Alternative : vecteurs copiés
+par config, spans empruntés échappant au resolve ou deuxième schéma parallèle.
+
+**D30 — Contrat d'admission retenu avant code.** Plan.follow(destination VIDE,
+execution, input, preparationWork) et Session.follow(execution,input,work)
+composent le même builder natif. input contient registre possédé, permissions
+de l'exact dernier guide et révision de policy ; paramètres/poids/checks viennent
+de la configuration résolue. Les méthodes execution/admit existantes sélectionnent
+explicitement le mode sans suivi. Le refus d'un follow ne s'y replie jamais.
+Plan garde son grant d'exécution initial ; preparationWork ne le renouvelle pas.
+Session reçoit explicitement le grant de préparation/exécution. Vérifier les
+slots/autorités AVANT allocation ; garder le guide si la préparation échoue.
+Une ancienne autorité Session terminale peut être retirée sur cet appel explicite,
+avant publication et avec vérification des callbacks de retrait. Résultat
+committed distingue transfert du guide et effets physiques : ceux-ci restent
+soumis à observation/préparation/reçus. Réentrance, annulation et epochs restent
+gardés pendant préparation ET retrait. S18/ownership, S03/validité et S55/autorité
+sont trois groupes indépendants. Alternative : policy attachée avant smoothing,
+nouvelle autorité/wrapper ou remplacement caché d'une commande engagée.
+
 ### Travail et qualification attendus
 
 1. Inspecter configuration/navigation/session et leurs consommateurs ; fixer la

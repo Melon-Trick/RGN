@@ -331,8 +331,8 @@ int main() {
         ||!ownerSession.session->report().smoothing||ownerSession.session->admit({84,1},executionWork).status!=rgn::NavigationAdmissionStatus::ready)return 52;
     rgn::WorkBudget followingWork(10000);
     const std::array<double,2> followingWeights{1,0};
-    const rgn::PathFollowingSettings followingSettings{std::string(rgn::steeringAlgorithms::seek),{1,4,0,1,1,65536},.25,100,4,1,0,2,128,65536};
-    auto following=rgn::PathFollowingBuilder().steering(std::make_shared<rgn::SteeringRegistry>()).settings(followingSettings)
+    const rgn::PathFollowingSettings followingSettings{std::string(rgn::steeringAlgorithms::seek),.25,100,4,1,0,2,128,65536};
+    auto following=rgn::PathFollowingBuilder().steering(std::make_shared<rgn::SteeringRegistry>(),{1,4,0,1,1,65536}).settings(followingSettings)
         .permissions({{87,1},smoothInput.sequence->revision(),smoothAllowed,{}}).weights(followingWeights).checks(smoothingValues.checks)
         .build(*smoothInput.sequence,empty,{88,1},65536,followingWork,*std::pmr::new_delete_resource());
     if(following.status!=rgn::MovementStatus::ready||!following.policy)return 54;
@@ -346,5 +346,21 @@ int main() {
     const auto policyCommand=policyExecution.propose({{1},empty.revision(),1,0,smoothInitial,{}},.125);
     if(!policyCommand.command||!policyExecution.report().policy||policyExecution.report().policy->revision!=rgn::SourceRevision{85,1}
         ||policyExecution.report().policy->status!=rgn::MovementStatus::ready)return 53;
+    auto followedValues=smoothingValues;followedValues.steering=rgn::SteeringSettings{1,4,0,1,1,65536};
+    followedValues.following=rgn::NavigationFollowingSettings{followingSettings,followingWeights,65536};
+    auto followedConfig=rgn::NavigationConfigurationBuilder().common(followedValues,{89,1}).requestPolicy({})
+        .resolve({90,1},{128,{0,0,0,0},2,65536},followingWork,*std::pmr::new_delete_resource());
+    if(!followedConfig.configuration)return 56;
+    auto followedPlan=rgn::NavigationBuilder().body({1},empty).configuration(*followedConfig.configuration).search(registry)
+        .movements(flyingChoices).volume(*retainedVolume,flyingStates,{4096,4096,16})
+        .build(smoothInitial,smoothTerminal,{91,1},followingWork,*std::pmr::new_delete_resource());
+    if(!followedPlan.plan||followedPlan.plan->advance(32).phase!=rgn::NavigationPhase::ready)return 57;
+    std::optional<rgn::MovementExecution> followedOwner;
+    const auto followingAdmission=followedPlan.plan->follow(followedOwner,{92,1},{std::make_shared<rgn::SteeringRegistry>(),
+        {{93,1},followedPlan.plan->prepared()->revision(),smoothAllowed,{}},{94,1}},followingWork);
+    if(!followingAdmission.committed||followingAdmission.status!=rgn::NavigationAdmissionStatus::ready||!followedOwner
+        ||followingAdmission.following->configuration!=rgn::SourceRevision{90,1})return 58;
+    const auto commanded=followedOwner->propose({{1},empty.revision(),1,0,smoothInitial,{}},.125);
+    if(!commanded.command||followedOwner->report().policy->revision!=rgn::SourceRevision{94,1})return 59;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

@@ -7,11 +7,13 @@ namespace rgn {
 // No defaults. Cost cap is absolute, per prepared phase, not a route/search cost.
 // Look-ahead starts at the current guide endpoint; zero does not advance it.
 struct PathFollowingSettings {
-    std::string strategy;SteeringSettings steering;
+    std::string strategy;
     double lookAheadDistance,maximumPhaseCost;
     std::size_t maximumLookAheadPhases,maximumModels,maximumFixedJunctions,
         maximumCandidates,maximumKeyBytes,maximumScratchBytes;
 };
+bool validPathFollowingSettings(const PathFollowingSettings&)noexcept;
+MovementStatus validatePathFollowingWeights(std::span<const double>,WorkBudget&)noexcept;
 struct PathFollowingPermissions {
     SourceRevision revision,input;
     std::span<const std::shared_ptr<const MovementModel>> models;
@@ -52,7 +54,7 @@ struct PathFollowingBuild {
 // Serialized owner-thread, cooperative/non-reentrant calls, no IO or retries.
 class PathFollowingBuilder {
 public:
-    PathFollowingBuilder& steering(std::shared_ptr<const SteeringRegistry>)noexcept;
+    PathFollowingBuilder& steering(std::shared_ptr<const SteeringRegistry>,SteeringSettings)noexcept;
     PathFollowingBuilder& settings(const PathFollowingSettings&)noexcept;
     PathFollowingBuilder& permissions(PathFollowingPermissions)noexcept;
     PathFollowingBuilder& weights(std::span<const double>)noexcept;
@@ -63,6 +65,7 @@ private:
     std::shared_ptr<const SteeringRegistry> steering_;const PathFollowingSettings* settings_{};
     std::optional<PathFollowingPermissions> permissions_;std::span<const double> weights_;
     std::optional<MovementChecks> checks_;
+    std::optional<SteeringSettings> steeringSettings_;
     mutable bool busy_{},fault_{};
 };
 }

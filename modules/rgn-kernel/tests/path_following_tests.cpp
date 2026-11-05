@@ -44,7 +44,8 @@ struct Fixture{
     std::shared_ptr<SteeringRegistry> registry=std::make_shared<SteeringRegistry>();
     std::shared_ptr<Model> model=std::make_shared<Model>();std::vector<std::shared_ptr<const MovementModel>> permitted;
     std::vector<MovementState> states;std::vector<std::size_t> fixed;std::vector<double> weights{1,.5,0};
-    PathFollowingSettings settings{std::string(steeringAlgorithms::seek),{1,2,0,1,1,65536},1,100,4,4,8,8,128,65536};
+    SteeringSettings steering{1,2,0,1,1,65536};
+    PathFollowingSettings settings{std::string(steeringAlgorithms::seek),1,100,4,4,8,8,128,65536};
     WorkBudget setup{credits},physics{credits};WorkContext actual{physics,memory};ForceHost host;
     explicit Fixture(bool flying=false):flight(flying),scene({{1},{90,1},flying?Vec3{}:Vec3{0,-10,0},{.1,.1,.1},!flying,0,20},
             flying?std::vector<Platform>{}:std::vector<Platform>{{-10,10,-10,10}}),world(scene),
@@ -63,7 +64,7 @@ struct Fixture{
             .prepare({states.front(),states.back(),{1}},world,nullptr,{93,1},setup,memory);
         require(result.sequence&&result.status==MovementStatus::ready,"canonical prepared guide");return std::move(result.sequence);
     }
-    PathFollowingBuilder builder(const MovementSequence& g){return PathFollowingBuilder().steering(registry).settings(settings)
+    PathFollowingBuilder builder(const MovementSequence& g){return PathFollowingBuilder().steering(registry,steering).settings(settings)
         .permissions({{94,1},g.revision(),permitted,fixed}).weights(weights).checks({65536,1e-7,1e-7});}
     std::shared_ptr<const PathFollowingPolicy> policy(const MovementSequence& g){auto result=builder(g).build(g,world,{95,1},65536,setup,memory);
         require(result.status==MovementStatus::ready&&result.policy,"native data builder");return std::move(result.policy);}
@@ -190,7 +191,7 @@ void integration(){
     WorkBudget work(credits);{auto e=f.execution(std::move(g),p,work);p.reset();require(!life.expired()&&!registry.expired(),"execution pins copied data and registry beyond host builder handles");f.finish(e);}
     require(life.expired()&&registry.expired(),"owned data released with last policy handle");
     {Fixture alias;auto guide=alias.guide();std::shared_ptr<const SteeringRegistry> borrowed(std::shared_ptr<int>{},alias.registry.get());WorkBudget setup(credits);
-        auto result=alias.builder(*guide).steering(borrowed).build(*guide,alias.world,{95,1},65536,setup,alias.memory);require(!result.policy&&result.status==MovementStatus::invalidSettings,"alias without registry owner rejected");}
+        auto result=alias.builder(*guide).steering(borrowed,alias.steering).build(*guide,alias.world,{95,1},65536,setup,alias.memory);require(!result.policy&&result.status==MovementStatus::invalidSettings,"alias without registry owner rejected");}
     {Fixture q;auto guide=q.guide();WorkBudget setup(credits);auto result=q.builder(*guide).permissions({{94,1},{93,2},q.permitted,{}}).build(*guide,q.world,{95,1},65536,setup,q.memory);
         require(!result.policy&&result.status==MovementStatus::stale,"old permission ordinals cannot bind a new guide");}
     {Fixture q;auto guide=q.guide();auto policy=q.policy(*guide);WorkBudget work(credits);WorkContext context{work,q.memory};

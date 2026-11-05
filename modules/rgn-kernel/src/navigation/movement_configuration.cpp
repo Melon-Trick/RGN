@@ -185,13 +185,15 @@ private:
 }
 NavigationConfigurationResult NavigationConfigurationBuilder::resolve(SourceRevision revision,NavigationResolutionLimits limits,
     WorkBudget& work,std::pmr::memory_resource& upstream)const{
+    if(busy_){fault_=true;return {ConfigurationStatus::invalidSettings,{}};}busy_=true;fault_=false;
+    struct Leave{bool& busy;~Leave(){busy=false;}}leave{busy_};
     const auto before=work.used();std::shared_ptr<detail::QuotaResource> memory;
     try{
-        require(work.consume(1),Issue::workLimit);
-        auto result=resolveNavigation(revision,limits.maximumStrategyKeyLength);if(!result.configuration)return result;
+        if(!work.consume(1))return {ConfigurationStatus::workLimit,{},Issue::workLimit};
+        auto result=resolveNavigation(revision,limits.maximumStrategyKeyLength,&limits,&work,&upstream);if(!result.configuration)return result;
         auto& output=*result.configuration;
         const bool inherited=base_&&base_->hasMovements();
-        if(!catalogue_&&!inherited){require(!movementRequest_&&!movementPolicy_,Issue::invalidSettings);return result;}
+        if(!catalogue_&&!inherited){require(!movementRequest_&&!movementPolicy_,Issue::invalidSettings);if(fault_)return {ConfigurationStatus::invalidSettings,{}};return result;}
         const auto policy=movementPolicy_?movementPolicy_:(inherited?base_->movementPolicy_:std::nullopt);require(bool(policy),Issue::invalidSettings);
         if(inherited){const auto& allowed=*base_->movementPolicy_;
             permit((!policy->selection||allowed.selection)&&(!policy->objective||allowed.objective)&&(!policy->generation||allowed.generation));}
@@ -218,7 +220,7 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolve(SourceRevi
             }
             statistics.residentBytes=memory->resident();statistics.peakBytes=memory->peak();statistics.quotaControlBytes=sizeof(detail::QuotaResource);
         }
-        require(!work.exhausted(),Issue::workLimit);statistics.work=work.used()-before;return result;
+        require(!work.exhausted(),Issue::workLimit);if(fault_)return {ConfigurationStatus::invalidSettings,{}};statistics.work=work.used()-before;return result;
     }catch(Failure failure){return {failure.status,{},failure.issue};}
     catch(const std::bad_alloc&){return {ConfigurationStatus::movement,{},memory&&memory->exhausted()?Issue::memoryLimit:Issue::allocationFailure};}
     catch(...){return {ConfigurationStatus::movement,{},Issue::invalidSettings};}

@@ -16,6 +16,20 @@ struct NavigationProblem {
     SearchCreationStatus strategy{SearchCreationStatus::ready};
     MovementStatus movement{MovementStatus::ready};MovementRefusal refusal{MovementRefusal::none};
 };
+enum class NavigationAdmissionStatus {ready,notReady,authorityUnresolved,refused};
+struct NavigationFollowingInput {
+    std::shared_ptr<const SteeringRegistry> registry;PathFollowingPermissions permissions;SourceRevision policy;
+};
+struct NavigationFollowingReport {
+    SourceRevision input,policy,permissions,configuration;MovementStatus status;PathFollowingBuildStatistics statistics;
+};
+struct NavigationAdmission {
+    NavigationAdmissionStatus status;NavigationProblem problem;
+    std::optional<NavigationFollowingReport> following;
+    // Transfer/adoption, NEVER physical application. Post-commit failure is
+    // still committed; retain the existing owner until authority is resolved.
+    bool committed{};
+};
 struct NavigationSmoothing {
     SmoothingReport report;bool committed{};NavigationProblem problem;
     // Entire owner call, including metadata guards; report.statistics.work
@@ -60,6 +74,11 @@ public:
     // deliberately nonmovable; never overwrite an existing authority, even
     // an unstarted/terminal one. No allocation, actuation or implicit retirement.
     virtual bool execution(std::optional<MovementExecution>&,SourceRevision)=0;
+    // Explicit followed transfer of the LAST proposal, into an empty slot.
+    // Preparation uses its supplied grant; execution retains the original one.
+    // Input spans borrow through the call; policy owns the copied permissions.
+    virtual NavigationAdmission follow(std::optional<MovementExecution>&,SourceRevision,
+        NavigationFollowingInput,WorkBudget& preparationWork)=0;
 };
 struct NavigationBuild {NavigationProblem problem;std::unique_ptr<NavigationPlan> plan;};
 struct NavigationSessionRevisions {SourceRevision source,graph,request;};
@@ -75,8 +94,6 @@ struct NavigationSessionReport {
     std::uint64_t planningWork{};
     std::optional<SmoothingReport> smoothing; // reset on a new planning episode
 };
-enum class NavigationAdmissionStatus {ready,notReady,authorityUnresolved,refused};
-struct NavigationAdmission {NavigationAdmissionStatus status;NavigationProblem problem;};
 struct NavigationSessionUpdate {
     IncrementalSearchUpdate search;bool committed;NavigationProblem problem;
     // Total work consumed by this composition call, including canonical-state
@@ -131,6 +148,8 @@ public:
     // the host's exact observation/atomic admission. No implicit replacement of
     // a ready/engaged/unresolved authority or immediate reuse of its identity.
     virtual NavigationAdmission admit(SourceRevision execution,WorkBudget&)=0;
+    // Same owner/grant as admit; explicit selection of configured following.
+    virtual NavigationAdmission follow(SourceRevision execution,NavigationFollowingInput,WorkBudget&)=0;
     virtual std::optional<ExecutionReport> execution()const noexcept=0;
     virtual std::optional<ExecutionProposal> propose(const MovementObservation&,double step)=0;
     virtual std::optional<ExecutionUpdate> acknowledge(const ExecutionReceipt&)=0;

@@ -4112,3 +4112,108 @@ retirés avec leurs répertoires /tmp possédés ; absence vérifiée indépenda
 Les PNG inspectés sont retirés par chemin canonique exact ; SVG/folded conservés.
 Écritures optées ≤16 MiB/fichier APRÈS build, entrées archivées ≤4 MiB et archive
 ≤512 KiB. Arbres/SDK réutilisés, aucune écriture/reconstruction implicite du runtime.
+
+<a id="owner-following"></a>
+## T16d.3 — profils et admission du suivi par les propriétaires communs
+
+**Contexte et décisions.** U04/U07/U18–U22 demandent des services natifs composés
+par les builders, avec configuration commune/profil/requête. Le suivi natif ne
+doit pas imposer extraction/reconstruction du guide et une seconde autorité.
+D27–D30 raccordent le résolveur et les propriétaires existants ; aucune logique
+de suivi par domaine, de mouvement métier ou d'actionneur supplémentaire.
+
+D27 conserve remplacement de sections typées, présence explicite et provenance,
+avec validation de chaque couche. S69/Spring (configuration structurée et ordre),
+S70/ROS Parameter API (propriétaire/validation atomique) et S79/Protobuf Field
+Presence sont trois projets indépendants. Aucun format/framework importé.
+Alternatives écartées : fusion récursive implicite, property bag, modification
+live d'une autorité ou réglages de steering concurrents.
+
+D29 retire la copie de SteeringSettings de PathFollowingSettings. Le builder
+natif reçoit maintenant `steering(registre, réglages)` ; le raccord utilise la
+section steering résolue commune. NavigationSettings/Overrides ajoutent following :
+sélection native, poids et maximumPolicyBytes. Les spans d'entrée sont empruntés
+pendant resolve seulement ; les poids choisis sont copiés dans un bloc PMR
+immuable partagé par NavigationConfiguration et ses copies/plans/sessions.
+S18/RAII, S74/ownership/allocate_shared et S73/vie des arènes fondent ce partage ;
+trois travaux distincts, pas une preuve automatique du programme. Alternatives :
+vecteur recopié par agent ou span hôte conservé au-delà du resolve.
+
+Le resolve avec ressources ajoute maximumFollowingCandidates/maximumFollowingBytes.
+Chaque couche respecte borne globale de collection, clé et limites de sélection ;
+le travail est cumulatif et les valeurs nulles gardent leur sens. Collection,
+travail, mémoire et allocation ont leurs refus propres. Le resolve sans grant
+refuse ces inputs avec resourcesRequired ; aucune collection copiée sans bornes.
+Un bloc de base non modifié est partagé sans nouvelle allocation/ancestry,
+après validation sous les nouvelles limites. FollowingConfigurationStatistics
+distingue nouveaux octets et partage : zéro nouvelle allocation ne signifie
+pas zéro mémoire héritée. La cap couvre le bloc/poids/contrôle alloués sous PMR ;
+copies de clés/valeurs standard, objet propriétaire du quota et allocateurs
+externes restent séparés. Longueurs de clés bornées, pas une promesse RSS totale.
+Réentrance ou mutation du builder depuis l'allocateur ne publie pas de résultat.
+
+D28/D30 construisent la policy sur le DERNIER guide au transfert/admission,
+après smoothing éventuel. S18/ownership, S03/validité du mouvement et S55/autorité
+et effets sont trois groupes indépendants. Alternatives : policy attachée avant
+transformation puis supprimée silencieusement, contrôleur/wrapper concurrent,
+remplacement d'une commande engagée. Sources/limites dans le
+[catalogue primaire](research/refoundation_sources.md).
+
+**API disponible.** Plan.follow(destination, execution, input, preparationWork)
+exige un optional VIDE ; Session.follow(execution,input,work) conserve son unique
+MovementExecution. input fournit registre possédé, permissions de l'exact guide
+et révision de policy. Réglages/poids/checks viennent de la configuration résolue.
+Le service disponible n'est pas activé implicitement : execution/admit existants
+sélectionnent le mode sans suivi ; le refus de follow ne s'y replie jamais.
+
+Le plan conserve son grant d'exécution initial ; preparationWork ne le renouvelle
+pas et un ancien grant épuisé refuse avant allocation. La session reçoit le grant
+explicite de préparation/exécution. Slots occupés, autorités non résolues et
+identités réutilisées sont refusés avant travail/allocation. Échec de préparation :
+guide conservé, sauf annulation/réentrance/perte de snapshot du propriétaire.
+Les modèles/permissions et le registre sont possédés par la policy transférée ;
+monde/PMR gardent leurs vies explicites. Une session peut planifier une nouvelle
+proposition sans modifier son exécution déjà engagée.
+
+L'ancienne exécution Session TERMINALE est retirée sur l'appel explicite avant
+publication de la suivante. Retrait PMR/modèles et dernier registre de setup
+restent dans les guards ; leurs callbacks ne peuvent publier une nouvelle
+admission par réentrance après sortie du guard. Le résultat committed signale
+le transfert/adoption, jamais des effets physiques. Son snapshot following
+rapporte construction/révisions/configuration/statistiques ; le problème global
+et committed restent à lire, notamment après un callback de retrait. Le corps
+avance uniquement par observations, préparation de phase et reçus existants.
+Ni nouvelle vitesse canonique, reanchor par proximité ou grant renouvelé.
+
+```cpp
+const auto* guide = plan->prepared(); // Borrow for permission binding only.
+NavigationFollowingInput following{steeringRegistry,
+    {permissionRevision, guide->revision(), authorizedModels, fixedJunctions},
+    policyRevision};
+auto admitted = plan->follow(execution, executionRevision, following, preparationWork);
+// If committed, retain execution and drive observations/receipts/interruption.
+// Construction success is not observed motion or a future validity certificate.
+```
+
+**Qualification ciblée.** 28 CTests distincts par OS Windows/Linux : cinq nouveaux,
+cinq suivi natif, six owners/native smoothing, quatre configurations, trois
+profils, une configuration steering, trois sessions et package. Toutes les cibles
+sélectionnées sont reconstruites, y compris le consommateur natif du smoothing.
+Dix catégories ASan/UBSan Linux (cinq owners/cinq suivi natif) passent ; les deux
+SDK/consommateurs installés exercent aussi les nouveaux contrats. Les répétitions
+de catégories enrichies ne gonflent pas ces totaux. Aucune campagne des solveurs
+ou du desktop inchangé.
+
+| Catégorie | Preuve directe |
+| --- | --- |
+| Configuration | Couche masquée invalide, surcharge interdite même égale, zéro explicite/provenance, caps globaux, snapshot des poids puis partage des copies/base sans allocation, une section steering nécessaire. |
+| Composition | Huit parcours réels Ground/Volume, statiques/incrémentaux, ouverts/avec obstacle ; catalogue hôte et sélection explicite, following du profil et steering de requête réellement consommés. Huit vitesses de passage non nulles, six raccourcis effectifs puis arrivées observées. Deux parcours avancés confirment le même flux lissé/suivi. |
+| Transactions | Permissions d'ancien guide, stratégie absente et policy quota nul refusés sans repli/transfert ; slots occupés et réutilisation d'identité refusés avant allocation. |
+| Autorité | Reçus inconnus sans évaluation supplémentaire, annulation/réentrance/epochs depuis allocateur, retrait d'ancienne policy terminale ou dernier registre ; aucune commande cachée ni nouvelle autorité après retrait non gardé. |
+| Ressources/vies | Chaque grant insuffisant résolution/policy, grant exact, chaque allocation du bloc de configuration injectée, scratch/amont et retraite en échec sans fuite ; un grant frais de préparation ne ressuscite pas celui de l'exécution statique. SDK installé et registre retenu par l'autorité. |
+
+Scènes : hôte de développement avec forces, corps AABB et contacts/gravité
+déclarés. Le Ground est ici coplanaire, le Volume est l'espace 3D libre déclaré.
+La consommation Studio, repères/dimensions supplémentaires, steering continu,
+ORCA/coordination et très longue distance restent ouverts ; cette tranche
+ne clôt ni naturalité universelle, ni toutes les intentions du steering.

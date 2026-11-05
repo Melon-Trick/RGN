@@ -1,9 +1,19 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/configuration.h>
 #include <cmath>
+#include "../support/quota_resource.h"
+#include "../support/shared_resource_allocator.h"
+#include <vector>
 
 namespace rgn {
+namespace navigation_detail {
+struct FollowingConfiguration {explicit FollowingConfiguration(std::pmr::memory_resource& memory):weights(&memory){}std::pmr::vector<double> weights;};
+}
 namespace {
+struct FollowingFailure{ConfigurationStatus status;};
+void requireFollowing(bool value,ConfigurationStatus status){if(!value)throw FollowingFailure{status};}
+struct Leave{bool& busy;~Leave(){busy=false;}};
+
 bool nonnegative(double value){return std::isfinite(value)&&value>=0;}
 bool valid(const MovementChecks& checks){return nonnegative(checks.positionTolerance)&&nonnegative(checks.velocityTolerance);}
 bool valid(const MovementExecutionSettings& settings){return nonnegative(settings.positionTolerance)&&nonnegative(settings.velocityTolerance)
@@ -19,7 +29,7 @@ bool keyLimit(const NavigationOverrides* layer,std::size_t maximum){return layer
 bool forbidden(const NavigationOverrides& patch,NavigationOverridePolicy allowed){
     return (patch.strategy&&!allowed.strategy)||(patch.search&&!allowed.search)||(patch.checks&&!allowed.checks)
         ||(patch.sequence&&!allowed.sequence)||(patch.execution&&!allowed.execution)||(patch.maximumPathBytes&&!allowed.path)
-        ||(patch.incremental&&!allowed.incremental)||(patch.steering&&!allowed.steering)||(patch.smoothing&&!allowed.smoothing);
+        ||(patch.incremental&&!allowed.incremental)||(patch.steering&&!allowed.steering)||(patch.smoothing&&!allowed.smoothing)||(patch.following&&!allowed.following);
 }
 void apply(NavigationSettings& values,NavigationOrigins& origins,const NavigationOverrides& patch,ConfigurationOrigin origin){
     if(patch.strategy){values.strategy=*patch.strategy;origins.strategy=origin;}
@@ -31,22 +41,26 @@ void apply(NavigationSettings& values,NavigationOrigins& origins,const Navigatio
     if(patch.incremental){values.incremental=*patch.incremental;origins.incremental=origin;}
     if(patch.steering){values.steering=*patch.steering;origins.steering=origin;}
     if(patch.smoothing){values.smoothing=*patch.smoothing;origins.smoothing=origin;}
+    if(patch.following){values.following=*patch.following;origins.following=origin;}
 }
 }
-NavigationConfigurationBuilder& NavigationConfigurationBuilder::common(const NavigationSettings& v,SourceRevision r)noexcept{common_=&v;commonRevision_=r;return *this;}
-NavigationConfigurationBuilder& NavigationConfigurationBuilder::profile(const NavigationOverrides& v,SourceRevision r)noexcept{profile_=&v;profileRevision_=r;return *this;}
-NavigationConfigurationBuilder& NavigationConfigurationBuilder::request(const NavigationOverrides& v,SourceRevision r)noexcept{request_=&v;requestRevision_=r;return *this;}
-NavigationConfigurationBuilder& NavigationConfigurationBuilder::requestPolicy(NavigationOverridePolicy v)noexcept{policy_=v;return *this;}
-NavigationConfigurationBuilder& NavigationConfigurationBuilder::base(const NavigationConfiguration& value)noexcept{base_=&value;return *this;}
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::common(const NavigationSettings& v,SourceRevision r)noexcept{if(busy_){fault_=true;return *this;}common_=&v;commonRevision_=r;return *this;}
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::profile(const NavigationOverrides& v,SourceRevision r)noexcept{if(busy_){fault_=true;return *this;}profile_=&v;profileRevision_=r;return *this;}
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::request(const NavigationOverrides& v,SourceRevision r)noexcept{if(busy_){fault_=true;return *this;}request_=&v;requestRevision_=r;return *this;}
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::requestPolicy(NavigationOverridePolicy v)noexcept{if(busy_){fault_=true;return *this;}policy_=v;return *this;}
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::base(const NavigationConfiguration& value)noexcept{if(busy_){fault_=true;return *this;}base_=&value;return *this;}
 NavigationConfigurationBuilder& NavigationConfigurationBuilder::movements(const MovementCatalogue& catalogue,std::span<const std::string_view> selection,
     SourceRevision revision,std::span<const MovementOverride> overrides)noexcept{
-    catalogue_=&catalogue;selection_=selection;movementProfileRevision_=revision;movementOverrides_=overrides;return *this;
+    if(busy_){fault_=true;return *this;}catalogue_=&catalogue;selection_=selection;movementProfileRevision_=revision;movementOverrides_=overrides;return *this;
 }
 NavigationConfigurationBuilder& NavigationConfigurationBuilder::movementRequest(const MovementRequestOverrides& value,SourceRevision revision)noexcept{
-    movementRequest_=&value;movementRequestRevision_=revision;return *this;
+    if(busy_){fault_=true;return *this;}movementRequest_=&value;movementRequestRevision_=revision;return *this;
 }
-NavigationConfigurationBuilder& NavigationConfigurationBuilder::movementRequestPolicy(MovementRequestPolicy value)noexcept{movementPolicy_=value;return *this;}
-NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(SourceRevision revision,std::size_t maximum)const noexcept try {
+NavigationConfigurationBuilder& NavigationConfigurationBuilder::movementRequestPolicy(MovementRequestPolicy value)noexcept{if(busy_){fault_=true;return *this;}movementPolicy_=value;return *this;}
+NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(SourceRevision revision,std::size_t maximum,const NavigationResolutionLimits* limits,
+    WorkBudget* work,std::pmr::memory_resource* upstream)const noexcept {
+    std::shared_ptr<detail::QuotaResource> memory;const auto started=work?work->used():0;
+    try {
     if(base_&&(common_||profile_||base_->provenance_.request||(base_->movementProvenance_&&base_->movementProvenance_->request)
         ||(base_->hasMovements()&&catalogue_)))return {ConfigurationStatus::invalidSettings,{}};
     const auto* common=base_?&base_->values_:common_;
@@ -55,7 +69,7 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
     if(base_){const auto& p=*policy;const auto& allowed=base_->requestPolicy_;
         if((p.strategy&&!allowed.strategy)||(p.search&&!allowed.search)||(p.checks&&!allowed.checks)
             ||(p.sequence&&!allowed.sequence)||(p.execution&&!allowed.execution)||(p.path&&!allowed.path)
-            ||(p.incremental&&!allowed.incremental)||(p.steering&&!allowed.steering)||(p.smoothing&&!allowed.smoothing))return {ConfigurationStatus::forbiddenOverride,{}};
+            ||(p.incremental&&!allowed.incremental)||(p.steering&&!allowed.steering)||(p.smoothing&&!allowed.smoothing)||(p.following&&!allowed.following))return {ConfigurationStatus::forbiddenOverride,{}};
     }
     if(common->strategy.size()>maximum||(common->smoothing&&common->smoothing->strategy.size()>maximum)
         ||keyLimit(profile_,maximum)||keyLimit(request_,maximum))return {ConfigurationStatus::keyLimit,{}};
@@ -63,16 +77,57 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
         ||(common->smoothing&&!validSmoothingSettings(*common->smoothing))
         ||(profile_&&!valid(*profile_,maximum))||(request_&&!valid(*request_,maximum)))return {ConfigurationStatus::invalidSettings,{}};
     if(request_&&forbidden(*request_,*policy))return {ConfigurationStatus::forbiddenOverride,{}};
+    const auto charge=[&](std::uint64_t n=1){requireFollowing(work&&work->consume(n),ConfigurationStatus::workLimit);};
+    const auto validate=[&](const std::optional<NavigationFollowingSettings>& value){
+        if(!value)return;
+        requireFollowing(limits&&work&&upstream,ConfigurationStatus::resourcesRequired);const auto& s=value->selection;
+        requireFollowing(s.strategy.size()<=maximum&&s.strategy.size()<=s.maximumKeyBytes,ConfigurationStatus::keyLimit);
+        requireFollowing(validPathFollowingSettings(s),ConfigurationStatus::invalidSettings);
+        requireFollowing(value->weights.size()<=limits->maximumFollowingCandidates&&value->weights.size()<=s.maximumCandidates,ConfigurationStatus::collectionLimit);
+        charge(s.strategy.size());const auto status=validatePathFollowingWeights(value->weights,*work);
+        requireFollowing(status==MovementStatus::ready,status==MovementStatus::workLimit?ConfigurationStatus::workLimit:ConfigurationStatus::invalidSettings);
+    };
+    validate(common->following);if(profile_)validate(profile_->following);if(request_)validate(request_->following);
     auto values=*common;constexpr auto fromCommon=ConfigurationOrigin::common;
     NavigationOrigins origins=base_?base_->origins_:NavigationOrigins{fromCommon,fromCommon,fromCommon,fromCommon,fromCommon,fromCommon,
         common->incremental?std::optional{fromCommon}:std::nullopt,common->steering?std::optional{fromCommon}:std::nullopt,
-        common->smoothing?std::optional{fromCommon}:std::nullopt};
+        common->smoothing?std::optional{fromCommon}:std::nullopt,common->following?std::optional{fromCommon}:std::nullopt};
     if(profile_)apply(values,origins,*profile_,ConfigurationOrigin::profile);
     if(request_)apply(values,origins,*request_,ConfigurationOrigin::request);
+    if(values.following&&!values.steering)return {ConfigurationStatus::invalidSettings,{}};
     NavigationConfiguration result(std::move(values),origins,{revision,base_?base_->provenance_.common:commonRevision_,base_?base_->provenance_.profile:profileRevision_,requestRevision_});
-    result.requestPolicy_=*policy;return {ConfigurationStatus::ready,std::move(result)};
-}catch(const std::bad_alloc&){return {ConfigurationStatus::allocationFailure,{}};}
+    result.requestPolicy_=*policy;
+    if(result.values_.following){
+        auto& statistics=result.followingStatistics_;
+        auto& following=*result.values_.following;statistics.candidates=following.weights.size();
+        if(base_&&base_->following_&&(!profile_||!profile_->following)&&(!request_||!request_->following)){
+            // Validating K inherited weights remains O(K); adoption is one
+            // O(1) shared handle with no new payload/ancestor chain. Existing
+            // block residency and refcount/allocator costs are not zero memory.
+            result.following_=base_->following_;statistics.sharedTable=true;
+        }else{
+            // K selected weights: O(K) charged copy and O(K) retained bytes,
+            // one immutable block shared by all configuration/plan copies.
+            // Every supplied layer is separately validated above. Key/value
+            // string copies, external config/model/allocator storage excluded.
+            memory=std::allocate_shared<detail::QuotaResource>(std::pmr::polymorphic_allocator<detail::QuotaResource>(upstream),limits->maximumFollowingBytes,*upstream);
+            auto data=std::allocate_shared<navigation_detail::FollowingConfiguration>(detail::SharedResourceAllocator<navigation_detail::FollowingConfiguration>(memory),*memory);
+            data->weights.reserve(following.weights.size());
+            for(const auto weight:following.weights){charge();data->weights.push_back(weight);}
+            result.following_=std::move(data);statistics.residentBytes=memory->resident();statistics.peakBytes=memory->peak();statistics.quotaControlBytes=sizeof(detail::QuotaResource);
+        }
+        following.weights=result.following_->weights;statistics.work=work->used()-started;
+    }
+    requireFollowing(!fault_,ConfigurationStatus::invalidSettings);
+    requireFollowing(!work||!work->exhausted(),ConfigurationStatus::workLimit);
+    if(memory){requireFollowing(!memory->exhausted(),ConfigurationStatus::memoryLimit);requireFollowing(!memory->allocationFailed(),ConfigurationStatus::allocationFailure);}
+    return {ConfigurationStatus::ready,std::move(result)};
+    }catch(FollowingFailure failure){return {failure.status,{}};}
+    catch(const std::bad_alloc&){return {memory&&memory->exhausted()?ConfigurationStatus::memoryLimit:ConfigurationStatus::allocationFailure,{}};}
+    catch(...){return {ConfigurationStatus::callbackFailure,{}};}
+}
 NavigationConfigurationResult NavigationConfigurationBuilder::resolve(SourceRevision revision,std::size_t maximum)const noexcept{
+    if(busy_){fault_=true;return {ConfigurationStatus::invalidSettings,{}};}busy_=true;fault_=false;Leave leave{busy_};
     if(catalogue_||movementRequest_||movementPolicy_||(base_&&base_->hasMovements()))return {ConfigurationStatus::resourcesRequired,{}};
     return resolveNavigation(revision,maximum);
 }
