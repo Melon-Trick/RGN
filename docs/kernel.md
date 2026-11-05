@@ -4077,7 +4077,7 @@ mural. Trois mesures natives avant : 4,849073 / 4,736983 / 4,604000 s ; après :
 CPU établi face à cette dispersion, aucun résultat Release/temps réel déduit.
 
 Chaque run conserve `navigation=2709504 physics=1585152 ticks=294912` et les
-états complets d'arrivée. Le pic PMR de la fixture passe de 27952 à 9520 octets
+arrivées observées dans les mêmes tolérances. Le pic PMR de la fixture passe de 27952 à 9520 octets
 (−65,94 % dans cette charge). Il comprend allocations suivies du guide/policy
 et scratch des services/hôte ; exclut objets fixes, conteneurs standards,
 registre/modèles/programmes externes et métadonnées d'allocateur. Ce n'est ni
@@ -4089,3 +4089,26 @@ Après ajustement : cinq catégories de suivi et package recompilés/rejoués su
 les deux OS, cinq catégories de suivi ASan/UBSan et deux SDK/consommateurs
 réutilisés. Les régressions natives initiales restent identifiées dans le scope
 de 19 CTests ; aucun nouveau total gonflé avec les mêmes six tests répétés.
+
+**Preuve conservée.** [Archive native et comparaison mémoire](evidence/path-following.zip),
+157 983 octets, SHA-256
+`f813b935e6ed4164da9c03e16f1b69110395f2dbee43a8bfa6911844b370cac6`.
+Elle lie le service `fc7595f9a` à l'ajustement `a784b27e9`, conserve commandes,
+pilotes, logs, SDK/empreintes, trois mesures et une FlameGraph pour chaque version.
+Entre les profils, seul path_following.cpp change ; les autres entrées de source
+et le scénario sont identiques. Les sources de la référence sont vérifiées
+contre Git ; celles du résultat contre l'arbre courant. Aucune copie de SDK ou
+binaire dans l'archive ; les preuves précédentes restent intactes.
+
+Poids cpu-clock respectifs : 4 618 089 875 / 4 854 270 750 ns. Inclusifs détectés
+avant/après : SceneWorld::validate 50,60/50,62 %, ForceHost 39,83/39,54 %,
+prepareMovement 25,79/26,81 %, Following::evaluate 13,17/14,29 %.
+Les piles inconnues/tronquées et recouvrements sont conservés ; ces chiffres
+ne constituent ni partage additif du CPU ni mesure exacte d'une boucle.
+Un pourcentage accru sur une autre capture ne prouve pas un coût absolu accru.
+
+Les deux bruts perf (4 009 404 et 4 213 572 octets, chacun sous 8 MiB) ont été
+retirés avec leurs répertoires /tmp possédés ; absence vérifiée indépendamment.
+Les PNG inspectés sont retirés par chemin canonique exact ; SVG/folded conservés.
+Écritures optées ≤16 MiB/fichier APRÈS build, entrées archivées ≤4 MiB et archive
+≤512 KiB. Arbres/SDK réutilisés, aucune écriture/reconstruction implicite du runtime.
