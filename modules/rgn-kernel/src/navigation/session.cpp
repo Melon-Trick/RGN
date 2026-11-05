@@ -576,6 +576,9 @@ public:
     std::optional<ExecutionReport> execution() const noexcept override {
         return execution_ ? std::optional{execution_->report()} : std::nullopt;
     }
+    std::optional<MovementEngagement> engagement() const noexcept override {
+        return !busy_ && execution_ ? execution_->engagement() : std::nullopt;
+    }
     std::optional<ExecutionProposal> propose(const MovementObservation& observation,
                                              double step,
                                              const AvoidancePhaseInput* avoidance) override {

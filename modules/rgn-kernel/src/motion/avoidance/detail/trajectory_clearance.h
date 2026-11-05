@@ -2,10 +2,14 @@
 #pragma once
 #include <rgn/movement/movement.h>
 
+namespace rgn {
+class MovementEngagement;
+}
 namespace rgn::avoidance_detail {
 struct SweptPeer {
     Vec3 center;
     double minimumDistance;
+    const MovementEngagement* engagement{};
 };
 // Closed time intervals and an isotropic peer displacement bound of speed*t.
 // Returns unsupported if separation cannot be proved within the subdivisions.

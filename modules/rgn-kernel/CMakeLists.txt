@@ -24,7 +24,7 @@ set(kernelSources src/world/geometry.cpp
     src/planning/incremental/algorithms/d_star_lite.cpp src/planning/incremental/algorithms/d_star.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
-list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp
+list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp src/movement/engagement.cpp
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp)
@@ -76,7 +76,7 @@ install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revis
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
 install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h
-    include/rgn/movement/movement_catalogue.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
+    include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h
@@ -129,6 +129,10 @@ if(BUILD_TESTING)
     foreach(category configuration journeys epochs geometry resources)
         add_test(NAME "rgn.navigation-avoidance-${category}" COMMAND rgn.navigation-following-contracts "avoidance-${category}")
         set_tests_properties("rgn.navigation-avoidance-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    foreach(category crossing geometry receipts epochs resources)
+        add_test(NAME "rgn.coordination-${category}" COMMAND rgn.navigation-following-contracts "coordination-${category}")
+        set_tests_properties("rgn.coordination-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.path-following-contracts tests/path_following_tests.cpp)
     target_link_libraries(rgn.path-following-contracts PRIVATE RGN::Kernel)

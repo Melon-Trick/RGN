@@ -3,6 +3,7 @@
 #include <rgn/motion/neighborhood.h>
 
 namespace rgn {
+class MovementEngagement;
 struct AvoidancePopulationSettings {
     // Host bounds peer displacement by maximumActorSpeed*t for the whole
     // horizon, including actors outside coverage. Future hulls remain inside
@@ -39,10 +40,21 @@ struct AvoidancePopulationBuild {
     std::optional<AvoidancePopulation> population;
 };
 
+// Host promises that this peer stays within trackingError of its engagement
+// at the stated clock throughout the dependent phase. It must preserve that
+// promise across pauses, interruption requests and unresolved receipts.
+struct AvoidanceCommitment {
+    std::size_t neighborIndex;
+    const MovementEngagement& engagement;
+    double trackingError;
+};
+
 // Synchronous borrow through propose. Index refers to this snapshot's
 // NeighborSource::observations(). No population is retained by the execution.
 struct AvoidancePhaseInput {
     const AvoidancePopulation& population;
     std::size_t selfIndex;
+    // Strictly increasing neighbor indices. Borrowed for this attempt only.
+    std::span<const AvoidanceCommitment> commitments{};
 };
 } // namespace rgn

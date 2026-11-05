@@ -49,11 +49,25 @@ d'interruption et les mouvements d'acteurs externes ont leur propre preuve.
 
 ### Prochaine action
 
-Tracer l'intervalle physique couvert par chaque commande et les points où
-l'hôte peut encore la refuser. Rechercher la plus petite unité de coordination
-capable de qualifier un croisement réel avec un engagement stable et un
-reçu vérifiable. Préparer les cas de désynchronisation et d'acteur externe
-en parallèle de l'audit du protocole.
+L'[admission ordonnée D60](docs/kernel.md#ordered-coordination) vérifie la
+phase dépendante contre une trajectoire déjà appliquée. L'hôte maintient
+actuellement l'engagement. La prochaine tranche doit rendre les dépendances
+et leur révocation testables dans le protocole d'application.
+
+1. Auditer l'intervalle où l'hôte peut encore faire attendre un corps et
+   les comportements possibles lors d'un refus, d'un reçu inconnu ou d'une
+   interruption. Distinguer maintien garanti, arrêt avec déplacement et
+   absence de nouvelle observation. Comparer une occupation de contingence,
+   une barrière de publication côté hôte et une adoption de groupe, avec
+   trois sources indépendantes pertinentes avant le code.
+2. Définir la plus petite capacité d'hôte qui permet d'empêcher l'application
+   d'une phase devenue incompatible entre proposition et effet, tout en
+   protégeant une phase déjà lancée. Préciser la fin des dépendances et
+   l'ordre de réconciliation sans annuler des effets déjà produits.
+3. Raccorder cette capacité aux commandes et à la preuve continue existantes.
+   Inclure un pair qui reste en attente, une perte de cohérence avant effet et
+   une interruption avec mouvement réel. Comparer l'occupation admise à
+   celle effectivement observée. Mesurer les limites de travail et de mémoire.
 
 La couverture des [126 intentions steering](docs/steering_coverage.csv) et
 la composition multi-axes restent ouvertes dans le backlog global. La

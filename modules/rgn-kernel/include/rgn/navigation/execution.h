@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include <rgn/movement/engagement.h>
 #include <rgn/movement/movement_sequence.h>
 #include <memory>
 
@@ -267,6 +268,7 @@ public:
     MovementExecution(const MovementExecution&) = delete;
     MovementExecution& operator=(const MovementExecution&) = delete;
     ExecutionReport report() const noexcept;
+    std::optional<MovementEngagement> engagement() const noexcept;
     // A fresh avoidance input can be supplied at a phase boundary. The same
     // borrow reaches target selection and validation. Active commands do not
     // retain it or change their admitted trajectory.

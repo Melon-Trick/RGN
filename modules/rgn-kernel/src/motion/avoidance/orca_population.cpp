@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/orca_population.h"
 #include "detail/trajectory_clearance.h"
+#include <rgn/movement/engagement.h>
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -23,6 +24,30 @@ bool nonnegative(double value) {
 }
 bool valid(SourceRevision value) {
     return value.identity != 0 && value.revision != 0;
+}
+bool sameObservation(const MovementObservation& a, const MovementObservation& b) {
+    return a.time == b.time && a.body.value == b.body.value && a.source == b.source
+           && a.version == b.version && a.state == b.state && a.owner == b.owner;
+}
+
+// C ordered commitments, O(log(C+1)) charged comparisons and O(1) local
+// storage. No per-actor hash table and no fallback on budget exhaustion.
+std::optional<const AvoidanceCommitment*>
+commitmentAt(std::span<const AvoidanceCommitment> entries, std::size_t index, WorkBudget& work) {
+    std::size_t lo = 0, hi = entries.size();
+    while (lo < hi) {
+        if (!work.consume(1))
+            return {};
+        const auto middle = lo + (hi - lo) / 2;
+        const auto key = entries[middle].neighborIndex;
+        if (key == index)
+            return &entries[middle];
+        if (key < index)
+            lo = middle + 1;
+        else
+            hi = middle;
+    }
+    return static_cast<const AvoidanceCommitment*>(nullptr);
 }
 
 double distanceUpper(double a, double b) {
@@ -178,10 +203,36 @@ MovementStatus matchAvoidanceObservation(const AvoidancePhaseInput& input,
         || input.selfIndex >= source->observations().size())
         return MovementStatus::invalidInput;
     const auto& snapshot = source->observations()[input.selfIndex].observation;
-    if (snapshot.time != observation.time || snapshot.body.value != observation.body.value
-        || snapshot.source != observation.source || snapshot.version != observation.version
-        || snapshot.state != observation.state || snapshot.owner != observation.owner)
+    if (!sameObservation(snapshot, observation))
         return MovementStatus::stale;
+    return MovementStatus::ready;
+}
+
+MovementStatus validateAvoidanceCommitments(const AvoidancePhaseInput& input,
+                                            double duration,
+                                            WorkBudget& work) noexcept {
+    if (input.commitments.empty())
+        return MovementStatus::ready;
+    const auto* source = input.population.source();
+    if (!source || !std::isfinite(duration) || duration <= 0)
+        return MovementStatus::invalidInput;
+    const auto observations = source->observations();
+    std::optional<std::size_t> previous;
+    for (const auto& entry : input.commitments) {
+        if (!work.consume(1))
+            return MovementStatus::workLimit;
+        const auto index = entry.neighborIndex;
+        if (index >= observations.size() || index == input.selfIndex
+            || (previous && index <= *previous) || !nonnegative(entry.trackingError))
+            return MovementStatus::invalidInput;
+        const auto& actor = observations[index];
+        if (actor.knowledge != NeighborKnowledge::linearVelocity
+            || !sameObservation(actor.observation, entry.engagement.observation()))
+            return MovementStatus::stale;
+        if (duration > entry.engagement.remaining())
+            return MovementStatus::unsupported;
+        previous = index;
+    }
     return MovementStatus::ready;
 }
 
@@ -189,7 +240,8 @@ OrcaConstraints constrainOrca(const AvoidancePopulation& population,
                               const OrcaProposalRequest& request,
                               std::span<std::size_t> neighbors,
                               std::span<VelocityPlane> planes,
-                              WorkBudget& work) noexcept {
+                              WorkBudget& work,
+                              std::span<const AvoidanceCommitment> verifiedCommitments) noexcept {
     const auto* source = population.source();
     const auto& settings = population.settings();
     const auto before = work.used();
@@ -253,6 +305,12 @@ OrcaConstraints constrainOrca(const AvoidancePopulation& population,
             return finish(Status::workLimit);
         if (index >= observed.size() || index == request.selfIndex)
             return finish(Status::invalidSource);
+        const auto commitment = commitmentAt(verifiedCommitments, index, work);
+        if (!commitment)
+            return finish(Status::workLimit);
+        // The phase verifier handles this peer's actual time-varying bounds.
+        if (*commitment)
+            continue;
         const auto& other = observed[index];
         const auto otherCenter = other.observation.state.position;
         const auto displacement = otherCenter - center;
@@ -319,7 +377,8 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
                                        const MovementCandidate& candidate,
                                        MovementTrajectory& trajectory,
                                        std::span<std::size_t> neighbors,
-                                       WorkContext& context) {
+                                       WorkContext& context,
+                                       std::span<const AvoidanceCommitment> commitments) {
     const auto* source = population.source();
     const auto& settings = population.settings();
     const auto finish = [&](MovementStatus status,
@@ -348,6 +407,12 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
     const auto& self = observed[check.selfIndex];
     if (duration > settings.horizon)
         return finish(MovementStatus::unsupported, MovementRefusal::duration);
+    if (const auto status = validateAvoidanceCommitments(
+            {population, check.selfIndex, commitments}, duration, context.work);
+        status != MovementStatus::ready)
+        return finish(status,
+                      status == MovementStatus::unsupported ? MovementRefusal::duration
+                                                            : MovementRefusal::none);
     const auto root = trajectory.bounds(0, duration);
     if (root.status != MovementStatus::ready)
         return finish(root.status);
@@ -400,11 +465,18 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
         const auto peerRadius = radiusUpper(other);
         if (!peerRadius)
             return finish(MovementStatus::numericRange);
-        const auto distance =
-            add(add(point(selfHull.hi), point(*peerRadius)), point(settings.clearance));
+        const auto commitment = commitmentAt(commitments, index, context.work);
+        if (!commitment)
+            return finish(MovementStatus::workLimit);
+        auto distance = add(add(point(selfHull.hi), point(*peerRadius)), point(settings.clearance));
+        const MovementEngagement* engagement = nullptr;
+        if (const auto* entry = *commitment) {
+            distance = add(distance, point(entry->trackingError));
+            engagement = &entry->engagement;
+        }
         if (!distance.valid())
             return finish(MovementStatus::numericRange);
-        peers.push_back({other.observation.state.position, distance.hi});
+        peers.push_back({other.observation.state.position, distance.hi, engagement});
     }
     const auto status = verifySweptClearance(trajectory,
                                              *root.bounds,

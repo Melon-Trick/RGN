@@ -53,11 +53,15 @@ struct OrcaPhaseCheck {
 MovementStatus matchAvoidanceObservation(const AvoidancePhaseInput&,
                                          SourceRevision frame,
                                          const MovementObservation&) noexcept;
-OrcaConstraints constrainOrca(const AvoidancePopulation&,
-                              const OrcaProposalRequest&,
-                              std::span<std::size_t> neighbors,
-                              std::span<VelocityPlane> planes,
-                              WorkBudget&) noexcept;
+MovementStatus
+validateAvoidanceCommitments(const AvoidancePhaseInput&, double duration, WorkBudget&) noexcept;
+OrcaConstraints
+constrainOrca(const AvoidancePopulation&,
+              const OrcaProposalRequest&,
+              std::span<std::size_t> neighbors,
+              std::span<VelocityPlane> planes,
+              WorkBudget&,
+              std::span<const AvoidanceCommitment> verifiedCommitments = {}) noexcept;
 OrcaProposal projectOrca(const OrcaConstraints&,
                          std::span<const VelocityPlane>,
                          Vec3 preferred,
@@ -68,5 +72,6 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation&,
                                        const MovementCandidate&,
                                        MovementTrajectory&,
                                        std::span<std::size_t> neighbors,
-                                       WorkContext&);
+                                       WorkContext&,
+                                       std::span<const AvoidanceCommitment> commitments = {});
 } // namespace rgn::avoidance_detail

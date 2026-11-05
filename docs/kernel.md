@@ -5192,3 +5192,75 @@ SHA256 `d926021d03835fb310d8a241c1558f834407ace30804701474b0586bc8faa928`.
 Ce raccord termine la tranche T17b à responsabilité entière. La coordination
 devra démontrer que plusieurs engagements physiques sont compatibles et
 que leur ordre d'application et leurs reçus préservent la preuve.
+
+<a id="ordered-coordination"></a>
+
+## Admission ordonnée sous engagement — T17c/D60
+
+`MovementExecution::engagement()` et `NavigationSession::engagement()`
+exposent le candidat effectivement appliqué après un reçu cohérent, avec
+l'observation, le numéro de reçu et la durée restante. La phase doit être
+active et sous le même propriétaire, avec son temps exact et sans commande
+en attente, interruption ou erreur. Un `MovementEngagement` partage le modèle
+et le programme du candidat. Il n'acquiert pas de pouvoir sur le corps.
+Ses bornes s'obtiennent sur le temps restant relatif à l'observation, avec
+crédits cumulatifs et contrôle de la révision du modèle. La durée restante
+est arrondie vers le bas si nécessaire. Les temps passés au modèle sont
+arrondis vers l'extérieur dans le domaine restant.
+
+L'hôte peut attacher à `AvoidancePhaseInput::commitments` une liste empruntée
+d'indices de voisins. Chaque entrée désigne un engagement et une borne de
+suivi continu. L'observation appliquée doit correspondre exactement au
+snapshot. L'hôte garantit la même horloge et l'occupation annoncée jusqu'à
+la fin de la phase dépendante. En particulier, une pause, une interruption
+ou un résultat inconnu ne doivent pas rendre faux un engagement utilisé.
+Le reçu établit le passé et l'hôte porte cette garantie pour le futur.
+L'absence d'engagement conserve la prédiction externe sous borne de déplacement.
+
+Le calcul D57 construit ses plans pour les voisins sans engagement. Pour un
+voisin engagé, le contrôle D58 vérifie les boîtes de ses deux trajectoires
+sur les mêmes intervalles fermés et ajoute l'erreur de suivi de chaque corps.
+La séparation doit être prouvée sur toute la phase. La portée BVH continue
+de dépendre des bornes globales de vitesse, corps et couverture fournies par
+l'hôte. Un engagement trop court, absent de l'observation correspondante ou
+impossible à borner donne un refus explicite.
+
+Les C engagements empruntés sont contrôlés en **O(C)** à la cible puis à la
+validation, sous la capacité de profil. Les K voisins interrogés font au
+pire **O(K log(C+1))** comparaisons d'indices facturées à chaque étape.
+Les B intervalles de validation peuvent coûter **O(BK)** comparaisons de
+boîtes et appels de bornes. Le scratch conserve **O(K+D)** enregistrements
+avec profondeur D, plus les allocations des modèles dans le quota existant.
+L'export d'un engagement est **O(1)**, hors métadonnées hôte, sans nouveau
+contrôleur ni historique des reçus.
+
+L'admission ordonnée exige que les occupations déjà engagées demeurent
+valides. L'ordre peut refuser un passage faisable avec un autre horaire.
+L'adoption de groupe et la révocation sûre demandent un contrat hôte
+supplémentaire. Les alternatives et les sources sont répertoriées dans
+[le catalogue T17c](research/refoundation_sources.md).
+
+Les cinq catégories D60 et 45 régressions ciblées passent sur Windows et
+Linux. Quinze catégories du suivi et de la coordination passent sous
+ASan/UBSan. Les consommateurs CMake installés compilent et exécutent la
+nouvelle interface. Le format et le nommage sont conformes.
+
+Les deux hôtes de test exécutent les commandes au même temps planifié.
+Sur support horizontal et en volume, les agents parcourent deux phases
+dépendantes et atteignent leurs destinations. Le second engagement est
+extrait au milieu du mouvement du premier agent. L'admission indépendante
+refuse ces croisements sous la borne externe du scénario. L'écart minimal
+aux observations synchronisées est de 0,864396 sur support et 0,868146 en
+volume. Les essais négatifs refusent une rencontre au même instant, un
+acteur externe menaçant, une version différente et une durée insuffisante.
+Le reçu inconnu, l'interruption observée et les plafonds de ressources
+conservent leurs barrières.
+
+Le profil Linux Debug répète 512 fois les deux scènes avec leurs contrôles,
+soit 1 024 croisements et 2 048 arrivées. La médiane est de 1,506 s sur trois
+exécutions. La FlameGraph conserve 319 échantillons à 199 Hz. La vérification
+continue représente 7,2 % du poids inclusif, dont environ 2,2 % dans les
+bornes des engagements. Les chiffres incluent la construction du scénario,
+la préparation et l'application physique. Les [preuves D60](evidence/ordered-coordination.zip)
+conservent les commandes, 31 journaux et la FlameGraph en 84 930 octets,
+SHA256 `354216af7bedc2d8f51151c1abe9a99dea136c7b84e83c0c4a92f83dbccdf7d6`.

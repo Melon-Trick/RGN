@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T17c/D60 : engagement extrait d'un reçu et admission ordonnée de deux corps.
+Cinq catégories `rgn.coordination-`, régressions directes de suivi,
+évitation, phase et exécution sur Windows/Linux. Instrumenter le pilote de
+coordination et suivi sous ASan/UBSan. Vérifier le package installé dans les
+préfixes existants, le format et le nommage des unités touchées.
+Profil opté `rgn.navigation-following-contracts profile-coordination 512`
+sur les deux croisements et leurs contrôles sans engagement, avec capture bornée.
+
 T17b/D59 : activation par profils, entrée de snapshot publique et raccord
 ORCA au suivi. Cinq catégories `rgn.navigation-avoidance-` et régressions
 directes suivi/phase/évitement/exécution sur Windows et Linux. Pilote

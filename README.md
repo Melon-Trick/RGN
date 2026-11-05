@@ -108,9 +108,11 @@ externes par une borne de déplacement et vérifie la couverture des voisins
 atteignables. Le [contrôle continu D58](docs/kernel.md#avoidance-admission)
 qualifie l'admission de phases préparées sur les hôtes de test, y compris le
 refus d'une trajectoire accélérée. Le [suivi par profil](docs/kernel.md#following-avoidance)
-utilise un snapshot à jour à chaque frontière dans Plan et Session. Il
-traite les voisins en responsabilité entière. La coordination des autorités
-reste ouverte.
+utilise un snapshot à jour à chaque frontière dans Plan et Session. Le
+[premier raccord de coordination](docs/kernel.md#ordered-coordination) peut
+contrôler la trajectoire contre une phase déjà appliquée si l'hôte maintient
+son engagement physique. Les acteurs externes gardent leurs bornes de
+déplacement. L'adoption de groupe et la révocation sûre restent ouvertes.
 
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des

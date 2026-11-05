@@ -137,6 +137,8 @@ public:
         if (matched != MovementStatus::ready)
             return finish(matched);
         const auto capacity = neighborCapacity(input, *avoidance_);
+        if (input.commitments.size() > capacity)
+            return finish(MovementStatus::phaseLimit);
         if (!work.work.consume(capacity))
             return finish(MovementStatus::workLimit);
         std::pmr::vector<std::size_t> indices(capacity, &work.memory);
@@ -151,7 +153,8 @@ public:
             candidate,
             trajectory,
             indices,
-            work);
+            work,
+            input.commitments);
     }
     PathFollowingEvaluation evaluate(const MovementPhaseContext& c,
                                      WorkContext& context) const override {
@@ -205,8 +208,17 @@ public:
                 const auto matched = avoidance_detail::matchAvoidanceObservation(
                     input, avoidance_->frame, c.observation);
                 require(matched == MovementStatus::ready, matched);
-                if (current.candidate.request().duration > input.population.settings().horizon)
+                const auto duration = current.candidate.request().duration;
+                if (duration > input.population.settings().horizon)
                     throw Failure{MovementStatus::unsupported, MovementRefusal::duration};
+                require(input.commitments.size() <= neighborCapacity(input, *avoidance_),
+                        MovementStatus::phaseLimit);
+                const auto covered =
+                    avoidance_detail::validateAvoidanceCommitments(input, duration, context.work);
+                if (covered != MovementStatus::ready)
+                    throw Failure{covered,
+                                  covered == MovementStatus::unsupported ? MovementRefusal::duration
+                                                                         : MovementRefusal::none};
             }
             const auto allowed = [&](const MovementModel* model) {
                 const auto less = [&](const Model& a, const MovementModel* b) {
@@ -313,7 +325,8 @@ public:
                              {}},
                             indices,
                             planes,
-                            context.work);
+                            context.work,
+                            input.commitments);
                         if (constraints->status != avoidance_detail::OrcaPopulationStatus::ready)
                             throw avoidanceFailure(constraints->status);
                         health();

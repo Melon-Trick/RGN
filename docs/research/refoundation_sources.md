@@ -453,3 +453,13 @@ validation continue sous occupations bornées et S103 pour les données
 temporelles et repères nécessaires à un filtre de mouvement. Le passage
 explicite d'un snapshot emprunté par tentative est une décision d'ownership
 RGN. L'adoption simultanée du modèle S05 reste une condition distincte.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S115 | Čáp, Novák, Kleiner, Selecký, [Prioritized Planning Algorithms for Trajectory Coordination of Multiple Mobile Robots](https://arxiv.org/abs/1409.2399) | Des trajectoires horodatées de priorité supérieure guident les admissions suivantes. La planification par priorité est généralement incomplète. RGN vérifie une phase déjà engagée et ne reprend pas les planificateurs de l'article. |
+| S116 | Gray et Lamport, [Consensus on Transaction Commit](https://arxiv.org/abs/cs/0408036) | La préparation locale et l'accord de plusieurs participants sont deux étapes distinctes. Les états inconnus imposent des conditions de progression. Le protocole d'une base distribuée ne fournit pas une capacité d'arrêt ou d'atomicité physique à RGN. |
+
+T17c/D60 combine S115 pour l'ordre d'admission, S113 pour l'inclusion des
+occupations futures et S114 pour la séparation par intervalles. S116 éclaire
+l'alternative d'une décision de groupe. La preuve RGN dépend aussi du reçu,
+de l'horloge et de l'engagement physique que l'hôte maintient.

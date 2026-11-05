@@ -220,8 +220,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [raccord D59](docs/kernel.md#following-avoidance) active l'évitement par
   profil et consomme les snapshots successifs dans Plan/Session. Deux parcours
   observés sur support et en volume qualifient la première tranche T17b en
-  responsabilité entière. L'interruption sous occupations dynamiques,
-  l'adoption réciproque et la coordination restent ouvertes.
+  responsabilité entière. [L'admission ordonnée D60](docs/kernel.md#ordered-coordination)
+  qualifie des croisements sur support et en volume contre une phase déjà
+  appliquée, sous garantie de suivi et d'horloge par l'hôte. L'interruption
+  sous occupations dynamiques, la révocation et l'adoption réciproque
+  conjointe restent ouvertes.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

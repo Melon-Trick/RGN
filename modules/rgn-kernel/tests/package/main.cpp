@@ -819,6 +819,8 @@ int main() {
     if (!commanded.command
         || followedOwner->report().policy->revision != rgn::SourceRevision{94, 1})
         return 59;
+    if (followedOwner->engagement())
+        return 107; // A proposed begin has no applied receipt.
     const auto neighborRegion = *rgn::Aabb::fromCorners({-1, -1, -1}, {1, 1, 1});
     const std::array<rgn::NeighborObservation, 1> neighborInputs{
         {{{{1}, {301, 1}, 1, 0, {{}, {}, {}, 0}, {}},

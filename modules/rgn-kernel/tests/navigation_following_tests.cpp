@@ -160,7 +160,8 @@ struct Fixture {
                      std::string_view key = steeringAlgorithms::seek,
                      std::optional<PathAvoidanceSettings> avoidance = {},
                      bool ground = false,
-                     bool vertical = false)
+                     bool vertical = false,
+                     std::size_t goal = 4)
         : options([&] {
               auto s = settings(persistent);
               s.following->maximumPolicyBytes = policyBytes;
@@ -191,12 +192,12 @@ struct Fixture {
           actual{physics, memory} {
         world->domain = Aabb::fromCorners({-5, -5, -5}, {10, 10, 10});
         NavigationBuilder b;
-        b.body({1}, world).configuration(configuration).source(source, {0}, {4});
+        b.body({1}, world).configuration(configuration).source(source, {0}, {goal});
         if (persistent) {
             auto made = b.planning(world)
                             .search(incremental)
                             .buildSession(source->states[0],
-                                          source->states[4],
+                                          source->states[goal],
                                           {{22, 1}, {40, 1}, {41, 1}},
                                           planning,
                                           memory);
@@ -210,7 +211,7 @@ struct Fixture {
                     "session proposal ready");
         } else {
             auto made = b.search(search).build(
-                source->states[0], source->states[4], {41, 1}, planning, memory);
+                source->states[0], source->states[goal], {41, 1}, planning, memory);
             require(bool(made.plan), "plan built");
             plan = std::move(made.plan);
             for (unsigned i = 0; i < 100 && plan->report().phase == NavigationPhase::planning; ++i)
@@ -843,7 +844,9 @@ AvoidancePopulation population(Fixture& fixture,
                                std::uint64_t revision,
                                std::optional<Vec3> peer = {},
                                double horizon = 4,
-                               SourceRevision frame = crowdFrame) {
+                               SourceRevision frame = crowdFrame,
+                               std::optional<MovementObservation> engaged = {},
+                               double maximumActorSpeed = 1) {
     const auto self = fixture.host.observe({1}, fixture.actual);
     const auto envelope = [](Vec3 point) {
         constexpr Vec3 half{.1, .1, .1};
@@ -851,11 +854,15 @@ AvoidancePopulation population(Fixture& fixture,
     };
     std::vector<NeighborObservation> observations{
         {self, envelope(self.state.position), NeighborKnowledge::linearVelocity, {}}};
+    if (engaged)
+        observations.push_back(
+            {*engaged, envelope(engaged->state.position), NeighborKnowledge::linearVelocity, {}});
     if (peer)
-        observations.push_back({{{2}, self.source, 1, self.time, {*peer, {}, {}, 0}, {}},
-                                envelope(*peer),
-                                NeighborKnowledge::positionOnly,
-                                {}});
+        observations.push_back(
+            {{{engaged ? 3u : 2u}, self.source, 1, self.time, {*peer, {}, {}, 0}, {}},
+             envelope(*peer),
+             NeighborKnowledge::positionOnly,
+             {}});
     const auto snapshot = NeighborPopulationBuilder()
                               .observations(observations)
                               .build({{81, revision},
@@ -863,13 +870,15 @@ AvoidancePopulation population(Fixture& fixture,
                                       self.time,
                                       self.time,
                                       Aabb::fromCorners({-30, -30, -30}, {30, 30, 30})},
-                                     {2, 2, 65536},
+                                     {observations.size(), 2, 65536},
                                      fixture.setup,
                                      fixture.memory);
     require(snapshot.status == NeighborStatus::ready && snapshot.source,
             "publish current neighbors");
     const auto result = AvoidancePopulation::prepare(
-        snapshot.source, {horizon, 1, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9}, fixture.setup);
+        snapshot.source,
+        {horizon, maximumActorSpeed, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
+        fixture.setup);
     require(result.status == NeighborStatus::ready && result.population,
             "prepare one shared population");
     return *result.population;
@@ -1048,15 +1057,286 @@ void avoidanceResources() {
                 && !fixture.host.snapshot().owner,
             "zero capacity refuses a relevant neighbor without truncation");
 }
+struct Crossing {
+    Fixture follower;
+    SceneWorld leaderWorld;
+    MovementState first, last;
+    WorkBudget leaderWork{credits}, leaderPhysics{credits};
+    WorkContext actual;
+    ForceHost host;
+    std::optional<MovementExecution> leader;
+
+    Crossing(bool ground,
+             double duration,
+             std::size_t goal = 2,
+             PathAvoidanceSettings settings = avoidanceSettings)
+        : follower(!ground,
+                   65536,
+                   steeringAlgorithms::seek,
+                   settings,
+                   ground,
+                   !ground && goal == 2,
+                   goal),
+          leaderWorld(BoxBodyWorld{{2},
+                                   follower.world->revision(),
+                                   follower.world->gravity(),
+                                   {.1, .1, .1},
+                                   ground,
+                                   0,
+                                   20},
+                      ground ? std::vector<Platform>{{-5, 10, -5, 10}} : std::vector<Platform>{}),
+          first{{1, ground ? 0. : 2., -2}, {}, follower.source->states[0].support, 0},
+          last{{1, first.position.y, 2}, {}, first.support, 0},
+          actual{leaderPhysics, follower.memory},
+          host(leaderWorld,
+               leaderWorld,
+               {2},
+               first,
+               {2,
+                1000,
+                20,
+                20,
+                1e-7,
+                1e-7,
+                1e-7,
+                65536,
+                ground ? ForceConstraint::support : ForceConstraint::freeSpace,
+                1e-7}) {
+        leaderWorld.domain = follower.world->domain;
+        const auto model = follower.source->model;
+        const auto prepared = prepareMovement(*model,
+                                              {first, last, {2}, duration},
+                                              leaderWorld,
+                                              {65536, 1e-7, 1e-7},
+                                              leaderWork,
+                                              follower.memory);
+        require(prepared.status == MovementStatus::ready && prepared.candidate,
+                "leader trajectory prepared by the real model");
+        leader.emplace(model,
+                       *prepared.candidate,
+                       leaderWorld,
+                       MovementExecutionSettings{1e-6, 1e-6, 1e-6, .125, 65536},
+                       SourceRevision{83, 1},
+                       leaderWork,
+                       follower.memory);
+        require(follower.follow(follower.executionWork).committed,
+                "follower owns its planned route");
+    }
+
+    void begin(bool unresolved = false) {
+        require(!leader->engagement(), "no engagement before begin");
+        const auto command = leader->propose(host.observe({2}, actual), .125);
+        require(command.command && !leader->engagement(), "pending command has no engagement");
+        if (unresolved) {
+            leader->acknowledge({command.command->execution(),
+                                 command.command->sequence(),
+                                 ExecutionReceiptStatus::unknown,
+                                 {},
+                                 {}});
+            require(!leader->engagement() && leader->pending(),
+                    "unknown receipt keeps the barrier");
+        }
+        applyLeader(*command.command);
+        require(leader->engagement().has_value(), "applied begin exposes an engagement");
+    }
+
+    void applyLeader(const MovementCommand& command) {
+        const auto receipt = host.submit(command, actual);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "leader applies the scheduled command");
+        leader->acknowledge(receipt);
+    }
+
+    void applyFollower(const MovementCommand& command) {
+        const auto receipt = follower.host.submit(command, follower.actual);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "follower applies the scheduled command");
+        follower.acknowledge(receipt);
+    }
+
+    ExecutionProposal proposeWith(const MovementEngagement& engagement,
+                                  std::uint64_t revision,
+                                  std::optional<Vec3> external = {},
+                                  bool stale = false) {
+        auto observed = host.observe({2}, actual);
+        if (stale)
+            ++observed.version;
+        const auto view = population(follower, revision, external, 4, crowdFrame, observed, 5);
+        const std::array entries{AvoidanceCommitment{1, engagement, 1e-6}};
+        const AvoidancePhaseInput input{view, 0, entries};
+        return follower.propose(&input);
+    }
+};
+
+void coordinationCrossing(bool reportMetrics = true) {
+    for (bool ground : {true, false}) {
+        Crossing crossing(ground, 4);
+        crossing.begin();
+        auto& follower = crossing.follower;
+        Fixture independent(
+            !ground, 65536, steeringAlgorithms::seek, avoidanceSettings, ground, !ground, 2);
+        require(independent.follow(independent.executionWork).committed,
+                "independent control route");
+        const auto peer = crossing.host.snapshot();
+        const auto ordinary = population(independent, 1, {}, 4, crowdFrame, peer, 5);
+        const AvoidancePhaseInput ordinaryInput{ordinary, 0};
+        const auto blocked = independent.propose(&ordinaryInput);
+        require(!blocked.command
+                    && blocked.update.report.problem.movement == MovementStatus::refused,
+                "full independent responsibility cannot admit the crossing");
+
+        const auto started = crossing.proposeWith(*crossing.leader->engagement(), 1);
+        require(started.command && started.command->kind() == MovementCommandKind::begin,
+                "the receipt-backed tube permits the first crossing phase");
+        crossing.applyFollower(*started.command);
+        double minimum =
+            (crossing.host.snapshot().state.position - follower.host.snapshot().state.position)
+                .length();
+        for (unsigned step = 0; step < 32; ++step) {
+            if (step == 16) {
+                const auto committed = crossing.leader->engagement();
+                require(committed && committed->observation().time == 2
+                            && committed->remaining() == 2,
+                        "mid-phase observation anchors the exact remaining interval");
+                const auto transition = crossing.proposeWith(*committed, 2);
+                require(transition.command
+                            && transition.command->kind() == MovementCommandKind::transition,
+                        "the second phase consumes the newer applied commitment");
+                crossing.applyFollower(*transition.command);
+            }
+            // The test host schedules both steps on the same clock and
+            // publishes their observations only after both succeed.
+            const auto a =
+                crossing.leader->propose(crossing.host.observe({2}, crossing.actual), .125);
+            const auto b = follower.propose();
+            require(a.command && b.command && !crossing.leader->engagement(),
+                    "two scheduled advances");
+            crossing.applyLeader(*a.command);
+            crossing.applyFollower(*b.command);
+            const auto observedA = crossing.host.snapshot(), observedB = follower.host.snapshot();
+            require(observedA.time == observedB.time, "the scheduled phase clocks agree");
+            minimum =
+                std::min(minimum, (observedA.state.position - observedB.state.position).length());
+        }
+        const auto observedA = crossing.host.snapshot(), observedB = follower.host.snapshot();
+        require(crossing.leader->report().phase == ExecutionPhase::completed
+                    && follower.report().phase == ExecutionPhase::completed
+                    && !crossing.leader->engagement() && !observedA.owner && !observedB.owner
+                    && (observedA.state.position - crossing.last.position).length() < 1e-6
+                    && (observedB.state.position - follower.source->states[2].position).length()
+                           < 1e-6
+                    && minimum > .65,
+                "both agents complete with observed separation and release");
+        if (reportMetrics)
+            std::printf("coordinated %s minimum_sample_gap=%.6f follower_peak=%zu\n",
+                        ground ? "support" : "volume",
+                        minimum,
+                        follower.report().peakPreparationBytes);
+    }
+}
+
+void coordinationGeometry() {
+    Crossing simultaneous(true, 2, 1);
+    simultaneous.begin();
+    const auto collision = simultaneous.proposeWith(*simultaneous.leader->engagement(), 1);
+    require(!collision.command
+                && collision.update.report.problem.movement == MovementStatus::unsupported
+                && collision.update.report.problem.refusal == MovementRefusal::coverage
+                && !simultaneous.follower.host.snapshot().owner,
+            "identical midpoint arrival times refuse the otherwise prepared phase");
+    Crossing outside(true, 4, 1);
+    outside.begin();
+    const auto blocked = outside.proposeWith(*outside.leader->engagement(), 1, Vec3{1, 0, 0});
+    require(!blocked.command
+                && blocked.update.report.problem.movement == MovementStatus::unsupported
+                && !outside.follower.host.snapshot().owner,
+            "a separate actor with unknown velocity still blocks the trajectory");
+}
+
+void coordinationReceipts() {
+    Crossing crossing(true, 4);
+    crossing.begin(true);
+    const auto phase = crossing.leader->engagement();
+    require(phase && phase->receiptSequence() == 1
+                && phase->observation().owner == SourceRevision{83, 1} && phase->remaining() == 4,
+            "first applied receipt supplies the observed identity and phase duration");
+    const auto bounds = phase->bounds(0, 4, crossing.actual);
+    require(bounds.status == MovementStatus::ready && bounds.bounds
+                && bounds.bounds->classify(crossing.first.position) == PointRelation::inside
+                && bounds.bounds->classify(crossing.last.position) == PointRelation::inside,
+            "whole engagement bound includes both endpoints");
+    require(phase->bounds(0, std::nextafter(4., 5.), crossing.actual).status
+                == MovementStatus::invalidInput,
+            "bounds never extend the admitted phase");
+    crossing.leader->requestInterruption();
+    require(!crossing.leader->engagement(), "interruption request stops export of new commitments");
+    const auto stop = crossing.leader->propose(crossing.host.observe({2}, crossing.actual), .125);
+    require(stop.command && stop.command->kind() == MovementCommandKind::interrupt,
+            "original authority still issues the stop");
+    const auto pending = crossing.host.submit(*stop.command, crossing.actual);
+    require(pending.status == ExecutionReceiptStatus::unknown,
+            "host acknowledges a stop only after the safety step");
+    crossing.leader->acknowledge(pending);
+    require(!crossing.leader->engagement() && crossing.leader->pending(),
+            "an unknown stop result does not export a new engagement");
+    crossing.host.safetyTick(.125, crossing.actual);
+    const auto applied = crossing.host.reconcile(
+        stop.command->execution(), stop.command->sequence(), crossing.actual);
+    require(applied.status == ExecutionReceiptStatus::applied,
+            "stop reconciled from observed rest");
+    crossing.leader->acknowledge(applied);
+    require(crossing.leader->report().phase == ExecutionPhase::interrupted
+                && !crossing.leader->engagement(),
+            "observed stop does not export an engagement");
+}
+
+void coordinationEpochs() {
+    Crossing stale(true, 4);
+    stale.begin();
+    const auto mismatch = stale.proposeWith(*stale.leader->engagement(), 1, {}, true);
+    require(!mismatch.command && mismatch.update.report.problem.movement == MovementStatus::stale,
+            "a commitment must match the snapshot observation version");
+    Crossing shortPeer(true, 1.5, 1);
+    shortPeer.begin();
+    const auto tooShort = shortPeer.proposeWith(*shortPeer.leader->engagement(), 1);
+    require(!tooShort.command
+                && tooShort.update.report.problem.movement == MovementStatus::unsupported
+                && tooShort.update.report.problem.refusal == MovementRefusal::duration,
+            "a partial peer phase never admits a longer follower phase");
+}
+
+void coordinationResources() {
+    auto limits = avoidanceSettings;
+    limits.maximumNeighbors = 0;
+    Crossing bounded(true, 4, 1, limits);
+    bounded.begin();
+    const auto phase = bounded.leader->engagement();
+    const auto tooMany = bounded.proposeWith(*phase, 1);
+    require(!tooMany.command
+                && tooMany.update.report.problem.movement == MovementStatus::phaseLimit,
+            "commitment storage obeys the profile's explicit neighbor quota");
+    WorkBudget empty(0);
+    WorkContext work{empty, bounded.follower.memory};
+    const auto exhausted = phase->bounds(0, 1, work);
+    require(exhausted.status == MovementStatus::workLimit && !exhausted.bounds && empty.used() == 0,
+            "peer bounds share the supplied cumulative budget");
+}
 }
 int main(int argc, char** argv) {
     try {
-        if (argc == 3 && std::string_view(argv[1]) == "profile") {
+        const std::string_view mode = argc > 1 ? argv[1] : "";
+        if (argc == 3 && (mode == "profile" || mode == "profile-coordination")) {
             std::size_t count{};
             const std::string_view s = argv[2];
             auto v = std::from_chars(s.data(), s.data() + s.size(), count);
             if (v.ec != std::errc{} || v.ptr != s.data() + s.size() || !count || count > 1000000)
                 return 2;
+            if (mode == "profile-coordination") {
+                for (std::size_t i = 0; i < count; ++i)
+                    coordinationCrossing(false);
+                std::printf("sets=%zu crossings=%zu arrivals=%zu\n", count, count * 2, count * 4);
+                return 0;
+            }
             Metrics total;
             for (std::size_t i = 0; i < count; ++i) {
                 auto m = native();
@@ -1101,6 +1381,16 @@ int main(int argc, char** argv) {
             avoidanceGeometry();
         else if (c == "avoidance-resources")
             avoidanceResources();
+        else if (c == "coordination-crossing")
+            coordinationCrossing();
+        else if (c == "coordination-geometry")
+            coordinationGeometry();
+        else if (c == "coordination-receipts")
+            coordinationReceipts();
+        else if (c == "coordination-epochs")
+            coordinationEpochs();
+        else if (c == "coordination-resources")
+            coordinationResources();
         else
             return 2;
         std::printf("navigation following %s passed\n", argv[1]);

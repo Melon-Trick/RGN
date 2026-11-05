@@ -132,6 +132,16 @@ ExecutionReport MovementExecution::report() const noexcept {
             peakPreparationBytes_,
             policyReport_};
 }
+std::optional<MovementEngagement> MovementExecution::engagement() const noexcept {
+    if (busy_ || pending_ || phase_ != ExecutionPhase::active || phaseFinished_
+        || authority_ != ExecutionAuthority::owned || interruptRequested_
+        || problem_.issue != ExecutionIssue::none || !observed_ || observed_->owner != execution_
+        || !candidate_ || !model_ || elapsed_ >= candidate_->request().duration
+        || observed_->time != startTime_ + phaseBegin_ + elapsed_
+        || coherent().issue != ExecutionIssue::none)
+        return {};
+    return MovementEngagement{*observed_, sequence_, elapsed_, *candidate_, model_};
+}
 bool MovementExecution::validSettings() const noexcept {
     return std::isfinite(settings_.positionTolerance) && settings_.positionTolerance >= 0
            && std::isfinite(settings_.velocityTolerance) && settings_.velocityTolerance >= 0
