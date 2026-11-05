@@ -1535,6 +1535,54 @@ leurs headers. `main.cpp`, `view.cpp`, `viewport.cpp` et `scenario.h` sont
 hors de cette base Linux. Leur compilation et les captures Windows
 couvrent le chemin graphique. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
 
-La première scène planifie depuis un support. L'arrêt en vol maintient
-le corps observé. La reprise depuis une observation aérienne, le lissage
-et le suivi des jonctions restent des qualifications distinctes.
+La première scène D83 planifie depuis un support. La [reprise aérienne](#studio-mixed-resume)
+étend ce parcours. Le lissage et le suivi des jonctions restent des
+qualifications distinctes.
+
+<a id="studio-mixed-resume"></a>
+
+## Reprise depuis l'observation en vol — T18h/D84
+
+Après un arrêt, une demande explicite peut reprendre le trajet mixte vers
+un support. Le plan conserve le corps, la pose, la vitesse, le repère et
+la révision observés. Le temps physique reste au dernier reçu pendant la
+recherche. Dans le Volume, la pose devient son ancre exacte si la conversion
+de repère permet de retrouver le point monde. Sous le Volume ou hors de
+ses autres bornes, l'hôte vérifie d'abord le corps dans la scène connue.
+Il propose jusqu'à deux raccords vers les ports aériens du profil. Le
+modèle déclaré et le contrôle continu du corps déterminent leurs coûts et
+leur faisabilité. Les mouvements peuvent rejoindre la sortie directement.
+
+Un élargissement du Volume aurait changé la résolution et les quotas de
+la scène. Une projection vers une feuille aurait remplacé l'état physique
+de départ. La reprise conserve le Volume existant. Elle ajoute au plus
+un état de requête sans arc natif et deux liens déclarés, en **O(1)**
+stockage hors sources et scratch des callbacks. Le contrôle de pose et la
+génération utilisent le crédit du plan, puis le solveur et le préparateur
+consomment ce même crédit. [LaValle, état de phase et contraintes](https://lavalle.pl/planning/ch14.pdf),
+[OMPL, propagation de l'état](https://ompl.kavrakilab.org/classompl_1_1control_1_1StatePropagator.html),
+[Detour, liens explicites](https://recastnav.com/structdtOffMeshConnection.html).
+
+Une géométrie bloquée, un provider sans données ou un crédit épuisé sont
+distingués. Le maintien reste sur l'ancien crédit physique après un refus.
+Une recherche entièrement préparée ouvre le crédit de la nouvelle demande.
+Le premier reçu confirme une nouvelle autorité après la libération de
+l'ancienne. Une édition pendant la réception reprise attend le support
+observé pour publier, comme dans D83.
+
+Les quatre catégories de reprise et douze régressions passent sur Windows
+et Linux. Les quatre cas et le trajet mixte de référence passent sous
+ASan/UBSan Linux. Le nommage automatisé couvre `journey.cpp`, `settings.cpp`
+et `journey_tests.cpp` avec leurs headers. Les unités graphiques modifiées
+`main.cpp` et `scenario.h` sont hors de cette base Linux et ont été compilées
+sous Windows. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
+
+Le scénario graphique arrête le corps à `(36, 16,02625, 64)` environ,
+sous le Volume de recherche. Le trajet repris contient quatre phases,
+arrive à `(46, 16, 64)` à 8,143 s simulées et libère le corps au repos.
+La reprise utilise 2 684 crédits de navigation dans ce scénario. Le
+résultat est observé dans la fenêtre avec l'option `--scenario resume`.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','mixed','--scenario','resume','--frames','400','--simulation-delta','0.05'
+```

@@ -12,7 +12,7 @@ def main():
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--timeout", type=float, default=40)
-    parser.add_argument("--case", action="append", choices=["forward", "roundtrip", "airborne", "interruption", "edited", "editing"])
+    parser.add_argument("--case", action="append", choices=["forward", "roundtrip", "airborne", "interruption", "edited", "editing", "resumed"])
     parser.add_argument("--width", type=int, default=1200)
     parser.add_argument("--height", type=int, default=850)
     parser.add_argument("--domain", choices=["ground", "volume", "mixed"], default="ground")
@@ -45,8 +45,11 @@ def main():
             parser.error("Volume pending-publication timing is verified by native tests; no fixed-frame capture for that transient state")
     if args.domain == "mixed":
         cases = [case for case in cases if case[0] != "editing"]
+        cases.append(("resumed", "resume", 400, "arrived"))
         if args.case and "editing" in args.case:
             parser.error("Mixed publication timing is verified by the native tests")
+    elif args.case and "resumed" in args.case:
+        parser.error("Airborne recovery is a mixed Studio scenario")
     if args.case:
         cases = [case for case in cases if case[0] in args.case]
     for name, scenario, frames, expected in cases:
@@ -65,12 +68,17 @@ def main():
         time = float(time)
         position = [float(n) for n in position.split(",")]
         assert phase == expected and time > 0 and int(nav) > 0 and int(physical) > 0, (name, matches)
-        if name in ("forward", "roundtrip", "edited"):
-            destination = goal if name == "forward" else edited_goal if name == "edited" else spawn
+        if name in ("forward", "roundtrip", "edited", "resumed"):
+            destination = goal if name in ("forward", "resumed") else edited_goal if name == "edited" else spawn
             assert owner == "free" and all(abs(a-b) <= 1e-7 for a, b in zip(position, destination)), (name, matches)
             assert velocity == [0, 0, 0], (name, velocity)
             if name == "edited":
                 assert "RGN Edit: phase=published revision=2 issue=0 replanned=yes" in run.stdout, run.stdout
+            if name == "resumed":
+                held = re.search(r"RGN Resume: time=(\S+) position=([^\s]+)", run.stdout)
+                assert held and 0 < float(held[1]) < time, run.stdout
+                held_y = float(held[2].split(",")[1])
+                assert spawn[1] < held_y < config["origin"][1] + config["volumeBounds"][0][1], run.stdout
         elif name in ("airborne", "editing"):
             assert owner == "held" and (args.domain == "volume" or position[1] > spawn[1]), (name, matches)
             if name == "editing":
@@ -87,7 +95,7 @@ def main():
     if "forward" in times and "roundtrip" in times:
         assert times["roundtrip"] > times["forward"]
     (output / "summary.json").write_text(json.dumps({"binary_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
-        "scope": "real desktop forward/return, airborne observation, physical interruption, airborne geometry edit then explicit replan and observed arrival",
+        "scope": "real desktop journeys with observed arrival, interruption, scene publication or explicit airborne recovery according to the selected cases",
         "domain": args.domain, "cases": results}, indent=2)+"\n", encoding="utf-8")
     print(f"PASS {len(results)} real Studio scenarios; inspect captures before claiming visual qualification")
 

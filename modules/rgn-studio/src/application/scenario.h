@@ -13,6 +13,7 @@ namespace scenario_format {
 inline constexpr auto summary =
     "RGN Journey: phase=%s time=%.17g position=%.17g,%.17g,%.17g owner=%s nav=%llu host=%llu velocity=%.17g,%.17g,%.17g\n";
 inline constexpr auto editSummary = "RGN Edit: phase=%s revision=%llu issue=%u replanned=%s\n";
+inline constexpr auto resumeSummary = "RGN Resume: time=%.17g position=%.17g,%.17g,%.17g\n";
 inline constexpr auto proposalSummary =
     "RGN Prepared: revision=%llu:%llu search_cost=%.17g proposal_cost=%.17g phases=%zu smoothing=%s attempts=%zu shortcuts=%zu\n";
 inline constexpr auto followingSummary =
@@ -46,10 +47,22 @@ public:
                      && !returning_) {
                 request(JourneyAction::planReverse);
                 returning_ = true;
-            } else if (settings_.scenario == Scenario::interrupt && phase == JourneyPhase::executing
+            } else if ((settings_.scenario == Scenario::interrupt
+                        || settings_.scenario == Scenario::resume)
+                       && phase == JourneyPhase::executing
                        && !journey_.view().observation.state.support && !interrupted_) {
                 request(JourneyAction::interrupt);
                 interrupted_ = true;
+            } else if (settings_.scenario == Scenario::resume && phase == JourneyPhase::stopped
+                       && interrupted_ && !resumed_) {
+                const auto held = journey_.view().observation;
+                if (held.owner || held.state.support || held.state.velocity != Vec3{})
+                    throw std::runtime_error("Resume scenario requires an observed airborne stop");
+                const auto position = held.state.position;
+                std::printf(
+                    scenario_format::resumeSummary, held.time, position.x, position.y, position.z);
+                request(JourneyAction::planForward);
+                resumed_ = true;
             } else if (settings_.scenario == Scenario::edit && phase == JourneyPhase::executing
                        && !journey_.view().observation.state.support && !edited_
                        && (settings_.domain != SceneDomain::mixed
@@ -213,6 +226,6 @@ private:
     const Settings& settings_;
     const PreviewScene& scene_;
     SceneJourney& journey_;
-    bool returning_{}, interrupted_{}, edited_{}, replanned_{};
+    bool returning_{}, interrupted_{}, edited_{}, replanned_{}, resumed_{};
 };
 } // namespace rgn::studio

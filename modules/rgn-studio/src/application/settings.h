@@ -16,7 +16,8 @@ enum class Scenario {
     forward,
     roundtrip,
     interrupt,
-    edit
+    edit,
+    resume
 };
 struct Settings {
     int width{};

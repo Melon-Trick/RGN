@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T18h/D84 couvre la reprise Studio à partir d'un maintien observé en vol.
+Cibler `^rgn[.]studio-(resume-|mixed-|settings$|force-mixed-|journey-(journeys|controls)$|volume-(journeys|interruption)$|edit-publication$)`
+sur Windows et Linux. Rejouer `resume-flight`, `resume-entry`,
+`resume-refusals`, `resume-publication` et `mixed-journeys` dans
+`rgn.studio-journey-sanitized`. Exécuter le scénario Windows `--domain mixed
+--scenario resume` et le pilote `journey_desktop.py --domain mixed --case resumed`.
+
 T18g/D83 couvre la recherche et l'exécution Studio à partir de Ground et Volume.
 Cibler `^rgn[.]studio-(mixed-|settings$|force-mixed-|journey-(journeys|controls|profiles)$|volume-(geometry|journeys|interruption)$|edit-(admission|publication)$)`
 sur Windows et Linux. Rejouer `mixed-journeys`, `mixed-refusals` et

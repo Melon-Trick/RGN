@@ -167,9 +167,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [raccord cardinal](docs/kernel.md#mixed-frame-movement) qualifie la
   conversion des poses et vitesses des sources aux axes différents.
   Le [trajet mixte Studio](docs/studio.md#studio-mixed-journey) relie les deux
-  providers, la physique, l'édition et la fenêtre Windows. Restent la reprise
-  depuis l'air, les empreintes tournantes, les rotations non cardinales et la
-  qualification des jonctions dans les autres hôtes cibles.
+  providers, la physique, l'édition et la fenêtre Windows. La
+  [reprise aérienne](docs/studio.md#studio-mixed-resume) repart de la pose
+  observée, dans le Volume ou via un raccord déclaré. Restent les empreintes
+  tournantes, les rotations non cardinales et la qualification des jonctions
+  dans les autres hôtes cibles.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,

@@ -885,6 +885,266 @@ void mixedPublication() {
                 && held.state.velocity == Vec3{} && !held.owner,
             "airborne rest keeps its original physical scene until support is observed");
 }
+enum class StopLocation {
+    takeoff,
+    cruise
+};
+
+struct AirborneStop {
+    MovementObservation observation;
+    SourceRevision oldOwner;
+    std::uint64_t physicalWork;
+};
+
+AirborneStop stopInAir(SceneJourney& journey, StopLocation location) {
+    require(journey.plan(false), "mixed plan starts on the platform");
+    ready(journey);
+    for (unsigned tick = 0; tick < 256; ++tick) {
+        journey.step();
+        const auto observed = journey.view().observation;
+        if (observed.owner && !observed.state.support
+            && (location == StopLocation::takeoff || journey.currentModel() == "rgn.flight")) {
+            journey.interrupt();
+            finish(journey);
+            const auto held = journey.view().observation;
+            require(journey.phase() == JourneyPhase::stopped && !held.owner && !held.state.support
+                        && held.state.velocity == Vec3{} && held.time > observed.time,
+                    "interruption leaves a verified held pose");
+            return {held, *observed.owner, journey.physicalUsed()};
+        }
+    }
+    throw std::runtime_error("mixed airborne phase not observed");
+}
+
+void checkResume(SceneJourney& journey,
+                 const AirborneStop& stop,
+                 std::string_view firstModel,
+                 Vec3 destination,
+                 bool reverse = false) {
+    require(journey.plan(reverse), "explicit airborne replan is admitted");
+    const auto planning = journey.view().observation;
+    require(planning.state == stop.observation.state && planning.time == stop.observation.time
+                && planning.source == stop.observation.source
+                && planning.version == stop.observation.version && !planning.owner
+                && journey.physicalUsed() == stop.physicalWork,
+            "planning keeps the old body, clock, scene and physical grant");
+    ready(journey);
+    const auto proposed = journey.view();
+    require(!proposed.prediction.empty()
+                && proposed.prediction.front().from == planning.state.position
+                && proposed.observation.time == planning.time && !proposed.observation.owner,
+            "prepared recovery starts at the exact observed position");
+    journey.step();
+    const auto started = journey.view().observation;
+    require(started.owner && started.owner != stop.oldOwner && started.source == planning.source
+                && started.body.value == planning.body.value && started.time > planning.time
+                && journey.currentModel() == firstModel,
+            "a fresh owner starts the expected physical phase from the observed state");
+    finish(journey);
+    const auto arrived = journey.view().observation;
+    if (journey.phase() == JourneyPhase::failed) {
+        const auto report = journey.report();
+        std::fprintf(stderr,
+                     "mixed recovery failed: %.*s issue=%d movement=%d at %.17g,%.17g,%.17g\n",
+                     static_cast<int>(report.problem.size()),
+                     report.problem.data(),
+                     static_cast<int>(report.execution.issue),
+                     static_cast<int>(report.execution.movement),
+                     arrived.state.position.x,
+                     arrived.state.position.y,
+                     arrived.state.position.z);
+    }
+    require(journey.phase() == JourneyPhase::arrived && arrived.source == planning.source
+                && !arrived.owner && arrived.state.support && arrived.state.velocity == Vec3{}
+                && arrived.state.position == destination && arrived.time > started.time,
+            "resumed trajectory lands at the supported goal");
+}
+
+void mixedResume(StopLocation location) {
+    const auto definition = defaultMixedPreview();
+    auto geometry = scene(definition);
+    SceneJourney journey(geometry,
+                         {builder, volumeBuilder},
+                         defaultMixedJourneySettings(),
+                         {1},
+                         *std::pmr::new_delete_resource());
+    const auto stopped = stopInAir(journey, location);
+    const auto& volume = *geometry.volume().volume;
+    const auto local = stopped.observation.state.position - volume.origin();
+    const auto inside = volume.bounds().classify(local) == PointRelation::inside;
+    require(inside == (location == StopLocation::cruise),
+            "hold is in the expected coverage region");
+    checkResume(journey,
+                stopped,
+                inside ? "rgn.flight" : "rgn.transfer",
+                definition.origin + definition.goal);
+}
+
+struct LocateFault {
+    Vec3 position;
+    VolumeStatus status;
+};
+
+class FaultVolume final : public Volume {
+public:
+    FaultVolume(std::unique_ptr<Volume> base, const std::optional<LocateFault>& fault)
+        : base_(std::move(base)), fault_(fault) {}
+    SourceRevision revision() const noexcept override {
+        return base_->revision();
+    }
+    Aabb bounds() const noexcept override {
+        return base_->bounds();
+    }
+    Vec3 origin() const noexcept override {
+        return base_->origin();
+    }
+    VolumeSettings settings() const noexcept override {
+        return base_->settings();
+    }
+    bool fullyKnown() const noexcept override {
+        return base_->fullyKnown();
+    }
+    const VolumeBuildStatistics& statistics() const noexcept override {
+        return base_->statistics();
+    }
+    VolumeCellResult locate(Vec3 position, WorkContext& context) const override {
+        if (!fault_ || position != fault_->position)
+            return base_->locate(position, context);
+        if (fault_->status == VolumeStatus::workLimit) {
+            static_cast<void>(context.work.consume(context.work.limit() - context.work.used()));
+            static_cast<void>(context.work.consume(1));
+        }
+        return {fault_->status, {}, {}};
+    }
+    VolumeCellResult cell(VolumeCellId id, std::size_t bytes, WorkContext& context) const override {
+        return base_->cell(id, bytes, context);
+    }
+    VolumeVisitResult visit(const Aabb& bounds,
+                            VolumeCellSink& sink,
+                            std::size_t bytes,
+                            WorkContext& context) const override {
+        return base_->visit(bounds, sink, bytes, context);
+    }
+    VolumeRegionResult
+    classify(const Aabb& bounds, std::size_t bytes, WorkContext& context) const override {
+        return base_->classify(bounds, bytes, context);
+    }
+
+private:
+    std::unique_ptr<Volume> base_;
+    const std::optional<LocateFault>& fault_;
+};
+
+class FaultVolumeBuilder final : public VolumeBuilder {
+public:
+    std::optional<LocateFault> fault;
+    VolumeBuildResult build(VolumeGeometry& geometry,
+                            const VolumeBuildInput& input,
+                            VolumeSettings settings,
+                            VolumeBuildLimits limits,
+                            WorkBudget& work,
+                            std::pmr::memory_resource& memory) const override {
+        auto result = volumeBuilder.build(geometry, input, settings, limits, work, memory);
+        if (result.volume)
+            result.volume = std::make_unique<FaultVolume>(std::move(result.volume), fault);
+        return result;
+    }
+};
+
+void checkHeld(SceneJourney& journey, const AirborneStop& stop) {
+    const auto refused = journey.view().observation;
+    require(journey.phase() == JourneyPhase::failed && refused.state == stop.observation.state
+                && refused.source == stop.observation.source
+                && refused.time == stop.observation.time && !refused.owner
+                && journey.physicalUsed() == stop.physicalWork,
+            "refused recovery preserves the held body and its old physical budget");
+    journey.step();
+    const auto still = journey.view().observation;
+    require(still.state == refused.state && still.time > refused.time
+                && journey.physicalUsed() > stop.physicalWork,
+            "holding keeps using the previous grant after a planning refusal");
+}
+
+void mixedResumeRefusals() {
+    const auto config = defaultMixedJourneySettings();
+    for (const auto status : {VolumeStatus::missingData, VolumeStatus::workLimit}) {
+        FaultVolumeBuilder volume;
+        auto& memory = *std::pmr::new_delete_resource();
+        PreviewScene geometry(defaultMixedPreview(), {builder, volume}, {1, 1}, memory);
+        SceneJourney journey(geometry, {builder, volume}, config, {1}, memory);
+        const auto stopped = stopInAir(journey, StopLocation::cruise);
+        volume.fault = LocateFault{
+            stopped.observation.state.position - geometry.volume().volume->origin(), status};
+        if (journey.plan(false))
+            finish(journey);
+        const auto report = journey.report();
+        const auto source = status == VolumeStatus::missingData ? SearchSourceStatus::missingData
+                                                                : SearchSourceStatus::workLimit;
+        const auto search = status == VolumeStatus::missingData ? SearchStatus::missingData
+                                                                : SearchStatus::workLimit;
+        require(report.source == source || report.search.status == search
+                    || (status == VolumeStatus::workLimit
+                        && report.navigation.issue == NavigationIssue::workLimit),
+                "native anchor distinguishes unavailable data and work exhaustion");
+        checkHeld(journey, stopped);
+    }
+
+    for (bool obstructed : {false, true}) {
+        auto definition = defaultMixedPreview();
+        definition.volume->bounds = Aabb::fromCorners({0, 2.5, -2}, {16, 4.125, 2});
+        if (obstructed)
+            definition.obstacles.push_back(*Aabb::fromCorners({3.6, 4.55, -.1}, {3.79, 4.6, .1}));
+        auto geometry = scene(definition);
+        SceneJourney journey(
+            geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+        const auto stopped = stopInAir(journey, StopLocation::takeoff);
+        if (obstructed) {
+            require(journey.plan(true), "known recovery geometry is searched");
+            finish(journey);
+            require(journey.report().search.status == SearchStatus::noPath,
+                    "known obstacle rejects the recovery that otherwise reaches the exit");
+            checkHeld(journey, stopped);
+        } else {
+            checkResume(
+                journey, stopped, "rgn.transfer", definition.origin + definition.spawn, true);
+        }
+    }
+}
+
+void mixedResumePublication() {
+    auto definition = defaultMixedPreview();
+    auto geometry = scene(definition);
+    const auto config = defaultMixedJourneySettings();
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+    const auto stopped = stopInAir(journey, StopLocation::cruise);
+    require(journey.plan(false), "airborne plan for publication");
+    ready(journey);
+    for (unsigned tick = 0; tick < 256; ++tick) {
+        journey.step();
+        if (journey.currentModel() == "rgn.transfer"
+            && journey.view().observation.state.velocity.y < 0)
+            break;
+    }
+    const auto landing = journey.view().observation;
+    require(landing.owner && landing.owner != stopped.oldOwner && !landing.state.support
+                && journey.currentModel() == "rgn.transfer" && landing.state.velocity.y < 0,
+            "new owner is descending on the original scene");
+    definition.obstacles.clear();
+    require(journey.requestEdit(definition, config), "edit queues during resumed landing");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::waitingForStop
+                && journey.view().observation.owner == landing.owner
+                && journey.view().observation.source == landing.source,
+            "resumed descent retains ownership and its authorized geometry");
+    for (unsigned tick = 0; tick < 256 && journey.editReport().phase == EditPhase::waitingForStop;
+         ++tick)
+        journey.step();
+    const auto published = journey.view().observation;
+    require(journey.editReport().phase == EditPhase::published && published.source != landing.source
+                && published.state.support && !published.owner && published.time > landing.time,
+            "publication follows actual resumed landing and release");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -908,6 +1168,14 @@ int main(int argc, char** argv) {
             mixedRefusals();
         else if (category == "mixed-publication")
             mixedPublication();
+        else if (category == "resume-flight")
+            mixedResume(StopLocation::cruise);
+        else if (category == "resume-entry")
+            mixedResume(StopLocation::takeoff);
+        else if (category == "resume-refusals")
+            mixedResumeRefusals();
+        else if (category == "resume-publication")
+            mixedResumePublication();
         else if (category == "edit-admission")
             editAdmission();
         else if (category == "edit-publication")

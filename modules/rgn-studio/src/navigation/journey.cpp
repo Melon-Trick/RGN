@@ -267,10 +267,51 @@ SceneJourney::SceneJourney(PreviewScene& scene,
                                  ? Vec3{}
                                  : scene.definition().origin)),
             settings_.physics) {}
+namespace {
+// One exact world state alongside the supported graph. Native IDs and edges
+// are unchanged. Only JoinedMovementSource supplies its declared outgoing
+// links. The join owns the attempt revision, and the child guards staleness.
+class ObservedStart final : public MovementSource {
+public:
+    ObservedStart(GroundMovementSource& ground, MovementState observed) noexcept
+        : ground_(ground), observed_(observed), id_{ground.states().size()} {}
+    SearchState id() const noexcept {
+        return id_;
+    }
+    SourceRevision revision() const noexcept override {
+        return ground_.revision();
+    }
+    SearchSourceStatus exhaustionStatus() const noexcept override {
+        return ground_.exhaustionStatus();
+    }
+    MovementNodeResult state(SearchState state, WorkContext& context) override {
+        if (state != id_)
+            return ground_.state(state, context);
+        if (!context.work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        return {SearchSourceStatus::ready, observed_};
+    }
+    SearchSourceStatus
+    expand(SearchState state, MovementTransitionSink& sink, WorkContext& context) override {
+        if (state != id_)
+            return ground_.expand(state, sink, context);
+        return context.work.consume(1) ? SearchSourceStatus::ready : SearchSourceStatus::workLimit;
+    }
+    MovementLookup describe(SearchAction action, WorkContext& context) override {
+        return ground_.describe(action, context);
+    }
+
+private:
+    GroundMovementSource& ground_;
+    MovementState observed_;
+    SearchState id_;
+};
+}
 struct SceneJourney::MixedSource {
     std::unique_ptr<GroundMovementSource> ground;
     std::unique_ptr<MovementSource> volume;
-    std::array<MovementSourceLink, 2> links;
+    std::optional<ObservedStart> observedStart;
+    std::array<MovementSourceLink, 3> links;
     std::optional<JoinedMovementSource> joined;
 };
 struct SceneJourney::EditCandidate {
@@ -468,15 +509,63 @@ NavigationBuild SceneJourney::planMixed(NavigationBuilder& composer,
                                         MovementState initial,
                                         MovementState terminal,
                                         bool reverse) {
-    if (!initial.support || !terminal.support)
+    if (!terminal.support)
         return {{NavigationIssue::unsupported}, {}};
     const auto& departure = settings_.mixed->ports[reverse ? 1 : 0];
     const auto& arrival = settings_.mixed->ports[reverse ? 0 : 1];
     const auto origin = scene_.definition().origin;
-    const std::array anchors{initial,
-                             terminal,
-                             supported(world_, origin + departure.supported),
-                             supported(world_, origin + arrival.supported)};
+    const auto& volumeGeometry = *scene_.volume().volume;
+    WorkContext context{*navigation_, memory_};
+    MovementState volumeStart{departure.airborne, departure.departureVelocity, {}, 0};
+    bool recovery = false;
+    if (!initial.support) {
+        const auto reference = Aabb::fromCorners(initial.position, initial.position);
+        const auto bounds =
+            reference ? simulation::outerBodyBox(*reference, world_.physics.shape.envelope())
+                      : std::nullopt;
+        if (!bounds)
+            return {{NavigationIssue::source, SearchSourceStatus::numericRange}, {}};
+        if (!world_.admits(*bounds))
+            return {{NavigationIssue::source, SearchSourceStatus::missingData}, {}};
+        const simulation::ForceMotion observed{initial.position, initial.velocity, {}, {}, 0};
+        simulation::ForceTrajectory pose(observed, 0, 0);
+        const auto admitted = world_.validateActual(body_, pose, context);
+        if (admitted.status != MovementStatus::ready)
+            return {{NavigationIssue::movement,
+                     SearchSourceStatus::ready,
+                     SearchCreationStatus::ready,
+                     admitted.status,
+                     admitted.refusal},
+                    {}};
+        if (admitted.source != scene_.revision())
+            return {{NavigationIssue::stale}, {}};
+        if (admitted.coverage != MovementCoverage::wholeMovement)
+            return {{NavigationIssue::unsupported}, {}};
+        const auto local = initial.position - volumeGeometry.origin();
+        if (!local.finite())
+            return {{NavigationIssue::source, SearchSourceStatus::numericRange}, {}};
+        recovery = volumeGeometry.bounds().classify(local) == PointRelation::outside;
+        if (!recovery) {
+            if (local + volumeGeometry.origin() != initial.position)
+                return {{NavigationIssue::source, SearchSourceStatus::numericRange}, {}};
+            volumeStart = {local, initial.velocity, {}, initial.hostState};
+        }
+    }
+    std::array<MovementState, 4> anchors;
+    std::size_t anchorCount = 0;
+    const auto add = [&](MovementState state) {
+        const SearchState id{anchorCount};
+        anchors[anchorCount++] = state;
+        return id;
+    };
+    SearchState start;
+    if (initial.support)
+        start = add(initial);
+    const auto goal = add(terminal);
+    SearchState launch;
+    if (initial.support)
+        launch = add(supported(world_, origin + departure.supported));
+    const auto landing = add(supported(world_, origin + arrival.supported));
     const auto choice = [&](std::string_view key) {
         const auto models = configured_.movements();
         const auto selected = std::ranges::find_if(
@@ -496,12 +585,12 @@ NavigationBuild SceneJourney::planMixed(NavigationBuilder& composer,
                                             scene_.revision(),
                                             *navigation_,
                                             memory_,
-                                            anchors);
+                                            std::span(anchors).first(anchorCount));
     if (!ground.source)
         return {{NavigationIssue::source, ground.status}, {}};
     auto volume =
-        buildVolumeMovementSource(*scene_.volume().volume,
-                                  {departure.airborne, departure.departureVelocity, {}, 0},
+        buildVolumeMovementSource(volumeGeometry,
+                                  volumeStart,
                                   {arrival.airborne, arrival.departureVelocity * -1, {}, 0},
                                   settings_.volume->variants,
                                   airChoices,
@@ -515,18 +604,35 @@ NavigationBuild SceneJourney::planMixed(NavigationBuilder& composer,
     const auto airStart =
         JoinedMovementSource::stateId(MovementSourceSlot::second, volume.initialState);
     const auto airEnd = JoinedMovementSource::stateId(MovementSourceSlot::second, volume.goalState);
-    if (!airStart || !airEnd || *airStart == *airEnd)
+    if (!airStart || !airEnd || (initial.support && *airStart == *airEnd))
         return {{NavigationIssue::invalidInput}, {}};
     auto source = std::make_unique<MixedSource>();
     source->ground = std::move(ground.source);
     source->volume = std::move(volume.source);
-    source->links = {MovementSourceLink{{2}, *airStart, link.model, link.durations.front()},
-                     MovementSourceLink{*airEnd, {3}, link.model, link.durations.front()}};
-    WorkContext context{*navigation_, memory_};
+    MovementSource* worldSource = source->ground.get();
+    std::size_t linkCount = 0;
+    const auto connect = [&](SearchState from, SearchState to) {
+        source->links[linkCount++] = {from, to, link.model, link.durations.front()};
+    };
+    if (initial.support) {
+        connect(launch, *airStart);
+    } else if (recovery) {
+        // At most one world state and two recovery links. No copy of Ground
+        // or Volume adjacency; both proposals receive the usual swept proof.
+        source->observedStart.emplace(*source->ground, initial);
+        worldSource = &*source->observedStart;
+        start = source->observedStart->id();
+        connect(start, *airStart);
+        if (*airStart != *airEnd)
+            connect(start, *airEnd);
+    } else {
+        start = *airStart;
+    }
+    connect(*airEnd, landing);
     const SourceRevision revision{attempt_, 1};
-    auto joined = JoinedMovementSource::build({*source->ground, {}},
-                                              {*source->volume, scene_.volume().volume->origin()},
-                                              source->links,
+    auto joined = JoinedMovementSource::build({*worldSource, {}},
+                                              {*source->volume, volumeGeometry.origin()},
+                                              std::span(source->links).first(linkCount),
                                               body_,
                                               revision,
                                               context);
@@ -541,10 +647,9 @@ NavigationBuild SceneJourney::planMixed(NavigationBuilder& composer,
                                     .resolve(revision, settings_.maximumStrategyKeyLength);
     if (!searchSettings.configuration)
         return {{NavigationIssue::invalidSettings}, {}};
-    auto result =
-        composer.configuration(*searchSettings.configuration)
-            .source(*source->joined, {0}, initial == terminal ? SearchState{0} : SearchState{1})
-            .build(initial, terminal, revision, *navigation_, memory_);
+    auto result = composer.configuration(*searchSettings.configuration)
+                      .source(*source->joined, start, initial == terminal ? start : goal)
+                      .build(initial, terminal, revision, *navigation_, memory_);
     if (result.plan)
         mixedSource_ = std::move(source);
     return result;
@@ -559,20 +664,22 @@ bool SceneJourney::plan(bool reverse) {
     }
     // Explicit user action creates ONE new attempt/grants. advance/frame never
     // renew them. Destroy borrowers before replacing their source or budgets.
+    const auto initial = host_.snapshot().state;
+    const bool resume = settings_.mixed && !initial.support;
     retireRoute();
     navigation_.emplace(settings_.navigationWork);
-    physical_.emplace(settings_.physicalWork);
+    if (!resume)
+        physical_.emplace(settings_.physicalWork);
     problem_.clear();
     executionProblem_ = {};
     navigationReport_ = {};
     accumulated_ = 0;
     playing_ = false;
-    simulationRunning_ = false;
+    simulationRunning_ = resume && simulationRunning_;
     next_ = 1;
     modelName_ = {};
     ++attempt_;
     try {
-        const auto initial = host_.snapshot().state;
         const auto destination =
             (reverse ? scene_.definition().spawn : scene_.definition().goal)
             + (scene_.definition().domain == SceneDomain::volume ? Vec3{}
@@ -710,6 +817,8 @@ void SceneJourney::found() {
         }
     } else if (!plan_->execution(execution_, {attempt_, 1}))
         throw std::runtime_error("Prepared execution transfer refused");
+    if (settings_.mixed && !host_.snapshot().state.support)
+        physical_.emplace(settings_.physicalWork);
     retirePlanner();
     phase_ = JourneyPhase::ready;
 }

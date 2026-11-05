@@ -237,9 +237,14 @@ private:
                                                                  : Vec3{};
     }
     bool airborneIdle() const noexcept {
-        return settings_.volume
-               && (phase_ == JourneyPhase::arrived || phase_ == JourneyPhase::stopped)
-               && (!settings_.mixed || !host_.snapshot().state.support);
+        if (!settings_.volume || !physical_)
+            return false;
+        const bool settled = phase_ == JourneyPhase::arrived || phase_ == JourneyPhase::stopped;
+        if (!settings_.mixed)
+            return settled;
+        const auto observed = host_.snapshot();
+        return !observed.owner && !observed.state.support
+               && (settled || (phase_ == JourneyPhase::failed && !physical_->exhausted()));
     }
     bool running() const noexcept {
         return playing_ || (simulationRunning_ && airborneIdle());

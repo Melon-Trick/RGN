@@ -13,6 +13,7 @@ bool Settings::valid() const noexcept {
            && (domain == SceneDomain::ground || domain == SceneDomain::volume
                || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0)
+           && (scenario != Scenario::resume || domain == SceneDomain::mixed)
            && (!simulationDelta
                || (scenario != Scenario::none && std::isfinite(*simulationDelta)
                    && *simulationDelta > 0));
@@ -87,6 +88,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.scenario = Scenario::interrupt;
             else if (value == "edit")
                 settings.scenario = Scenario::edit;
+            else if (value == "resume")
+                settings.scenario = Scenario::resume;
             else
                 accepted = false;
         } else if (option == "--capture") {
