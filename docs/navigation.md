@@ -320,3 +320,84 @@ ci-dessus. Cette validation de conception n’est ni un test de navigation ni
 une qualification physique. Réaliser et mesurer un composant commun à la fois,
 puis raccorder les deux parcours. Bindings/génération et seuils chiffrés de
 livraison restent ouverts. [Tâche courante](../objectif.md), [backlog](../remaining.md).
+
+
+<a id="steering-composition"></a>
+## Steering composable — T16a
+
+Le catalogue utilisateur a été lu intégralement et recompté : **126 entrées,
+IDs historiques 0–125**, sans import de son enum comme ABI. Le fichier utilisateur
+reste inchangé. Classement exhaustif par responsabilité principale (des capacités
+supplémentaires restent nécessaires pour certaines compositions) :
+
+| Responsabilité | Entrées conservées | Contrat/capacités nécessaires |
+| --- | --- | --- |
+| Translation et régulation | `STOP`, `SEEK`, `ARRIVE`, `FLEE`, `MATCH_VELOCITY`, `MAINTAIN_RANGE`, `MAINTAIN_BAND`, `HOLD_RADIUS`, `AVOID_POINT`, `SEEK_REGION`, `DESCEND`, `ASCEND`, `MAINTAIN_ALTITUDE`, `MAINTAIN_DEPTH`, `MAINTAIN_PLANE`, `HOVER`, `BRAKE`, `COAST`, `ACCELERATE`, `MOVE_DIRECTION`, `MOVE_VELOCITY`, `MATCH_ACCELERATION`, `LIMIT_SPEED` | Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique. |
+| Cibles prédites, offsets et relations | `PURSUE`, `EVADE`, `ORBIT`, `INTERCEPT`, `LEAD_TARGET`, `RENDEZVOUS`, `FOLLOW`, `FOLLOW_OFFSET`, `TRAIL`, `LEAD`, `ESCORT`, `GUARD`, `ANCHOR`, `LEASH`, `RETURN_HOME`, `ORBIT_POINT`, `ORBIT_TARGET`, `SPIRAL_IN`, `SPIRAL_OUT`, `ELLIPTIC_ORBIT`, `RELATIVE_ORBIT`, `MOVE_TO_OFFSET`, `MAINTAIN_RELATIVE_POSE`, `SPRING`, `ELASTIC_FOLLOW` | Composition de cibles/repères/primitives. Prévision bornée et observation hôte ; ressorts et trails nécessitent état isolé/borné. ESCORT/GUARD demandent aussi politique et perception. |
+| Translation avec orientation | `STRAFE`, `CIRCLE_STRAFE`, `BACKPEDAL`, `APPROACH_FACING`, `RETREAT_FACING`, `SEEK_WHILE_AVOIDING`, `FOLLOW_WHILE_FACING`, `ORBIT_WHILE_FACING` | Composer axes de translation et orientation ; SEEK_WHILE_AVOIDING nécessite un service d’évitement réel. Aucune sécurité déduite de poids. |
+| Orientation | `KEEP_FACING`, `ALIGN_ORIENTATION`, `FACE_TARGET`, `FACE_VELOCITY`, `LOOK_AHEAD`, `MATCH_ORIENTATION`, `MATCH_ANGULAR_VELOCITY` | Axe distinct ; orientation et vitesse angulaire ne sont pas encore des champs génériques du MovementState. Capacité/état hôte explicites avant support. |
+| Chemins, régions, champs et exploration | `AVOID_REGION`, `WANDER`, `ROAM`, `PATROL`, `PING_PONG`, `RANDOM_POINT`, `LANE_FOLLOW`, `LANE_CENTER`, `KEEP_SIDE`, `PATH_FOLLOW`, `CORRIDOR_FOLLOW`, `FLOW_FIELD`, `VECTOR_FIELD`, `SURFACE_FLOW`, `CLIMB_DIRECTION`, `FOLLOW_SURFACE`, `TERRAIN_FOLLOW`, `RESUME_PATH` | Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte. |
+| Voisinage et coordination | `SEPARATE`, `COHERE`, `ALIGN`, `FLOCK`, `QUEUE`, `SLOT_FOLLOW`, `FORMATION_CENTER`, `FORMATION_SLOT`, `YIELD`, `GIVE_WAY`, `PASS_LEFT`, `PASS_RIGHT`, `OVERTAKE`, `MERGE`, `SURROUND`, `ENCIRCLE`, `YIELD_UNTIL_CLEAR` | Primitives de voisinage puis compositions/coordination : agents observés, index partagé, règles de passage/formations/réservations. FLOCK réutilise séparation/cohésion/alignement. |
+| Manœuvres hôtes | `DOCK`, `LAND`, `TAKEOFF` | DOCK/LAND/TAKEOFF sont des objectifs et transitions exécutables composés avec les mouvements fournis ; aucun mouvement métier universel dans le kernel. |
+| Décisions tactiques et temporelles | `TAKE_COVER`, `PEEK`, `HIDE`, `BREAK_LINE_OF_SIGHT`, `GAIN_LINE_OF_SIGHT`, `MAINTAIN_LINE_OF_SIGHT`, `FLANK`, `BEHIND_TARGET`, `FRONT_TARGET`, `KITE`, `CHASE`, `DISENGAGE`, `PANIC`, `DODGE`, `SIDESTEP`, `JUKE`, `BLOCK`, `SCREEN`, `BODYGUARD`, `CUT_OFF`, `HERD`, `CORRAL`, `PUSH`, `RETREAT_TO`, `WAIT` | Perception/visibilité, cibles, ressources, décisions et transitions. KITE/CHASE/BODYGUARD etc. composent les primitives ; WAIT ne prouve ni freinage ni support. |
+
+Ce classement est une décision d'organisation, **pas 126 algorithmes implémentés**.
+Fondements : S01/Reynolds (hiérarchie et compositions), S06/RVO2
+([préférence contre vitesse d'évitement](https://gamma-web.iacs.umd.edu/RVO2/documentation/2.0/using.html))
+et S82/Nav2 (observation et contraintes). Les trois projets sont indépendants.
+Une tactique hôte peut sélectionner une composition ; les termes de translation
+ne doivent pas devenir une IA de combat générale. Les axes d'orientation et de
+coordination auront des capacités typées avant d'être annoncés disponibles.
+
+### Première tranche de préférences
+
+Le service appartient à `motion` ; `navigation` compose sa configuration et son
+builder, sans héberger les algorithmes. `SteeringRegistry` est local à l'application, extensible par callbacks sérialisés,
+sans registre global ni remplacement d'une clé. Les clés propriétaires
+`steeringAlgorithms` annoncent uniquement `stop`, `seek` et `arrive`. Un terme
+contient une clé, une position cible et un poids positif ou nul. STOP préfère une
+vitesse nulle, SEEK une vitesse de croisière vers la cible, ARRIVE décroît
+linéairement entre deux rayons publics puis préfère zéro. La cible superposée a
+une préférence nulle ; aucune direction n'est inventée. Le poids nul n'efface pas
+une clé/configuration invalide. Une liste vide ou sans poids positif est refusée.
+
+Le service compose une **moyenne pondérée** des vitesses préférées, borne sa norme,
+puis borne sa variation depuis la vitesse **observée** sur l'intervalle explicite.
+Ces limites isotropes sont en unités de longueur/temps et longueur/temps² du monde.
+Une observation en survitesse est ralentie sous la borne d’accélération ; le
+résultat peut rester au-dessus de la vitesse de croisière pendant cet intervalle.
+Le modèle physique conserve ses propres limites. NaN/infinis et débordements donnent
+un refus numérique explicite. Les calculs sont en double, sans garantie d'arrondi
+exact ou de réalisation physique de la préférence. Un STOP n'est donc pas un
+arrêt instantané. Les poids ne représentent ni priorités, ni contraintes de
+sécurité : des termes opposés peuvent s'annuler (limite documentée par Reynolds).
+
+La section optionnelle `steering` de `NavigationSettings` suit le résolveur
+commun/profil/requête existant : remplacement typé entier, permissions explicites,
+validation de chaque couche même masquée, snapshot indépendant et provenance.
+Absence = service non configuré ; zéro est une valeur/quota explicite, jamais un
+défaut. `NavigationBuilder::steer` consomme ce snapshot sans lancer de recherche,
+requête monde, actuation ou croissance implicite de budget. La provenance du
+résultat désigne sa configuration ; aucune révision du monde n'est certifiée.
+
+Le registre et ses closures sont de la configuration hôte hors quotas d'appel.
+Chaque évaluation possède des crédits cumulatifs et du scratch borné, ne retient
+ni état d'agent ni références aux termes ; le résultat contient seulement des
+valeurs. Callbacks non réentrants/coopératifs, sans effets monde ; erreurs latched
+observées même si une extension les ignore. Le quota ne préempte pas un callback
+bloqué. Fondements : S18/Core Guidelines, S72/ROS temps réel et S73/Protobuf arènes.
+
+La réalisation reste explicite : l'hôte fournit un endpoint complet et un modèle
+compatible ; `MovementSequenceBuilder` prépare le corps/la dynamique puis
+`MovementExecution` conserve l'unique autorité et ses reçus. Une préférence ne
+modifie jamais un SearchState canonique, un coût/chemin recherché ou un mouvement
+admis. Le premier lot n'ajoute aucun générateur de marche/saut/dash ni obligation
+de prendre un modèle incompatible. S01, S03/OMPL et S83/Ruckig motivent cette
+séparation ; Ruckig illustre des garanties dynamiques plus fortes que notre
+préférence, sans être importé. Les raccords hôtes peuvent refuser la réalisation.
+
+Le smoothing géométrique/physique reste à réaliser séparément : S03/OMPL
+[PathSimplifier](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html),
+S84/Detour et S83/Ruckig décrivent des approches distinctes. Une suppression de
+jonctions doit conserver les contraintes nécessaires et revalider un candidat à
+identité/coût propres ; aucune spline visuelle ou ligne de vue seule ne suffit.

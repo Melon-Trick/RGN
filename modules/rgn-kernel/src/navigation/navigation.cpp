@@ -7,6 +7,16 @@
 #include <vector>
 
 namespace rgn {
+SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,std::span<const SteeringTerm> terms,
+    const MovementState& observed,double interval,WorkBudget& work,std::pmr::memory_resource& memory)const noexcept{
+    if(busy_){fault_=true;return {SteeringStatus::invalidInput,{}};}
+    if(!configuration_||!configuration_->values().steering)return {SteeringStatus::invalidSettings,{}};
+    busy_=true;fault_=false;
+    auto result=registry.evaluate(terms,observed,interval,*configuration_->values().steering,work,memory);
+    busy_=false;
+    if(fault_){result.status=SteeringStatus::invalidInput;result.velocity.reset();}
+    result.configuration=configuration_->provenance().effective;return result;
+}
 namespace {
 using navigation_detail::Failure;using navigation_detail::require;using navigation_detail::sourceStatus;
 struct Leave {bool& busy;~Leave(){busy=false;}};

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/navigation/execution.h>
+#include <rgn/motion/steering.h>
 #include <rgn/planning/search.h>
 #include <rgn/movement/movement_catalogue.h>
 #include <string>
@@ -21,6 +22,7 @@ struct NavigationSettings {
     std::size_t maximumPathBytes;
     // Missing is valid for static attempts; incremental composition requires it.
     std::optional<NavigationIncrementalResources> incremental;
+    std::optional<SteeringSettings> steering;
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -33,13 +35,15 @@ struct NavigationOverrides {
     std::optional<std::size_t> maximumPathBytes;
     // Whole-section replacement. nullopt inherits; no implicit clearing/merge.
     std::optional<NavigationIncrementalResources> incremental;
+    std::optional<SteeringSettings> steering;
 };
-struct NavigationOverridePolicy {bool strategy,search,checks,sequence,execution,path;bool incremental{};};
+struct NavigationOverridePolicy {bool strategy,search,checks,sequence,execution,path;bool incremental{},steering{};};
 enum class ConfigurationOrigin { common,profile,request };
 struct NavigationOrigins {
     ConfigurationOrigin strategy,search,checks,sequence,execution,path;
     // No origin when no layer supplied incremental settings.
     std::optional<ConfigurationOrigin> incremental;
+    std::optional<ConfigurationOrigin> steering;
 };
 struct NavigationProvenance {
     SourceRevision effective,common;

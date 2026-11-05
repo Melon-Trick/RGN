@@ -123,6 +123,53 @@ GitHub récupérée au build ; licences/provenance conservées pour tout code d�
    natifs puis Studio dans leur périmètre ; autorité/commande/reçu/interruption
    existants préservés. Un test de math seule ne qualifie pas ce pipeline.
 
+### Lot actif T16a — préférences de translation
+
+Décisions du 5 novembre, prises dans la délégation utilisateur, avant code :
+
+- D01 : les 126 intentions sont conservées et classées dans docs/navigation.md.
+  Reynolds S01 sépare sélection/steering/locomotion ; RVO2 S06 distingue préférence
+  et évitement ; Nav2 S82 sépare consigne, observation et contraintes. Ces trois
+  travaux indépendants motivent des primitives composables plutôt que 126 modes
+  autonomes. Orientation, perception, coordination et tactiques restent explicites.
+- D02 : premier service natif stateless `stop/seek/arrive`, registre local
+  dans le propriétaire `motion` convenu, avec composition fine dans `navigation`,
+  extensible et composition par moyenne pondérée positive, puis limitation de
+  variation de vitesse depuis l'observation sur un intervalle public. S01 motive
+  la composition (avec risque d'annulation) ; S82 les limites configurables et le
+  retour observé ; S18 les interfaces/ownership locaux. Une observation en survitesse
+  est ralentie plutôt que rabattue instantanément : l’accélération borne la variation,
+  la vitesse de croisière borne la préférence mélangée, et le modèle décide de la
+  faisabilité. Pas de priorité de sécurité
+  déduite d'un poids, ni garantie d'arrivée/évitement, jerk ou dynamique non holonome.
+  Alternative : contrôleur par comportement, qui dupliquerait autorité/état.
+- D03 : section steering optionnelle dans le résolveur existant, commune/profil/
+  requête et permission explicite ; `NavigationBuilder::steer` utilise ce snapshot.
+  Un résultat est une préférence, pas un SearchState/action/coût/certificat. S01,
+  S03/OMPL et S83/Ruckig distinguent intention, trajectoire valide et états/dynamique.
+  L'hôte réalise l'extrémité complète et choisit son modèle ; la préparation et
+  MovementExecution existantes valident/appliquent. Aucun endpoint/support inventé
+  par le kernel, mutation d'un mouvement engagé ou nouvelle autorité. Alternative :
+  intégrer directement la vitesse, insuffisant pour un mouvement hôte arbitraire.
+- D04 : bornes publiques de termes/scratch/credits, aucun historique par agent ;
+  registre/closures de composition hors quota par appel et durée de vie explicite.
+  S18/C++ Core Guidelines, S72/ROS temps réel et S73/Protobuf sur les vies d'arènes
+  motivent ownership, ressources et observation (S72/S82 ne comptent qu'une fois).
+  Les sources ne prouvent ni temps réel dur ni respect d'un callback
+  non coopératif. Préférer une passe bornée à un arbre/framework de comportements.
+- D05 : le smoothing de trajectoire est le lot suivant, pas renommé « livré »
+  parce que les préférences de vitesse sont régulées. OMPL PathSimplifier S03,
+  Detour PathCorridor S84 et S83/Ruckig : comparer shortcuts, corridor et états
+  cinématiques complets ; revalider tout remplacement avec coût/provenance distincts.
+  Pas de spline universelle, suppression de jonctions imposées ou ancien ID recyclé.
+
+Qualification T16a : cinq catégories `composition validity resources configuration
+integration` ; intégration prépare/applique avec les forces hôtes existantes sur
+support et en volume, conserve autorité et refuse obstacle/capacité. Régressions
+directes : configuration navigation et phases, puis linkage des deux SDK installés.
+T16 reste ouverte après ce premier lot : smoothing physique, autres intentions,
+suivi de parcours et consommation Studio ne sont pas implicitement qualifiés.
+
 Fixer les scopes dans tools/test/DEVELOPMENT.md avant code : composant changé et
 régressions directes uniquement. Réutiliser arbres/SDK/consommateurs ; pas de
 campagne complète. Commenter les optimisations avec tailles/complexités/limites,

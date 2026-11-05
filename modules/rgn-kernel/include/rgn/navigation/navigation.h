@@ -137,6 +137,10 @@ public:
     NavigationBuilder& configuration(const NavigationConfiguration&)noexcept;
     NavigationBuilder& search(const SearchRegistry&)noexcept;
     NavigationBuilder& search(const IncrementalSearchRegistry&)noexcept;
+    // Stateless preference only. Requires configured steering, no source/body/
+    // search selection or world callback. Never alters a plan or authority.
+    SteeringEvaluation steer(const SteeringRegistry&,std::span<const SteeringTerm>,const MovementState&,double interval,
+        WorkBudget&,std::pmr::memory_resource&)const noexcept;
     // Choices configure GENERATED Ground/Volume sources. Combining this with
     // source() is invalid, including an explicit empty span, in either order.
     // Also exclusive with a configuration that resolves movements, even empty.

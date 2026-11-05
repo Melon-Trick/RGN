@@ -274,5 +274,15 @@ int main() {
     if(navigationSession.session->report().phase!=rgn::NavigationSessionPhase::ready
         ||navigationSession.session->report().initial!=rgn::SearchState{1})return 42;
     navigationSession.session->cancel();
+    auto steeringValues=navigationOptions;
+    steeringValues.steering=rgn::SteeringSettings{2,4,0,2,4,0};
+    auto steeringConfig=rgn::NavigationConfigurationBuilder().common(steeringValues,{64,1}).requestPolicy({}).resolve({65,1},128);
+    if(!steeringConfig.configuration)return 43;
+    rgn::SteeringRegistry steering;rgn::WorkBudget steeringWork(16);
+    const std::array<rgn::SteeringTerm,1> terms{{{rgn::steeringAlgorithms::seek,{10,0,0},1}}};
+    const auto preference=rgn::NavigationBuilder().configuration(*steeringConfig.configuration)
+        .steer(steering,terms,{{},{},{},0},.25,steeringWork,*std::pmr::new_delete_resource());
+    if(preference.status!=rgn::SteeringStatus::ready||preference.velocity!=rgn::Vec3{1,0,0}
+        ||preference.configuration!=rgn::SourceRevision{65,1})return 44;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

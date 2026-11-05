@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+T16a steering : `^rgn[.]steering-` sélectionne cinq catégories `composition
+validity resources configuration integration`. Ajouter seulement
+`^rgn\.(phase-|navigation-configuration|kernel-build-contract$)` pour les régressions directes
+des phases/configurations et le linkage. Les cibles explicites sont
+`rgn.steering-contracts`, `rgn.phase-contracts`, `rgn.navigation-contracts` et
+`rgn.kernel-build-contract`. Linux : `rgn.steering-sanitized`, mêmes cinq
+catégories ; réutiliser les deux SDK/consommateurs installés. Pas de campagne
+recherche/Ground/Volume/Studio inchangée. La physique d'intégration passe par
+l'hôte de forces existant sur support et en volume ; elle ne qualifie pas un
+suivi de chemin, ORCA ou le smoothing de trajectoire, encore à réaliser.
+
 Le moteur et les bindings anciens sont retirés. Le premier contrat de build C++
 est disponible, sans navigation : `./gradlew :rgn-kernel:check` (Windows :
 `gradlew.bat`). Ne pas exécuter les anciens scopes ou des binaires restés dans
