@@ -19,7 +19,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 set(kernelSources src/world/geometry.cpp
     src/planning/search/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/changes.cpp
-    src/planning/search/lpa_star.cpp
+    src/planning/search/incremental.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp
@@ -112,6 +112,12 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.search-change-contracts tests/search_change_tests.cpp)
     add_executable(rgn.incremental-contracts tests/incremental_tests.cpp)
+    add_executable(rgn.dstar-lite-contracts tests/dstar_lite_tests.cpp)
+    target_link_libraries(rgn.dstar-lite-contracts PRIVATE RGN::Kernel)
+    foreach(category repair moving-start updates resources composition)
+        add_test(NAME "rgn.dstar-lite-${category}" COMMAND rgn.dstar-lite-contracts "${category}")
+        set_tests_properties("rgn.dstar-lite-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     target_link_libraries(rgn.incremental-contracts PRIVATE RGN::Kernel)
     foreach(category repair updates resources validity composition)
         add_test(NAME "rgn.incremental-${category}" COMMAND rgn.incremental-contracts "${category}")
@@ -146,7 +152,7 @@ if(BUILD_TESTING)
     add_executable(rgn.navigation-session-contracts tests/navigation_session_tests.cpp)
     target_link_libraries(rgn.navigation-session-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-session-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category native selection ownership authority resources)
+    foreach(category native native-dstar selection ownership authority resources)
         add_test(NAME "rgn.navigation-session-${category}" COMMAND rgn.navigation-session-contracts "${category}")
         set_tests_properties("rgn.navigation-session-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -265,9 +271,11 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.incremental-sanitized EXCLUDE_FROM_ALL tests/incremental_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        add_executable(rgn.dstar-lite-sanitized EXCLUDE_FROM_ALL tests/dstar_lite_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.movement-graph-sanitized EXCLUDE_FROM_ALL tests/movement_graph_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
-        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-sanitized rgn.search-sanitized rgn.cost-sanitized rgn.volume-search-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.navigation-session-sanitized rgn.catalogue-sanitized rgn.profile-sanitized rgn.search-change-sanitized rgn.incremental-sanitized rgn.movement-graph-sanitized)
+        foreach(target rgn.backend-sanitized rgn.ground-sanitized rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-sanitized rgn.search-sanitized rgn.cost-sanitized rgn.volume-search-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.navigation-session-sanitized rgn.catalogue-sanitized rgn.profile-sanitized rgn.search-change-sanitized rgn.incremental-sanitized rgn.dstar-lite-sanitized rgn.movement-graph-sanitized)
             target_compile_features(${target} PRIVATE cxx_std_20)
             target_include_directories(${target} PRIVATE include src/world/ground/recast src/world/ground)
             target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

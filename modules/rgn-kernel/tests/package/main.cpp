@@ -261,5 +261,12 @@ int main() {
     AdditiveFixture additive;rgn::WorkBudget additiveWork(128);
     auto exact=registry.create(rgn::searchAlgorithms::dijkstra,additive,{0},additiveWork,{8,8,8192},*std::pmr::new_delete_resource());
     if(!exact.query||exact.query->advance(16).cost!=std::nextafter(1.,2.))return 38;
+    auto dstarGraph=std::make_shared<PackageGraph>(rgn::SourceRevision{62,1},2.);
+    rgn::WorkBudget dstarInitial(1000),dstarMove(1000);
+    auto dstar=incremental.create(rgn::searchAlgorithms::dStarLite,dstarGraph,{{0},{1},{63,1}},
+        {8,8,8192,8192,8},dstarInitial,*std::pmr::new_delete_resource());
+    if(!dstar.session||dstar.session->advance(16).search.cost!=2)return 39;
+    if(!dstar.session->reanchor({{1},{1},{63,2}},dstarMove).accepted()
+        ||dstar.session->advance(16).search.pathSize!=1)return 40;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

@@ -101,7 +101,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   D*, avec contrats de mises à jour et mémoire incrémentale explicites.
   [A* et Dijkstra sélectionnables](docs/kernel.md#dijkstra) sont qualifiés dans
   le noyau statique partagé. LPA* dispose du raccord natif à sources fixes
-  décrit ci-dessous ; D* Lite/D* restent absents et la famille reste ouverte.
+  décrit ci-dessous ; D* original reste absent et la famille reste ouverte.
   Fractionner advance ne qualifie pas une réparation après modification du monde.
   [Contrat T15 approuvé](objectif.md) : graphe révisable, sessions isolées et lots
   partagés. [Contrat de graphe et lots natifs qualifiés](docs/kernel.md#search-changes) ;
@@ -109,8 +109,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   avec cycles nuls et limites numériques explicites. Les [vues physiques natives
   Ground/Volume](docs/kernel.md#movement-graph) partagent une source canonique fixe :
   blocage/réouverture, réparation et arrivée physiquement observée sont testés.
-  Remesh et réparation avec départ mobile restent ouverts ;
-  D* Lite/D* ne sont pas enregistrés. Les preuves flottantes générales ne sont
+  [D* Lite enregistré et qualifié](docs/kernel.md#dstar-lite) répare depuis un
+  départ canonique mobile sur graphes dirigés, avec clés/km exacts. Les quatre
+  parcours physiques Ground/Volume passent à ancrages fixes dans le builder.
+  Raccord du départ physique mobile et remesh restent ouverts ;
+  D* original n'est pas enregistré. Les preuves flottantes générales ne sont
   pas déduites des oracles finis.
   [Assemblage physique commun](docs/kernel.md#path-preparation) extrait et testé
   avec chemins statiques/réparés, sans recopier leur préparation ou inventer des
@@ -132,7 +135,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   résultats publics arrondis une fois. Il remplace la métrique d'accumulation
   arrondie et ses anciennes gardes de terminaison, retirées du code.
   Oracles indépendants, refus numériques/PMR et surcoûts mémoire/CPU mesurés ;
-  D* Lite/D*, départ mobile et garanties générales restent ouverts.
+  D* original, départ physique mobile et garanties générales restent ouverts.
 - [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   coplanaires et Volume ne suffisent pas à cocher l'ensemble.

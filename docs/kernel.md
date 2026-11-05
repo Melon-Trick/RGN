@@ -3128,3 +3128,151 @@ D* Lite/D*, départ mobile, remesh, Studio dynamique ou coordination. L'admissib
 des bornes, les deltas complets et la physique demeurent des contrats hôtes ; les
 corpus finis ne prouvent pas l'ensemble du produit. T15 reste ouverte pour le
 départ mobile dans les propriétaires existants.
+
+<a id="dstar-lite"></a>
+
+## D* Lite natif et départ canonique mobile — T15
+
+**Contexte et décision D09.** U05 demande une véritable stratégie D* Lite,
+distincte de LPA* et de D*. Après le domaine additif D08, le registre incrémental
+offre maintenant searchAlgorithms::dStarLite, clé rgn.dstarlite. Code original
+dans planning/search/incremental.cpp : même propriétaire de snapshots, table,
+file indexée, budgets, callbacks et rapports que LPA*, avec deux récurrences
+explicites. L'ancien fichier lpa_star.cpp et son inscription CMake sont retirés.
+Pas de dépendance externe, graphe inverse copié ou nouvel engine.
+
+Fondements indépendants reconfrontés : S08 figure 3/section D* Lite pour la
+recherche vers le but et les clés différées ; S67 sections 2–3 pour l'alternative
+D* et ses backpointers ; S75 pour ordre/addition et comparaison statique. S77
+explique la limite des additions flottantes, traitée par D08. S08 et S66 sont
+une famille de travaux, pas deux validations indépendantes. S18 et les contrats
+PMR existants bornent la propriété ; les performances des articles ne prouvent
+pas celles de RGN. [Références et limites](research/refoundation_sources.md).
+
+**Algorithme réalisé.** Racine au but fixe ; rhs d'un sommet est le meilleur
+coût d'une sortie originale suivi du g de son successeur. La propagation affecte
+les prédécesseurs originaux. Une incidence entrante n'inverse jamais un mouvement.
+Le couple coût exact/transitions D08 évite les cycles de coût nul ; le nombre
+de transitions départage les coûts EXACTS égaux. La file contient au plus une
+entrée par sommet incohérent, avec clé lexicographique estimée/actuelle ; priorité
+et ID stable ne départagent qu'après cette clé.
+
+Le déplacement du départ accroît km de h(ancien,nouveau) dans le domaine exact.
+Une ancienne clé reste une borne inférieure ; à son extraction, si la clé actuelle
+est plus grande, une mise à jour indexée remplace l'entrée sans expansion.
+Une clé devenue plus petite est une source invalide, pas un prétexte à remettre
+toutes les clés à zéro. Les clés incluent g/rhs, h(départ,sommet) et km ; elles
+n'utilisent jamais les rapports doubles arrondis. LPA* conserve sa direction,
+racine au départ, bornes stables vers le but et ancrages fixes.
+
+Alternatives écartées : copier tout le contrôle de session dans un second
+solveur ; renommer LPA* sans distance arrière ; reconstruire la file entière à
+chaque départ ; remplacer les coûts nuls par epsilon. Le partage des mécanismes
+ne rend pas les stratégies interchangeables hors de leurs capacités déclarées.
+
+**Contrat de déplacement et mises à jour.** reanchor reçoit un autre ID initial
+présent, le même but/domaine et une révision de requête avancée, avec son grant
+explicite. Le snapshot du graphe est inchangé : aucune fausse révision de monde
+ou lot vide artificiellement versionné n'est nécessaire. Un no-op n'achète pas
+un nouvel épisode. update accepte aussi une nouvelle vue/lot COMPLET avec un
+nouveau départ. Ces opérations se font après found/noPath ; busy ne stocke aucune
+file de demandes. LPA* et les extensions n'implémentant pas cette capacité
+retournent requiresRestart. Les factories hôtes existantes gardent ce refus
+explicite par défaut, sans devoir implémenter un faux déplacement.
+
+Les IDs désignent toujours des états canoniques complets, pas seulement une
+position. Déplacer le but, changer de domaine/profil/génération ou remesher sans
+mapping impose restart. Le déplacement de planning ne téléporte pas le corps,
+ne renouvelle pas un grant physique et ne retire aucune autorité engagée.
+Les propositions et résultats sont révisionnés ; refus préalable conserve les
+données, sans restaurer une ancienne validité physique. Après adoption, échec ou
+annulation restent terminaux dans le nouvel épisode. km ne possède aucune chaîne
+d'anciennes vues et n'est jamais remis à zéro pour contourner un dépassement.
+
+La borne est non négative, dirigée, stable dans le domaine et nulle sur elle-même.
+D* Lite demande aussi l'inégalité triangulaire entre starts et sommets. Les
+incidences rencontrées vérifient h(start,v)≤h(start,u)+c(u,v), et les extractions
+vérifient le sens des clés différées. Les triples et arêtes non visités restent
+des garanties du fournisseur. h=0 explicitement fourni est valide ; aucun fallback
+silencieux ne remplace une borne invalide. Les graphes physiques natifs utilisent
+ce zéro déclaré. Ces contrôles ne prouvent pas toute source hôte possible.
+
+**Ressources et copie.** N records, Q≤N entrées : même résidence O(N+Q) que LPA*,
+coefficients exacts sous les quotas existants et aucun reverse index par agent.
+Déplacement : O(1) métadonnées retenues en plus de km ; préflight h/présence et
+arithmétique ont leurs coûts explicites. Le nouveau sommet peut être ajouté sous
+le plafond courant. Une remise en file différée coûte O(log Q), pas O(N) par
+déplacement. Les degrés incidents sont collectés/triés puis les degrés opposés
+rescannés, sans promesse de coût constant des providers.
+
+La copie D* Lite suit les successeurs en sens départ→but, conserve les actions
+originales et construit les préfixes exacts. Pour P pas et L≤33 mots exacts :
+O(P×L) temps et O(P+L) scratch, plus coûts PMR ; staging complet avant écriture
+pour garantir tout-ou-rien même si un préfixe étendu refuse son allocation.
+Tous les crédits de copie sont réservés avant écriture. La copie LPA* garde son
+parcours inverse sans staging de chemin. Aucun coût implicite de disque.
+
+Le contrôle commun mesure 528 octets sur GCC Windows/Linux, contre 496 avant ce
+lot : km et le choix d'algorithme ont un coût même dans LPA*. Le contrôle LPA*
+h=0 garde 84 crédits, 13 allocations, pic PMR 1 360, scratch 80. Ligne D* Lite
+de cinq sommets avec vérification/copie : 176 crédits de recherche+copie,
+21 allocations PMR, pic retenu 2 608, scratch 160. Ce sont des observations de
+fixtures, pas un coût universel, une limite d'agent ou une mesure RSS.
+
+**Qualification en cinq catégories.**
+
+1. Repair : 2 112 épisodes sur 64 graphes dirigés, changements de coûts/arêtes et
+   départs, cycles nuls, comparés à Bellman-Ford en avant sur l'oracle bitset exact
+   indépendant. Cas supplémentaires avec bornes non nulles aux échelles 2^-1000,
+   1 et 2^900 ; préfixes demi-ULP et spans incluant denorm_min.
+2. Moving-start : même snapshot, marche arrière du départ, but atteint sans
+   transition, départ canonique non retenu, absence refusée, clés réellement
+   différées sans reconstruction des records, retrait des anciens owners.
+3. Updates : busy, no-op, révision insuffisante, but déplacé, refus LPA*, mauvaise
+   orientation/duplicata/coût négatif/données manquantes ; annulation depuis
+   callback et destructeur après adoption V2 sans faux rollback.
+4. Resources : chaque allocation PMR du contrôle refusée, copie atomique,
+   plafonds états/file/résidence/scratch, grant zéro et overflow de km sans reset.
+5. Composition : deux sessions intercalées sur un snapshot, départs isolés,
+   même lot partagé, annulation indépendante ; package installé et builder commun.
+
+16 CTests par OS, 15 catégories ASan/UBSan Linux, deux consommateurs des SDK
+installés réutilisés. Les parcours natifs du builder couvrent Ground ET Volume,
+liaison directe ET détour multi-phase, initial found → blocage/noPath → réouverture
+réparée → préparation commune → admission → forces/reçus → arrivée observée.
+Ces quatre parcours gardent leurs ancrages : le départ mobile du solveur n'est
+pas encore le départ physique mobile de NavigationSession.
+
+| Réouverture native | Planning D* Lite | Exécution | Physique | Pas observés |
+| --- | ---: | ---: | ---: | ---: |
+| Ground direct | 7 514 | 99 | 54 | 16 |
+| Volume direct | 494 | 99 | 54 | 16 |
+| Ground détour | 8 339 | 325 | 210 | 48 |
+| Volume détour | 185 497 | 1 003 | 630 | 144 |
+
+Le contrôle LPA* conserve 7 109 / 385 / 7 408 / 402 418 crédits respectivement.
+Le gain du cas Volume détour n'est pas celui de tous les cas ; Ground y consomme
+plus de planning. Ces crédits incluent copie/préparation, pas seulement le solveur.
+Même arrivée/counters physiques ne prouve pas tous les chemins identiques.
+[Preuve bornée, logs, profil et empreintes](evidence/dstar-lite.zip).
+
+**Profil CPU opté.** Même binaire Linux/GCC 13.3 Debug, 16 répétitions contenant
+direct+détour Ground/Volume (32 paires), fixtures/providers, génération, trois
+épisodes, préparation/copie et application physique incluses. Trois timings
+D* Lite : 3,4628 / 3,3486 / 3,2663 s ; LPA* : 5,3141 / 5,3366 / 5,0845 s.
+Médianes 3,3486 contre 5,3141 s (ratio 0,6301) sur cette seule charge locale.
+Lancement WSL exclu, mesures séquentielles, aucune garantie statistique ou
+comparaison Release/solveur isolé. Une capture D* Lite séparée cpu-clock 199 Hz
+conserve 643 samples, poids 3 231 155 375 ns ; prepareMovement apparaît dans
+41,52 %, MovementSearchGraph 54,59 %, BinaryCost 7,93 % et RepairSession 59,41 %
+du poids inclusif. Cadres superposés/inconnus conservés ; pas de somme de ces
+parts, pas de coût nul déduit d'une absence. SVG inspecté visuellement.
+Brut 2 810 556 octets sous plafond 8 Mio, répertoire temporaire possédé absent
+après export vérifié séparément ; PNG d'inspection retiré, SVG/piles conservés.
+Sorties du pilote ≤16 Mio/fichier, entrées archivées ≤4 Mio, archive ≤256 Kio.
+
+**Limites et suite.** D* original absent, aucun remesh mappé, multi-agent/ORCA,
+très longue distance ou Studio dynamique qualifié par cette unité. Le prochain
+raccord transporte un départ canonique et son état physique complet dans
+NavigationSession en préservant son unique autorité existante. Pas de remapping
+de pose arbitraire ou de remplacement silencieux de mouvement engagé.

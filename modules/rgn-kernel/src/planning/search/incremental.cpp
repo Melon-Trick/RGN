@@ -37,20 +37,24 @@ struct Node {
     SearchState state;double bound;Distance g,rhs;std::optional<Parent> parent;
     Key key;int priority{};std::optional<std::size_t> position;
 };
-class LpaStar final:public IncrementalSearchSession {
+enum class Algorithm {lpaStar,dStarLite};
+// One workspace/ownership implementation, two actual recurrences. D* Lite
+// roots at the terminal and propagates original incoming arcs; it is not LPA*
+// exposed under another key. No inverse movement or per-session reverse graph.
+class RepairSession final:public IncrementalSearchSession {
     struct View {
         const RevisableSearchGraph& graph;SourceRevision revision;WorkBudget& work;detail::QuotaResource& scratch;
         std::uint64_t before,calls{},generated{};
     };
     struct Leave {bool& busy;~Leave(){busy=false;}};
 public:
-    LpaStar(std::shared_ptr<const RevisableSearchGraph> graph,IncrementalSearchRequest request,IncrementalSearchLimits limits,
+    RepairSession(Algorithm algorithm,std::shared_ptr<const RevisableSearchGraph> graph,IncrementalSearchRequest request,IncrementalSearchLimits limits,
         WorkBudget& work,std::pmr::memory_resource& upstream)
         :graph_(std::move(graph)),graphRevision_(graph_->revision()),request_(request),limits_(limits),work_(&work),upstream_(upstream),
-         memory_(limits.maximumRetainedBytes,upstream),nodes_(&memory_),indices_(&memory_),heap_(&memory_){search_.revision=request.revision;}
+         memory_(limits.maximumRetainedBytes,upstream),nodes_(&memory_),indices_(&memory_),heap_(&memory_),algorithm_(algorithm){search_.revision=request.revision;}
     IncrementalSearchReport report()const noexcept override{
         auto copy=search_;copy.statistics.states=nodes_.size();copy.statistics.queued=heap_.size();
-        copy.statistics.residentBytes=memory_.resident();copy.statistics.peakBytes=memory_.peak();copy.statistics.controlBytes=sizeof(LpaStar);
+        copy.statistics.residentBytes=memory_.resident();copy.statistics.peakBytes=memory_.peak();copy.statistics.controlBytes=sizeof(RepairSession);
         return {copy,graphRevision_,episode_,totalWork_,peakScratch_,pending_?pending_->states().size()-dirty_:0};
     }
     void cancel()noexcept override{fail(SearchStatus::cancelled);}
@@ -74,19 +78,30 @@ public:
                     }
                     pending_.reset();dirty_=0;
                 }
-                const auto goal=find(request_.terminal);require(bool(goal),SearchStatus::invalidSource);
+                if(anchorDirty_){refresh(request_.initial,view,true);anchorDirty_=false;++steps;continue;}
+                const auto goal=find(backward()?request_.initial:request_.terminal);require(bool(goal),SearchStatus::invalidSource);
                 const auto& terminal=nodes_[*goal];
-                if((heap_.empty()||!(nodes_[heap_.front()].key<key(terminal)))&&terminal.g==terminal.rhs){finish(*goal,view);break;}
+                if((heap_.empty()||!(nodes_[heap_.front()].key<key(terminal,view)))&&terminal.g==terminal.rhs){finish(*goal,view);break;}
                 require(!heap_.empty(),SearchStatus::invalidSource);charge(view);
-                const auto current=heap_.front();remove(current,view);++search_.statistics.expansions;++steps;
+                const auto current=heap_.front();
+                if(backward()){
+                    const auto fresh=key(nodes_[current],view),old=nodes_[current].key;
+                    // Q entries: one O(log Q) indexed adjustment when an old
+                    // lower-bound key is popped. No O(N) rekey on start motion,
+                    // O(1) extra retained fields; bound/PMR costs additional.
+                    require(!(fresh<old),SearchStatus::invalidSource);
+                    if(old<fresh){nodes_[current].key=fresh;fix(0,view);++search_.statistics.staleEntries;++steps;continue;}
+                }
+                remove(current,view);++search_.statistics.expansions;++steps;
                 if(nodes_[current].rhs<nodes_[current].g)nodes_[current].g=nodes_[current].rhs;
                 else{nodes_[current].g={};refresh(nodes_[current].state,view);}
-                const auto outgoing=arcs(nodes_[current].state,SearchAdjacency::outgoing,view);
-                // For successors v, refresh rescans their incoming degree d(v):
+                const auto outgoing=arcs(nodes_[current].state,backward()?SearchAdjacency::incoming:SearchAdjacency::outgoing,view);
+                // For affected v, refresh rescans their opposite incident degree d(v)
+                // (incoming in LPA*, outgoing in D* Lite):
                 // sum O(d(v) log d(v) + d(v) + log Q), NOT O(outdegree).
                 // O(outdegree + max d(v)) scratch; source/allocator costs extra.
                 // Deliberately no retained reverse graph per session/agent.
-                for(const auto& edge:outgoing){validate(edge,view);refresh(edge.target,view);}
+                for(const auto& edge:outgoing){validate(edge,view);refresh(backward()?edge.from:edge.target,view);}
             }
         }catch(Failure failure){fail(failure.status);}
         catch(const std::bad_alloc&){fail(memory_.exhausted()||scratch.exhausted()?SearchStatus::memoryLimit:SearchStatus::allocationFailure);}
@@ -95,6 +110,14 @@ public:
     }
     IncrementalSearchUpdate update(std::shared_ptr<const RevisableSearchGraph> next,const SearchChangeSet& changes,
         IncrementalSearchRequest request,WorkBudget& work)override{
+        return replace(std::move(next),changes,request,work);
+    }
+    IncrementalSearchUpdate reanchor(IncrementalSearchRequest request,WorkBudget& work)override{
+        if(!backward())return {IncrementalUpdateStatus::requiresRestart,SearchStatus::unsupported,0};
+        return replace(graph_,std::nullopt,request,work);
+    }
+    IncrementalSearchUpdate replace(std::shared_ptr<const RevisableSearchGraph> next,std::optional<SearchChangeSet> changes,
+        IncrementalSearchRequest request,WorkBudget& work){
         using Status=IncrementalUpdateStatus;
         if(busy_){fail(SearchStatus::invalidSource);return {Status::busy,SearchStatus::invalidSource,0};}
         if(search_.status==SearchStatus::inProgress)return {Status::busy,SearchStatus::inProgress,0};
@@ -102,11 +125,13 @@ public:
         if(graph_->revision()!=graphRevision_){fail(SearchStatus::stale);return {Status::terminal,SearchStatus::stale,0};}
         if(!next)return {Status::invalidUpdate,SearchStatus::invalidSource,0};
         const auto revision=next->revision();
-        if(revision.identity!=graphRevision_.identity||request.initial!=request_.initial||request.terminal!=request_.terminal
+        if(revision.identity!=graphRevision_.identity||(!backward()&&request.initial!=request_.initial)||request.terminal!=request_.terminal
             ||request.revision.identity!=request_.revision.identity)return {Status::requiresRestart,SearchStatus::unsupported,0};
-        if(changes.from()!=graphRevision_||changes.to()!=revision||revision.revision<=graphRevision_.revision
-            ||request.revision.revision<=request_.revision.revision)return {Status::invalidUpdate,SearchStatus::invalidSource,0};
-        if(changes.states().size()>limits_.maximumChangedStates)return {Status::refused,SearchStatus::stateLimit,0};
+        if(request.revision.revision<=request_.revision.revision
+            ||(changes?(changes->from()!=graphRevision_||changes->to()!=revision||revision.revision<=graphRevision_.revision):revision!=graphRevision_))
+            return {Status::invalidUpdate,SearchStatus::invalidSource,0};
+        if(changes&&changes->states().size()>limits_.maximumChangedStates)return {Status::refused,SearchStatus::stateLimit,0};
+        if(!changes&&request.initial==request_.initial)return {Status::invalidUpdate,SearchStatus::invalidSource,0};
         if(episode_==std::numeric_limits<std::uint64_t>::max())return {Status::refused,SearchStatus::numericRange,0};
         busy_=true;Leave leave{busy_};detail::QuotaResource scratch(limits_.maximumScratchBytes,upstream_);
         View view{*next,revision,work,scratch,work.used()};auto status=Status::refused;auto problem=SearchStatus::invalidSource;
@@ -115,21 +140,30 @@ public:
             // K shared dirty IDs: O(K) metadata/callback checks, O(1) extra
             // staging data, no copy of K IDs per session. Callback scratch and
             // allocator costs are separate, bounded by the explicit scratch cap.
-            for(const auto state:changes.states()){
-                charge(view);if(present(state,view))static_cast<void>(bound(state,view));
+            if(changes)for(const auto state:changes->states()){
+                charge(view);if(present(state,view))static_cast<void>(backward()?heuristic(request.initial,state,view):bound(state,view));
             }
+            const auto movement=backward()?heuristic(request_.initial,request.initial,view):0.;
+            require(bool(detail::BinaryCost::sum(km_,movement,scratch)),SearchStatus::numericRange);
             health(view);
-            // Ownership-only commit: no record allocation/copy/rollback log.
+            // No record copy/rollback log on commit. D* Lite may allocate a wide
+            // km under retained quota AFTER metadata adoption; such failure is
+            // terminal in the accepted episode, never a rollback/implicit reset.
             // Defer releasing the old snapshot until metadata is consistent;
             // its host-owned destructor can reenter/cancel. Release while busy,
             // then check latched faults before accepting publication. A fault
             // after this point is terminal, never a rollback to the old route.
             auto previous=std::move(graph_);graph_=std::move(next);graphRevision_=revision;request_=request;pending_=changes;dirty_=0;work_=&work;++episode_;
             search_=SearchReport{};search_.revision=request.revision;status=Status::accepted;problem=SearchStatus::inProgress;
+            if(backward()){
+                const auto adjusted=detail::BinaryCost::sum(km_,movement,memory_);require(bool(adjusted),SearchStatus::numericRange);
+                km_=*adjusted;anchorDirty_=true;
+            }
             previous.reset();health(view);
         }catch(Failure failure){problem=failure.status;if(fault_)fail(*fault_);}
-        catch(const std::bad_alloc&){problem=scratch.exhausted()?SearchStatus::memoryLimit:SearchStatus::allocationFailure;}
+        catch(const std::bad_alloc&){problem=memory_.exhausted()||scratch.exhausted()?SearchStatus::memoryLimit:SearchStatus::allocationFailure;}
         catch(...){problem=SearchStatus::callbackFailure;}
+        if(status==Status::accepted&&problem!=SearchStatus::inProgress)fail(problem);
         const auto used=account(view,status==Status::accepted);peakScratch_=std::max(peakScratch_,scratch.peak());
         if(fault_){fail(*fault_);status=Status::terminal;problem=*fault_;}
         return {status,problem,used};
@@ -143,18 +177,34 @@ public:
         View view{*graph_,graphRevision_,*work_,scratch,work_->used()};auto result=SearchCopyStatus::notReady;
         try{
             health(view);require(work_->consume(search_.pathSize),SearchStatus::workLimit);health(view);
+            if(backward()){
+                // P path steps/L<=33 exact words: O(P*L) time, O(P+L) scratch
+                // under the existing cap. Stage before any caller write: a wide
+                // prefix allocation failure must not publish a partial path.
+                std::pmr::vector<SearchPathStep> path(&scratch);path.reserve(search_.pathSize);
+                auto current=*find(request_.initial);detail::BinaryCost prefix(0);std::optional<SearchAction> action;
+                while(path.size()<search_.pathSize){const auto& node=nodes_[current];
+                    path.push_back({node.state,action,prefix.rounded()});
+                    if(node.parent){const auto sum=detail::BinaryCost::sum(prefix,node.parent->cost,scratch);
+                        require(bool(sum),SearchStatus::numericRange);prefix=*sum;action=node.parent->action;current=node.parent->index;}
+                }
+                health(view);std::copy(path.begin(),path.end(),output.begin());
+            }else{
             auto current=*find(request_.terminal);auto position=search_.pathSize;
             // O(L) indexed record reads, O(1) scratch for L path steps. The
             // strict hop descent/chain was checked before found. Reserve ALL
             // copy credits before writes; no source callback or reverse buffer.
             while(position){const auto& node=nodes_[current];output[--position]={node.state,node.parent?std::optional(node.parent->action):std::nullopt,node.g.cost.rounded()};
                 if(node.parent)current=node.parent->index;}
+            }
             result=SearchCopyStatus::copied;
         }catch(Failure failure){fail(failure.status);if(failure.status==SearchStatus::workLimit)result=SearchCopyStatus::workLimit;}
+        catch(const std::bad_alloc&){fail(scratch.exhausted()?SearchStatus::memoryLimit:SearchStatus::allocationFailure);}
         catch(...){fail(SearchStatus::callbackFailure);}
-        account(view,true);return result;
+        account(view,true);peakScratch_=std::max(peakScratch_,scratch.peak());return result;
     }
 private:
+    bool backward()const noexcept{return algorithm_==Algorithm::dStarLite;}
     void fail(SearchStatus status)noexcept{fault_=status;search_.status=status;search_.pathSize=0;search_.cost=0;}
     void health(View& view)const{
         if(fault_)throw Failure{*fault_};
@@ -180,28 +230,32 @@ private:
     std::optional<std::size_t> find(SearchState state)const noexcept{
         const auto item=indices_.find(state.value);return item==indices_.end()?std::nullopt:std::optional(item->second);
     }
-    double bound(SearchState state,View& view){
-        charge(view);++view.calls;WorkContext context{view.work,view.scratch};const auto result=view.graph.estimate(state,request_.terminal,context);
+    double heuristic(SearchState from,SearchState to,View& view){
+        charge(view);++view.calls;WorkContext context{view.work,view.scratch};const auto result=view.graph.estimate(from,to,context);
         accepted(result.status,view);require(std::isfinite(result.value)&&result.value>=0
-            &&(state!=request_.terminal||result.value==0),SearchStatus::invalidSource);
-        if(const auto old=find(state))require(nodes_[*old].bound==result.value,SearchStatus::invalidSource);
-        return result.value;
+            &&(from!=to||result.value==0),SearchStatus::invalidSource);return result.value;
+    }
+    double bound(SearchState state,View& view){
+        if(backward())return heuristic(request_.initial,state,view);
+        const auto result=heuristic(state,request_.terminal,view);
+        if(const auto old=find(state))require(nodes_[*old].bound==result,SearchStatus::invalidSource);
+        return result;
     }
     void validate(const SearchArc& edge,View& view){
         charge(view);require(present(edge.from,view)&&present(edge.target,view),SearchStatus::invalidSource);
         const auto first=bound(edge.from,view),last=bound(edge.target,view);
         // If the comparison's right-hand sum exceeds max, every finite first
         // bound is below it. Do not overflow an otherwise unused comparison.
-        const auto sum=detail::BinaryCost::sum(edge.cost,last,view.scratch);
-        if(sum)require(detail::BinaryCost(first)<=*sum,SearchStatus::invalidSource);
+        const auto sum=detail::BinaryCost::sum(edge.cost,backward()?first:last,view.scratch);
+        if(sum)require(detail::BinaryCost(backward()?last:first)<=*sum,SearchStatus::invalidSource);
     }
     std::pmr::vector<SearchArc> arcs(SearchState state,SearchAdjacency direction,View& view){
         std::pmr::vector<SearchArc> result(&view.scratch);
         if(!present(state,view))return result;
         struct Sink final:SearchArcSink {
-            LpaStar& owner;View& view;SearchState state;SearchAdjacency direction;std::pmr::vector<SearchArc>& output;
+            RepairSession& owner;View& view;SearchState state;SearchAdjacency direction;std::pmr::vector<SearchArc>& output;
             std::optional<SearchStatus> problem;
-            Sink(LpaStar& o,View& v,SearchState s,SearchAdjacency d,std::pmr::vector<SearchArc>& out):owner(o),view(v),state(s),direction(d),output(out){}
+            Sink(RepairSession& o,View& v,SearchState s,SearchAdjacency d,std::pmr::vector<SearchArc>& out):owner(o),view(v),state(s),direction(d),output(out){}
             bool offer(const SearchArc& arc)override{
                 if(problem)return false;
                 try{owner.charge(view);++view.generated;
@@ -223,10 +277,11 @@ private:
             require(a.from!=b.from||a.target!=b.target||a.action!=b.action,SearchStatus::invalidSource);}
         return result;
     }
-    Key key(const Node& node){
+    Key key(const Node& node,View& view){
         const auto best=std::min(node.g,node.rhs);if(!best.cost.finite())return {};
-        const auto estimated=detail::BinaryCost::sum(best.cost,detail::BinaryCost(node.bound),memory_);require(bool(estimated),SearchStatus::numericRange);
-        return {{*estimated,best.steps},best};
+        const auto estimated=detail::BinaryCost::sum(best.cost,detail::BinaryCost(backward()?bound(node.state,view):node.bound),memory_);require(bool(estimated),SearchStatus::numericRange);
+        const auto shifted=backward()?detail::BinaryCost::sum(*estimated,km_,memory_):estimated;require(bool(shifted),SearchStatus::numericRange);
+        return {{*shifted,best.steps},best};
     }
     bool before(std::size_t a,std::size_t b)const noexcept{
         const auto& left=nodes_[a];const auto& right=nodes_[b];
@@ -253,7 +308,7 @@ private:
         if(position<heap_.size()){heap_[position]=last;nodes_[last].position=position;fix(position,view);}
     }
     void queue(std::size_t index,View& view){
-        charge(view);nodes_[index].key=key(nodes_[index]);
+        charge(view);nodes_[index].key=key(nodes_[index],view);
         if(nodes_[index].g==nodes_[index].rhs){remove(index,view);return;}
         if(!nodes_[index].position){require(heap_.size()<limits_.maximumQueuedEntries,SearchStatus::frontierLimit);
             heap_.push_back(index);nodes_[index].position=heap_.size()-1;}
@@ -265,11 +320,11 @@ private:
             if(existing){auto& node=nodes_[*existing];node.rhs={};node.parent.reset();node.priority=0;queue(*existing,view);}return;
         }
         const auto estimate=bound(state,view);Distance rhs;std::optional<Parent> parent;int priority{};
-        if(state==request_.initial)rhs={0,0};
+        if(state==(backward()?request_.terminal:request_.initial))rhs={0,0};
         else{
-            const auto incoming=arcs(state,SearchAdjacency::incoming,view);
+            const auto incoming=arcs(state,backward()?SearchAdjacency::outgoing:SearchAdjacency::incoming,view);
             for(const auto& edge:incoming){validate(edge,view);
-                if(const auto predecessor=find(edge.from)){
+                if(const auto predecessor=find(backward()?edge.target:edge.from)){
                     const auto proposed=extend(nodes_[*predecessor].g,edge.cost,memory_);
                     if(proposed<rhs||(proposed==rhs&&proposed.cost.finite()&&edge.priority>priority)){
                         rhs=proposed;parent=Parent{*predecessor,edge.action,edge.cost};priority=edge.priority;}
@@ -295,7 +350,7 @@ private:
         auto current=goal;std::size_t length{};
         while(true){charge(view);require(++length<=nodes_.size(),SearchStatus::invalidSource);const auto& node=nodes_[current];
             require(node.g==node.rhs,SearchStatus::invalidSource);
-            if(!node.parent){require(node.state==request_.initial&&node.g==Distance{0,0},SearchStatus::invalidSource);break;}
+            if(!node.parent){require(node.state==(backward()?request_.terminal:request_.initial)&&node.g==Distance{0,0},SearchStatus::invalidSource);break;}
             require(node.parent->index<nodes_.size(),SearchStatus::invalidSource);const auto& previous=nodes_[node.parent->index];
             require(detail::BinaryCost::sumEquals(previous.g.cost,node.parent->cost,node.g.cost)
                 &&previous.g.steps<node.g.steps&&previous.g.steps+1==node.g.steps,SearchStatus::invalidSource);current=node.parent->index;
@@ -308,10 +363,15 @@ private:
     std::pmr::vector<Node> nodes_;std::pmr::unordered_map<std::uint64_t,std::size_t> indices_;std::pmr::vector<std::size_t> heap_;
     SearchReport search_{};std::optional<SearchStatus> fault_;std::optional<SearchChangeSet> pending_;
     std::size_t dirty_{},peakScratch_{};std::uint64_t episode_{1},totalWork_{};bool initialized_{},busy_{};
+    const Algorithm algorithm_;detail::BinaryCost km_{0};bool anchorDirty_{};
 };
 }
 std::unique_ptr<IncrementalSearchSession> makeLpaStar(std::shared_ptr<const RevisableSearchGraph> graph,
     IncrementalSearchRequest request,IncrementalSearchLimits limits,WorkBudget& work,std::pmr::memory_resource& memory){
-    return std::make_unique<LpaStar>(std::move(graph),request,limits,work,memory);
+    return std::make_unique<RepairSession>(Algorithm::lpaStar,std::move(graph),request,limits,work,memory);
+}
+std::unique_ptr<IncrementalSearchSession> makeDStarLite(std::shared_ptr<const RevisableSearchGraph> graph,
+    IncrementalSearchRequest request,IncrementalSearchLimits limits,WorkBudget& work,std::pmr::memory_resource& memory){
+    return std::make_unique<RepairSession>(Algorithm::dStarLite,std::move(graph),request,limits,work,memory);
 }
 } // namespace rgn::search_detail

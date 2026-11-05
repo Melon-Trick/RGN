@@ -249,3 +249,12 @@ préfixes sont une adaptation RGN documentée dans [le kernel](../kernel.md#stat
 sans second solveur ou revendication sur les sommes réelles exactes. Les
 références ne garantissent ni les quotas, ni la qualité ou le coût CPU de cette
 adaptation ; leurs hypothèses ne sont pas remplacées par un simple compte de citations.
+
+Pour D* Lite T15, S08 figure 3 et section D* Lite, S67 sections 2–3 et S75
+compare/combine/zero sont relus avant codage ; S77 complète le domaine numérique.
+S08/S66 restent une famille, distincte de S67 et du groupe Boost. D* Lite RGN
+réalise une recherche vers le but et km/clés différées ; le partage de workspace
+avec LPA* ne transforme pas D* original en un alias. Les coûts nuls, quotas et
+commits sont des adaptations RGN qualifiées par leurs oracles/refus propres.
+Sources et décisions n'attestent ni les triples de borne hôte non visités ni
+le raccord physique d'un départ déplacé : [périmètre livré](../kernel.md#dstar-lite).

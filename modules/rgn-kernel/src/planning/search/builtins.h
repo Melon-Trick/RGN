@@ -13,6 +13,8 @@ struct IncrementalSearchRequest;struct IncrementalSearchLimits;
 namespace search_detail {
 std::unique_ptr<IncrementalSearchSession> makeLpaStar(std::shared_ptr<const RevisableSearchGraph>,
     IncrementalSearchRequest,IncrementalSearchLimits,WorkBudget&,std::pmr::memory_resource&);
+std::unique_ptr<IncrementalSearchSession> makeDStarLite(std::shared_ptr<const RevisableSearchGraph>,
+    IncrementalSearchRequest,IncrementalSearchLimits,WorkBudget&,std::pmr::memory_resource&);
 // Shared callback boundary semantics; unknown enum values remain invalid.
 inline SearchStatus queryStatus(SearchSourceStatus status)noexcept{
     switch(status){

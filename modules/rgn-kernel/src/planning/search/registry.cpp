@@ -28,7 +28,10 @@ SearchCreation SearchRegistry::create(std::string_view key, SearchSpace& source,
 } // namespace rgn
 
 namespace rgn {
-IncrementalSearchRegistry::IncrementalSearchRegistry(){factories_.emplace(searchAlgorithms::lpaStar,search_detail::makeLpaStar);}
+IncrementalSearchRegistry::IncrementalSearchRegistry(){
+    factories_.emplace(searchAlgorithms::lpaStar,search_detail::makeLpaStar);
+    factories_.emplace(searchAlgorithms::dStarLite,search_detail::makeDStarLite);
+}
 bool IncrementalSearchRegistry::add(std::string key,IncrementalSearchFactory factory){
     return !key.empty()&&factory&&factories_.emplace(std::move(key),std::move(factory)).second;
 }

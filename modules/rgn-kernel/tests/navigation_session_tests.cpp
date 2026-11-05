@@ -115,8 +115,9 @@ void run(NavigationSession& session,ForceHost& host,WorkContext& context,Executi
     }
     require(session.execution()->phase==terminal&&!host.snapshot().owner,"observed completion/release through existing authority");
 }
-void native(){for(bool detour:{false,true})for(bool flight:{false,true}){
-    Fixture f(flight,detour);WorkBudget initial(credits);auto made=f.build(initial);require(bool(made.session),"high-level native session built");ready(*made.session);
+void native(std::string_view strategy=searchAlgorithms::lpaStar){for(bool detour:{false,true})for(bool flight:{false,true}){
+    Fixture f(flight,detour);auto options=settings();options.strategy=strategy;f.config=resolve(options);
+    WorkBudget initial(credits);auto made=f.build(initial);require(bool(made.session),"high-level native session built");ready(*made.session);
     auto blocked=f.world(2,true);auto batch=f.changes({40,1},{40,2});WorkBudget repair(credits);f.publish(2,true);
     require(made.session->update(blocked,batch,{41,2},repair).accepted(),"native world update committed");
     require(finish(*made.session).phase==NavigationSessionPhase::noPath,"complete wall yields noPath, not failed or fake route");
@@ -143,7 +144,7 @@ void native(){for(bool detour:{false,true})for(bool flight:{false,true}){
 void selection(){
     Fixture f;WorkBudget work(credits);auto values=settings();values.incremental.reset();f.config=resolve(values);
     require(f.build(work).problem.issue==NavigationIssue::invalidSettings&&work.used()==0,"missing incremental section rejected before generation");
-    for(auto key:{searchAlgorithms::aStar,searchAlgorithms::dijkstra,std::string_view{"rgn.dstarlite"},std::string_view{"rgn.dstar"}}){
+    for(auto key:{searchAlgorithms::aStar,searchAlgorithms::dijkstra,std::string_view{"rgn.dstar"}}){
         values=settings();values.strategy=key;f.config=resolve(values);auto made=f.build(work);
         require(!made.session&&made.strategy==IncrementalCreationStatus::unknownStrategy,"incremental registry never aliases absent/static strategy");
     }
@@ -314,12 +315,12 @@ void resources(){
 }
 }
 int main(int argc,char** argv){try{require(argc>=2,"one session category");const std::string_view category=argv[1];
-    if(category=="profile"){require(argc==3,"explicit profile repetitions");unsigned count{};const std::string_view value=argv[2];
+    if(category=="profile"||category=="profile-dstar"){require(argc==3,"explicit profile repetitions");unsigned count{};const std::string_view value=argv[2];
         const auto parsed=std::from_chars(value.data(),value.data()+value.size(),count);
         require(parsed.ec==std::errc{}&&parsed.ptr==value.data()+value.size()&&count>0,"positive profile count");
-        for(unsigned i=0;i<count;++i)native();return 0;}
+        for(unsigned i=0;i<count;++i)native(category=="profile-dstar"?searchAlgorithms::dStarLite:searchAlgorithms::lpaStar);return 0;}
     require(argc==2,"one session category");
-    if(category=="native")native();else if(category=="selection")selection();else if(category=="ownership")ownership();
+    if(category=="native")native();else if(category=="native-dstar")native(searchAlgorithms::dStarLite);else if(category=="selection")selection();else if(category=="ownership")ownership();
     else if(category=="authority")authority();else if(category=="resources")resources();else throw std::runtime_error("unknown category");
     std::printf("navigation session %s: passed\n",argv[1]);return 0;
 }catch(const std::exception& error){std::fprintf(stderr,"navigation session: %s\n",error.what());return 1;}}

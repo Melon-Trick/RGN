@@ -43,13 +43,19 @@ services dans le builder commun : inputs possédés, profils et quotas résolus,
 réparation et unique autorité observée. Cinq catégories natives et leurs
 régressions sont qualifiées sur Windows/Linux. Les reçus inconnus et l'arrêt
 restent indépendants de l'annulation du planning ; remesh et départ mobile
-restent ouverts.
+restent ouverts dans ce raccord.
+
+[D* Lite](docs/kernel.md#dstar-lite) est maintenant sélectionnable dans le même
+registre incrémental. Le solveur réutilise son état après changement de départ
+canonique et répare des graphes dirigés ; les parcours physiques Ground/Volume
+passent dans le builder à ancrages fixes. Le raccord du départ mobile à l'état
+physique de NavigationSession reste à terminer ; D* original reste absent.
 
 Le [domaine de coût commun](docs/kernel.md#additive-cost) additionne exactement
 les valeurs binary64 fournies par l'hôte, puis arrondit les résultats publics une
 fois. A*, Dijkstra, LPA* et préparation physique partagent ce calcul ; les anciennes
 gardes d'arrondis sont retirées. Mémoire et CPU supplémentaires sont mesurés,
-sans annoncer D* Lite/D* ou une coordination déjà disponibles.
+sans annoncer D* original ou une coordination déjà disponibles.
 
 Ce socle reste une refonte en cours. Recherches incrémentales,
 smoothing/steering/ORCA, multi-agent, couverture complète des

@@ -467,3 +467,11 @@ navigation ciblées, complétées par validity/resources et les cinq snapshots.
 Réutiliser SDK/consommateurs et arbres existants. Oracle
 indépendant basé sur bitset et Bellman-Ford, témoin Python Fraction ; pas de
 campagne des providers ou du rendu. Ce lot ne livre pas encore D* Lite.
+
+D* Lite T15 : cinq catégories `rgn.dstar-lite-` repair/moving-start/updates/
+resources/composition. Régressions du propriétaire partagé : cinq incremental,
+navigation-session native/native-dstar/selection/resources, navigation repaired-preparation
+et package, soit seize CTests par OS. Linux instrumente les cinq D* Lite,
+cinq incremental et les cinq navigation/session directement touchés.
+SDK et consommateurs existants réutilisés. Pas de campagne entière, pas de
+qualification du départ physique mobile par les seuls tests du solveur.

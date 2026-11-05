@@ -36,7 +36,11 @@ public:
     virtual SearchSourceStatus arcs(SearchState,SearchAdjacency,SearchArcSink&,WorkContext&)const=0;
     // Scalar lower bound in the SAME units as arc cost, finite/nonnegative,
     // zero from a state to itself. Consistent for each accepted graph version,
-    // stable under its ID domain. A supplied zero bound is valid, not a hidden
+    // stable under its ID domain. D* Lite additionally requires the directed
+    // triangle inequality h(a,c)<=h(a,b)+h(b,c) for starts a,b and every c;
+    // its reversed search checks h(start,v)<=h(start,u)+cost(u,v) on visited
+    // original arcs. Unvisited triples remain the provider's guarantee.
+    // A supplied zero bound is valid, not a hidden
     // replacement for invalid data. Callbacks/allocations have their own cost.
     virtual SearchBound estimate(SearchState from,SearchState to,WorkContext&)const=0;
     // Constant/nonthrowing completeness metadata; ready alone can authorize

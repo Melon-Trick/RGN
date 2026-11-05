@@ -300,6 +300,12 @@ indépendants S75/S77/S80/S81, quotas et compromis mesurés sont dans
 
 ## Validation de la décision et suite
 
+D* Lite est [réalisé dans le registre incrémental commun](kernel.md#dstar-lite).
+Il conserve le but et accepte un autre ID de départ canonique, avec requête/grant
+explicites, sans muter un ID ou produire un effet physique. LPA* garde ses ancrages
+fixes. Le builder sélectionne réellement les deux stratégies ; le raccord du
+départ physique mobile dans NavigationSession reste la prochaine unité T15.
+
 Accord utilisateur explicite dans la conversation ; revue du périmètre, des
 alternatives et sources, des frontières d’ownership et des cinq catégories
 ci-dessus. Cette validation de conception n’est ni un test de navigation ni
