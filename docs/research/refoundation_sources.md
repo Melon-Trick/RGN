@@ -128,6 +128,16 @@ garantie détaillée de ce papier n'est adoptée ni comptée comme relecture com
 La sélection bornée de candidats RGN reste à confronter à nos modèles avant code,
 sans nommer DWA une simple interpolation de vitesses terminales.
 
+**Mémoire du suivi natif.** Après la première mesure, S45 est complétée par
+[WG21 N4861, mem.res.pool](https://timsong-cpp.github.io/cppwp/n4861/mem.res.pool)
+(overview/options/constructeurs). Les pools servent des classes de tailles,
+renouvellent des chunks et libèrent leurs allocations à destruction ; les
+options n'imposent pas un nombre exact d'octets à toute STL. S18/Per.6 et
+S73/granularité des arènes complètent le mécanisme normatif par méthode de
+mesure et vies. Ce sont trois travaux, pas trois pages du standard. Aucun code
+importé ni gain de Protobuf transposé ; la réduction RGN exige ses mesures
+comparables et ses contrôles de ressources/arrivées propres.
+
 Les choix du support, du transport et du générateur de bindings restent **ouverts** :
 ces arbitrages sont dans le cahier des charges, à revoir avant réalisation.
 Aucun outil n’est sélectionné sans comparaison dédiée et trois sources pertinentes.

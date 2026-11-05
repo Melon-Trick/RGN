@@ -4053,3 +4053,39 @@ jerk, naturalité universelle ou évitement d'un obstacle apparaissant au milieu
 d'une phase. Les hôtes de forces de ce lot ne reconstruisent pas Recast/SVO ;
 les raccords Ground/Volume haut niveau, profils et Studio gardent leur validation
 propre à réaliser dans T16d. Aucun ORCA, multi-agent ou streaming qualifié ici.
+
+**D26 — optimisation mémoire mesurée.** Le pool initial qualifié au commit
+`fc7595f9a` sert les préparations successives avec ses lots par défaut. Une seule
+préparation étant vivante à la fois, demander le plus petit lot de renouvellement
+(`pool_options.max_blocks_per_chunk=1`) évite une réserve spéculative pour des
+essais simultanés. C'est une politique technique d'allocation, pas un nouveau
+réglage de mouvement ; les caps publics ne changent pas. Classes de taille,
+arrondis et métadonnées restent propres à la STL ; aucune allocation exactement
+d'un bloc ou complexité d'allocateur constante n'est promise. S45/WG21 N4861
+mem.res.pool donne le mécanisme, S18/Per.6 demande mesure et S73 précise la
+granularité/vie des arènes. Trois travaux distincts, sans allocateur maison ni
+import Protobuf. Supprimer le pool ferait accumuler les scratch successifs dans
+l'arène du propriétaire ; garder le lot par défaut est l'alternative mesurée.
+
+GCC 13.3/Linux Debug, 1024 lots × six routes physiques (6144 arrivées), corps sur
+support/en espace libre, virages réguliers/serrés/retours. La charge inclut setup
+fixture/modèles/guide/policy, steering, préparations actuelle/suivante/admission
+et forces physiques. Elle exclut providers Recast/SVO, recherche, GUI et profils
+haut niveau. Crédits setup séparés des compteurs nav/physics, inclus au temps
+mural. Trois mesures natives avant : 4,849073 / 4,736983 / 4,604000 s ; après :
+4,732414 / 5,023452 / 4,627866 s. Médianes 4,736983 et 4,732414 s : aucun gain
+CPU établi face à cette dispersion, aucun résultat Release/temps réel déduit.
+
+Chaque run conserve `navigation=2709504 physics=1585152 ticks=294912` et les
+états complets d'arrivée. Le pic PMR de la fixture passe de 27952 à 9520 octets
+(−65,94 % dans cette charge). Il comprend allocations suivies du guide/policy
+et scratch des services/hôte ; exclut objets fixes, conteneurs standards,
+registre/modèles/programmes externes et métadonnées d'allocateur. Ce n'est ni
+RSS ni mémoire totale par agent. Une seule source runtime change entre mesures,
+les options/commentaires du pool ; configuration, modèles et scénarios sont
+identiques. Les deux captures et leurs révisions/empreintes sont conservées.
+
+Après ajustement : cinq catégories de suivi et package recompilés/rejoués sur
+les deux OS, cinq catégories de suivi ASan/UBSan et deux SDK/consommateurs
+réutilisés. Les régressions natives initiales restent identifiées dans le scope
+de 19 CTests ; aucun nouveau total gonflé avec les mêmes six tests répétés.

@@ -88,7 +88,16 @@ public:
                 // trial on the owner's outer arena. Implementation chunk sizes
                 // are NOT assumed O(1): all live chunks share this public cap.
                 {
-                    std::pmr::unsynchronized_pool_resource pool(&memory);
+                    // At most one preparation is live at a time. Request the
+                    // smallest replenishment batch rather than speculatively
+                    // retaining a geometric batch for simultaneous trials.
+                    // Same <=2K preparations/O(1) local states; pool metadata/
+                    // size classes are STL-dependent and charged by the quota.
+                    // Upstream allocation costs are excluded; no CPU gain or
+                    // exact one-block allocation is assumed. Comparable Debug
+                    // evidence is retained in docs/kernel.md (T16d.2).
+                    std::pmr::pool_options options;options.max_blocks_per_chunk=1;
+                    std::pmr::unsynchronized_pool_resource pool(options,&memory);
                     const std::array<SteeringTerm,1> terms{{{key_,point,1}}};
                     const auto preferred=registry_->evaluate(terms,c.observation.state,current.candidate.request().duration,steering_,context.work,pool);
                     health();const auto status=movementStatus(preferred.status);if(status!=MovementStatus::ready)throw Failure{status};

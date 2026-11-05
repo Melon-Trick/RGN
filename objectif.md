@@ -99,6 +99,20 @@ Les références, sections consultées et limites figurent dans
 motivent un choix ; elles ne constituent pas une preuve du programme RGN.
 Aucune nouvelle approbation utilisateur n'est attendue pour ce lot.
 
+**D26 — Essai mémoire guidé par mesure, avant code.** Le lot natif qualifié
+atteint peak_pmr=27952 sur ses six parcours de profilage ; les essais physiques
+sont successifs et le pool standard réserve des lots supplémentaires. Mesurer
+pool_options.max_blocks_per_chunk demandé à une unité structurelle, sans changer
+la famille, les quotas, la physique ou les crédits. Ne pas supposer que la STL
+réserve exactement un bloc : ses options et classes de taille restent propres
+à l'implémentation. Conserver les deux captures/temps/empreintes ; ne retenir
+que si le pic diminue à résultats/travail identiques et tests ciblés conservés.
+S45/WG21 N4861 mem.res.pool décrit pools/options/libération ; S18/Per.6 demande
+mesure et S73/Protobuf distingue granularité et vie des arènes. Trois travaux
+distincts ; ni dépendance Protobuf ni allocateur maison. Alternative : croissance
+standard inchangée ; supprimer le pool ferait accumuler les scratch des essais
+dans l'arène du propriétaire. Aucun gain CPU promis ni budget augmenté.
+
 **D24 — Réalisation retenue avant code.** Une liste publique finie de poids,
 strictement décroissante dans [0,1], interpole la vitesse du guide vers la
 préférence du registre ; aucun poids/défaut ajouté implicitement. Tester dans
