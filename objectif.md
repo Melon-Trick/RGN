@@ -5,80 +5,46 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T18e : navigation physique dans un plan 2D
+## Tâche courante — T18f : transport de repère entre Ground et Volume
 
 ### Contexte et exigences
 
-U18–U21 demandent les mêmes services dans des mondes 2D, 2,5D et 3D.
-[D79](docs/kernel.md#ground-volume-transitions) qualifie le passage explicite
-entre support et espace libre avec les sources natives. Il reste à démontrer
-qu'un hôte strictement plan peut préparer, rechercher et exécuter un trajet
-physique par le même pipeline, avec un corps et des limites déclarés.
+U18–U21 demandent des représentations composables et des repères déclarés.
+[D79](docs/kernel.md#ground-volume-transitions) qualifie les liens mixtes sous
+translation. [D80](docs/kernel.md#planar-physical-navigation) qualifie le
+trajet 2D à corps fixe. Ground connaît déjà un repère cardinal pour sa
+rasterisation. Volume conserve ses coordonnées locales. Le raccord des deux
+sources doit pouvoir transporter les positions et vitesses depuis des axes
+différents vers le monde physique commun.
 
 ### Travail et critères de fin
 
-1. Auditer les données nécessaires à un hôte 2D. Comparer une surface plane
-   représentée par Ground, une source planaire spécialisée et une tranche
-   de Volume. Documenter les contraintes d'état, les collisions du corps,
-   la mémoire, les limites de génération et la représentation retenue.
-2. Faire chercher et exécuter un détour autour d'un obstacle 2D avec le
-   builder commun. Le corps, la pose et la vitesse doivent rester dans le
-   plan selon le contrat choisi. Intégrer les commandes indépendamment du
-   modèle et vérifier le support observé, le corps et l'autorité.
-3. Vérifier que les dimensions du corps ou ses limites cinématiques changent
-   le résultat. Inclure un chemin interdit hors plan, un repère décalé et des
-   refus de ressources distincts d'une absence de chemin.
-4. Qualifier trois à cinq catégories et les régressions directes sous
-   Windows/Linux et ASan/UBSan. Documenter la couverture et les limites,
-   sans nouveau moteur ni dépendance de production.
+1. Auditer les conversions de points, vecteurs et enveloppes dans Ground,
+   Volume et la composition. Identifier ce que les modèles et les états
+   hôtes opaques doivent déclarer dans le monde commun. Comparer des axes
+   cardinaux exacts, une rotation rigide générale et la conversion en amont
+   par l'hôte. Décrire l'orientation, la précision, les erreurs, les coûts
+   et les limites de la représentation retenue avant d'implémenter.
+2. Rejouer un trajet natif support → volume → support avec axes réellement
+   différents et origines décalées. Vérifier la transformation des positions
+   et des vitesses non nulles, l'identité du corps, les contacts, la validation
+   des obstacles dans le monde et l'arrivée observée sous la même autorité.
+3. Conserver le cas translation et le parcours 2D. Vérifier les entrées de
+   repère non valides, les pertes numériques ou capacités non couvertes et la
+   stabilité des IDs et révisions. Les liens restent explicites.
+4. Qualifier trois à cinq catégories et les régressions directes sous Windows,
+   Linux et ASan/UBSan. Si la surface publique change, vérifier le consommateur
+   du SDK existant. Documenter les capacités effectivement prouvées.
 
 ### Sources à confronter
 
-[LaValle §4.2.1 et §4.3, configurations planes et obstacles](https://lavalle.pl/planning/ch4.pdf),
-[Box2D, géométrie et shape cast](https://box2d.org/documentation/md_collision.html),
-[OMPL, espace de configuration SE(2)](https://ompl.kavrakilab.org/classompl_1_1base_1_1SE2StateSpace.html).
-Comparer les hypothèses de position, orientation, contact et balayage avant
-un choix d'architecture. Le premier corpus peut isoler une orientation fixe,
-avec une justification et une limite explicites.
-
-### P01 — Utiliser le provider Ground dans un repère physique plan
-
-La surface Recast décrit l'aire 2D utile dans le plan local XZ. Le sampler
-construit ses états dans le plan physique déclaré, à une cote normale unique,
-et l'hôte vérifie les ancres en entrée, les supports et les composantes
-normales des vitesses. Ground échantillonne des centres et bords en 2,5D,
-mais son adaptateur hôte fixe ici la dimension du monde à deux. Il n'y a
-pas de projection silencieuse d'une demande tridimensionnelle.
-
-Un monde test compare deux empreintes rectangulaires à orientation fixe sur
-la même topologie, avec une marge de génération inférieure aux deux corps. Les
-propositions suivent un cubique sans vitesse aux extrémités et sans impulsion,
-dont le lieu est le segment droit. Le validateur teste la cote normale sur
-toute la trajectoire, puis le segment contre chaque obstacle dilaté par les
-demi-dimensions du corps. Avec B obstacles rectangulaires, le contrôle coûte
-O(B) en temps et O(1) en scratch hors requête de bornes. Un second modèle à
-extrémités valides produit une excursion normale que le validateur doit
-refuser. LaValle §4.2.1 et OMPL SE(2) séparent deux degrés de translation
-et l'orientation. La tranche fixe cette dernière explicitement. La lecture
-de Box2D confirme la distinction entre balayage à orientation fixe et
-rotation. Ici, le segment fermé teste aussi le contact initial.
-
-Une source dédiée pourrait exploiter une carte 2D native sans rasteriser le
-sol et réduire le coût des très grandes cartes. Cette qualification mesure
-le besoin avec les contrats communs avant d'ajouter une représentation. Une
-tranche de Volume imposerait des ancres sans support et des centres cellulaires
-3D à filtrer. Ground garde O(N+C) états et options pour N états et C choix
-aplaties, avec jusqu'à O(N*C) travail par expansion, hors validation. Il
-n'offre pas de complétude continue ni de passage garanti sous la résolution
-de la triangulation et de l'échantillonnage. Aucun nouveau solveur ou contrat
-public n'est requis pour le premier hôte plan à corps fixe.
+[LaValle §3.2, transformations rigides](https://lavalle.pl/planning/ch3.pdf),
+[Eigen, transformation d'un point et d'un vecteur](https://libeigen.gitlab.io/eigen/docs-nightly/group__TutorialGeometry.html),
+[REP 103, axes et repères directs](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
+[Drake, représentation d'une transformation rigide](https://drake.mit.edu/doxygen_cxx/classdrake_1_1math_1_1_rigid_transform.html).
 
 ### Prochaine action
 
-Les cinq cas et huit régressions passent sur Windows et Linux. Les cinq cas
-passent aussi sous ASan/UBSan. Le premier réglage de génération a déclenché
-la limite d'états. Le corpus final emploie un espacement de deux mètres et
-512 états, et le test de refus exerce séparément la limite de deux états.
-Le résultat et ses limites sont documentés dans
-[D80](docs/kernel.md#planar-physical-navigation). Après le commit, reprendre
-le transport explicite des repères du parcours Ground–Volume.
+Relever les chemins qui transportent déjà un repère et les hypothèses du
+modèle physique commun. Décider quelle représentation permet un raccord
+réversible à la précision requise, avec un seul propriétaire des conversions.
