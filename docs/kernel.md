@@ -6018,9 +6018,8 @@ pour la composante verticale sous gravité constante.
 Le même plan et la même autorité composent la translation et
 la descente. L'hôte intègre le mouvement à partir de sa pose
 et de sa vitesse observées, puis déduit le support du point
-d'arrivée avant l'impulsion de réception. Il ne lit pas la
-position échantillonnée par le planificateur pour appliquer
-une commande. La recherche A* dans le repère Y et Dijkstra dans
+d'arrivée avant l'impulsion de réception. La recherche A* dans
+le repère Y et Dijkstra dans
 le repère translaté à verticale −Z trouvent un coût 8. Dans les
 deux cas, les observations attestent le décollage, la réception,
 la position finale et la libération de la même autorité.

@@ -77,10 +77,9 @@ vitesses de décollage et de réception déclarées. La concavité
 permet de borner le premier intervalle au-dessus du palier haut.
 Une enveloppe de trajectoire sur la seconde moitié prouve que le
 corps quitte le palier avant de descendre sous lui. La surface
-basse reste sous la trajectoire entière. Cette preuve suffit à
-la capacité annoncée par l'hôte d'essai. Elle n'est pas un
-validateur de terrains arbitraires ni de corps en rotation.
-L'hôte intègre l'accélération horizontale cubique et la gravité
+basse reste sous la trajectoire entière. Cette preuve couvre les
+deux paliers et le corps à orientation fixe du corpus.
+L'hôte intègre une accélération horizontale affine et la gravité
 verticale à partir de l'état observé. Le contact final est retrouvé
 sur la surface intégrée avant d'appliquer l'impulsion de réception.
 Les équations verticales sont celles du
