@@ -578,6 +578,7 @@ int main() {
     auto steeringValues = navigationOptions;
     steeringValues.steering = rgn::SteeringSettings{2, 4, 0, 2, 4, 0};
     steeringValues.steering->range = rgn::SteeringRangeSettings{.5, 1, 1.5, 2};
+    steeringValues.steering->facing = rgn::SteeringFacingSettings{1, 2, 4};
     auto steeringConfig = rgn::NavigationConfigurationBuilder()
                               .common(steeringValues, {64, 1})
                               .requestPolicy({})
@@ -628,6 +629,27 @@ int main() {
     if (relative.status != rgn::SteeringStatus::ready
         || relative.velocity != rgn::Vec3{1.0625, 0, 0} || relative.epoch != targetEpoch)
         return 102;
+    const rgn::SteeringFacingObservation facing{{0, 0, 1}, {}, targetEpoch};
+    const rgn::SteeringComposition intent{
+        {{2, 0, 0}, &observedTarget},
+        rgn::steeringAlgorithms::maintainRange,
+        {},
+        {},
+        rgn::SteeringFacingRequest{
+            rgn::steeringAlgorithms::faceTarget, &facing, rgn::Vec3{0, 1, 0}}};
+    const auto axes = rgn::NavigationBuilder()
+                          .configuration(*steeringConfig.configuration)
+                          .composeSteering(steering,
+                                           intent,
+                                           {{}, {}, {}, 0},
+                                           .5,
+                                           steeringWork,
+                                           *std::pmr::new_delete_resource(),
+                                           targetEpoch);
+    if (axes.status != rgn::SteeringStatus::ready || axes.velocity != relative.velocity
+        || !axes.angularVelocity || axes.angularVelocity->y <= 0
+        || axes.configuration != rgn::SourceRevision{65, 1})
+        return 109;
     auto smoothingValues = navigationOptions;
     smoothingValues.smoothing = rgn::SmoothingSettings{
         std::string(rgn::smoothingAlgorithms::greedyShortcut), 4, 4, 1, 0, 8192, 8192};

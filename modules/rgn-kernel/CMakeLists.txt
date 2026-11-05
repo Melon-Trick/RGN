@@ -32,7 +32,8 @@ list(APPEND kernelSources src/motion/steering/registry.cpp
     src/motion/steering/algorithms/stop.cpp src/motion/steering/algorithms/seek.cpp src/motion/steering/algorithms/arrive.cpp
     src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
     src/motion/steering/algorithms/pursue.cpp src/motion/steering/algorithms/evade.cpp
-    src/motion/steering/algorithms/maintain_range.cpp src/motion/steering/algorithms/maintain_band.cpp)
+    src/motion/steering/algorithms/maintain_range.cpp src/motion/steering/algorithms/maintain_band.cpp
+    src/motion/steering/algorithms/strafe.cpp src/motion/steering/algorithms/face_target.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/algorithms/bvh_neighbors.cpp
@@ -190,6 +191,12 @@ if(BUILD_TESTING)
     foreach(category geometry dynamics configuration validity resources)
         add_test(NAME "rgn.steering-range-${category}" COMMAND rgn.steering-range-contracts "${category}")
         set_tests_properties("rgn.steering-range-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.steering-axes-contracts tests/steering_composition_tests.cpp)
+    target_link_libraries(rgn.steering-axes-contracts PRIVATE RGN::Kernel)
+    foreach(category axes composition configuration validity resources)
+        add_test(NAME "rgn.steering-axes-${category}" COMMAND rgn.steering-axes-contracts "${category}")
+        set_tests_properties("rgn.steering-axes-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.steering-realization-contracts tests/steering_realization_tests.cpp)
     target_link_libraries(rgn.steering-realization-contracts PRIVATE RGN::Kernel)
@@ -464,6 +471,12 @@ if(BUILD_TESTING)
         target_include_directories(rgn.steering-range-sanitized PRIVATE include)
         target_compile_options(rgn.steering-range-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(rgn.steering-range-sanitized PRIVATE -fsanitize=address,undefined)
+        add_executable(rgn.steering-axes-sanitized EXCLUDE_FROM_ALL tests/steering_composition_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        target_compile_features(rgn.steering-axes-sanitized PRIVATE cxx_std_20)
+        target_include_directories(rgn.steering-axes-sanitized PRIVATE include)
+        target_compile_options(rgn.steering-axes-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(rgn.steering-axes-sanitized PRIVATE -fsanitize=address,undefined)
         add_executable(rgn.steering-realization-sanitized EXCLUDE_FROM_ALL tests/steering_realization_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         target_compile_features(rgn.steering-realization-sanitized PRIVATE cxx_std_20)

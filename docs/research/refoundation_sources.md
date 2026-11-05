@@ -511,3 +511,14 @@ D65 sépare le refus de préparation et son règlement par des reçus
 individuels selon S116. S118 et S119 motivent l'arrêt à un état admissible
 et la nécessité de borner tout freinage alternatif. La poursuite jusqu'à
 la frontière au repos conserve les occupations déjà vérifiées selon S113.
+
+| ID | Source primaire | Apport et limite |
+| --- | --- | --- |
+| S124 | Shoemake, [Animating Rotation with Quaternion Curves](https://www.cs.cmu.edu/~kiranb/animation/p245-shoemake.pdf) | Les quaternions unitaires représentent et interpolent une rotation complète. Un cap seul exprime une direction de visée et laisse le roulis indéterminé. |
+| S125 | Baraff, [Physically Based Modeling, Rigid Body Simulation](https://www.cs.cmu.edu/~baraff/sigcourse/notesd1.pdf) | La vitesse angulaire et la vitesse linéaire décrivent des effets distincts. Une rotation transforme les points du corps même si son centre reste fixe. |
+
+D66 applique S01 à la composition de préférences. S124 motive la
+distinction entre visée et orientation complète. S125 motive un résultat
+angulaire distinct et la vérification physique du corps orienté à la
+réalisation. La régulation actuelle prolonge T16f sur un axe fixe, avec
+des limites de vitesse et d'accélération propres à chaque espace.

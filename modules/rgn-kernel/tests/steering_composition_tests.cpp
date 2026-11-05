@@ -1,0 +1,285 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/navigation/navigation.h>
+#include "support/tracking_resource.h"
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <numbers>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+using namespace rgn;
+constexpr auto quarterTurn = std::numbers::pi / 2;
+void require(bool value, const char* message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+bool near(const std::optional<Vec3>& value, Vec3 expected) {
+    return value && (*value - expected).length() < 1e-11;
+}
+void rejected(const SteeringEvaluation& result, SteeringStatus expected) {
+    require(result.status == expected && !result.velocity && !result.angularVelocity,
+            "typed failure without a partial preference");
+}
+
+struct Fixture {
+    SteeringRegistry registry;
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{100000};
+    MovementState body{{}, {}, {}, 0};
+    SteeringEpoch epoch{{1, 1}, 2};
+    SteeringTargetMotion motion{{.5, 0, .25}, {1, 1}, {2, 1}, 2, 3};
+    SteeringFacingObservation facing{{0, 0, 1}, {}, epoch};
+    SteeringSettings settings{10,
+                              100,
+                              0,
+                              1,
+                              3,
+                              0,
+                              {},
+                              {},
+                              SteeringRangeSettings{6, 7, 8, 2},
+                              SteeringTangentialSettings{2.5},
+                              SteeringFacingSettings{2, 4, 100}};
+    SteeringComposition intent{
+        {{9, 0, 0}, &motion},
+        steeringAlgorithms::maintainRange,
+        steeringAlgorithms::strafe,
+        Vec3{0, 1, 0},
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &facing, Vec3{0, 1, 0}}};
+
+    SteeringEvaluation compose(double interval = .25) {
+        return registry.compose(intent, body, interval, settings, work, memory, epoch);
+    }
+};
+
+void axes() {
+    Fixture f;
+    const auto facing = f.intent.facing;
+    f.intent.facing.reset();
+    f.intent.tangential.reset();
+    auto result = f.compose();
+    require(near(result.velocity, {1.5, 0, .25}) && !result.angularVelocity,
+            "radial correction reuses the existing range and target drift");
+    f.intent.radial.reset();
+    f.intent.tangential = steeringAlgorithms::strafe;
+    result = f.compose();
+    require(near(result.velocity, {.5, 0, -2.25}) && !result.angularVelocity,
+            "tangential-only control is relative to the moving target");
+    f.settings.tangential->speed = -2.5;
+    require(near(f.compose().velocity, {.5, 0, 2.75}), "signed speed reverses the tangent");
+    f.intent.tangentNormal = Vec3{0, 0, 2};
+    require(near(f.compose().velocity, {.5, -2.5, .25}), "arbitrary oriented plane");
+    f.intent.tangential.reset();
+    f.intent.facing = facing;
+    result = f.compose();
+    require(!result.velocity && near(result.angularVelocity, {0, quarterTurn / 2, 0}),
+            "planar facing leaves translation unselected");
+    f.intent.facing->planeNormal.reset();
+    f.intent.facing->target = SteeringTarget{{0, 5, 0}};
+    require(near(f.compose().angularVelocity, {-quarterTurn / 2, 0, 0}),
+            "spatial facing can select an independent elevated target");
+}
+
+void composition() {
+    Fixture f;
+    const Vec3 expected{1.5, 0, -2.25};
+    auto value = f.compose();
+    require(value.status == SteeringStatus::ready && near(value.velocity, expected)
+                && near(value.angularVelocity, {0, quarterTurn / 2, 0}),
+            "range, strafe and aim are simultaneous with exactly one target drift");
+    f.settings.maximumSpeed = 1;
+    f.settings.facing->maximumAngularSpeed = .5;
+    value = f.compose();
+    require(near(value.velocity, *expected.unit()) && near(value.angularVelocity, {0, .5, 0}),
+            "one combined linear bound and independent angular speed bound");
+    f.body.velocity = {10, 0, 0};
+    f.facing.angularVelocity = {0, 10, 0};
+    f.settings.maximumAcceleration = 2;
+    f.settings.facing->maximumAngularAcceleration = 2;
+    const auto delta = *expected.unit() - f.body.velocity;
+    value = f.compose();
+    require(near(value.velocity, f.body.velocity + *delta.unit() * .5)
+                && near(value.angularVelocity, {0, 9.5, 0}),
+            "both acceleration bounds take precedence over unreachable speed caps");
+    f.intent.radial = steeringAlgorithms::maintainBand;
+    f.intent.target.position = {7, 0, 0};
+    f.body.velocity = {};
+    f.settings.maximumAcceleration = 100;
+    f.settings.maximumSpeed = 10;
+    require(near(f.compose().velocity, {.5, 0, -2.25}),
+            "inside the band only the tangent corrects");
+}
+
+void validity() {
+    Fixture f;
+    f.intent.radial = steeringAlgorithms::faceTarget;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    const std::array terms{SteeringTerm{steeringAlgorithms::strafe, {9, 0, 0}, 1}};
+    rejected(f.registry.evaluate(terms, f.body, .25, f.settings, f.work, f.memory),
+             SteeringStatus::incompatibleAxis);
+    f.intent.radial = steeringAlgorithms::maintainRange;
+    f.intent.tangentNormal.reset();
+    rejected(f.compose(), SteeringStatus::missingPlane);
+    f.intent.tangentNormal = Vec3{};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.tangentNormal = Vec3{0, 1, 0};
+    f.intent.facing->observed = nullptr;
+    rejected(f.compose(), SteeringStatus::missingFacingObservation);
+    f.intent.facing->observed = &f.facing;
+    ++f.facing.epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    f.facing.epoch = f.epoch;
+    --f.facing.epoch.time;
+    rejected(f.compose(), SteeringStatus::staleFacing);
+    f.facing.epoch = f.epoch;
+    ++f.epoch.time;
+    ++f.facing.epoch.time;
+    f.motion.validUntil = 2;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+
+    f.intent.target = {{1, 0, 0}};
+    f.intent.radial.reset();
+    f.intent.tangential.reset();
+    f.facing.forward = {-1, 0, 0};
+    require(near(f.compose().angularVelocity, {0, quarterTurn, 0}),
+            "planar half-turn follows the explicit normal");
+    f.intent.facing->planeNormal.reset();
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.facing->reversalAxis = Vec3{0, 2, 0};
+    require(near(f.compose().angularVelocity, {0, quarterTurn, 0}),
+            "spatial half-turn has a caller-provided axis");
+    f.intent.facing->reversalAxis = Vec3{-1, 0, 0};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.facing->reversalAxis.reset();
+    f.intent.target.position = {};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.facing.reset();
+    f.intent.tangential = steeringAlgorithms::strafe;
+    f.intent.target.position = {0, 2, 0};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.settings.tangential->speed = 0;
+    require(near(f.compose().velocity, {}), "zero tangent has literal effect at a singularity");
+}
+
+void configuration() {
+    Fixture f;
+    const NavigationSettings common{std::string(searchAlgorithms::aStar),
+                                    {64, 64, 65536},
+                                    {65536, 1e-7, 1e-7},
+                                    {4, 65536, 65536},
+                                    {1e-6, 1e-6, 1e-6, .125, 65536},
+                                    65536,
+                                    {},
+                                    f.settings};
+    NavigationOverrides profile;
+    profile.steering = f.settings;
+    profile.steering->tangential->speed = -3;
+    profile.steering->facing->maximumAngularSpeed = .25;
+    auto resolver = NavigationConfigurationBuilder()
+                        .common(common, {3, 1})
+                        .profile(profile, {4, 1})
+                        .requestPolicy({});
+    const auto configured = resolver.resolve({5, 1}, 256);
+    require(configured.configuration.has_value()
+                && configured.configuration->origins().steering == ConfigurationOrigin::profile,
+            "resolved multi-axis parameters preserve profile provenance");
+    const auto before = f.body;
+    const auto value =
+        NavigationBuilder()
+            .configuration(*configured.configuration)
+            .composeSteering(f.registry, f.intent, f.body, .25, f.work, f.memory, f.epoch);
+    require(near(value.velocity, {1.5, 0, 3.25}) && near(value.angularVelocity, {0, .25, 0})
+                && value.configuration == SourceRevision{5, 1} && f.body == before,
+            "high-level builder uses resolved bounds without effects");
+    profile.steering->facing->maximumAngularAcceleration = -1;
+    require(resolver.profile(profile, {4, 2}).resolve({5, 2}, 256).status
+                == ConfigurationStatus::invalidSettings,
+            "invalid angular limits are rejected by the configuration resolver");
+}
+
+void resources() {
+    Fixture f;
+    const auto ready = f.compose();
+    require(ready.status == SteeringStatus::ready && ready.statistics.peakBytes == 0
+                && ready.statistics.work > 0 && f.memory.allocations == 0,
+            "built-in composition has constant scratch and no allocations");
+    std::printf("steering axes work=%llu peak_bytes=%zu\n",
+                static_cast<unsigned long long>(ready.statistics.work),
+                ready.statistics.peakBytes);
+    f.settings.maximumTerms = 2;
+    rejected(f.compose(), SteeringStatus::termLimit);
+    f.settings.maximumTerms = 3;
+    WorkBudget tiny(ready.statistics.work - 1);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, tiny, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    require(f.registry.add(
+                "test.allocate",
+                [](const SteeringInput&, const SteeringSettings&, WorkContext& work) {
+                    std::pmr::vector<int> bytes(&work.memory);
+                    bytes.resize(16);
+                    return SteeringVelocity{SteeringStatus::ready, Vec3{}};
+                },
+                {},
+                SteeringAxis::angular),
+            "extensions select a typed angular role");
+    f.intent.facing->strategy = "test.allocate";
+    rejected(f.compose(), SteeringStatus::memoryLimit);
+    struct RetiringScratch final : std::pmr::memory_resource {
+        explicit RetiringScratch(Fixture& fixture) : fixture(fixture) {}
+        Fixture& fixture;
+        bool retired{};
+        void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+            return fixture.memory.allocate(bytes, alignment);
+        }
+        void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
+            retired = true;
+            (void)fixture.compose();
+            fixture.memory.deallocate(pointer, bytes, alignment);
+        }
+        bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+            return this == &other;
+        }
+    } retirement(f);
+    f.settings.maximumScratchBytes = 8192;
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, f.work, retirement, f.epoch),
+             SteeringStatus::invalidInput);
+    require(retirement.retired, "arena retirement exercised the guarded upstream callback");
+    require(f.registry.add(
+                "test.reenter",
+                [&](const SteeringInput&, const SteeringSettings&, WorkContext&) {
+                    (void)f.compose();
+                    return SteeringVelocity{SteeringStatus::ready, Vec3{}};
+                },
+                {},
+                SteeringAxis::angular),
+            "register the isolated reentry test");
+    f.intent.facing->strategy = "test.reenter";
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    require(f.memory.live == 0, "temporary callback state does not escape");
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    const std::string_view mode = argc == 2 ? argv[1] : "";
+    try {
+        if (mode == "axes")
+            axes();
+        else if (mode == "composition")
+            composition();
+        else if (mode == "validity")
+            validity();
+        else if (mode == "configuration")
+            configuration();
+        else if (mode == "resources")
+            resources();
+        else
+            return 2;
+        std::printf("steering composition %s passed\n", argv[1]);
+        return 0;
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "steering composition: %s\n", e.what());
+        return 1;
+    }
+}

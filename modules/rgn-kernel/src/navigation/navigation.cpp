@@ -53,6 +53,27 @@ SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,
                                             WorkBudget& work,
                                             std::pmr::memory_resource& memory,
                                             std::optional<SteeringEpoch> epoch) const noexcept {
+    return evaluateSteering(registry, terms, nullptr, observed, interval, work, memory, epoch);
+}
+SteeringEvaluation
+NavigationBuilder::composeSteering(const SteeringRegistry& registry,
+                                   const SteeringComposition& composition,
+                                   const MovementState& observed,
+                                   double interval,
+                                   WorkBudget& work,
+                                   std::pmr::memory_resource& memory,
+                                   std::optional<SteeringEpoch> epoch) const noexcept {
+    return evaluateSteering(registry, {}, &composition, observed, interval, work, memory, epoch);
+}
+SteeringEvaluation
+NavigationBuilder::evaluateSteering(const SteeringRegistry& registry,
+                                    std::span<const SteeringTerm> terms,
+                                    const SteeringComposition* composition,
+                                    const MovementState& observed,
+                                    double interval,
+                                    WorkBudget& work,
+                                    std::pmr::memory_resource& memory,
+                                    std::optional<SteeringEpoch> epoch) const noexcept {
     if (busy_) {
         fault_ = true;
         return {SteeringStatus::invalidInput, {}};
@@ -61,12 +82,16 @@ SteeringEvaluation NavigationBuilder::steer(const SteeringRegistry& registry,
         return {SteeringStatus::invalidSettings, {}};
     busy_ = true;
     fault_ = false;
-    auto result = registry.evaluate(
-        terms, observed, interval, *configuration_->values().steering, work, memory, epoch);
+    const auto& settings = *configuration_->values().steering;
+    auto result =
+        composition
+            ? registry.compose(*composition, observed, interval, settings, work, memory, epoch)
+            : registry.evaluate(terms, observed, interval, settings, work, memory, epoch);
     busy_ = false;
     if (fault_) {
         result.status = SteeringStatus::invalidInput;
         result.velocity.reset();
+        result.angularVelocity.reset();
     }
     result.configuration = configuration_->provenance().effective;
     return result;

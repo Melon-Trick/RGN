@@ -349,6 +349,11 @@ Une tactique hôte peut sélectionner une composition ; les termes de translatio
 ne doivent pas devenir une IA de combat générale. Les axes d'orientation et de
 coordination auront des capacités typées avant d'être annoncés disponibles.
 
+[D66](kernel.md#steering-multi-axis) ajoute les préférences natives de
+tangente et de cap au même registre. Le builder compose distance,
+tangente et rotation avec les limites de profil. Le catalogue suit
+séparément les préférences disponibles et leur réalisation physique.
+
 ### Première tranche de préférences
 
 Le service appartient à `motion` ; `navigation` compose sa configuration et son

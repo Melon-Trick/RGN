@@ -53,9 +53,29 @@ Préserver le document utilisateur et les usages de translation seuls.
 
 ### Prochaine action
 
-Relever où le modèle hôte fournit aujourd'hui le cap et la vitesse
-angulaire, et quelles parties du pipeline transportent seulement la
-position et la vitesse linéaire. Construire un contrôle de composition
-avec cible et plan explicites. Le contrôle doit distinguer l'erreur
-radiale, la vitesse tangentielle et l'erreur de cap aux observations
-physiques, sous des limites fournies par le profil.
+**D67 — Réalisation physique de la composition.** Les
+[préférences D66](docs/kernel.md#steering-multi-axis) calculent ensemble
+la distance, la tangente et le cap. La suite doit faire passer ces
+préférences dans le pipeline de préparation et dans l'unique
+`MovementExecution` avant publication.
+
+Comparer une capacité de pose opt-in, une pose typée et un programme
+propre au modèle hôte. `MovementPhaseTarget` ne transporte actuellement
+qu'un changement de vitesse linéaire, et `MovementProgram::extension`
+appartient au modèle. Évaluer les durées de vie et le coût de chaque
+option afin de garder les états de recherche ordinaires compacts.
+Partir des trois sources ci-dessus pour séparer préférence, orientation
+et dynamique, puis vérifier les références primaires adaptées au
+balayage d'un corps en rotation avant de choisir le raccord.
+
+Le contrat devra lier le corps, le repère, le temps, les révisions et
+les observations d'admission. Définir les limites angulaires, les
+contacts, les poses initiale et finale, et le refus d'une capacité
+absente. Vérifier le balayage du corps orienté sur toute la trajectoire
+et la cohérence des reçus avec le modèle et l'autorité existante.
+
+Préparer des cas sur support et en volume qui combinent distance,
+tangente et cap, dont un obstacle que le corps touche en tournant
+autour d'un centre fixe. Couvrir les limites numériques, l'autorité,
+les quotas et les régressions directes de translation. Marquer la
+réalisation dans le catalogue après preuve.

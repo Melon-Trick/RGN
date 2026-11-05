@@ -13,6 +13,7 @@ inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-
                                   pursue = "rgn.pursue", evade = "rgn.evade";
 inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
+inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
 }
 struct FleeSettings {
     double safeDistance;
@@ -29,6 +30,12 @@ struct SteeringPredictionSettings {
 struct SteeringRangeSettings {
     double minimumDistance, preferredDistance, maximumDistance, responseTime;
 };
+struct SteeringTangentialSettings {
+    double speed; // Signed relative speed in host length/time.
+};
+struct SteeringFacingSettings {
+    double responseTime, maximumAngularSpeed, maximumAngularAcceleration;
+};
 // Motion service: isotropic translation, in the observed world's length/time units.
 // No defaults: zero speed/acceleration/quotas retain their literal meaning.
 // maximumSpeed bounds the blended cruise preference. Acceleration regulation
@@ -39,6 +46,8 @@ struct SteeringSettings {
     std::optional<FleeSettings> flee;
     std::optional<SteeringPredictionSettings> prediction;
     std::optional<SteeringRangeSettings> range;
+    std::optional<SteeringTangentialSettings> tangential{};
+    std::optional<SteeringFacingSettings> facing{};
 };
 bool validSteeringSettings(const SteeringSettings&) noexcept;
 struct SteeringEpoch {
@@ -53,6 +62,28 @@ struct SteeringTargetMotion {
     Vec3 velocity;
     SourceRevision frame, observation;
     double sampledAt, validUntil;
+};
+struct SteeringTarget {
+    Vec3 position;
+    const SteeringTargetMotion* motion{};
+};
+struct SteeringFacingObservation {
+    Vec3 forward, angularVelocity; // Direction and world-space radians/time.
+    SteeringEpoch epoch;
+};
+struct SteeringFacingRequest {
+    std::string_view strategy;
+    const SteeringFacingObservation* observed{};
+    // With a plane, align projected headings. Otherwise aim in space.
+    // The optional reversal axis disambiguates a spatial half-turn.
+    std::optional<Vec3> planeNormal{}, reversalAxis{};
+    std::optional<SteeringTarget> target{};
+};
+struct SteeringComposition {
+    SteeringTarget target;
+    std::optional<std::string_view> radial{}, tangential{};
+    std::optional<Vec3> tangentNormal{};
+    std::optional<SteeringFacingRequest> facing{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -69,6 +100,9 @@ struct SteeringInput {
     std::optional<SteeringEpoch> epoch;
     // Evaluation/ramp duration from evaluate, NOT observation age/validity.
     double interval{};
+    // Normalized by the registry for a composition callback.
+    std::optional<Vec3> planeNormal{}, reversalAxis{};
+    const SteeringFacingObservation* facing{};
 };
 enum class SteeringStatus {
     ready,
@@ -85,7 +119,20 @@ enum class SteeringStatus {
     staleTarget,
     incompatibleFrame,
     incompatibleInterval, // Range/band response time is too short for this interval.
-    undefinedDirection    // Coincidence with a nonzero outward distance correction.
+    undefinedDirection,
+    missingPlane,
+    missingFacingObservation,
+    staleFacing,
+    incompatibleAxis
+};
+// Radial returns a world-space velocity (including target drift), tangential
+// a relative increment and angular a world-space preference in radians/time.
+// Linear and radial strategies also work in the weighted translation path.
+enum class SteeringAxis {
+    linear,
+    radial,
+    tangential,
+    angular
 };
 struct SteeringVelocity {
     SteeringStatus status;
@@ -111,6 +158,7 @@ struct SteeringEvaluation {
     std::optional<SourceRevision> configuration;
     // Evaluation context, not a certificate of environment/target validity later.
     std::optional<SteeringEpoch> epoch;
+    std::optional<Vec3> angularVelocity{};
 };
 // Host-owned setup registry/closures, outside per-evaluation quotas. No global
 // state or agent history. Serialized owner-thread calls, no replacement of keys.
@@ -125,10 +173,14 @@ public:
     SteeringRegistry();
     SteeringRegistry(const SteeringRegistry&) = delete;
     SteeringRegistry& operator=(const SteeringRegistry&) = delete;
-    bool add(std::string, SteeringFunction, SteeringValidation = {});
+    bool add(std::string,
+             SteeringFunction,
+             SteeringValidation = {},
+             SteeringAxis = SteeringAxis::linear);
     bool contains(std::string_view key) const noexcept {
         return functions_.find(key) != functions_.end();
     }
+    bool contains(std::string_view key, SteeringAxis) const noexcept;
     SteeringEvaluation evaluate(std::span<const SteeringTerm>,
                                 const MovementState&,
                                 double interval,
@@ -136,12 +188,28 @@ public:
                                 WorkBudget&,
                                 std::pmr::memory_resource&,
                                 std::optional<SteeringEpoch> = {}) const noexcept;
+    SteeringEvaluation compose(const SteeringComposition&,
+                               const MovementState&,
+                               double interval,
+                               const SteeringSettings&,
+                               WorkBudget&,
+                               std::pmr::memory_resource&,
+                               std::optional<SteeringEpoch> = {}) const noexcept;
 
 private:
     struct Strategy {
         SteeringFunction calculate;
         SteeringValidation validate;
+        SteeringAxis axis;
     };
+    SteeringEvaluation evaluateImpl(std::span<const SteeringTerm>,
+                                    const SteeringComposition*,
+                                    const MovementState&,
+                                    double,
+                                    const SteeringSettings&,
+                                    WorkBudget&,
+                                    std::pmr::memory_resource&,
+                                    std::optional<SteeringEpoch>) const noexcept;
     std::map<std::string, Strategy, std::less<>> functions_;
     mutable bool busy_{}, fault_{};
 };

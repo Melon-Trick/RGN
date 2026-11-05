@@ -73,8 +73,11 @@ interactif et Minecraft ne sont pas qualifiés par ces figures. La
 `maintain-range/maintain-band` et la recette FOLLOW : paramètres publics,
 contrôle d'intervalle et douze parcours physiques à trois pas. La bande reste
 une préférence souple, avec un excès fini observé dans deux cas. La
-[couverture des 126 intentions](docs/steering_coverage.csv) distingue les neuf
-primitives, recettes composées, responsabilités hôtes et capacités différées.
+[couverture des 126 intentions](docs/steering_coverage.csv) distingue les
+onze préférences natives, les recettes, les responsabilités hôtes et les
+capacités différées. Le [steering multi-axes](docs/kernel.md#steering-multi-axis)
+calcule la distance, la tangente et le cap dans le même appel. La
+réalisation physique de cette composition reste ouverte.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation
 physique complète et conservation de l'autorité. Le [service natif de suivi](docs/kernel.md#path-following-native)

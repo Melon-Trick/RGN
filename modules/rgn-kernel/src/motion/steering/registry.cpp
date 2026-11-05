@@ -40,9 +40,17 @@ bool known(SteeringStatus status) {
         case SteeringStatus::incompatibleFrame:
         case SteeringStatus::incompatibleInterval:
         case SteeringStatus::undefinedDirection:
+        case SteeringStatus::missingPlane:
+        case SteeringStatus::missingFacingObservation:
+        case SteeringStatus::staleFacing:
+        case SteeringStatus::incompatibleAxis:
             return true;
     }
     return false;
+}
+bool usableAs(SteeringAxis selected, SteeringAxis requested) {
+    return selected == requested
+           || (requested == SteeringAxis::linear && selected == SteeringAxis::radial);
 }
 }
 bool validSteeringSettings(const SteeringSettings& v) noexcept {
@@ -56,7 +64,12 @@ bool validSteeringSettings(const SteeringSettings& v) noexcept {
                    && std::isfinite(v.range->maximumDistance)
                    && v.range->minimumDistance <= v.range->preferredDistance
                    && v.range->preferredDistance <= v.range->maximumDistance
-                   && std::isfinite(v.range->responseTime) && v.range->responseTime > 0));
+                   && std::isfinite(v.range->responseTime) && v.range->responseTime > 0))
+           && (!v.tangential || std::isfinite(v.tangential->speed))
+           && (!v.facing
+               || (std::isfinite(v.facing->responseTime) && v.facing->responseTime > 0
+                   && nonnegative(v.facing->maximumAngularSpeed)
+                   && nonnegative(v.facing->maximumAngularAcceleration)));
 }
 SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::stop), steering_detail::stop);
@@ -76,22 +89,39 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::validateEvasion);
     add(std::string(steeringAlgorithms::maintainRange),
         steering_detail::maintainRange,
-        steering_detail::validateRange);
+        steering_detail::validateRange,
+        SteeringAxis::radial);
     add(std::string(steeringAlgorithms::maintainBand),
         steering_detail::maintainBand,
-        steering_detail::validateRange);
+        steering_detail::validateRange,
+        SteeringAxis::radial);
+    add(std::string(steeringAlgorithms::strafe),
+        steering_detail::strafe,
+        {},
+        SteeringAxis::tangential);
+    add(std::string(steeringAlgorithms::faceTarget),
+        steering_detail::faceTarget,
+        {},
+        SteeringAxis::angular);
 }
 bool SteeringRegistry::add(std::string key,
                            SteeringFunction function,
-                           SteeringValidation validation) {
+                           SteeringValidation validation,
+                           SteeringAxis axis) {
     if (busy_) {
         fault_ = true;
         return false;
     }
     return !key.empty() && function
+           && static_cast<unsigned>(axis) <= static_cast<unsigned>(SteeringAxis::angular)
            && functions_
-                  .emplace(std::move(key), Strategy{std::move(function), std::move(validation)})
+                  .emplace(std::move(key),
+                           Strategy{std::move(function), std::move(validation), axis})
                   .second;
+}
+bool SteeringRegistry::contains(std::string_view key, SteeringAxis axis) const noexcept {
+    const auto found = functions_.find(key);
+    return found != functions_.end() && usableAs(found->second.axis, axis);
 }
 SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> terms,
                                               const MovementState& observed,
@@ -100,6 +130,26 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
                                               WorkBudget& work,
                                               std::pmr::memory_resource& upstream,
                                               std::optional<SteeringEpoch> epoch) const noexcept {
+    return evaluateImpl(terms, nullptr, observed, interval, settings, work, upstream, epoch);
+}
+SteeringEvaluation SteeringRegistry::compose(const SteeringComposition& composition,
+                                             const MovementState& observed,
+                                             double interval,
+                                             const SteeringSettings& settings,
+                                             WorkBudget& work,
+                                             std::pmr::memory_resource& upstream,
+                                             std::optional<SteeringEpoch> epoch) const noexcept {
+    return evaluateImpl({}, &composition, observed, interval, settings, work, upstream, epoch);
+}
+SteeringEvaluation
+SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
+                               const SteeringComposition* composition,
+                               const MovementState& observed,
+                               double interval,
+                               const SteeringSettings& settings,
+                               WorkBudget& work,
+                               std::pmr::memory_resource& upstream,
+                               std::optional<SteeringEpoch> epoch) const noexcept {
     if (busy_) {
         fault_ = true;
         return {SteeringStatus::invalidInput, {}};
@@ -114,8 +164,6 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
     } leave{busy_};
     const auto before = work.used();
     detail::QuotaResource quota(settings.maximumScratchBytes, upstream);
-    std::pmr::monotonic_buffer_resource scratch(&quota);
-    WorkContext context{work, scratch};
     SteeringEvaluation result{SteeringStatus::ready, {}};
     result.epoch = epoch;
     const auto health = [&] {
@@ -125,6 +173,8 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
         require(!quota.allocationFailed(), SteeringStatus::allocationFailure);
     };
     try {
+        std::pmr::monotonic_buffer_resource scratch(&quota);
+        WorkContext context{work, scratch};
         health();
         require(validSteeringSettings(settings), SteeringStatus::invalidSettings);
         require(
@@ -136,22 +186,12 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
                 SteeringStatus::invalidInput);
         const auto speed = observed.velocity.length();
         require(std::isfinite(speed), SteeringStatus::numericRange);
-        require(terms.size() <= settings.maximumTerms, SteeringStatus::termLimit);
-        require(!terms.empty(), SteeringStatus::invalidInput);
-        // N terms, R registered functions, at most K characters compared per
-        // lookup: O(N*K*log(R)) time plus callback work, O(1) local/retained
-        // storage plus quota-bounded callback scratch. Transparent lookups avoid
-        // allocating/copying keys per agent. Registration/closure storage and
-        // upstream allocator costs are excluded. Two-pass weight normalization
-        // avoids overflow for finite DBL_MAX weights without storing N outputs.
-        double largest{};
-        for (const auto& term : terms) {
-            require(work.consume(1), SteeringStatus::workLimit);
-            require(term.target.finite() && nonnegative(term.weight), SteeringStatus::invalidInput);
-            const auto found = functions_.find(term.strategy);
-            require(found != functions_.end(), SteeringStatus::unknownStrategy);
-            if (term.motion) {
-                const auto& motion = *term.motion;
+        const auto inputFor = [&](SteeringTarget target) {
+            return SteeringInput{observed, target.position, target.motion, epoch, interval};
+        };
+        const auto validateTarget = [&](const SteeringInput& input) {
+            if (input.motion) {
+                const auto& motion = *input.motion;
                 require(epoch && motion.velocity.finite() && motion.frame.identity
                             && motion.frame.revision && motion.observation.identity
                             && motion.observation.revision && std::isfinite(motion.sampledAt)
@@ -164,50 +204,148 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
                 require(std::isfinite(epoch->time - motion.sampledAt),
                         SteeringStatus::numericRange);
             }
+        };
+        const auto validate = [&](std::string_view key,
+                                  const SteeringInput& input,
+                                  SteeringAxis axis,
+                                  double weight = 1.) -> const Strategy& {
+            require(work.consume(1), SteeringStatus::workLimit);
+            require(input.target.finite() && nonnegative(weight), SteeringStatus::invalidInput);
+            const auto found = functions_.find(key);
+            require(found != functions_.end(), SteeringStatus::unknownStrategy);
+            require(usableAs(found->second.axis, axis), SteeringStatus::incompatibleAxis);
+            validateTarget(input);
             if (found->second.validate) {
-                const auto status = found->second.validate(
-                    {observed, term.target, term.motion, epoch, interval}, settings, context);
+                const auto status = found->second.validate(input, settings, context);
                 health();
                 require(known(status), SteeringStatus::invalidInput);
                 require(status == SteeringStatus::ready, status);
             }
-            largest = std::max(largest, term.weight);
-        }
-        require(largest > 0, SteeringStatus::invalidInput);
-        double total{};
-        for (const auto& term : terms)
-            total += term.weight / largest;
-        Vec3 preferred{};
-        for (const auto& term : terms) {
-            if (term.weight == 0)
-                continue;
+            return found->second;
+        };
+        const auto calculate = [&](const Strategy& strategy, const SteeringInput& input) {
             require(work.consume(1), SteeringStatus::workLimit);
-            const auto value =
-                functions_.find(term.strategy)
-                    ->second.calculate(
-                        {observed, term.target, term.motion, epoch, interval}, settings, context);
+            const auto value = strategy.calculate(input, settings, context);
             health();
             require(known(value.status)
                         && bool(value.velocity) == (value.status == SteeringStatus::ready),
                     SteeringStatus::invalidInput);
             require(value.status == SteeringStatus::ready, value.status);
             require(value.velocity->finite(), SteeringStatus::invalidInput);
-            preferred = preferred
-                        + limited(*value.velocity, settings.maximumSpeed)
-                              * ((term.weight / largest) / total);
+            return *value.velocity;
+        };
+        // Acceleration has precedence over the cruise-speed preference:
+        // the current velocity need not already be inside its speed ball.
+        const auto regulate =
+            [&](Vec3 current, Vec3 preferred, double maximumSpeed, double maximumAcceleration) {
+                const auto change = maximumAcceleration * interval;
+                require(std::isfinite(change), SteeringStatus::numericRange);
+                const auto velocity =
+                    current + limited(limited(preferred, maximumSpeed) - current, change);
+                require(velocity.finite(), SteeringStatus::numericRange);
+                return velocity;
+            };
+        if (composition) {
+            const auto& c = *composition;
+            const auto count = std::size_t(bool(c.radial)) + bool(c.tangential) + bool(c.facing);
+            require(count > 0, SteeringStatus::invalidInput);
+            require(count <= settings.maximumTerms, SteeringStatus::termLimit);
+            auto translation = inputFor(c.target);
+            auto angular = inputFor(c.facing && c.facing->target ? *c.facing->target : c.target);
+            if (c.tangential) {
+                require(c.tangentNormal.has_value(), SteeringStatus::missingPlane);
+                translation.planeNormal = c.tangentNormal->unit();
+                require(translation.planeNormal.has_value(), SteeringStatus::invalidInput);
+            }
+            if (c.facing) {
+                require(settings.facing.has_value(), SteeringStatus::invalidSettings);
+                const auto* facing = c.facing->observed;
+                require(facing != nullptr, SteeringStatus::missingFacingObservation);
+                require(epoch && facing->epoch.frame.identity && facing->epoch.frame.revision
+                            && std::isfinite(facing->epoch.time) && facing->forward.finite()
+                            && facing->angularVelocity.finite(),
+                        SteeringStatus::invalidInput);
+                require(facing->epoch.frame == epoch->frame, SteeringStatus::incompatibleFrame);
+                require(facing->epoch.time == epoch->time, SteeringStatus::staleFacing);
+                angular.facing = facing;
+                if (c.facing->planeNormal) {
+                    angular.planeNormal = c.facing->planeNormal->unit();
+                    require(angular.planeNormal && !c.facing->reversalAxis,
+                            SteeringStatus::invalidInput);
+                }
+                if (c.facing->reversalAxis) {
+                    angular.reversalAxis = c.facing->reversalAxis->unit();
+                    require(angular.reversalAxis.has_value(), SteeringStatus::invalidInput);
+                }
+            }
+            const auto* radial =
+                c.radial ? &validate(*c.radial, translation, SteeringAxis::radial) : nullptr;
+            const auto* tangent =
+                c.tangential ? &validate(*c.tangential, translation, SteeringAxis::tangential)
+                             : nullptr;
+            const auto* facing =
+                c.facing ? &validate(c.facing->strategy, angular, SteeringAxis::angular) : nullptr;
+            if (radial || tangent) {
+                // At most three typed lookups and two bounded vector sums:
+                // O(K log R) lookup cost for K key characters/R strategies,
+                // O(1) composition scratch plus quota-bounded callback work.
+                // Radial strategies already account for target drift.
+                auto preferred = c.target.motion ? c.target.motion->velocity : Vec3{};
+                if (radial)
+                    preferred = calculate(*radial, translation);
+                if (tangent)
+                    preferred = preferred + calculate(*tangent, translation);
+                require(work.consume(1), SteeringStatus::workLimit);
+                result.velocity = regulate(observed.velocity,
+                                           preferred,
+                                           settings.maximumSpeed,
+                                           settings.maximumAcceleration);
+            }
+            if (facing) {
+                const auto preferred = calculate(*facing, angular);
+                require(work.consume(1), SteeringStatus::workLimit);
+                result.angularVelocity = regulate(angular.facing->angularVelocity,
+                                                  preferred,
+                                                  settings.facing->maximumAngularSpeed,
+                                                  settings.facing->maximumAngularAcceleration);
+            }
+            health();
+        } else {
+            require(terms.size() <= settings.maximumTerms, SteeringStatus::termLimit);
+            require(!terms.empty(), SteeringStatus::invalidInput);
+            // N terms, R registered functions, at most K characters compared per
+            // lookup: O(N*K*log(R)) time plus callback work, O(1) local/retained
+            // storage plus quota-bounded callback scratch. Transparent lookups avoid
+            // allocating/copying keys per agent. Registration/closure storage and
+            // upstream allocator costs are excluded. Two-pass weight normalization
+            // avoids overflow for finite DBL_MAX weights without storing N outputs.
+            double largest{};
+            for (const auto& term : terms) {
+                validate(term.strategy,
+                         inputFor({term.target, term.motion}),
+                         SteeringAxis::linear,
+                         term.weight);
+                largest = std::max(largest, term.weight);
+            }
+            require(largest > 0, SteeringStatus::invalidInput);
+            double total{};
+            for (const auto& term : terms)
+                total += term.weight / largest;
+            Vec3 preferred{};
+            for (const auto& term : terms) {
+                if (term.weight == 0)
+                    continue;
+                const auto value = calculate(functions_.find(term.strategy)->second,
+                                             inputFor({term.target, term.motion}));
+                preferred =
+                    preferred
+                    + limited(value, settings.maximumSpeed) * ((term.weight / largest) / total);
+            }
+            require(work.consume(1), SteeringStatus::workLimit);
+            health();
+            result.velocity = regulate(
+                observed.velocity, preferred, settings.maximumSpeed, settings.maximumAcceleration);
         }
-        require(work.consume(1), SteeringStatus::workLimit);
-        health();
-        preferred = limited(preferred, settings.maximumSpeed);
-        // Acceleration has precedence over the cruise-speed preference: an
-        // already overspeed observation must decelerate over time, not snap to
-        // a velocity ball it cannot reach this interval. Physical model limits
-        // still decide whether the resulting proposal can actually be prepared.
-        const auto change = settings.maximumAcceleration * interval;
-        require(std::isfinite(change), SteeringStatus::numericRange);
-        const auto velocity = observed.velocity + limited(preferred - observed.velocity, change);
-        require(velocity.finite(), SteeringStatus::numericRange);
-        result.velocity = velocity;
     } catch (Failure failure) {
         result.status = failure.status;
     } catch (const std::bad_alloc&) {
@@ -216,8 +354,14 @@ SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> term
     } catch (...) {
         result.status = SteeringStatus::callbackFailure;
     }
-    if (result.status != SteeringStatus::ready)
+    // The upstream resource can reenter while the arena retires. Keep the
+    // barrier active through that callback and discard both axes on failure.
+    if (fault_)
+        result.status = SteeringStatus::invalidInput;
+    if (result.status != SteeringStatus::ready) {
         result.velocity.reset();
+        result.angularVelocity.reset();
+    }
     result.statistics = {work.used() - before, quota.peak()};
     return result;
 }

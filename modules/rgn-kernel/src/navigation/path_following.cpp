@@ -39,8 +39,12 @@ MovementStatus movementStatus(SteeringStatus s) {
         case SteeringStatus::unknownStrategy:
         case SteeringStatus::missingTargetMotion:
         case SteeringStatus::undefinedDirection:
+        case SteeringStatus::missingPlane:
+        case SteeringStatus::missingFacingObservation:
+        case SteeringStatus::incompatibleAxis:
             return MovementStatus::unsupported;
         case SteeringStatus::staleTarget:
+        case SteeringStatus::staleFacing:
             return MovementStatus::stale;
         case SteeringStatus::incompatibleFrame:
         case SteeringStatus::incompatibleInterval:
@@ -598,7 +602,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                     && s.strategy.size() <= s.maximumKeyBytes,
                 MovementStatus::phaseLimit);
         require(work.consume(s.strategy.size()), MovementStatus::workLimit);
-        if (!steering_->contains(s.strategy))
+        if (!steering_->contains(s.strategy, SteeringAxis::linear))
             throw Failure{MovementStatus::unsupported};
         const auto weightsStatus = validatePathFollowingWeights(weights_, work);
         if (weightsStatus != MovementStatus::ready)

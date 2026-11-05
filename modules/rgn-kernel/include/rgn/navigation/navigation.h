@@ -259,6 +259,13 @@ public:
                              WorkBudget&,
                              std::pmr::memory_resource&,
                              std::optional<SteeringEpoch> = {}) const noexcept;
+    SteeringEvaluation composeSteering(const SteeringRegistry&,
+                                       const SteeringComposition&,
+                                       const MovementState&,
+                                       double interval,
+                                       WorkBudget&,
+                                       std::pmr::memory_resource&,
+                                       std::optional<SteeringEpoch> = {}) const noexcept;
     // Explicit proposal transformation before admission. Requires current body/
     // world and configured smoothing. No mutation of input/search or authority.
     SmoothingPreparation smooth(const SmoothingRegistry&,
@@ -305,6 +312,14 @@ public:
                                         std::pmr::memory_resource&) const;
 
 private:
+    SteeringEvaluation evaluateSteering(const SteeringRegistry&,
+                                        std::span<const SteeringTerm>,
+                                        const SteeringComposition*,
+                                        const MovementState&,
+                                        double,
+                                        WorkBudget&,
+                                        std::pmr::memory_resource&,
+                                        std::optional<SteeringEpoch>) const noexcept;
     bool configuring() noexcept {
         if (!busy_)
             return true;

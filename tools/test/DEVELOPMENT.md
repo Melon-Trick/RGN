@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T16g/D66 couvre les préférences de distance, tangente et cap.
+Cibler `rgn.steering-` et les régressions directes `rgn.path-following-`
+et `rgn.navigation-(following|avoidance)-`. Rejouer les axes et le steering
+de base/cible/range sous ASan/UBSan. Vérifier les consommateurs CMake
+installés, le format et le nommage des unités touchées dans les arbres
+existants.
+
 T17c/D65 couvre l'abandon d'un départ et la fin d'une phase de groupe
 après demande d'arrêt. Cibler `rgn.coordination-group-` et les régressions
 de coordination, contingence, suivi, politique de phase et exécution.

@@ -12,6 +12,8 @@ SteeringVelocity pursue(const SteeringInput&, const SteeringSettings&, WorkConte
 SteeringVelocity evade(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity maintainRange(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity maintainBand(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity strafe(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity faceTarget(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateFlee(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateMotion(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validatePrediction(const SteeringInput&, const SteeringSettings&, WorkContext&);

@@ -5541,3 +5541,51 @@ couvre le croisement, le goulet, les acteurs externes, la publication,
 les reçus, les arrêts et les ressources. Le choix en ligne des créneaux,
 les branches de freinage de groupe et les autres hôtes restent suivis
 dans [remaining.md](../remaining.md).
+
+<a id="steering-multi-axis"></a>
+
+## Préférences radiale, tangentielle et angulaire — T16g/D66
+
+`SteeringComposition` sélectionne des rôles dans le registre natif.
+La correction `MAINTAIN_RANGE` ou `MAINTAIN_BAND` fournit la vitesse de
+translation avec la dérive de la cible. `STRAFE` fournit un incrément
+relatif, selon la normale orientée du plan et la vitesse signée du
+profil. La composition ajoute la dérive une seule fois et applique
+les limites linéaires à la somme. La limite d'accélération prime
+lorsque la vitesse observée ne peut pas rejoindre la limite de
+croisière dans l'intervalle. Le chemin historique garde la moyenne
+pondérée des préférences de translation.
+
+`FACE_TARGET` calcule une préférence angulaire en radians par unité
+de temps, à partir d'un cap et d'une vitesse angulaire observés au
+même repère et au même instant. La visée utilise le plan demandé ou la
+direction spatiale. Le demi-tour planaire suit la normale orientée.
+Le demi-tour spatial demande un axe de repli. La visée spatiale laisse
+le roulis libre. Le profil borne la vitesse et l'accélération
+angulaires, séparément de la translation. Le temps de réponse impose
+le même domaine d'intervalle que la régulation radiale à axe fixe.
+Une demande de cap seule laisse la préférence de translation absente.
+
+Le builder `NavigationBuilder::composeSteering` applique le profil
+résolu et sa provenance. Les modes de tangente et de rotation sont
+réservés à leurs rôles, y compris lors du choix d'une stratégie de
+suivi linéaire. Les entrées empruntées restent chez l'appelant. Avec
+trois axes au plus, la composition garde un scratch local **O(1)**,
+hors rappels. Elle effectue jusqu'à trois recherches, chacune
+**O(K log R)** pour des clés de K caractères et R stratégies. Les
+rappels utilisent le même contexte de travail et d'octets.
+
+Cette tranche calcule des préférences de vitesse et de cap. Le raccord
+au mouvement devra vérifier la pose du corps et ses contacts sur la
+phase entière, puis comparer les observations et les reçus physiques.
+Les modes qui en dépendent restent identifiés dans le catalogue.
+
+Les cinq nouvelles catégories et les 35 régressions directes passent
+sous Windows et Linux. Les 20 tests instrumentés passent sous ASan et
+UBSan. Les consommateurs du SDK CMake installé invoquent le builder
+sur les deux systèmes. Le contrôle du format et du nommage ciblé passe.
+Le scénario instrumenté à trois axes consomme huit crédits et aucun
+octet de scratch alloué, hors mise en place du registre et physique hôte.
+Les [preuves D66](evidence/steering-multi-axis.zip) regroupent le contexte,
+les scripts et 34 journaux en 30 309 octets, SHA256
+`0c8e9e39948956c1d372e50daef22e707d782ae1040a9f8b97b0067b948b559e`.
