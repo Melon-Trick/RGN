@@ -6123,3 +6123,57 @@ Les cinq catégories et les trois régressions directes passent sur
 Windows et Linux. Les cinq catégories passent aussi sous ASan/UBSan,
 avec format et nommage vérifiés. Voir la
 [portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="ground-volume-transitions"></a>
+
+## Transitions physiques Ground–Volume — T18d/D79
+
+`JoinedMovementSource` compose deux sources statiques et leurs liens dirigés
+explicites pour le builder commun. Ground apporte les états supportés du
+sampler, Volume les états locaux de son graphe sparse. L'hôte fournit les
+translations vers son repère physique, avec axes, unités et sémantique des
+états communs. Les positions changent de repère. Vitesses, supports, états
+hôtes et identité du corps sont préservés. Deux états aux mêmes coordonnées
+gardent leurs identités. Un lien fournit les deux IDs composés, un modèle et
+une durée. Les transitions natives et les liens sont tous préparés par le
+même validateur de corps avant d'entrer dans la recherche.
+
+Deux recherches séparées fixeraient les jonctions avant de pouvoir comparer
+leurs coûts physiques. Une fusion par coordonnées masquerait les changements
+de support et de vitesse. Les états de mode distincts suivent la formulation
+hybride de [LaValle §7.3](https://lavalle.pl/planning/ch7.pdf). Les liens à
+extrémités explicites s'inspirent de
+[Detour](https://recastnav.com/structdtOffMeshConnection.html). La séparation du
+lien et de la preuve physique suit la distinction entre validation d'état et de
+mouvement d'[OMPL](https://ompl.kavrakilab.org/stateValidation.html).
+
+L'hôte possède une table immuable triée par état sortant. Pour L liens et K
+liens sortants, la validation structurale coûte **O(L)** et leur recherche
+**O(log L + K)**, hors appels enfants et préparation physique. La composition
+garde **O(1)** données et scratch en plus de la table et des ressources déjà
+détenues par les enfants. Les IDs enfants ont 62 bits, les deux bits de tag
+séparent les sources et les actions de lien. `describe` retrouve le même lien
+par ordinal et résout les deux états canoniques. Le même crédit couvre tous
+les appels et une révision enfant invalide la vue entière.
+
+Le corpus relie deux plateformes Recast disjointes par un départ déclaré,
+une proposition du Volume natif et une réception déclarée. Il intègre le
+profil cubique par sa base de Hermite, indépendamment de l'échantillonneur
+du modèle, et dérive les supports des poses observées. Le parcours dure huit
+secondes simulées. La vitesse verticale est non nulle aux deux jonctions
+en air et le même propriétaire contrôle les cinq phases jusqu'à la libération
+sur le support final. Le balayage d'une boîte fixe refuse un obstacle de
+décollage. Le corpus contrôle aussi les positions coïncidentes sans lien,
+le repère translaté, `missingData`, les révisions et les quotas.
+
+La composition initiale est sortante et statique pour A*/Dijkstra. Elle
+utilise des translations en double et exige un repère dont la résolution
+suffit au mouvement. Le transport dans un repère tourné, la réparation
+incrémentale d'une jonction et l'intégration du trajet mixte dans Studio ou
+Minecraft restent à qualifier.
+
+**Validation.** Les cinq catégories et neuf régressions directes passent
+sur Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
+Les consommateurs des deux SDK installés compilent, lient et exécutent le
+contrôle des IDs composés. Le nommage couvre les trois unités modifiées et
+le nouveau header. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).

@@ -11,6 +11,7 @@
 #include <rgn/planning/search_graph.h>
 #include <rgn/planning/incremental_search.h>
 #include <rgn/planning/movement_graph.h>
+#include <rgn/planning/joined_movement.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_sequence.h>
@@ -167,6 +168,10 @@ struct PackagePhasePolicy final : rgn::MovementPhasePolicy {
     }
 };
 int main() {
+    const auto first = rgn::JoinedMovementSource::stateId(rgn::MovementSourceSlot::first, {0});
+    const auto second = rgn::JoinedMovementSource::stateId(rgn::MovementSourceSlot::second, {0});
+    if (!first || !second || first == second)
+        return 79;
     const auto bounds = rgn::Aabb::fromCorners({-1, -2, -3}, {1, 2, 3});
     if (!bounds || bounds->center() != rgn::Vec3{} || rgn::Vec3{3, 4, 0}.length() != 5)
         return 2;

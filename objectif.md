@@ -51,10 +51,47 @@ physique ont des responsabilités distinctes. [LaValle, §7.3](https://lavalle.p
 [Detour, connexions hors maillage](https://recastnav.com/structdtOffMeshConnection.html),
 [OMPL, validation d'état et de mouvement](https://ompl.kavrakilab.org/stateValidation.html).
 
+### P01 — Composer les propositions avant la recherche
+
+La composition statique de deux `MovementSource` conserve les recherches et
+le validateur de mouvements existants. Ground fournit l'état physique du sampler
+dans le monde. Volume expose le centre local, le vecteur de vitesse et l'état
+hôte, sans support. L'adaptateur reçoit la translation de chaque source vers
+le repère physique commun. Les axes, unités, vitesses et identifiants hôtes ont
+la même sémantique dans les deux vues. La conversion utilise les doubles du
+contrat et refuse les résultats non finis. L'hôte doit choisir un repère de
+précision suffisante. Les rotations de repère exigent un contrat supplémentaire
+pour les états et les modèles hôtes.
+
+Un lien dirigé relie deux états canoniques par identifiant. Il fournit un
+modèle et une durée. Le même corps est exigé pour les trois familles de
+propositions. L'identité de la source occupe deux bits des IDs composés.
+Les IDs enfants de plus de 62 bits échouent explicitement. Les liens ont un
+tag d'action distinct et un ordinal stable dans une vue immuable. L'hôte
+fournit et possède la table triée par état de départ. Sa validation structurale
+coûte O(L) pour L liens, et le raccord consulte O(log L + K) entrées pour K
+liens sortants. La composition retient O(1) données hors table hôte, sans
+copier les graphes. Le `WorkContext` reste partagé, y compris pour la recherche
+de liens et la résolution des extrémités. Un changement de révision enfant
+invalide la composition. La première version expose l'adjacence sortante
+pour A*/Dijkstra. Le parcours entrant et les changements incrémentaux de la
+composition nécessitent leur qualification propre.
+
+Deux recherches successives imposeraient des points de bascule avant de
+comparer leurs coûts et leurs états physiques. Fusionner les coordonnées
+supposerait des contacts et une transition de mode implicites. On conserve
+les états distincts et le lien explicite de type Detour, dont la topologie
+seule ne prouve pas le mouvement. Les transitions explicites entre états de
+modes suivent LaValle §7.3. La séparation topologie/validation suit OMPL et
+permet de réutiliser le contrôle du corps entier par l'hôte. Les trois sources
+sont liées ci-dessus. Le corpus natif suit deux supports disjoints, avec un
+départ et une réception verticaux déclarés et une portion Volume entre les deux.
+
 ### Prochaine action
 
-Lire les conventions de coordonnées des propositions Ground et
-Volume. Relever les fonctions réutilisables pour composer les IDs,
-la complétude des propositions et la conversion en un repère commun.
-Définir le premier corpus de départ, vol et réception avec des
-ancres déclarées et des obstacles qui rendent le raccord observable.
+Le parcours et les cinq catégories passent avec neuf régressions directes
+sur Windows et Linux, ainsi que sous ASan/UBSan pour les cinq catégories.
+Les deux consommateurs des SDK installés utilisent le nouveau header.
+Le résultat et ses limites sont documentés dans
+[D79](docs/kernel.md#ground-volume-transitions). Après ce commit, ouvrir la
+qualification du plan 2D dans le même pipeline.

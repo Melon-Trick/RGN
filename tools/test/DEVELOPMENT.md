@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T18d/D79 couvre la composition physique Ground–Volume par liens explicites.
+Cibler `^rgn[.](joined-movement-|ground-levels-|volume-movement-(routes|validity)$|navigation-(journeys|snapshot-admission)$)`
+sur Windows et Linux. Rejouer `journey`, `frame`, `refusals`, `revisions`
+et `resources` dans `rgn.joined-movement-sanitized`. La fixture du noyau
+intègre le mouvement indépendamment de Studio et du modèle de prédiction.
+Mettre à jour les deux SDK existants et vérifier leurs consommateurs pour le
+nouveau header public et ses symboles. Vérifier format et nommage ciblés.
+
 T18c/D77–D78 couvre les paliers superposés, les transferts physiques,
 le relief, le repère cardinal et les ressources. Cibler
 `^rgn[.](ground-levels-|ground-(generation|parameters|precision)$|movement-graph-ground$|navigation-journeys$)`

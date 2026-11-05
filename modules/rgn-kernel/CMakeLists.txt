@@ -26,7 +26,7 @@ set(kernelSources src/world/geometry.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp src/movement/engagement.cpp
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
-list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/graph.cpp)
+list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp)
 list(APPEND kernelSources src/motion/steering/registry.cpp
@@ -74,7 +74,7 @@ install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR
 install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
-    include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h
+    include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
@@ -379,6 +379,12 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.ground-levels-${category}" COMMAND rgn.ground-levels-contracts "${category}")
         set_tests_properties("rgn.ground-levels-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
+    add_executable(rgn.joined-movement-contracts tests/joined_movement_tests.cpp)
+    target_link_libraries(rgn.joined-movement-contracts PRIVATE RGN::Kernel)
+    foreach(category journey frame refusals revisions resources)
+        add_test(NAME "rgn.joined-movement-${category}" COMMAND rgn.joined-movement-contracts "${category}")
+        set_tests_properties("rgn.joined-movement-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     add_executable(rgn.ground-contracts tests/ground_tests.cpp)
     target_link_libraries(rgn.ground-contracts PRIVATE RGN::Kernel)
     foreach(category generation parameters precision resources)
@@ -418,6 +424,12 @@ if(BUILD_TESTING)
         target_include_directories(rgn.ground-levels-sanitized PRIVATE include)
         target_compile_options(rgn.ground-levels-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(rgn.ground-levels-sanitized PRIVATE -fsanitize=address,undefined)
+        add_executable(rgn.joined-movement-sanitized EXCLUDE_FROM_ALL tests/joined_movement_tests.cpp
+            $<TARGET_OBJECTS:rgn.sanitized-kernel>)
+        target_compile_features(rgn.joined-movement-sanitized PRIVATE cxx_std_20)
+        target_include_directories(rgn.joined-movement-sanitized PRIVATE include)
+        target_compile_options(rgn.joined-movement-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(rgn.joined-movement-sanitized PRIVATE -fsanitize=address,undefined)
         add_executable(rgn.movement-sanitized EXCLUDE_FROM_ALL tests/movement_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.compound-body-sanitized EXCLUDE_FROM_ALL tests/compound_body_tests.cpp

@@ -1,0 +1,267 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/planning/joined_movement.h>
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <limits>
+
+namespace rgn {
+namespace {
+using Status = SearchSourceStatus;
+constexpr auto idBits = std::numeric_limits<std::uint64_t>::digits - 2;
+constexpr auto idLimit = std::uint64_t{1} << idBits;
+constexpr auto linkTag = std::uint64_t{2};
+
+std::uint64_t tag(std::uint64_t id) noexcept {
+    return id >> idBits;
+}
+
+std::uint64_t local(std::uint64_t id) noexcept {
+    return id & (idLimit - 1);
+}
+
+std::uint64_t encode(std::uint64_t slot, std::uint64_t id) noexcept {
+    return (slot << idBits) | id;
+}
+
+Status translate(MovementState& state, Vec3 translation) noexcept {
+    state.position = state.position + translation;
+    return state.position.finite() ? Status::ready : Status::numericRange;
+}
+
+Status remap(MovementTransition& transition,
+             std::uint64_t slot,
+             Vec3 translation,
+             MovementBody body) noexcept {
+    if (transition.request.body.value != body.value)
+        return Status::invalid;
+    if (transition.from.value >= idLimit || transition.target.value >= idLimit
+        || transition.action.value >= idLimit)
+        return Status::numericRange;
+    transition.from.value = encode(slot, transition.from.value);
+    transition.target.value = encode(slot, transition.target.value);
+    transition.action.value = encode(slot, transition.action.value);
+    if (const auto status = translate(transition.request.initial, translation);
+        status != Status::ready)
+        return status;
+    return translate(transition.request.terminal, translation);
+}
+
+class RemappingSink final : public MovementTransitionSink {
+public:
+    RemappingSink(MovementTransitionSink& sink,
+                  std::uint64_t slot,
+                  Vec3 translation,
+                  MovementBody body,
+                  WorkContext& context) noexcept
+        : sink_(sink), slot_(slot), translation_(translation), body_(body), context_(context) {}
+
+    bool offer(const MovementTransition& proposal) override {
+        if (status_ != Status::ready)
+            return false;
+        if (!context_.work.consume(1)) {
+            status_ = Status::workLimit;
+            return false;
+        }
+        auto transition = proposal;
+        status_ = remap(transition, slot_, translation_, body_);
+        if (status_ != Status::ready)
+            return false;
+        if (!sink_.offer(transition))
+            status_ = Status::invalid;
+        return status_ == Status::ready;
+    }
+
+    Status status() const noexcept {
+        return status_;
+    }
+
+private:
+    MovementTransitionSink& sink_;
+    std::uint64_t slot_;
+    Vec3 translation_;
+    MovementBody body_;
+    WorkContext& context_;
+    Status status_{Status::ready};
+};
+} // namespace
+
+JoinedMovementSource::JoinedMovementSource(MovementSourceView first,
+                                           MovementSourceView second,
+                                           std::span<const MovementSourceLink> links,
+                                           MovementBody body,
+                                           SourceRevision revision) noexcept
+    : views_{first, second}, childRevisions_{first.source.revision(), second.source.revision()},
+      links_(links), body_(body), revision_(revision) {}
+
+std::optional<SearchState> JoinedMovementSource::stateId(MovementSourceSlot slot,
+                                                         SearchState id) noexcept {
+    if (id.value >= idLimit)
+        return std::nullopt;
+    switch (slot) {
+        case MovementSourceSlot::first:
+            return id;
+        case MovementSourceSlot::second:
+            return SearchState{encode(1, id.value)};
+    }
+    return std::nullopt;
+}
+
+JoinedMovementBuild JoinedMovementSource::build(MovementSourceView first,
+                                                MovementSourceView second,
+                                                std::span<const MovementSourceLink> links,
+                                                MovementBody body,
+                                                SourceRevision revision,
+                                                WorkContext& context) {
+    if (!context.work.consume(1))
+        return {Status::workLimit, {}};
+    if (!first.translation.finite() || !second.translation.finite())
+        return {Status::invalid, {}};
+    if (links.size() > idLimit)
+        return {Status::numericRange, {}};
+    // L links: O(L) structural validation, O(1) retained and scratch space.
+    // Ownership, ordering and capacity of the immutable table belong to its host.
+    SearchState previous{};
+    for (const auto& link : links) {
+        if (!context.work.consume(1))
+            return {Status::workLimit, {}};
+        if (tag(link.from.value) >= linkTag || tag(link.target.value) >= linkTag
+            || tag(link.from.value) == tag(link.target.value) || link.from.value < previous.value
+            || !link.model || !std::isfinite(link.duration) || link.duration <= 0)
+            return {Status::invalid, {}};
+        previous = link.from;
+    }
+    return {Status::ready, JoinedMovementSource(first, second, links, body, revision)};
+}
+
+bool JoinedMovementSource::current() const noexcept {
+    return views_[0].source.revision() == childRevisions_[0]
+           && views_[1].source.revision() == childRevisions_[1];
+}
+
+SourceRevision JoinedMovementSource::revision() const noexcept {
+    return current() ? revision_ : SourceRevision{revision_.identity, revision_.revision ^ 1};
+}
+
+Status JoinedMovementSource::health(const WorkContext& context) const noexcept {
+    if (context.work.exhausted())
+        return Status::workLimit;
+    return current() ? Status::ready : Status::stale;
+}
+
+Status JoinedMovementSource::exhaustionStatus() const noexcept {
+    if (!current())
+        return Status::stale;
+    for (const auto& view : views_) {
+        const auto status = view.source.exhaustionStatus();
+        if (!current())
+            return Status::stale;
+        if (status != Status::ready)
+            return status;
+    }
+    return Status::ready;
+}
+
+MovementNodeResult JoinedMovementSource::state(SearchState id, WorkContext& context) {
+    if (const auto status = health(context); status != Status::ready)
+        return {status, {}};
+    const auto slot = tag(id.value);
+    if (slot >= views_.size())
+        return {Status::invalid, {}};
+    if (!context.work.consume(1))
+        return {Status::workLimit, {}};
+    auto& view = views_[slot];
+    auto node = view.source.state({local(id.value)}, context);
+    if (const auto status = health(context); status != Status::ready)
+        return {status, {}};
+    if (node.status != Status::ready)
+        return {node.status, {}};
+    if (!node.state)
+        return {Status::invalid, {}};
+    if (const auto status = translate(*node.state, view.translation); status != Status::ready)
+        return {status, {}};
+    return node;
+}
+
+Status
+JoinedMovementSource::expand(SearchState id, MovementTransitionSink& sink, WorkContext& context) {
+    if (const auto status = health(context); status != Status::ready)
+        return status;
+    const auto slot = tag(id.value);
+    if (slot >= views_.size())
+        return Status::invalid;
+    if (!context.work.consume(1))
+        return Status::workLimit;
+    auto& view = views_[slot];
+    RemappingSink remapped(sink, slot, view.translation, body_, context);
+    const auto expanded = view.source.expand({local(id.value)}, remapped, context);
+    if (const auto status = health(context); status != Status::ready)
+        return status;
+    if (remapped.status() != Status::ready)
+        return remapped.status();
+    if (expanded != Status::ready)
+        return expanded;
+
+    // Sorted random-access table: O(log L + K) work and O(1) scratch for L
+    // links and K outgoing links. Each link also resolves two child states and
+    // invokes the sink. No traversal cache, and no nested child callback.
+    if (!context.work.consume(std::bit_width(links_.size())))
+        return Status::workLimit;
+    const auto first = std::ranges::lower_bound(
+        links_, id.value, {}, [](const auto& entry) { return entry.from.value; });
+    for (auto entry = first; entry != links_.end() && entry->from == id; ++entry) {
+        const auto proposal = link(static_cast<std::size_t>(entry - links_.begin()), context);
+        if (proposal.status != Status::ready)
+            return proposal.status;
+        if (!sink.offer(*proposal.transition))
+            return Status::invalid;
+        if (const auto status = health(context); status != Status::ready)
+            return status;
+    }
+    return Status::ready;
+}
+
+MovementLookup JoinedMovementSource::link(std::size_t index, WorkContext& context) {
+    if (!context.work.consume(1))
+        return {Status::workLimit, {}};
+    const auto& entry = links_[index];
+    const auto from = state(entry.from, context);
+    if (from.status != Status::ready)
+        return {from.status, {}};
+    const auto target = state(entry.target, context);
+    if (target.status != Status::ready)
+        return {target.status, {}};
+    return {Status::ready,
+            MovementTransition{entry.from,
+                               entry.target,
+                               {encode(linkTag, index)},
+                               entry.model,
+                               {*from.state, *target.state, body_, entry.duration}}};
+}
+
+MovementLookup JoinedMovementSource::describe(SearchAction action, WorkContext& context) {
+    if (const auto status = health(context); status != Status::ready)
+        return {status, {}};
+    const auto slot = tag(action.value);
+    const auto id = local(action.value);
+    if (slot == linkTag)
+        return id < links_.size() ? link(static_cast<std::size_t>(id), context)
+                                  : MovementLookup{Status::invalid, {}};
+    if (slot >= views_.size())
+        return {Status::invalid, {}};
+    if (!context.work.consume(1))
+        return {Status::workLimit, {}};
+    auto& view = views_[slot];
+    auto proposal = view.source.describe({id}, context);
+    if (const auto status = health(context); status != Status::ready)
+        return {status, {}};
+    if (proposal.status != Status::ready)
+        return {proposal.status, {}};
+    if (!proposal.transition || proposal.transition->action.value != id)
+        return {Status::invalid, {}};
+    if (const auto status = remap(*proposal.transition, slot, view.translation, body_);
+        status != Status::ready)
+        return {status, {}};
+    return proposal;
+}
+} // namespace rgn
