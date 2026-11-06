@@ -5,50 +5,52 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24p — Raccorder la dérive passive à la locomotion
+## Tâche courante — T24q — Composer un plafond de vitesse par intention
 
 ### Contexte et exigences
 
-U02, U03, U04, U06 et U19 demandent des modes composables
-exécutés par les mouvements déclarés par l'hôte. `COAST`
-préserve le cap en laissant la vitesse évoluer selon la
-dynamique passive. Le [freinage demandé](docs/kernel.md#steering-brake)
-dispose de sa propre consigne. Le
-[banc Paper](docs/build.md#minecraft-ground-pending) attend
-l'acceptation de l'EULA.
+U03, U04, U06 et U19 demandent des compositions typées qui gardent les
+capacités physiques de l'hôte et les bornes des profils. Le catalogue
+associe déjà LIMIT_SPEED au réglage de croisière global. Un plafond
+contextuel permettrait à une intention de resserrer la vitesse d'une
+phase sans modifier la configuration partagée. Le
+[banc Paper](docs/build.md#minecraft-ground-pending) attend l'acceptation
+de l'EULA.
 
-### P01 — Auditer les mouvements réalisables sans poussée de translation
+### P01 — Auditer le sens du plafond et son propriétaire
 
-Comparer une prédiction passive de l'hôte, un modèle de
-mouvement déclaratif qui représente sa dynamique et une
-préférence de vitesse dérivée. Définir les préconditions
-de cap, de contact et de couverture, ainsi que la politique
-si l'évitement ou un autre axe demande une correction active.
-Réutiliser le contrôle de trajectoire et l'autorité existants.
+Comparer un plafond de préférence dans le registre, une borne de
+vitesse terminale dans la préparation et une limite physique sur
+toute la trajectoire. Examiner le plafond existant du profil et le
+domaine admissible de l'évitement avant de retenir un emplacement.
+Une duplication du réglage de profil mêlerait des portées différentes.
+Un mode autonome imposerait une direction là où la borne seule
+suffit. Une troncature instantanée peut excéder l'accélération
+disponible si l'observation est déjà en survitesse.
 
-Une accélération nulle demande de maintenir une vitesse,
-ce qui peut exiger une force. Une décélération arbitraire
-fixerait un amortissement à la place de l'hôte. Une coupure
-d'actuation sans preuve perdrait la trajectoire entre les
-observations. La dynamique, son repère et les capacités
-physiques doivent être fournis par l'hôte.
-[MuJoCo, forces passives et actuation](https://mujoco.readthedocs.io/en/stable/computation/index.html#passive-forces) ·
-[Box2D, amortissement et contacts](https://box2d.org/documentation/md_simulation.html) ·
-[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/)
+Reynolds motive la saturation d'une norme dans un véhicule simple.
+PX4 distingue vitesse demandée, vitesse maximale et limites de
+l'actionneur. Fox, Burgard et Thrun bornent le choix aux vitesses
+atteignables à court terme. Ces sources traitent de contrôleurs et
+de modèles différents. La compatibilité avec les mouvements passifs,
+les vitesses planaires et le contrôle physique continu reste à vérifier
+dans RGN.
+[Reynolds, véhicule simple](https://www.red3d.com/cwr/steer/gdc99/) ·
+[PX4, boucle de position](https://docs.px4.io/main/en/flight_stack/controller_diagrams#multicopter-position-controller) ·
+[Fox, Burgard et Thrun, fenêtre dynamique](https://www.cs.cmu.edu/~dfox/abstracts/colli-ieee.abstract.html)
 
 ### Critères de fin
 
-1. Définir une consigne et une capacité hôte explicites,
-   avec les hypothèses de dynamique et de cap.
-2. Qualifier la composition et les refus sur perte de
-   capacité, d'observation ou de couverture.
-3. Observer la dérive et la vitesse réellement intégrées,
-   sous l'autorité et les budgets existants.
-4. Documenter les résultats et les limites, avec les
-   régressions directes.
+1. Définir la portée du plafond et sa combinaison avec les bornes du profil.
+2. Vérifier la composition avec les axes existants et le cas d'une
+   survitesse observée, y compris avec une dynamique passive.
+3. Qualifier la préparation avec et sans évitement en Ground et en Volume,
+   y compris une contrainte incompatible avec la dynamique.
+4. Documenter les limites et rejouer les régressions des consommateurs directs.
 
 ### Prochaine action
 
-Auditer la préparation physique, la résolution d'endpoint
-et les phases existantes afin de distinguer une trajectoire
-passive vérifiée d'une commande de vitesse active.
+Lire le raccord entre régulation du registre, contraintes de l'évitement
+et validation de trajectoire. Relever les cas où une préférence moindre
+peut déjà être exprimée et où une nouvelle contrainte apporterait
+une garantie distincte.
