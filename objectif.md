@@ -285,6 +285,34 @@ confirme le pas et l'interruption dans le noyau. Paper observe
 le déplacement, le freinage et l'arrêt avant la libération
 de l'autorité. Cette preuve porte sur un tick au sol plat.
 
+### P09 — Exercer le refus et la confirmation perdue
+
+Le banc place un obstacle de matériau connu dans le monde
+jetable avant la préparation. Il exige un refus de collision
+issu du noyau, puis vérifie sur Paper que le client reste
+présent et immobile. Écarter un simple message de refus
+avec un client absent ou un chemin effectivement publié.
+
+Dans le cas de perte, seul le message d'application est
+supprimé après la simulation du tick client. Paper observe
+le déplacement vanilla. Au délai, le noyau reçoit une issue
+inconnue et conserve l'identité de la commande en attente.
+La révocation du port protège la suite physique. La confirmation
+de libération et le repos prouvent cette protection, tandis
+que l'avance reste non résolue pour le noyau. Écarter un
+rejeu, un reçu déduit du repos et une destruction forcée du
+plan. Les deux essais utilisent des mondes successifs avec
+le même inventaire de ressources vérifié.
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Paper, blocs et état du monde](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/Block.html) ·
+[RFC 5531, issue d'une commande distante](https://www.rfc-editor.org/rfc/rfc5531.html#section-5)
+
+Les [deux cas négatifs](docs/build.md#minecraft-player-native-faults)
+passent sous WSL. Paper observe 24 ticks immobiles après le
+refus, puis 0,210140 bloc et 24 ticks au repos après la perte
+de confirmation dans le second monde. La commande 2 reste
+en attente après la libération du port.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -302,7 +330,5 @@ de l'autorité. Cette preuve porte sur un tick au sol plat.
 
 ### Prochaine action
 
-Exercer un refus avant publication et une issue inconnue sur
-le trajet sous autorité native. Étendre ensuite le banc à un
-saut réalisable avec regard anticipé et vérifier l'appel et
-la réception observés dans Paper.
+Étendre le banc à un saut réalisable avec regard anticipé et
+vérifier l'appel et la réception observés dans Paper.

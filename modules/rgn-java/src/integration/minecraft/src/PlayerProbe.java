@@ -15,6 +15,8 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
 import rgn.minecraft.probe.PlayerWindow.Reading;
@@ -25,6 +27,8 @@ import rgn.minecraft.transport.PlayerWire.Revoke;
 
 /** Paper endpoint for a single local probe player. Only the client drives the body. */
 final class PlayerProbe implements Listener, PluginMessageListener {
+    private enum NativeCase { PHASE, BLOCKED, LOST }
+
     private enum Step {
         FORWARD(new Vec3(1, 0, 0), -90, PlayerWire.FORWARD),
         LATERAL(new Vec3(1, 0, 0), 0, PlayerWire.LEFT),
@@ -76,6 +80,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private static final Step[] STEPS = Step.values();
     private final JavaPlugin plugin;
     private final Settings settings;
+    private final NativeCase nativeCase;
     private long startTick = -1;
     private long lastObservedTick;
     private Player player;
@@ -84,6 +89,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private PlayerWindow window;
     private PlayerStop stop;
     private NativePlayerPhase nativePhase;
+    private Sample blockedAt;
+    private int blockedClientTicks;
     private int phase;
     private boolean done;
 
@@ -92,6 +99,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         require("127.0.0.1".equals(Bukkit.getIp()) && !Bukkit.getOnlineMode(),
             "player probe requires its isolated loopback server");
         settings = Settings.load();
+        var selectedCase = System.getProperty("rgn.minecraft.player.native-case");
+        nativeCase = selectedCase == null ? null : NativeCase.valueOf(selectedCase);
         var messenger = plugin.getServer().getMessenger();
         messenger.registerOutgoingPluginChannel(plugin, PlayerWire.ORDER_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PlayerWire.REVOKE_CHANNEL);
@@ -122,10 +131,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             window.accept(application, actions, reading);
             if (nativePhase != null) {
                 if (nativePhase.advancing()) {
-                    var revoke = nativePhase.advance(application, reading);
-                    stop = new PlayerStop(reading.sample(), revoke, settings.timeoutTicks, settings.stopSteps,
-                        settings.motion.packetDistance());
-                    player.sendPluginMessage(plugin, PlayerWire.REVOKE_CHANNEL, PlayerWire.encode(revoke));
+                    startNativeBrake(reading.sample(), nativePhase.advance(application, reading));
                 } else {
                     nativePhase.observeArming(reading);
                 }
@@ -146,7 +152,12 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     @EventHandler
     public void clientTick(ClientTickEndEvent event) {
-        if (!done && nativePhase != null && stop != null && stop.released() && event.getPlayer().equals(player)) {
+        if (done || !event.getPlayer().equals(player)) {
+            return;
+        }
+        if (blockedAt != null && blockedClientTicks < settings.stopSteps && neutral()) {
+            ++blockedClientTicks;
+        } else if (nativePhase != null && stop != null && stop.released()) {
             nativePhase.clientTick(neutral());
         }
     }
@@ -194,17 +205,15 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 player = candidate;
                 world = player.getWorld();
                 owner = new Revision(player.getEntityId(), Math.max(1, tick));
-                if (Boolean.getBoolean("rgn.minecraft.player.native-phase")) {
-                    nativePhase = new NativePlayerPhase(player, readApplication(tick), owner, settings.motion,
-                        new PlayerGroundMotion.Drive(
-                            Float.parseFloat(System.getProperty("rgn.minecraft.player.ground-acceleration")),
-                            Float.parseFloat(System.getProperty("rgn.minecraft.player.input-scale")),
-                            Double.parseDouble(System.getProperty("rgn.minecraft.player.dead-zone"))),
-                        Double.parseDouble(System.getProperty("rgn.minecraft.player.acceleration-limit")),
-                        settings.stopSteps);
+                if (nativeCase != null) {
+                    prepareNative(tick);
                 }
             }
             var sample = observe(tick);
+            if (blockedAt != null) {
+                observeBlocked(sample);
+                return;
+            }
             if (nativePhase != null) {
                 observeNative(sample);
                 return;
@@ -242,22 +251,66 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         }
     }
 
+    private void prepareNative(long tick) {
+        var reading = readApplication(tick);
+        if (nativeCase == NativeCase.BLOCKED) {
+            var body = player.getBoundingBox();
+            int x = (int) Math.ceil(body.getMaxX());
+            int y = (int) Math.floor(body.getMinY());
+            int z = (int) Math.floor(body.getCenterZ());
+            require(world.isChunkLoaded(x >> 4, z >> 4), "The fixture wall requires a loaded chunk");
+            var wall = world.getBlockAt(x, y, z);
+            require(wall.getType().isAir(), "The fixture wall requires a clear starting volume");
+            wall.setType(world.getBlockAt(x, y - 1, z).getType(), false);
+        }
+        try {
+            nativePhase = new NativePlayerPhase(player, reading, owner, settings.motion,
+                new PlayerGroundMotion.Drive(
+                    Float.parseFloat(System.getProperty("rgn.minecraft.player.ground-acceleration")),
+                    Float.parseFloat(System.getProperty("rgn.minecraft.player.input-scale")),
+                    Double.parseDouble(System.getProperty("rgn.minecraft.player.dead-zone"))),
+                Double.parseDouble(System.getProperty("rgn.minecraft.player.acceleration-limit")),
+                settings.stopSteps);
+            require(nativeCase != NativeCase.BLOCKED, "The native plan unexpectedly accepted the fixture wall");
+        } catch (PlanningException error) {
+            if (nativeCase != NativeCase.BLOCKED || error.report().status() != Status.COLLISION) {
+                throw error;
+            }
+            blockedAt = reading.sample();
+        }
+    }
+
+    private void observeBlocked(Sample sample) {
+        require(window == null && sample.position().equals(blockedAt.position()) && neutral(),
+            "Player moved after native collision refusal");
+        require(sample.tick() - blockedAt.tick() <= settings.timeoutTicks, "No live client after native refusal");
+        if (blockedClientTicks >= settings.stopSteps && sample.tick() - blockedAt.tick() >= settings.stopSteps) {
+            plugin.getLogger().info("RGN_PLAYER_NATIVE_BLOCKED clientTicks=" + blockedClientTicks
+                + " serverTicks=" + (sample.tick() - blockedAt.tick()));
+            finishProbe();
+        }
+    }
+
+    private void startNativeBrake(Sample sample, Revoke revoke) {
+        stop = new PlayerStop(sample, revoke, settings.timeoutTicks, settings.stopSteps,
+            settings.motion.packetDistance());
+        player.sendPluginMessage(plugin, PlayerWire.REVOKE_CHANNEL, PlayerWire.encode(revoke));
+    }
+
     private void observeNative(Sample sample) {
         if (stop != null) {
             nativePhase.observeBrake(sample);
             if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral()) && nativePhase.resting()) {
-                var result = nativePhase.complete(sample);
-                plugin.getLogger().info("RGN_PLAYER_NATIVE_PHASE work=" + result.work() + " dx="
-                    + result.dx() + " vx=" + result.velocity() + " brakeDx="
-                    + (sample.position().x() - stop.start().position().x()) + " quiet=" + stop.quietTicks());
-                done = true;
-                plugin.getLogger().info("RGN_PLAYER_DONE");
-                Bukkit.shutdown();
+                finishNative(sample);
             }
             return;
         }
         if (window == null) {
             send(nativePhase.begin(), 0, sample);
+            return;
+        }
+        if (nativeCase == NativeCase.LOST && window.expired(sample.tick()) && nativePhase.advancing()) {
+            startNativeBrake(sample, nativePhase.loseAdvance(sample));
             return;
         }
         require(!window.expired(sample.tick()), "Native command lost its physical observation");
@@ -266,6 +319,20 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             require(window.observations() >= 2 && neutral(), "Native admission needs observed rest");
             send(nativePhase.drive(window.latestReading(), sample), PlayerWire.FORWARD, sample);
         }
+    }
+
+    private void finishNative(Sample sample) {
+        if (nativeCase == NativeCase.LOST) {
+            var result = nativePhase.completeUnknown(sample);
+            plugin.getLogger().info("RGN_PLAYER_NATIVE_LOST sequence=" + result.sequence()
+                + " dx=" + result.dx() + " quiet=" + stop.quietTicks());
+        } else {
+            var result = nativePhase.complete(sample);
+            plugin.getLogger().info("RGN_PLAYER_NATIVE_PHASE work=" + result.work() + " dx="
+                + result.dx() + " vx=" + result.velocity() + " brakeDx="
+                + (sample.position().x() - stop.start().position().x()) + " quiet=" + stop.quietTicks());
+        }
+        finishProbe();
     }
 
     private boolean neutral() {
@@ -336,10 +403,14 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             + " dx=" + (after.position().x() - before.position().x())
             + " dz=" + (after.position().z() - before.position().z()) + " " + motion);
         if (++phase == STEPS.length) {
-            done = true;
-            plugin.getLogger().info("RGN_PLAYER_DONE");
-            Bukkit.shutdown();
+            finishProbe();
         }
+    }
+
+    private void finishProbe() {
+        done = true;
+        plugin.getLogger().info("RGN_PLAYER_DONE");
+        Bukkit.shutdown();
     }
 
     private void fail(RuntimeException error) {

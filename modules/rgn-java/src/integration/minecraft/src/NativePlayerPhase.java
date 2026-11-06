@@ -9,15 +9,18 @@ import java.util.OptionalLong;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import rgn.GroundExecution;
+import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Event;
 import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
+import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner;
 import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.EndpointSupport;
@@ -36,6 +39,7 @@ import rgn.minecraft.transport.PlayerWire.Revoke;
 /** Drives one prepared tick, then observes native interruption on the same authority. */
 final class NativePlayerPhase {
     record Result(long work, double dx, double velocity) {}
+    record Lost(long sequence, double dx) {}
     private static final Vec3 REST = new Vec3(0, 0, 0);
     private static final Vec3 FORWARD = new Vec3(1, 0, 0);
     private static final float YAW = -90;
@@ -96,8 +100,7 @@ final class NativePlayerPhase {
         var low = new Vec3(position.x() - uncertainty, position.y(), position.z() - uncertainty);
         var high = new Vec3(position.x() + motion.maximumStep() / (1 - retention) + uncertainty,
             position.y(), position.z() + uncertainty);
-        require(terrain.swept(Terrain.between(low, high, terrain.shape()), terrain.cellCount()).status() == Status.READY,
-            "The native phase has no validated forward braking envelope");
+        var brake = terrain.swept(Terrain.between(low, high, terrain.shape()), terrain.cellCount());
 
         var source = new Revision(world.getUID().getMostSignificantBits() | 1L, owner.revision());
         var initial = state(position, REST);
@@ -120,6 +123,7 @@ final class NativePlayerPhase {
             throw new IllegalStateException("Cannot load the native player probe", error);
         }
         try {
+            require(brake.status() == Status.READY, "The native phase has no validated forward braking envelope");
             execution = plan.admit(owner);
         } catch (RuntimeException | Error error) {
             plan.close();
@@ -173,6 +177,19 @@ final class NativePlayerPhase {
         return new Revoke(owner, motionSequence);
     }
 
+    Revoke loseAdvance(Sample sample) {
+        require(advancing() && sample.position().x() - armed.sample().position().x() > motion.positionUncertainty(),
+            "The missing advance has no observed displacement");
+        brakePosition = armed.sample().position();
+        observeBrake(sample);
+        var report = unknownReceipt();
+        require(report.authority() == Authority.UNKNOWN && report.phase() == Phase.AWAITING_RECEIPT
+            && report.issue() == Issue.OUTCOME_UNKNOWN && report.pendingSequence() == motionSequence
+            && execution.propose(observed, STEP).command().isEmpty(),
+            "The lost advance did not retain its native authority: " + report);
+        return new Revoke(owner, motionSequence);
+    }
+
     void clientTick(boolean neutral) {
         neutralClientTicks = neutral ? Math.min(quietTicks, neutralClientTicks + 1) : 0;
     }
@@ -204,15 +221,34 @@ final class NativePlayerPhase {
         return new Result(work, dx, velocity);
     }
 
+    Lost completeUnknown(Sample stop) {
+        var report = execution.report();
+        require(resting() && report.authority() == Authority.UNKNOWN && report.pendingSequence() == motionSequence
+            && report.arrival().isEmpty(), "The physical stop must preserve the unknown native outcome");
+        try {
+            plan.close();
+        } catch (PlanningException error) {
+            if (error.report().status() != Status.AUTHORITY_UNRESOLVED) {
+                throw error;
+            }
+            return new Lost(motionSequence, stop.position().x() - armed.sample().position().x());
+        }
+        throw new IllegalStateException("Native plan destroyed while its command was unresolved");
+    }
+
     void unresolved() {
         if (pending != null) {
-            execution.acknowledge(new Receipt(owner, pending.sequence(), Disposition.UNKNOWN,
-                Issue.NONE, Status.READY, Optional.empty()));
-        } else if (execution.report().authority() == GroundExecution.Authority.FREE) {
+            unknownReceipt();
+        } else if (execution.report().authority() == Authority.FREE) {
             plan.close();
         } else {
             execution.requestInterruption();
         }
+    }
+
+    private GroundExecution.Report unknownReceipt() {
+        return execution.acknowledge(new Receipt(owner, pending.sequence(), Disposition.UNKNOWN,
+            Issue.NONE, Status.READY, Optional.empty()));
     }
 
     private void propose(CommandKind kind) {

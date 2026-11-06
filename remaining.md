@@ -524,8 +524,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [binding de séquence déclarée](docs/build.md#ground-declared-sequence)
   expose la préparation et l'autorité existantes à l'hôte. Un
   [pas natif et son interruption](docs/build.md#minecraft-player-native-phase)
-  passent sur le joueur connecté. Restent les cas de refus et de perte
-  d'observation du raccord natif, puis le regard pendant un saut.
+  passent sur le joueur connecté. Les
+  [cas négatifs](docs/build.md#minecraft-player-native-faults) qualifient
+  le refus pour collision et la révocation du port après une avance
+  dont le reçu reste inconnu. Le regard pendant un saut reste ouvert.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

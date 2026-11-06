@@ -881,9 +881,41 @@ Le freinage a encore parcouru **0,1121400 bloc**, puis 24 ticks
 Paper stables et au moins 24 ticks client au neutre ont permis
 de libérer l'autorité. La préparation et l'exécution cumulent
 47 crédits natifs. Les lectures du monde par le banc et le
-transport Fabric sont hors de ce compteur. Les scénarios
-d'issue inconnue avec un client connecté et le regard avant
-le saut restent ouverts.
+transport Fabric sont hors de ce compteur. Le regard avant
+le saut reste à qualifier sur le joueur connecté.
+
+<a id="minecraft-player-native-faults"></a>
+
+### Cas négatifs du joueur sous autorité native
+
+`connected.py --native-faults` lance deux mondes jetables
+successifs avec les mêmes ressources client vérifiées. Dans le
+premier, un bloc du matériau du support est placé devant la
+hitbox. Le noyau doit refuser la préparation pour collision.
+Paper attend ensuite les ticks d'un client encore connecté,
+au neutre et à la même position. La fenêtre de commande reste
+vide pendant cette mesure.
+
+Dans le second, le client applique l'avance mais supprime sa
+confirmation personnalisée. Les paquets vanilla permettent à
+Paper d'observer le déplacement. Au délai, le noyau conserve
+la séquence et l'autorité inconnue. Le banc exerce la révocation
+physique du port et vérifie le neutre et le repos. Ces preuves
+de protection restent distinctes du reçu manquant. Le noyau
+refuse une nouvelle proposition, la publication d'une arrivée
+et la destruction du plan encore en attente. Le monde de test
+se termine avec cette issue explicitement non résolue.
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Paper, blocs](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/Block.html) ·
+[RFC 5531, issue d'une commande distante](https://www.rfc-editor.org/rfc/rfc5531.html#section-5)
+
+Les deux scénarios passent sous WSL avec le client Fabric et
+Paper 26.1.2. Le refus de collision laisse le joueur immobile
+pendant 24 ticks client et 24 ticks Paper, sans publier d'avance.
+Le second scénario conserve la commande 2 en attente après
+un déplacement observé de 0,210140 bloc. La révocation du port
+et 24 ticks Paper au repos sont confirmés. Le lanceur a vérifié
+les deux marqueurs terminaux et les deux fins de scénario.
 
 ## Validation T03 — cinq catégories
 

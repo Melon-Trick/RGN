@@ -438,6 +438,10 @@ et qualifie le repos avec les observations de fin de tick Paper.
 Pour T27c/P08, ajouter `--native-phase` au même lanceur et vérifier
 le [reçu d'avance et l'arrêt natifs](../../docs/build.md#minecraft-player-native-phase).
 Le mode standard continue d'exercer le transport directionnel.
+Pour T27c/P09, `--native-faults` couvre le [refus pour collision
+et la confirmation perdue](../../docs/build.md#minecraft-player-native-faults)
+dans deux mondes successifs. Vérifier le joueur encore connecté
+au neutre, puis le déplacement réel dont le reçu reste en attente.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

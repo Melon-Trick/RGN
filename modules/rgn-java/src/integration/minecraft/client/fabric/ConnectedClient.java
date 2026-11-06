@@ -74,6 +74,7 @@ public final class ConnectedClient implements ClientModInitializer {
     private long sequence;
     private int steps;
     private boolean invalidated;
+    private boolean dropAdvance;
     private double startX;
     private double startZ;
 
@@ -83,6 +84,7 @@ public final class ConnectedClient implements ClientModInitializer {
         if (nativePath == null) {
             return;
         }
+        dropAdvance = Boolean.getBoolean("rgn.minecraft.player.drop-advance");
         serverPort = Integer.getInteger("rgn.minecraft.player.server-port", 0);
         if (serverPort <= 0 || serverPort > 65535) {
             throw new IllegalArgumentException("The local fixture port is required");
@@ -178,9 +180,12 @@ public final class ConnectedClient implements ClientModInitializer {
         var input = port.keyPresses;
         int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right());
         var velocity = attached.getDeltaMovement();
-        ClientPlayNetworking.send(new Application(new Applied(owner, sequence, ++steps, tick, actions,
-            new Vec3(velocity.x, velocity.y, velocity.z),
-            new Vec3(attached.getX() - startX, 0, attached.getZ() - startZ))));
+        ++steps;
+        if (!dropAdvance || active.steps() != 1 || actions == 0) {
+            ClientPlayNetworking.send(new Application(new Applied(owner, sequence, steps, tick, actions,
+                new Vec3(velocity.x, velocity.y, velocity.z),
+                new Vec3(attached.getX() - startX, 0, attached.getZ() - startZ))));
+        }
         if (steps == active.steps()) {
             active = null;
         }

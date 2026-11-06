@@ -33,6 +33,10 @@ READY = re.compile(r'\[\d{2}:\d{2}:\d{2} INFO\]: Done \([^()]+\)! For help, type
 EXPECTED = ("FORWARD", "LATERAL", "DIAGONAL", "STOP", "REVOKE", "DONE")
 NATIVE_EXPECTED = ("NATIVE_PHASE", "DONE")
 NATIVE_PASS = re.compile(r"RGN_PLAYER_NATIVE_PHASE work=\d+ dx=\S+ vx=\S+ brakeDx=\S+ quiet=\d+")
+BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_BLOCKED clientTicks=\d+ serverTicks=\d+")
+LOST_PASS = re.compile(r"RGN_PLAYER_NATIVE_LOST sequence=\d+ dx=\S+ quiet=\d+")
+SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
+             "blocked": ("NATIVE_BLOCKED", "DONE"), "lost": ("NATIVE_LOST", "DONE")}
 TAIL_LINES = 70
 
 
@@ -64,6 +68,10 @@ class Output:
                 self.events.append("DONE")
             elif level == "INFO" and NATIVE_PASS.fullmatch(message):
                 self.events.append("NATIVE_PHASE")
+            elif level == "INFO" and BLOCKED_PASS.fullmatch(message):
+                self.events.append("NATIVE_BLOCKED")
+            elif level == "INFO" and LOST_PASS.fullmatch(message):
+                self.events.append("NATIVE_LOST")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -118,7 +126,7 @@ def check_scratch(root, limit):
         raise RuntimeError("Insufficient free space for the connected probe")
 
 
-def server_command(java, paper, runtime, server, plugin, native, port, settings, native_phase):
+def server_command(java, paper, runtime, server, plugin, native, port, settings, scenario):
     eula = BUILD / "server/eula.txt"
     if eula.resolve() != eula or not eula.is_file() or "eula=true" not in eula.read_text().splitlines():
         raise RuntimeError(f"Explicit acceptance required in {eula}")
@@ -130,10 +138,10 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
     plugins = server / "plugins"
     plugins.mkdir()
     shutil.copyfile(plugin, plugins / plugin.name)
-    native_args = ["--enable-native-access=ALL-UNNAMED", "-Drgn.minecraft.player.native-phase=true",
+    native_args = ["--enable-native-access=ALL-UNNAMED", f"-Drgn.minecraft.player.native-case={scenario.upper()}",
                    f"-Drgn.minecraft.native={native}",
                    *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["nativePhase"].items())]
-    return [java, *(native_args if native_phase else ()), "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
+    return [java, *(native_args if scenario != "transport" else ()), "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
             f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true", "-Drgn.minecraft.player.probe=true",
             f"-Drgn.minecraft.player.name={settings['player']}",
             f"-Drgn.minecraft.player.startup={settings['startupTicks']}",
@@ -151,7 +159,7 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
             "-jar", paper, "nogui", "--noconsole"]
 
 
-def client_command(java, client, assets, asset_index, libraries, mod, native, port, settings):
+def client_command(java, client, assets, asset_index, libraries, mod, native, port, settings, scenario):
     client.mkdir()
     # The first-run accessibility screen precedes Quick Play in Minecraft 26.1.2.
     (client / "options.txt").write_text("version:4790\nonboardAccessibility:false\n", encoding="ascii")
@@ -170,6 +178,7 @@ def client_command(java, client, assets, asset_index, libraries, mod, native, po
             f"-Dio.netty.native.workdir={natives}", "-Dminecraft.launcher.brand=RGN",
             "-Dminecraft.launcher.version=1", "-DFabricMcEmu= net.minecraft.client.main.Main ",
             f"-Drgn.minecraft.player.native={native}", f"-Drgn.minecraft.player.server-port={port}",
+            *(('-Drgn.minecraft.player.drop-advance=true',) if scenario == "lost" else ()),
             f"-Drgn.minecraft.player.planar={settings['minimumPlanarFraction']}",
             f"-Drgn.minecraft.player.tie={settings['tieTolerance']}",
             "-cp", os.pathsep.join(map(str, libraries)), CLIENT_MAIN,
@@ -179,11 +188,11 @@ def client_command(java, client, assets, asset_index, libraries, mod, native, po
             "--width", "640", "--height", "480", "--quickPlayMultiplayer", f"127.0.0.1:{port}"]
 
 
-def qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings, native_phase):
+def qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings, scenario):
     port = listening_port()
     server, client = scratch / "server", scratch / "client"
-    paper_command = server_command(java, paper, runtime, server, plugin, native, port, settings, native_phase)
-    minecraft_command = client_command(java, client, assets, index, libraries, mod, native, port, settings)
+    paper_command = server_command(java, paper, runtime, server, plugin, native, port, settings, scenario)
+    minecraft_command = client_command(java, client, assets, index, libraries, mod, native, port, settings, scenario)
     with started(paper_command, server, paper=True) as (server_process, server_output):
         startup = time.monotonic() + settings["serverStartupSeconds"]
         while not server_output.ready.wait(1):
@@ -196,7 +205,7 @@ def qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, asset
                 check_scratch(scratch, settings["scratchBytes"])
                 time.sleep(1)
             server_output.reader.join(timeout=2)
-            expected = NATIVE_EXPECTED if native_phase else EXPECTED
+            expected = SCENARIOS[scenario]
             if server_process.poll() != 0 or tuple(server_output.events) != expected:
                 raise RuntimeError("Connected player probe did not produce the expected observations\nPaper:\n"
                                    + "\n".join(server_output.tail) + "\nClient:\n" + "\n".join(client_output.tail))
@@ -208,7 +217,9 @@ def main():
     parser.add_argument("--library-root", type=Path, action="append", default=[])
     parser.add_argument("--asset-root", type=Path, action="append", default=[])
     parser.add_argument("--fetch", action="store_true", help="fetch verified missing artifacts into the bounded cache")
-    parser.add_argument("--native-phase", action="store_true", help="exercise a native move and interrupt")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--native-phase", action="store_true", help="exercise a native move and interrupt")
+    scope.add_argument("--native-faults", action="store_true", help="exercise native obstruction and missing receipt")
     args = parser.parse_args()
     if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64") or not shutil.which("xvfb-run"):
         parser.error("The graphical probe requires Linux x64 and Xvfb")
@@ -237,8 +248,11 @@ def main():
             libraries, assets, index = client_runtime(scratch, cache, library_roots, args.asset_root)
             check_scratch(scratch, settings["scratchBytes"])
             print(f"Client runtime verified with {len(libraries)} JARs and {cache.used} cached bytes", flush=True)
-            qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings,
-                    args.native_phase)
+            scenarios = ("blocked", "lost") if args.native_faults else ("phase",) if args.native_phase else ("transport",)
+            for scenario in scenarios:
+                with TemporaryDirectory(prefix="case-", dir=scratch) as case:
+                    qualify(java, paper, runtime, Path(case), plugin, mod, native, libraries, assets, index,
+                            settings, scenario)
 
 
 if __name__ == "__main__":
