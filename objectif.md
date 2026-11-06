@@ -5,53 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24s — Tenir une position 3D sous gravité
+## Tâche courante — T24t — Borner un déplacement autour d'une ancre
 
 ### Contexte et exigences
 
-U03, U04, U06 et U19 demandent des intentions composables et des
-mouvements exécutables par l'hôte. HOVER vise une position 3D
-approximativement constante. Le [maintien par forces](docs/studio.md#free-control-native)
-peut compenser la gravité à l'arrêt. Il reste à qualifier une
-intention de position continue qui corrige un écart observé et
-conserve l'autorité de mouvement. Le
-[banc Paper](docs/build.md#minecraft-ground-pending) attend l'acceptation
-de l'EULA.
+U03, U04, U06 et U19 demandent des mouvements composables et
+réalisables par l'hôte. HOLD_RADIUS cherche à revenir dans un
+rayon. LEASH exige de limiter les déplacements autorisés autour
+d'une ancre. Le [maintien 3D](docs/studio.md#hover-under-gravity)
+dispose déjà d'une bande de préférence. Il reste à distinguer
+cette régulation d'une limite vérifiée pendant le mouvement et
+le repli. Le [banc Paper](docs/build.md#minecraft-ground-pending)
+attend l'acceptation de l'EULA.
 
-### P01 — Auditer la référence de position et sa réalisation
+### P01 — Auditer la référence, la preuve et le repli
 
-Comparer ARRIVE, une régulation de distance à zéro autour d'un
-point hôte et une consigne STOP. Déterminer comment fournir une
-référence stable et révisable, une tolérance de position et un
-rythme d'observation avec les propriétaires actuels. Vérifier la
-réaction à un écart initial, à une vitesse résiduelle et à un
-changement de révision. Un maintien de vitesse n'efface pas un
-écart de position. Une boucle de forces dupliquée imposerait un
-modèle de vol au noyau.
+Comparer une bande radiale souple, une contrainte sur l'état
+terminal et une preuve continue par les bornes de trajectoire.
+Préciser la référence du corps à limiter, le repère, la durée,
+le périmètre de la preuve et le sort d'un départ hors rayon.
+Vérifier les propriétaires capables de garder la contrainte
+entre préparation, commandes et repli. Un déplacement peut
+sortir puis rentrer entre deux extrémités valides. Une projection
+de vitesse locale peut aider à choisir une phase, mais sa borne
+instantanée ne suffit pas à certifier toute la trajectoire.
 
-PX4 et ArduPilot documentent le maintien de position avec une
-estimation valide et des commandes d'orientation séparées.
-Reynolds distingue l'arrivée vers un objectif et la réalisation
-par le modèle de locomotion. Leurs véhicules et lois de commande
-ont leurs propres hypothèses. Vérifier le comportement mesuré
-sur les mouvements et la gravité du banc RGN.
-[PX4, mode Hold](https://docs.px4.io/main/en/flight_modes_mc/hold) ·
-[ArduPilot, mode Loiter](https://ardupilot.org/copter/docs/loiter-mode.html) ·
-[Reynolds, Arrival](https://www.red3d.com/cwr/steer/gdc99/)
+LaValle décrit la validation de segments entiers à partir de
+bornes. MoveIt distingue les contraintes d'un chemin des
+conditions d'arrivée. Ames et al. formalisent la tenue d'un
+ensemble sous dynamique admissible. Ces travaux motivent une
+preuve portée par le mouvement exécuté et des refus explicites
+en cas de couverture insuffisante. Leurs méthodes de planification
+ou de contrôle ne démontrent pas la faisabilité des mouvements RGN.
+[LaValle, Checking a Path Segment](https://lavalle.pl/planning/node217.html) ·
+[MoveIt, MotionPlanRequest](https://github.com/moveit/moveit_msgs/blob/ros2/msg/MotionPlanRequest.msg) ·
+[Ames et al., Control Barrier Functions](https://arxiv.org/abs/1609.06408)
 
 ### Critères de fin
 
-1. Définir le point de maintien, son repère et les tolérances
-   avec les primitives existantes ou une extension motivée.
-2. Observer le maintien et la correction d'un écart en volume
-   sous gravité dans l'hôte de forces de développement.
-3. Qualifier les refus avant effet sur capacité, couverture
-   ou observation périmée, et vérifier les reçus de l'autorité.
-4. Documenter les résultats et limites, actualiser le catalogue
-   et rejouer les régressions ciblées.
+1. Qualifier HOLD_RADIUS comme préférence et définir la
+   garantie distincte de LEASH pour un mouvement local.
+2. Contrôler la limite dans le repère courant avec le modèle
+   et les quotas existants, y compris un dépassement entre
+   deux extrémités admissibles.
+3. Vérifier le raccord à l'autorité, l'interruption et les
+   refus de preuve sans effet, sur support et en volume.
+4. Documenter les garanties et limites, actualiser le catalogue
+   et rejouer les régressions des consommateurs directs.
 
 ### Prochaine action
 
-Examiner les modèles de force et les compositions de cible
-disponibles. Séparer la compensation d'une force externe du
-contrôle de position et relever les chemins déjà utilisables.
+Auditer la préparation et les preuves de balayage et de repli.
+Déterminer où la contrainte doit être conservée pour rester
+applicable jusqu'au reçu physique.
