@@ -93,6 +93,8 @@ NavigationBuilder::evaluateSteering(const SteeringRegistry& registry,
         result.status = SteeringStatus::invalidInput;
         result.velocity.reset();
         result.angularVelocity.reset();
+        result.passiveTranslation = false;
+        result.terminalSpeedLimit.reset();
     }
     result.configuration = configuration_->provenance().effective;
     return result;

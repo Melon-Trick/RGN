@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T24q utilise le filtre noyau de T24l et les neuf régressions CPU
+Studio de T24p. Sous ASan/UBSan, exécuter `speed-limit-composition`
+dans `rgn.steering-axes-sanitized`, puis `speed-limit-realization`,
+`speed-limit-passive`, `speed-limit-avoidance` et `speed-limit-refusals`
+dans `rgn.steering-execution-sanitized`. Vérifier l'intersection des
+bornes de vitesse et d'accélération, la dérive, l'évitement sur plan
+et en espace, le refus avant effet et le plafond nul.
+
 T24p reprend le filtre noyau de T24l et cible aussi
 `^rgn[.]studio-(local-steering-|force-local-)` pour l'hôte de
 forces et son raccord Studio. Sous ASan/UBSan, exécuter

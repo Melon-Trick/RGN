@@ -302,12 +302,14 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
                                   result.preference.angularVelocity,
                                   duration,
                                   nullptr,
-                                  coasting};
-    const auto reach = avoidance || coasting ? std::optional{avoidance_detail::VelocityReach{
-                                                   observation.state.velocity,
-                                                   input.limits.maximumAcceleration * duration,
-                                                   values.checks.velocityTolerance}}
-                                             : std::nullopt;
+                                  coasting,
+                                  result.preference.terminalSpeedLimit};
+    const auto reach = avoidance || coasting || input.terminalSpeedLimit
+                           ? std::optional{avoidance_detail::VelocityReach{
+                                 observation.state.velocity,
+                                 input.limits.maximumAcceleration * duration,
+                                 values.checks.velocityTolerance}}
+                           : std::nullopt;
     const auto resolve = [&](WorkContext& context) -> MovementEndpointResult {
         if (avoidance) {
             if (!input.velocity && !coasting)
@@ -323,13 +325,37 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
             // space or O(K^2) on a disk, with O(K) scratch under the quota. No hidden trial
             // or new grant. Host trajectory and collision costs are separate.
             std::pmr::vector<avoidance_detail::VelocityPlane> planes(&context.memory);
+            const auto maximumSpeed = input.terminalSpeedLimit.value_or(input.limits.maximumSpeed);
             const auto constraints =
-                avoidance->constrain(*input.velocity, input.limits.maximumSpeed, planes, context);
+                avoidance->constrain(*input.velocity, maximumSpeed, planes, context);
             const auto proposal = avoidance_detail::projectOrca(
                 constraints, planes, *input.velocity, work, avoidanceInput->velocityPlane, reach);
             if (!proposal.velocity) {
                 const auto failure = navigation_detail::avoidanceFailure(proposal.status);
                 return {failure.status, failure.refusal, {}};
+            }
+            input.velocity = proposal.velocity;
+        } else if (input.terminalSpeedLimit
+                   && !avoidance_detail::certifyVelocitySpeed(*input.velocity,
+                                                              *input.terminalSpeedLimit)
+                           .value_or(false)) {
+            // Two velocity balls, no planes. Constant-dimensional projection
+            // uses O(1) charged work and scratch, with no host callback or retry.
+            // Reserve the configured numerical allowance inside the cap. A
+            // tolerance at least as large as the cap must not collapse it.
+            const auto cap = *input.terminalSpeedLimit;
+            const auto tolerance = values.checks.velocityTolerance;
+            const auto allowance = tolerance < cap ? tolerance : 0.;
+            const auto speed = allowance > 0 ? interval_detail::down(cap - allowance) : cap;
+            const auto proposal = avoidance_detail::projectVelocity(
+                {{}, *input.velocity, speed, allowance, 0, {}, reach}, work);
+            if (!proposal.velocity) {
+                using Status = avoidance_detail::ProjectionStatus;
+                if (proposal.status == Status::workLimit)
+                    return {MovementStatus::workLimit, MovementRefusal::none, {}};
+                if (proposal.status == Status::noCandidate)
+                    return {MovementStatus::refused, MovementRefusal::velocity, {}};
+                return {MovementStatus::numericRange, MovementRefusal::none, {}};
             }
             input.velocity = proposal.velocity;
         }
@@ -384,6 +410,20 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
         result.status = MovementStatus::refused;
         result.refusal = MovementRefusal::velocity;
         return result;
+    }
+    if (input.terminalSpeedLimit) {
+        if (!work.consume(1)) {
+            result.status = MovementStatus::workLimit;
+            return result;
+        }
+        ++result.preparation.work;
+        const auto within = avoidance_detail::certifyVelocitySpeed(endpoint.state->velocity,
+                                                                   *input.terminalSpeedLimit);
+        if (!within || !*within) {
+            result.status = within ? MovementStatus::refused : MovementStatus::numericRange;
+            result.refusal = within ? MovementRefusal::velocity : MovementRefusal::none;
+            return result;
+        }
     }
     if (coasting) {
         result.status = checkCoastingVelocity(observation.state.velocity,

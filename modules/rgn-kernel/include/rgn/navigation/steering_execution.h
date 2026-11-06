@@ -14,6 +14,8 @@ struct SteeringLocomotionInput {
     // decides whether it can reach it with the requested terminal velocities.
     const MovementState* guideEndpoint{};
     bool passiveTranslation{};
+    // Phase-specific terminal bound, separate from the profile's limits.
+    std::optional<double> terminalSpeedLimit{};
 };
 // Opt-in world capability for a bounded local phase. Frame, body definitions
 // and capabilities are covered by the world revision. A selected axis supplies

@@ -257,6 +257,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24p](docs/kernel.md#steering-coast) ajoute une translation passive
   attestée par l'hôte, observée au sol et en volume dans le banc
   analytique, avec refus sur dynamique ou couverture insuffisante.
+  [T24q](docs/kernel.md#steering-terminal-speed-limit) ajoute un
+  plafond terminal par intention, avec contrôle du domaine atteignable,
+  de l'évitement et de l'état terminal résolu par l'hôte.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

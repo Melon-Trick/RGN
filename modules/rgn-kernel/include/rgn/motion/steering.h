@@ -188,6 +188,9 @@ struct SteeringComposition {
     std::optional<SteeringPlaneRequest> normal{};
     // A direct setpoint supplies the base velocity in place of linear/radial.
     std::optional<SteeringDriveRequest> drive{};
+    // Optional terminal translation speed bound in world units. Must accompany
+    // a translation axis. Zero is literal; the profile may tighten the bound.
+    std::optional<double> terminalSpeedLimit{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -304,6 +307,9 @@ struct SteeringEvaluation {
     std::optional<SteeringEpoch> epoch;
     std::optional<Vec3> angularVelocity{};
     bool passiveTranslation{};
+    // Effective requested bound. The regulated preference can still exceed it
+    // when the observation starts in overspeed. Admission checks the endpoint.
+    std::optional<double> terminalSpeedLimit{};
 };
 // Host-owned setup registry/closures, outside per-evaluation quotas. No global
 // state or agent history. Serialized owner-thread calls, no replacement of keys.

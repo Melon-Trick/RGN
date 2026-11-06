@@ -299,6 +299,12 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             const auto count = bases + bool(c.tangential) + bool(c.facing) + bool(c.normal);
             require(count > 0, SteeringStatus::invalidInput);
             require(count <= settings.maximumTerms, SteeringStatus::termLimit);
+            if (c.terminalSpeedLimit) {
+                require(nonnegative(*c.terminalSpeedLimit), SteeringStatus::invalidInput);
+                require(bases || c.tangential || c.normal, SteeringStatus::incompatibleAxis);
+                require(work.consume(1), SteeringStatus::workLimit);
+                result.terminalSpeedLimit = std::min(*c.terminalSpeedLimit, settings.maximumSpeed);
+            }
             auto translation = inputFor(c.target);
             auto angular = inputFor(c.facing && c.facing->target ? *c.facing->target : c.target);
             std::optional<SteeringInput> direct;
@@ -394,10 +400,11 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                         (preferred - axis * dot(preferred, axis)) + axis * dot(velocity, axis);
                 }
                 require(work.consume(1), SteeringStatus::workLimit);
-                result.velocity = regulate(observed.velocity,
-                                           preferred,
-                                           settings.maximumSpeed,
-                                           settings.maximumAcceleration);
+                result.velocity =
+                    regulate(observed.velocity,
+                             preferred,
+                             result.terminalSpeedLimit.value_or(settings.maximumSpeed),
+                             settings.maximumAcceleration);
             }
             if (facing) {
                 const auto preferred = *calculate(*facing, angular).velocity;
@@ -461,6 +468,7 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
         result.velocity.reset();
         result.angularVelocity.reset();
         result.passiveTranslation = false;
+        result.terminalSpeedLimit.reset();
     }
     result.statistics = {work.used() - before, quota.peak()};
     return result;

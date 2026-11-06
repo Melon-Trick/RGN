@@ -850,6 +850,41 @@ void coastComposition() {
              SteeringStatus::workLimit);
 }
 
+void speedLimitComposition() {
+    Fixture f;
+    const auto original = f.compose();
+    f.intent.terminalSpeedLimit = 2;
+    const auto capped = f.compose();
+    require(capped.status == SteeringStatus::ready && capped.velocity
+                && std::abs(capped.velocity->length() - 2) < 1e-10 && capped.terminalSpeedLimit == 2
+                && capped.angularVelocity == original.angularVelocity
+                && capped.statistics.work == original.statistics.work + 1,
+            "a contextual cap limits composed translation without changing rotation");
+    f.intent.terminalSpeedLimit = 20;
+    require(f.compose().terminalSpeedLimit == f.settings.maximumSpeed,
+            "an intent cannot increase the profile speed");
+    selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{8, 0, 0}});
+    f.intent.terminalSpeedLimit = 0;
+    require(f.compose().velocity == Vec3{}, "zero cap requests rest when reachable");
+    f.body.velocity = {4, 0, 0};
+    f.settings.maximumAcceleration = 4;
+    const auto overspeed = f.compose();
+    require(overspeed.velocity == Vec3{3, 0, 0} && overspeed.terminalSpeedLimit == 0,
+            "evaluation reports the reachable preference and the requested cap separately");
+    for (const auto invalid :
+         {-1., std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()}) {
+        f.intent.terminalSpeedLimit = invalid;
+        const auto result = f.compose();
+        rejected(result, SteeringStatus::invalidInput);
+        require(!result.terminalSpeedLimit, "invalid input exports no bound");
+    }
+    f.intent = {};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    f.intent.terminalSpeedLimit = 2;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+}
+
 void relativePoseValidity() {
     Fixture f;
     const SteeringFrameObservation reference{{}, {1, 0, 0}, {0, 0, 1}, {}, {}, f.epoch, {2, 1}};
@@ -940,6 +975,8 @@ int main(int argc, char** argv) {
             brakeValidity();
         else if (mode == "coast-composition")
             coastComposition();
+        else if (mode == "speed-limit-composition")
+            speedLimitComposition();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

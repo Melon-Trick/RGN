@@ -19,6 +19,7 @@ struct VelocityReach {
     double radius, tolerance;
 };
 std::optional<bool> certifyVelocityReach(const VelocityReach&, Vec3) noexcept;
+std::optional<bool> certifyVelocitySpeed(Vec3, double maximumSpeed) noexcept;
 // Computed coefficient space: dot(normal, velocity) <= offset. This is NOT
 // geometry, cooperation, an ORCA construction or a physical motion certificate.
 struct VelocityPlane {

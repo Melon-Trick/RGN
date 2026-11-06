@@ -55,6 +55,23 @@ std::optional<bool> certifyVelocityReach(const VelocityReach& reach, Vec3 veloci
         return {};
     return actual.hi <= bound.lo;
 }
+std::optional<bool> certifyVelocitySpeed(Vec3 velocity, double maximumSpeed) noexcept {
+    using namespace interval_detail;
+    if (!velocity.finite())
+        return {};
+    if (maximumSpeed == 0)
+        return velocity == Vec3{};
+    // A single component is its exact norm. In particular, equality on this
+    // boundary needs no rounded squared products or sums.
+    if (unsigned(velocity.x != 0) + unsigned(velocity.y != 0) + unsigned(velocity.z != 0) <= 1)
+        return std::max({std::abs(velocity.x), std::abs(velocity.y), std::abs(velocity.z)})
+               <= maximumSpeed;
+    const auto actual = dotBounds(velocity, velocity);
+    const auto bound = mul({maximumSpeed, maximumSpeed}, {maximumSpeed, maximumSpeed});
+    if (!actual.valid() || !bound.valid())
+        return {};
+    return actual.hi <= bound.lo;
+}
 namespace {
 struct Point2 {
     double x{}, y{};

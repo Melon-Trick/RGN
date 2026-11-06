@@ -6714,6 +6714,63 @@ signale aucun diagnostic dans les six unités de compilation
 contrôlées, avec leurs en-têtes. Voir la
 [portée reproductible](../tools/test/DEVELOPMENT.md).
 
+<a id="steering-terminal-speed-limit"></a>
+
+## Plafond de vitesse terminale — T24q
+
+`SteeringComposition::terminalSpeedLimit` resserre une demande de
+translation. La borne effective est le minimum du plafond contextuel et
+du réglage de profil. La composition garde l'orientation indépendante
+et la préférence respecte la variation de vitesse disponible. Depuis
+une observation en survitesse, cette préférence peut rester au-dessus
+du plafond.
+
+La préparation exige une vitesse terminale dans la borne. Une consigne
+active utilise l'intersection de la boule de vitesse et de la boule de
+variation. L'évitement ajoute ses demi-espaces et, si demandé, son plan
+de vitesse. Avec une translation passive, l'hôte garde sa dynamique et
+la préparation vérifie directement sa prédiction. Une préférence seule
+pourrait être modifiée par la projection ou l'hôte. Appliquer le plafond
+à chaque instant empêcherait de commencer une phase de ralentissement
+depuis une survitesse. Les limites physiques du profil, du modèle et du
+monde continuent de couvrir la trajectoire entière.
+[Reynolds, véhicule simple](https://www.red3d.com/cwr/steer/gdc99/) ·
+[PX4, boucle de position](https://docs.px4.io/main/en/flight_stack/controller_diagrams#multicopter-position-controller) ·
+[Fox, Burgard et Thrun, vitesses atteignables](https://www.cs.cmu.edu/~dfox/abstracts/colli-ieee.abstract.html)
+
+Le contrôle terminal est strict sur l'état préparé. Le zéro demande
+un vecteur nul. Un vecteur à une composante se compare exactement.
+Les autres passent par une borne extérieure de la norme au carré.
+En l'absence d'évitement, la préférence certifiée passe directement.
+Si elle doit être projetée, la marge numérique configurée, lorsqu'elle
+est plus petite que le plafond, est réservée à l'intérieur de ce plafond.
+Les frontières arrondies qui restent incertaines peuvent être refusées.
+Le reçu garde les tolérances ordinaires d'observation. Cette API vise
+les phases locales de steering et contrôle leur vitesse terminale.
+
+Le plafond ajoute un crédit à la composition. La vérification et
+la projection sans voisins coûtent O(1) en travail, mémoire locale
+et stockage supplémentaire, avec la dimension de vitesse fixée à
+trois. Les crédits de l'évitement, du modèle et du balayage restent
+comptés séparément.
+
+Le banc actif observe une baisse de 4 à 2 unités/s en 0,5 s
+sur support et en volume, avec un déplacement de 1,5 unité.
+En virage, la préférence régulée dépasse encore 5 unités/s.
+La phase réalisée approche la jonction des deux boules en
+`(4, 3, 0)` et reste dans le plafond. La dérive passive
+atteint 1 unité/s et refuse une borne de 0,75. L'évitement
+garde le plafond en plan et en espace, et refuse un plan qui
+exige le double de la vitesse autorisée. Le test de refus
+couvre aussi un écart de résolution inférieur à la tolérance
+d'observation et la demande d'un arrêt au plafond zéro.
+
+Les 94 tests ciblés du noyau et les neuf régressions CPU
+Studio passent sur Windows et Linux. Les cinq catégories
+du plafond passent aussi sous ASan/UBSan. Le formatage
+et le nommage des neuf fichiers C++ touchés sont vérifiés.
+Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

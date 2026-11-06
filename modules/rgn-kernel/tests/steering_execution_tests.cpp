@@ -857,6 +857,134 @@ void coastCoverage() {
     }
 }
 
+void speedLimitRealization() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        const auto direction = ground ? Vec3{1, 0, 0} : Vec3{0, 0, -1};
+        f.host.current.state.velocity = direction * 4;
+        selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{direction * 8});
+        f.composition.terminalSpeedLimit = 2;
+        const auto built = f.build();
+        require(built.status == MovementStatus::ready && built.preference.terminalSpeedLimit == 2
+                    && built.preference.velocity == direction * 2 && f.execution,
+                "active phase reaches its terminal cap from overspeed");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        require(f.host.current.state.velocity == direction * 2
+                    && f.host.current.state.position == direction * 1.5 && !f.host.current.owner,
+                "physical receipts preserve the initial speed and observed deceleration");
+    }
+    Fixture turning(false);
+    turning.host.current.state.velocity = {8, 0, 0};
+    selectDrive(turning, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{3, 4, 0}});
+    turning.composition.terminalSpeedLimit = 5;
+    turning.configure(8192, 2, {4, 6, 8, 1}, .75, {}, 10);
+    const auto turningPhase = turning.build();
+    require(turningPhase.status == MovementStatus::ready && turningPhase.preference.velocity
+                && turningPhase.preference.velocity->length() > 5 && turning.execution,
+            "project onto the speed and reach intersection when regulation alone exceeds the cap");
+    turning.tick(ExecutionEvent::began);
+    turning.tick(ExecutionEvent::advanced);
+    turning.tick(ExecutionEvent::completed);
+    const auto observed = turning.host.current.state.velocity;
+    require((observed - Vec3{4, 3, 0}).length() < 2 * Host::error && observed.length() <= 5,
+            "the observed turn reaches the common boundary of the velocity balls");
+}
+
+void speedLimitPassive() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        f.host.current.state.velocity = {2, 0, 0};
+        enableCoasting(f);
+        f.composition.terminalSpeedLimit = .75;
+        const auto rejected = f.build();
+        require(rejected.status == MovementStatus::refused
+                    && rejected.refusal == MovementRefusal::velocity && !f.execution
+                    && f.host.passiveChecks == 0,
+                "the passive endpoint cannot be clamped to meet an incompatible cap");
+        f.composition.terminalSpeedLimit = 1;
+        const auto admitted = f.build();
+        require(admitted.status == MovementStatus::ready && admitted.preference.passiveTranslation
+                    && !admitted.preference.velocity && f.host.passiveChecks == 1 && f.execution,
+                "the terminal cap stays separate from the host's whole-phase profile");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        require(f.host.passiveTicks == 2
+                    && std::abs(f.host.current.state.velocity.x - 1) < Host::error,
+                "the host keeps its passive dynamics to the observed endpoint");
+    }
+}
+
+void speedLimitAvoidance() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        const auto direction = ground ? Vec3{1, 0, 0} : Vec3{0, 0, -1};
+        selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{direction * 8});
+        f.composition.terminalSpeedLimit = 1;
+        f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f));
+        const auto population =
+            localPopulation(f, externalAt(f, direction * 9), NeighborKnowledge::positionOnly);
+        const AvoidancePhaseInput incompatible{
+            population, 0, {}, nullptr, true, AvoidanceVelocityPlane{direction, 2, 0}};
+        const auto refused = f.build(.5, grant, &incompatible);
+        require(refused.status == MovementStatus::refused
+                    && refused.refusal == MovementRefusal::velocity && f.host.resolutions == 0
+                    && !f.execution,
+                "the avoidance plane cannot demand a speed outside the contextual cap");
+        const AvoidancePhaseInput input{
+            population,
+            0,
+            {},
+            nullptr,
+            true,
+            ground ? std::optional{AvoidanceVelocityPlane{{0, 1, 0}, 0, 0}} : std::nullopt};
+        const auto built = f.build(.5, grant, &input);
+        require(built.status == MovementStatus::ready && built.preference.velocity == direction
+                    && built.avoidedVelocity && built.avoidedVelocity->length() <= 1
+                    && built.avoidedVelocity->length() > .9 && f.host.sweeps == 1,
+                "avoidance projects with the same speed cap, on a plane and in space");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        require((f.host.current.state.velocity - *built.avoidedVelocity).length() < Host::error
+                    && !f.host.current.owner,
+                "the observed capped velocity matches the projected command");
+    }
+}
+
+void speedLimitRefusals() {
+    Fixture f;
+    selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{8, 0, 0}});
+    f.composition.terminalSpeedLimit = 2;
+    f.host.current.state.velocity = {4, 0, 0};
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, {}, 2);
+    const auto unreachable = f.build();
+    require(unreachable.status == MovementStatus::refused
+                && unreachable.refusal == MovementRefusal::velocity
+                && unreachable.preference.velocity == Vec3{3, 0, 0} && f.host.resolutions == 0
+                && !f.execution,
+            "the speed and reach balls must intersect before asking the host");
+    f.configure(8192);
+    f.host.terminalVelocityBias = {Host::error / 2, 0, 0};
+    const auto exceeded = f.build();
+    require(exceeded.status == MovementStatus::refused
+                && exceeded.refusal == MovementRefusal::velocity && f.host.resolutions == 1
+                && f.host.sweeps == 0 && !f.execution && !f.host.current.owner,
+            "tracking tolerance cannot enlarge the certified terminal cap");
+
+    f.host.terminalVelocityBias = {};
+    f.composition.terminalSpeedLimit = 0;
+    require(f.build().status == MovementStatus::ready && f.execution,
+            "a literal zero terminal cap admits a reachable stop");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::completed);
+    require(f.host.current.state.velocity == Vec3{} && !f.host.current.owner,
+            "the stop is observed before authority is released");
+}
+
 void driveRealization() {
     for (const auto ground : {true, false}) {
         Fixture f(ground);
@@ -1974,6 +2102,14 @@ int main(int argc, char** argv) {
             coastContracts();
         else if (category == "coast-coverage")
             coastCoverage();
+        else if (category == "speed-limit-realization")
+            speedLimitRealization();
+        else if (category == "speed-limit-passive")
+            speedLimitPassive();
+        else if (category == "speed-limit-avoidance")
+            speedLimitAvoidance();
+        else if (category == "speed-limit-refusals")
+            speedLimitRefusals();
         else if (category == "direct-avoidance-ground")
             directAvoidance(true);
         else if (category == "direct-avoidance-volume")
