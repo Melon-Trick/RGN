@@ -52,9 +52,50 @@ combinaison du modèle déclaré ne peut être admise.
   et le suivi sont à confronter aux observations et permis de RGN.
   [Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796).
 
+### P01 — Recherche de créneaux sérialisés dans le registre existant
+
+Le goulet D63 fournit, pour chaque corps, des étapes physiques
+ordonnées et un maintien préparé par créneau. La première recherche
+représente l'avancement de chaque corps et l'indice temporel. Un arc
+avance un corps ou demande le maintien de tous. Le fournisseur hôte
+vérifie le mouvement et tous les maintiens dans le créneau complet,
+avec les engagements, branches de repli et acteurs externes applicables.
+Il ne publie aucun effet. Les phases retenues repassent par l'admission
+réelle, avec observation, permis et reçus frais.
+
+La recherche utilise A* ou Dijkstra via `SearchSpace`, des états encodés
+en base mixte et la mémoire commune du solveur. Le nombre d'étapes
+restantes donne une borne admissible de créneaux. L'ordre d'émission
+suit celui des corps puis l'attente. `noPath` concerne ce modèle sous
+l'horizon déclaré. Les données manquantes, les révisions et les limites
+de travail, d'états et de mémoire conservent leurs statuts. L'horloge et
+les identifiants non représentables sont refusés. Le coût est le nombre
+de créneaux. Le choix des programmes et leur coût physique restent à l'hôte.
+
+Les intervalles sûrs réduiraient les états temporels si l'attente était
+prouvée sur des intervalles continus. Ici chaque maintien demande une
+preuve physique. Un ordonnancement de dépendances convient mieux quand
+l'ordre des événements est déjà connu. Enumérer toutes les combinaisons
+de mouvements simultanés augmenterait le branchement. Le choix sérialisé
+isole le goulet et garde l'admission simultanée existante disponible.
+Les résultats ne couvrent que les étapes, attentes et créneaux déclarés.
+[Silver](https://ojs.aaai.org/index.php/AIIDE/article/view/18726),
+[Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf),
+[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796).
+
+### Validation de P01
+
+[D97](docs/kernel.md#coordination-slot-search) sélectionne et exécute
+cinq créneaux au sol et en volume pour les deux rôles de refuge.
+Le goulet fermé et l'acteur externe borné refusent l'échange. L'oracle
+de trois corps choisit le créneau d'attente déclaré, distingue le
+plafond et la couverture, et invalide un chemin avant sa copie.
+Les 16 tests ciblés et les SDK passent sur Windows et Linux. Les
+quatre nouvelles catégories passent sous ASan/UBSan.
+
 ### Prochaine action
 
-Relire le goulet D63 et ses contrôles D62/D64. Recenser les attentes
-déjà physiquement déclarées et comparer une sélection par créneaux
-explicites, des intervalles sûrs et un ordonnancement de dépendances
-avant de fixer le contrat de la première tranche.
+Raccorder la lecture d'un créneau copié aux observations et à l'horloge
+de publication. Qualifier une révision après copie, le refus avant
+effet et la réconciliation d'un reçu inconnu sans avancer le calendrier
+tant que les propriétaires physiques n'ont pas confirmé la frontière.

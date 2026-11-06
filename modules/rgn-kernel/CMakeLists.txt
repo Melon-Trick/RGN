@@ -19,7 +19,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 set(kernelSources src/world/geometry.cpp
     src/planning/search/detail/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/algorithms/a_star.cpp src/planning/search/algorithms/dijkstra.cpp
-    src/planning/search/changes.cpp
+    src/planning/search/changes.cpp src/planning/search/coordination_schedule.cpp
     src/planning/incremental/registry.cpp src/planning/incremental/algorithms/lpa_star.cpp
     src/planning/incremental/algorithms/d_star_lite.cpp src/planning/incremental/algorithms/d_star.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
@@ -75,6 +75,7 @@ install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR
 install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
+    include/rgn/planning/coordination_schedule.h
     include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
     include/rgn/planning/regional_movement.h include/rgn/planning/regional_route.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
@@ -147,6 +148,10 @@ if(BUILD_TESTING)
     foreach(category pass denied handoff resources)
         add_test(NAME "rgn.corridor-${category}" COMMAND rgn.navigation-following-contracts "corridor-${category}")
         set_tests_properties("rgn.corridor-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    foreach(category corridor refusals bounds epochs)
+        add_test(NAME "rgn.coordination-schedule-${category}" COMMAND rgn.navigation-following-contracts "schedule-${category}")
+        set_tests_properties("rgn.coordination-schedule-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.coordination-group-contracts tests/coordination_group_tests.cpp)
     target_link_libraries(rgn.coordination-group-contracts PRIVATE RGN::Kernel)

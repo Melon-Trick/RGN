@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/motion/coordination.h>
+#include <rgn/planning/coordination_schedule.h>
 #include "simulation/scene_world.h"
 #include "simulation/movement_descriptions.h"
 #include "support/tracking_resource.h"
@@ -2003,6 +2005,346 @@ void corridorPass(bool reportMetrics = true) {
     }
 }
 
+struct SlotTrajectory final : MovementTrajectory {
+    const MovementModel& model;
+    const MovementCandidate& candidate;
+    WorkContext& context;
+
+    SlotTrajectory(const MovementModel& model,
+                   const MovementCandidate& candidate,
+                   WorkContext& context)
+        : model(model), candidate(candidate), context(context) {}
+    double duration() const noexcept override {
+        return candidate.request().duration;
+    }
+    MovementSampleResult sample(double time) override {
+        return model.sample(candidate, time, context);
+    }
+    MovementBoundsResult bounds(double begin, double end) override {
+        return model.bounds(candidate, begin, end, context);
+    }
+};
+
+using SlotStatus = SearchSourceStatus;
+
+CoordinationSlotCheck slotResult(MovementStatus status) {
+    switch (status) {
+        case MovementStatus::ready:
+            return {SlotStatus::ready, true};
+        case MovementStatus::refused:
+            return {SlotStatus::ready, false};
+        case MovementStatus::workLimit:
+            return {SlotStatus::workLimit, false};
+        case MovementStatus::memoryLimit:
+            return {SlotStatus::memoryLimit, false};
+        case MovementStatus::phaseLimit:
+            return {SlotStatus::stateLimit, false};
+        case MovementStatus::allocationFailure:
+            return {SlotStatus::allocationFailure, false};
+        case MovementStatus::callbackFailure:
+            return {SlotStatus::callbackFailure, false};
+        case MovementStatus::numericRange:
+            return {SlotStatus::numericRange, false};
+        case MovementStatus::missingData:
+            return {SlotStatus::missingData, false};
+        case MovementStatus::stale:
+            return {SlotStatus::stale, false};
+        case MovementStatus::unsupported:
+            return {SlotStatus::unsupported, false};
+        default:
+            return {SlotStatus::invalid, false};
+    }
+}
+
+struct CorridorScheduleWorld final : CoordinationScheduleWorld {
+    Corridor& corridor;
+    std::array<MovementState, 5> refugeRoute;
+    std::array<MovementState, 2> straightRoute;
+    std::size_t refugeMember;
+    std::optional<Vec3> external;
+    std::uint64_t checks{}, snapshot{};
+
+    CorridorScheduleWorld(Corridor& corridor, bool ground, std::size_t refugeMember)
+        : corridor(corridor), refugeRoute{corridorState(ground, refugeMember == 0 ? -2 : 2),
+                                          corridorState(ground, 0),
+                                          corridorState(ground, 0, .75),
+                                          corridorState(ground, 0),
+                                          corridorState(ground, refugeMember == 0 ? 2 : -2)},
+          straightRoute{refugeRoute.back(), refugeRoute.front()}, refugeMember(refugeMember) {}
+
+    SourceRevision revision() const noexcept override {
+        return {92, 1};
+    }
+    SlotStatus exhaustionStatus() const noexcept override {
+        return SlotStatus::ready;
+    }
+    std::span<const MovementState> route(std::size_t member) const noexcept {
+        return member == refugeMember ? std::span<const MovementState>(refugeRoute)
+                                      : std::span<const MovementState>(straightRoute);
+    }
+    CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
+        ++checks;
+        std::array actors{&corridor.left, &corridor.right};
+        std::array<MovementObservation, 2> before;
+        std::array<std::optional<MovementCandidate>, 2> candidates;
+        const auto& model = *corridor.models[0];
+        const auto duration = slot.end - slot.begin;
+        for (std::size_t member = 0; member < actors.size(); ++member) {
+            const auto path = route(member);
+            const auto progress = slot.progress[member];
+            before[member] = actors[member]->host.snapshot();
+            before[member].state = path[progress];
+            before[member].time = slot.begin;
+            const auto target = path[progress + (slot.movingMember == member ? 1 : 0)];
+            auto checked =
+                prepareMovement(model,
+                                {before[member].state, target, before[member].body, duration},
+                                actors[member]->world,
+                                Corridor::checks,
+                                context.work,
+                                context.memory);
+            if (checked.status != MovementStatus::ready)
+                return slotResult(checked.status);
+            candidates[member] = std::move(checked.candidate);
+        }
+        const auto envelope = [](Vec3 position) {
+            constexpr Vec3 half{.1, .1, .1};
+            return *Aabb::fromCorners(position - half, position + half);
+        };
+        std::array<NeighborObservation, 3> observations{
+            NeighborObservation{before[0],
+                                envelope(before[0].state.position),
+                                NeighborKnowledge::linearVelocity,
+                                {}},
+            NeighborObservation{before[1],
+                                envelope(before[1].state.position),
+                                NeighborKnowledge::linearVelocity,
+                                {}},
+            NeighborObservation{
+                {{3}, before[0].source, 1, slot.begin, {external.value_or(Vec3{}), {}, {}, 0}, {}},
+                envelope(external.value_or(Vec3{})),
+                NeighborKnowledge::positionOnly,
+                {}}};
+        const std::size_t count = external ? 3 : 2;
+        const auto neighbors = NeighborPopulationBuilder()
+                                   .observations(std::span(observations).first(count))
+                                   .build({{81, ++snapshot},
+                                           crowdFrame,
+                                           slot.begin,
+                                           slot.begin,
+                                           Aabb::fromCorners({-30, -30, -30}, {30, 30, 30})},
+                                          {count, 2, 65536},
+                                          context.work,
+                                          context.memory);
+        if (neighbors.status != NeighborStatus::ready)
+            return {neighbors.status == NeighborStatus::workLimit     ? SlotStatus::workLimit
+                    : neighbors.status == NeighborStatus::memoryLimit ? SlotStatus::memoryLimit
+                    : neighbors.status == NeighborStatus::allocationFailure
+                        ? SlotStatus::allocationFailure
+                        : SlotStatus::invalid,
+                    false};
+        const auto population =
+            AvoidancePopulation::prepare(neighbors.source,
+                                         {duration, .25, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
+                                         context.work);
+        if (population.status == NeighborStatus::workLimit)
+            return {SlotStatus::workLimit, false};
+        if (!population.population)
+            return {SlotStatus::invalid, false};
+        SlotTrajectory first(model, *candidates[0], context),
+            second(model, *candidates[1], context);
+        const std::array phases{CoordinatedPhase{0, before[0], *candidates[0], first, 1e-6},
+                                CoordinatedPhase{1, before[1], *candidates[1], second, 1e-6}};
+        const auto checked =
+            verifyCoordinatedPhases(*population.population, phases, {2, 2, 65536, 12}, context);
+        // These bounded paths and .25 speed envelopes fit inside the complete
+        // [-30,30] snapshot. A coverage refusal here is an uncertified separation
+        // under the fixture's conservative verifier, not an unknown population.
+        if (checked.status == MovementStatus::unsupported
+            && checked.refusal == MovementRefusal::coverage)
+            return {SlotStatus::ready, false};
+        return slotResult(checked.status);
+    }
+};
+
+SearchReport chooseSlots(CoordinationScheduleWorld& world,
+                         std::span<const std::uint64_t> legs,
+                         std::uint64_t horizon,
+                         std::string_view algorithm,
+                         WorkBudget& work,
+                         std::pmr::memory_resource& memory,
+                         std::span<SearchPathStep> path,
+                         SearchLimits grant = {512, 4096, 1 << 20}) {
+    auto source = CoordinationSchedule::build(
+        world, legs, {0, Corridor::duration, 0, 8, horizon}, {93, 1}, work);
+    require(source.schedule.has_value(), "schedule inputs valid under the supplied bounds");
+    SearchRegistry registry;
+    auto search = registry.create(algorithm, *source.schedule, {0}, work, grant, memory);
+    require(search.query != nullptr, "use the common static query for coordination");
+    const auto report = search.query->advance(512);
+    if (report.status == SearchStatus::found)
+        require(search.query->copyPath(path) == SearchCopyStatus::copied,
+                "copy one complete schedule");
+    return report;
+}
+
+void scheduledCorridor() {
+    for (const bool ground : {true, false}) {
+        for (const auto refuge : {std::size_t{0}, std::size_t{1}}) {
+            Corridor corridor(ground, true);
+            CorridorScheduleWorld world(corridor, ground, refuge);
+            const std::array legs{std::uint64_t(world.route(0).size() - 1),
+                                  std::uint64_t(world.route(1).size() - 1)};
+            std::array<SearchPathStep, 7> path;
+            rgn_tests::TrackingResource memory;
+            const auto before = corridor.work.used();
+            const auto report =
+                chooseSlots(world,
+                            legs,
+                            6,
+                            refuge == 0 ? searchAlgorithms::aStar : searchAlgorithms::dijkstra,
+                            corridor.work,
+                            memory,
+                            path);
+            require(report.status == SearchStatus::found && report.pathSize == 6 && report.cost == 5
+                        && memory.live == 0 && corridor.left.host.physicsSteps == 0
+                        && corridor.right.host.physicsSteps == 0,
+                    "five selected slots have no effects before physical admission");
+            const auto planningWork = corridor.work.used() - before;
+            std::array<std::size_t, 2> progress{};
+            std::array actors{&corridor.left, &corridor.right};
+            for (std::size_t slot = 1; slot < report.pathSize; ++slot) {
+                const auto action = path[slot].action;
+                require(action && action->value >= 1 && action->value <= actors.size(),
+                        "a minimum schedule has one selected mover and one physical hold");
+                const auto member = action->value - 1;
+                corridor.leg(
+                    *actors[member], *actors[1 - member], world.route(member)[++progress[member]]);
+            }
+            require(corridor.left.host.snapshot().state == corridorState(ground, 2)
+                        && corridor.right.host.snapshot().state == corridorState(ground, -2)
+                        && corridor.left.host.snapshot().time == 10
+                        && corridor.right.host.snapshot().time == 10 && corridor.minimumGap > .7
+                        && corridor.memory.tracked.live == 0,
+                    "fresh existing permits execute the selected exchange to observed arrival");
+            std::printf(
+                "schedule-corridor domain=%s refuge=%zu slots=%zu checks=%llu work=%llu peak=%zu\n",
+                ground ? "ground" : "volume",
+                refuge,
+                report.pathSize - 1,
+                static_cast<unsigned long long>(world.checks),
+                static_cast<unsigned long long>(planningWork),
+                memory.peak);
+        }
+    }
+}
+
+void scheduleRefusals() {
+    for (const bool external : {false, true}) {
+        Corridor corridor(true, external);
+        CorridorScheduleWorld world(corridor, true, 0);
+        if (external)
+            world.external = Vec3{0, 0, .75};
+        constexpr std::array<std::uint64_t, 2> legs{4, 1};
+        std::array<SearchPathStep, 7> path;
+        rgn_tests::TrackingResource memory;
+        const auto report =
+            chooseSlots(world, legs, 6, searchAlgorithms::aStar, corridor.work, memory, path);
+        require(report.status == SearchStatus::noPath && memory.live == 0
+                    && corridor.left.host.physicsSteps == 0
+                    && corridor.right.host.physicsSteps == 0,
+                "closed refuge or a bounded non-cooperative actor admits no exchange");
+    }
+}
+
+struct SlotOracle final : CoordinationScheduleWorld {
+    SourceRevision version{92, 1};
+    bool incomplete{}, reviseDuringCheck{};
+    std::size_t checked{};
+
+    SourceRevision revision() const noexcept override {
+        return version;
+    }
+    SlotStatus exhaustionStatus() const noexcept override {
+        return incomplete ? SlotStatus::missingData : SlotStatus::ready;
+    }
+    CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext&) override {
+        ++checked;
+        require(slot.begin == static_cast<double>(slot.index) * Corridor::duration
+                    && slot.end - slot.begin == Corridor::duration && slot.progress.size() == 3,
+                "oracle receives the canonical clock and member progress");
+        if (reviseDuringCheck)
+            ++version.revision;
+        return {SlotStatus::ready, !slot.movingMember || slot.index > 0};
+    }
+};
+
+void scheduleBounds() {
+    SlotOracle oracle;
+    constexpr std::array<std::uint64_t, 3> legs{1, 1, 1};
+    std::array<SearchPathStep, 6> path;
+    rgn_tests::TrackingResource memory;
+    WorkBudget work(credits);
+    auto report = chooseSlots(oracle, legs, 3, searchAlgorithms::aStar, work, memory, path);
+    require(report.status == SearchStatus::noPath, "no schedule fits before the required wait");
+    oracle.incomplete = true;
+    ++oracle.version.revision;
+    report = chooseSlots(oracle, legs, 3, searchAlgorithms::aStar, work, memory, path);
+    require(report.status == SearchStatus::missingData, "an incomplete model cannot prove no path");
+    oracle.incomplete = false;
+    ++oracle.version.revision;
+    const auto before = work.used();
+    report = chooseSlots(oracle, legs, 4, searchAlgorithms::aStar, work, memory, path);
+    require(report.status == SearchStatus::found && report.pathSize == 5 && report.cost == 4
+                && path[1].action == SearchAction{0} && path[2].action == SearchAction{1}
+                && path[3].action == SearchAction{2} && path[4].action == SearchAction{3},
+            "the temporal state enables a joint hold and deterministic member order");
+    std::printf("schedule-clock members=3 slots=4 work=%llu peak=%zu\n",
+                static_cast<unsigned long long>(work.used() - before),
+                report.statistics.peakBytes);
+    report =
+        chooseSlots(oracle, legs, 4, searchAlgorithms::aStar, work, memory, path, {1, 32, 65536});
+    require(report.status == SearchStatus::stateLimit,
+            "state cap is distinct from exhausted schedule");
+    report = chooseSlots(oracle, legs, 4, searchAlgorithms::aStar, work, memory, path, {32, 32, 8});
+    require(report.status == SearchStatus::memoryLimit,
+            "search bytes also bound the implicit graph");
+    WorkBudget limited(8);
+    report = chooseSlots(oracle, legs, 4, searchAlgorithms::aStar, limited, memory, path);
+    require(report.status == SearchStatus::workLimit && limited.exhausted(),
+            "search and slot proof share the cumulative work cap");
+    const auto beforeCheck = oracle.checked;
+    const auto clock =
+        CoordinationSchedule::build(oracle, legs, {0x1p60, 2, 0, 3, 4}, {93, 2}, work);
+    constexpr std::array<std::uint64_t, 2> large{0xffffffff, 0xffffffff};
+    const auto ids = CoordinationSchedule::build(oracle, large, {0, 2, 0, 3, 4}, {93, 3}, work);
+    require(clock.status == SlotStatus::numericRange && ids.status == SlotStatus::numericRange
+                && oracle.checked == beforeCheck && memory.live == 0,
+            "non-representable clocks and packed IDs fail before any slot callback");
+}
+
+void scheduleEpochs() {
+    SlotOracle oracle;
+    constexpr std::array<std::uint64_t, 3> legs{1, 1, 1};
+    WorkBudget work(credits);
+    rgn_tests::TrackingResource memory;
+    std::array<SearchPathStep, 6> path;
+    oracle.reviseDuringCheck = true;
+    auto report = chooseSlots(oracle, legs, 4, searchAlgorithms::aStar, work, memory, path);
+    require(report.status == SearchStatus::stale && oracle.checked == 1,
+            "a revision during proof prevents candidate edges from being published");
+    oracle.reviseDuringCheck = false;
+    auto source = CoordinationSchedule::build(oracle, legs, {0, 2, 0, 3, 4}, {93, 2}, work);
+    SearchRegistry registry;
+    auto search = registry.create(
+        searchAlgorithms::aStar, *source.schedule, {0}, work, {32, 64, 65536}, memory);
+    require(search.query && search.query->advance(64).status == SearchStatus::found,
+            "current scheduling query found a path");
+    ++oracle.version.revision;
+    require(search.query->copyPath(path) == SearchCopyStatus::stale,
+            "no stale schedule may be copied for subsequent admission");
+}
+
 void corridorDenied() {
     for (const bool ground : {true, false}) {
         Corridor corridor(ground, false);
@@ -2167,6 +2509,14 @@ int main(int argc, char** argv) {
             corridorHandoff();
         else if (c == "corridor-resources")
             corridorResources();
+        else if (c == "schedule-corridor")
+            scheduledCorridor();
+        else if (c == "schedule-refusals")
+            scheduleRefusals();
+        else if (c == "schedule-bounds")
+            scheduleBounds();
+        else if (c == "schedule-epochs")
+            scheduleEpochs();
         else
             return 2;
         std::printf("navigation following %s passed\n", argv[1]);

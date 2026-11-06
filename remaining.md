@@ -274,9 +274,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   simultanés sur l'hôte synchronisé, avec observations et reçus individuels.
   [D65](docs/kernel.md#coordination-group-lifecycle) qualifie l'abandon avant
   effet et la demande d'arrêt en cours de phase avec règlement à l'endpoint
-  au repos. La tranche T17c est qualifiée sur l'hôte synchronisé. Le choix
-  des créneaux, les fenêtres de bascule, la révocation générale, le freinage
-  anticipé de groupe et les autres hôtes restent ouverts.
+  au repos. La tranche T17c est qualifiée sur l'hôte synchronisé. La
+  [sélection bornée D97](docs/kernel.md#coordination-slot-search) choisit
+  les cinq créneaux du goulet pour les deux rôles de refuge. Le raccord
+  du calendrier copié à la publication, les fenêtres de bascule, la
+  révocation générale, le freinage anticipé de groupe et les autres hôtes
+  restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

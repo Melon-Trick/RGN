@@ -6988,3 +6988,69 @@ Les 22 tests ciblés passent sur Windows et Linux. Les trois nouvelles
 catégories passent sous ASan/UBSan. Formatage et nommage vérifiés.
 Les [mesures D95](#regional-route-scale) et cette qualification ferment
 T19e pour le corpus décrit. Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="coordination-slot-search"></a>
+
+## Sélection de créneaux sérialisés — T20a/D97
+
+`CoordinationSchedule` expose le graphe temporel au registre statique.
+Un état combine l'indice de créneau et le nombre d'étapes réalisées
+par corps. L'action zéro demande un maintien de tous les corps et
+les actions suivantes désignent le membre qui avance. Chaque arc
+coûte un créneau. A* utilise le nombre d'étapes restantes comme
+borne inférieure. Dijkstra explore le même graphe. L'horloge,
+l'horizon, les membres et les ressources de recherche ont des
+limites explicites. Un identifiant ou un intervalle non représentable
+est refusé. `noPath` concerne l'horizon et les programmes déclarés.
+
+Le fournisseur de preuve reçoit le créneau complet et l'état de
+progression. Il doit vérifier les étapes physiques, les maintiens,
+les engagements, les branches de repli et les acteurs externes
+applicables. La couverture manquante reste `missingData`. Le
+fournisseur reste sans effet sur la scène. La publication utilise
+les observations, les permis et les reçus du mouvement réel.
+
+Pour A membres, l'encodage est contrôlé en O(A) à la construction,
+sans allocation. Chaque expansion décode O(A) valeurs et utilise
+O(A) octets de scratch à taille de valeur constante. Elle demande
+au plus A + 1 vérifications d'arc. Les coûts de preuve et du registre
+s'ajoutent à ce décompte. Le graphe complet n'est pas matérialisé.
+Une recherche par intervalles sûrs réduirait les états de temps si
+le maintien était établi sur chaque intervalle. Un réseau de
+dépendances serait adapté à des événements déjà ordonnés. Ce modèle
+sérialisé conserve une preuve par créneau et garde les mouvements
+simultanés dans leur admission existante.
+[Silver](https://ojs.aaai.org/index.php/AIIDE/article/view/18726),
+[Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf),
+[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796).
+
+Le goulet D63 propose les étapes physiques des deux corps. Pour
+chaque créneau, le banc prépare le mouvement et le maintien avec
+`prepareMovement` et vérifie leurs enveloppes avec
+`verifyCoordinatedPhases`. L'ordre choisi est ensuite exécuté avec
+les permis existants. Sur support et en volume, le rôle du refuge
+peut être déclaré à gauche ou à droite. Les deux agents échangent
+leurs positions au temps 10, en cinq créneaux. Le refuge fermé et
+un acteur externe avec déplacement borné refusent l'échange avant
+tout pas physique. L'oracle synthétique de trois membres vérifie
+une attente commune imposée par le premier créneau.
+
+| Domaine | Membre du refuge | Stratégie | Horizon | Créneaux | Contrôles | Crédits de sélection | Pic PMR (o) |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | 0 | A* | 6 | 5 | 16 | 1 810 | 2 792 |
+| Ground | 1 | Dijkstra | 6 | 5 | 25 | 3 002 | 2 672 |
+| Volume | 0 | A* | 6 | 5 | 16 | 1 682 | 2 656 |
+| Volume | 1 | Dijkstra | 6 | 5 | 25 | 2 802 | 2 672 |
+| Oracle à trois membres | — | A* | 4 | 4 | — | 154 | 1 264 |
+
+Les pics couvrent la sélection et ses preuves dans le PMR, avec
+les contrôles fixes et les données hôtes hors mesure. Les essais de
+goulet changent à la fois le rôle et la stratégie. Le tableau ne
+mesure donc pas leur effet séparé. Une révision pendant le contrôle
+d'arc ou avant la copie invalide le résultat. Le raccord d'un chemin
+déjà copié à la publication et à la réconciliation reste à qualifier.
+
+Les 16 tests ciblés et les consommateurs des SDK installés passent sous
+Windows et Linux. Les quatre nouvelles catégories passent sous ASan/UBSan.
+Les mesures concordent sur les deux OS. Formatage et nommage vérifiés.
+Voir les [commandes](../tools/test/DEVELOPMENT.md).

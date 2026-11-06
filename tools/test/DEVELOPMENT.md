@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T20a/D97 couvre la sélection de créneaux sérialisés sous horizon et quota.
+Cibler `^rgn[.](kernel-build-contract$|coordination-schedule-|corridor-|coordination-(permit|permit-receipt|receipts|epochs)$|coordination-group-(rotation|conflicts|receipts)$)`
+sous Windows et Linux. Rejouer `schedule-corridor`, `schedule-refusals`,
+`schedule-bounds` et `schedule-epochs` dans `rgn.navigation-following-sanitized`.
+Réutiliser les SDK installés et leurs consommateurs.
+
 T19e/D96 couvre le relais mixte et la couverture perdue à distance.
 Cibler `^rgn[.](joined-movement-|native-regional-(distant-unavailable|moving-|routed-|far-)|regional-movement-handoff)`
 sous Windows et Linux. Rejouer `regional-relay` et `regional-revoked`
