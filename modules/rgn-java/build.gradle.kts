@@ -43,11 +43,11 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
-        for (name in listOf("rgnAbiVersion", "rgnGroundPlan", "rgnPlanAdvance", "rgnPlanPhase",
+        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample"))
             arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("RgnVec3", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
+        for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnPhase", "RgnPlanReport", "RgnGroundHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
             "RgnReferenceSample", "RgnExecutionSamples")) {

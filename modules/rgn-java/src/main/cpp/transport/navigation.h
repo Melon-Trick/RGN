@@ -69,6 +69,14 @@ enum {
 typedef struct RgnVec3 {
     double x, y, z;
 } RgnVec3;
+typedef struct RgnPlanarControlInput {
+    RgnVec3 desired, viewForward, up;
+    double minimumPlanarFraction, tieTolerance;
+    uint32_t diagonal, reserved;
+} RgnPlanarControlInput;
+typedef struct RgnPlanarControlAxes {
+    int32_t longitudinal, lateral;
+} RgnPlanarControlAxes;
 typedef struct RgnBounds {
     RgnVec3 minimum, maximum;
 } RgnBounds;
@@ -149,6 +157,10 @@ typedef struct RgnGroundHost {
 // The output handle is null on failure. Plan handles are uniquely owned and
 // may only be used/destroyed on their creating thread, outside callbacks.
 RGN_JAVA_API uint32_t rgnAbiVersion(void);
+// The caller owns view freshness and action application. Outputs are zero on
+// every refusal and on rgnAbsent (a valid direction with no planar intent).
+RGN_JAVA_API RgnStatus rgnSelectPlanarControls(const RgnPlanarControlInput* input,
+                                               RgnPlanarControlAxes* axes);
 RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,

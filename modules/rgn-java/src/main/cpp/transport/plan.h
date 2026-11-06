@@ -35,6 +35,7 @@ RgnStatus access(const RgnPlan* plan) noexcept;
 rgn::SourceRevision revision(RgnRevision value) noexcept;
 bool valid(RgnState value) noexcept;
 rgn::MovementState state(RgnState value) noexcept;
+rgn::Vec3 vector(RgnVec3 value) noexcept;
 RgnVec3 wire(rgn::Vec3 value) noexcept;
 RgnState wire(const rgn::MovementState& value) noexcept;
 RgnPhase wire(const rgn::MovementCandidate& value) noexcept;

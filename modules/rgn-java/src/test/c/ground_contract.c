@@ -188,9 +188,33 @@ static int exercise(Host* world, RgnGroundInput input, RgnMove move, RgnStatus e
     return valid;
 }
 
+static int planarControls(void) {
+    RgnPlanarControlInput input = {.desired = {1, 0, 1},
+                                   .viewForward = {1, 2, 0},
+                                   .up = {0, 1, 0},
+                                   .minimumPlanarFraction = .01,
+                                   .tieTolerance = 1e-12,
+                                   .diagonal = 1};
+    RgnPlanarControlAxes axes;
+    if (rgnSelectPlanarControls(&input, &axes) != rgnReady || axes.longitudinal != 1
+        || axes.lateral != 1)
+        return 0;
+    input.diagonal = 0;
+    if (rgnSelectPlanarControls(&input, &axes) != rgnReady || axes.longitudinal != 1
+        || axes.lateral != 0)
+        return 0;
+    input.desired = (RgnVec3){0, 1, 0};
+    if (rgnSelectPlanarControls(&input, &axes) != rgnAbsent || axes.longitudinal || axes.lateral)
+        return 0;
+    input.reserved = 1;
+    axes = (RgnPlanarControlAxes){1, 1};
+    return rgnSelectPlanarControls(&input, &axes) == rgnInvalid && !axes.longitudinal
+           && !axes.lateral && rgnSelectPlanarControls(&input, NULL) == rgnInvalid;
+}
+
 int main(void) {
     Host world = {.bodyTop = .5};
-    if (rgnAbiVersion() != 1 || !exercise(&world, fixture, motion, rgnReady))
+    if (rgnAbiVersion() != 1 || !planarControls() || !exercise(&world, fixture, motion, rgnReady))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

@@ -16,7 +16,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 
 # One native owner for the shared world geometry. Domain builders and consumers
 # link this target; they do not compile their own copies of kernel sources.
-set(kernelSources src/world/geometry.cpp
+set(kernelSources src/world/geometry.cpp src/world/planar_controls.cpp
     src/planning/search/detail/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/algorithms/a_star.cpp src/planning/search/algorithms/dijkstra.cpp
     src/planning/search/changes.cpp src/planning/search/coordination_schedule.cpp
@@ -105,7 +105,8 @@ write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVer
 install(TARGETS rgn_kernel EXPORT RGNKernelTargets)
 install(EXPORT RGNKernelTargets NAMESPACE RGN:: DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/include/rgn/version.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
-install(FILES include/rgn/world/geometry.h include/rgn/world/cardinal_rotation.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
+install(FILES include/rgn/world/geometry.h include/rgn/world/cardinal_rotation.h
+    include/rgn/world/planar_controls.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES include/rgn/world/ground.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
@@ -559,6 +560,20 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.backend-${category}" COMMAND rgn.recast-contracts "${category}")
         set_tests_properties("rgn.backend-${category}" PROPERTIES TIMEOUT "${RGN_BACKEND_TEST_TIMEOUT}")
     endforeach()
+    # Some native contracts use the development ForceHost directly. Build its
+    # optional player hooks once per fixture variant, never into the SDK.
+    set(studioForceSources ../rgn-studio/src/simulation/player_input.cpp
+        ../rgn-studio/src/simulation/force_player_input.cpp)
+    set(studioForceTests coordination-group coordination-permits execution movement-graph
+        navigation navigation-following navigation-session navigation-smoothing neighbor
+        path-following phase phase-policy sequence smoothing steering steering-execution
+        steering-range steering-realization)
+    add_library(rgn.test-studio-force STATIC ${studioForceSources})
+    target_link_libraries(rgn.test-studio-force PRIVATE RGN::Kernel)
+    foreach(suite IN LISTS studioForceTests)
+        target_link_libraries(rgn.${suite}-contracts PRIVATE rgn.test-studio-force)
+    endforeach()
+
     # Explicit developer validation target, excluded from product/default builds.
     # Same source list, no copied SDK/tree; no CTest registration for an unbuilt target.
     if(UNIX AND NOT APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -566,6 +581,10 @@ if(BUILD_TESTING)
         target_compile_features(rgn.sanitized-kernel PRIVATE cxx_std_20)
         target_include_directories(rgn.sanitized-kernel PRIVATE include src/world/ground/recast src/world/ground)
         target_compile_options(rgn.sanitized-kernel PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        add_library(rgn.sanitized-studio-force OBJECT EXCLUDE_FROM_ALL ${studioForceSources})
+        target_compile_features(rgn.sanitized-studio-force PRIVATE cxx_std_20)
+        target_include_directories(rgn.sanitized-studio-force PRIVATE include)
+        target_compile_options(rgn.sanitized-studio-force PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         add_executable(rgn.backend-sanitized EXCLUDE_FROM_ALL tests/recast_backend_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.ground-sanitized EXCLUDE_FROM_ALL tests/ground_tests.cpp
@@ -766,6 +785,9 @@ if(BUILD_TESTING)
         endforeach()
         foreach(target rgn.movement-sanitized rgn.journey-sanitized rgn.execution-sanitized rgn.volume-movement-sanitized rgn.phase-sanitized rgn.sequence-sanitized rgn.navigation-sanitized rgn.navigation-session-sanitized rgn.catalogue-sanitized rgn.profile-sanitized rgn.movement-graph-sanitized)
             target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+        endforeach()
+        foreach(suite IN LISTS studioForceTests)
+            target_sources(rgn.${suite}-sanitized PRIVATE $<TARGET_OBJECTS:rgn.sanitized-studio-force>)
         endforeach()
         target_link_libraries(rgn.backend-sanitized PRIVATE Threads::Threads)
     endif()

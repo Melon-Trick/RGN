@@ -32,7 +32,12 @@ public final class GroundPlanner {
     private GroundPlanner() {}
 
     /** Load the platform library from an explicit location. Enable native access at launch. */
-    public static synchronized GroundPlanner load(Path path) throws IOException {
+    public static GroundPlanner load(Path path) throws IOException {
+        loadLibrary(path);
+        return new GroundPlanner();
+    }
+
+    static synchronized void loadLibrary(Path path) throws IOException {
         var resolved = path.toRealPath();
         if (library == null) {
             System.load(resolved.toString());
@@ -43,7 +48,6 @@ public final class GroundPlanner {
         if (RgnNative.rgnAbiVersion() != 1) {
             throw new LinkageError("Unsupported RGN native ABI");
         }
-        return new GroundPlanner();
     }
 
     public enum Status {
