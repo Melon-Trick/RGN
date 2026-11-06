@@ -5,52 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25h — Réguler l'attitude et la vitesse angulaire
+## Tâche courante — T25i — Avancer ou reculer en gardant le regard
 
 ### Contexte et exigences
 
-U03, U04, U06, U19, U20 et U21 demandent une
-orientation composable avec la translation et les
-capacités hôtes. ALIGN_ORIENTATION vise une attitude
-fixe. MATCH_ORIENTATION suit l'attitude et la
-rotation d'une cible observée. MATCH_ANGULAR_VELOCITY
-suit une vitesse angulaire sans viser une pose.
-Le noyau dispose de match-attitude, de la régulation
-angulaire et du balayage de corps orienté.
+U02, U03, U04, U06, U19 et U20 demandent des
+préférences de translation et d'orientation
+composables sous les capacités de l'hôte.
+KEEP_FACING conserve le regard pendant un
+déplacement. BACKPEDAL demande une marche arrière
+en gardant une cible en vue. APPROACH_FACING et
+RETREAT_FACING modifient la distance à la cible
+tout en gardant le regard. Le noyau dispose de
+FACE_TARGET, de consignes de translation et du
+suivi orienté avec balayage du corps.
 
-### P01 — Séparer erreur d'attitude, taux et actuation
+### P01 — Séparer regard, déplacement relatif et locomotion
 
-Auditer les contrats de cap et d'attitude, les
-repères et le contrôle du corps à l'admission.
-Comparer l'erreur de cap projetée, l'erreur de
-rotation sur SO(3) et une consigne de taux seule.
-Identifier la donnée nécessaire au demi-tour et
-les capacités hôtes de lacet, roulis et rotation
-spatiale. Éviter une deuxième régulation angulaire.
+Comparer le regard attaché à la direction du
+mouvement, une cible de regard indépendante et
+une préférence radiale signée. Identifier les
+observations exactes du corps et de la cible,
+le comportement près d'une cible coïncidente
+et les contraintes de recul. Examiner les
+changements de mode à une frontière observée.
 
-Grassia décrit le lien entre axe-angle et rotation.
-Lee distingue le suivi d'attitude du suivi de taux.
-Mahony, Hamel et Pflimlin séparent estimation
-d'attitude et mesures gyroscopiques. Ces sources
-motivent la séparation des observations, de la
-préférence et de la réalisation du mouvement.
-[Grassia, Exponential Map](https://doi.org/10.1080/10867651.1998.10487493) ·
-[Lee, Attitude Tracking on SO(3)](https://arxiv.org/abs/1010.1725) ·
-[Mahony et al., Complementary Filters on SO(3)](https://doi.org/10.1109/TAC.2008.923738)
+Reynolds distingue steering et locomotion et
+décrit leur composition. LaValle formalise les
+mouvements compatibles avec les contraintes
+différentielles. Grasso et ses coauteurs
+mesurent les différences entre marche avant
+et arrière. Ces références motivent un contrôle
+séparé de la direction, du regard et des
+capacités hôtes.
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[LaValle, Differential Models](https://lavalle.pl/planning/ch13.pdf) ·
+[Grasso et al., Forward and Backward Locomotion](https://journals.physiology.org/doi/full/10.1152/jn.1998.80.4.1868)
 
 ### Critères de fin
 
-1. Qualifier les trois intentions avec des consignes
-   datées et la régulation angulaire existante.
-2. Vérifier l'alignement fixe, une cible tournante
-   et un taux indépendant de la pose.
-3. Observer les mouvements permis sous la même
-   autorité et le refus d'un axe ou d'un balayage
-   incompatible avec le corps.
-4. Documenter les limites, les mesures et les
-   entrées du catalogue.
+1. Définir les compositions minimales avec
+   cible datée, paramètres et refus explicites.
+2. Qualifier approche, retrait et recul en
+   conservant le regard dans les axes permis.
+3. Qualifier le regard pendant une translation
+   indépendante et le repli sous la même autorité.
+4. Vérifier les refus physiques et actualiser
+   le catalogue avec les limites mesurées.
 
 ### Prochaine action
 
-Auditer match-attitude et les observations de cap
-pour choisir les données minimales de chaque mode.
+Auditer FACE_TARGET, les préférences radiales et
+le raccord de l'orientation indépendante à la
+préparation d'une phase locale.
