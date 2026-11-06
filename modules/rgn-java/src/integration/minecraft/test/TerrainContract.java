@@ -1,15 +1,22 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.util.BoundingBox;
+import org.bukkit.util.VoxelShape;
 import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner;
+import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
@@ -35,6 +42,8 @@ final class TerrainContract {
         exercise(planner, slab(Barrier.WALL, SHAPE), Status.NO_PATH);
         exerciseOverhang(planner);
         exerciseSampledJump(planner);
+        exerciseGap(planner);
+        exerciseCapture();
         var terrain = slab();
         var region = Fixture.REGION;
         var outside = Terrain.between(Fixture.START,
@@ -76,22 +85,133 @@ final class TerrainContract {
         var steps = List.of(new SampledStep(apex, new Bounds(initial.position(), apex.position())),
             new SampledStep(landing, new Bounds(new Vec3(8.5, 80, 8.5), new Vec3(10.5, 81.25, 8.5))));
         var move = new SampledMove(new Revision(3, 1), initial, steps, Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
-        var request = new GroundSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, new Vec3(0, -.08, 0),
-            initial, landing, List.of(), List.of(move), List.of(new GroundSequenceRequest.Phase(0, landing, 2)),
-            new GroundSequenceRequest.Settings(0, 0, 0, 2),
-            new GroundSequenceRequest.Limits(4096, 8192, 1, 1, 4096, 4096, 4096, 4096));
         var shape = shapeAtStart(.75);
-        try (var plan = planner.prepare(request, slab(Barrier.OPEN, shape))) {
-            require(plan.phase(0).orElseThrow().terminal().equals(landing), "native sampled landing prepared");
-        }
+        exerciseSampled(planner, slab(Barrier.OPEN, shape), move, Status.READY);
         var roof = slab(Barrier.OVERHANG, shape);
         require(sweep(roof, Fixture.START, Fixture.GOAL) == Status.READY, "roof clears the ground passage");
-        try (var plan = planner.prepare(request, roof)) {
-            throw new AssertionError("Prepared obstructed sampled sweep: " + plan.report());
-        } catch (PlanningException error) {
-            require(error.report().status() == Status.COLLISION, "native sampled arc intersects the roof");
-        }
+        exerciseSampled(planner, roof, move, Status.COLLISION);
         System.out.println("PASS native sampled body sweep reaches support and refuses an overhead obstruction");
+    }
+
+    private static void exerciseGap(GroundPlanner planner) {
+        var model = new PlayerJumpPrediction(.098, .0196, .546F, .91F, .98F, .08, .42F, .003);
+        var terrain = gap(7, false);
+        var trace = model.trace(Fixture.START, 7, 24, 48, terrain::supportAt);
+        long first = trace.initial().support().orElseThrow();
+        long second = trace.steps().get(trace.landingTick() - 1).terminal().support().orElseThrow();
+        require(first != second && gap(7, false).supportAt(trace.steps().getLast().terminal().position()) == second,
+            "separate supports have repeatable identities within the captured region");
+        require(trace.steps().stream().map(SampledStep::terminal).anyMatch(state -> state.support().isEmpty()
+            && state.position().x() > 6.25 && state.position().x() < 6.75 && state.position().y() > Fixture.START.y()),
+            "the whole footprint crosses the empty strip while airborne");
+        require(terrain.supportAt(new Vec3(6.5, Fixture.START.y(), Fixture.START.z()), 4).status() == Status.ABSENT
+            && terrain.supportAt(new Vec3(1, Fixture.START.y(), Fixture.START.z()), 4).status() == Status.MISSING_DATA
+            && terrain.supportAt(Fixture.START, 0).status() == Status.WORK_LIMIT,
+            "missing capture and exhausted work are distinct from absence of support");
+        var move = new SampledMove(new Revision(3, 1), trace.initial(), trace.steps(),
+            Contact.TAKEOFF_AND_LANDING, 0, 0, 8192);
+        exerciseSampled(planner, terrain, move, Status.READY);
+        exerciseSampled(planner, gap(7, true), move, Status.COLLISION);
+        var corrupt = new ArrayList<>(trace.steps());
+        var sample = corrupt.getFirst();
+        var state = sample.terminal();
+        corrupt.set(0, new SampledStep(new State(state.position(), state.velocity(), OptionalLong.of(second),
+            state.hostState()), sample.sweep()));
+        var falseContact = new SampledMove(move.model(), move.initial(), corrupt, move.contact(), 0, 0, 8192);
+        exerciseSampled(planner, terrain, falseContact, Status.REFUSED);
+        var last = trace.steps().getLast().terminal();
+        var phase = new Phase(move.initial(), last, move.model(), move.steps().size(), move.cost(), move.contact());
+        var range = new Bounds(Fixture.START, new Vec3(last.position().x(), Fixture.START.y() + trace.rise(),
+            Fixture.START.z()));
+        require(new SampledGround(terrain, move).validate(BODY, phase, range, 1).status() == Status.WORK_LIMIT,
+            "intermediate support checks consume the supplied grant");
+        var tooWide = gap(9, false);
+        exerciseSampled(planner, tooWide, move, Status.REFUSED);
+        try {
+            model.trace(Fixture.START, 7, 24, 48, tooWide::supportAt);
+            throw new AssertionError("Accepted a landing beyond the reachable platform");
+        } catch (PlayerJumpPrediction.Unreachable expected) {
+            require(expected.tick() == trace.landingTick(), "failed at the descending contact tick");
+        }
+        System.out.println("PASS distinct supports, airborne gap, wrong contact, obstruction, coverage and work");
+    }
+
+    private static void exerciseSampled(GroundPlanner planner, Terrain terrain, SampledMove move, Status expected) {
+        var landing = move.steps().getLast().terminal();
+        int duration = move.steps().size();
+        var request = new GroundSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, new Vec3(0, -.08, 0),
+            move.initial(), landing, List.of(), List.of(move),
+            List.of(new GroundSequenceRequest.Phase(0, landing, duration)),
+            new GroundSequenceRequest.Settings(0, 0, 0, duration),
+            new GroundSequenceRequest.Limits(4096, 32768, 1, 1, 4096, 4096, 4096, 4096));
+        try (var plan = planner.prepare(request, new SampledGround(terrain, move))) {
+            require(expected == Status.READY && plan.phase(0).orElseThrow().terminal().equals(landing),
+                "native sampled landing: " + plan.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == expected, "native sampled refusal: " + error.report());
+        }
+    }
+
+    private static Terrain gap(int secondStart, boolean obstructed) {
+        var region = Fixture.REGION;
+        int depth = region.maxZ() - region.minZ();
+        var cells = new boolean[region.cellCount(1024)];
+        Arrays.fill(cells, 0, (6 - region.minX()) * depth, true);
+        Arrays.fill(cells, (secondStart - region.minX()) * depth, region.area(), true);
+        if (obstructed) {
+            int landing = (secondStart - region.minX()) * depth + (int) Fixture.START.z() - region.minZ();
+            cells[region.area() + landing] = true;
+        }
+        return Terrain.fromSnapshot(region, Material.STONE, SHAPE, BODY, cells);
+    }
+
+    private static void exerciseCapture() {
+        var region = new Terrain.Region(0, 2, 79, 80, 0, 1);
+        var shape = stub(VoxelShape.class, (self, method, args) -> switch (method.getName()) {
+            case "getBoundingBoxes" -> List.of(new BoundingBox(0, 0, 0, 1, 1, 1));
+            default -> throw new AssertionError(method);
+        });
+        var floor = new Material[] {Material.STONE, Material.STONE};
+        var loaded = new boolean[] {true};
+        var reads = new int[1];
+        var world = stub(World.class, (self, method, args) -> switch (method.getName()) {
+            case "getMinHeight" -> 0;
+            case "getMaxHeight" -> 256;
+            case "isChunkLoaded" -> loaded[0];
+            case "getBlockAt" -> {
+                ++reads[0];
+                int x = (int) args[0];
+                yield stub(Block.class, (block, query, position) -> switch (query.getName()) {
+                    case "getType" -> floor[x];
+                    case "getCollisionShape" -> shape;
+                    default -> throw new AssertionError(query);
+                });
+            }
+            default -> throw new AssertionError(method);
+        });
+        try {
+            Terrain.capture(world, region, Material.STONE, SHAPE, BODY, 1);
+            throw new AssertionError("Capture exceeded its cell limit");
+        } catch (IllegalArgumentException expected) {
+            require(reads[0] == 0, "quota checked before reading blocks");
+        }
+        var terrain = Terrain.capture(world, region, Material.STONE, SHAPE, BODY, 2);
+        require(reads[0] == 2 && terrain.current(world), "captured the loaded region at the exact limit");
+        floor[1] = Material.DIRT;
+        require(!terrain.current(world), "a changed floor invalidates the capture");
+        loaded[0] = false;
+        int priorReads = reads[0];
+        try {
+            Terrain.capture(world, region, Material.STONE, SHAPE, BODY, 2);
+            throw new AssertionError("Captured an unloaded chunk");
+        } catch (IllegalStateException expected) {
+            require(!terrain.current(world) && reads[0] == priorReads, "unloaded terrain is refused without block reads");
+        }
+        System.out.println("PASS capture checks its quota, coverage and freshness");
+    }
+
+    private static <T> T stub(Class<T> type, InvocationHandler handler) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, handler));
     }
 
     private static Bounds shapeAtStart(double height) {

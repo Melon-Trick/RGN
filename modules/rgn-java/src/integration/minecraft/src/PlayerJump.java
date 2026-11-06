@@ -67,12 +67,12 @@ final class PlayerJump {
 
     // The position and contact come from Paper. Client velocities and
     // displacements only corroborate the selected simulation tick.
-    void compare(Trace trace, Applied application, Sample sample, boolean supported, double tolerance) {
+    void compare(Trace trace, Applied application, Sample sample, long support, double tolerance) {
         require(application.step() == comparedTicks + 1 && application.step() <= trace.steps().size(),
             "Jump forecast comparison is missing an ordered tick");
         var current = trace.steps().get(comparedTicks).terminal();
         var previous = comparedTicks == 0 ? trace.initial() : trace.steps().get(comparedTicks - 1).terminal();
-        int observed = matchingPose(trace, sample, supported, application.step(), tolerance);
+        int observed = matchingPose(trace, sample, support, application.step(), tolerance);
         double velocity = distance(application.velocity(), current.velocity());
         var displacement = new Vec3(current.position().x() - previous.position().x(),
             current.position().y() - previous.position().y(), current.position().z() - previous.position().z());
@@ -80,7 +80,7 @@ final class PlayerJump {
         require(observed >= 0 && velocity <= tolerance && displacementError <= tolerance,
             "Jump prediction differed at tick " + application.step()
                 + " position=" + distance(sample.position(), current.position())
-                + " velocity=" + velocity + " displacement=" + displacementError + " support=" + supported
+                + " velocity=" + velocity + " displacement=" + displacementError + " support=" + support
                 + " observed=" + sample.position() + " predicted=" + current);
         recordPose(trace, sample, observed);
         if (observed != application.step()) {
@@ -90,10 +90,10 @@ final class PlayerJump {
         ++comparedTicks;
     }
 
-    boolean observeRest(Trace trace, Sample sample, boolean supported, double tolerance) {
+    boolean observeRest(Trace trace, Sample sample, long support, double tolerance) {
         require(comparedTicks == trace.steps().size() && comparedTicks > settings.steps(),
             "Cannot confirm the terminal pose before the full batch was applied");
-        int observed = matchingPose(trace, sample, supported, comparedTicks, tolerance);
+        int observed = matchingPose(trace, sample, support, comparedTicks, tolerance);
         require(observed >= 0, "Paper left the certified braking trace before confirming rest");
         recordPose(trace, sample, observed);
         return observed == comparedTicks;
@@ -102,12 +102,12 @@ final class PlayerJump {
     // The neutral tail may be reported late by Paper. Match only monotonically
     // advancing, already applied poses. Normally O(1), otherwise O(K) for K
     // unconfirmed neutral ticks, with O(1) auxiliary state.
-    private int matchingPose(Trace trace, Sample sample, boolean supported, int latest, double tolerance) {
+    private int matchingPose(Trace trace, Sample sample, long support, int latest, double tolerance) {
         var current = trace.steps().get(latest - 1).terminal();
-        if (supported == current.support().isPresent() && distance(sample.position(), current.position()) <= tolerance) {
+        if (support == current.support().orElse(0) && distance(sample.position(), current.position()) <= tolerance) {
             return latest;
         }
-        if (supported && current.support().isPresent() && latest > settings.steps()) {
+        if (support != 0 && support == current.support().orElse(0) && latest > settings.steps()) {
             for (int step = Math.max(observedStep, settings.steps()); step < latest; ++step) {
                 var earlier = trace.steps().get(step - 1).terminal();
                 if (earlier.support().equals(current.support())

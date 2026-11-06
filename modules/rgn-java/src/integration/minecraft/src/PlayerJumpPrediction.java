@@ -4,6 +4,7 @@ package rgn.minecraft.probe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
+import java.util.function.ToLongFunction;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
@@ -19,6 +20,17 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
                             float airDrag, float verticalDrag, double gravity, float impulse, double deadZone) {
     record Trace(State initial, List<SampledStep> steps, int landingTick, double rise, double gravity) {}
 
+    static final class Unreachable extends IllegalStateException {
+        private final int tick;
+
+        Unreachable(int tick) {
+            super("No coplanar support for the body at tick " + tick);
+            this.tick = tick;
+        }
+
+        int tick() { return tick; }
+    }
+
     PlayerJumpPrediction {
         if (!positive(groundAcceleration) || !positive(airAcceleration) || !positive(gravity)
             || !positive(impulse) || !positive(deadZone) || !(groundDrag > 0 && groundDrag <= 1)
@@ -29,6 +41,27 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
 
     static Trace capture(Player player, Vec3 initial, PlayerGroundMotion motion, int surfaceCells,
                          int jumpStep, int driveSteps, int steps) {
+        var prediction = forPlayer(player, initial, motion, surfaceCells);
+        var world = player.getWorld();
+        var box = player.getBoundingBox();
+        var trace = prediction.trace(initial, jumpStep, driveSteps, steps);
+        double travel = trace.steps().getLast().terminal().position().x() - initial.x();
+        var footprint = box.clone().expandDirectional(travel, 0, 0);
+        var swept = footprint.clone().expandDirectional(0, trace.rise(), 0);
+        if (swept.getMinY() < world.getMinHeight() || swept.getMaxY() > world.getMaxHeight()) {
+            throw new IllegalStateException("Jump forecast exceeded its world coverage budget");
+        }
+        // The floor check caps the columns before Paper examines the sweep.
+        // C covered columns and V vertical blocks: at most O(C*V) space to
+        // query, bounded by the configured column cap and the world's height.
+        if (PlayerGroundSurface.slipperiness(world, footprint, surfaceCells).orElse(0)
+                != Material.GRASS_BLOCK.getSlipperiness() || world.hasCollisionsIn(swept)) {
+            throw new IllegalStateException("Jump forecast requires clear space above its entire support");
+        }
+        return trace;
+    }
+
+    static PlayerJumpPrediction forPlayer(Player player, Vec3 initial, PlayerGroundMotion motion, int surfaceCells) {
         var world = player.getWorld();
         var box = player.getBoundingBox();
         int floor = (int) Math.floor(Math.nextDown(box.getMinY()));
@@ -43,26 +76,11 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
         float airSpeed = Float.parseFloat(System.getProperty("rgn.minecraft.player.air-speed"));
         float verticalDrag = Float.parseFloat(System.getProperty("rgn.minecraft.player.vertical-drag"));
         float jumpFactor = Float.parseFloat(System.getProperty("rgn.minecraft.player.jump-factor"));
-        var prediction = new PlayerJumpPrediction(
+        return new PlayerJumpPrediction(
             drive.acceleration((float) attribute(player, Attribute.MOVEMENT_SPEED), slipperiness),
             (double) airSpeed * drive.inputScale(), motion.retention(slipperiness), motion.drag(),
             verticalDrag, attribute(player, Attribute.GRAVITY),
             (float) attribute(player, Attribute.JUMP_STRENGTH) * jumpFactor, drive.deadZone());
-        var trace = prediction.trace(initial, jumpStep, driveSteps, steps);
-        double travel = trace.steps().getLast().terminal().position().x() - initial.x();
-        var footprint = box.clone().expandDirectional(travel, 0, 0);
-        var swept = footprint.clone().expandDirectional(0, trace.rise(), 0);
-        if (swept.getMinY() < world.getMinHeight() || swept.getMaxY() > world.getMaxHeight()) {
-            throw new IllegalStateException("Jump forecast exceeded its world coverage budget");
-        }
-        // The floor check caps the columns before Paper examines the sweep.
-        // C covered columns and V vertical blocks: at most O(C*V) space to
-        // query, bounded by the configured column cap and the world's height.
-        if (PlayerGroundSurface.slipperiness(world, footprint, surfaceCells).orElse(0) != slipperiness
-            || world.hasCollisionsIn(swept)) {
-            throw new IllegalStateException("Jump forecast requires clear space above its entire support");
-        }
-        return trace;
     }
 
     // N bounded client ticks: O(N) propagation and retained samples, O(1)
@@ -73,12 +91,16 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
     }
 
     Trace trace(Vec3 start, int jumpStep, int driveSteps, int ticks) {
+        return trace(start, jumpStep, driveSteps, ticks, position -> Terrain.SUPPORT);
+    }
+
+    Trace trace(Vec3 start, int jumpStep, int driveSteps, int ticks, ToLongFunction<Vec3> floor) {
         if (jumpStep <= 0 || jumpStep >= driveSteps || driveSteps > ticks || ticks > PlayerWire.MAXIMUM_STEPS
             || !Double.isFinite(start.x()) || !Double.isFinite(start.y()) || !Double.isFinite(start.z())) {
             throw new IllegalArgumentException("Invalid jump trace interval");
         }
         var result = new ArrayList<SampledStep>(ticks);
-        var initial = state(start, 0, -gravity * verticalDrag, true);
+        var initial = state(start, 0, -gravity * verticalDrag, requireSupport(floor, start, 0));
         var before = initial;
         int landing = 0;
         double rise = 0;
@@ -90,17 +112,18 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
             double vy = tick == jumpStep ? Math.max(impulse, filtered(before.velocity().y()))
                 : filtered(before.velocity().y());
             double targetY = position.y() + vy;
-            boolean supported = targetY < start.y();
-            var end = new Vec3(position.x() + vx, supported ? start.y() : targetY, position.z());
+            boolean needsSupport = targetY < start.y();
+            var end = new Vec3(position.x() + vx, needsSupport ? start.y() : targetY, position.z());
             if (!Double.isFinite(end.x()) || !Double.isFinite(targetY)) {
                 throw new IllegalStateException("Jump forecast exceeded its coordinate range");
             }
+            long support = needsSupport ? requireSupport(floor, end, tick) : 0;
             var next = state(end, vx * (ground ? groundDrag : airDrag),
-                ((supported ? 0 : vy) - gravity) * verticalDrag, supported);
+                ((support != 0 ? 0 : vy) - gravity) * verticalDrag, support);
             var low = new Vec3(position.x(), Math.min(position.y(), end.y()), position.z());
             var high = new Vec3(end.x(), Math.max(position.y(), end.y()), end.z());
             result.add(new SampledStep(next, new Bounds(low, high)));
-            if (!ground && supported) {
+            if (!ground && support != 0) {
                 landing = tick;
             }
             rise = Math.max(rise, end.y() - start.y());
@@ -112,13 +135,21 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
         return new Trace(initial, List.copyOf(result), landing, rise, gravity);
     }
 
+    private static long requireSupport(ToLongFunction<Vec3> floor, Vec3 position, int tick) {
+        long support = floor.applyAsLong(position);
+        if (support == 0) {
+            throw new Unreachable(tick);
+        }
+        return support;
+    }
+
     private double filtered(double velocity) {
         return Math.abs(velocity) < deadZone ? 0 : velocity;
     }
 
-    private static State state(Vec3 position, double vx, double vy, boolean supported) {
+    private static State state(Vec3 position, double vx, double vy, long support) {
         return new State(position, new Vec3(vx, vy, 0),
-            supported ? OptionalLong.of(Terrain.SUPPORT) : OptionalLong.empty(), 0);
+            support != 0 ? OptionalLong.of(support) : OptionalLong.empty(), 0);
     }
 
     private static double attribute(Player player, Attribute key) {

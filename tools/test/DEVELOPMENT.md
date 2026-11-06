@@ -466,6 +466,11 @@ Vérifier la visée avant l'appel, le freinage groupé, la libération
 et l'arrivée observée. Le second monde doit refuser le balayage
 pour collision avant toute commande. Les contrats hors serveur
 exercent la fin d'ordre au neutre et le corps sous un surplomb.
+Pour T27d, `--native-gap` cible le franchissement et la réception sur
+un second appui Paper, puis les refus avant commande sur obstacle et
+sur manque de portée. Un dernier monde rejoue le saut sur sol uniforme.
+`run.py --check-contract --check-client-input` exerce la capture, les
+appuis intermédiaires, les quotas et la validation native hors serveur.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

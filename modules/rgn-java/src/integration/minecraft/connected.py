@@ -40,10 +40,16 @@ JUMP_PASS = re.compile(r"RGN_PLAYER_JUMP lookTicks=\d+ airTicks=\d+ rise=\S+ dx=
 NATIVE_JUMP_PASS = re.compile(JUMP_PASS.pattern.replace("PLAYER_JUMP", "PLAYER_NATIVE_JUMP")
                               + r" deferredTicks=\d+ work=\d+")
 JUMP_BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_JUMP_BLOCKED clientTicks=\d+ serverTicks=\d+")
+GAP_PASS = re.compile(NATIVE_JUMP_PASS.pattern.replace("NATIVE_JUMP", "NATIVE_GAP")
+                      + r" departure=([1-9]\d*) reception=([1-9]\d*)")
+GAP_BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_GAP_BLOCKED reason=(collision|unreachable)"
+                              r" clientTicks=\d+ serverTicks=\d+")
 SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "blocked": ("NATIVE_BLOCKED", "DONE"), "lost": ("NATIVE_LOST", "DONE"),
              "jump": ("JUMP", "DONE"), "jump-native": ("NATIVE_JUMP", "DONE"),
-             "jump-blocked": ("NATIVE_JUMP_BLOCKED", "DONE")}
+             "jump-blocked": ("NATIVE_JUMP_BLOCKED", "DONE"),
+             "gap": ("NATIVE_GAP", "DONE"), "gap-blocked": ("GAP_COLLISION", "DONE"),
+             "gap-unreachable": ("GAP_UNREACHABLE", "DONE")}
 TAIL_LINES = 70
 
 
@@ -85,6 +91,10 @@ class Output:
                 self.events.append("NATIVE_JUMP")
             elif level == "INFO" and JUMP_BLOCKED_PASS.fullmatch(message):
                 self.events.append("NATIVE_JUMP_BLOCKED")
+            elif level == "INFO" and (gap := GAP_PASS.fullmatch(message)) and gap[1] != gap[2]:
+                self.events.append("NATIVE_GAP")
+            elif level == "INFO" and (refusal := GAP_BLOCKED_PASS.fullmatch(message)):
+                self.events.append("GAP_" + refusal[1].upper())
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -159,11 +169,18 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
         case_args = ()
     elif scenario == "jump":
         case_args = jump_args
-    elif scenario in ("jump-native", "jump-blocked"):
+    elif scenario in ("jump-native", "jump-blocked", "gap", "gap-blocked", "gap-unreachable"):
         case_args = [*jump_args, *native_args, "-Drgn.minecraft.player.native-jump=true",
                      *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["nativeJump"].items())]
-        if scenario == "jump-blocked":
+        if scenario in ("jump-blocked", "gap-blocked"):
             case_args.append("-Drgn.minecraft.player.obstructed-jump=true")
+        if scenario.startswith("gap"):
+            gap = settings["jumpGap"]
+            columns = gap["unreachableColumns"] if scenario == "gap-unreachable" else gap["columns"]
+            case_args.extend((f"-Drgn.minecraft.player.jump-gap-offset={gap['offset']}",
+                              f"-Drgn.minecraft.player.jump-gap-columns={columns}"))
+        if scenario == "gap-unreachable":
+            case_args.append("-Drgn.minecraft.player.unreachable-jump=true")
     else:
         case_args = [*native_args, f"-Drgn.minecraft.player.native-case={scenario.upper()}"]
     drive_args = (f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["groundDrive"].items())
@@ -248,6 +265,7 @@ def main():
     scope.add_argument("--native-faults", action="store_true", help="exercise native obstruction and missing receipt")
     scope.add_argument("--jump", action="store_true", help="observe a camera cue, takeoff and landing on Paper")
     scope.add_argument("--native-jump", action="store_true", help="exercise the admitted jump and obstructed reception")
+    scope.add_argument("--native-gap", action="store_true", help="exercise the admitted crossing and two refusals")
     args = parser.parse_args()
     if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64") or not shutil.which("xvfb-run"):
         parser.error("The graphical probe requires Linux x64 and Xvfb")
@@ -282,6 +300,8 @@ def main():
                 scenarios = ("phase",)
             elif args.native_jump:
                 scenarios = ("jump-native", "jump-blocked")
+            elif args.native_gap:
+                scenarios = ("gap", "gap-blocked", "gap-unreachable", "jump-native")
             else:
                 scenarios = ("jump",) if args.jump else ("transport",)
             for scenario in scenarios:

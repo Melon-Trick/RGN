@@ -30,6 +30,11 @@
     "jump-input-bytes": 32768,
     "jump-trace-bytes": 8192
   },
+  "jumpGap": {
+    "offset": 2,
+    "columns": 1,
+    "unreachableColumns": 3
+  },
   "groundDrive": {
     "ground-acceleration": 0.21600002,
     "input-scale": 0.98,

@@ -245,10 +245,10 @@ public final class PlayerWindowContract {
         var displacement = new Vec3(first.position().x() - start.position().x(), 0, 0);
         var applied = new Applied(OWNER, 1, 1, 41, ACTIONS, first.velocity(), displacement);
         var observed = new Sample(11, first.position());
-        refuses(() -> verifier.compare(trace, applied, start, true, MOTION.positionUncertainty()));
-        refuses(() -> verifier.compare(trace, applied, observed, false, MOTION.positionUncertainty()));
-        verifier.compare(trace, applied, observed, true, MOTION.positionUncertainty());
-        refuses(() -> verifier.compare(trace, applied, observed, true, MOTION.positionUncertainty()));
+        refuses(() -> verifier.compare(trace, applied, start, Terrain.SUPPORT, MOTION.positionUncertainty()));
+        refuses(() -> verifier.compare(trace, applied, observed, 0, MOTION.positionUncertainty()));
+        verifier.compare(trace, applied, observed, Terrain.SUPPORT, MOTION.positionUncertainty());
+        refuses(() -> verifier.compare(trace, applied, observed, Terrain.SUPPORT, MOTION.positionUncertainty()));
         require(verifier.comparedTicks() == 1 && verifier.positionError() == 0 && verifier.velocityError() == 0,
             "application samples are ordered and checked against Paper");
         System.out.println("PASS pinned jump prediction, contact envelope, and independent observation refusals");
@@ -273,27 +273,27 @@ public final class PlayerWindowContract {
             var applied = new Applied(OWNER, 1, step, 40 + step,
                 step <= settings.steps() ? ACTIONS : 0, state.velocity(), displacement);
             var sample = new Sample(10 + step, state.position());
-            boolean supported = state.support().isPresent();
+            long support = state.support().orElse(0);
             if (step == 29) {
                 var ahead = new Sample(sample.tick(), trace.steps().get(step).terminal().position());
                 var behind = new Sample(sample.tick(), trace.steps().get(step - 3).terminal().position());
                 var wrongVelocity = new Applied(OWNER, 1, step, 40 + step, 0, ZERO, displacement);
                 var delayed = new Sample(sample.tick(), previous.position());
-                refuses(() -> verifier.compare(trace, applied, ahead, true, tolerance));
-                refuses(() -> verifier.compare(trace, applied, behind, true, tolerance));
-                refuses(() -> verifier.compare(trace, wrongVelocity, delayed, true, tolerance));
+                refuses(() -> verifier.compare(trace, applied, ahead, support, tolerance));
+                refuses(() -> verifier.compare(trace, applied, behind, support, tolerance));
+                refuses(() -> verifier.compare(trace, wrongVelocity, delayed, support, tolerance));
                 sample = delayed;
             }
-            verifier.compare(trace, applied, sample, supported, tolerance);
+            verifier.compare(trace, applied, sample, support, tolerance);
             previous = state;
         }
         require(verifier.deferredTicks() == 1 && verifier.positionError() == 0,
             "late braking pose matches only an already applied tick");
         var terminal = new Sample(59, previous.position());
-        require(verifier.observeRest(trace, terminal, true, tolerance), "Paper confirmed the terminal pose");
+        require(verifier.observeRest(trace, terminal, Terrain.SUPPORT, tolerance), "Paper confirmed the terminal pose");
         var back = new Sample(60, trace.steps().get(27).terminal().position());
-        refuses(() -> verifier.observeRest(trace, back, true, tolerance));
-        refuses(() -> verifier.observeRest(trace, terminal, false, tolerance));
+        refuses(() -> verifier.observeRest(trace, back, Terrain.SUPPORT, tolerance));
+        refuses(() -> verifier.observeRest(trace, terminal, Terrain.SUPPORT + 1, tolerance));
         System.out.println("PASS monotone braking observations and terminal support");
     }
 

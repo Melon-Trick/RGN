@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import org.bukkit.entity.Player;
 import rgn.GroundExecution;
 import rgn.GroundExecution.Command;
@@ -39,17 +40,21 @@ final class NativePlayerJump {
     private final GroundExecution execution;
     private final Revision owner;
     private final Settings look;
+    private final boolean distinctSupports;
+    private final double supportHeight;
     private Observation observed;
     private Command pending;
+    private boolean crossedGap;
 
-    NativePlayerJump(Player player, Revision owner, Trace trace, Settings settings, double tolerance,
-                     boolean obstructed) {
+    NativePlayerJump(Player player, Revision owner, Terrain terrain, Trace trace, Settings settings, double tolerance) {
         this.player = player;
         this.owner = owner;
+        this.terrain = terrain;
         var initial = effective(trace.initial());
         var last = effective(trace.steps().getLast().terminal());
         require(last.velocity().equals(REST) && last.support().isPresent(), "Jump batch must finish at rest on support");
-        terrain = capture(player, trace, tolerance, obstructed);
+        distinctSupports = !initial.support().equals(last.support());
+        supportHeight = initial.position().y();
         var world = player.getWorld();
         var source = new Revision(world.getUID().getMostSignificantBits() | 1L, owner.revision());
         var steps = trace.steps().stream().map(step -> new SampledStep(effective(step.terminal()), step.sweep())).toList();
@@ -64,7 +69,8 @@ final class NativePlayerJump {
             List.of(new GroundSequenceRequest.Phase(0, last, duration)),
             new GroundSequenceRequest.Settings(tolerance, tolerance, 0, duration), limits);
         try {
-            plan = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native"))).prepare(request, terrain);
+            plan = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")))
+                .prepare(request, new SampledGround(terrain, model));
         } catch (IOException error) {
             throw new IllegalStateException("Cannot load native jump planning", error);
         }
@@ -84,33 +90,6 @@ final class NativePlayerJump {
         observed = new Observation(player.getEntityId(), source, 1, 0, initial, Optional.empty());
     }
 
-    private static Terrain capture(Player player, Trace trace, double tolerance, boolean obstructed) {
-        var world = player.getWorld();
-        var start = trace.initial().position();
-        var last = trace.steps().getLast().terminal().position();
-        var shape = Terrain.relative(player.getBoundingBox(), start);
-        var box = player.getBoundingBox().expandDirectional(last.x() - start.x(), trace.rise(), 0)
-            .expand(tolerance, 0, tolerance);
-        int floor = (int) Math.floor(Math.nextDown(box.getMinY()));
-        var region = new Terrain.Region((int) Math.floor(box.getMinX()), (int) Math.ceil(box.getMaxX()), floor,
-            (int) Math.ceil(box.getMaxY()), (int) Math.floor(box.getMinZ()), (int) Math.ceil(box.getMaxZ()));
-        long width = (long) region.maxX() - region.minX();
-        long height = (long) region.ceiling() - region.floor();
-        long depth = (long) region.maxZ() - region.minZ();
-        int cap = Integer.getInteger("rgn.minecraft.player.maximum-phase-cells", 0);
-        require(width > 0 && height > 0 && depth > 0 && width <= cap / height / depth && region.loaded(world),
-            "Jump snapshot exceeds its loaded fixture budget");
-        int z = (int) Math.floor(start.z());
-        var material = world.getBlockAt((int) Math.floor(start.x()), floor, z).getType();
-        if (obstructed) {
-            var landing = trace.steps().get(trace.landingTick() - 1).terminal().position();
-            var block = world.getBlockAt((int) Math.floor(landing.x()), floor + 1, z);
-            require(block.getType().isAir(), "Jump obstruction fixture requires air at reception");
-            block.setType(material, false);
-        }
-        return Terrain.capture(world, region, material, shape, player.getEntityId());
-    }
-
     private static Settings aim(Settings settings, double eyeHeight, Vec3 start, Vec3 landing) {
         double x = landing.x() - start.x();
         double z = landing.z() - start.z();
@@ -127,7 +106,6 @@ final class NativePlayerJump {
     }
 
     long advance(Sample sample) {
-        verify(sample);
         require(sample.position().equals(observed.state().position()), "Player moved while the jump port was arming");
         acknowledge(sample, 0, Optional.of(owner), Event.BEGAN);
         propose(CommandKind.ADVANCE);
@@ -137,15 +115,25 @@ final class NativePlayerJump {
 
     Revoke release() { return new Revoke(owner, pending.sequence()); }
 
-    void verify(Sample sample) {
+    long support(Sample sample) {
+        var box = player.getBoundingBox();
         require(terrain.current(player.getWorld())
-            && terrain.coversShape(Terrain.relative(player.getBoundingBox(), sample.position())),
+            && terrain.coversShape(Terrain.relative(box, sample.position())),
             "World or player body changed during the native jump");
+        var contact = terrain.supportAt(Terrain.relative(box, REST), terrain.cellCount());
+        require(contact.status() == Status.READY || contact.status() == Status.ABSENT,
+            "No observed contact coverage for native jump");
+        if (distinctSupports && !crossedGap && sample.position().y() > supportHeight) {
+            box.shift(0, supportHeight - sample.position().y(), 0);
+            var below = terrain.supportAt(Terrain.relative(box, REST), terrain.cellCount());
+            crossedGap = below.status() == Status.ABSENT;
+        }
+        return contact.id();
     }
 
     long complete(Sample sample, int appliedTicks) {
-        verify(sample);
-        require(pending != null && pending.end() == appliedTicks, "Incomplete native jump receipt");
+        require(pending != null && pending.end() == appliedTicks && (!distinctSupports || crossedGap),
+            "Incomplete native jump receipt or missing airborne gap crossing");
         acknowledge(sample, appliedTicks, Optional.empty(), Event.COMPLETED);
         require(execution.report().arrival().orElseThrow().equals(observed), "Native arrival must match the observed body");
         long work = execution.report().work();
@@ -166,7 +154,9 @@ final class NativePlayerJump {
     }
 
     private void acknowledge(Sample sample, double time, Optional<Revision> holder, Event expected) {
-        var state = new State(sample.position(), REST, observed.state().support(), observed.state().hostState());
+        long support = support(sample);
+        require(support != 0, "The native jump receipt needs an observed support");
+        var state = new State(sample.position(), REST, OptionalLong.of(support), observed.state().hostState());
         observed = new Observation(observed.body(), observed.source(), observed.version() + 1, time, state, holder);
         var receipt = new Receipt(owner, pending.sequence(), Disposition.APPLIED, Issue.NONE, Status.READY,
             Optional.of(observed));

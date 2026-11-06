@@ -85,6 +85,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final NativeCase nativeCase;
     private final PlayerJump.Settings jumpSettings;
     private final boolean nativeJumpCase;
+    private final int jumpGapColumns;
+    private final boolean unreachableJump;
     private final boolean obstructedJump;
     private long startTick = -1;
     private long lastObservedTick;
@@ -113,9 +115,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         nativeCase = selectedCase == null ? null : NativeCase.valueOf(selectedCase);
         jumpSettings = Boolean.getBoolean("rgn.minecraft.player.jump") ? PlayerJump.Settings.load(settings.distance) : null;
         nativeJumpCase = Boolean.getBoolean("rgn.minecraft.player.native-jump");
+        jumpGapColumns = Integer.getInteger("rgn.minecraft.player.jump-gap-columns", 0);
+        unreachableJump = Boolean.getBoolean("rgn.minecraft.player.unreachable-jump");
         obstructedJump = Boolean.getBoolean("rgn.minecraft.player.obstructed-jump");
         require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
         require((!nativeJumpCase || jumpSettings != null) && (!obstructedJump || nativeJumpCase), "Invalid jump probe case");
+        require(jumpGapColumns >= 0 && (jumpGapColumns == 0 || nativeJumpCase)
+            && (!unreachableJump || (jumpGapColumns > 0 && !obstructedJump)), "Invalid jump gap case");
         require(jumpSettings == null || Math.IEEEremainder(jumpSettings.yaw() + 90.0, 360) == 0,
             "The jump forecast requires the fixture view along positive X");
         var messenger = plugin.getServer().getMessenger();
@@ -147,10 +153,9 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             var reading = readApplication(lastObservedTick + 1);
             window.accept(application, actions, reading);
             if (jump != null) {
-                jump.compare(jumpTrace, application, reading.sample(), supported(player),
+                jump.compare(jumpTrace, application, reading.sample(), jumpSupport(reading.sample()),
                     settings.motion.positionUncertainty());
                 if (nativeJump != null) {
-                    nativeJump.verify(reading.sample());
                     if (window.allApplied()) {
                         stop = new PlayerStop(reading.sample(), nativeJump.release(), settings.timeoutTicks,
                             settings.stopSteps, settings.motion.packetDistance());
@@ -188,7 +193,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         if (jump != null) {
             try {
                 var location = player.getLocation();
-                jump.observe(observe(lastObservedTick + 1), supported(player), location.getYaw(), location.getPitch());
+                var sample = observe(lastObservedTick + 1);
+                jump.observe(sample, jumpSupport(sample) != 0, location.getYaw(), location.getPitch());
             } catch (RuntimeException error) {
                 fail(error);
             }
@@ -334,7 +340,9 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             "Player moved after native collision refusal");
         require(sample.tick() - blockedAt.tick() <= settings.timeoutTicks, "No live client after native refusal");
         if (blockedClientTicks >= settings.stopSteps && sample.tick() - blockedAt.tick() >= settings.stopSteps) {
-            String event = obstructedJump ? "RGN_PLAYER_NATIVE_JUMP_BLOCKED" : "RGN_PLAYER_NATIVE_BLOCKED";
+            String event = jumpGapColumns > 0
+                ? "RGN_PLAYER_NATIVE_GAP_BLOCKED reason=" + (unreachableJump ? "unreachable" : "collision")
+                : obstructedJump ? "RGN_PLAYER_NATIVE_JUMP_BLOCKED" : "RGN_PLAYER_NATIVE_BLOCKED";
             plugin.getLogger().info(event + " clientTicks=" + blockedClientTicks
                 + " serverTicks=" + (sample.tick() - blockedAt.tick()));
             finishProbe();
@@ -415,14 +423,19 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             if (sample.tick() <= stop.start().tick()) {
                 return;
             }
-            boolean terminal = nativeJump == null || jump.observeRest(jumpTrace, sample, supported(player),
+            long support = jumpSupport(sample);
+            boolean terminal = nativeJump == null || jump.observeRest(jumpTrace, sample, support,
                 settings.motion.positionUncertainty());
             if (stop.observe(sample, neutral() && terminal)) {
-                require(supported(player), "Player did not stop on the landing support");
+                require(support != 0, "Player did not stop on the landing support");
                 verifyJumpReception();
-                String event = nativeJump == null ? "RGN_PLAYER_JUMP" : "RGN_PLAYER_NATIVE_JUMP";
+                String event = jumpGapColumns > 0 ? "RGN_PLAYER_NATIVE_GAP"
+                    : nativeJump == null ? "RGN_PLAYER_JUMP" : "RGN_PLAYER_NATIVE_JUMP";
                 String nativeEvidence = nativeJump == null ? "" : " deferredTicks=" + jump.deferredTicks()
                     + " work=" + nativeJump.complete(sample, jump.comparedTicks());
+                if (jumpGapColumns > 0) {
+                    nativeEvidence += " departure=" + jumpTrace.initial().support().orElseThrow() + " reception=" + support;
+                }
                 plugin.getLogger().info(event + " lookTicks=" + jump.lookTicks()
                     + " airTicks=" + jump.airTicks() + " rise=" + jump.rise()
                     + " dx=" + jump.landingTravel() + " quiet=" + stop.quietTicks()
@@ -450,10 +463,30 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         if (neutralJumpTicks < settings.stopSteps || !neutralJumpPose.position().equals(sample.position())) {
             return;
         }
-        jumpTrace = forecast(sample, Math.addExact(jumpSettings.steps(), settings.stopSteps));
+        int total = Math.addExact(jumpSettings.steps(), settings.stopSteps);
+        double tolerance = settings.motion.positionUncertainty();
+        var prediction = PlayerJumpPrediction.forPlayer(player, sample.position(), settings.motion, settings.surfaceCells);
+        // Only a trace with every required coplanar support is admissible.
+        // Such a trace shares its kinematics with this uniform-floor envelope.
+        var envelope = prediction.trace(sample.position(), jumpSettings.jumpStep(), jumpSettings.steps(), total);
+        var terrain = PlayerJumpTerrain.capture(player, envelope, tolerance,
+            Integer.getInteger("rgn.minecraft.player.jump-gap-offset", 0), jumpGapColumns, obstructedJump,
+            Integer.getInteger("rgn.minecraft.player.maximum-phase-cells", 0));
         try {
-            nativeJump = new NativePlayerJump(player, owner, jumpTrace, jumpSettings,
-                settings.motion.positionUncertainty(), obstructedJump);
+            jumpTrace = prediction.trace(sample.position(), jumpSettings.jumpStep(), jumpSettings.steps(), total,
+                terrain::supportAt);
+            require(!unreachableJump, "The wide gap unexpectedly had a reachable reception");
+            if (jumpGapColumns > 0) {
+                require(!jumpTrace.initial().support().equals(jumpTrace.steps().getLast().terminal().support()),
+                    "The gap did not separate the two supports");
+            }
+            nativeJump = new NativePlayerJump(player, owner, terrain, jumpTrace, jumpSettings, tolerance);
+        } catch (PlayerJumpPrediction.Unreachable error) {
+            if (!unreachableJump || error.tick() != envelope.landingTick()) {
+                throw error;
+            }
+            blockedAt = sample;
+            return;
         } catch (PlanningException error) {
             if (!obstructedJump || error.report().status() != Status.COLLISION) {
                 throw error;
@@ -468,6 +501,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private PlayerJumpPrediction.Trace forecast(Sample sample, int total) {
         return PlayerJumpPrediction.capture(player, sample.position(), settings.motion,
             settings.surfaceCells, jumpSettings.jumpStep(), jumpSettings.steps(), total);
+    }
+
+    private long jumpSupport(Sample sample) {
+        return nativeJump == null ? (supported(player) ? Terrain.SUPPORT : 0) : nativeJump.support(sample);
     }
 
     private void verifyJumpReception() {

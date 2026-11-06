@@ -1073,8 +1073,74 @@ passent hors serveur sur Windows et Linux. Les bancs connectés
 couvrent les [actions et associations directionnelles](#minecraft-connected-client),
 la [révocation](#minecraft-player-revocation), la [perte d'un reçu](#minecraft-player-native-faults)
 et le saut avec regard anticipé dans les deux mondes ci-dessus.
-Le passage entre appuis distincts, les autres hauteurs et le vol
-sur le joueur connecté restent à qualifier.
+Le [passage entre appuis distincts](#minecraft-player-native-gap)
+fait l'objet de T27d.
+
+<a id="minecraft-player-native-gap"></a>
+
+### Franchissement d'un vide entre deux appuis Paper — T27d
+
+Le monde de test retire une bande de blocs de la couche de sol
+au-delà de l'empreinte de départ. Le bord opposé est à la même
+hauteur. La capture lit uniquement des cellules chargées dans
+la zone balayée. Elle vérifie les formes de collision et indexe
+les composantes du sol connectées par les faces. Chaque composante
+est nommée par sa première cellule dans l'ordre du rectangle.
+Cette identité est locale à la capture. Elle doit être recalculée
+si le rectangle ou l'occupation change.
+
+Le modèle détermine la portée d'une trajectoire coplanaire sous
+les paramètres du client. La propagation refuse de continuer si
+l'empreinte ne trouve aucun appui au tick de réception. La capture
+est aussi utilisée par le validateur natif. L'enveloppe du corps
+prouve le dégagement et chaque état de la trace vérifie son appui
+déclaré sous quota. Cette séparation laisse le corps passer
+au-dessus des cellules vides tout en gardant la règle d'appui
+continu des déplacements au sol.
+
+Paper compare la géométrie courante à la capture et associe
+l'AABB réellement observée à son appui. Le reçu natif exige
+une observation en vol dont toute l'empreinte est au-dessus du
+vide, puis une réception et un repos sur la composante attendue.
+Le banc conserve l'enveloppe agrégée, qui peut refuser un trajet
+pourtant faisable à proximité d'une forme de collision. La
+représentation couvre le plan de blocs pleins de même hauteur
+et une seule matière porteuse. La bande vide est bornée par la
+scène et par la capture.
+
+Pour A cellules du sol, l'index coûte O(A) en travail et en
+mémoire, file temporaire comprise. Une requête d'appui parcourt
+les cellules couvertes par l'empreinte avec O(1) mémoire temporaire.
+La validation couvre N+1 états pour N ticks. Le balayage et la
+vérification des blocs live restent comptés à part.
+[Paper, géométrie de collision](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/Block.html#getCollisionShape()) ·
+[Detour, liens de navigation](https://recastnav.com/structdtOffMeshConnection.html) ·
+[LaValle, propagation avec dynamique](https://lavalle.pl/planning/ch14.pdf) ·
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
+
+Sous WSL, le client connecté confirme le passage de l'appui 1 à
+l'appui 4 au-dessus d'une bande d'un bloc. Paper observe 6 ticks
+de regard anticipé, 11 ticks en vol, une montée de 1,252203 bloc
+et une réception à 3,062311 blocs du départ. Le noyau confirme
+l'arrivée après les 48 applications et 24 ticks au repos, en
+203 crédits natifs cumulés. Une pose de freinage est différée et
+les résidus de pose après association et de vitesse diagnostiquée
+sont nuls.
+
+Les mondes négatifs distinguent une obstruction à la réception
+refusée par le noyau et une bande de trois blocs dont l'autre
+bord est hors de portée au tick de réception. Les deux scènes
+confirment 24 ticks client et 24 ticks serveur au neutre, sans
+ordre publié. Les contrats hors serveur passent sur Windows et
+Linux. Ils exercent les identités d'appui, le faux contact
+intermédiaire, le balayage, le quota de capture, le chunk absent
+et l'invalidation après changement de bloc.
+
+Le quatrième monde rejoue le saut sur sol uniforme avec le même
+validateur. Les 48 applications et les 24 ticks au repos concordent
+avec le reçu terminal. Les quatre mondes passent sous WSL.
+T27d est qualifiée pour les appuis coplanaires. Les autres hauteurs
+et le vol du joueur connecté restent à qualifier.
 
 ## Validation T03 — cinq catégories
 
