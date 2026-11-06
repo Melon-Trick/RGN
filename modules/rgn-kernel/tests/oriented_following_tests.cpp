@@ -1118,7 +1118,7 @@ AvoidancePopulation avoidancePopulation(OwnerFixture& f,
 
 constexpr PathAvoidanceSettings facingAvoidance{frame, 0, 2, 5};
 
-void adaptiveAvoidance(bool persistent) {
+void adaptiveAvoidance(bool persistent, bool planar = false) {
     OwnerFixture f(persistent, true, 8192, FacingCase::adaptive, {}, facingAvoidance);
     OwnerFixture alone(persistent, true, 8192, FacingCase::adaptive);
     for (auto* route : {&f, &alone}) {
@@ -1145,9 +1145,15 @@ void adaptiveAvoidance(bool persistent) {
              {}},
             {}};
         const auto population = avoidancePopulation(f, peer);
-        const AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+        AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+        if (planar)
+            input.velocityPlane = AvoidanceVelocityPlane{f.host.normal, 0, 0};
         const auto proposed = propose(f, &input);
         require(proposed.command.has_value(), "oriented and neighbor sweeps admit the command");
+        if (planar)
+            require(dot(proposed.command->candidate().request().terminal.velocity, f.host.normal)
+                        == 0,
+                    "the selected and resolved velocity stays in the guide's support plane");
         if (phase == 1) {
             const auto velocity = proposed.command->candidate().request().terminal.velocity;
             const auto baseline = unprojected.command->candidate().request().terminal.velocity;
@@ -1515,6 +1521,8 @@ int main(int argc, char** argv) {
             adaptiveAvoidance(true);
         else if (category == "adaptive-avoidance-refusals")
             adaptiveAvoidanceRefusals();
+        else if (category == "adaptive-avoidance-planar")
+            adaptiveAvoidance(false, true);
         else if (category == "adaptive-avoidance-permits") {
             adaptiveAvoidancePermit(true);
             adaptiveAvoidancePermit(false);

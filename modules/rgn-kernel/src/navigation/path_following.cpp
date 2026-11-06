@@ -247,8 +247,9 @@ public:
                         facing = std::move(angular.target);
                     }
                     // Build K bounded constraints once. The explicit W weight
-                    // trials share those O(K) buffers and each project in
-                    // O(K^3) worst case. Physical trial costs are separate.
+                    // trials share those O(K) buffers. Each projection costs
+                    // O(K^3) in space or O(K^2) on a disk in the worst case.
+                    // Physical trial costs are separate.
                     std::optional<avoidance_detail::OrcaConstraints> constraints;
                     std::pmr::vector<avoidance_detail::VelocityPlane> planes(&pool);
                     if (avoidance_) {
@@ -323,8 +324,12 @@ public:
                                               std::lerp(guide.z, wish.z, weight)};
                         require(candidate.velocity.finite(), MovementStatus::numericRange);
                         if (constraints) {
-                            const auto projected = avoidance_detail::projectOrca(
-                                *constraints, planes, candidate.velocity, context.work);
+                            const auto projected =
+                                avoidance_detail::projectOrca(*constraints,
+                                                              planes,
+                                                              candidate.velocity,
+                                                              context.work,
+                                                              c.avoidance->velocityPlane);
                             if (!projected.velocity) {
                                 const auto failure = avoidanceFailure(projected.status);
                                 throw Failure{failure.status, failure.refusal};

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include <rgn/motion/avoidance.h>
 #include <rgn/world/geometry.h>
 #include <rgn/support/work_budget.h>
 #include <rgn/support/interval_arithmetic.h>
@@ -10,6 +11,9 @@ namespace rgn::avoidance_detail {
 // Common coefficient-space dot enclosure for construction and verification.
 interval_detail::Interval dotBounds(Vec3, Vec3) noexcept;
 std::optional<double> upperLength(Vec3) noexcept;
+bool validVelocityPlane(const AvoidanceVelocityPlane&) noexcept;
+// Nullopt denotes unrepresentable interval arithmetic, false an unproven residual.
+std::optional<bool> certifyVelocityPlane(const AvoidanceVelocityPlane&, Vec3) noexcept;
 // Computed coefficient space: dot(normal, velocity) <= offset. This is NOT
 // geometry, cooperation, an ORCA construction or a physical motion certificate.
 struct VelocityPlane {
@@ -27,6 +31,7 @@ struct VelocityProjection {
     // Zero stays literal and may refuse a rounded boundary candidate.
     double maximumViolation;
     std::size_t maximumPlanes;
+    std::optional<AvoidanceVelocityPlane> velocityPlane{};
 };
 enum class ProjectionStatus {
     candidate,
@@ -46,8 +51,8 @@ struct ProjectedVelocity {
     // Conservative computed-coefficient bounds, meaningful only for candidate.
     double maximumViolationBound{}, squaredSpeedUpper{};
 };
-// Deterministic closest-point construction in fixed 3D; a planar subspace is
-// expressed with opposing planes. Finite intermediates required. Numerical
+// Deterministic closest-point construction in fixed 3D or on an affine disk.
+// Finite intermediates required. Numerical
 // feasibility is checked, exact optimality and physical execution are NOT.
 // Borrows input only through this call. No callbacks, allocations, retained
 // state, retries, partial result or implicit work grant. Shared immutable inputs

@@ -229,7 +229,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La prévision de pose et le balayage en rotation 3D arbitraire restent ouverts.
   [T24f](docs/kernel.md#direct-steering-avoidance) qualifie SEEK_WHILE_AVOIDING
   sur une phase locale Ground et Volume avec acteur indépendant, refus et
-  permis. La sélection dans un sous-espace de locomotion reste à qualifier.
+  permis. [T24g](docs/kernel.md#planar-avoidance) qualifie la sélection de
+  vitesse dans un plan hôte pour l'approche directe et le suivi guidé.
+  La sélection sous une borne de variation de vitesse reste ouverte.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

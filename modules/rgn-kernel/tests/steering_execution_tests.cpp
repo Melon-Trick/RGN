@@ -148,7 +148,7 @@ public:
         if ((omega - axis * speed).length() > error)
             return {MovementStatus::unsupported, MovementRefusal::capability, {}};
         auto terminal = in.observation.state;
-        terminal.velocity = in.velocity.value_or(terminal.velocity);
+        terminal.velocity = in.velocity.value_or(terminal.velocity) + terminalVelocityBias;
         terminal.position =
             terminal.position
             + (in.observation.state.velocity + terminal.velocity) * (in.duration / 2);
@@ -287,6 +287,7 @@ public:
     Vec3 axis, arm;
     MovementObservation current;
     double wall{100};
+    Vec3 terminalVelocityBias{};
     bool unsupported{}, endpointsOnly{}, memoryFailure{}, mutateRevision{}, deviate{},
         neutralGuide{};
     unsigned resolutions{}, sweeps{}, ordinaryChecks{};
@@ -609,6 +610,53 @@ void directAvoidanceRefusals() {
                 && result.refusal == MovementRefusal::coverage && !f.execution
                 && !result.avoidedVelocity && f.host.sweeps == 1 && !f.host.current.owner,
             "the continuous separation check can reject a projected velocity");
+}
+
+void planarAvoidance() {
+    Fixture f;
+    seekDirect(f);
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f));
+    auto peer = externalAt(f, {6.5, 1, 0});
+    peer.state.support.reset();
+    const auto population = localPopulation(f, peer, NeighborKnowledge::positionOnly);
+    AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+    const auto spatial = f.build(.5, grant, &input);
+    require(spatial.status == MovementStatus::refused && spatial.refusal == MovementRefusal::support
+                && !f.execution && f.host.resolutions == 1 && f.host.sweeps == 1,
+            "an elevated actor makes the spatial preference unrealizable on support");
+    input.velocityPlane = AvoidanceVelocityPlane{{0, 1, 0}, 0, 0};
+    const auto planar = f.build(.5, grant, &input);
+    require(planar.status == MovementStatus::ready && planar.avoidedVelocity
+                && planar.avoidedVelocity->y == 0 && f.host.sweeps == 2,
+            "planar selection admits a velocity with the same neighbor and observation");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::completed);
+    const auto& state = f.host.current.state;
+    require(state.support && state.position.y == 0 && state.position.x > 0 && state.velocity.y == 0
+                && !f.host.current.owner,
+            "the physically observed movement stays on support and makes progress");
+    std::printf(
+        "planar avoidance progress=%.6f applied=%.6f\n", state.position.x, state.velocity.x);
+}
+
+void planarEndpoint() {
+    Fixture f(false);
+    seekDirect(f);
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f));
+    const auto population =
+        localPopulation(f, externalAt(f, {6.5, 0, 0}), NeighborKnowledge::positionOnly);
+    AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+    input.velocityPlane = AvoidanceVelocityPlane{{}, 0, 0};
+    require(f.build(.5, grant, &input).status == MovementStatus::invalidInput
+                && f.host.resolutions == 0,
+            "an invalid plane refuses before calling locomotion");
+    input.velocityPlane = AvoidanceVelocityPlane{{0, 1, 0}, 0, 0};
+    f.host.terminalVelocityBias = {0, Host::error / 2, 0};
+    const auto result = f.build(.5, grant, &input);
+    require(result.status == MovementStatus::refused && result.refusal == MovementRefusal::velocity
+                && f.host.sweeps == 1 && !result.avoidedVelocity && !f.execution,
+            "endpoint resolution tolerance cannot widen the declared plane");
 }
 
 void directAvoidancePermit() {
@@ -1127,6 +1175,10 @@ int main(int argc, char** argv) {
             directAvoidancePermit();
         else if (category == "direct-avoidance-configuration")
             directAvoidanceConfiguration();
+        else if (category == "planar-avoidance")
+            planarAvoidance();
+        else if (category == "planar-endpoint")
+            planarEndpoint();
         else
             require(false, "unknown contract category");
         return 0;

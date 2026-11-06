@@ -145,14 +145,14 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
             const auto check = avoidance->preflight(duration, work);
             if (check.status != MovementStatus::ready)
                 return {check.status, check.refusal, {}};
-            // One projection of K shared ORCA constraints, O(K^3) worst case
-            // and O(K) scratch under the preparation quota. No hidden trial
+            // One projection of K shared ORCA constraints, worst O(K^3) in
+            // space or O(K^2) on a disk, with O(K) scratch under the quota. No hidden trial
             // or new grant. Host trajectory and collision costs are separate.
             std::pmr::vector<avoidance_detail::VelocityPlane> planes(&context.memory);
             const auto constraints =
                 avoidance->constrain(*input.velocity, input.limits.maximumSpeed, planes, context);
-            const auto proposal =
-                avoidance_detail::projectOrca(constraints, planes, *input.velocity, work);
+            const auto proposal = avoidance_detail::projectOrca(
+                constraints, planes, *input.velocity, work, avoidanceInput->velocityPlane);
             if (!proposal.velocity) {
                 const auto failure = navigation_detail::avoidanceFailure(proposal.status);
                 return {failure.status, failure.refusal, {}};

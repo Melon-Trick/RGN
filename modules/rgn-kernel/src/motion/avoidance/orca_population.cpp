@@ -401,7 +401,8 @@ OrcaConstraints constrainOrca(const AvoidancePopulation& population,
 OrcaProposal projectOrca(const OrcaConstraints& constraints,
                          std::span<const VelocityPlane> planes,
                          Vec3 preferred,
-                         WorkBudget& work) noexcept {
+                         WorkBudget& work,
+                         const std::optional<AvoidanceVelocityPlane>& velocityPlane) noexcept {
     auto statistics = constraints.statistics;
     if (constraints.status != Status::ready)
         return {constraints.status, {}, statistics};
@@ -411,7 +412,8 @@ OrcaProposal projectOrca(const OrcaConstraints& constraints,
                                          preferred,
                                          constraints.maximumSpeed,
                                          constraints.allowance,
-                                         planes.size()},
+                                         planes.size(),
+                                         velocityPlane},
                                         work);
     statistics.work += result.statistics.work;
     return {result.velocity ? Status::ready : projectionStatus(result.status),

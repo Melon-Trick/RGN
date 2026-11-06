@@ -47,10 +47,12 @@ void require(bool value, const char* message) {
 ProjectedVelocity project(std::span<const VelocityPlane> planes,
                           Vec3 preferred,
                           double speed = 2,
-                          double tolerance = 1e-9) {
+                          double tolerance = 1e-9,
+                          std::optional<AvoidanceVelocityPlane> velocityPlane = {}) {
     // Explicit development corpus settings, not product defaults.
     WorkBudget work(1000000);
-    return projectVelocity({planes, preferred, speed, tolerance, planes.size()}, work);
+    return projectVelocity({planes, preferred, speed, tolerance, planes.size(), velocityPlane},
+                           work);
 }
 void candidate(const ProjectedVelocity& result) {
     require(result.status == ProjectionStatus::candidate && result.velocity.has_value(),
@@ -109,6 +111,57 @@ void dimensions() {
     candidate(first);
     candidate(second);
     close(*first.velocity, *second.velocity, 0);
+}
+
+void planarGeometry() {
+    const std::array neighbor{VelocityPlane{{1, 1, 0}, .5}};
+    const Vec3 preferred{1, 0, 0};
+    const auto spatial = project(neighbor, preferred);
+    candidate(spatial);
+    close(*spatial.velocity, {.75, -.25, 0});
+    const AvoidanceVelocityPlane ground{{0, 1, 0}, 0, 0};
+    const auto planar = project(neighbor, preferred, 2, 1e-9, ground);
+    candidate(planar);
+    close(*planar.velocity, {.5, 0, 0});
+    require(dot(neighbor.front().normal, {spatial.velocity->x, 0, 0}) > neighbor.front().offset,
+            "dropping the spatial normal component would violate the neighbor constraint");
+
+    const AvoidanceVelocityPlane tilted{{1, 1, 0}, 1, 1e-12};
+    const std::array parallelAndSide{VelocityPlane{{1, 1, 0}, 1}, VelocityPlane{{0, 0, 1}, .25}};
+    const auto tiltedResult = project(parallelAndSide, {2, 2, 1}, 2, 1e-9, tilted);
+    candidate(tiltedResult);
+    close(*tiltedResult.velocity, {.5, .5, .25});
+    require(tiltedResult.statistics.planeSolves == 1 && tiltedResult.statistics.lineSolves == 1,
+            "a satisfied parallel plane needs no segment solve");
+    const auto tangent =
+        project({}, {5, 0, 0}, 2, 1e-9, AvoidanceVelocityPlane{{0, 1, 0}, 1, 1e-12});
+    candidate(tangent);
+    close(*tangent.velocity, {std::sqrt(3.), 1, 0});
+}
+
+void planarRefusals() {
+    const AvoidanceVelocityPlane plane{{0, 1, 0}, 0, 0};
+    const std::array parallel{VelocityPlane{{0, 1, 0}, -1}};
+    const std::array contradictory{VelocityPlane{{1, 0, 0}, -.5}, VelocityPlane{{-1, 0, 0}, -.5}};
+    for (const auto constraints : {std::span<const VelocityPlane>{parallel},
+                                   std::span<const VelocityPlane>{contradictory}}) {
+        const auto result = project(constraints, {}, 2, 1e-9, plane);
+        require(result.status == ProjectionStatus::noCandidate && !result.velocity,
+                "empty disk intersection gives no candidate");
+    }
+    const auto outside = project({}, {}, 2, 1e-9, AvoidanceVelocityPlane{{0, 1, 0}, 3, 0});
+    require(outside.status == ProjectionStatus::noCandidate && !outside.velocity,
+            "an affine plane beyond the speed ball gives no candidate");
+    const auto invalid = project({}, {}, 2, 1e-9, AvoidanceVelocityPlane{{}, 0, 0});
+    require(invalid.status == ProjectionStatus::invalidInput && !invalid.velocity,
+            "a zero plane normal cannot define a capability");
+    const VelocityProjection input{{}, {1, 0, 0}, 2, 1e-9, 0, plane};
+    WorkBudget full(100);
+    candidate(projectVelocity(input, full));
+    WorkBudget shortGrant(full.used() - 1);
+    const auto exhausted = projectVelocity(input, shortGrant);
+    require(exhausted.status == ProjectionStatus::workLimit && !exhausted.velocity,
+            "world-space plane certification consumes work");
 }
 
 // Independent finite-corpus oracle: enumerate active sets using Gram matrices/
@@ -322,6 +375,8 @@ int main(int argc, char** argv) {
     try {
         const std::array cases{std::pair{"geometry", &geometry},
                                std::pair{"dimensions", &dimensions},
+                               std::pair{"planar-geometry", &planarGeometry},
+                               std::pair{"planar-refusals", &planarRefusals},
                                std::pair{"optimality", &optimality},
                                std::pair{"validity", &validity},
                                std::pair{"resources", &resources}};

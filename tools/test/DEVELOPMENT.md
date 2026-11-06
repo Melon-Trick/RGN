@@ -299,6 +299,13 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24g couvre l'[évitement dans le plan de locomotion](../../docs/kernel.md#planar-avoidance).
+Cibler `^rgn[.](velocity-projection-|orca-|steering-execution-|oriented-following-|path-following-|navigation-(following|avoidance)-)`.
+Rejouer `planar-geometry` et `planar-refusals` dans
+`rgn.velocity-projection-sanitized`, `planar-avoidance` et
+`planar-endpoint` dans `rgn.steering-execution-sanitized`,
+puis `adaptive-avoidance-planar` dans `rgn.oriented-following-sanitized`.
+
 T24f couvre l'[approche directe avec évitement](../../docs/kernel.md#direct-steering-avoidance).
 Cibler `^rgn[.](steering-(axes|execution)-|oriented-following-|path-following-|navigation-(configuration|following|avoidance)-|coordination-permits-)`.
 Rejouer les cinq catégories `direct-avoidance-*` dans

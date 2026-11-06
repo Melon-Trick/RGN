@@ -76,6 +76,8 @@ AvoidanceFailure PhaseAvoidance::preflight(double duration, WorkBudget& work) co
         avoidance_detail::matchAvoidanceObservation(input, settings.frame, observation);
     if (matched != MovementStatus::ready)
         return {matched};
+    if (input.velocityPlane && !avoidance_detail::validVelocityPlane(*input.velocityPlane))
+        return {MovementStatus::invalidInput};
     if (requiresHull && !input.selfHullCoversPhase)
         return {MovementStatus::unsupported, MovementRefusal::coverage};
     if (duration > input.population.settings().horizon)
@@ -128,6 +130,16 @@ MovementBodyCheck PhaseAvoidance::verify(const MovementCandidate& candidate,
         avoidance_detail::matchAvoidanceObservation(input, settings.frame, observation);
     if (matched != MovementStatus::ready)
         return finish(matched);
+    if (input.velocityPlane) {
+        if (!work.work.consume(1))
+            return finish(MovementStatus::workLimit);
+        const auto planar = avoidance_detail::certifyVelocityPlane(
+            *input.velocityPlane, candidate.request().terminal.velocity);
+        if (!planar)
+            return finish(MovementStatus::numericRange);
+        if (!*planar)
+            return finish(MovementStatus::refused, MovementRefusal::velocity);
+    }
     const auto limit = capacity();
     if (input.commitments.size() > limit)
         return finish(MovementStatus::phaseLimit);

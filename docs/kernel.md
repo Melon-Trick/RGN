@@ -6231,9 +6231,10 @@ L'hôte enregistre le permis avant le premier effet et maintient
 la protection physique jusqu'à sa clôture.
 
 La preuve porte sur une phase et ses hypothèses de couverture.
-Une nouvelle phase requiert une observation fraîche. La projection
-actuelle peut proposer une direction incompatible avec un support,
-auquel cas la locomotion refuse la phase.
+Une nouvelle phase requiert une observation fraîche. En l'absence
+d'un [plan de locomotion](#planar-avoidance), la projection peut
+proposer une direction incompatible avec un support, auquel cas
+la locomotion refuse la phase.
 
 Les 80 tests ciblés passent sur Windows et Linux. Les cinq catégories
 du lot et la régression de la composition linéaire passent aussi sous
@@ -6247,6 +6248,61 @@ approche à la vitesse maximale déclarée. Le corpus couvre aussi le
 refus du balayage lorsque la marge de suivi empêche de démontrer
 la séparation, les quotas, l'observation périmée et la clôture
 d'un permis dont l'engagement est confirmé par un reçu.
+
+<a id="planar-avoidance"></a>
+
+## Évitement dans le plan de locomotion — T24g
+
+`AvoidancePhaseInput::velocityPlane` décrit une capacité
+terminale dans le repère de la population à l'instant où la
+version du corps est observée. L'hôte donne la normale,
+le décalage affine et la tolérance du résidu dans les mêmes
+unités de coefficients. Il peut exprimer une vitesse normale
+non nulle. La préparation refuse une normale dégénérée ou
+des valeurs non finies. Elle vérifie aussi la correspondance
+exacte avec l'observation et le repère déjà requise par le
+voisinage.
+
+Le projecteur réutilise son solveur de disque pour intersecter
+le plan affine avec la boule de vitesse. Les demi-espaces
+restent les mêmes. Sur le disque, une contrainte parallèle
+est constante et peut exclure tout candidat. Une fois la
+vitesse reconstruite, les intervalles certifient les demi-espaces
+monde originaux, la vitesse maximale et le résidu du plan.
+La phase revérifie ce résidu sur l'extrémité résolue par l'hôte,
+avec sa tolérance propre. Le corps, ses contacts et la
+séparation continue restent vérifiés.
+[Van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Boyd et Vandenberghe, contraintes convexes](https://web.stanford.edu/~boyd/cvxbook/) ·
+[LaValle, modèles différentiels](https://lavalle.pl/planning/ch13.pdf)
+
+Pour N contraintes, le solveur de disque effectue O(N²) opérations
+au pire avec O(1) espace local, hors stockage des contraintes,
+requêtes de voisinage et physique. Le projecteur spatial conserve
+son coût O(N³). Deux inégalités opposées auraient conservé le
+coût spatial et utilisé deux emplacements supplémentaires.
+Supprimer la composante normale après une projection spatiale
+peut violer une inégalité initiale. Le corpus comporte un témoin
+de ce cas, un plan incliné et translaté, une contrainte
+parallèle satisfaite ou incompatible et une intersection vide.
+
+Les 81 tests ciblés passent sous Windows et Linux, dont cinq
+nouveaux cas également exécutés sous ASan/UBSan. Le formatage
+et le nommage des 11 fichiers C++ modifiés sont vérifiés.
+Avec un acteur indépendant surélevé, l'hôte au sol refuse le
+candidat spatial pour perte de support. Avec le même instantané
+et le plan déclaré, le corps avance de 0,586930 unité de scène
+en 0,5 s avec une vitesse finale de 2,347720 unités de scène/s.
+Le suivi orienté exécute aussi ses phases avec le plan déclaré.
+Un décalage de vitesse de l'hôte inférieur à la tolérance générale
+de résolution reste refusé s'il sort du plan déclaré.
+
+La preuve numérique peut refuser une limite arrondie,
+notamment avec un résidu nul et des coefficients obliques.
+Le plan contraint la vitesse terminale. Les limites de variation
+de vitesse et les changements de support restent contrôlés par
+les étapes de préparation et l'hôte. La sélection ne recherche
+pas encore directement dans l'enveloppe de variation de vitesse.
 
 <a id="compound-body-search"></a>
 

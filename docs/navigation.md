@@ -398,6 +398,11 @@ angulaire, avec un balayage continu du corps avant admission.
 une préférence directe et une projection d'évitement dans la
 phase locale. Le résultat passe par la locomotion hôte, le contrôle
 continu du voisinage et l'autorité existante.
+L'[évitement dans le plan de locomotion](kernel.md#planar-avoidance)
+contraint la vitesse terminale pour une phase locale ou guidée
+quand l'hôte déclare un plan dans le repère de l'observation.
+Les contraintes de voisinage et la validation continue restent
+communes aux sélections planaire et spatiale.
 
 ### Première tranche de préférences
 

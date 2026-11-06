@@ -131,6 +131,16 @@ struct MovementPhasePermit {
     std::span<const MovementPhasePeer> peers;
 };
 
+// Terminal velocity capability in the population's frame, at the matched
+// self observation. dot(normal, velocity) must equal offset within
+// maximumResidual, in the supplied coefficient units. Scaling the normal
+// requires scaling both scalar values. Zero residual is literal. The host
+// still checks actual locomotion, contacts and the whole body sweep.
+struct AvoidanceVelocityPlane {
+    Vec3 normal;
+    double offset, maximumResidual;
+};
+
 // Synchronous borrow during phase preparation. Index refers to this snapshot's
 // NeighborSource::observations(). No population is retained by the execution.
 struct AvoidancePhaseInput {
@@ -143,5 +153,6 @@ struct AvoidancePhaseInput {
     // body relative to its reference point throughout every proposed phase,
     // including rotated or changing shapes. Required for oriented movement.
     bool selfHullCoversPhase{};
+    std::optional<AvoidanceVelocityPlane> velocityPlane{};
 };
 } // namespace rgn

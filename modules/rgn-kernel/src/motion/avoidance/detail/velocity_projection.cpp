@@ -22,6 +22,20 @@ std::optional<double> upperLength(Vec3 value) noexcept {
     const auto check = mul({length, length}, {length, length});
     return check.valid() && check.lo >= squared.hi ? std::optional{length} : std::nullopt;
 }
+bool validVelocityPlane(const AvoidanceVelocityPlane& plane) noexcept {
+    const auto length = plane.normal.length();
+    return plane.normal.finite() && std::isfinite(length) && length > 0
+           && std::isfinite(plane.offset) && std::isfinite(plane.maximumResidual)
+           && plane.maximumResidual >= 0;
+}
+std::optional<bool> certifyVelocityPlane(const AvoidanceVelocityPlane& plane,
+                                         Vec3 velocity) noexcept {
+    const auto residual =
+        interval_detail::translated(dotBounds(plane.normal, velocity), -plane.offset);
+    if (!residual.valid())
+        return {};
+    return residual.lo >= -plane.maximumResidual && residual.hi <= plane.maximumResidual;
+}
 namespace {
 struct Point2 {
     double x{}, y{};
@@ -137,13 +151,12 @@ private:
         return require(std::isfinite(position) && result.finite()) ? std::optional{result}
                                                                    : std::nullopt;
     }
-    std::optional<Vec3> face(std::size_t index) {
+    std::optional<Vec3> disk(Vec3 coefficients, double offset, std::size_t count) {
         if (!charge())
             return {};
         ++statistics_.planeSolves;
-        const auto& plane = input_.planes[index];
-        const auto normal = plane.normal.unit();
-        const auto distance = plane.offset / plane.normal.length();
+        const auto normal = coefficients.unit();
+        const auto distance = offset / coefficients.length();
         const auto radius = extent(input_.maximumSpeed, distance);
         if (!require(bool(normal)) || !radius)
             return {};
@@ -157,8 +170,8 @@ private:
         if (!require(bool(first)))
             return {};
         const Face frame{*normal * distance, *first, cross(*normal, *first), *radius};
-        const auto offset = input_.preferred - frame.center;
-        const Point2 preferred{dot(offset, frame.first), dot(offset, frame.second)};
+        const auto relative = input_.preferred - frame.center;
+        const Point2 preferred{dot(relative, frame.first), dot(relative, frame.second)};
         if (!require(preferred.finite()))
             return {};
         auto point = preferred;
@@ -168,7 +181,7 @@ private:
             const Point2 scaled{point.x / scale, point.y / scale};
             point = scaled * (frame.radius / std::hypot(scaled.x, scaled.y));
         }
-        for (std::size_t previous = 0; previous < index; ++previous) {
+        for (std::size_t previous = 0; previous < count; ++previous) {
             const auto constraint = line(previous, frame);
             if (!constraint)
                 return {};
@@ -208,12 +221,20 @@ private:
                      && actual.hi <= allowed.lo))
             return false;
         squaredSpeed_ = actual.hi;
+        if (input_.velocityPlane) {
+            if (!charge())
+                return false;
+            const auto planar = certifyVelocityPlane(*input_.velocityPlane, candidate);
+            if (!require(planar.value_or(false)))
+                return false;
+        }
         return true;
     }
     std::optional<Vec3> calculate() {
         if (!require(input_.preferred.finite() && std::isfinite(input_.maximumSpeed)
                          && input_.maximumSpeed >= 0 && std::isfinite(input_.maximumViolation)
-                         && input_.maximumViolation >= 0,
+                         && input_.maximumViolation >= 0
+                         && (!input_.velocityPlane || validVelocityPlane(*input_.velocityPlane)),
                      ProjectionStatus::invalidInput)
             || !require(input_.planes.size() <= input_.maximumPlanes, ProjectionStatus::planeLimit))
             return {};
@@ -228,6 +249,14 @@ private:
         }
         if (!charge())
             return {};
+        if (input_.velocityPlane) {
+            // One disk, N borrowed constraints, up to N segment solves scanning
+            // earlier lines: O(N^2) charged work and O(1) scratch at fixed
+            // dimension. World-space certification includes all original planes.
+            const auto& plane = *input_.velocityPlane;
+            const auto result = disk(plane.normal, plane.offset, input_.planes.size());
+            return result && certify(*result) ? result : std::nullopt;
+        }
         auto result = input_.preferred;
         if (result.length() > input_.maximumSpeed) {
             const auto unit = result.unit();
@@ -249,7 +278,7 @@ private:
             if (!require(std::isfinite(value)))
                 return {};
             if (value > plane.offset) {
-                const auto replacement = face(index);
+                const auto replacement = disk(plane.normal, plane.offset, index);
                 if (!replacement)
                     return {};
                 result = *replacement;
