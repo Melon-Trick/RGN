@@ -292,6 +292,8 @@ public:
     // profile and the chosen model (which must be selected if a catalogue is
     // configured). Installs the existing owner in an EMPTY slot only on success.
     // The host retains world/program data, budget and upstream through execution.
+    // Local avoidance requires the configured section and the matching input.
+    // With a permit, the host maintains and applies it through physical settlement.
     // No submission, guide edits, replacement of an active owner or fallback.
     SteeringExecutionBuild buildSteeringExecution(std::optional<MovementExecution>&,
                                                   SteeringMovementWorld&,
@@ -302,7 +304,8 @@ public:
                                                   double duration,
                                                   SourceRevision execution,
                                                   WorkBudget&,
-                                                  std::pmr::memory_resource&) const;
+                                                  std::pmr::memory_resource&,
+                                                  const AvoidancePhaseInput* = nullptr) const;
     // Explicit proposal transformation before admission. Requires current body/
     // world and configured smoothing. No mutation of input/search or authority.
     SmoothingPreparation smooth(const SmoothingRegistry&,

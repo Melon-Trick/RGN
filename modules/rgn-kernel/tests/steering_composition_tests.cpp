@@ -83,6 +83,18 @@ void axes() {
             "spatial facing can select an independent elevated target");
 }
 
+void linearBase() {
+    Fixture f;
+    f.intent.linear = steeringAlgorithms::seek;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.radial.reset();
+    f.intent.tangential.reset();
+    const auto value = f.compose();
+    require(near(value.velocity, {10, 0, 0})
+                && near(value.angularVelocity, {0, quarterTurn / 2, 0}),
+            "the linear preference composes with the independent angular axis");
+}
+
 void composition() {
     Fixture f;
     const Vec3 expected{1.5, 0, -2.25};
@@ -507,6 +519,8 @@ int main(int argc, char** argv) {
             relativePose();
         else if (mode == "relative-pose-validity")
             relativePoseValidity();
+        else if (mode == "linear-base")
+            linearBase();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

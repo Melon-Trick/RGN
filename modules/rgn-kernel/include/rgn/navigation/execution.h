@@ -341,6 +341,7 @@ public:
     }
 
 private:
+    friend class NavigationBuilder;
     friend class NavigationPlan;
     struct Leave {
         MovementExecution& owner;

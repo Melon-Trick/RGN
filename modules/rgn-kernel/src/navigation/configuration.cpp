@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/configuration.h>
 #include "detail/oriented_following.h"
+#include "detail/phase_avoidance.h"
 #include <cmath>
 #include "../support/quota_resource.h"
 #include "../support/shared_resource_allocator.h"
@@ -46,6 +47,8 @@ bool valid(const NavigationOverrides& values, std::size_t maximum) {
            && (!values.checks || valid(*values.checks))
            && (!values.execution || valid(*values.execution))
            && (!values.steering || validSteeringSettings(*values.steering))
+           && (!values.steeringAvoidance
+               || navigation_detail::validPhaseAvoidance(*values.steeringAvoidance))
            && (!values.smoothing
                || (validSmoothingSettings(*values.smoothing)
                    && values.smoothing->strategy.size() <= maximum));
@@ -60,7 +63,8 @@ bool forbidden(const NavigationOverrides& patch, NavigationOverridePolicy allowe
            || (patch.checks && !allowed.checks) || (patch.sequence && !allowed.sequence)
            || (patch.execution && !allowed.execution) || (patch.maximumPathBytes && !allowed.path)
            || (patch.incremental && !allowed.incremental) || (patch.steering && !allowed.steering)
-           || (patch.smoothing && !allowed.smoothing) || (patch.following && !allowed.following);
+           || (patch.smoothing && !allowed.smoothing) || (patch.following && !allowed.following)
+           || (patch.steeringAvoidance && !allowed.steeringAvoidance);
 }
 void apply(NavigationSettings& values,
            NavigationOrigins& origins,
@@ -105,6 +109,10 @@ void apply(NavigationSettings& values,
     if (patch.following) {
         values.following = *patch.following;
         origins.following = origin;
+    }
+    if (patch.steeringAvoidance) {
+        values.steeringAvoidance = *patch.steeringAvoidance;
+        origins.steeringAvoidance = origin;
     }
 }
 }
@@ -217,7 +225,8 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                 || (p.checks && !allowed.checks) || (p.sequence && !allowed.sequence)
                 || (p.execution && !allowed.execution) || (p.path && !allowed.path)
                 || (p.incremental && !allowed.incremental) || (p.steering && !allowed.steering)
-                || (p.smoothing && !allowed.smoothing) || (p.following && !allowed.following))
+                || (p.smoothing && !allowed.smoothing) || (p.following && !allowed.following)
+                || (p.steeringAvoidance && !allowed.steeringAvoidance))
                 return {ConfigurationStatus::forbiddenOverride, {}};
         }
         if (common->strategy.size() > maximum
@@ -226,6 +235,8 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
             return {ConfigurationStatus::keyLimit, {}};
         if (common->strategy.empty() || !valid(common->checks) || !valid(common->execution)
             || (common->steering && !validSteeringSettings(*common->steering))
+            || (common->steeringAvoidance
+                && !navigation_detail::validPhaseAvoidance(*common->steeringAvoidance))
             || (common->smoothing && !validSmoothingSettings(*common->smoothing))
             || (profile_ && !valid(*profile_, maximum)) || (request_ && !valid(*request_, maximum)))
             return {ConfigurationStatus::invalidSettings, {}};
@@ -274,23 +285,24 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
         auto values = *common;
         constexpr auto fromCommon = ConfigurationOrigin::common;
         NavigationOrigins origins =
-            base_
-                ? base_->origins_
-                : NavigationOrigins{fromCommon,
-                                    fromCommon,
-                                    fromCommon,
-                                    fromCommon,
-                                    fromCommon,
-                                    fromCommon,
-                                    common->incremental ? std::optional{fromCommon} : std::nullopt,
-                                    common->steering ? std::optional{fromCommon} : std::nullopt,
-                                    common->smoothing ? std::optional{fromCommon} : std::nullopt,
-                                    common->following ? std::optional{fromCommon} : std::nullopt};
+            base_ ? base_->origins_
+                  : NavigationOrigins{
+                        fromCommon,
+                        fromCommon,
+                        fromCommon,
+                        fromCommon,
+                        fromCommon,
+                        fromCommon,
+                        common->incremental ? std::optional{fromCommon} : std::nullopt,
+                        common->steering ? std::optional{fromCommon} : std::nullopt,
+                        common->smoothing ? std::optional{fromCommon} : std::nullopt,
+                        common->following ? std::optional{fromCommon} : std::nullopt,
+                        common->steeringAvoidance ? std::optional{fromCommon} : std::nullopt};
         if (profile_)
             apply(values, origins, *profile_, ConfigurationOrigin::profile);
         if (request_)
             apply(values, origins, *request_, ConfigurationOrigin::request);
-        if (values.following && !values.steering)
+        if ((values.following || values.steeringAvoidance) && !values.steering)
             return {ConfigurationStatus::invalidSettings, {}};
         if (values.following && values.following->oriented && !values.steering->facing)
             return {ConfigurationStatus::invalidSettings, {}};

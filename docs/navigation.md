@@ -394,6 +394,10 @@ réutilise la vitesse de ce point et la préparation physique existante.
 aussi l'attitude et la vitesse angulaire de la référence. La recette
 demande au modèle hôte de réaliser les préférences linéaire et
 angulaire, avec un balayage continu du corps avant admission.
+[SEEK_WHILE_AVOIDING](kernel.md#direct-steering-avoidance) compose
+une préférence directe et une projection d'évitement dans la
+phase locale. Le résultat passe par la locomotion hôte, le contrôle
+continu du voisinage et l'autorité existante.
 
 ### Première tranche de préférences
 

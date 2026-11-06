@@ -39,6 +39,8 @@ struct NavigationSettings {
     std::optional<SteeringSettings> steering;
     std::optional<SmoothingSettings> smoothing;
     std::optional<NavigationFollowingSettings> following;
+    // A configured local phase requires an exact avoidance observation.
+    std::optional<AvoidancePhaseSettings> steeringAvoidance{};
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -54,10 +56,12 @@ struct NavigationOverrides {
     std::optional<SteeringSettings> steering;
     std::optional<SmoothingSettings> smoothing;
     std::optional<NavigationFollowingSettings> following;
+    std::optional<AvoidancePhaseSettings> steeringAvoidance{};
 };
 struct NavigationOverridePolicy {
     bool strategy, search, checks, sequence, execution, path;
     bool incremental{}, steering{}, smoothing{}, following{};
+    bool steeringAvoidance{};
 };
 enum class ConfigurationOrigin {
     common,
@@ -71,6 +75,7 @@ struct NavigationOrigins {
     std::optional<ConfigurationOrigin> steering;
     std::optional<ConfigurationOrigin> smoothing;
     std::optional<ConfigurationOrigin> following;
+    std::optional<ConfigurationOrigin> steeringAvoidance{};
 };
 struct NavigationProvenance {
     SourceRevision effective, common;

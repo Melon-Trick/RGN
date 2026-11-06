@@ -227,6 +227,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24e](docs/kernel.md#relative-pose-steering) qualifie MAINTAIN_RELATIVE_POSE
   avec lacet au sol, roulis en volume et refus par balayage orienté.
   La prévision de pose et le balayage en rotation 3D arbitraire restent ouverts.
+  [T24f](docs/kernel.md#direct-steering-avoidance) qualifie SEEK_WHILE_AVOIDING
+  sur une phase locale Ground et Volume avec acteur indépendant, refus et
+  permis. La sélection dans un sous-espace de locomotion reste à qualifier.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

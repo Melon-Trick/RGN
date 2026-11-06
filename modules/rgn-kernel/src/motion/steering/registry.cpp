@@ -265,7 +265,9 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             };
         if (composition) {
             const auto& c = *composition;
-            const auto count = std::size_t(bool(c.radial)) + bool(c.tangential) + bool(c.facing);
+            require(!c.linear || !c.radial, SteeringStatus::invalidInput);
+            const auto count =
+                std::size_t(bool(c.radial || c.linear)) + bool(c.tangential) + bool(c.facing);
             require(count > 0, SteeringStatus::invalidInput);
             require(count <= settings.maximumTerms, SteeringStatus::termLimit);
             auto translation = inputFor(c.target);
@@ -299,21 +301,22 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                     require(angular.reversalAxis.has_value(), SteeringStatus::invalidInput);
                 }
             }
-            const auto* radial =
-                c.radial ? &validate(*c.radial, translation, SteeringAxis::radial) : nullptr;
+            const auto* base = c.linear   ? &validate(*c.linear, translation, SteeringAxis::linear)
+                               : c.radial ? &validate(*c.radial, translation, SteeringAxis::radial)
+                                          : nullptr;
             const auto* tangent =
                 c.tangential ? &validate(*c.tangential, translation, SteeringAxis::tangential)
                              : nullptr;
             const auto* facing =
                 c.facing ? &validate(c.facing->strategy, angular, SteeringAxis::angular) : nullptr;
-            if (radial || tangent) {
+            if (base || tangent) {
                 // At most three typed lookups and two bounded vector sums:
                 // O(K log R) lookup cost for K key characters/R strategies,
                 // O(1) composition scratch plus quota-bounded callback work.
-                // Radial strategies already account for target drift.
+                // A base strategy defines its own handling of target drift.
                 auto preferred = c.target.motion ? c.target.motion->velocity : Vec3{};
-                if (radial)
-                    preferred = calculate(*radial, translation);
+                if (base)
+                    preferred = calculate(*base, translation);
                 if (tangent)
                     preferred = preferred + calculate(*tangent, translation);
                 require(work.consume(1), SteeringStatus::workLimit);

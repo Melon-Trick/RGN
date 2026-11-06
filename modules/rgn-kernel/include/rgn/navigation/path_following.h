@@ -5,13 +5,7 @@
 #include <rgn/motion/avoidance.h>
 
 namespace rgn {
-struct PathAvoidanceSettings {
-    SourceRevision frame;
-    // Bound on continuous tracking at the planned clock, supplied by the host.
-    double trackingError;
-    std::size_t maximumNeighbors;
-    unsigned maximumSubdivision;
-};
+using PathAvoidanceSettings = AvoidancePhaseSettings;
 // No defaults. Cost cap is absolute, per prepared phase, not a route/search cost.
 // Look-ahead starts at the current guide endpoint; zero does not advance it.
 struct PathFollowingSettings {

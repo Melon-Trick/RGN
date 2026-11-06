@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/coordination_permit.h>
 #include "support/tracking_resource.h"
 #include <algorithm>
 #include <array>
@@ -209,7 +210,7 @@ public:
     MovementObservation observe(MovementBody, WorkContext&) override {
         return current;
     }
-    ExecutionReceipt submit(const MovementCommand& command, WorkContext&) override {
+    ExecutionReceipt submit(const MovementCommand& command, WorkContext& work) override {
         if (lastReceipt && command.execution() == lastReceipt->execution
             && command.sequence() == lastReceipt->sequence)
             return *lastReceipt;
@@ -223,10 +224,18 @@ public:
             return receipt;
         if (command.kind() == MovementCommandKind::begin) {
             require(!current.owner && current.state == r.initial, "begin binds the physical state");
+            if (command.coordination()
+                && (!permit
+                    || permit->commit(command, current, work.work) != MovementStatus::ready))
+                return receipt;
             current.owner = command.execution();
         } else {
             require(current.owner == command.execution(),
                     "only the existing owner drives the body");
+            if (command.coordination()
+                && (!permit || command.kind() != MovementCommandKind::advance
+                    || !permit->matches(command, current)))
+                return receipt;
             if (command.kind() == MovementCommandKind::transition)
                 require(current.state == r.initial, "transition starts from the observed pose");
             if (command.kind() == MovementCommandKind::advance) {
@@ -251,12 +260,16 @@ public:
                 current.state.velocity = {};
                 current.state.hostState = token(pose(current.state.hostState).angle, 0);
             }
+            if (command.final() && command.coordination())
+                require(permit->complete(command, current, error, error),
+                        "finish the registered permit at the checked pose");
             if (command.final() || command.kind() == MovementCommandKind::interrupt)
                 current.owner.reset();
         }
         ++current.version;
         receipt.status = ExecutionReceiptStatus::applied;
         receipt.observation = current;
+        receipt.coordination = command.coordination();
         lastReceipt = receipt;
         return receipt;
     }
@@ -278,6 +291,7 @@ public:
         neutralGuide{};
     unsigned resolutions{}, sweeps{}, ordinaryChecks{};
     std::optional<ExecutionReceipt> lastReceipt;
+    CoordinationPermitRegistration* permit{};
 };
 
 struct Fixture {
@@ -298,8 +312,9 @@ struct Fixture {
     void configure(std::size_t scratch,
                    double angularSpeed = 2,
                    SteeringRangeSettings range = {4, 6, 8, 1},
-                   double angularResponse = .75) {
-        const NavigationSettings settings{
+                   double angularResponse = .75,
+                   std::optional<AvoidancePhaseSettings> avoidance = {}) {
+        NavigationSettings settings{
             "rgn.astar",
             {1, 1, 1},
             {scratch, Host::error, Host::error},
@@ -320,6 +335,7 @@ struct Fixture {
                              SteeringFacingSettings{angularResponse, angularSpeed, 8}},
             {},
             {}};
+        settings.steeringAvoidance = avoidance;
         auto configured = NavigationConfigurationBuilder()
                               .common(settings, {5, 1})
                               .requestPolicy({})
@@ -328,7 +344,9 @@ struct Fixture {
         configuration = std::move(configured.configuration);
         builder.body(host.current.body, host).configuration(*configuration);
     }
-    SteeringExecutionBuild build(double duration = .5, SourceRevision id = grant) {
+    SteeringExecutionBuild build(double duration = .5,
+                                 SourceRevision id = grant,
+                                 const AvoidancePhaseInput* avoidance = nullptr) {
         return builder.buildSteeringExecution(execution,
                                               host,
                                               model,
@@ -338,7 +356,8 @@ struct Fixture {
                                               duration,
                                               id,
                                               work,
-                                              memory);
+                                              memory,
+                                              avoidance);
     }
     ExecutionUpdate tick(ExecutionEvent expected) {
         const auto proposal = execution->propose(host.current, .25);
@@ -449,6 +468,253 @@ void poseRefusals() {
     volume.host.wall = 1.01;
     require(volume.build(1).status == MovementStatus::ready && volume.execution,
             "the same roll is admissible with clearance");
+}
+
+void seekDirect(Fixture& f, Vec3 direction = {1, 0, 0}) {
+    f.composition = {{direction * 8}};
+    f.composition.linear = steeringAlgorithms::seek;
+}
+
+AvoidancePopulation localPopulation(Fixture& f,
+                                    MovementObservation peer,
+                                    NeighborKnowledge knowledge,
+                                    double coverage = 16) {
+    const auto& self = f.host.current;
+    const auto box = [](Vec3 position, Vec3 extent) {
+        return *Aabb::fromCorners(position - extent, position + extent);
+    };
+    const Vec3 extent{coverage, coverage, coverage};
+    const std::array actors{
+        NeighborObservation{
+            self, box(self.state.position, {1.01, .1, .1}), NeighborKnowledge::linearVelocity, {}},
+        NeighborObservation{peer, box(peer.state.position, {.2, .2, .2}), knowledge, {}}};
+    const auto snapshot =
+        NeighborPopulationBuilder().observations(actors).build({{30, self.version},
+                                                                f.host.steeringFrame(),
+                                                                self.time,
+                                                                self.time,
+                                                                box(self.state.position, extent)},
+                                                               {2, 2, 8192},
+                                                               f.work,
+                                                               f.memory);
+    require(snapshot.status == NeighborStatus::ready, "publish the two observed bodies");
+    auto result = AvoidancePopulation::prepare(
+        snapshot.source, {.5, 8, 1.1, .05, {0, 0, 1}, 1e-8, 1e-8, 1e-9}, f.work);
+    require(result.status == NeighborStatus::ready, "prepare bounded independent actors");
+    return std::move(*result.population);
+}
+
+MovementObservation externalAt(const Fixture& f, Vec3 position) {
+    const auto& self = f.host.current;
+    return {{9}, self.source, 1, self.time, {position, {}, self.state.support, {}}, {}};
+}
+
+AvoidancePhaseSettings localAvoidance(const Fixture& f) {
+    return {f.host.steeringFrame(), 0, 1, 5};
+}
+
+void directAvoidance(bool ground) {
+    Fixture f(ground);
+    const Vec3 direction = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
+    seekDirect(f, direction);
+    const auto settings = localAvoidance(f);
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, settings);
+    const auto population =
+        localPopulation(f, externalAt(f, direction * 6.5), NeighborKnowledge::positionOnly);
+    const AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+    const auto admitted = f.build(.5, grant, &input);
+    require(admitted.status == MovementStatus::ready && admitted.preference.velocity
+                && admitted.avoidedVelocity && f.host.sweeps == 1 && !f.host.current.owner,
+            "prepare direct steering and check the resulting sweep before effects");
+    const auto preferred = dot(*admitted.preference.velocity, direction);
+    const auto projected = dot(*admitted.avoidedVelocity, direction);
+    require(projected > 0 && projected < preferred - .1,
+            "an independent actor changes the terminal velocity");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::completed);
+    const auto progress = dot(f.host.current.state.position, direction);
+    // The independent actor advances straight towards the body at the
+    // maximum declared speed. Its actual path was not in the snapshot.
+    const auto gap = (direction * (6.5 - 8 * .5) - f.host.current.state.position).length();
+    require(!f.host.current.owner && bool(f.host.current.state.support) == ground && progress > 0
+                && gap > 1.5 && (ground || f.host.current.state.position.y > 0)
+                && (f.host.current.state.velocity - *admitted.avoidedVelocity).length()
+                       < Host::error,
+            "the physical body makes progress with the admitted velocity");
+    std::printf("direct avoidance preferred=%.6f applied=%.6f progress=%.6f gap=%.6f\n",
+                preferred,
+                projected,
+                progress,
+                gap);
+}
+
+void directAvoidanceRefusals() {
+    Fixture f;
+    seekDirect(f);
+    auto settings = localAvoidance(f);
+    const auto population =
+        localPopulation(f, externalAt(f, {6.5, 0, 0}), NeighborKnowledge::positionOnly);
+    const AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+    require(f.build(.5, grant, &input).status == MovementStatus::unsupported,
+            "the unconfigured service cannot be selected at the call site");
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, settings);
+    require(f.build().status == MovementStatus::missingData,
+            "configured avoidance cannot silently fall back");
+    const AvoidancePhaseInput uncovered{population, 0};
+    auto result = f.build(.5, grant, &uncovered);
+    require(result.status == MovementStatus::unsupported
+                && result.refusal == MovementRefusal::coverage && f.host.resolutions == 0,
+            "the phase-wide hull is required before asking for an endpoint");
+    ++f.host.current.version;
+    require(f.build(.5, grant, &input).status == MovementStatus::stale && !f.execution
+                && f.host.resolutions == 0,
+            "the exact observation must match the snapshot");
+    --f.host.current.version;
+
+    WorkBudget limited(5);
+    result = f.builder.buildSteeringExecution(f.execution,
+                                              f.host,
+                                              f.model,
+                                              f.registry,
+                                              f.composition,
+                                              f.host.current,
+                                              .5,
+                                              grant,
+                                              limited,
+                                              f.memory,
+                                              &input);
+    require(result.status == MovementStatus::workLimit && !f.execution && !result.avoidedVelocity
+                && f.host.resolutions == 0,
+            "projection needs work credits even with valid observations");
+    f.composition.linear.reset();
+    f.composition.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.face, f.host.axis};
+    result = f.build(.5, grant, &input);
+    require(result.status == MovementStatus::unsupported
+                && result.refusal == MovementRefusal::capability && f.host.resolutions == 0,
+            "an angular-only phase supplies no linear avoidance preference");
+    seekDirect(f);
+
+    f.configure(0, 2, {4, 6, 8, 1}, .75, settings);
+    result = f.build(.5, grant, &input);
+    require(result.status == MovementStatus::memoryLimit && !f.execution && !result.avoidedVelocity
+                && f.host.resolutions == 0,
+            "projection scratch is charged to the local preparation");
+
+    settings.trackingError = 2;
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, settings);
+    result = f.build(.5, grant, &input);
+    require(result.status == MovementStatus::unsupported
+                && result.refusal == MovementRefusal::coverage && !f.execution
+                && !result.avoidedVelocity && f.host.sweeps == 1 && !f.host.current.owner,
+            "the continuous separation check can reject a projected velocity");
+}
+
+void directAvoidancePermit() {
+    Fixture f, peer;
+    seekDirect(f);
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f));
+    peer.host.current = externalAt(f, {6, 0, 0});
+    peer.host.neutralGuide = true;
+    const auto& start = peer.host.current.state;
+    const auto hold = prepareMovement(*peer.model,
+                                      {start, start, peer.host.current.body, .5},
+                                      peer.host,
+                                      peer.configuration->values().checks,
+                                      peer.work,
+                                      peer.memory);
+    require(hold.candidate.has_value(), "prepare the peer's holding motion");
+    const SourceRevision peerGrant{31, 1};
+    peer.execution.emplace(peer.model,
+                           *hold.candidate,
+                           peer.host,
+                           peer.configuration->values().execution,
+                           peerGrant,
+                           peer.work,
+                           peer.memory,
+                           peer.host.current);
+    peer.tick(ExecutionEvent::began);
+    const auto engagement = peer.execution->engagement();
+    require(engagement.has_value(), "the peer's hold has an applied receipt");
+    const auto population =
+        localPopulation(f, peer.host.current, NeighborKnowledge::linearVelocity);
+    const std::array commitments{AvoidanceCommitment{1, *engagement, 0}};
+    const std::array peers{MovementPhasePeer{peer.host.current.body,
+                                             peerGrant,
+                                             peer.host.current.version,
+                                             engagement->receiptSequence(),
+                                             0}};
+    const auto& self = f.host.current;
+    MovementPhasePermit permit{{32, 1},
+                               population.source()->description().revision,
+                               f.host.steeringFrame(),
+                               self.body,
+                               self.version + 1,
+                               self.time,
+                               .5,
+                               peers};
+    const AvoidancePhaseInput input{population, 0, commitments, &permit, true};
+    require(f.build(.5, grant, &input).status == MovementStatus::stale && f.host.resolutions == 0,
+            "reject a permit for another observed body version");
+    permit.observationVersion = self.version;
+    CoordinationPermitRegistration registration(permit.revision.identity);
+    f.host.permit = &registration;
+    require(registration.offer(permit, self) == MovementStatus::ready
+                && f.build(.5, grant, &input).status == MovementStatus::ready,
+            "admit the phase with the registered peer proof");
+    f.tick(ExecutionEvent::began);
+    require(registration.state() == CoordinationPermitState::committed
+                && f.host.lastReceipt->coordination == permit.revision,
+            "the first local command commits the same permit before motion");
+    peer.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::advanced);
+    peer.tick(ExecutionEvent::completed);
+    f.tick(ExecutionEvent::completed);
+    require(registration.state() == CoordinationPermitState::idle
+                && f.host.lastReceipt->coordination == permit.revision && !f.host.current.owner,
+            "the protected local phase settles before releasing its permit");
+}
+
+void directAvoidanceConfiguration() {
+    Fixture f;
+    auto settings = f.configuration->values();
+    NavigationOverrides profile{};
+    profile.steeringAvoidance = localAvoidance(f);
+    NavigationOverrides request{};
+    request.steeringAvoidance = profile.steeringAvoidance;
+    request.steeringAvoidance->maximumNeighbors = 0;
+    const auto resolve = [&](NavigationOverridePolicy policy, bool applyRequest) {
+        auto builder = NavigationConfigurationBuilder()
+                           .common(settings, {34, 1})
+                           .profile(profile, {35, 1})
+                           .requestPolicy(policy);
+        if (applyRequest)
+            builder.request(request, {36, 1});
+        return builder.resolve({37, 1}, 32);
+    };
+    const auto selected = resolve({}, false);
+    require(selected.configuration
+                && selected.configuration->origins().steeringAvoidance
+                       == ConfigurationOrigin::profile,
+            "a profile explicitly enables local avoidance");
+    require(resolve({}, true).status == ConfigurationStatus::forbiddenOverride,
+            "request cannot replace the section without permission");
+    NavigationOverridePolicy permissions{};
+    permissions.steeringAvoidance = true;
+    const auto overridden = resolve(permissions, true);
+    require(overridden.configuration
+                && overridden.configuration->origins().steeringAvoidance
+                       == ConfigurationOrigin::request
+                && overridden.configuration->values().steeringAvoidance->maximumNeighbors == 0,
+            "the permitted request preserves the explicit zero neighbor quota");
+    profile.steeringAvoidance->trackingError = -1;
+    require(resolve(permissions, true).status == ConfigurationStatus::invalidSettings,
+            "invalid inherited layers cannot be hidden behind a valid request");
+    profile.steeringAvoidance = localAvoidance(f);
+    settings.steering.reset();
+    require(resolve({}, false).status == ConfigurationStatus::invalidSettings,
+            "an avoidance section alone cannot enable steering");
 }
 
 void drive(bool ground) {
@@ -851,6 +1117,16 @@ int main(int argc, char** argv) {
             drivePose(false);
         else if (category == "relative-pose-refusals")
             poseRefusals();
+        else if (category == "direct-avoidance-ground")
+            directAvoidance(true);
+        else if (category == "direct-avoidance-volume")
+            directAvoidance(false);
+        else if (category == "direct-avoidance-refusals")
+            directAvoidanceRefusals();
+        else if (category == "direct-avoidance-permit")
+            directAvoidancePermit();
+        else if (category == "direct-avoidance-configuration")
+            directAvoidanceConfiguration();
         else
             require(false, "unknown contract category");
         return 0;

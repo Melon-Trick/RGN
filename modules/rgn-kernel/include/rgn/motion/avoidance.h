@@ -46,6 +46,13 @@ struct AvoidanceTraceLimits {
     std::size_t maximumNeighbors, maximumScratchBytes;
     unsigned maximumSubdivision;
 };
+struct AvoidancePhaseSettings {
+    SourceRevision frame;
+    // Host bound on continuous tracking error at the planned clock.
+    double trackingError;
+    std::size_t maximumNeighbors;
+    unsigned maximumSubdivision;
+};
 
 // Separation of an actual host trace, including braking or a bounded hold,
 // against a complete snapshot and its conservative displacement bound.
@@ -124,7 +131,7 @@ struct MovementPhasePermit {
     std::span<const MovementPhasePeer> peers;
 };
 
-// Synchronous borrow through propose. Index refers to this snapshot's
+// Synchronous borrow during phase preparation. Index refers to this snapshot's
 // NeighborSource::observations(). No population is retained by the execution.
 struct AvoidancePhaseInput {
     const AvoidancePopulation& population;
@@ -134,7 +141,7 @@ struct AvoidancePhaseInput {
     const MovementPhasePermit* permit{};
     // The sphere derived from this self observation's envelope contains the
     // body relative to its reference point throughout every proposed phase,
-    // including rotated or changing shapes. Required with oriented following.
+    // including rotated or changing shapes. Required for oriented movement.
     bool selfHullCoversPhase{};
 };
 } // namespace rgn

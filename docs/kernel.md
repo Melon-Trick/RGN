@@ -6190,6 +6190,64 @@ Le banc physique utilise une rotation autour d'un axe fixe. Le
 balayage hôte en rotation 3D arbitraire, la prévision de pose et la
 stabilité pour une dynamique quelconque restent à qualifier.
 
+<a id="direct-steering-avoidance"></a>
+
+## Approche directe avec évitement — T24f
+
+`SteeringComposition` accepte une stratégie linéaire à la place
+de la stratégie radiale. L'hôte peut combiner SEEK avec la tangente
+ou l'orientation dans le registre existant. Le profil peut activer
+`steeringAvoidance` dans la configuration commune ou par profil.
+Une surcharge de requête exige la permission correspondante.
+L'activation requiert un instantané de voisinage à chaque préparation.
+
+La phase locale et le suivi guidé partagent la prévalidation des
+observations et des permis, les contraintes ORCA et le contrôle
+continu de la trajectoire préparée. La phase locale projette une
+seule fois sa vitesse préférée. Elle demande au monde hôte de
+résoudre une extrémité avec cette vitesse, vérifie les limites, le
+balayage du corps et les contacts, puis la séparation continue.
+Un acteur indépendant est couvert par sa borne de déplacement.
+La préférence brute reste distincte de la vitesse projetée admise.
+Le contrôle continu peut refuser une vitesse issue de la projection.
+Une somme de forces ne donnerait pas cette preuve. Un guide fictif
+introduirait des contraintes de trajectoire étrangères à l'approche
+locale. La phase est soumise aux capacités de locomotion de l'hôte.
+[Reynolds, steering](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
+[Van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[LaValle, validation du mouvement](https://lavalle.pl/planning/ch5.pdf)
+
+Le corps doit rester dans l'enveloppe sphérique déclarée sur toute
+la phase. Le rayon de recherche couvre les acteurs atteignables et
+la population fournit une borne de vitesse au moins égale à la
+vitesse de croisière configurée. Le calcul réserve O(K) scratch pour
+K voisins autorisés et projette en O(K³) au pire, hors requête du
+voisinage et vérification de trajectoire. Le scratch de résolution
+est libéré avant la préparation physique. Le même budget de travail
+couvre les deux étapes. Le candidat et la version d'observation
+restent liés jusqu'au premier ordre. Avec un engagement de voisin,
+l'exécution transporte la révision du permis jusqu'au reçu de fin.
+L'hôte enregistre le permis avant le premier effet et maintient
+la protection physique jusqu'à sa clôture.
+
+La preuve porte sur une phase et ses hypothèses de couverture.
+Une nouvelle phase requiert une observation fraîche. La projection
+actuelle peut proposer une direction incompatible avec un support,
+auquel cas la locomotion refuse la phase.
+
+Les 80 tests ciblés passent sur Windows et Linux. Les cinq catégories
+du lot et la régression de la composition linéaire passent aussi sous
+ASan/UBSan. Le formatage et le nommage des 16 fichiers C++ modifiés
+sont vérifiés. Le sol conserve son support. Le volume ajoute une
+composante verticale. Dans les deux cas, la vitesse préférée de 8
+unités de scène/s devient 2,167474 unités de scène/s. En 0,5 s,
+le corps avance de 0,541868 unité de scène et garde un écart final
+de 1,958132 unité de scène avec un acteur indépendant qui s'en
+approche à la vitesse maximale déclarée. Le corpus couvre aussi le
+refus du balayage lorsque la marge de suivi empêche de démontrer
+la séparation, les quotas, l'observation périmée et la clôture
+d'un permis dont l'engagement est confirmé par un reçu.
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

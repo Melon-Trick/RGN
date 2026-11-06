@@ -299,6 +299,13 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24f couvre l'[approche directe avec évitement](../../docs/kernel.md#direct-steering-avoidance).
+Cibler `^rgn[.](steering-(axes|execution)-|oriented-following-|path-following-|navigation-(configuration|following|avoidance)-|coordination-permits-)`.
+Rejouer les cinq catégories `direct-avoidance-*` dans
+`rgn.steering-execution-sanitized` et `linear-base` dans
+`rgn.steering-axes-sanitized`. Vérifier le déplacement d'un acteur
+indépendant, l'admission continue, les quotas et l'échange du permis.
+
 T24e couvre le [maintien de pose relative](../../docs/kernel.md#relative-pose-steering).
 Cibler `^rgn[.](steering-(target|realization|range|axes|execution)-|oriented-following-)`.
 Rejouer `relative-pose` et `relative-pose-validity` dans

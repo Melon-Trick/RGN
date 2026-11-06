@@ -27,7 +27,8 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     double duration,
     SourceRevision execution,
     WorkBudget& work,
-    std::pmr::memory_resource& memory) const {
+    std::pmr::memory_resource& memory,
+    const AvoidancePhaseInput* avoidanceInput) const {
     if (busy_) {
         fault_ = true;
         return {MovementStatus::invalidInput};
@@ -81,6 +82,14 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     const auto frame = locomotion.steeringFrame();
     const auto source = locomotion.revision();
     const auto modelRevision = model->revision();
+    if (bool(avoidanceInput) != values.steeringAvoidance.has_value())
+        return {avoidanceInput ? MovementStatus::unsupported : MovementStatus::missingData};
+    std::optional<navigation_detail::PhaseAvoidance> avoidance;
+    if (avoidanceInput) {
+        if (values.steeringAvoidance->frame != frame)
+            return {MovementStatus::stale};
+        avoidance.emplace(*values.steeringAvoidance, *avoidanceInput, observation, true);
+    }
     if (selectedRevision && modelRevision != *selectedRevision) {
         result.status = MovementStatus::stale;
         return result;
@@ -123,12 +132,41 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
         return result;
     }
 
-    const SteeringLocomotionInput input{observation,
-                                        *values.steering,
-                                        composition.facing ? composition.facing->observed : nullptr,
-                                        result.preference.velocity,
-                                        result.preference.angularVelocity,
-                                        duration};
+    SteeringLocomotionInput input{observation,
+                                  *values.steering,
+                                  composition.facing ? composition.facing->observed : nullptr,
+                                  result.preference.velocity,
+                                  result.preference.angularVelocity,
+                                  duration};
+    const auto resolve = [&](WorkContext& context) -> MovementEndpointResult {
+        if (avoidance) {
+            if (!input.velocity)
+                return {MovementStatus::unsupported, MovementRefusal::capability, {}};
+            const auto check = avoidance->preflight(duration, work);
+            if (check.status != MovementStatus::ready)
+                return {check.status, check.refusal, {}};
+            // One projection of K shared ORCA constraints, O(K^3) worst case
+            // and O(K) scratch under the preparation quota. No hidden trial
+            // or new grant. Host trajectory and collision costs are separate.
+            std::pmr::vector<avoidance_detail::VelocityPlane> planes(&context.memory);
+            const auto constraints =
+                avoidance->constrain(*input.velocity, input.limits.maximumSpeed, planes, context);
+            const auto proposal =
+                avoidance_detail::projectOrca(constraints, planes, *input.velocity, work);
+            if (!proposal.velocity) {
+                const auto failure = navigation_detail::avoidanceFailure(proposal.status);
+                return {failure.status, failure.refusal, {}};
+            }
+            const auto change = (*proposal.velocity - observation.state.velocity).length();
+            if (!std::isfinite(change))
+                return {MovementStatus::numericRange, MovementRefusal::none, {}};
+            if (change - input.limits.maximumAcceleration * duration
+                > values.checks.velocityTolerance)
+                return {MovementStatus::refused, MovementRefusal::acceleration, {}};
+            input.velocity = proposal.velocity;
+        }
+        return locomotion.resolveSteering(input, context);
+    };
     const auto before = work.used();
     MovementEndpointResult endpoint{MovementStatus::invalidInput, MovementRefusal::none, {}};
     {
@@ -139,7 +177,7 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
             if (work.consume(1)) {
                 std::pmr::monotonic_buffer_resource scratch(&quota);
                 WorkContext context{work, scratch};
-                endpoint = locomotion.resolveSteering(input, context);
+                endpoint = resolve(context);
             }
         } catch (const std::bad_alloc&) {
             endpoint = {MovementStatus::allocationFailure, MovementRefusal::none, {}};
@@ -180,7 +218,8 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
         return result;
     }
 
-    navigation_detail::SteeringWorldView checked(locomotion, input);
+    navigation_detail::SteeringWorldView checked(
+        locomotion, input, avoidance ? &*avoidance : nullptr);
     const auto prepared =
         prepareMovement(*model,
                         {observation.state, *endpoint.state, observation.body, duration},
@@ -196,7 +235,7 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
         return result;
     result.status = prepared.status;
     result.refusal = prepared.refusal;
-    if (result.status == MovementStatus::ready)
+    if (result.status == MovementStatus::ready) {
         output.emplace(std::move(model),
                        *prepared.candidate,
                        locomotion,
@@ -205,6 +244,12 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
                        work,
                        memory,
                        observation);
+        if (avoidance) {
+            result.avoidedVelocity = input.velocity;
+            if (avoidanceInput->permit)
+                output->coordination_ = avoidanceInput->permit->revision;
+        }
+    }
     return result;
 }
 } // namespace rgn

@@ -53,6 +53,9 @@ struct SteeringExecutionBuild {
     MovementStatus status{MovementStatus::invalidSettings};
     MovementRefusal refusal{MovementRefusal::none};
     SteeringEvaluation preference{SteeringStatus::invalidSettings, {}};
-    MovementStatistics preparation{}; // Includes endpoint resolution, excludes preference.
+    MovementStatistics
+        preparation{}; // Includes avoidance and endpoint resolution, excludes preference.
+    // Projected terminal velocity, published only after physical admission.
+    std::optional<Vec3> avoidedVelocity{};
 };
 } // namespace rgn

@@ -125,6 +125,8 @@ struct SteeringComposition {
     std::optional<std::string_view> radial{}, tangential{};
     std::optional<Vec3> tangentNormal{};
     std::optional<SteeringFacingRequest> facing{};
+    // A linear strategy supplies the base world velocity instead of radial.
+    std::optional<std::string_view> linear{};
 };
 struct SteeringTerm {
     std::string_view strategy;
