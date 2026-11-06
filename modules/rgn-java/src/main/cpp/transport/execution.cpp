@@ -148,8 +148,20 @@ rgnExecutionAdmit(RgnPlan* plan, const RgnRevision* execution, RgnExecutionRepor
         return rgnInvalid;
     const CallGuard call;
     try {
-        if (!plan->plan->execution(plan->execution, revision(*execution)))
+        if (plan->declared) {
+            if (!revision(*execution).identity || !revision(*execution).revision)
+                return rgnRefused;
+            plan->execution.emplace(std::move(plan->declared),
+                                    plan->world,
+                                    nullptr,
+                                    plan->executionSettings,
+                                    plan->checks,
+                                    revision(*execution),
+                                    plan->work,
+                                    *std::pmr::new_delete_resource());
+        } else if (!plan->plan || !plan->plan->execution(plan->execution, revision(*execution))) {
             return rgnRefused;
+        }
         executionReport(
             *output, *plan->execution, {ExecutionEvent::none, plan->execution->report()});
         return rgnReady;
@@ -238,7 +250,7 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
         return rgnStale;
     const CallGuard call;
     WorkBudget work(maximumWork);
-    const auto bytes = plan->plan->configuration().values().execution.maximumSamplingBytes;
+    const auto bytes = plan->executionSettings.maximumSamplingBytes;
     auto& memory = *std::pmr::new_delete_resource();
     const auto sample = [&](double time) {
         return sampleMovement(

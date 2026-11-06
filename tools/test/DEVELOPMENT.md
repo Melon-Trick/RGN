@@ -443,6 +443,11 @@ inconnu et révision périmée. `-Prgn.measureGround=true` mesure
 les appels du trajet simple après échauffement. Cibler aussi le
 format et le nommage du transport C.
 
+T27c/P07 couvre la [séquence déclarée](../../docs/build.md#ground-declared-sequence)
+avec `:rgn-java:testNative` et `:rgn-java:testGroundJava`. Contrôler
+l'absence de projection, la collision, les quotas, les durées de
+phases distinctes, la vitesse de jonction et l'arrivée observée.
+
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et
 `:rgn-java:testGroundJava` sous Windows et Linux x64, avec

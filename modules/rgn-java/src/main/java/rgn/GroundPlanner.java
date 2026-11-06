@@ -5,12 +5,15 @@ import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.GroundRequest.Contact;
+import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.internal.ffm.RgnBounds;
+import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundHost;
 import rgn.internal.ffm.RgnGroundSample;
 import rgn.internal.ffm.RgnMove;
@@ -118,31 +121,71 @@ public final class GroundPlanner {
         if (wireBytes > request.limits().inputBytes() || moveCount > request.limits().movementChoices()) {
             throw new PlanningException(new Report(Status.MEMORY_LIMIT, 0, 0, 0, 0), null);
         }
-        var callback = new HostCallbacks(Objects.requireNonNull(host));
-        var lifetime = Arena.ofConfined();
-        var handle = MemorySegment.NULL;
-        boolean transferred = false;
-        try (var call = Arena.ofConfined()) {
+        return openNative(host, (call, callbacks, result, report) -> {
             var input = GroundWire.input(call, request);
             var triangleData = RgnTriangle.allocateArray(triangleCount, call);
-            var moveData = RgnMove.allocateArray(moveCount, call);
             int index = 0;
             for (var triangle : triangles) {
                 GroundWire.write(RgnTriangle.asSlice(triangleData, index++), triangle);
             }
             requireSize(index, triangleCount);
-            index = 0;
-            for (var move : moves) {
-                GroundWire.write(RgnMove.asSlice(moveData, index++), move);
+            return RgnNative.rgnGroundPlan(input, triangleData, triangleCount, moveData(call, moves, moveCount),
+                moveCount, callbacks, result, report);
+        });
+    }
+
+    /** Prepare a host-described sequence without running route search or sampling a mesh. */
+    public Plan prepare(GroundSequenceRequest request, GroundHost host) {
+        var moves = request.moves();
+        var phases = request.phases();
+        int moveCount = moves.size();
+        int phaseCount = phases.size();
+        var limits = request.limits();
+        long wireBytes = RgnMove.sizeof() * moveCount + RgnDeclaredPhase.sizeof() * phaseCount;
+        if (wireBytes > limits.inputBytes() || moveCount > limits.movementChoices()
+            || phaseCount > limits.sequencePhases()) {
+            throw new PlanningException(new Report(Status.MEMORY_LIMIT, 0, 0, 0, 0), null);
+        }
+        return openNative(host, (call, callbacks, result, report) -> {
+            var input = GroundWire.input(call, request);
+            var phaseData = RgnDeclaredPhase.allocateArray(phaseCount, call);
+            int index = 0;
+            for (var phase : phases) {
+                GroundWire.write(RgnDeclaredPhase.asSlice(phaseData, index++), phase);
             }
-            requireSize(index, moveCount);
+            requireSize(index, phaseCount);
+            return RgnNative.rgnPrepareGroundSequence(input, moveData(call, moves, moveCount), moveCount,
+                phaseData, phaseCount, callbacks, result, report);
+        });
+    }
+
+    private static MemorySegment moveData(Arena call, List<Move> moves, int count) {
+        var output = RgnMove.allocateArray(count, call);
+        int index = 0;
+        for (var move : moves) {
+            GroundWire.write(RgnMove.asSlice(output, index++), move);
+        }
+        requireSize(index, count);
+        return output;
+    }
+
+    @FunctionalInterface
+    private interface OpenNative {
+        int open(Arena call, MemorySegment callbacks, MemorySegment handle, MemorySegment report);
+    }
+
+    private Plan openNative(GroundHost host, OpenNative prepare) {
+        var callback = new HostCallbacks(Objects.requireNonNull(host));
+        var lifetime = Arena.ofConfined();
+        var handle = MemorySegment.NULL;
+        boolean transferred = false;
+        try (var call = Arena.ofConfined()) {
             var callbacks = RgnGroundHost.allocate(call);
             RgnGroundHost.sample(callbacks, RgnGroundSample.allocate(callback::sample, lifetime));
             RgnGroundHost.validate(callbacks, RgnValidatePhase.allocate(callback::validate, lifetime));
             var result = lifetime.allocate(ADDRESS);
             var reportBuffer = RgnPlanReport.allocate(lifetime);
-            var code = Status.fromWire(RgnNative.rgnGroundPlan(input, triangleData, triangleCount,
-                moveData, moveCount, callbacks, result, reportBuffer));
+            var code = Status.fromWire(prepare.open(call, callbacks, result, reportBuffer));
             handle = result.get(ADDRESS, 0);
             var report = readReport(code, reportBuffer);
             if (code != Status.READY && code != Status.PLANNING) {

@@ -15,6 +15,7 @@ import rgn.GroundRequest.State;
 import rgn.GroundRequest.Triangle;
 import rgn.GroundRequest.Vec3;
 import rgn.internal.ffm.RgnBounds;
+import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnPhase;
@@ -70,6 +71,37 @@ final class GroundWire {
         RgnMove.metric(output, value.metric().wire);
         RgnMove.contact(output, value.contact().wire);
         RgnMove.endpoints(output, value.endpoints().wire);
+    }
+
+    static void write(MemorySegment output, GroundSequenceRequest.Phase value) {
+        write(RgnDeclaredPhase.terminal(output), value.endpoint());
+        RgnDeclaredPhase.duration(output, value.duration());
+        RgnDeclaredPhase.moveIndex(output, value.moveIndex());
+    }
+
+    static MemorySegment input(Arena arena, GroundSequenceRequest request) {
+        var output = RgnGroundInput.allocate(arena);
+        var settings = request.settings();
+        var limits = request.limits();
+        write(RgnGroundInput.world(output), request.world());
+        write(RgnGroundInput.request(output), request.request());
+        write(RgnGroundInput.gravity(output), request.gravity());
+        write(RgnGroundInput.initial(output), request.start());
+        write(RgnGroundInput.terminal(output), request.goal());
+        RgnGroundInput.body(output, request.body());
+        RgnGroundInput.positionError(output, settings.positionError());
+        RgnGroundInput.velocityError(output, settings.velocityError());
+        RgnGroundInput.timeError(output, settings.timeError());
+        RgnGroundInput.maximumStep(output, settings.maximumStep());
+        RgnGroundInput.work(output, limits.work());
+        RgnGroundInput.inputBytes(output, limits.inputBytes());
+        RgnGroundInput.checkBytes(output, limits.checkBytes());
+        RgnGroundInput.sequencePhases(output, limits.sequencePhases());
+        RgnGroundInput.sequenceScratchBytes(output, limits.sequenceScratchBytes());
+        RgnGroundInput.sequenceBytes(output, limits.sequenceBytes());
+        RgnGroundInput.samplingBytes(output, limits.samplingBytes());
+        RgnGroundInput.movementChoices(output, limits.movementChoices());
+        return output;
     }
 
     static MemorySegment input(Arena arena, GroundRequest request) {

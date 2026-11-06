@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import rgn.GroundExecution.Authority;
@@ -30,6 +31,7 @@ final class GroundExecutionContract {
     private GroundExecutionContract() {}
 
     static void run(GroundPlanner planner) {
+        declaredSequence(planner);
         arrival(planner, 8, null);
         arrival(planner, 3, null);
         alreadyThere(planner);
@@ -37,6 +39,44 @@ final class GroundExecutionContract {
         unknown(planner);
         stale(planner);
         System.out.println("PASS Java Ground arrival, transition, braking, pending receipt, stale world");
+    }
+
+    private static void declaredSequence(GroundPlanner planner) {
+        var request = GroundContract.request(12, 1024, PLAN_WORK);
+        var junction = new State(new Vec3(4, .5, 0), new Vec3(1, 0, 0), request.start().support(), 0);
+        var phases = List.of(new GroundSequenceRequest.Phase(0, junction, 1.5),
+            new GroundSequenceRequest.Phase(0, request.goal(), 2));
+        var sequence = new GroundSequenceRequest(request.world(), request.request(), request.body(), request.gravity(),
+            request.start(), request.goal(), request.moves(), phases,
+            new GroundSequenceRequest.Settings(1e-6, 1e-6, 1e-6, STEP),
+            new GroundSequenceRequest.Limits(PLAN_WORK, 1024, 1, 2, 1 << 18, 1 << 20, 1 << 20, 1 << 18));
+        try (var plan = planner.prepare(sequence, new GroundContract.Host(.5))) {
+            check(plan.report().phases() == 2 && plan.advance(0).duration() == 3.5
+                && plan.phase(0).orElseThrow().terminal().equals(junction)
+                && plan.phase(0).orElseThrow().duration() == 1.5, "declared physical junction and duration");
+            var host = new Driver(request);
+            var execution = plan.admit(EXECUTION);
+            int transitions = 0;
+            for (int index = 0; index < 40 && execution.report().phase() != Phase.COMPLETED; ++index) {
+                var command = execution.propose(host.current, STEP).command().orElseThrow();
+                if (command.kind() == CommandKind.TRANSITION) {
+                    check(Math.abs(command.before().state().velocity().x() - junction.velocity().x()) < 1e-6,
+                        "the declared velocity survives the observed junction");
+                    ++transitions;
+                }
+                execution.acknowledge(host.apply(command, references(execution, command)));
+            }
+            check(transitions == 1 && execution.report().arrival().orElseThrow().equals(host.current)
+                && Math.abs(host.current.state().position().x() - request.goal().position().x()) < 1e-6
+                && Math.abs(host.current.state().velocity().x()) < 1e-6,
+                "declared sequence observed under one owner");
+        }
+        try (var rejected = planner.prepare(sequence, new GroundContract.Host(1))) {
+            throw new AssertionError("Prepared a declared body collision: " + rejected.report());
+        } catch (PlanningException error) {
+            check(error.report().status() == Status.COLLISION, "declared body collision status");
+        }
+        System.out.println("PASS Java declared sequence, observed junction, and whole-body refusal");
     }
 
     private static void alreadyThere(GroundPlanner planner) {

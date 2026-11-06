@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "navigation.h"
+#include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <thread>
 
@@ -40,6 +41,8 @@ RgnVec3 wire(rgn::Vec3 value) noexcept;
 RgnState wire(const rgn::MovementState& value) noexcept;
 RgnPhase wire(const rgn::MovementCandidate& value) noexcept;
 RgnStatus wire(rgn::MovementStatus value) noexcept;
+rgn::MovementCreation makeModel(const RgnMove&) noexcept;
+RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 } // namespace rgn_java
 
 struct RgnPlan {
@@ -48,7 +51,12 @@ struct RgnPlan {
     const std::thread::id owner = std::this_thread::get_id();
     rgn_java::HostWorld world;
     rgn::WorkBudget work;
+    const rgn::MovementExecutionSettings executionSettings;
+    const rgn::MovementChecks checks;
     std::unique_ptr<rgn::GroundMesh> mesh;
     std::unique_ptr<rgn::NavigationPlan> plan;
+    std::unique_ptr<rgn::MovementSequence> declared;
     std::optional<rgn::MovementExecution> execution;
+
+    const rgn::MovementSequence* prepared() const noexcept;
 };

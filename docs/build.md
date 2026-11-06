@@ -810,6 +810,42 @@ contrat. Les tests de reconstruction et de refus passent sous
 Windows et Linux. Le modèle reste à raccorder à la préparation
 et aux reçus d'une phase native.
 
+<a id="ground-declared-sequence"></a>
+
+### Préparation d'une séquence déclarée depuis C ou Java
+
+`rgnPrepareGroundSequence` et `GroundPlanner.prepare` prennent
+les états initial et terminal, les modèles déjà disponibles dans
+le transport et la liste d'endpoints de phases. Chaque phase
+indique sa durée dans l'horloge de l'hôte. Le transport partage
+un modèle par choix, prépare la séquence dans le noyau et appelle
+le validateur du corps pour l'enveloppe de chaque mouvement.
+Le maillage et le callback de projection sont nécessaires à la
+voie de recherche. La séquence déclarée reçoit ses états de l'hôte.
+
+Le plan préparé transfère une seule fois sa séquence à la même
+autorité native que le plan recherché. Les budgets d'exécution et
+de validation restent cumulatifs. L'échec de préparation ne publie
+aucun handle. Les descriptions sont copiées lors de l'ouverture.
+Le validateur et son propriétaire FFM restent disponibles jusqu'à
+la destruction autorisée du plan. Les modèles cubiques expriment
+une référence. L'hôte reste responsable de prouver que son
+application physique correspond aux états déclarés et à la
+couverture du mouvement entre eux.
+[LaValle, actions et contraintes différentielles](https://lavalle.pl/planning/ch14.pdf) ·
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[OpenJDK, FFM](https://openjdk.org/jeps/454)
+
+Les contrats C et Java passent sur Windows et Linux x64. Le
+cas Java prépare deux phases de 1,5 et 2 unités de temps,
+conserve la vitesse non nulle à la jonction et confirme
+l'arrivée avec une observation du corps intégré par le banc.
+Le cas C exerce la préparation sans callback de projection.
+Une collision, un index invalide et les quotas empêchent la
+publication du plan. Les tests Linux ciblés réutilisent le
+package noyau existant. Le nommage et le formatage du transport
+passent. Le joueur connecté reste à raccorder à cette API.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

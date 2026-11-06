@@ -3,7 +3,7 @@ project(RGNJavaNative LANGUAGES C CXX)
 
 find_package(RGNKernel CONFIG REQUIRED)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/execution.cpp
-    src/main/cpp/transport/planar_controls.cpp)
+    src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/declared_sequence.cpp)
 target_link_libraries(rgn_java PRIVATE RGN::Kernel)
 target_compile_definitions(rgn_java PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java PUBLIC src/main/cpp/transport)

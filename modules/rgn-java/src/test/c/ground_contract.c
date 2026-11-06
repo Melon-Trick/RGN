@@ -212,9 +212,43 @@ static int planarControls(void) {
            && !axes.lateral && rgnSelectPlanarControls(&input, NULL) == rgnInvalid;
 }
 
+static int declaredSequence(void) {
+    Host world = {.bodyTop = .5};
+    const RgnGroundHost host = {.validate = validate, .user = &world};
+    RgnDeclaredPhase phase = {.terminal = fixture.terminal, .duration = 2, .moveIndex = 0};
+    RgnPlan* plan = NULL;
+    RgnPlanReport report;
+    if (rgnPrepareGroundSequence(&fixture, &motion, 1, &phase, 1, &host, &plan, &report) != rgnReady
+        || !plan || report.phases != 1 || world.samples || world.validations != 1
+        || !observeArrival(plan, fixture) || rgnPlanDestroy(plan) != rgnReady)
+        return 0;
+    world = (Host){.bodyTop = 1};
+    if (rgnPrepareGroundSequence(&fixture, &motion, 1, &phase, 1, &host, &plan, &report)
+            != rgnCollision
+        || plan || world.samples || world.validations != 1)
+        return 0;
+    RgnGroundInput limited = fixture;
+    limited.inputBytes = 0;
+    if (rgnPrepareGroundSequence(&limited, &motion, 1, &phase, 1, &host, &plan, &report)
+            != rgnMemoryLimit
+        || plan || world.validations != 1)
+        return 0;
+    limited = fixture;
+    limited.work = 0;
+    if (rgnPrepareGroundSequence(&limited, &motion, 1, &phase, 1, &host, &plan, &report)
+            != rgnWorkLimit
+        || plan || world.validations != 1)
+        return 0;
+    phase.moveIndex = 1;
+    return rgnPrepareGroundSequence(&fixture, &motion, 1, &phase, 1, &host, &plan, &report)
+               == rgnInvalid
+           && !plan && world.validations == 1;
+}
+
 int main(void) {
     Host world = {.bodyTop = .5};
-    if (rgnAbiVersion() != 1 || !planarControls() || !exercise(&world, fixture, motion, rgnReady))
+    if (rgnAbiVersion() != 1 || !planarControls() || !declaredSequence()
+        || !exercise(&world, fixture, motion, rgnReady))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

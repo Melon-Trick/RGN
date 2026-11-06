@@ -330,18 +330,41 @@ using namespace rgn;
 using namespace rgn_java;
 
 RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
-    : world(host, input), work(input.work) {}
+    : world(host, input), work(input.work), executionSettings(input.positionError,
+                                                              input.velocityError,
+                                                              input.timeError,
+                                                              input.maximumStep,
+                                                              input.samplingBytes),
+      checks(input.checkBytes, input.positionError, input.velocityError) {}
 
-namespace {
-RgnStatus report(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
+const MovementSequence* RgnPlan::prepared() const noexcept {
+    return plan ? plan->prepared() : declared.get();
+}
+
+RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
     out = {plan.work.used(), 0, 0, 0, status, 0};
-    if (const auto* sequence = plan.plan ? plan.plan->prepared() : nullptr) {
+    if (const auto* sequence = plan.prepared()) {
         out.phases = sequence->phases().size();
         out.cost = sequence->cost();
         out.duration = sequence->duration();
     }
     return status;
 }
+MovementCreation rgn_java::makeModel(const RgnMove& item) noexcept {
+    if (item.metric >= metrics.size() || item.contact >= contacts.size()
+        || item.endpoints >= endpoints.size())
+        return {MovementStatus::invalidInput, {}};
+    return MovementBuilder()
+        .kinematics({item.speed, item.acceleration, item.range, item.maximumDuration},
+                    metrics[item.metric])
+        .objective({item.costPerSecond, item.fixedCost, item.priority})
+        .contacts(contacts[item.contact], endpoints[item.endpoints])
+        .velocityTransfer(std::nullopt)
+        .controlAcceleration(std::nullopt)
+        .build(revision(item.model));
+}
+
+namespace {
 RgnStatus build(RgnPlan& plan,
                 const RgnGroundInput& input,
                 std::span<const RgnTriangle> triangles,
@@ -385,18 +408,7 @@ RgnStatus build(RgnPlan& plan,
     std::vector<MovementChoice> choices;
     choices.reserve(moves.size());
     for (const auto& item : moves) {
-        if (item.metric >= metrics.size() || item.contact >= contacts.size()
-            || item.endpoints >= endpoints.size())
-            return rgnInvalid;
-        const auto model =
-            MovementBuilder()
-                .kinematics({item.speed, item.acceleration, item.range, item.maximumDuration},
-                            metrics[item.metric])
-                .objective({item.costPerSecond, item.fixedCost, item.priority})
-                .contacts(contacts[item.contact], endpoints[item.endpoints])
-                .velocityTransfer(std::nullopt)
-                .controlAcceleration(std::nullopt)
-                .build(revision(item.model));
+        const auto model = makeModel(item);
         if (!model.model)
             return wire(model.status);
         choices.push_back({model.model, item.generationDistance, {&item.duration, 1}});
@@ -404,13 +416,9 @@ RgnStatus build(RgnPlan& plan,
     const NavigationSettings settings{
         std::string(strategies[input.strategy]),
         {input.searchStates, input.queueEntries, input.searchBytes},
-        {input.checkBytes, input.positionError, input.velocityError},
+        plan.checks,
         {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes},
-        {input.positionError,
-         input.velocityError,
-         input.timeError,
-         input.maximumStep,
-         input.samplingBytes},
+        plan.executionSettings,
         input.pathBytes};
     auto configuration = NavigationConfigurationBuilder()
                              .common(settings, revision(input.request))
@@ -471,9 +479,9 @@ RgnStatus rgnGroundPlan(const RgnGroundInput* input,
     try {
         auto plan = std::make_unique<RgnPlan>(*host, *input);
         if (!plan->work.consume(triangleCount) || !plan->work.consume(moveCount))
-            return report(*output, *plan, rgnWorkLimit);
+            return planReport(*output, *plan, rgnWorkLimit);
         const auto status = build(*plan, *input, {triangles, triangleCount}, {moves, moveCount});
-        report(*output, *plan, status);
+        planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();
         return status;
@@ -491,18 +499,19 @@ RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* outp
         return rgnInvalid;
     const CallGuard call;
     try {
-        return report(*output, *plan, wire(plan->plan->advance(expansions)));
+        return planReport(
+            *output, *plan, plan->plan ? wire(plan->plan->advance(expansions)) : rgnReady);
     } catch (const std::bad_alloc&) {
-        return report(*output, *plan, rgnAllocationFailure);
+        return planReport(*output, *plan, rgnAllocationFailure);
     } catch (...) {
-        return report(*output, *plan, rgnNativeFailure);
+        return planReport(*output, *plan, rgnNativeFailure);
     }
 }
 RgnStatus rgnPlanPhase(RgnPlan* plan, uint64_t index, RgnPhase* phase) {
     const auto status = access(plan);
     if (status != rgnReady || !phase)
         return status == rgnReady ? rgnInvalid : status;
-    const auto* sequence = plan->plan->prepared();
+    const auto* sequence = plan->prepared();
     if (!sequence || index >= sequence->phases().size())
         return rgnAbsent;
     *phase = wire(sequence->phases()[index].candidate);

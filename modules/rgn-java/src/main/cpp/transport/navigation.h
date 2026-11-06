@@ -115,6 +115,11 @@ typedef struct RgnGroundInput {
     uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
     uint64_t samplingBytes, movementChoices;
 } RgnGroundInput;
+typedef struct RgnDeclaredPhase {
+    RgnState terminal;
+    double duration;
+    uint64_t moveIndex;
+} RgnDeclaredPhase;
 typedef struct RgnPhase {
     RgnState initial, terminal;
     RgnRevision model;
@@ -169,6 +174,19 @@ RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnGroundHost* host,
                                      RgnPlan** plan,
                                      RgnPlanReport* report);
+// Prepare explicit phase endpoints under the existing whole-body validator.
+// Uses world/request/body/gravity, states, execution settings, and sequence,
+// sampling, input, work and movement-choice limits from input. No mesh or sampler.
+// Uses the phase duration rather than the generation distance or duration in RgnMove.
+// The phase array is borrowed only for this call; the validator lives with the plan.
+RGN_JAVA_API RgnStatus rgnPrepareGroundSequence(const RgnGroundInput* input,
+                                                const RgnMove* moves,
+                                                uint64_t moveCount,
+                                                const RgnDeclaredPhase* phases,
+                                                uint64_t phaseCount,
+                                                const RgnGroundHost* host,
+                                                RgnPlan** plan,
+                                                RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanPhase(RgnPlan* plan, uint64_t index, RgnPhase* phase);
 RGN_JAVA_API RgnStatus rgnPlanDestroy(RgnPlan* plan);

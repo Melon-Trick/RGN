@@ -221,6 +221,35 @@ valide 49 estimations et sépare une paire ambiguë pendant le
 freinage. L'écart maximal des estimations reste sous la borne.
 Le cas final continue de prouver le repos par l'observation Paper.
 
+### P07 — Préparer les phases déclarées de l'hôte depuis Java
+
+Le pont Ground accepte maintenant des endpoints complets et des
+durées par phase. Un modèle partagé est sélectionné par index.
+Le transport réutilise `MovementSequenceBuilder`, la validation
+du corps entier et l'unique `MovementExecution`. La préparation
+précède toute application. Le reçu est toujours produit par
+l'hôte depuis l'état observé. Le chemin de recherche conserve ses
+entrées et la séquence déclarée réutilise les mêmes quotas de
+phase, de validation et de travail cumulé.
+
+Pour le banc joueur, cette voie permet de préparer des bornes
+de ticks prédites et d'en contrôler les jonctions. L'interpolation
+des modèles déclaratifs conserve son contrat géométrique. La
+prédiction Minecraft devra valider le mouvement réel dans la
+couverture du guide entre deux bornes et vérifier l'état terminal.
+Écarter un état fabriqué à partir du reçu attendu, une nouvelle
+autorité Java et une trajectoire unique qui ignore les jonctions
+propres au modèle discret de l'hôte.
+[LaValle, actions et contraintes différentielles](https://lavalle.pl/planning/ch14.pdf) ·
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[OpenJDK, portée et durée de vie FFM](https://openjdk.org/jeps/454)
+
+Le [binding déclaré](docs/build.md#ground-declared-sequence)
+est vérifié sur les contrats C et Java Windows et Linux. Le banc
+Java confirme deux durées distinctes, une vitesse de jonction non
+nulle et une arrivée observée sous la même autorité. Le raccord du
+joueur connecté reste ouvert.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -238,8 +267,9 @@ Le cas final continue de prouver le repos par l'observation Paper.
 
 ### Prochaine action
 
-Décrire la prédiction de la locomotion au sol avec les paramètres
-de l'hôte et raccorder les commandes et reçus à l'autorité native.
-Exercer une phase avec les poses et vitesses corrélées, puis l'arrêt
-avec les refus et issues inconnues. Exercer ensuite le regard
-avec un saut réalisable.
+Construire les états prévus par tick avec les paramètres de
+locomotion réels de l'hôte. Préparer la séquence déclarée et
+relier l'admission, les commandes et les reçus aux observations
+Paper corrélées. Exercer une phase puis l'arrêt, avec les refus
+et issues inconnues. Exercer ensuite le regard avec un saut
+réalisable.
