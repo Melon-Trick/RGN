@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T19e/D95 mesure la portée régionale à résolution fixe et le transport
+des ancres à grande translation. Cibler
+`^rgn[.](native-regional-|joined-movement-(rotated|frame-errors)$)` sous
+Windows et Linux. Rejouer `scale-ground`, `scale-volume`, `far-precision`
+et `far-refused` dans `rgn.native-regional-sanitized`.
+Pour une mesure isolée, appeler `rgn.native-regional-contracts profile
+<ground|volume> <12|32|128>`. Le pilote écrit uniquement sur stdout. Les
+budgets, le tableau de mesures et la capture bornée sont décrits dans
+[D95](../../docs/kernel.md#regional-route-scale).
+
 T19d/D94 couvre le recalcul régional après un refus physique établi.
 Cibler `^rgn[.](kernel-build-contract$|native-regional-|regional-movement-|joined-movement-)`
 sous Windows et Linux. Rejouer `repair-ground`, `repair-volume`,

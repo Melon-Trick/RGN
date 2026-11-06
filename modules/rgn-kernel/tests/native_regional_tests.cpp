@@ -47,8 +47,8 @@ void require(bool condition, const char* message) {
 std::optional<MovementSupport> support(Domain domain) noexcept {
     return domain == Domain::ground ? std::optional{floorSupport} : std::nullopt;
 }
-Vec3 origin(std::uint64_t tile) noexcept {
-    return atlasOrigin + Vec3{tileSize * static_cast<double>(tile), 0, 0};
+Vec3 origin(std::uint64_t tile, Vec3 translation = atlasOrigin) noexcept {
+    return translation + Vec3{tileSize * static_cast<double>(tile), 0, 0};
 }
 MovementState anchor(Domain domain, bool exit, bool moving = false) noexcept {
     return {{exit ? 14. : 2., domain == Domain::ground ? radius : 3., 4},
@@ -119,12 +119,19 @@ struct Tile {
 struct Atlas final : RegionalMovementProvider {
     Domain domain;
     bool moving;
+    Vec3 translation;
+    double roundTripError;
     std::shared_ptr<const MovementModel> movement;
     std::optional<std::uint64_t> absent;
     std::size_t loads{};
+    std::uint64_t loadWork{};
 
-    explicit Atlas(Domain domain, bool moving = false)
-        : domain(domain), moving(moving), movement(model(domain)) {}
+    explicit Atlas(Domain domain,
+                   bool moving = false,
+                   Vec3 translation = atlasOrigin,
+                   double roundTripError = 1e-10)
+        : domain(domain), moving(moving), translation(translation), roundTripError(roundTripError),
+          movement(model(domain)) {}
 
     RegionalMovementRequest request(std::uint64_t index, bool open = true) const {
         return {{{firstRegion + index, 1}, entryId},
@@ -223,22 +230,24 @@ struct Atlas final : RegionalMovementProvider {
             return {Status::missingData, {}};
         if (revision.revision != 1)
             return {Status::stale, {}};
+        const auto before = work.used();
         auto tile =
             std::allocate_shared<Tile>(std::pmr::polymorphic_allocator<Tile>(&memory), revision);
         const std::array times{duration};
         const std::array choices{MovementChoice{movement, reach, times}};
         const auto status = domain == Domain::ground ? buildGround(*tile, choices, work, memory)
                                                      : buildVolume(*tile, choices, work, memory);
+        loadWork += work.used() - before;
         if (status != Status::ready || !tile->source)
             return {status, {}};
         ++loads;
-        const auto offset = origin(revision.identity - firstRegion);
+        const auto offset = origin(revision.identity - firstRegion, translation);
         return {Status::ready,
                 LoadedMovementRegion{{tile, tile->source.get()},
                                      box(offset, offset + Vec3{tileSize, tileSize, tileSize}),
                                      offset,
                                      {},
-                                     1e-10}};
+                                     roundTripError}};
     }
 };
 
@@ -351,9 +360,11 @@ SearchReport selectRoute(RegionalRouteTopology& topology,
 struct PhysicalWorld final : MovementWorld {
     Domain domain;
     bool blockedPort;
+    Vec3 translation;
     SourceRevision version = worldRevision;
 
-    PhysicalWorld(Domain domain, bool blocked = false) : domain(domain), blockedPort(blocked) {}
+    PhysicalWorld(Domain domain, bool blocked = false, Vec3 translation = atlasOrigin)
+        : domain(domain), blockedPort(blocked), translation(translation) {}
     SourceRevision revision() const noexcept override {
         return version;
     }
@@ -379,8 +390,8 @@ struct PhysicalWorld final : MovementWorld {
             return bounds.status;
         if (!bounds.bounds)
             return MovementStatus::unsupported;
-        const auto low = bounds.bounds->minimum() - atlasOrigin;
-        const auto high = bounds.bounds->maximum() - atlasOrigin;
+        const auto low = bounds.bounds->minimum() - translation;
+        const auto high = bounds.bounds->maximum() - translation;
         // Ground Y is constant by the cubic endpoint conditions checked below.
         // All walls span the permitted Y range, so only X/Z separate them.
         const bool inBounds =
@@ -424,8 +435,8 @@ struct PhysicalWorld final : MovementWorld {
             || request.initial.support != expected || request.terminal.support != expected
             || request.initial.hostState != 7 || request.terminal.hostState != 7)
             return wholeMovement(MovementStatus::unsupported, MovementRefusal::capability);
-        auto a = request.initial.position - atlasOrigin,
-             b = request.terminal.position - atlasOrigin;
+        auto a = request.initial.position - translation,
+             b = request.terminal.position - translation;
         if (!inSection(a) || !inSection(b))
             return wholeMovement(MovementStatus::refused, MovementRefusal::collision);
         if (b.x < a.x)
@@ -491,7 +502,7 @@ NavigationBuild plan(RegionalMovementWindow window,
 void hold(MovementObservation& observation, const PhysicalWorld& world) {
     require(!observation.owner && observation.state.velocity == Vec3{}
                 && observation.state.support == support(world.domain)
-                && world.inSection(observation.state.position - atlasOrigin),
+                && world.inSection(observation.state.position - world.translation),
             "port is an observed rest state in the declared physical domain");
     // Unit-mass analytic host: the floor reaction or active hover thrust
     // cancels uniform gravity. The test clocks this hold as a physical step.
@@ -716,8 +727,8 @@ struct MovingHost {
             require(observed.owner == command.execution(), "advance uses the same physical grant");
             if (token) {
                 const auto& frontier = permit->frontier;
-                const auto start = frontier.position - atlasOrigin;
-                const auto stop = brake(frontier, step).position - atlasOrigin;
+                const auto start = frontier.position - world.translation;
+                const auto stop = brake(frontier, step).position - world.translation;
                 const auto tile = std::floor(start.x / tileSize);
                 require(command.phaseFinal() && !command.final() && frontier == movement.terminal
                             && world.inSection(start) && world.inSection(stop)
@@ -754,8 +765,24 @@ struct MovingHost {
 
 struct MovingMetrics {
     std::uint64_t work{};
+    std::uint64_t selection{}, load{}, preparation{}, execution{}, replan{};
     std::size_t peak{}, jointResidence{}, phases{}, summaryPeak{}, pathBytes{};
 };
+
+struct MovingRouteSettings {
+    std::uint64_t maximumWork = credits;
+    SearchLimits search{64, 128, windowBytes};
+    Vec3 translation = atlasOrigin;
+    double roundTripError = 1e-10;
+};
+
+template <typename Operation>
+auto measureWork(WorkBudget& work, std::uint64_t& counter, Operation&& operation) {
+    const auto before = work.used();
+    auto result = operation();
+    counter += work.used() - before;
+    return result;
+}
 
 enum class RouteEnd {
     port,
@@ -767,11 +794,12 @@ MovingMetrics movingRoute(Domain domain,
                           std::uint64_t count,
                           RouteEnd end = RouteEnd::port,
                           std::string_view abstractStrategy = {},
-                          bool repairRoute = false) {
-    Atlas atlas(domain, true);
-    PhysicalWorld world(domain);
+                          bool repairRoute = false,
+                          MovingRouteSettings settings = {}) {
+    Atlas atlas(domain, true, settings.translation, settings.roundTripError);
+    PhysicalWorld world(domain, false, settings.translation);
     TrackingResource memory;
-    WorkBudget work(credits);
+    WorkBudget work(settings.maximumWork);
     MovingMetrics metrics;
     AtlasTopology topology(atlas, count);
     const auto config = fixtureConfiguration();
@@ -791,8 +819,10 @@ MovingMetrics movingRoute(Domain domain,
     std::uint64_t routeOffset = 0;
     if (!abstractStrategy.empty()) {
         auto& view = repair ? static_cast<RegionalRouteTopology&>(*repair) : topology;
-        route = selectRoute(
-            view, {0}, abstractStrategy, {64, 128, windowBytes}, work, summaryMemory, path);
+        route = measureWork(work, metrics.selection, [&] {
+            return selectRoute(
+                view, {0}, abstractStrategy, settings.search, work, summaryMemory, path);
+        });
         require(end == RouteEnd::local && route.status == SearchStatus::found
                     && route.pathSize == count + 1 && route.cost == static_cast<double>(count + 1)
                     && atlas.loads == 0 && topology.anchorCalls == 0 && topology.linkCalls == 0,
@@ -824,6 +854,12 @@ MovingMetrics movingRoute(Domain domain,
     };
     const auto prepare = [&](std::uint64_t index,
                              std::size_t cap) -> std::unique_ptr<NavigationPlan> {
+        auto before = work.used(), beforeLoad = atlas.loadWork;
+        const auto recordPreparation = [&] {
+            const auto load = atlas.loadWork - beforeLoad;
+            metrics.load += load;
+            metrics.preparation += work.used() - before - load;
+        };
         if (repair) {
             const auto refine = [&](SourceRevision revision) {
                 return builder.refineRegional(*repair,
@@ -836,10 +872,10 @@ MovingMetrics movingRoute(Domain domain,
                                               memory);
             };
             if (index == 1) {
-                const auto before = memory.live;
+                const auto priorBytes = memory.live;
                 auto rejected = refine({59, index + 1});
                 const auto report = rejected.advance(4096);
-                require(report.search.status == SearchStatus::noPath && memory.live == before,
+                require(report.search.status == SearchStatus::noPath && memory.live == priorBytes,
                         "preferred port exceeds its model range and releases the rejected window");
                 const auto lastRevision = repair->revision();
                 const auto consumed = work.used();
@@ -848,18 +884,16 @@ MovingMetrics movingRoute(Domain domain,
                             && topology.revision() == SourceRevision{58, 1},
                         "reject only this arc under the original grant and shared topology");
                 const auto start = path[index - routeOffset].state;
-                route = selectRoute(*repair,
-                                    start,
-                                    abstractStrategy,
-                                    {64, 128, windowBytes},
-                                    work,
-                                    summaryMemory,
-                                    path);
+                route = selectRoute(
+                    *repair, start, abstractStrategy, settings.search, work, summaryMemory, path);
                 routeOffset = index;
                 require(route.status == SearchStatus::found
                             && path[1].action == AtlasTopology::alternate
                             && path[2].action == AtlasTopology::preferred,
                         "replan from the same full anchor while retaining other preferred arcs");
+                metrics.replan += work.used() - before;
+                before = work.used();
+                beforeLoad = atlas.loadWork;
             }
             auto refined = refine(windowRevision(index));
             require(refined.advance(4096).phase == NavigationPhase::ready,
@@ -870,6 +904,7 @@ MovingMetrics movingRoute(Domain domain,
                             && result->prepared()->phases().back().candidate.request().duration
                                    == duration - step,
                         "replacement plan actually uses the alternate port's distinct duration");
+            recordPreparation();
             return result;
         }
         auto loaded = RegionalMovementWindow::build(atlas, request(index), cap, work, memory);
@@ -879,6 +914,7 @@ MovingMetrics movingRoute(Domain domain,
         auto result = plan(std::move(*loaded.window), world, work, memory);
         require(result.plan && result.plan->advance(4096).phase == NavigationPhase::ready,
                 "native path clears the wall with moving anchors");
+        recordPreparation();
         return std::move(result.plan);
     };
 
@@ -895,14 +931,19 @@ MovingMetrics movingRoute(Domain domain,
     first.reset();
     std::uint64_t sequence = 0;
     const auto propose = [&] {
-        auto next = execution->propose(host.observed, step);
+        auto next = measureWork(
+            work, metrics.execution, [&] { return execution->propose(host.observed, step); });
         require(next.command && next.command->execution() == owner
                     && next.command->sequence() == ++sequence,
                 "one owner and monotonically ordered commands for the entire route");
         return *next.command;
     };
+    const auto acknowledge = [&](const ExecutionReceipt& receipt) {
+        return measureWork(
+            work, metrics.execution, [&] { return execution->acknowledge(receipt); });
+    };
     if (repairRoute) {
-        require(execution->acknowledge(host.apply(propose())).event == ExecutionEvent::began
+        require(acknowledge(host.apply(propose())).event == ExecutionEvent::began
                     && host.observed.owner == owner,
                 "old authority is already active during successor repair");
     }
@@ -924,8 +965,10 @@ MovingMetrics movingRoute(Domain domain,
                                      windowRevision(index),
                                      windowRevision(index + 1),
                                      next->prepared()->request().initial};
-            require(next->stageRegional(*execution, host.permit->id, windowBytes)
-                        == MovementStatus::ready,
+            const auto staged = measureWork(work, metrics.execution, [&] {
+                return next->stageRegional(*execution, host.permit->id, windowBytes);
+            });
+            require(staged == MovementStatus::ready,
                     "stage the next native window under the same regional allowance");
             const auto joint = execution->regionalResidentBytes();
             require(joint > outgoingBytes && joint <= windowBytes && memory.live >= joint,
@@ -933,7 +976,7 @@ MovingMetrics movingRoute(Domain domain,
             incomingBytes = joint - outgoingBytes;
             metrics.jointResidence = std::max(metrics.jointResidence, joint);
         }
-        const auto gate = origin(index).x + (wallBegin + wallEnd) / 2;
+        const auto gate = origin(index, settings.translation).x + (wallBegin + wallEnd) / 2;
         bool crossed = false, curved = false, reachedPort = false;
         for (std::size_t tick = 0; tick < 3 * phases && !reachedPort; ++tick) {
             const auto command = propose();
@@ -941,7 +984,7 @@ MovingMetrics movingRoute(Domain domain,
             const auto receipt = host.apply(command);
             require(receipt.status == ExecutionReceiptStatus::applied,
                     "native phase accepted by host");
-            execution->acknowledge(receipt);
+            acknowledge(receipt);
             if (command.kind() == MovementCommandKind::advance) {
                 const auto& movement = command.candidate().request();
                 const auto after = host.observed.state.position;
@@ -973,14 +1016,14 @@ MovingMetrics movingRoute(Domain domain,
         const auto beforeReceipt = memory.live;
         if (end == RouteEnd::revoked) {
             require(receipt.status == ExecutionReceiptStatus::declined
-                        && execution->acknowledge(receipt).event == ExecutionEvent::declined
+                        && acknowledge(receipt).event == ExecutionEvent::declined
                         && host.observed.owner == owner
                         && host.observed.state == host.permit->frontier
                         && execution->regionalResidentBytes() == outgoingBytes + incomingBytes,
                     "port revocation has no movement effect and retains both native windows");
             const auto beforeStop = host.observed;
             const auto stop = propose();
-            require(execution->acknowledge(host.apply(stop)).event == ExecutionEvent::interrupted
+            require(acknowledge(host.apply(stop)).event == ExecutionEvent::interrupted
                         && !execution->arrival() && !host.observed.owner
                         && host.observed.state.velocity == Vec3{}
                         && host.observed.state.support == beforeStop.state.support
@@ -994,9 +1037,8 @@ MovingMetrics movingRoute(Domain domain,
             require(memory.live == 0, "no PMR allocation survives interrupted execution");
             return metrics;
         }
-        require(execution->acknowledge(receipt).event == ExecutionEvent::began
-                    && host.observed.owner == owner && host.observed.time == elapsed
-                    && host.observed.state.velocity == portVelocity
+        require(acknowledge(receipt).event == ExecutionEvent::began && host.observed.owner == owner
+                    && host.observed.time == elapsed && host.observed.state.velocity == portVelocity
                     && execution->regionalResidentBytes() == incomingBytes
                     && memory.live + outgoingBytes <= beforeReceipt,
                 "applied transfer returns the old native window without advancing the clock");
@@ -1006,7 +1048,7 @@ MovingMetrics movingRoute(Domain domain,
     const auto arrival = execution->arrival();
     const bool local = end == RouteEnd::local;
     auto expected = anchor(domain, local, true);
-    expected.position = expected.position + origin(local ? count - 1 : count);
+    expected.position = expected.position + origin(local ? count - 1 : count, settings.translation);
     require(arrival && arrival->state == host.observed.state && arrival->time == host.observed.time
                 && !host.observed.owner && host.observed.state == expected
                 && atlas.loads == 2 * count - (local ? 1 : 0) + (repairRoute ? 2 : 0)
@@ -1017,6 +1059,10 @@ MovingMetrics movingRoute(Domain domain,
     metrics.peak = memory.peak;
     metrics.work = work.used();
     metrics.summaryPeak = summaryMemory.peak;
+    require(metrics.work
+                == metrics.selection + metrics.load + metrics.preparation + metrics.execution
+                       + metrics.replan,
+            "all cumulative credits attributed to exactly one pipeline stage");
     std::printf(
         "native-moving domain=%s end=%s windows=%llu work=%llu peak=%zu joint=%zu phases=%zu\n",
         domain == Domain::ground ? "ground" : "volume",
@@ -1037,6 +1083,13 @@ MovingMetrics movingRoute(Domain domain,
                     abstractStrategy.data(),
                     metrics.summaryPeak,
                     metrics.pathBytes);
+        std::printf(
+            "regional-work selection=%llu load=%llu preparation=%llu execution=%llu replan=%llu\n",
+            static_cast<unsigned long long>(metrics.selection),
+            static_cast<unsigned long long>(metrics.load),
+            static_cast<unsigned long long>(metrics.preparation),
+            static_cast<unsigned long long>(metrics.execution),
+            static_cast<unsigned long long>(metrics.replan));
     }
     return metrics;
 }
@@ -1062,6 +1115,51 @@ void routedArrival(Domain domain, std::string_view strategy) {
                 && shortRoute.pathBytes < longRoute.pathBytes
                 && longRoute.summaryPeak >= longRoute.pathBytes,
             "physical detail stays bounded while compact route storage follows the path length");
+}
+
+constexpr MovingRouteSettings scaleSettings{120'000'000, {256, 512, windowBytes}};
+
+MovingMetrics scaledRun(Domain domain, std::uint64_t count) {
+    const auto strategy =
+        domain == Domain::ground ? searchAlgorithms::aStar : searchAlgorithms::dijkstra;
+    return movingRoute(domain, count, RouteEnd::local, strategy, false, scaleSettings);
+}
+
+void scaledRoute(Domain domain) {
+    const auto baseline = scaledRun(domain, 12);
+    for (const auto count : {32, 128}) {
+        const auto longer = scaledRun(domain, count);
+        require(
+            longer.peak == baseline.peak && longer.jointResidence == baseline.jointResidence
+                && longer.pathBytes == (count + 1) * sizeof(SearchPathStep)
+                && longer.selection > baseline.selection && longer.load > baseline.load
+                && longer.preparation > baseline.preparation
+                && longer.execution > baseline.execution && longer.replan == 0,
+            "longer route grows the work and compact path, with the same physical window bound");
+    }
+}
+
+void farPrecision() {
+    // Binary32 cannot preserve all the local units at this world magnitude.
+    constexpr Vec3 remote{0x1p26, -0x1p25, 0x1p24};
+    constexpr MovingRouteSettings settings{credits, {64, 128, windowBytes}, remote, 1e-7};
+    for (const auto domain : {Domain::ground, Domain::volume})
+        movingRoute(domain, 4, RouteEnd::local, searchAlgorithms::aStar, false, settings);
+}
+
+void farRefused() {
+    // A binary64 ULP here exceeds the local anchor height in either domain.
+    constexpr Vec3 remote{atlasOrigin.x, 0x1p55, atlasOrigin.z};
+    for (const auto domain : {Domain::ground, Domain::volume}) {
+        Atlas atlas(domain, true, remote, 1e-7);
+        TrackingResource memory;
+        WorkBudget work(credits);
+        const auto built =
+            RegionalMovementWindow::build(atlas, atlas.request(0), windowBytes, work, memory);
+        require(built.status == Status::numericRange && !built.window && atlas.loads == 2
+                    && built.statistics.residentBytes == 0 && memory.live == 0,
+                "loss of anchor height refuses the translated window and releases both leases");
+    }
 }
 
 void routeSelection() {
@@ -1412,6 +1510,17 @@ void resources() {
 
 int main(int argc, char** argv) {
     try {
+        if (argc == 4 && std::string_view(argv[1]) == "profile") {
+            const std::string_view domain = argv[2], length = argv[3];
+            if ((domain != "ground" && domain != "volume")
+                || (length != "12" && length != "32" && length != "128"))
+                return 2;
+            scaledRun(domain == "ground" ? Domain::ground : Domain::volume,
+                      length == "12"   ? 12
+                      : length == "32" ? 32
+                                       : 128);
+            return 0;
+        }
         if (argc != 2)
             return 2;
         const std::string_view category = argv[1];
@@ -1456,6 +1565,14 @@ int main(int argc, char** argv) {
             repairRefusals();
         else if (category == "repair-revisions")
             repairRevisions();
+        else if (category == "scale-ground")
+            scaledRoute(Domain::ground);
+        else if (category == "scale-volume")
+            scaledRoute(Domain::volume);
+        else if (category == "far-precision")
+            farPrecision();
+        else if (category == "far-refused")
+            farRefused();
         else
             return 2;
     } catch (const std::exception& error) {

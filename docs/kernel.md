@@ -6843,3 +6843,96 @@ T19d est qualifiée sur les topologies dirigées fournies par l'hôte et les
 guides régionaux Ground et Volume du corpus. La qualification à plus
 grande distance, le raccord natif entre domaines et la précision sous
 grande translation gardent leurs propres mesures.
+
+<a id="regional-route-scale"></a>
+
+## Portée régionale et précision des repères — T19e/D95
+
+Le banc natif garde les tuiles de 16 unités, le raster Ground de 0,5
+et l'octree Volume de profondeur 3. Les trois longueurs utilisent
+un budget cumulé de 120 millions de crédits, un plafond régional de
+1 Mio et un plafond de recherche abstraite de 256 états, 512 entrées
+et 1 Mio. Ces valeurs fixent les conditions du banc. La copie finale
+est également bornée par le nombre d'états. Le choix abstrait précède
+le chargement de la géométrie, qui reste limité au guide courant et au
+suivant. Des tuiles de taille différente auraient changé le coût du
+détail en même temps que la distance. La séparation des identités de
+tuiles, des repères locaux et de l'arithmétique mondiale motive cette
+comparaison.
+[Detour](https://recastnav.com/DetourNavMesh_8h_source.html),
+[Museth, VDB](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf),
+[Goldberg](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html).
+
+| Domaine | Fenêtres | Distance | Sélection | Chargement | Préparation | Conduite | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 12 | 188 | 111 | 6 803 561 | 1 353 446 | 1 129 | 8 158 247 |
+| Ground | 32 | 508 | 291 | 18 635 841 | 3 686 566 | 3 109 | 22 325 807 |
+| Ground | 128 | 2 044 | 1 155 | 75 430 785 | 14 885 542 | 12 613 | 90 330 095 |
+| Volume | 12 | 188 | 111 | 12 190 | 364 559 | 1 831 | 378 691 |
+| Volume | 32 | 508 | 291 | 33 390 | 976 079 | 4 951 | 1 014 711 |
+| Volume | 128 | 2 044 | 1 155 | 135 150 | 3 911 375 | 19 927 | 4 067 607 |
+
+Chaque crédit est compté une fois. La sélection inclut la copie du
+chemin. Le chargement compte les fournisseurs natifs. La préparation
+inclut la résolution d'étape, l'assemblage et le solveur physique.
+La conduite inclut l'admission, les propositions et leurs reçus.
+Les parcours ci-dessus passent au premier choix. Sur les quatre fenêtres
+de D94, le refus initial, l'exclusion et la nouvelle sélection prennent
+ensemble 708 194 crédits Ground et 29 444 Volume. Le compteur de
+recalcul inclut la tentative refusée et sépare son coût du chemin retenu.
+
+| Fenêtres | Chemin copié (o) | Pic PMR des résumés (o) | Pic physique Ground (o) | Pic physique Volume (o) |
+| ---: | ---: | ---: | ---: | ---: |
+| 12 | 416 | 1 696 | 93 888 | 12 136 |
+| 32 | 1 056 | 4 304 | 93 888 | 12 136 |
+| 128 | 4 128 | 16 640 | 93 888 | 12 136 |
+
+La résidence des deux fenêtres atteint 48 800 octets Ground et 2 272
+Volume. Le détail physique rend tous ses octets PMR à la fin. Le chemin
+copié suit le nombre d'ancres. Le pic des résumés inclut la requête
+pendant cette copie. Les compteurs excluent le RSS, le stockage hôte
+et les contrôles hors PMR.
+
+Les deux domaines traversent quatre fenêtres avec un décalage
+`(2^26, -2^25, 2^24)` et un aller-retour limité à `1e-7` unité. Le
+relais compare les positions, vitesses, supports et états hôtes observés.
+À `2^55` sur l'axe vertical, le binaire64 efface la hauteur locale de
+l'ancre. Le transport refuse la fenêtre par `numericRange` et restitue
+les deux régions. Ce corpus utilise des translations et des corps fixes.
+
+### Profil CPU du trajet Ground à 128 fenêtres
+
+Sous WSL Debug, la commande `rgn.native-regional-contracts profile ground 128`
+est capturée avec `perf record --max-size=16M -e cpu-clock:u -F 199
+--call-graph dwarf,4096`, puis `perf script`, `stackcollapse-perf.pl` et
+`flamegraph.pl`. Les 1 502 échantillons ne signalent aucune perte. Les
+poids inclusifs des piles sont de 64,3 % pour `prepareMovement` et de
+5,9 % pour `RecastGroundBuilder::build`. Les piles DWARF bornées peuvent
+omettre des ancêtres. Les crédits de chargement comptent des opérations
+et le profil échantillonne leur durée CPU. Ground consomme 83,5 % des
+crédits en chargement à cette portée, tandis que la préparation apparaît
+dans la majorité des piles observées. Volume consomme 96,2 % de ses
+crédits en préparation. La capture CPU porte sur Ground.
+
+Le SVG vérifié occupe 403 569 octets dans l'arbre existant, sous
+`build/gradle/validation/native-regional-rolling/ground-scale-d95.svg`.
+La capture brute de 6 541 860 octets et les piles intermédiaires sont
+temporaires. Les répétitions chronométrées sont séparées de la capture.
+[Gregg, Flame Graphs](https://www.brendangregg.com/flamegraphs.html),
+[perf record](https://man7.org/linux/man-pages/man1/perf-record.1.html),
+[Google Benchmark, répétitions](https://google.github.io/benchmark/user_guide.html#benchmark_repetitionscount-benchmark_repetitions).
+
+| Domaine | Fenêtres | Trois durées murales WSL Debug (s) | Médiane (s) |
+| --- | ---: | --- | ---: |
+| Ground | 12 | 0,652 / 0,670 / 0,703 | 0,670 |
+| Ground | 32 | 1,950 / 1,815 / 1,765 | 1,815 |
+| Ground | 128 | 7,238 / 7,356 / 7,307 | 7,307 |
+| Volume | 12 | 0,094 / 0,094 / 0,094 | 0,094 |
+| Volume | 32 | 0,236 / 0,264 / 0,239 | 0,239 |
+| Volume | 128 | 0,907 / 0,891 / 0,897 | 0,897 |
+
+Les 26 tests ciblés passent sur Windows et Linux. Les quatre nouvelles
+catégories passent sous ASan/UBSan. Les compteurs concordent sur les
+deux OS. Les durées incluent le processus du banc et caractérisent ce
+build Debug. Formatage et nommage vérifiés. Voir les
+[commandes](../tools/test/DEVELOPMENT.md).

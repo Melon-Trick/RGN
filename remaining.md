@@ -301,8 +301,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le pic physique reste stable entre 4 et 12 fenêtres, avec une mesure
   séparée des résumés. Le [recalcul après refus de raffinement](docs/kernel.md#regional-route-repair)
   sélectionne un port parallèle après un `noPath` local établi et conserve
-  l'autorité en mouvement. La qualification à plus grande échelle et
-  la précision à grande translation restent ouvertes.
+  l'autorité en mouvement. Le [banc de portée et précision](docs/kernel.md#regional-route-scale)
+  sépare les budgets sur 188, 508 et 2 044 unités, avec un pic physique
+  stable. Il exerce une grande translation représentable et le refus d'une
+  ancre hors tolérance. Le raccord régional Ground–Volume natif et la perte
+  de disponibilité en cours de trajet restent à qualifier.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles
