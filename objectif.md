@@ -5,57 +5,66 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25r — Suivi de la trace d'une cible
+## Tâche courante — T26a — Composer les passes de smoothing
 
 ### Contexte et exigences
 
-U02, U03, U04, U06, U07 et U19 demandent
-TRAIL, le suivi derrière une cible selon son
-mouvement récent. FOLLOW_OFFSET suit un axe
-du repère, qui peut pointer ailleurs que le
-mouvement. Un virage doit permettre de suivre
-la trace récente dans l'ordre observé.
+U03, U04, U07, U19, U20 et U24 demandent un
+smoothing configurable, extensible et utilisable
+avec le même modèle physique. Le registre offre
+aujourd'hui un seul algorithme natif, greedy shortcut.
+`SmoothingPass` couvre des remplacements de phases
+sur une séquence versionnée. U24 demande une chaîne
+ordonnée et, dans le catalogue à construire, Catmull–Rom
+et la descente de gradient. U23 reste au backlog pour
+l'adaptateur joueur et le regard.
 
-### P01 — Choisir la référence de suivi
+### P01 — Chaîne bornée et publication commune
 
-Comparer un décalage derrière le cap, un point
-sur l'historique récent fourni par l'hôte et un
-suivi de route complet. Le décalage est simple
-en ligne droite. Une fenêtre de positions
-datées permet de retrouver le côté d'un virage
-déjà franchi. La planification complète traite
-les obstacles et transitions de locomotion,
-avec des coûts et responsabilités distincts.
-Évaluer une requête qui emprunte les observations
-sous limites explicites de travail et de taille,
-retourne une cible utilisable par le steering
-existant et refuse un historique insuffisant.
+Comparer le choix exclusif d'une stratégie, la
+composition ordonnée et une optimisation monolithique.
+Un choix exclusif ne compose pas les passes. Une
+optimisation monolithique rend leurs coûts et leurs
+capacités difficiles à isoler. Évaluer une chaîne
+dans le registre et le builder existants, avec le
+même contrat pour les stratégies natives et hôtes.
+Le budget de travail est cumulatif et les buffers
+temporaires et retenus doivent avoir des limites
+explicites pour l'ensemble de la préparation. Les
+jonctions obligatoires sont attachées à leur identité
+dans la séquence d'origine et leur correspondance
+doit rester vérifiable après les transformations.
+Le plan ou la session ne reçoit que le résultat
+complet admis sous ses révisions et permissions.
 
-Reynolds utilise un point derrière le leader.
-Nestlinger, Rumetshofer et Solmaz qualifient
-l'estimation d'une trace à partir d'une fenêtre
-bornée sur des véhicules réels. Coulter montre
-la sélection d'un point sur une trajectoire
-échantillonnée et décrit les limites géométriques
-du suivi. La sélection du point et l'admission du
-corps restent des responsabilités distinctes.
-[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
-[Nestlinger et al., Leader-Based Trajectory Following](https://doi.org/10.3390/electronics11121866) ·
-[Coulter, Pure Pursuit Path Tracking](https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm)
+MoveIt 2 ordonne ses adaptateurs de post-traitement.
+OMPL fournit plusieurs opérations géométriques avec
+validation d'état. Nav2 sépare les plugins de smoothing
+et leurs paramètres, notamment les contraintes du corps.
+Ces modèles guident la composition et la déclaration
+des capacités. La préparation physique et l'atomicité
+restent à établir dans le contrat RGN.
+[MoveIt 2, chaîne de planification](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OMPL, PathSimplifier](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
+[Nav2, Constrained Smoother](https://index.ros.org/p/nav2_constrained_smoother/)
 
 ### Critères de fin
 
-1. Définir l'ordre, les unités, les versions,
-   la fraîcheur et les quotas des observations.
-2. Vérifier ligne droite, virage, arrêt et trace
-   insuffisante avec des résultats déterministes.
-3. Exercer des phases Ground et Volume avec
-   admission, refus et repli observés.
-4. Actualiser le catalogue et documenter les limites
-   de la trace par rapport au suivi d'une route.
+1. Résoudre les stratégies et l'ordre depuis la
+   configuration commune et par profil. Conserver
+   l'utilisation d'une seule passe.
+2. Définir la préparation et les limites partagées,
+   le suivi des jonctions et les conditions de refus.
+3. Qualifier une chaîne réelle, le refus d'une passe,
+   l'épuisement des ressources et la publication via
+   les propriétaires existants.
+4. Identifier le raccord de propositions géométriques
+   pour Catmull–Rom et la descente de gradient, puis
+   porter ces stratégies dans les tranches suivantes.
 
 ### Prochaine action
 
-Auditer les primitives de distance curviligne et
-de cibles hôtes. Définir le contrat minimal et ses
-cas de discontinuité avant d'ajouter un résolveur.
+Auditer `SmoothingRegistry::prepare`, les permissions
+et la publication de Plan et Session. Identifier la
+représentation des jonctions, des révisions et des
+buffers qui permet la chaîne sans réécrire l'autorité.
