@@ -79,6 +79,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     }
 
     private static final Step[] STEPS = Step.values();
+    private static final long JUMP_SEQUENCE = 2;
     private final JavaPlugin plugin;
     private final Settings settings;
     private final NativeCase nativeCase;
@@ -91,6 +92,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private PlayerWindow window;
     private PlayerStop stop;
     private PlayerJump jump;
+    private PlayerJumpPrediction.Trace jumpTrace;
     private NativePlayerPhase nativePhase;
     private Sample blockedAt;
     private int blockedClientTicks;
@@ -106,6 +108,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         nativeCase = selectedCase == null ? null : NativeCase.valueOf(selectedCase);
         jumpSettings = Boolean.getBoolean("rgn.minecraft.player.jump") ? PlayerJump.Settings.load(settings.distance) : null;
         require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
+        require(jumpSettings == null || Math.IEEEremainder(jumpSettings.yaw() + 90.0, 360) == 0,
+            "The jump forecast requires the fixture view along positive X");
         var messenger = plugin.getServer().getMessenger();
         messenger.registerOutgoingPluginChannel(plugin, PlayerWire.ORDER_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PlayerWire.REVOKE_CHANNEL);
@@ -134,6 +138,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             var application = PlayerWire.applied(message);
             var reading = readApplication(lastObservedTick + 1);
             window.accept(application, actions, reading);
+            if (jump != null) {
+                jump.compare(jumpTrace, application, reading.sample(), supported(player),
+                    settings.motion.positionUncertainty());
+            }
             if (nativePhase != null) {
                 if (nativePhase.advancing()) {
                     releaseForStop(reading.sample(), nativePhase.advance(application, reading));
@@ -282,10 +290,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         }
         try {
             nativePhase = new NativePlayerPhase(player, reading, owner, settings.motion,
-                new PlayerGroundMotion.Drive(
-                    Float.parseFloat(System.getProperty("rgn.minecraft.player.ground-acceleration")),
-                    Float.parseFloat(System.getProperty("rgn.minecraft.player.input-scale")),
-                    Double.parseDouble(System.getProperty("rgn.minecraft.player.dead-zone"))),
+                PlayerGroundMotion.Drive.load(),
                 Double.parseDouble(System.getProperty("rgn.minecraft.player.acceleration-limit")),
                 settings.stopSteps);
             require(nativeCase != NativeCase.BLOCKED, "The native plan unexpectedly accepted the fixture wall");
@@ -355,8 +360,24 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private void observeJump(Sample sample) {
         if (jump == null) {
             require(supported(player) && neutral(), "Jump fixture requires an observed departure support");
+            if (window == null) {
+                send(new Order(owner, 1, settings.stopSteps, new Vec3(0, 0, 0),
+                    jumpSettings.yaw(), jumpSettings.pitch(), 0), 0, sample);
+                return;
+            }
+            require(!window.expired(sample.tick()), "Jump arming did not receive neutral input");
+            require(window.start().position().equals(sample.position()), "Player moved during jump arming");
+            window.observe(sample);
+            if (!window.complete()) {
+                return;
+            }
+            require(window.observations() >= 2 && window.latestReading().clientGroundFlag()
+                && window.latestReading().sample().position().equals(sample.position()),
+                "Jump arming requires consecutive support observations at rest");
+            jumpTrace = PlayerJumpPrediction.capture(player, sample.position(), settings.motion,
+                settings.surfaceCells, jumpSettings.jumpStep(), jumpSettings.steps());
             jump = new PlayerJump(sample, jumpSettings);
-            send(jump.order(owner), PlayerWire.FORWARD, sample);
+            send(jump.order(owner, JUMP_SEQUENCE), PlayerWire.FORWARD, sample);
             return;
         }
         if (stop != null) {
@@ -364,7 +385,9 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 require(supported(player), "Player did not stop on the landing support");
                 plugin.getLogger().info("RGN_PLAYER_JUMP lookTicks=" + jump.lookTicks()
                     + " airTicks=" + jump.airTicks() + " rise=" + jump.rise()
-                    + " dx=" + jump.landingTravel() + " quiet=" + stop.quietTicks());
+                    + " dx=" + jump.landingTravel() + " quiet=" + stop.quietTicks()
+                    + " predictedTicks=" + jump.comparedTicks() + " positionError=" + jump.positionError()
+                    + " velocityError=" + jump.velocityError());
                 finishProbe();
             }
             return;
@@ -372,7 +395,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         require(!window.expired(sample.tick()), "Jump application or landing was not observed");
         window.observe(sample);
         if (window.complete() && jump.landed()) {
-            releaseForStop(sample, new Revoke(owner, 1));
+            require(jump.comparedTicks() == jumpSettings.steps()
+                && jumpTrace.landingTick() == jumpSettings.jumpStep() + jump.airTicks(),
+                "Jump forecast was not corroborated through reception");
+            releaseForStop(sample, new Revoke(owner, JUMP_SEQUENCE));
         }
     }
 

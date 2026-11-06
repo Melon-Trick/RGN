@@ -981,6 +981,40 @@ l'enveloppe balayée, l'exécution groupée en C et le passage cubique vers
 une trace en Java. Dans les deux consommateurs, la modification du
 tampon d'entrée après préparation laisse les échantillons natifs valides.
 
+<a id="minecraft-player-jump-prediction"></a>
+
+### Prédiction par tick du saut sur sol plat
+
+Le banc observe d'abord une fenêtre neutre jusqu'à ce que Paper
+confirme le support et la pose immobile. Il lit ensuite les attributs
+de vitesse, de saut et de gravité du joueur ainsi que la friction
+du support. La fixture borne la zone de sol uniforme et l'espace
+balayé. Elle fournit les facteurs propres à Minecraft 26.1.2.
+
+Le modèle calcule chaque déplacement, applique le contact au sol
+puis met à jour les vitesses avec gravité et traînée. La vitesse
+verticale brute peut être négative au repos sur support, même si
+le déplacement vertical est nul. La trace contient les positions,
+les vitesses, les contacts et une enveloppe par tick. Chaque
+application est rapprochée de la position et du support lus par
+Paper. La vitesse et le déplacement déclarés par le client sont
+des diagnostics supplémentaires. Le banc conserve aussi les preuves
+indépendantes du regard, du retour sur support et du repos.
+[Mojang, client 26.1.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[Paper, attributs physiques](https://jd.papermc.io/paper/26.1.2/org/bukkit/attribute/Attribute.html) ·
+[LaValle, propagation d'une action](https://lavalle.pl/planning/ch14.pdf) ·
+[MuJoCo, ordre d'intégration](https://mujoco.readthedocs.io/en/stable/computation/index.html#numerical-integration)
+
+Le premier essai au spawn mesure 0,019600 bloc au premier tick,
+contre 0,098000 avec un appui établi. Le déplacement et la vitesse
+correspondent au régime aérien du client. Après observation neutre,
+les **24 positions Paper** et les **24 vitesses diagnostiquées par
+le client** concordent exactement avec la trace dans ce banc. Paper
+observe 7 ticks orientés avant l'appel, 11 ticks hors support, une
+montée de 1,252203 bloc et une réception à 3,062311 blocs du départ
+de la fenêtre. La libération du port est suivie de 24 ticks au repos.
+Les contrats ciblés passent sur Windows et Linux.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

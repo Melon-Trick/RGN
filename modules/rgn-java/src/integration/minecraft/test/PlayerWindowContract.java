@@ -31,6 +31,7 @@ public final class PlayerWindowContract {
         groundMotion();
         jumpInput();
         jumpObservation();
+        jumpPrediction();
     }
 
     private static void codec() {
@@ -203,6 +204,39 @@ public final class PlayerWindowContract {
             && jump.landingTravel() == 0.4, "anticipated look, observed rise and landing support");
         refuses(() -> jump.observe(takeoff, false, -90, 15));
         System.out.println("PASS jump observation rejects missing gaze, early landing and a second takeoff");
+    }
+
+    private static void jumpPrediction() {
+        var drive = new PlayerGroundMotion.Drive(0.21600002F, 0.98F, 0.003);
+        var model = new PlayerJumpPrediction(drive.acceleration(0.1F, 0.6F), (double) 0.02F * drive.inputScale(),
+            0.91F * 0.6F, 0.91F, 0.98F, 0.08, 0.42F, drive.deadZone());
+        var settings = new PlayerJump.Settings(-90, 15, 7, 24, 3, 0.5, 0.7, 0.2);
+        var start = new Sample(10, new Vec3(4.5, -60, 0.5));
+        var trace = model.trace(start.position(), settings.jumpStep(), settings.steps());
+        require(trace.steps().size() == 24 && trace.landingTick() == 18 && Math.abs(trace.rise() - 1.25220334) < 1e-8,
+            "pinned impulse and drag produce the expected contact timeline");
+        var takeoff = trace.steps().get(6);
+        var touchdown = trace.steps().get(17);
+        require(trace.steps().get(5).terminal().support().isPresent() && takeoff.terminal().support().isEmpty()
+            && touchdown.terminal().support().isPresent() && touchdown.terminal().position().y() == start.position().y()
+            && touchdown.sweep().minimum().y() == start.position().y()
+            && touchdown.sweep().maximum().y() == trace.steps().get(16).terminal().position().y(),
+            "sampled contact and sweep cover the actual descending tick");
+        refuses(() -> model.trace(start.position(), 7, 8));
+        refuses(() -> model.trace(start.position(), 0, 24));
+
+        var verifier = new PlayerJump(start, settings);
+        var first = trace.steps().getFirst().terminal();
+        var displacement = new Vec3(first.position().x() - start.position().x(), 0, 0);
+        var applied = new Applied(OWNER, 1, 1, 41, ACTIONS, first.velocity(), displacement);
+        var observed = new Sample(11, first.position());
+        refuses(() -> verifier.compare(trace, applied, start, true, MOTION.positionUncertainty()));
+        refuses(() -> verifier.compare(trace, applied, observed, false, MOTION.positionUncertainty()));
+        verifier.compare(trace, applied, observed, true, MOTION.positionUncertainty());
+        refuses(() -> verifier.compare(trace, applied, observed, true, MOTION.positionUncertainty()));
+        require(verifier.comparedTicks() == 1 && verifier.positionError() == 0 && verifier.velocityError() == 0,
+            "application samples are ordered and checked against Paper");
+        System.out.println("PASS pinned jump prediction, contact envelope, and independent observation refusals");
     }
 
     private static PlayerWindow window() {

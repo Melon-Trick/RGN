@@ -405,6 +405,39 @@ passent sur Windows et Linux. Le cas mixte confirme le maintien
 de l'autorité à la jonction, la copie des données et la réception.
 Les refus couvrent les bornes, les quotas et la collision.
 
+### P13 — Prédire et confronter chaque tick Minecraft
+
+Le modèle hôte prend les attributs observés de locomotion, de saut
+et de gravité ainsi que la friction du support. Le profil de la
+version cliente fournit la traînée et les facteurs d'entrée.
+Le calcul distingue l'impulsion, le déplacement et la mise à jour
+de la vitesse, avec réception sur un support plan vérifié. Il
+produit les états et enveloppes attendus avant toute application.
+Une fenêtre neutre confirme l'appui et la pose immobile avant la
+prédiction. La géométrie de support au spawn ne prouve pas que le
+client a déjà effectué son premier tick de contact.
+Le cas initial couvre le sol plat uniforme de la fixture et la
+commande avant sans sprint. Les contacts complexes devront être
+déclarés à partir de leur géométrie et de leur physique hôte.
+
+La position Paper corrélée au numéro de tick valide la prédiction.
+La vitesse et le déplacement annoncés par le client corroborent
+l'application mais restent des diagnostics. Écarter un ajustement
+du modèle à partir des positions déjà observées et un calcul de
+vitesse basé sur l'intervalle des ticks serveur.
+[Mojang, client 26.1.2 inspecté par javap](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[Paper, attributs physiques](https://jd.papermc.io/paper/26.1.2/org/bukkit/attribute/Attribute.html) ·
+[LaValle, propagation par action](https://lavalle.pl/planning/ch14.pdf) ·
+[MuJoCo, ordre d'intégration](https://mujoco.readthedocs.io/en/stable/computation/index.html#numerical-integration)
+
+Le premier banc sans phase neutre a observé 0,019600 bloc
+au premier tick pour 0,098000 prédit au sol. La vitesse
+diagnostiquée et ce déplacement correspondent au régime aérien
+du client, malgré le support géométrique déjà présent sur Paper.
+Après observation au neutre, les [24 ticks Paper](docs/build.md#minecraft-player-jump-prediction)
+concordent avec la trace sur les positions et le support. Les
+vitesses diagnostiquées par le client concordent également.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -422,8 +455,7 @@ Les refus couvrent les bornes, les quotas et la collision.
 
 ### Prochaine action
 
-Décrire la physique discrète du joueur connecté à partir de
-l'impulsion, de la traînée et des contacts de son hôte. Comparer
-les ticks prévus aux observations Paper, puis utiliser la trace
-pour préparer le saut et la consigne de regard issue des appuis.
-Qualifier une réception sur l'appui choisi et un passage refusé.
+Préparer et admettre le saut dans le noyau à partir de la trace
+du joueur. Valider le corps et la réception, puis dériver la
+consigne de regard des appuis du guide. Qualifier un passage
+refusé et une réception observée sous l'autorité native.

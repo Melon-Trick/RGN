@@ -35,7 +35,8 @@ NATIVE_EXPECTED = ("NATIVE_PHASE", "DONE")
 NATIVE_PASS = re.compile(r"RGN_PLAYER_NATIVE_PHASE work=\d+ dx=\S+ vx=\S+ brakeDx=\S+ quiet=\d+")
 BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_BLOCKED clientTicks=\d+ serverTicks=\d+")
 LOST_PASS = re.compile(r"RGN_PLAYER_NATIVE_LOST sequence=\d+ dx=\S+ quiet=\d+")
-JUMP_PASS = re.compile(r"RGN_PLAYER_JUMP lookTicks=\d+ airTicks=\d+ rise=\S+ dx=\S+ quiet=\d+")
+JUMP_PASS = re.compile(r"RGN_PLAYER_JUMP lookTicks=\d+ airTicks=\d+ rise=\S+ dx=\S+ quiet=\d+"
+                       r" predictedTicks=\d+ positionError=\S+ velocityError=\S+")
 SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "blocked": ("NATIVE_BLOCKED", "DONE"), "lost": ("NATIVE_LOST", "DONE"),
              "jump": ("JUMP", "DONE")}
@@ -148,7 +149,8 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
     jump_args = ["-Drgn.minecraft.player.jump=true",
                  *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["jump"].items())]
     case_args = {"transport": (), "jump": jump_args}.get(scenario, native_args)
-    return [java, *case_args, "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
+    drive_args = (f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["groundDrive"].items())
+    return [java, *case_args, *drive_args, "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
             f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true", "-Drgn.minecraft.player.probe=true",
             f"-Drgn.minecraft.player.name={settings['player']}",
             f"-Drgn.minecraft.player.startup={settings['startupTicks']}",

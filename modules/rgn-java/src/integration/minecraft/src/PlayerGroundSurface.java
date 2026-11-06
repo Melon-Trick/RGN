@@ -3,15 +3,19 @@ package rgn.minecraft.probe;
 
 import java.util.OptionalDouble;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 
 /** Live geometry for the flat, uniform ground model in the connected probe. */
 final class PlayerGroundSurface {
     private PlayerGroundSurface() {}
 
     static OptionalDouble slipperiness(Player player, double range, int maximumCells) {
-        var world = player.getWorld();
-        var box = player.getBoundingBox().expand(range, 0, range);
+        return slipperiness(player.getWorld(), player.getBoundingBox().expand(range, 0, range), maximumCells);
+    }
+
+    static OptionalDouble slipperiness(World world, BoundingBox box, int maximumCells) {
         int minX = (int) Math.floor(box.getMinX());
         int maxX = (int) Math.floor(Math.nextDown(box.getMaxX()));
         int minZ = (int) Math.floor(box.getMinZ());

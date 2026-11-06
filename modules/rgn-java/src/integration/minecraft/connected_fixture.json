@@ -21,12 +21,17 @@
     "jump-steps": 24,
     "look-ticks": 3,
     "look-tolerance": 0.5,
-    "minimum-rise": 0.7
+    "minimum-rise": 0.7,
+    "air-speed": 0.02,
+    "vertical-drag": 0.98,
+    "jump-factor": 1.0
   },
-  "nativePhase": {
+  "groundDrive": {
     "ground-acceleration": 0.21600002,
     "input-scale": 0.98,
-    "dead-zone": 0.003,
+    "dead-zone": 0.003
+  },
+  "nativePhase": {
     "acceleration-limit": 1.0,
     "gravity": 0.08,
     "phase-work": 4096,

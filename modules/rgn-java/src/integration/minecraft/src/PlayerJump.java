@@ -3,8 +3,10 @@ package rgn.minecraft.probe;
 
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
+import rgn.minecraft.probe.PlayerJumpPrediction.Trace;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;
+import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Order;
 
 /** Observation of one fixture passage from vanilla client tick markers on Paper. */
@@ -38,15 +40,40 @@ final class PlayerJump {
     private double rise;
     private double landingTravel;
     private boolean landed;
+    private int comparedTicks;
+    private double positionError;
+    private double velocityError;
 
     PlayerJump(Sample start, Settings settings) {
         this.start = start;
         this.settings = settings;
     }
 
-    Order order(Revision owner) {
-        return new Order(owner, 1, settings.steps(), new Vec3(1, 0, 0),
+    Order order(Revision owner, long sequence) {
+        return new Order(owner, sequence, settings.steps(), new Vec3(1, 0, 0),
             settings.yaw(), settings.pitch(), settings.jumpStep());
+    }
+
+    // The position and contact come from Paper. Client velocities and
+    // displacements only corroborate the selected simulation tick.
+    void compare(Trace trace, Applied application, Sample sample, boolean supported, double tolerance) {
+        require(application.step() == comparedTicks + 1 && application.step() <= trace.steps().size(),
+            "Jump forecast comparison is missing an ordered tick");
+        var current = trace.steps().get(comparedTicks).terminal();
+        var previous = comparedTicks == 0 ? trace.initial() : trace.steps().get(comparedTicks - 1).terminal();
+        double position = distance(sample.position(), current.position());
+        double velocity = distance(application.velocity(), current.velocity());
+        var displacement = new Vec3(current.position().x() - previous.position().x(),
+            current.position().y() - previous.position().y(), current.position().z() - previous.position().z());
+        double displacementError = distance(application.displacement(), displacement);
+        require(supported == current.support().isPresent() && position <= tolerance
+                && velocity <= tolerance && displacementError <= tolerance,
+            "Jump prediction differed at tick " + application.step() + " position=" + position
+                + " velocity=" + velocity + " displacement=" + displacementError + " support=" + supported
+                + " observed=" + sample.position() + " predicted=" + current);
+        positionError = Math.max(positionError, position);
+        velocityError = Math.max(velocityError, velocity);
+        ++comparedTicks;
     }
 
     // Constant state and work per vanilla tick marker. The host supplies pose,
@@ -77,6 +104,13 @@ final class PlayerJump {
     int airTicks() { return airTicks; }
     double rise() { return rise; }
     double landingTravel() { return landingTravel; }
+    int comparedTicks() { return comparedTicks; }
+    double positionError() { return positionError; }
+    double velocityError() { return velocityError; }
+
+    private static double distance(Vec3 a, Vec3 b) {
+        return Math.hypot(Math.hypot(a.x() - b.x(), a.y() - b.y()), a.z() - b.z());
+    }
 
     private static void require(boolean condition, String message) {
         if (!condition) {

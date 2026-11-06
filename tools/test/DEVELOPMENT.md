@@ -457,6 +457,10 @@ couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,
 le refus pour collision, la copie retenue après fermeture de l'arène
 et la réception observée sous la même autorité.
+Pour T27c/P13, `--jump` exerce la [prédiction par tick](../../docs/build.md#minecraft-player-jump-prediction)
+après observation au neutre. Vérifier les états et les enveloppes,
+le rejet d'une position ou d'un contact incohérent, et la corrélation
+de tous les ticks prédits avec Paper.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

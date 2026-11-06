@@ -9,6 +9,12 @@ import rgn.minecraft.probe.PlayerWindow.Reading;
 record PlayerGroundMotion(float drag, double packetDistance, double maximumStep, double numericTolerance) {
     record Estimate(Vec3 velocity, double maximumError) {}
     record Drive(float groundAcceleration, float inputScale, double deadZone) {
+        static Drive load() {
+            return new Drive(Float.parseFloat(System.getProperty("rgn.minecraft.player.ground-acceleration")),
+                Float.parseFloat(System.getProperty("rgn.minecraft.player.input-scale")),
+                Double.parseDouble(System.getProperty("rgn.minecraft.player.dead-zone")));
+        }
+
         Drive {
             if (!Float.isFinite(groundAcceleration) || groundAcceleration <= 0
                 || !Float.isFinite(inputScale) || inputScale <= 0 || inputScale > 1
