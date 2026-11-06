@@ -5,57 +5,61 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24h — Évitement sous limite d'accélération
+## Tâche courante — T24i — Enchaîner les phases locales sous la même autorité
 
 ### Contexte et exigences
 
-U02, U04, U19 et U21 demandent des vitesses compatibles avec
-la locomotion. L'[approche directe](docs/kernel.md#direct-steering-avoidance)
-et le [suivi guidé](docs/kernel.md#oriented-following-avoidance)
-partagent l'évitement. Le [plan hôte](docs/kernel.md#planar-avoidance)
-contraint désormais la vitesse terminale. La préférence initiale
-peut déjà respecter l'accélération, mais une projection d'évitement
-peut la déplacer en dehors de la variation atteignable. L'admission
-refuse alors la phase, même si une autre vitesse satisferait
-l'accélération et le voisinage. Le
-[banc Paper](docs/build.md#minecraft-ground-pending) attend
+U02, U04, U06 et U19 demandent une composition de steering et
+d'évitement utilisable pour des agents qui réagissent au monde.
+L'[approche directe](docs/kernel.md#direct-steering-avoidance)
+prépare une seule phase et libère le mouvement à sa fin. Le
+[suivi guidé orienté](docs/kernel.md#oriented-following-avoidance)
+en prépare plusieurs sous la même autorité, avec observation et
+validation à chaque frontière. L'[enveloppe atteignable](docs/kernel.md#reachable-avoidance)
+borne la variation de vitesse d'une phase. Elle n'établit pas ce
+que l'hôte peut faire quand la phase finit sans successeur.
+Le [banc Paper](docs/build.md#minecraft-ground-pending) attend
 toujours l'acceptation de l'EULA.
 
-### P01 — Chercher dans l'enveloppe atteignable
+### P01 — Observer avant la prochaine admission
 
-Vérifier comment décrire la variation maximale à partir de la
-vitesse observée, de la durée et des limites du modèle. Étudier
-l'intersection de l'enveloppe de variation avec la boule de vitesse,
-les demi-espaces des voisins et le plan hôte optionnel. Distinguer
-la borne de variation terminale, les limites physiques sur la phase
-entière et le cas d'une survitesse observée. Une solution géométrique
-ne dispense ni du modèle hôte ni du contrôle continu.
+Auditer les transitions et reçus de `MovementExecution` pour
+réutiliser le même propriétaire et la préparation d'une phase
+locale, sans construire un guide fictif. La prochaine cible,
+le voisinage et le permis doivent correspondre à l'état
+physique confirmé à la frontière. Borner la préparation,
+la résidence et le temps de validité de la continuation.
+Distinguer la fin voulue, le refus de la nouvelle phase et
+un reçu encore inconnu.
 
-Limiter la variation après projection peut casser une contrainte
-de voisinage. Une grille de vitesses pourrait manquer une région
-faisable étroite et changer le coût en fonction de la résolution.
-Examiner si le calcul incrémental actuel peut traiter l'intersection
-des boules et de leurs sections sans allouer un second espace de
-travail ni agrandir le budget. Conserver les refus pour intersection
-vide ou certification numérique impossible.
-[Fox, Burgard et Thrun, fenêtre dynamique atteignable](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
-[Van den Berg et al., contraintes ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
-[Boyd et Vandenberghe, projection sur un ensemble convexe](https://web.stanford.edu/~boyd/cvxbook/)
+Libérer puis réclamer le corps à chaque phase expose une
+frontière d'autorité. Continuer avec une observation prédite
+ou réutiliser le dernier permis peut prolonger une trajectoire
+au-delà de sa couverture. Vérifier comment intégrer un maintien
+ou un arrêt explicitement réalisé et vérifié par l'hôte si la
+prochaine phase est refusée. Un état mobile ne devient pas un
+arrêt par simple changement d'état logiciel. Les garanties
+du contrôle à horizon glissant dépendent des hypothèses
+terminales et du modèle physique.
+[Fox, Burgard et Thrun, commandes à horizon borné](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[Mayne et al., contrôle à horizon glissant et faisabilité](https://experts.illinois.edu/en/publications/constrained-model-predictive-control-stability-and-optimality/) ·
+[LaValle, planification sous contraintes différentielles](https://lavalle.pl/planning/ch14.pdf)
 
 ### Critères de fin
 
-1. Définir les limites applicables et leur provenance, y compris pour
-   les phases orientées et les observations déjà en survitesse.
-2. Chercher et certifier une vitesse dans l'ensemble atteignable
-   sans affaiblir les contraintes de voisinage ni les quotas.
-3. Qualifier une phase où la projection habituelle est irréalisable
-   et où une solution atteignable existe, en plan et en espace.
-4. Vérifier les refus, la trajectoire observée et les régressions
-   des phases sans cette sélection et des guides.
-5. Documenter les coûts, les preuves et les capacités encore ouvertes.
+1. Préparer les phases locales successives depuis l'observation
+   confirmée, avec un budget cumulé et une seule autorité.
+2. Borner la transition et son règlement par reçus. Un snapshot,
+   un permis ou une observation périmée ne publient aucun effet.
+3. Observer au moins deux phases successives au sol et en volume,
+   dont un changement de cible ou de voisinage.
+4. Vérifier le comportement à la frontière en cas de refus, perte
+   d'observation, interruption et reçu inconnu, sans arrêt fictif.
+5. Documenter les garanties, la portée de l'hôte et les régressions
+   de la phase locale isolée et du suivi guidé.
 
 ### Prochaine action
 
-Construire le témoin analytique dans le corpus du projecteur.
-Auditer ensuite le calcul de l'enveloppe à partir des profils
-et de l'observation courante avant de définir le contrat de phase.
+Comparer la fin de la phase locale, la transition guidée et le
+relais régional. Identifier le point où réutiliser la préparation
+locale et l'admission à partir de la frontière observée.
