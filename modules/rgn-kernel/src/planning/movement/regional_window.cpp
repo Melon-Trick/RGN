@@ -45,6 +45,7 @@ struct RegionalMovementWindow::Storage {
     std::array<MovementSourceLink, 1> link{};
     std::optional<JoinedMovementSource> joined;
     RegionalMovementEndpoints endpoints{};
+    SourceRevision revision{};
 };
 
 RegionalMovementWindow::RegionalMovementWindow(std::unique_ptr<Storage> storage) noexcept
@@ -59,6 +60,12 @@ MovementSource& RegionalMovementWindow::source() noexcept {
 }
 const RegionalMovementEndpoints& RegionalMovementWindow::endpoints() const noexcept {
     return storage_->endpoints;
+}
+SourceRevision RegionalMovementWindow::revision() const noexcept {
+    return storage_ ? storage_->revision : SourceRevision{};
+}
+bool RegionalMovementWindow::current() const noexcept {
+    return storage_ && storage_->joined->revision() == storage_->revision;
 }
 
 RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& provider,
@@ -133,6 +140,7 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
             (void)state(links.front().target, right.bounds);
         }
         require(storage->joined->revision() == request.revision, Status::stale);
+        storage->revision = request.revision;
         result.status = Status::ready;
     } catch (Failure failure) {
         result.status = failure.status;

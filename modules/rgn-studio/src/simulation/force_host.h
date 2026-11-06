@@ -339,6 +339,11 @@ public:
                 command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}};
         if (command.before().body.value != identity_.value)
             return declined(command, {ExecutionIssue::invalidInput});
+        if (command.regionalRevision())
+            return declined(command,
+                            {ExecutionIssue::movementFailure,
+                             MovementStatus::unsupported,
+                             MovementRefusal::capability});
         if (command.kind() == MovementCommandKind::begin)
             return begin(command, context);
         if (state_.owner != command.execution())

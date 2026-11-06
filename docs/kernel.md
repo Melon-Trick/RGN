@@ -6460,3 +6460,57 @@ Les cinq catégories et onze régressions directes passent sous Windows
 et Linux. Les cinq catégories passent aussi sous ASan/UBSan. Les deux
 consommateurs des SDK installés vérifient le lien de la nouvelle API.
 Formatage et nommage vérifiés. Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-movement-execution"></a>
+
+## Exécution et libération d'une fenêtre — T19c/D88
+
+`NavigationBuilder::buildRegional` consomme la fenêtre et déduit les
+états canoniques dans le repère commun. Il réutilise la recherche et la
+préparation du plan statique. Le fournisseur de fenêtre sélectionne ses
+modèles sous le contrat des sources avancées. Le plan transfère la
+fenêtre avec la séquence à l'unique `MovementExecution`. Les révisions de la fenêtre
+et du monde conditionnent l'admission. Chaque commande régionale de
+mouvement porte la révision du raccord. L'hôte doit la contrôler
+atomiquement avec le corps, l'observation et le propriétaire, puis
+l'indiquer dans le reçu appliqué. Le reçu d'interruption reste lié au
+propriétaire physique et à son état courant. L'hôte Studio refuse avant
+effet les commandes régionales, en attendant son raccord au fournisseur.
+
+Un reçu inconnu ou incomplet laisse la commande et ses deux régions en
+attente. Une fin résolue et sans autorité rend la fenêtre. Une arrivée
+réussie expose l'observation effectivement reçue, avec sa posture, son
+support et sa vitesse. La révision périmée empêche une nouvelle commande
+et laisse l'interruption physique disponible. Le contrôle régional
+ajoute O(1) travail et stockage par commande hors métadonnées de
+l'hôte, coûts de réclamation et validation physique. Le plan ou
+l'exécution détient une seule fenêtre, sans table de reçus parallèle.
+L'annulation d'un départ non engagé reste sans rappel. Sa fenêtre est
+rendue lors de l'opération d'exécution suivante ou à la destruction.
+
+Les gardes des automates hybrides motivent la liaison entre mode et
+observation. Simplex sépare l'admission du mouvement et le recours
+physique. La sémantique de RPC distingue l'incertitude d'un refus
+confirmé. RGN applique ces idées dans son protocole local. Une libération
+à la fin de la recherche aurait perdu la garde de révision. Un autre
+propriétaire aurait dupliqué la réconciliation des commandes.
+[Henzinger et al.](https://www2.eecs.berkeley.edu/Pubs/TechRpts/1998/3418.html),
+[Rivera et al.](https://www.sei.cmu.edu/library/an-architectural-description-of-the-simplex-architecture/),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+Le raccord Ground–Volume natif exécute trois phases dans un repère
+translaté et tourné, avec vitesse non nulle au port et à l'arrivée.
+Le corpus de rotation utilise des sources synthétiques, une intégration
+cubique indépendante et un relais à vitesse nulle sur support. Avec
+4 fenêtres, il consomme 420 crédits pour un pic de 768 octets PMR.
+Avec 12, il consomme 1 260 crédits pour le même pic. Après chaque reçu
+final, les régions sont rendues avant la destruction de l'autorité
+terminée. Les octets mesurent les allocations PMR de la fixture, avec
+contrôles fixes, programme hôte et RSS hors mesure. Le corpus ne couvre
+pas encore la rotation de fournisseurs natifs ou la continuité entre
+deux fenêtres à vitesse non nulle.
+
+Les 36 tests ciblés et les consommateurs des SDK passent sous Windows
+et Linux. Dix scénarios passent sous ASan/UBSan. Le formatage et le
+nommage des unités et headers modifiés sont vérifiés. Voir les
+[commandes](../tools/test/DEVELOPMENT.md).

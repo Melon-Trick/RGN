@@ -106,6 +106,7 @@ public:
     virtual const MovementSequence* prepared() const noexcept = 0;
     virtual NavigationSmoothing
     smooth(const SmoothingRegistry&, SmoothingPermissions, SourceRevision, WorkBudget&) = 0;
+    // Regional plans keep the sequence and window together through execution.
     virtual std::unique_ptr<MovementSequence> takeSequence() noexcept = 0;
     // One transfer, no new heap/control object. Same authority as direct users.
     virtual std::optional<MovementExecution> execution(SourceRevision) = 0;
@@ -320,6 +321,11 @@ public:
                           SourceRevision,
                           WorkBudget&,
                           std::pmr::memory_resource&) const;
+    // Consumes a loaded window and takes its canonical endpoints. Configure
+    // body, world, static search and profile; the window selects the source.
+    // The regional lease moves with admission to MovementExecution.
+    NavigationBuild
+    buildRegional(RegionalMovementWindow, WorkBudget&, std::pmr::memory_resource&) const;
     // Requires real owners for current world, snapshot and retained native/source
     // inputs. No default quotas/registry fallback. Common/profile config is copied.
     NavigationSessionBuild buildSession(MovementState initial,
@@ -329,6 +335,12 @@ public:
                                         std::pmr::memory_resource&) const;
 
 private:
+    NavigationBuild buildStatic(MovementState initial,
+                                MovementState terminal,
+                                SourceRevision,
+                                WorkBudget&,
+                                std::pmr::memory_resource&,
+                                std::optional<RegionalMovementWindow>) const;
     SteeringEvaluation evaluateSteering(const SteeringRegistry&,
                                         std::span<const SteeringTerm>,
                                         const SteeringComposition*,

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 #include <vector>
 
 namespace rgn {
@@ -130,6 +131,24 @@ public:
     bool current() const noexcept {
         return world_.revision() == worldRevision_ && source_->revision() == sourceRevision_;
     }
+    bool admissionCurrent() const noexcept {
+        return world_.revision() == worldRevision_ && (!regional_ || regional_->current());
+    }
+    bool admitRegion() {
+        if (!regional_)
+            return true;
+        const bool current = admissionCurrent();
+        if (current && !cancelled_ && !fault_)
+            return true;
+        report_.phase = cancelled_ ? NavigationPhase::cancelled : NavigationPhase::failed;
+        report_.problem =
+            cancelled_ ? NavigationProblem{}
+            : fault_   ? NavigationProblem{NavigationIssue::invalidInput}
+                       : NavigationProblem{NavigationIssue::stale, SearchSourceStatus::stale};
+        sequence_.reset();
+        retire();
+        return false;
+    }
     void health() {
         require(!cancelled_, NavigationIssue::invalidInput);
         require(!fault_, NavigationIssue::invalidInput);
@@ -145,6 +164,8 @@ public:
         source_ = nullptr;
         std::pmr::vector<SearchPathStep> empty(&pathMemory_);
         path_.swap(empty);
+        if (report_.phase != NavigationPhase::ready)
+            regional_.reset();
     }
     NavigationReport advance(std::uint64_t maximum) override {
         if (busy_) {
@@ -191,6 +212,8 @@ public:
         cancelled_ = true;
         if (busy_)
             return;
+        busy_ = true;
+        Leave leave{busy_};
         if (report_.phase == NavigationPhase::planning || report_.phase == NavigationPhase::ready) {
             report_.phase = NavigationPhase::cancelled;
             sequence_.reset();
@@ -232,7 +255,7 @@ public:
             upstream_,
             [&] {
                 require(!cancelled_ && !fault_, NavigationIssue::invalidInput);
-                stale = world_.revision() != worldRevision_;
+                stale = !admissionCurrent();
                 require(!stale, NavigationIssue::stale);
                 require(!work.exhausted(), NavigationIssue::workLimit);
             });
@@ -243,6 +266,7 @@ public:
                               : fault_   ? NavigationProblem{NavigationIssue::invalidInput}
                                          : result.problem;
             sequence_.reset();
+            regional_.reset();
             if (cancelled_) {
                 report_.phase = NavigationPhase::cancelled;
                 report_.problem = {};
@@ -258,7 +282,8 @@ public:
             fault_ = true;
             return {};
         }
-        return report_.phase == NavigationPhase::ready ? std::move(sequence_) : nullptr;
+        return report_.phase == NavigationPhase::ready && !regional_ ? std::move(sequence_)
+                                                                     : nullptr;
     }
     std::optional<MovementExecution> execution(SourceRevision identity) override {
         if (busy_) {
@@ -268,6 +293,10 @@ public:
         if (report_.phase != NavigationPhase::ready || !sequence_
             || navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return {};
+        busy_ = true;
+        Leave leave{busy_};
+        if (!admitRegion())
+            return {};
         return std::optional<MovementExecution>(std::in_place,
                                                 std::move(sequence_),
                                                 world_,
@@ -276,7 +305,9 @@ public:
                                                 configuration_.values().checks,
                                                 identity,
                                                 work_,
-                                                upstream_);
+                                                upstream_,
+                                                std::shared_ptr<const MovementPhasePolicy>{},
+                                                std::exchange(regional_, std::nullopt));
     }
     bool execution(std::optional<MovementExecution>& destination,
                    SourceRevision identity) override {
@@ -287,6 +318,10 @@ public:
         if (destination || report_.phase != NavigationPhase::ready || !sequence_
             || navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return false;
+        busy_ = true;
+        Leave leave{busy_};
+        if (!admitRegion())
+            return false;
         destination.emplace(std::move(sequence_),
                             world_,
                             nullptr,
@@ -294,7 +329,9 @@ public:
                             configuration_.values().checks,
                             identity,
                             work_,
-                            upstream_);
+                            upstream_,
+                            std::shared_ptr<const MovementPhasePolicy>{},
+                            std::exchange(regional_, std::nullopt));
         return true;
     }
     NavigationAdmission follow(std::optional<MovementExecution>& destination,
@@ -320,7 +357,7 @@ public:
         bool stale = false;
         const auto guard = [&] {
             require(!cancelled_ && !fault_, NavigationIssue::invalidInput);
-            stale = world_.revision() != worldRevision_;
+            stale = !admissionCurrent();
             require(!stale, NavigationIssue::stale);
             require(!work_.exhausted(), NavigationIssue::workLimit);
             require(!preparationWork.exhausted(), NavigationIssue::workLimit);
@@ -345,7 +382,8 @@ public:
                                         identity,
                                         work_,
                                         upstream_,
-                                        std::move(prepared.policy));
+                                        std::move(prepared.policy),
+                                        std::exchange(regional_, std::nullopt));
                     result.committed = true;
                     result.status = NavigationAdmissionStatus::ready;
                 }
@@ -370,6 +408,7 @@ public:
                               : fault_   ? NavigationProblem{NavigationIssue::invalidInput}
                                          : NavigationProblem{NavigationIssue::stale};
             sequence_.reset();
+            regional_.reset();
             if (result.committed)
                 destination->requestInterruption();
             if (cancelled_) {
@@ -417,6 +456,7 @@ public:
     std::shared_ptr<GroundStateSampler> samplerOwner_;
     std::shared_ptr<const Volume> volumeOwner_;
     std::shared_ptr<MovementSource> sourceOwner_;
+    std::optional<RegionalMovementWindow> regional_;
     NavigationConfiguration configuration_;
     MovementWorld& world_;
     MovementSequenceRequest request_;
@@ -576,6 +616,25 @@ NavigationBuild NavigationBuilder::build(MovementState initial,
                                          SourceRevision revision,
                                          WorkBudget& work,
                                          std::pmr::memory_resource& upstream) const {
+    return buildStatic(initial, terminal, revision, work, upstream, {});
+}
+NavigationBuild NavigationBuilder::buildRegional(RegionalMovementWindow window,
+                                                 WorkBudget& work,
+                                                 std::pmr::memory_resource& upstream) const {
+    const auto revision = window.revision();
+    if (!revision.identity)
+        return {{NavigationIssue::invalidInput}, {}};
+    const auto request = window.endpoints().request;
+    return buildStatic(
+        request.initial, request.terminal, revision, work, upstream, std::move(window));
+}
+NavigationBuild
+NavigationBuilder::buildStatic(MovementState initial,
+                               MovementState terminal,
+                               SourceRevision revision,
+                               WorkBudget& work,
+                               std::pmr::memory_resource& upstream,
+                               std::optional<RegionalMovementWindow> regional) const {
     if (busy_) {
         fault_ = true;
         return {{NavigationIssue::invalidInput}, {}};
@@ -585,8 +644,16 @@ NavigationBuild NavigationBuilder::build(MovementState initial,
     std::optional<detail::QuotaResource> scratch;
     try {
         require(!fault_, NavigationIssue::invalidInput);
-        require(body_ && world_ && configuration_ && search_ && (ground_ || volume_ || source_),
+        require(body_ && world_ && configuration_ && search_
+                    && (ground_ || volume_ || source_ || regional),
                 NavigationIssue::invalidSettings);
+        require(!regional || (!ground_ && !volume_ && !source_), NavigationIssue::invalidSettings);
+        if (regional) {
+            require(regional->endpoints().request.body.value == body_->value,
+                    NavigationIssue::invalidInput);
+            if (!regional->current())
+                sourceStatus(SearchSourceStatus::stale);
+        }
         require((!worldOwner_ || worldOwner_.use_count() > 0)
                     && (!meshOwner_ || meshOwner_.use_count() > 0)
                     && (!samplerOwner_ || samplerOwner_.use_count() > 0)
@@ -598,8 +665,9 @@ NavigationBuild NavigationBuilder::build(MovementState initial,
         // even an explicit empty selection. Check before any source callback.
         const auto resolvedMovements = configuration_->hasMovements();
         require(!resolvedMovements || !movementsSelected_, NavigationIssue::invalidSettings);
-        require(!source_ || !movementsSelected_, NavigationIssue::invalidSettings);
-        require(!source_ || !resolvedMovements, NavigationIssue::unsupported);
+        const bool advanced = source_ || regional;
+        require(!advanced || !movementsSelected_, NavigationIssue::invalidSettings);
+        require(!advanced || !resolvedMovements, NavigationIssue::unsupported);
         require(initial.position.finite() && initial.velocity.finite() && terminal.position.finite()
                     && terminal.velocity.finite(),
                 NavigationIssue::invalidInput);
@@ -662,6 +730,12 @@ NavigationBuild NavigationBuilder::build(MovementState initial,
             plan->ownedSource_ = std::move(built.source);
             start = built.initialState;
             goal = built.goalState;
+        } else if (regional) {
+            plan->regional_ = std::move(regional);
+            plan->source_ = &plan->regional_->source();
+            const auto& endpoints = plan->regional_->endpoints();
+            start = endpoints.initial;
+            goal = endpoints.terminal;
         } else {
             plan->source_ = source_->source;
             start = source_->initial;

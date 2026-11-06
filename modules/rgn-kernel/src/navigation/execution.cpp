@@ -46,12 +46,6 @@ bool valid(const ExecutionProblem& problem) {
             return false;
     }
 }
-struct Leave {
-    bool& busy;
-    ~Leave() {
-        busy = false;
-    }
-};
 
 // Scoped composition for preparation only. Source/physics remain the host's,
 // and the common preparation attempt owns trajectory callbacks and its quota.
@@ -149,16 +143,25 @@ MovementExecution::MovementExecution(std::unique_ptr<MovementSequence> movements
                                      SourceRevision execution,
                                      WorkBudget& work,
                                      std::pmr::memory_resource& upstream,
-                                     std::shared_ptr<const MovementPhasePolicy> policy) noexcept
+                                     std::shared_ptr<const MovementPhasePolicy> policy,
+                                     std::optional<RegionalMovementWindow> regional) noexcept
     : movements_(std::move(movements)), queries_(queries), junctionChecks_(checks), world_(world),
       settings_(settings), execution_(execution), work_(work), upstream_(upstream),
-      policy_(std::move(policy)) {
+      policy_(std::move(policy)), regional_(std::move(regional)) {
     if (policy_ && policy_.use_count() > 0)
         policyRevision_ = policy_->revision();
     if (movements_ && !movements_->phases().empty()) {
         model_ = movements_->phases().front().model;
         candidate_ = movements_->phases().front().candidate;
     }
+}
+MovementExecution::Leave::~Leave() {
+    // Release only after the outer callback stack has unwound. A pending
+    // command may already have effects and still requires reconciliation.
+    if (owner.regional_ && terminal(owner.phase_) && !owner.pending_
+        && owner.authority_ == ExecutionAuthority::notOwned)
+        owner.regional_.reset();
+    owner.busy_ = false;
 }
 ExecutionReport MovementExecution::report() const noexcept {
     return {phase_,
@@ -172,6 +175,11 @@ ExecutionReport MovementExecution::report() const noexcept {
             elapsed_,
             peakPreparationBytes_,
             policyReport_};
+}
+std::optional<MovementObservation> MovementExecution::arrival() const noexcept {
+    return phase_ == ExecutionPhase::completed && authority_ == ExecutionAuthority::notOwned
+               ? observed_
+               : std::nullopt;
 }
 std::optional<MovementEngagement> MovementExecution::engagement() const noexcept {
     if (busy_ || pending_ || phase_ != ExecutionPhase::active || phaseFinished_
@@ -195,6 +203,8 @@ bool MovementExecution::validSettings() const noexcept {
                    && junctionChecks_->velocityTolerance >= 0));
 }
 ExecutionProblem MovementExecution::coherent() const noexcept {
+    if (regional_ && !regional_->current())
+        return movement(MovementStatus::stale);
     if (policy_) {
         if (policy_.use_count() == 0)
             return {ExecutionIssue::invalidInput};
@@ -226,6 +236,13 @@ ExecutionProblem MovementExecution::coherent() const noexcept {
 ExecutionProblem MovementExecution::admit() {
     if (admissionChecked_ || !movements_)
         return {};
+    if (regional_) {
+        const auto& endpoints = regional_->endpoints().request;
+        const auto& guide = movements_->request();
+        if (guide.initial != endpoints.initial || guide.terminal != endpoints.terminal
+            || guide.body.value != endpoints.body.value)
+            return {ExecutionIssue::invalidInput};
+    }
     const auto phases = movements_->phases();
     double begin = 0;
     auto initial = movements_->request().initial;
@@ -476,6 +493,12 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                            std::shared_ptr<const MovementModel> model,
                                            MovementCandidate candidate,
                                            std::optional<SourceRevision> coordination) {
+    std::optional<SourceRevision> regionalRevision;
+    if (regional_ && kind != MovementCommandKind::interrupt) {
+        if (!regional_->current())
+            return {fail(movement(MovementStatus::stale)), {}};
+        regionalRevision = regional_->revision();
+    }
     if (sequence_ == std::numeric_limits<std::uint64_t>::max())
         return {fail(movement(MovementStatus::numericRange)), {}};
     const auto index = movementIndex_ + (kind == MovementCommandKind::transition ? 1 : 0);
@@ -489,7 +512,8 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                kind == MovementCommandKind::transition ? 0 : elapsed_,
                                end,
                                release,
-                               coordination);
+                               coordination,
+                               regionalRevision);
     authority_ = ExecutionAuthority::unknown;
     phase_ = ExecutionPhase::awaitingReceipt;
     if (kind == MovementCommandKind::interrupt)
@@ -502,7 +526,7 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
     if (busy_)
         return {fail({ExecutionIssue::invalidInput}), {}};
     busy_ = true;
-    Leave leave{busy_};
+    Leave leave{*this};
     if (pending_)
         return {update(ExecutionEvent::awaitingReceipt), {}};
     if (terminal(phase_))
@@ -614,7 +638,7 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     if (busy_)
         return fail({ExecutionIssue::invalidInput});
     busy_ = true;
-    Leave leave{busy_};
+    Leave leave{*this};
     if (!pending_ || receipt.execution != execution_ || receipt.sequence != pending_->sequence())
         return update(ExecutionEvent::ignored);
     if (!valid(receipt.problem)) {
@@ -630,7 +654,8 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     if ((receipt.status != ExecutionReceiptStatus::applied
          && receipt.status != ExecutionReceiptStatus::declined)
         || (receipt.status == ExecutionReceiptStatus::applied
-            && receipt.coordination != pending_->coordination())
+            && (receipt.coordination != pending_->coordination()
+                || receipt.regionalRevision != pending_->regionalRevision()))
         || !receipt.observation || !finite(*receipt.observation)
         || receipt.observation->body.value != candidate_->request().body.value
         || receipt.observation->version < pending_->before().version

@@ -269,22 +269,27 @@ struct Fixture {
                                            context);
     }
 
-    NavigationBuild plan(MovementSource& source,
-                         WorkBudget& work,
-                         std::string_view algorithm,
-                         SearchState start = {0},
-                         SearchState goal = {3}) {
+    static NavigationConfiguration configuration(std::string_view algorithm) {
         const NavigationSettings settings{std::string(algorithm),
                                           {512, 4096, 1 << 20},
                                           {4096, 1e-7, 1e-7},
                                           {16, 1 << 18, 1 << 18},
                                           {1e-7, 1e-7, 1e-7, step, 4096},
                                           1 << 16};
-        const auto config = NavigationConfigurationBuilder()
-                                .common(settings, {56, 1})
-                                .requestPolicy({})
-                                .resolve({56, 2}, 256);
+        auto config = NavigationConfigurationBuilder()
+                          .common(settings, {56, 1})
+                          .requestPolicy({})
+                          .resolve({56, 2}, 256);
         require(bool(config.configuration), "resolved navigation settings");
+        return std::move(*config.configuration);
+    }
+
+    NavigationBuild plan(MovementSource& source,
+                         WorkBudget& work,
+                         std::string_view algorithm,
+                         SearchState start = {0},
+                         SearchState goal = {3}) {
+        const auto config = configuration(algorithm);
         WorkContext context{work, memory};
         const auto initial = source.state(start, context);
         const auto terminal = source.state(goal, context);
@@ -292,10 +297,20 @@ struct Fixture {
         SearchRegistry registry;
         return NavigationBuilder()
             .body(body, host)
-            .configuration(*config.configuration)
+            .configuration(config)
             .search(registry)
             .source(source, start, goal)
             .build(*initial.state, *terminal.state, {56, 3}, work, memory);
+    }
+
+    NavigationBuild plan(RegionalMovementWindow window, WorkBudget& work) {
+        const auto config = configuration(searchAlgorithms::aStar);
+        SearchRegistry registry;
+        return NavigationBuilder()
+            .body(body, host)
+            .configuration(config)
+            .search(registry)
+            .buildRegional(std::move(window), work, memory);
     }
 };
 
@@ -326,6 +341,12 @@ private:
     std::shared_ptr<Fixture> fixture_;
 };
 
+MovementObservation observeJourney(Fixture&,
+                                   MovementExecution&,
+                                   const MovementState&,
+                                   std::span<const SourceRevision>,
+                                   std::optional<SourceRevision> = {});
+
 void regional() {
     auto fixture =
         std::make_shared<Fixture>(Vec3{1024, -2048, 4096}, SceneVariant{.rotated = true});
@@ -344,11 +365,7 @@ void regional() {
     require(endpoints.request.initial == fixture->floor.front()
                 && endpoints.request.terminal == fixture->airEnd,
             "native frames preserve canonical body state");
-    auto plan = fixture->plan(built.window->source(),
-                              work,
-                              searchAlgorithms::aStar,
-                              endpoints.initial,
-                              endpoints.terminal);
+    auto plan = fixture->plan(std::move(*built.window), work);
     require(plan.plan && plan.plan->advance(512).search.status == SearchStatus::found
                 && plan.plan->prepared(),
             "physical regional path found");
@@ -357,32 +374,34 @@ void regional() {
                 && phases[1].candidate.request().terminal == fixture->airStart
                 && phases[2].candidate.request().initial == fixture->airStart,
             "native regions connect at the declared nonzero world velocity");
+    auto execution = plan.plan->execution({57, 1});
+    require(bool(execution), "native passage transfers its regional lease");
+    constexpr std::array models{groundModel, linkModel, airModel};
+    const auto observed =
+        observeJourney(*fixture, *execution, fixture->floor.front(), models, joinedRevision);
+    require(observed.state == fixture->airEnd && observed.time == 5 && execution->arrival()
+                && execution->arrival()->state == fixture->airEnd,
+            "native crossing reports the actual airborne terminal state");
 }
 
-void journey(Fixture& fixture, std::string_view algorithm) {
-    WorkBudget work(credits);
-    auto joined = fixture.join(fixture.links, work);
-    require(bool(joined.source), "joined source");
-    auto plan = fixture.plan(*joined.source, work, algorithm);
-    require(bool(plan.plan), "mixed route planning");
-    const auto report = plan.plan->advance(512);
-    require(report.search.status == SearchStatus::found && plan.plan->prepared(),
-            "one physically prepared mixed route");
-    auto execution = plan.plan->execution({57, 1});
-    require(bool(execution), "one authority for all phases");
-    MovementObservation observed{body, fixture.host.revision(), 1, 0, fixture.floor.front(), {}};
-    constexpr std::array models{groundModel, linkModel, airModel, linkModel, groundModel};
+MovementObservation observeJourney(Fixture& fixture,
+                                   MovementExecution& execution,
+                                   const MovementState& initial,
+                                   std::span<const SourceRevision> models,
+                                   std::optional<SourceRevision> regionalRevision) {
+    MovementObservation observed{body, fixture.host.revision(), 1, 0, initial, {}};
     std::size_t phase = 0;
-    for (unsigned tick = 0; tick < 96 && execution->report().phase != ExecutionPhase::completed;
+    for (unsigned tick = 0; tick < 96 && execution.report().phase != ExecutionPhase::completed;
          ++tick) {
-        const auto next = execution->propose(observed, step);
+        const auto next = execution.propose(observed, step);
         require(bool(next.command), "mixed route command");
         const auto& command = *next.command;
         const auto& candidate = command.candidate();
         const auto& request = candidate.request();
         require(candidate.request().body.value == body.value
                     && candidate.sourceRevision() == observed.source
-                    && command.before().version == observed.version,
+                    && command.before().version == observed.version
+                    && command.regionalRevision() == regionalRevision,
                 "body and current observation are bound to every command");
         if (command.kind() == MovementCommandKind::begin
             || command.kind() == MovementCommandKind::transition) {
@@ -422,15 +441,35 @@ void journey(Fixture& fixture, std::string_view algorithm) {
                 observed.owner.reset();
         }
         ++observed.version;
-        execution->acknowledge({command.execution(),
-                                command.sequence(),
-                                ExecutionReceiptStatus::applied,
-                                {},
-                                observed});
+        execution.acknowledge({command.execution(),
+                               command.sequence(),
+                               ExecutionReceiptStatus::applied,
+                               {},
+                               observed,
+                               {},
+                               regionalRevision});
     }
-    require(execution->report().phase == ExecutionPhase::completed && phase == models.size()
-                && observed.state == fixture.floor.back() && observed.time == 8 && !observed.owner,
-            "one complete journey with observed arrival and authority release");
+    require(execution.report().phase == ExecutionPhase::completed && phase == models.size()
+                && !observed.owner,
+            "observed arrival and authority release");
+    return observed;
+}
+
+void journey(Fixture& fixture, std::string_view algorithm) {
+    WorkBudget work(credits);
+    auto joined = fixture.join(fixture.links, work);
+    require(bool(joined.source), "joined source");
+    auto plan = fixture.plan(*joined.source, work, algorithm);
+    require(bool(plan.plan), "mixed route planning");
+    const auto report = plan.plan->advance(512);
+    require(report.search.status == SearchStatus::found && plan.plan->prepared(),
+            "one physically prepared mixed route");
+    auto execution = plan.plan->execution({57, 1});
+    require(bool(execution), "one authority for all phases");
+    constexpr std::array models{groundModel, linkModel, airModel, linkModel, groundModel};
+    const auto observed = observeJourney(fixture, *execution, fixture.floor.front(), models);
+    require(observed.state == fixture.floor.back() && observed.time == 8,
+            "one complete native ground-volume-ground journey");
 }
 
 void blockedRoute(Fixture& blocked) {

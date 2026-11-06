@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T19c/D88 couvre le transfert régional, les reçus et le renouvellement de la
+fenêtre au repos. Cibler
+`^rgn[.](kernel-build-contract$|regional-movement-|joined-movement-|execution-|sequence-|navigation-following-|navigation-(journeys|snapshot-admission|session-native|session-authority)$|coordination-(receipts|permit-receipt)$)`
+sous Windows et Linux. Rejouer les cinq catégories de
+`rgn.regional-movement-sanitized`, `regional` dans
+`rgn.joined-movement-sanitized` et `protocol`/ `interruptions` dans les deux
+binaires instrumentés `rgn.execution-sanitized` et `rgn.sequence-sanitized`.
+Le cas `rolling` écrit le travail et le pic PMR sur stdout. Réutiliser les
+consommateurs des deux SDK existants.
+
 T19c/D87 couvre la possession d'une fenêtre régionale et la préparation du raccord.
 Cibler `^rgn[.](kernel-build-contract$|regional-movement-|joined-movement-|navigation-(journeys|snapshot-admission)$)`
 sous Windows et Linux. Rejouer `passage`, `coverage`, `revisions` et `resources`

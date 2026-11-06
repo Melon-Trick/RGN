@@ -69,6 +69,8 @@ public:
     RegionalMovementWindow& operator=(RegionalMovementWindow&&) noexcept;
     MovementSource& source() noexcept;
     const RegionalMovementEndpoints& endpoints() const noexcept;
+    SourceRevision revision() const noexcept;
+    bool current() const noexcept;
 
     static RegionalMovementBuild build(RegionalMovementProvider&,
                                        const RegionalMovementRequest&,

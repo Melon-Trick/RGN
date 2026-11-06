@@ -91,11 +91,50 @@ chargement. Les 16 tests ciblés et les consommateurs des SDK passent
 sur Windows et Linux. Les cinq catégories passent aussi sous ASan/UBSan.
 L'exécution et la rotation des fenêtres restent dans T19c.
 
+### P02 — Transférer la fenêtre au propriétaire physique existant
+
+Le builder commun consomme une fenêtre et fixe son départ et son arrivée
+aux états canoniques déjà résolus. Il transfère la fenêtre avec la séquence
+à `MovementExecution`. Le plan régional ne détache pas sa séquence seule.
+La fenêtre et le monde restent vérifiés avant l'admission et l'émission.
+Les commandes de mouvement portent la révision régionale. L'hôte la
+vérifie dans la même transaction que le corps et le propriétaire, puis
+l'écho d'un reçu appliqué atteste ce contrôle. L'interruption reste
+possible avec le monde physique courant, même après péremption.
+
+L'état d'exécution existant décide de la libération. Une commande en
+attente garde la fenêtre. Une fin résolue et sans autorité la rend. Une
+arrivée réussie expose l'observation du reçu, y compris la vitesse réelle,
+pour le prochain passage. Un échec avant effet rend aussi les ressources.
+Un propriétaire séparé aurait dupliqué les états de reçu. Une libération
+à la fin de la recherche aurait perdu les révisions du raccord. La
+rotation suivante doit toujours partir d'un état maintenu ou d'une
+continuation autorisée, avec une mesure de résidence sur plusieurs régions.
+
+Les gardes de transition relient observations continues et modes discrets.
+Simplex motive la séparation entre décision et action de secours. Le
+modèle de reçu RPC motive la distinction entre résultat inconnu et refus
+confirmé. RGN reprend ces principes dans son protocole local, qui dépend
+de la vérification atomique de l'hôte et ne suppose aucun transport.
+[Henzinger et al.](https://www2.eecs.berkeley.edu/Pubs/TechRpts/1998/3418.html),
+[Rivera et al.](https://www.sei.cmu.edu/library/an-architectural-description-of-the-simplex-architecture/),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+### Validation de P02
+
+Le [lot D88](docs/kernel.md#regional-movement-execution) exécute le
+raccord Ground–Volume avec arrivée observée et vérifie les révisions,
+reçus inconnus, interruptions et ressources. Le banc synthétique garde
+le même pic PMR pour 4 et 12 fenêtres successives au repos. Les 36 tests
+ciblés et les SDK installés passent sur les deux OS. Dix cas passent
+sous ASan/UBSan. La rotation des providers natifs reste à qualifier.
+
 ### Prochaine action
 
-Raccorder la fenêtre à l'autorité d'exécution et mesurer sa rotation
-sur plusieurs passages. Vérifier les révisions du raccord jusqu'à
-l'admission, puis attendre un reçu appliqué et résolu avant de libérer
-une fenêtre utilisée. Un reçu inconnu conserve les ressources et
-l'autorité. Étudier un point de relais maintenable par l'hôte et le
-cas d'une continuation sous la même autorité à vitesse non nulle.
+Construire plusieurs fenêtres à partir de maillages Ground et d'octrees
+Volume chargés sous quota à chaque passage. Mesurer la résidence en
+augmentant le nombre de régions, avec le même modèle de relais observé.
+Qualifier un état maintenu par l'hôte, puis étudier le transfert sous la
+même autorité à vitesse non nulle. Garder les preuves de couverture et
+de refus à la frontière et ne pas assimiler le pic synthétique à celui
+des fournisseurs natifs.

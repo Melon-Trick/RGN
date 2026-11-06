@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/movement/engagement.h>
 #include <rgn/navigation/steering_execution.h>
+#include <rgn/planning/regional_movement.h>
 #include <memory>
 
 namespace rgn {
@@ -162,6 +163,9 @@ public:
     std::optional<SourceRevision> coordination() const noexcept {
         return coordination_;
     }
+    std::optional<SourceRevision> regionalRevision() const noexcept {
+        return regionalRevision_;
+    }
     bool phaseFinal() const noexcept {
         return kind_ == MovementCommandKind::advance && end_ == candidate_.request().duration;
     }
@@ -183,10 +187,11 @@ private:
                     double begin,
                     double end,
                     bool release,
-                    std::optional<SourceRevision> coordination)
+                    std::optional<SourceRevision> coordination,
+                    std::optional<SourceRevision> regionalRevision)
         : execution_(execution), sequence_(sequence), kind_(kind), before_(before),
           candidate_(candidate), model_(std::move(model)), begin_(begin), end_(end),
-          release_(release), coordination_(coordination) {}
+          release_(release), coordination_(coordination), regionalRevision_(regionalRevision) {}
     SourceRevision execution_;
     std::uint64_t sequence_;
     MovementCommandKind kind_;
@@ -196,6 +201,7 @@ private:
     double begin_, end_;
     bool release_;
     std::optional<SourceRevision> coordination_;
+    std::optional<SourceRevision> regionalRevision_;
 };
 enum class ExecutionReceiptStatus {
     applied,
@@ -210,6 +216,8 @@ struct ExecutionReceipt {
     std::optional<MovementObservation> observation;
     // An applied coordinated command must echo the checked phase permit.
     std::optional<SourceRevision> coordination{};
+    // Applied regional motion echoes the revision atomically checked by the host.
+    std::optional<SourceRevision> regionalRevision{};
 };
 struct ExecutionProposal {
     ExecutionUpdate update;
@@ -246,6 +254,9 @@ struct MovementExecutionSettings {
 // transaction. An unsupported host declines before effects. Do not let an
 // interruption invalidate a live protection. An applied receipt echoes the
 // command's permit only after the host enforced it.
+// Regional motion also requires the current window revision in that transaction.
+// Decline before effects if the host cannot check it. Interrupt has no regional
+// revision requirement and still uses the current physical stop contract.
 class MovementCommandTarget {
 public:
     virtual ~MovementCommandTarget() = default;
@@ -287,10 +298,14 @@ public:
                       SourceRevision execution,
                       WorkBudget&,
                       std::pmr::memory_resource&,
-                      std::shared_ptr<const MovementPhasePolicy> = {}) noexcept;
+                      std::shared_ptr<const MovementPhasePolicy> = {},
+                      std::optional<RegionalMovementWindow> = {}) noexcept;
     MovementExecution(const MovementExecution&) = delete;
     MovementExecution& operator=(const MovementExecution&) = delete;
     ExecutionReport report() const noexcept;
+    // Actual observation confirmed by a successful completion, including a
+    // zero-phase admission. The next passage still needs a fresh observation.
+    std::optional<MovementObservation> arrival() const noexcept;
     std::optional<MovementEngagement> engagement() const noexcept;
     // A fresh avoidance input can be supplied at a phase boundary. The same
     // borrow reaches target selection and validation. Active commands do not
@@ -300,12 +315,18 @@ public:
     ExecutionUpdate acknowledge(const ExecutionReceipt&);
     // O(1), no callback/allocation/credit: protocol cancellation, like search
     // cancel(). Actual stopping remains pending under the host's physics budget.
+    // An unstarted cancelled region is retired on the next outer execution
+    // operation or when the caller destroys this execution.
     ExecutionUpdate requestInterruption() noexcept;
     const std::optional<MovementCommand>& pending() const noexcept {
         return pending_;
     }
 
 private:
+    struct Leave {
+        MovementExecution& owner;
+        ~Leave();
+    };
     bool validSettings() const noexcept;
     ExecutionProblem coherent() const noexcept;
     ExecutionProblem admit();
@@ -351,5 +372,6 @@ private:
     SourceRevision policyRevision_{};
     std::optional<MovementPhasePolicyReport> policyReport_;
     std::optional<SourceRevision> coordination_;
+    std::optional<RegionalMovementWindow> regional_;
 };
 } // namespace rgn
