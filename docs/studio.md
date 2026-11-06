@@ -1529,6 +1529,58 @@ Bruts perf/script temporaires retirés à la sortie, sorties conservées sous 32
 pas de nouvelle copie SDK/build. Cette qualification clôt **T16d.4 dans ces deux
 parcours de développement**, pas toutes les familles de steering, le multi-agent,
 toutes dimensions, Minecraft ou la navigation longue distance.
+<a id="player-directional-input"></a>
+
+## Pilotage directionnel relatif à la caméra — T27a
+
+Pour U23, `PlanarPlayerInput` prend la direction monde et la vue
+effective d'un corps. La vue doit correspondre à l'identité du
+corps, à la révision de la source et à la version de son observation.
+La verticale déclarée définit le plan. Le seuil planaire est une
+fraction sans unité de la longueur du vecteur. Les directions
+normalisées sont classées par produit scalaire, en mode cardinal ou
+avec diagonales. Dans la tolérance de départage, l'ordre est avant,
+droite, arrière, gauche, puis les quatre diagonales dans cet ordre
+de rotation. Les touches sont quatre identifiants distincts définis
+par l'hôte. Une sélection ne vaut que pour un intervalle.
+[Microsoft, Move-look](https://learn.microsoft.com/en-us/windows/uwp/gaming/tutorial--adding-move-look-controls-to-your-directx-game) ·
+[Godot, vecteur d'actions](https://docs.godotengine.org/en/stable/classes/class_input.html#class-input-method-get-vector) ·
+[Fabric, associations de touches](https://docs.fabricmc.net/develop/key-mappings)
+
+Le raccord opt-in de `ForceHost` décode les touches en un axe de
+déplacement, puis intègre depuis le corps courant. La phase préparée
+fournit l'accélération longitudinale signée et le freinage. La
+tolérance d'axe est un sinus d'angle maximal. Au-delà de cette
+tolérance ou si la vue manque, l'intervalle est refusé avant effet.
+Le monde valide le balayage du corps réellement produit. Le reçu
+peut révéler un écart avec le guide, auquel l'autorité existante
+répond par le chemin d'interruption. Un filtre de touches sans
+influence sur le corps, une correction finale de pose et une
+seconde autorité auraient masqué les écarts observables.
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[MoveIt, suivi de l'exécution](https://moveit.picknik.ai/main/api/html/classtrajectory__execution__manager_1_1TrajectoryExecutionManager.html) ·
+[Paper, entrées reçues](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html)
+
+Le cas d'arrivée parcourt 2 unités de scène en 16 intervalles de
+0,125 s. Z, Q, Z+D et S se succèdent selon le cap, avec une vitesse
+finale nulle à la tolérance du banc, une autorité libérée et des
+reçus rejouables sans effet supplémentaire. Les autres catégories
+couvrent les directions et remappages, les observations invalides,
+le freinage après refus, et l'écart physique produit par une touche
+quantifiée. Un obstacle placé en dehors du guide bloque ce dernier
+balayage avant tout mouvement.
+
+Les cinq nouvelles catégories et sept régressions directes passent
+sous Windows et Linux. Les cinq catégories passent aussi sous
+ASan/UBSan Linux. Le formatage et le nommage ciblés sont conformes.
+
+Ce modèle d'entraînement couvre les phases longitudinales sur
+support horizontal continu. Les liens avec impulsion, les phases
+aériennes et la coordination exigent leur propre réalisation.
+Le banc est un test du modèle Studio. La politique de regard et le
+pilotage d'un client Minecraft restent ouverts.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="mixed-force-host"></a>
 
 ## Hôte physique de Studio pour contacts mixtes — T18g/D82

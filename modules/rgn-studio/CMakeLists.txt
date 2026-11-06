@@ -36,6 +36,7 @@ endfunction()
 configureLocalSteering()
 set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp
     src/graphics/viewport_limits.cpp src/scene/preview.cpp src/navigation/journey.cpp
+    src/simulation/player_input.cpp src/simulation/force_player_input.cpp
     src/navigation/local_steering.cpp
     src/navigation/coordinated_journey.cpp src/navigation/coordinated_control.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/generated/defaults.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/preview.cpp"
@@ -107,6 +108,12 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.studio-smoothing PRIVATE rgn_studio_model)
     add_executable(rgn.studio-following tests/following_tests.cpp)
     target_link_libraries(rgn.studio-following PRIVATE rgn_studio_model)
+    add_executable(rgn.studio-player-input tests/player_input_tests.cpp)
+    target_link_libraries(rgn.studio-player-input PRIVATE rgn_studio_model)
+    foreach(category directions observations arrival refusals trajectory)
+        add_test(NAME "rgn.studio-player-input-${category}" COMMAND rgn.studio-player-input "${category}")
+        set_tests_properties("rgn.studio-player-input-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
+    endforeach()
     add_executable(rgn.studio-coordinated tests/coordinated_tests.cpp)
     target_link_libraries(rgn.studio-coordinated PRIVATE rgn_studio_model)
     foreach(category crossing blocked interruption resources planning controls)
@@ -192,7 +199,7 @@ if(BUILD_TESTING)
         target_include_directories(rgn_studio_model_sanitized PUBLIC src)
         target_link_libraries(rgn_studio_model_sanitized PUBLIC RGN::Kernel)
         target_compile_options(rgn_studio_model_sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-        foreach(suite force journey volume smoothing following coordinated local_steering)
+        foreach(suite force journey volume smoothing following coordinated local_steering player_input)
             add_executable(rgn.studio-${suite}-sanitized EXCLUDE_FROM_ALL "tests/${suite}_tests.cpp")
             target_link_libraries(rgn.studio-${suite}-sanitized PRIVATE rgn_studio_model_sanitized)
             target_compile_options(rgn.studio-${suite}-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

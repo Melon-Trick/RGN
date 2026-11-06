@@ -3,6 +3,7 @@
 #include <rgn/navigation/execution.h>
 #include "box_world.h"
 #include "force_trace_guard.h"
+#include "player_input.h"
 #include <rgn/motion/avoidance.h>
 #include <rgn/movement/engagement.h>
 #include <rgn/support/interval_arithmetic.h>
@@ -294,10 +295,11 @@ public:
               ForceCoordination* coordination = nullptr,
               const ForceGroup* group = nullptr,
               const ForceTraceGuard* traceGuard = nullptr,
-              std::optional<ForceLocalSettings> local = {})
+              std::optional<ForceLocalSettings> local = {},
+              const PlanarPlayerInput* playerInput = nullptr)
         : scene_(scene), contacts_(contacts), identity_(body), settings_(settings),
           coordination_(coordination), group_(group), traceGuard_(traceGuard), local_(local),
-          state_{initial} {}
+          playerInput_(playerInput), state_{initial} {}
     double horizontalGain{1}; // Explicit test fault injection, not product configuration.
     std::uint64_t appliedCommands{}, physicsSteps{}, normalContacts{};
     MovementObservation snapshot() const {
@@ -306,6 +308,9 @@ public:
     }
     Vec3 appliedForce() const noexcept {
         return state_.appliedForce;
+    }
+    PlayerKeys playerKeys() const noexcept {
+        return state_.playerKeys;
     }
     ExecutionProblem physicsProblem() const noexcept {
         return state_.lastPhysicsProblem;
@@ -365,6 +370,7 @@ public:
         state_.receipt.reset();
         state_.brake.reset();
         state_.nominal.reset();
+        state_.playerKeys = {};
         ++state_.version;
     }
     MovementObservation observe(MovementBody body, WorkContext& context) override {
@@ -445,6 +451,7 @@ public:
             return declined(command, {ExecutionIssue::invalidInput});
         state_.lastSequence =
             command.sequence(); // Ordered refusal consumes a message, not a physical effect.
+        state_.playerKeys = {};
         if (!context.work.consume(1))
             return declined(command, {ExecutionIssue::movementFailure, MovementStatus::workLimit});
         if (command.kind() == MovementCommandKind::interrupt) {
@@ -476,7 +483,12 @@ public:
         auto end = command.end();
         if (command.phaseFinal() && !landingTime(end))
             return declined(command, {ExecutionIssue::movementFailure, MovementStatus::refused});
-        if (!advance(state_.motion, state_.elapsed, end, &command.candidate(), context, &command))
+        const auto advanced =
+            playerInput_
+                ? advancePlayer(command, end, context)
+                : advance(
+                      state_.motion, state_.elapsed, end, &command.candidate(), context, &command);
+        if (!advanced)
             return declined(command, state_.lastPhysicsProblem);
         state_.elapsed = command.end();
         if (state_.nominal)
@@ -1150,6 +1162,11 @@ private:
             return declined(c, {ExecutionIssue::movementFailure, MovementStatus::stale});
         if (!settings_.valid())
             return declined(c, {ExecutionIssue::invalidSettings});
+        if (playerInput_) {
+            const auto problem = playerCapability(c);
+            if (problem.issue != ExecutionIssue::none)
+                return declined(c, problem);
+        }
         if (settings_.constraint == ForceConstraint::support
             && !c.candidate().request().terminal.support)
             return declined(c,
@@ -1260,6 +1277,7 @@ private:
                              MovementStatus::unsupported,
                              MovementRefusal::capability});
         state_.motion = motion;
+        state_.playerKeys = {};
         state_.body.velocity = initial;
         state_.body.support = initialSupport;
         state_.appliedForce = program->initialForce;
@@ -1286,6 +1304,8 @@ private:
                                           c.steeringBoundary()};
         return *state_.receipt;
     }
+    ExecutionProblem playerCapability(const MovementCommand&) const noexcept;
+    bool advancePlayer(const MovementCommand&, double end, WorkContext&);
     bool landingTime(double& end) const {
         if (!state_.active
             || state_.active->candidate().program().contact != MovementContact::takeoffAndLanding)
@@ -1422,6 +1442,7 @@ private:
     const ForceGroup* group_;
     const ForceTraceGuard* traceGuard_;
     std::optional<ForceLocalSettings> local_;
+    const PlanarPlayerInput* playerInput_;
     struct ActiveBranch {
         SourceRevision revision;
         double switchTime;
@@ -1443,6 +1464,8 @@ private:
         std::optional<NominalProof> nominal{};
         std::optional<LocalProof> localProof{};
         std::optional<ActiveBranch> branch{};
+        PlayerKeys
+            playerKeys{}; // Applied keys for the most recent command interval, never latched.
         Vec3 appliedForce{};
         double clock{}, elapsed{};
         std::uint64_t version{1}, lastSequence{};

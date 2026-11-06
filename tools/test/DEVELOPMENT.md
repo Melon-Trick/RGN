@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T27a reconstruit `rgn.studio-player-input`, `rgn.studio-force`,
+`rgn.studio-journey` et `rgn.studio-coordinated` sous Windows et Linux.
+Filtre
+`^rgn[.]studio-(player-input-|force-(stopping|capabilities|validity|resources)$|journey-(journeys|controls)$|coordinated-resources$)`.
+Sous ASan/UBSan, lancer `directions`, `observations`, `arrival`,
+`refusals` et `trajectory` dans `rgn.studio-player_input-sanitized`.
+Le scénario observe le corps dans l'hôte Studio sans client Minecraft.
+
 T26d reconstruit `rgn.studio-smoothing`, `rgn.studio-following`
 et le desktop `rgn.studio` sous Windows et Linux. Cibler
 `^rgn[.]studio-(smoothing-|following-)`. Sous ASan/UBSan,

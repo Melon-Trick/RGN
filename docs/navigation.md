@@ -422,9 +422,10 @@ du plan de contrôle de l'hôte, orientés par le yaw de la vue
 effectivement appliquée. L'adaptateur sélectionne des actions
 directionnelles avec les touches configurées. Le regard reste
 une consigne distincte. Recalculer les actions quand la vue change
-évite de transformer une rotation de caméra en changement de route
-involontaire. Les diagonales, la quantification et la locomotion
-réelle restent à vérifier par l'adaptateur.
+permet de conserver la direction monde lorsqu'elle reste réalisable
+avec les touches disponibles. Le [banc Studio T27a](studio.md#player-directional-input)
+qualifie les diagonales, la quantification, les refus et les reçus
+du corps sur support horizontal.
 
 Un profil peut donner la priorité aux repères d'appel et de
 réception quand les marges géométriques ou temporelles deviennent

@@ -504,11 +504,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie l'arrivée, le refus sur mur et l'arrêt sous Windows x64.
   Les autres mouvements, domaines, gabarits en serveur et scénarios
   multi-agent restent à qualifier.
-  [U23](docs/navigation.md#player-input-and-gaze) demande un adaptateur
-  joueur distinct avec commandes directionnelles
-  relatives à la caméra, regard anticipé selon la difficulté et observation
-  du résultat. Qualifier notamment les diagonales, le déplacement pendant
-  un regard latéral et l'approche d'un saut exigeant.
+  [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
+  [banc Studio T27a](docs/studio.md#player-directional-input)
+  pour les diagonales et le déplacement relatif à la caméra, avec
+  reçus observés sur support. Restent le regard anticipé selon la
+  difficulté, l'approche d'un saut exigeant et la qualification
+  des entrées et du mouvement sur un client Minecraft.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq
