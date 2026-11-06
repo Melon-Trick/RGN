@@ -2,6 +2,7 @@
 #include <rgn/motion/steering.h>
 #include "builtins.h"
 #include "detail/frame_observation.h"
+#include "detail/target_geometry.h"
 #include "../../support/quota_resource.h"
 #include <algorithm>
 #include <cmath>
@@ -50,6 +51,7 @@ bool known(SteeringStatus status) {
         case SteeringStatus::predictionHorizonExceeded:
         case SteeringStatus::missingRegionCandidate:
         case SteeringStatus::missingFormationTarget:
+        case SteeringStatus::noInterception:
             return true;
     }
     return false;
@@ -91,6 +93,9 @@ SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::pursue),
         steering_detail::pursue,
         steering_detail::validatePrediction);
+    add(std::string(steeringAlgorithms::intercept),
+        steering_detail::intercept,
+        steering_detail::validateInterception);
     add(std::string(steeringAlgorithms::evade),
         steering_detail::evade,
         steering_detail::validateEvasion);
@@ -247,25 +252,6 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
         const auto inputFor = [&](SteeringTarget target) {
             return SteeringInput{observed, target.position, target.motion, epoch, interval};
         };
-        const auto validateTarget = [&](const SteeringInput& input) {
-            if (input.motion) {
-                const auto& motion = *input.motion;
-                require(epoch && motion.velocity.finite() && motion.frame.identity
-                            && motion.frame.revision && motion.observation.identity
-                            && motion.observation.revision && std::isfinite(motion.sampledAt)
-                            && std::isfinite(motion.validUntil)
-                            && motion.validUntil >= motion.sampledAt
-                            && (motion.timeModel == SteeringTargetTimeModel::linear
-                                || (motion.timeModel == SteeringTargetTimeModel::instantaneous
-                                    && motion.validUntil == motion.sampledAt)),
-                        SteeringStatus::invalidInput);
-                require(motion.frame == epoch->frame, SteeringStatus::incompatibleFrame);
-                require(motion.sampledAt <= epoch->time && epoch->time <= motion.validUntil,
-                        SteeringStatus::staleTarget);
-                require(std::isfinite(epoch->time - motion.sampledAt),
-                        SteeringStatus::numericRange);
-            }
-        };
         const auto validate = [&](std::string_view key,
                                   const SteeringInput& input,
                                   SteeringAxis axis,
@@ -275,7 +261,8 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             const auto found = functions_.find(key);
             require(found != functions_.end(), SteeringStatus::unknownStrategy);
             require(usableAs(found->second.axis, axis), SteeringStatus::incompatibleAxis);
-            validateTarget(input);
+            const auto targetStatus = steering_detail::targetObservationStatus(input);
+            require(targetStatus == SteeringStatus::ready, targetStatus);
             if (found->second.validate) {
                 const auto status = found->second.validate(input, settings, context);
                 health();

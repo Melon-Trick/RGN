@@ -8135,6 +8135,98 @@ UBSan. Le formatage, le nommage des unités
 modifiées et le catalogue ont été vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="bounded-interception"></a>
+
+## Interception à horizon borné — T25n
+
+`predictSteeringInterception` renvoie un point
+possédé et la durée jusqu'à la rencontre dans
+le modèle cinématique. Le calcul reçoit la position
+observée du corps, une cible, la vitesse maximale
+et un horizon. Les distances et le temps utilisent
+les unités du monde. Une cible sans mouvement est
+fixe. Une cible mobile doit fournir une observation
+linéaire valide à l'epoch courant. Une observation
+instantanée permet seulement une coïncidence immédiate.
+La date de validité porte sur l'usage courant de
+l'observation. L'horizon borne sa projection depuis
+cet instant.
+
+Le modèle vérifie quand la boule de rayon
+`maximumSpeed × durée` atteint la cible.
+La vitesse latérale fixe l'existence d'une
+direction compatible. La plus grande racine
+positive en inverse du temps donne le premier
+instant de rencontre. Une tangence compte comme
+une rencontre. Si le corps et la cible coïncident,
+la durée vaut zéro. À vitesse maximale nulle,
+le modèle permet une cible qui traverse le point
+du corps. Une cible inaccessible renvoie
+`noInterception`. Une rencontre au-delà de
+l'horizon renvoie `predictionHorizonExceeded`.
+L'epoch périmé, le repère incompatible et les
+limites numériques gardent leurs statuts propres.
+Au voisinage d'une tangence, la classification
+suit l'arrondi des calculs en double précision.
+
+Les composantes sont mises à l'échelle par des
+puissances de deux avant les produits. La forme
+rationalisée préserve la petite vitesse de
+rapprochement quand la cible fuit presque aussi
+vite que le corps. La restitution de la durée
+combine les exposants avant de revenir aux
+unités du monde. Le calcul est O(1) en temps et
+mémoire locale, sans allocation. Une requête directe
+consomme un crédit. Dans le registre, la recherche
+et la régulation suivent les coûts habituels.
+
+`rgn.intercept` utilise le même point et compose
+une préférence de direction. Le profil fournit
+`maximumSpeed` et `prediction.maximumPredictionTime`.
+La vitesse initiale, l'accélération, les contacts et
+les obstacles interviennent dans la préparation
+physique existante. Le temps prédit est une
+candidature dans le modèle isotrope. Le builder
+vérifie la trajectoire préparée pour la durée
+demandée par l'appelant.
+
+Reynolds réévalue la cible prévisible dans la
+boucle de poursuite. Buzikov et Galyaev étudient
+le cas où une contrainte de courbure détermine
+l'atteignabilité. Tresilian distingue l'estimation
+temporelle de la commande physique. Une avance
+heuristique peut pointer vers une cible sans
+rencontre. Un solveur de locomotion demanderait
+les contraintes propres à l'hôte. Le modèle
+retenu expose son hypothèse et laisse l'admission
+au builder. Goldberg décrit la perte de précision
+des racines et le rôle de la rationalisation.
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Buzikov et Galyaev, Time-Optimal Interception](https://doi.org/10.1134/S0005117921050015) ·
+[Tresilian, Timing Control](https://era.ed.ac.uk/server/api/core/bitstreams/c07d4c5c-edf1-43d7-81b8-e08606eb4c32/content) ·
+[Goldberg, Floating-Point Arithmetic](https://doi.org/10.1145/103162.103163)
+
+Les essais couvrent une cible fixe, transversale,
+fuyante et une tangence, ainsi qu'une cible passant
+par un corps immobile. En Ground et en Volume,
+le corps est déjà observé à sa vitesse de croisière.
+La cible le croise après 0,5 unité de temps. L'écart
+observé au passage est de 0 en Ground et de
+4,44 × 10⁻¹⁶ unité en Volume. Ces mesures qualifient
+le modèle et la cadence du banc.
+
+Le builder refuse le balayage bloqué avant
+publication. L'absence de rencontre ne déclenche
+aucune préparation hôte. L'expiration de la cible
+empêche une continuation et le reçu confirme le
+freinage sous l'autorité existante.
+Les cinq nouvelles catégories et 30 régressions
+ciblées passent sous Windows et Linux. Les cinq
+nouvelles catégories passent aussi sous ASan et
+UBSan. Le formatage, le nommage des unités
+modifiées et le catalogue ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

@@ -8,6 +8,25 @@ struct TargetOffset {
     Vec3 offset;
     double distance;
 };
+inline SteeringStatus targetObservationStatus(const SteeringInput& input) noexcept {
+    if (!input.motion)
+        return SteeringStatus::ready;
+    const auto& motion = *input.motion;
+    if (!input.epoch || !motion.velocity.finite() || !motion.frame.identity
+        || !motion.frame.revision || !motion.observation.identity || !motion.observation.revision
+        || !std::isfinite(motion.sampledAt) || !std::isfinite(motion.validUntil)
+        || motion.validUntil < motion.sampledAt
+        || (motion.timeModel != SteeringTargetTimeModel::linear
+            && !(motion.timeModel == SteeringTargetTimeModel::instantaneous
+                 && motion.validUntil == motion.sampledAt)))
+        return SteeringStatus::invalidInput;
+    if (motion.frame != input.epoch->frame)
+        return SteeringStatus::incompatibleFrame;
+    if (input.epoch->time < motion.sampledAt || input.epoch->time > motion.validUntil)
+        return SteeringStatus::staleTarget;
+    return std::isfinite(input.epoch->time - motion.sampledAt) ? SteeringStatus::ready
+                                                               : SteeringStatus::numericRange;
+}
 // Fixed-dimensional geometry only: no arrival or speed policy. O(1) time and
 // local storage, no temporary/retained allocation or callbacks. Keep the former
 // subtraction/length order and reject overflow before either strategy uses it.
@@ -22,16 +41,17 @@ inline std::optional<Vec3> targetPoint(const SteeringInput& input, double antici
     const auto point = input.target + input.motion->velocity * time;
     return point.finite() ? std::optional<Vec3>(point) : std::nullopt;
 }
-inline std::optional<TargetOffset> targetOffset(const SteeringInput& input) {
-    const auto point = targetPoint(input);
-    if (!point)
-        return {};
-    const auto offset = *point - input.observed.position;
+inline std::optional<TargetOffset> targetOffset(Vec3 point, Vec3 observer) {
+    const auto offset = point - observer;
     if (!offset.finite())
         return {};
     const auto distance = offset.length();
     if (!std::isfinite(distance))
         return {};
     return TargetOffset{offset, distance};
+}
+inline std::optional<TargetOffset> targetOffset(const SteeringInput& input) {
+    const auto point = targetPoint(input);
+    return point ? targetOffset(*point, input.observed.position) : std::nullopt;
 }
 } // namespace rgn::steering_detail

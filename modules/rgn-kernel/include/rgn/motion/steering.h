@@ -12,6 +12,7 @@ namespace steeringAlgorithms {
 inline constexpr std::string_view stop = "rgn.stop", seek = "rgn.seek", arrive = "rgn.arrive";
 inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-velocity",
                                   pursue = "rgn.pursue", evade = "rgn.evade";
+inline constexpr std::string_view intercept = "rgn.intercept";
 inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
@@ -290,8 +291,25 @@ enum class SteeringStatus {
     predictionHorizonExceeded,
     missingRegionCandidate,
     missingFormationTarget,
-    missingFieldSample
+    missingFieldSample,
+    noInterception
 };
+struct SteeringInterception {
+    Vec3 position;
+    double duration; // From the evaluation epoch, in host time units.
+};
+struct SteeringInterceptionResult {
+    SteeringStatus status;
+    std::optional<SteeringInterception> interception;
+};
+// Earliest meeting in the isotropic speed envelope with a stationary or
+// constant-velocity target. Physical preparation remains a separate step.
+[[nodiscard]] SteeringInterceptionResult predictSteeringInterception(Vec3 observer,
+                                                                     SteeringTarget,
+                                                                     std::optional<SteeringEpoch>,
+                                                                     double maximumSpeed,
+                                                                     double horizon,
+                                                                     WorkBudget&) noexcept;
 struct SteeringOffsetResult {
     SteeringStatus status;
     std::optional<SteeringTargetObservation> target;

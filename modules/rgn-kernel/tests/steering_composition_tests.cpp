@@ -1399,6 +1399,84 @@ void movingOrbitValidity() {
     f.intent.radial = steeringAlgorithms::maintainRange;
     rejected(f.compose(), SteeringStatus::incompatibleAxis);
 }
+
+void interceptionGeometry() {
+    Fixture f;
+    const auto predict = [&](SteeringTarget target, double speed, double horizon) {
+        return predictSteeringInterception({}, target, f.epoch, speed, horizon, f.work);
+    };
+    auto result = predict({{3, 0, 0}}, 3, 1);
+    require(result.interception && result.interception->position == Vec3{3, 0, 0}
+                && result.interception->duration == 1,
+            "the stationary target is reached at the horizon boundary");
+    f.motion.velocity = {0, 4, 0};
+    f.motion.sampledAt = 1;
+    result = predict({{3, -4, 0}, &f.motion}, 5, 2);
+    require(result.interception && (result.interception->position - Vec3{3, 4, 0}).length() < 1e-12
+                && std::abs(result.interception->duration - 1) < 1e-12,
+            "a crossing prediction includes the observation age once");
+    f.motion.sampledAt = f.epoch.time;
+    f.motion.velocity = {-3, 0, 0};
+    result = predict({{8, 0, 0}, &f.motion}, 1, 3);
+    require(result.interception && result.interception->position == Vec3{2, 0, 0}
+                && result.interception->duration == 2,
+            "select the earlier of two meeting times for a fast approaching target");
+    f.motion.velocity = {-1, 1, 0};
+    result = predict({{1, 0, 0}, &f.motion}, 1, 1);
+    require(result.interception && result.interception->duration == 1
+                && result.interception->position == Vec3{0, 1, 0},
+            "a tangency remains a single reachable instant");
+    f.motion.velocity = {-3, -4, 0};
+    result = predict({{3, 4, 0}, &f.motion}, 0, 1);
+    require(result.interception && result.interception->duration == 1
+                && result.interception->position == Vec3{},
+            "a moving target can cross a stationary observer");
+
+    f.motion.velocity = {std::nextafter(1., 0.), 0, 0};
+    const auto limit = 1 / (1 - f.motion.velocity.x);
+    result = predict({{1, 0, 0}, &f.motion}, 1, limit);
+    require(result.interception && result.interception->duration == limit,
+            "nearly equal receding speed retains a small positive closing speed");
+    constexpr auto maximum = std::numeric_limits<double>::max();
+    f.motion.velocity = {-maximum, 0, 0};
+    result = predict({{1, 0, 0}, &f.motion}, maximum, 1);
+    require(result.interception && result.interception->duration > 0
+                && std::abs(result.interception->position.x - .5) < 1e-12,
+            "the world closing speed can overflow while the encounter remains representable");
+}
+
+void interceptionValidity() {
+    Fixture f;
+    f.settings.maximumSpeed = 5;
+    f.settings.prediction = SteeringPredictionSettings{1};
+    f.intent = {};
+    f.intent.linear = steeringAlgorithms::intercept;
+    f.intent.target = {{3, 0, 0}, &f.motion};
+    f.motion.velocity = {5, 0, 0};
+    rejected(f.compose(), SteeringStatus::noInterception);
+    f.motion.velocity = {0, 5.5, 0};
+    rejected(f.compose(), SteeringStatus::noInterception);
+    f.motion.velocity = {0, 4, 0};
+    f.settings.prediction->maximumPredictionTime = .5;
+    rejected(f.compose(), SteeringStatus::predictionHorizonExceeded);
+    f.settings.prediction->maximumPredictionTime = 2;
+    require(near(f.compose().velocity, {3, 4, 0}),
+            "the registered strategy steers toward the same predicted point");
+    f.motion.timeModel = SteeringTargetTimeModel::instantaneous;
+    f.motion.validUntil = f.motion.sampledAt;
+    rejected(f.compose(), SteeringStatus::predictionHorizonExceeded);
+    f.intent.target.position = f.body.position;
+    require(near(f.compose().velocity, {}), "instantaneous coincidence needs no forecast");
+    ++f.epoch.time;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    auto result = predictSteeringInterception({}, f.intent.target, f.epoch, 5, 2, f.work);
+    require(result.status == SteeringStatus::staleTarget && !result.interception,
+            "the public query applies the same target lifetime checks");
+    WorkBudget empty(0);
+    result = predictSteeringInterception({}, {{3, 0, 0}}, {}, 3, 2, empty);
+    require(result.status == SteeringStatus::workLimit && !result.interception,
+            "direct prediction consumes its granted work");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1450,6 +1528,10 @@ int main(int argc, char** argv) {
             movingOrbitGeometry();
         else if (mode == "moving-orbit-validity")
             movingOrbitValidity();
+        else if (mode == "interception-geometry")
+            interceptionGeometry();
+        else if (mode == "interception-validity")
+            interceptionValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

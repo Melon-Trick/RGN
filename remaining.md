@@ -326,6 +326,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25m](docs/kernel.md#moving-frame-orbit) qualifie le transport
   d'une orbite circulaire sur support et d'une ellipse en Volume,
   avec translation et rotation du repère, refus et repli observés.
+  [T25n](docs/kernel.md#bounded-interception) qualifie le calcul
+  à horizon borné, une rencontre observée sur support et en Volume,
+  le refus physique et le repli si la cible expire.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

@@ -499,7 +499,8 @@ struct Fixture {
                    double angularResponse = .75,
                    std::optional<AvoidancePhaseSettings> avoidance = {},
                    double linearAcceleration = 16,
-                   std::optional<FleeSettings> flee = {}) {
+                   std::optional<FleeSettings> flee = {},
+                   std::optional<SteeringPredictionSettings> prediction = {}) {
         NavigationSettings settings{
             "rgn.astar",
             {1, 1, 1},
@@ -515,7 +516,7 @@ struct Fixture {
                              3,
                              0,
                              flee,
-                             {},
+                             prediction,
                              range,
                              SteeringTangentialSettings{1},
                              SteeringFacingSettings{angularResponse, angularSpeed, 8},
@@ -2318,6 +2319,78 @@ void movingOrbitRefusals() {
     checkBoundaryStop(expired);
 }
 
+void selectInterception(Fixture& f, SteeringTarget target) {
+    f.composition = {};
+    f.composition.linear = steeringAlgorithms::intercept;
+    f.composition.target = target;
+    f.configure(4096, 2, {4, 6, 8, 1}, .75, {}, 16, {}, SteeringPredictionSettings{2});
+}
+
+void interceptionMotion(bool ground) {
+    Fixture f(ground);
+    const auto direction = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
+    const auto start = f.host.current.time;
+    const SteeringTargetMotion motion{{0, 0, 1}, f.host.steeringFrame(), {8, 1}, start, start + .5};
+    const auto target = direction * 4 - motion.velocity * .5;
+    f.host.current.state.velocity = direction * 8;
+    selectInterception(f, {target, &motion});
+    const auto predicted = predictSteeringInterception(
+        {}, f.composition.target, SteeringEpoch{motion.frame, start}, 8, 2, f.work);
+    require(predicted.interception && std::abs(predicted.interception->duration - .5) < Host::error,
+            "predict the crossing within the declared speed envelope");
+    const auto prepared = f.build();
+    require(prepared.status == MovementStatus::ready && f.host.sweeps == 1 && f.execution,
+            "the predicted direction still needs whole-body admission");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::completed);
+    const auto& end = f.host.current;
+    const auto error =
+        (end.state.position - (target + motion.velocity * (end.time - start))).length();
+    require(error < Host::error && end.time == start + .5 && !end.owner
+                && bool(end.state.support) == ground,
+            "the observed body and the moving target reach the predicted point together");
+    std::printf("%s interception duration=%.6f separation=%.3g\n",
+                ground ? "ground" : "volume",
+                end.time - start,
+                error);
+}
+
+void interceptionRefusals() {
+    Fixture unreachable;
+    const auto start = unreachable.host.current.time;
+    const SteeringTargetMotion receding{
+        {8, 0, 0}, unreachable.host.steeringFrame(), {8, 1}, start, start};
+    selectInterception(unreachable, {{4, 0, 0}, &receding});
+    const auto noSolution = unreachable.build();
+    require(noSolution.status == MovementStatus::unsupported
+                && noSolution.preference.status == SteeringStatus::noInterception
+                && unreachable.host.resolutions == 0 && !unreachable.execution,
+            "an unreachable target yields no motion candidate");
+
+    Fixture blocked;
+    blocked.host.wall = .125;
+    selectInterception(blocked, {{4, 0, 0}});
+    const auto collision = blocked.build();
+    require(collision.status == MovementStatus::refused
+                && collision.refusal == MovementRefusal::collision && blocked.host.sweeps == 1
+                && !blocked.execution && !blocked.host.current.owner,
+            "a kinematic meeting point does not bypass obstacle checks");
+
+    Fixture expired(false);
+    const auto now = expired.host.current.time;
+    const SteeringTargetMotion moving{{0, 0, 1}, expired.host.steeringFrame(), {8, 1}, now, now};
+    expired.host.current.state.velocity = {8, 0, 0};
+    selectInterception(expired, {{6, 0, -.75}, &moving});
+    retainLocalPhase(expired);
+    const auto resolutions = expired.host.resolutions;
+    const auto stale = continueLocal(expired, expired.host.current);
+    require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                && expired.host.resolutions == resolutions,
+            "an expired observation cannot authorize another approach");
+    checkBoundaryStop(expired);
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -2983,6 +3056,12 @@ int main(int argc, char** argv) {
             movingOrbitMotion(false);
         else if (category == "moving-orbit-refusals")
             movingOrbitRefusals();
+        else if (category == "interception-ground")
+            interceptionMotion(true);
+        else if (category == "interception-volume")
+            interceptionMotion(false);
+        else if (category == "interception-refusals")
+            interceptionRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")
