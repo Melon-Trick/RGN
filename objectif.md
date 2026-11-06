@@ -33,6 +33,41 @@ de la physique. La mise en place du banc est une action de développement.
 [Paper, entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html) ·
 [Fabric, événements](https://docs.fabricmc.net/develop/events)
 
+### P02 — Paper 26.1.2 build 74 dans un banc isolé
+
+Retenir Paper pour accéder à l'entité, aux formes de collision et
+aux deux extrémités du tick sur le thread serveur. Fabric reste une
+alternative pour contrôler une autre phase de la simulation. Le
+banc est sous `modules/rgn-java/src/integration/minecraft`, avec
+l'avis de droits de `modules/LICENSE`. L'API Paper vient des
+bibliothèques du serveur épinglé. Le banc dépend du JAR et du
+binaire RGN déjà construits. Les artefacts de test restent dans
+`build/gradle/validation/minecraft-ground`. Le lancement exige
+une acceptation Minecraft fournie explicitement pour ce serveur.
+
+Le banc lit la hitbox du corps, les formes des blocs et l'état
+observé de l'entité. Les supports du premier corpus sont des
+blocs entiers sur un plan horizontal. Le domaine doit être
+chargé avant la capture. Les obstacles sont traités séparément
+du support. L'hôte relit le domaine avant les effets. Les
+coordonnées sont en blocs et l'horloge en ticks, avec les
+vitesses par tick. Une commande de vitesse est appliquée en
+début de tick et le résultat lu à la fin. Le reçu conserve la
+position lue et la vitesse moyenne déduite du déplacement
+observé. La vitesse interne Paper est relevée au repos.
+
+L'essai place une entité de test dans une arène fermée. Les
+scènes visent l'arrivée, le refus sous obstacle et l'arrêt
+après un déplacement. L'écriture directe de la position
+contournerait la collision du serveur. Un chemin Bukkit
+recalculerait la navigation déjà fournie par le kernel.
+[Paper, entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html) ·
+[Paper, formes](https://jd.papermc.io/paper/26.1.2/org/bukkit/util/VoxelShape.html) ·
+[Paper, début de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickStartEvent.html) ·
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[Fabric, événements](https://docs.fabricmc.net/develop/events) ·
+[Mojang](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1)
+
 ### Critères de fin
 
 1. Consommateur de test démarré sur un serveur Minecraft identifié,
@@ -50,6 +85,11 @@ de la physique. La mise en place du banc est une action de développement.
 
 ### Prochaine action
 
-Inventorier les distributions et l'outillage disponibles localement,
-puis comparer les points de capture de la géométrie et les preuves
-d'application physique sur un tick du serveur.
+Le [plugin et son contrat hors serveur](docs/build.md#minecraft-ground-probe)
+passent sur Windows et Linux x64. Le cadre translaté prépare deux phases
+et le mur donne `NO_PATH`. La géométrie doit être transmise dans le repère
+monde, avec les bornes locales séparées. Le lancement vérifie l'acceptation
+avant toute écriture serveur.
+
+Attendre l'acceptation explicite pour ce dossier de test, puis lancer
+Paper et exercer les trois scénarios avec ses ticks et observations.

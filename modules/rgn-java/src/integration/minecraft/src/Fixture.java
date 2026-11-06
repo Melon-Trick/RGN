@@ -1,0 +1,52 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.minecraft.probe;
+
+import java.util.List;
+import java.util.OptionalLong;
+import rgn.GroundExecution.Observation;
+import rgn.GroundRequest;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Contact;
+import rgn.GroundRequest.EndpointSupport;
+import rgn.GroundRequest.Limits;
+import rgn.GroundRequest.Mesh;
+import rgn.GroundRequest.Metric;
+import rgn.GroundRequest.Move;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Settings;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Strategy;
+import rgn.GroundRequest.Up;
+import rgn.GroundRequest.Vec3;
+
+final class Fixture {
+    static final Terrain.Region REGION = new Terrain.Region(2, 14, 79, 84, 3, 13);
+    static final Vec3 START = new Vec3(4.5, 80, 8.5);
+    static final Vec3 GOAL = new Vec3(10.5, 80, 8.5);
+    static final Vec3 ZERO = new Vec3(0, 0, 0);
+    static final int DURATION = 120;
+    static final double POSITION_ERROR = .015;
+    static final double VELOCITY_ERROR = .012;
+
+    private Fixture() {}
+
+    static GroundRequest request(Terrain terrain, Observation observed) {
+        var frame = new Vec3(REGION.minX(), REGION.floor() + 1, REGION.minZ());
+        var shape = terrain.shape();
+        var mesh = new Mesh(terrain.triangles(), frame, Up.POSITIVE_Y,
+            new Bounds(new Vec3(0, -1, 0), new Vec3(REGION.maxX() - REGION.minX(), 4,
+                REGION.maxZ() - REGION.minZ())), .25, .125,
+            shape.maximum().y() - shape.minimum().y(),
+            Math.max(shape.maximum().x() - shape.minimum().x(),
+                shape.maximum().z() - shape.minimum().z()) / 2,
+            .25, 1e-5, 45, 1.3F, 12, 0, 0, 6);
+        var move = new Move(new Revision(1, 1), .10, .01, 12, DURATION, 12, DURATION,
+            1, 0, 0, Metric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
+        var settings = new Settings(Strategy.A_STAR, 1, 1, POSITION_ERROR, VELOCITY_ERROR, 0, 1);
+        var limits = new Limits(8_000_000, 1 << 18, 1 << 24, 1 << 22, 1 << 20, 1024,
+            1 << 22, 1024, 2048, 1 << 22, 1 << 20, 1 << 18, 64, 1 << 20, 1 << 20, 1 << 18, 4);
+        return new GroundRequest(observed.source(), new Revision(2, observed.source().revision()),
+            observed.body(), mesh, new Vec3(0, -.08, 0), observed.state(),
+            new State(GOAL, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), List.of(move), settings, limits);
+    }
+}

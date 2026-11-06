@@ -1,0 +1,82 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.minecraft.probe;
+
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.OptionalLong;
+import org.bukkit.Material;
+import rgn.GroundExecution.Observation;
+import rgn.GroundPlanner;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+
+final class TerrainContract {
+    private static final Bounds SHAPE = new Bounds(new Vec3(-.25, 0, -.25), new Vec3(.25, 1.975, .25));
+    private static final long BODY = 41;
+
+    private TerrainContract() {}
+
+    public static void main(String[] args) throws Exception {
+        var planner = GroundPlanner.load(Path.of(args[0]));
+        exercise(planner, false, Status.READY);
+        exercise(planner, true, Status.NO_PATH);
+        var terrain = slab(false);
+        var region = Fixture.REGION;
+        var outside = Terrain.between(Fixture.START,
+            new Vec3(region.maxX(), Fixture.START.y(), Fixture.START.z()), terrain.shape());
+        require(terrain.swept(outside, region.area()).status() == Status.MISSING_DATA,
+            "sweep leaves loaded domain");
+        var local = Terrain.between(Fixture.START, Fixture.GOAL, terrain.shape());
+        require(terrain.swept(local, 0).status() == Status.WORK_LIMIT, "bounded work");
+        require(terrain.coversShape(SHAPE) && !terrain.coversShape(
+            new Bounds(SHAPE.minimum(), new Vec3(.26, 1.975, .25))), "body envelope");
+        require(terrain.triangles().size() == region.area() * 2, "captured floor faces");
+        System.out.println("PASS fixture terrain geometry, body clearance, coverage and work");
+    }
+
+    private static void exercise(GroundPlanner planner, boolean wall, Status expected) {
+        var terrain = slab(wall);
+        var observed = new Observation(BODY, new Revision(1, wall ? 2 : 1), 1, 0,
+            new State(Fixture.START, Fixture.ZERO, OptionalLong.of(Terrain.SUPPORT), 0), Optional.empty());
+        try (var plan = planner.open(Fixture.request(terrain, observed), terrain)) {
+            for (int slice = 0; slice < 128 && plan.report().status() == Status.PLANNING; ++slice) {
+                plan.advance(32);
+            }
+            require(plan.report().status() == expected && terrain.validationCalls() > 0,
+                "fixture planning " + plan.report());
+            if (!wall) {
+                require(plan.report().phases() > 0
+                    && plan.phase(plan.report().phases() - 1).orElseThrow().terminal().position()
+                        .equals(Fixture.GOAL),
+                    "path from captured floor: " + plan.report());
+            }
+            System.out.println(plan.report());
+        }
+    }
+
+    private static Terrain slab(boolean wall) {
+        var region = Fixture.REGION;
+        var cells = new boolean[region.area() * (region.ceiling() - region.floor())];
+        Arrays.fill(cells, 0, region.area(), true);
+        if (wall) {
+            int strip = (8 - region.minX()) * (region.maxZ() - region.minZ());
+            for (int layer = 1; layer <= 2; ++layer) {
+                int index = layer * region.area() + strip;
+                Arrays.fill(cells, index, index + region.maxZ() - region.minZ(), true);
+            }
+        }
+        var terrain = Terrain.fromSnapshot(region, Material.STONE, SHAPE, BODY, cells);
+        Arrays.fill(cells, false);
+        return terrain;
+    }
+
+    private static void require(boolean condition, String label) {
+        if (!condition) {
+            throw new AssertionError(label);
+        }
+    }
+}

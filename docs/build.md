@@ -207,9 +207,10 @@ explicite et vérifie la version d'ABI. Le JAR contient les layouts
 et les appels générés pour l'ABI de la plateforme. Le consommateur
 utilise les types de `rgn` et laisse le code généré dans `rgn.internal.ffm`.
 
-`GroundRequest` regroupe les triangles locaux, le profil de
+`GroundRequest` regroupe les triangles en repère monde, le profil de
 génération, les mouvements déclarés, les limites et les ancrages
-physiques complets. `GroundHost` résout les états et valide la
+physiques complets. Le builder convertit les triangles vers
+les bornes locales du maillage. `GroundHost` résout les états et valide la
 trajectoire sous la révision du monde. L'hôte garde la géométrie du
 corps et vérifie les contacts et la couverture avec les bornes
 du point de référence. Le sampler du lot fournit zéro ou un état
@@ -309,6 +310,64 @@ le traitement natif correspondant. La préparation du plan, la
 physique de l'hôte et le démarrage du processus sont hors mesure.
 Le banc décrit ce trajet à un corps et ses limites.
 [Portée et reproduction](../tools/test/DEVELOPMENT.md)
+
+<a id="minecraft-ground-probe"></a>
+
+## Banc Minecraft Ground — T23a/P02
+
+Le banc prépare un plugin de qualification depuis Paper
+26.1.2 build 74, le JAR Java 25 de RGN et sa bibliothèque native
+pour la plateforme. L'API Paper et les bibliothèques de compilation
+embarquées sont extraites du serveur vérifié. Les dépendances du
+banc restent hors du package RGN.
+[Paper, téléchargements](https://docs.papermc.io/misc/downloads-service/) ·
+[Dépendances déclarées par Paper 26.1.2](https://raw.githubusercontent.com/PaperMC/Paper/ver/26.1.2/paper-api/build.gradle.kts)
+
+Placer `paper-26.1.2-74.jar` dans
+`build/gradle/validation/minecraft-ground` et les trois JAR
+suivants dans son sous-répertoire `compile-api`. Le script vérifie
+leurs SHA-256. Le build du plugin réutilise les sorties de
+`:rgn-java:assemble`.
+[Serveur Paper épinglé](https://fill-data.papermc.io/v1/objects/1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7/paper-26.1.2-74.jar) ·
+[Guava 33.5.0-jre](https://repo.maven.apache.org/maven2/com/google/guava/guava/33.5.0-jre/guava-33.5.0-jre.jar) ·
+[Annotations 26.0.2](https://repo.maven.apache.org/maven2/org/jetbrains/annotations/26.0.2/annotations-26.0.2.jar) ·
+[JSpecify 1.0.0](https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar)
+
+```text
+python modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --check-contract
+```
+
+Sous Windows avec MinGW, placer le runtime du compilateur dans
+le `PATH`. Le contrat hors serveur prépare un trajet en deux
+phases à partir d'une grille de test translatée et vérifie
+`NO_PATH` avec un mur. Il vérifie aussi le refus pour couverture,
+le quota et l'enveloppe de la hitbox. Windows et Linux x64
+obtiennent les mêmes rapports, avec 585 444 crédits pour le
+trajet et 617 405 pour le refus. Le contrôle de lancement refuse
+une absence d'acceptation avant toute écriture serveur.
+
+Le lancement du serveur est une action séparée avec
+`--run-server`. L'exploitant fournit `eula=true` dans
+`build/gradle/validation/minecraft-ground/server/eula.txt`
+après lecture et acceptation de l'EULA. Le script isole le
+monde et les plugins dans ce dossier, ouvre uniquement une
+écoute locale et attend les trois résultats et l'arrêt du
+serveur. Paper peut initialiser son cache de distribution au
+premier lancement.
+[Démarrer Paper](https://docs.papermc.io/paper/getting-started/) ·
+[EULA Minecraft](https://aka.ms/MinecraftEULA)
+
+L'arène vise un plan horizontal de blocs entiers dans un chunk
+chargé et une entité de test. Le plugin lit les formes de
+collision et la boîte de l'entité, traite les effets au début
+du tick et relit la position en fin de tick. Les reçus utilisent
+la vitesse moyenne du déplacement observé et une horloge en
+ticks. Le test de repos contrôle aussi la vitesse horizontale
+interne de l'entité. La qualification des effets sur le serveur
+reste en cours.
+[Paper, entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html) ·
+[Début de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickStartEvent.html) ·
+[Fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html)
 
 ## Validation T03 — cinq catégories
 

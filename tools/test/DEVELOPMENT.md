@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T23a/P02 prépare le [banc Paper](../../docs/build.md#minecraft-ground-probe)
+et son contrat hors serveur avec `run.py --check-contract` dans
+`modules/rgn-java/src/integration/minecraft`. Tester le lancement
+réel séparément dans le dossier de validation prévu, avec
+`--run-server` après acceptation explicite de l'EULA.
+
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec
 jextract local. Vérifier arrivée observée, jonction, arrêt, reçu

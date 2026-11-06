@@ -360,6 +360,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifiés, modèles CPU sur Windows/Linux.
 - [ ] Qualifier l'intégration Minecraft et le desktop Studio Linux avec ses
   prérequis graphiques ; les bindings gardent leur action dédiée ci-dessus.
+  Le [banc Paper T23a](docs/build.md#minecraft-ground-probe) compile et
+  vérifie son contrat de terrain hors serveur sur Windows et Linux x64.
+  Le trajet observé, le refus et l'arrêt dans le serveur restent à qualifier.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.
