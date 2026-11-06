@@ -1891,6 +1891,67 @@ décrit la reproduction.
 Le [contrôle graphique](#local-steering-desktop) réutilise cet hôte.
 Les rotations et les contacts mixtes du steering local restent à qualifier.
 
+<a id="hover-under-gravity"></a>
+
+### Maintien d'une position 3D sous gravité — T24s
+
+HOVER utilise `rgn.maintain-band` avec une cible fixe fournie
+par l'hôte. Le rayon de tolérance et le temps de réponse sont
+des réglages du profil de steering. Une observation de la
+référence vaut pour l'instant de la phase et porte une vitesse
+nulle. Le point de référence reste identique pendant la
+correction. Son échantillon est renouvelé au prochain instant
+observé du corps.
+
+```cpp
+steering.range = SteeringRangeSettings{0, 0, positionTolerance, responseTime};
+const SteeringTargetObservation reference{
+    holdPoint,
+    SteeringTargetMotion{{}, frame, referenceRevision, time, time,
+                         SteeringTargetTimeModel::instantaneous}};
+SteeringComposition hover{};
+hover.target = reference.view();
+hover.radial = steeringAlgorithms::maintainBand;
+```
+
+Le réglage appartient à la configuration résolue avant la
+préparation. `reference` reste vivant pendant l'appel.
+À l'intérieur de la bande, la préférence demande une vitesse
+nulle. Au-delà, la correction radiale ramène le corps vers
+la bande sous les limites du profil. ARRIVE suit sa loi de
+ralentissement en approchant un objectif. STOP freine à partir
+de la vitesse courante. La bande représente directement la
+tolérance de position autour d'une référence maintenue.
+[PX4, mode Hold](https://docs.px4.io/main/en/flight_modes_mc/hold) ·
+[ArduPilot, mode Loiter](https://ardupilot.org/copter/docs/loiter-mode.html) ·
+[Reynolds, Arrival](https://www.red3d.com/cwr/steer/gdc99/)
+
+La préparation de la phase, la correction et le repli passent
+par l'hôte de forces existant. Il vérifie la couverture du
+corps et la force qui compense la gravité. Le permis renouvelé
+à une frontière observée permet de garder la même autorité.
+Une phase finale la libère après le reçu. La correction de
+distance coûte O(1) calcul et mémoire en 3D, hors validation
+physique et évitement. La composition emprunte uniquement
+l'observation courante de la référence.
+
+Le banc maintient le point pendant huit pas de 0,125 s,
+avec gravité verticale puis oblique. Un pas de maintien
+explicite suit la libération. Depuis un écart de 1 unité
+et une vitesse de 0,25 unité/s, six phases de 0,5 s
+ramènent le corps au repos à 0,0791015625 unité du point,
+dans une bande de 0,125. Les tests répètent la correction
+sur trois axes. Ils vérifient aussi le refus d'une référence
+périmée à la frontière, suivi de l'arrêt sous l'autorité
+existante, et les refus initiaux sur force ou couverture.
+Ces résultats concernent le modèle de forces et la gravité
+uniforme du banc CPU Studio.
+
+Les quatre catégories HOVER et les neuf régressions locales
+passent sur Windows et Linux. Les quatre cas passent aussi
+sous ASan/UBSan. Le formatage et le nommage du banc sont
+vérifiés. Voir la [portée de développement](../tools/test/DEVELOPMENT.md).
+
 <a id="local-steering-desktop"></a>
 
 ### Steering local dans la fenêtre — T24k

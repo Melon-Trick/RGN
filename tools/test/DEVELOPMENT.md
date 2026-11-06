@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T24s cible `^rgn[.]studio-(force-hover-|force-local-|local-steering-)`.
+Construire `rgn.studio-force` et `rgn.studio-local-steering` sur les
+deux plateformes. Rejouer `hover-stationary`, `hover-recovery`,
+`hover-freshness` et `hover-refusals` dans `rgn.studio-force-sanitized`
+sous ASan/UBSan. Vérifier la force de maintien, la correction observée,
+les transitions sous la même autorité et les refus avant commande.
+
 T24r reprend le filtre noyau de T24l et les neuf régressions CPU
 Studio de T24p. Sous ASan/UBSan, exécuter `normal-velocity-composition`
 et `normal-velocity-validity` dans `rgn.steering-axes-sanitized`, puis

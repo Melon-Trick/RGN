@@ -263,6 +263,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24r](docs/kernel.md#vertical-steering) compose montée, descente,
   altitude et profondeur avec un datum et un axe hôte, en conservant
   la translation tangentielle et les contrôles physiques.
+  [T24s](docs/studio.md#hover-under-gravity) qualifie le maintien d'un
+  point 3D et le retour dans sa bande sous gravité dans le banc de
+  forces Studio, avec référence datée et reçus d'une même autorité.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

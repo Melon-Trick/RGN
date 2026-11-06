@@ -198,19 +198,30 @@ LinearNeighborSettings localNeighbor(bool ground, std::optional<double> until) {
     return settings;
 }
 
+struct LocalSetup {
+    Vec3 gravity{0, -10, 0}, velocity{};
+    double maximumForce{1000};
+    std::optional<SteeringRangeSettings> range{};
+};
+
 struct LocalFixture {
-    explicit LocalFixture(bool ground, std::optional<double> until = {}, double edge = 12)
-        : scene(BoxBodyWorld({1}, {110, 1}, {0, -10, 0}, {.2, .2, .2}, false, 0, 24),
+    explicit LocalFixture(bool ground,
+                          std::optional<double> until = {},
+                          double edge = 12,
+                          LocalSetup setup = {})
+        : scene(BoxBodyWorld({1}, {110, 1}, setup.gravity, {.2, .2, .2}, false, 0, 24),
                 ground ? std::vector<Platform>{{-12, edge, -12, 12}} : std::vector<Platform>{}),
           neighbor(scene.physics.shape, localNeighbor(ground, until)),
           host(scene,
                scene,
                {1},
                {{0, ground ? 0. : 5., 0},
-                {},
+                setup.velocity,
                 ground ? std::optional{MovementSupport{1}} : std::nullopt,
                 0},
-               settings(1000, 4, ground ? ForceConstraint::support : ForceConstraint::freeSpace),
+               settings(setup.maximumForce,
+                        4,
+                        ground ? ForceConstraint::support : ForceConstraint::freeSpace),
                nullptr,
                nullptr,
                &neighbor,
@@ -227,7 +238,7 @@ struct LocalFixture {
                                     {1e-6, 1e-6, 1e-6, .125, 65536},
                                     65536,
                                     {},
-                                    SteeringSettings{1.5, 8, 0, 1, 1, 0, {}, {}, {}},
+                                    SteeringSettings{1.5, 8, 0, 1, 1, 0, {}, {}, setup.range},
                                     {},
                                     {},
                                     AvoidancePhaseSettings{frame, 1e-6, 1, 16}};
@@ -416,6 +427,172 @@ void localBrakeRefusal() {
     require(result.status == MovementStatus::unsupported && !fixture.execution
                 && fixture.host.snapshot().state == before.state && !fixture.host.snapshot().owner,
             "a nominal phase with insufficient braking support is refused before effects");
+}
+
+struct HoverFixture {
+    explicit HoverFixture(Vec3 offset = {},
+                          Vec3 velocity = {},
+                          Vec3 gravity = {0, -10, 0},
+                          double maximumForce = 1000)
+        : local(
+              false,
+              {},
+              12,
+              LocalSetup{gravity, velocity, maximumForce, SteeringRangeSettings{0, 0, radius, 1}}),
+          reference{local.host.snapshot().state.position + offset} {
+        local.intent.linear.reset();
+        local.intent.radial = steeringAlgorithms::maintainBand;
+        observeReference();
+    }
+    void observeReference() {
+        const auto observed = local.host.snapshot();
+        reference.motion = SteeringTargetMotion{{},
+                                                LocalFixture::frame,
+                                                {129, observed.version},
+                                                observed.time,
+                                                observed.time,
+                                                SteeringTargetTimeModel::instantaneous};
+        local.intent.target = reference.view();
+    }
+    SteeringExecutionBuild prepare() {
+        const auto sample = local.population();
+        require(sample.population.has_value(), "hover starts from a current neighborhood");
+        const AvoidancePhaseInput input{*sample.population, 0, {}, nullptr, true, {}};
+        return local.prepare(input);
+    }
+    SteeringExecutionContinuation continuation(bool retain) {
+        const auto before = local.host.snapshot();
+        const auto sample = local.population();
+        require(sample.population.has_value(), "hover resamples the current neighborhood");
+        const AvoidancePhaseInput input{*sample.population, 0, {}, nullptr, true, {}};
+        return local.builder.continueSteeringExecution(*local.execution,
+                                                       local.world,
+                                                       local.model,
+                                                       local.registry,
+                                                       local.intent,
+                                                       before,
+                                                       .5,
+                                                       &input,
+                                                       retain ? local.world.boundaryPermit()
+                                                              : std::nullopt);
+    }
+    void advance(bool retained) {
+        for (unsigned step = 0; step < 4; ++step)
+            local.tick(step == 3 && !retained ? ExecutionEvent::completed
+                                              : ExecutionEvent::advanced);
+    }
+    static constexpr double radius = .125;
+    LocalFixture local;
+    SteeringTargetObservation reference;
+};
+
+void hoverStationary() {
+    for (const auto gravity : {Vec3{0, -10, 0}, Vec3{2, -8, 4}}) {
+        HoverFixture f({}, {}, gravity);
+        const auto before = f.local.host.snapshot();
+        const auto built = f.prepare();
+        require(built.status == MovementStatus::ready && built.preference.velocity == Vec3{}
+                    && !f.local.host.snapshot().owner && f.local.host.appliedCommands == 0,
+                "holding a point still requires read-only preparation");
+        f.local.tick(ExecutionEvent::began);
+        f.advance(true);
+        require(f.local.host.snapshot().owner == LocalFixture::grant,
+                "hover retains authority at the first observed boundary");
+        f.observeReference();
+        const auto next = f.continuation(false);
+        require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                    && next.proposal.command->execution() == LocalFixture::grant,
+                "a fresh hover phase reuses the same authority");
+        f.local.settle(*next.proposal.command, ExecutionEvent::began);
+        f.advance(false);
+        auto held = f.local.host.snapshot();
+        require(held.state == before.state && held.time == 1 && !held.owner
+                    && f.local.host.appliedForce() == gravity * -2
+                    && f.local.host.physicsSteps == 8,
+                "eight physical steps preserve the point with real gravity compensation");
+        f.local.host.idleTick(.125, f.local.physical);
+        held = f.local.host.snapshot();
+        require(held.state == before.state && held.time == 1.125 && !held.owner,
+                "the host can still compensate gravity at the observed release position");
+    }
+}
+
+void hoverRecovery() {
+    for (const auto axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, -1}}) {
+        HoverFixture f(axis, axis * .25);
+        const auto initial = f.local.host.snapshot();
+        const auto first = f.prepare();
+        require(first.status == MovementStatus::ready && first.preference.velocity == axis * .875,
+                "correct the excess distance from a displaced moving body");
+        f.local.tick(ExecutionEvent::began);
+        f.advance(true);
+        double error = (f.reference.position - f.local.host.snapshot().state.position).length();
+        require(error == .71875, "observe the first correction instead of resampling the anchor");
+        for (unsigned phase = 1; phase < 6; ++phase) {
+            const bool retain = phase < 5;
+            f.observeReference();
+            const auto next = f.continuation(retain);
+            require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                        && next.proposal.command->execution() == LocalFixture::grant,
+                    "all correction phases run under one grant");
+            f.local.settle(*next.proposal.command, ExecutionEvent::began);
+            f.advance(retain);
+            const auto observed = f.local.host.snapshot();
+            const auto remaining = (f.reference.position - observed.state.position).length();
+            require(remaining <= error && observed.time == (phase + 1) * .5
+                        && (retain ? observed.owner == LocalFixture::grant : !observed.owner),
+                    "the measured error decreases while receipts preserve the phase ownership");
+            error = remaining;
+        }
+        const auto end = f.local.host.snapshot();
+        require(error == .0791015625 && error < HoverFixture::radius
+                    && end.state.position == initial.state.position + axis * .9208984375
+                    && end.state.velocity == Vec3{} && !end.owner,
+                "the observed body comes to rest inside the position band");
+    }
+}
+
+void hoverFreshness() {
+    HoverFixture f;
+    require(f.prepare().status == MovementStatus::ready, "admit the first hover phase");
+    f.local.tick(ExecutionEvent::began);
+    f.advance(true);
+    const auto before = f.local.host.snapshot();
+    const auto commands = f.local.host.appliedCommands;
+    const auto stale = f.continuation(true);
+    const auto unchanged = f.local.host.snapshot();
+    require(stale.preparation.status == MovementStatus::stale
+                && stale.preparation.preference.status == SteeringStatus::staleTarget
+                && !stale.proposal.command && unchanged.version == before.version
+                && unchanged.state == before.state && unchanged.time == before.time
+                && unchanged.owner == LocalFixture::grant
+                && f.local.host.appliedCommands == commands,
+            "the old point observation cannot publish another hover phase");
+    const auto stop = f.local.stop();
+    f.local.host.safetyTick(.125, f.local.physical);
+    const auto receipt =
+        f.local.host.reconcile(stop.execution(), stop.sequence(), f.local.physical);
+    require(f.local.execution->acknowledge(receipt).event == ExecutionEvent::interrupted
+                && !f.local.host.snapshot().owner && f.local.host.snapshot().state == before.state,
+            "the already proved hold settles the stop through the original authority");
+}
+
+void hoverRefusals() {
+    HoverFixture force({}, {}, {0, -10, 0}, 19);
+    HoverFixture coverage({1, 0, 0});
+    coverage.local.scene.domain = Aabb::fromCorners({-.25, 4.75, -.25}, {.25, 5.25, .25});
+    for (const auto entry : {std::pair{&force, MovementRefusal::capability},
+                             std::pair{&coverage, MovementRefusal::coverage}}) {
+        auto& f = *entry.first;
+        const auto before = f.local.host.snapshot();
+        const auto built = f.prepare();
+        const auto after = f.local.host.snapshot();
+        require(built.status == MovementStatus::unsupported && built.refusal == entry.second
+                    && !f.local.execution && f.local.host.appliedCommands == 0
+                    && f.local.host.physicsSteps == 0 && before.state == after.state
+                    && before.version == after.version && before.time == after.time && !after.owner,
+                "hover refuses unavailable force or body coverage before physical effects");
+    }
 }
 
 void externalMotion() {
@@ -1253,6 +1430,14 @@ int main(int argc, char** argv) {
             localFallback(false, true);
         else if (category == "local-brake-refusal")
             localBrakeRefusal();
+        else if (category == "hover-stationary")
+            hoverStationary();
+        else if (category == "hover-recovery")
+            hoverRecovery();
+        else if (category == "hover-freshness")
+            hoverFreshness();
+        else if (category == "hover-refusals")
+            hoverRefusals();
         else
             throw std::runtime_error("unknown category");
         std::printf("force %s: passed\n", argv[1]);
