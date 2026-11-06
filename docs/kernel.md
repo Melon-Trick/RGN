@@ -7320,3 +7320,53 @@ Les 20 tests natifs, deux tests Studio et le consommateur installé
 passent sous Windows et Linux. Sept catégories passent sous
 ASan/UBSan. Formatage et nommage ciblé vérifiés. Voir la
 [portée reproductible](../tools/test/DEVELOPMENT.md).
+
+<a id="coordination-simultaneous-permits"></a>
+
+## Protections simultanées — T20f/D103
+
+`ForcePermitCoordination` emprunte des emplacements de permis et
+les preuves immuables de leurs pairs. Il lie chaque départ aux
+observations et aux reçus appliqués, avant le premier effet. Chaque
+emplacement réutilise l'inscription D100. Le retrait ou la fin
+physique d'un dépendant règle uniquement son inscription. L'hôte
+garde le résultat de chaque commande chez le corps concerné.
+
+La protection d'un pair dure jusqu'à la plus tardive des échéances
+actives. Avant un pas, chaque dépendant doit avoir rejoint
+l'observation du pair. Un dépendant avance après ses propres pairs.
+Le pair ne peut pas dépasser une échéance encore ouverte. La
+composition suppose un hôte sérialisé et des pas ordonnés sur une
+horloge commune.
+
+Une bascule doit figurer dans toutes les preuves actives pour ce
+corps. La sélection compare l'instant, la révision du profil et sa
+couverture. Elle utilise l'intersection des branches, avec le
+nominal comme trajectoire commune quand aucune bascule n'est
+disponible. Une branche déjà appliquée conserve son identité.
+Les profils et les listes restent chez le propriétaire.
+
+Pour P emplacements et E entrées de pairs actives, le contrôle
+d'un pas et la lecture des échéances coûtent O(P + E). Le premier
+consomme des crédits, la seconde s'appuie sur les capacités
+fixées à la composition. La recherche énumère le plus petit
+ensemble de A branches, avec au plus S branches par preuve.
+Elle coûte O(A × (P + E × log(S + 1))) au pire sous crédits et
+O(1) scratch. Aucun historique de reçus supplémentaire ni
+allocation n'est ajouté au coordinateur.
+
+Les dépendances temporelles, les mouvements engagés et les reçus
+restent trois responsabilités distinctes.
+[Hönig et al.](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf),
+[Kondo et al.](https://arxiv.org/abs/2303.06222),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+Le banc à trois corps libère séparément les échéances de 1 s et
+2 s. Sur support et en volume, il choisit le freinage commun à
+0,75 s et garde son maintien après la première libération. Avec
+des listes incompatibles, le nominal continue jusqu'à la dernière
+échéance. Le corpus couvre aussi le retrait pendant un reçu perdu,
+le refus avant effet si une horloge est en retard et le quota
+épuisé. Les 17 tests ciblés passent sous Windows et Linux. Cinq
+catégories passent sous ASan/UBSan. Formatage et nommage ciblé
+vérifiés. Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).

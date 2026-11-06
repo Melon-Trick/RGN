@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T20f/D103 couvre les inscriptions simultanées et l'intersection des branches.
+Cibler `^rgn[.](coordination-permits-|coordination-(revoke-|protected-stop$|schedule-corridor$)|contingency-window-|kernel-build-contract$)`
+sous Windows et Linux. Rejouer les quatre catégories dans
+`rgn.coordination-permits-sanitized` et `contingency-window-execution`
+dans `rgn.navigation-following-sanitized`. Vérifier le format et le nommage ciblé.
+
 T20e/D102 couvre les frontières de bascule vérifiées sous un même permis.
 Cibler `^rgn[.](contingency-|coordination-(revoke-|protected-stop|permit-receipt|schedule-corridor)|coordination-group-(early-brake|mixed-braking)$|kernel-build-contract$)`
 et `^rgn[.]studio-force-(stopping|mixed-interruption)$` sous Windows et
