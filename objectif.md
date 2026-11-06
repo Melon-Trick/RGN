@@ -5,56 +5,55 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25l — Orbite elliptique
+## Tâche courante — T25m — Orbite dans un repère mobile
 
 ### Contexte et exigences
 
 U02, U03, U04, U06, U07 et U19 demandent
-ELLIPTIC_ORBIT. La stratégie d'orbite circulaire
-dispose d'un centre échantillonné, d'un plan
-et d'une tangente signée. Une ellipse ajoute deux
-demi-axes et une direction dans son plan.
-Le même builder doit vérifier la trajectoire et
-conserver l'autorité aux frontières.
+RELATIVE_ORBIT. Les orbites actuelles suivent un
+centre fixe ou mobile avec une orientation du plan
+exprimée dans le monde. Une cible peut aussi
+entraîner la rotation du plan ou des axes de la
+courbe. L'observation et l'autorité de mouvement
+demeurent celles du builder commun.
 
-### P01 — Distinguer la direction tangente et l'écart à la courbe
+### P01 — Distinguer la circulation relative du transport
 
-Comparer le point à même direction radiale,
-la correction par gradient d'une courbe implicite
-et le point le plus proche en distance euclidienne.
-Sur une ellipse allongée, ces points et directions
-peuvent différer. Le choix doit expliciter l'unité
-de l'écart, la singularité du centre et les bornes
-de calcul. Réutiliser le centre, la vitesse,
-la correction normale au plan et le budget communs.
-Évaluer la réduction au cercle quand les axes sont égaux.
+Comparer le suivi d'une cible ponctuelle, la simple
+rotation de la base orbitale et le transport rigide
+de la vitesse locale. Tourner la base seule met à jour
+la géométrie mais ne donne pas la vitesse du point
+entraîné. Évaluer une observation de repère datée
+et la composition de la vitesse du centre, du terme
+angulaire lié au décalage du corps et de la
+préférence relative. Préserver le partage avec
+les orbites et le refus si la preuve physique échoue.
 
-Kapitanyuk et ses coauteurs construisent un champ
-de suivi par gradient et l'éprouvent sur une ellipse.
-Chen et ses coauteurs utilisent la tangente et
-l'écart à une courbe implicite pour un hélicoptère.
-Gonçalves et ses coauteurs séparent correction et
-circulation pour des courbes générales. Leurs
-hypothèses de commande et de dynamique délimitent
-les garanties transposables aux phases de RGN.
-[Kapitanyuk et al., Guiding Vector Field](https://arxiv.org/abs/1610.04391) ·
-[Chen et al., Planar Smooth Path Following](https://doi.org/10.1155/2023/8638882) ·
+Lynch et Park décrivent la vitesse d'un repère
+rigide et son changement de point de référence.
+Kapitanyuk et ses coauteurs suivent une courbe
+attachée à un repère mobile. Gonçalves et ses
+coauteurs séparent la convergence, la circulation
+et le mouvement de la courbe. Leurs modèles ne
+certifient pas la dynamique hôte ou une extrapolation
+de la pose au-delà de l'observation.
+[Lynch et Park, Twists](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
+[Kapitanyuk et al., Moving Path Following](https://doi.org/10.1016/j.ifacol.2017.08.1340) ·
 [Gonçalves et al., Navigation Along Time-Varying Curves](https://www.cpdee.ufmg.br/~gpereira/papers/tro2010.pdf)
 
 ### Critères de fin
 
-1. Définir le repère, les demi-axes et le sens,
-   avec erreurs et singularités explicites.
-2. Qualifier la direction tangente et la correction
-   sur des points asymétriques et près des axes.
-3. Mesurer la progression et l'écart d'une ellipse
-   physique en Ground et sur plan incliné en Volume.
-4. Vérifier les refus et le repli, puis actualiser
-   le catalogue. Le repère orbital tournant reste
-   au backlog.
+1. Définir le centre, la base et les vitesses du
+   repère avec epoch, unités et limites explicites.
+2. Qualifier la translation et la rotation du repère,
+   avec progression relative et sens mesurés.
+3. Qualifier le passage sous la même autorité sur
+   support et en volume dans les axes réalisables.
+4. Vérifier observation périmée, incompatibilité
+   physique et repli, puis actualiser le catalogue.
 
 ### Prochaine action
 
-Comparer les formulations sur un cercle et une
-ellipse allongée, puis retenir le raccord le plus
-simple au noyau commun.
+Auditer SteeringFrameObservation et les deux
+champs orbitaux. Comparer les contributions sur
+une cible en translation, en rotation, puis les deux.
