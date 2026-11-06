@@ -1586,3 +1586,37 @@ résultat est observé dans la fenêtre avec l'option `--scenario resume`.
 ```powershell
 .\modules\rgn-studio\run.ps1 -StudioArguments '--domain','mixed','--scenario','resume','--frames','400','--simulation-delta','0.05'
 ```
+
+<a id="coordinated-volume-model"></a>
+
+## Modèle Volume coordonné — T21a/D104
+
+Le modèle Studio prépare deux routes avec le même Volume et le même
+profil. Chaque hôte emprunte les obstacles immuables de la scène en
+**O(1)** espace. Une nouvelle révision invalide la tentative avant
+toute consultation de cet emprunt. Les deux préparations consomment
+un crédit de navigation commun, et la copie du calendrier ainsi que
+les commandes groupées ont leurs propres plafonds.
+
+Le calendrier choisit une avance et un maintien à chaque créneau.
+La séparation couvre l'intervalle complet, puis le groupe contrôle
+les trajectoires physiques avant la publication. Les reçus des deux
+corps sont vérifiés avant de compter le créneau comme terminé. Un
+arrêt ferme le créneau à une frontière commune. Les routes préparées
+et les positions observées restent consultables séparément. Les
+hypothèses de conflit, d'occupation et d'exécution suivent
+[Stern et al.](https://arxiv.org/abs/1906.08291),
+[Hönig et al.](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf)
+et [LaValle, chapitre 7](https://lavalle.pl/planning/ch7.pdf).
+
+Quatre catégories CPU et six régressions directes passent sur Windows
+et Linux. Les quatre catégories passent sous ASan/UBSan Linux.
+Elles couvrent deux sens de croisement, un échange bloqué et des corps
+déjà superposés, l'arrêt en vol, les quotas et une édition qui remplace
+les obstacles avant le départ. Voir la
+[portée des tests](../tools/test/DEVELOPMENT.md).
+
+Ce lot couvre deux agents Volume au repos entre les créneaux, avec
+la même durée de phase. La recherche est synchrone et bornée. Le
+raccord interactif, les éditions avec conservation des deux poses
+observées et la validation de la fenêtre Windows restent à réaliser.

@@ -232,6 +232,7 @@ public:
     }
 
 private:
+    friend class CoordinatedJourney;
     Vec3 displayOrigin() const noexcept {
         return scene_.definition().domain == SceneDomain::volume ? scene_.definition().origin
                                                                  : Vec3{};
@@ -249,7 +250,10 @@ private:
     bool running() const noexcept {
         return playing_ || (simulationRunning_ && airborneIdle());
     }
-    static simulation::SceneWorld world(const PreviewScene&, const JourneySettings&, MovementBody);
+    static simulation::SceneWorld world(const PreviewScene&,
+                                        const JourneySettings&,
+                                        MovementBody,
+                                        bool borrowVolumeGeometry = false);
     static NavigationConfiguration
     profile(const JourneySettings&, SourceRevision, std::pmr::memory_resource&);
     struct EditRequest {

@@ -42,9 +42,42 @@ avec le même moteur, les mêmes corps observés et la même autorité.
 - Les contraintes d'occupation se formulent dans l'espace et le
   temps. [LaValle, chapitre 7](https://lavalle.pl/planning/ch7.pdf).
 
+### P01 — Parcours Volume à deux corps
+
+Le modèle du Studio emprunte la scène Volume et réutilise le profil
+et le monde de `SceneJourney`. Chaque route provient du builder
+commun. La première composition utilise des phases de même durée
+avec départ et arrivée au repos. Les destinations sont fournies
+par la scène et son scénario, avec des plafonds distincts pour
+les routes, le calendrier et les commandes.
+
+Le calendrier D97 choisit le membre qui avance et celui qui
+maintient sa pose. Le contrôle continu examine les deux trajectoires
+sur tout le créneau. À l'exécution, le groupe D64 vérifie à nouveau
+les courbes physiques intégrées avant le premier effet et publie
+les pas et les reçus ensemble. Un arrêt demandé en cours de
+créneau utilise la fin physique commune de D65. La prédiction et
+les observations restent distinctes.
+
+La scène interactive doit ensuite emprunter ces observations et
+exposer les commandes par le contrôle de fenêtre existant.
+L'édition doit traiter les deux corps à une frontière libérée.
+Un moteur par agent répliquerait la géométrie et les protections.
+Une animation de routes ne testerait ni les reçus, ni les refus.
+Les sources ci-dessus motivent les conflits explicites, les
+frontières temporelles et les preuves d'occupation.
+
+### Validation de P01
+
+Le [modèle D104](docs/studio.md#coordinated-volume-model) prépare les
+deux routes, contrôle leur calendrier et publie les commandes groupées.
+Quatre catégories et six régressions passent par OS sous Windows et
+Linux. Les quatre catégories passent aussi sous ASan/UBSan Linux.
+Le formateur épinglé et le nommage des trois unités C++ passent.
+
 ### Prochaine action
 
-Cartographier les propriétaires du cycle Studio et les commandes
-du banc de goulet. Déterminer ce qui peut être réutilisé pour
-une scène modifiable avec un pas physique et une seule autorité
-par corps.
+Raccorder le modèle au contrôle de fenêtre existant. Exposer les deux
+observations, les routes, le créneau et ses reçus, puis traiter les
+éditions à la frontière libérée en conservant les deux poses. Borner
+les pas de recherche par frame et vérifier la scène sous Windows.

@@ -47,6 +47,8 @@ struct BoxBodyWorld : ForceWorld {
     double plane;
     unsigned maximumSubdivision;
     std::vector<Aabb> obstacles;
+    // Optional immutable geometry borrowed from a published development scene.
+    std::span<const Aabb> sceneObstacles;
     SourceRevision revision() const noexcept override {
         return version;
     }
@@ -97,8 +99,11 @@ struct BoxBodyWorld : ForceWorld {
     }
 
 private:
+    std::span<const Aabb> solids() const noexcept {
+        return sceneObstacles.empty() ? std::span<const Aabb>(obstacles) : sceneObstacles;
+    }
     std::optional<bool> overlapsObstacle(const Aabb& box, WorkContext& context) const {
-        for (const auto& obstacle : obstacles) {
+        for (const auto& obstacle : solids()) {
             if (!context.work.consume(1))
                 return {};
             if (box.overlaps(obstacle))
@@ -112,7 +117,7 @@ private:
     // interval needs no allocation. Each interval, part and tested pair is charged.
     MovementBodyCheck
     validateGeometry(MovementTrajectory& path, const Aabb& whole, WorkContext& context) {
-        if (obstacles.empty())
+        if (solids().empty())
             return answer(outerBodyBox(whole, shape.envelope()) ? MovementStatus::ready
                                                                 : MovementStatus::numericRange);
         struct Interval {

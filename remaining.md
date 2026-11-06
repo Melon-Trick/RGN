@@ -293,6 +293,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   composent deux échéances et les branches communes, avec retrait et
   règlement individuels sur l'hôte synchronisé. Les intervalles continus
   de bascule et les autres hôtes restent ouverts.
+  Le [modèle Studio D104](docs/studio.md#coordinated-volume-model) qualifie
+  deux corps dans le même Volume sous Windows et Linux. Le raccord
+  interactif, les éditions du groupe et la fenêtre Windows restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

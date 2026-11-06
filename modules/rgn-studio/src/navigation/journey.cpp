@@ -79,8 +79,10 @@ MovementState supported(const simulation::SceneWorld& world, Vec3 position) {
     return {position, {}, support, 0};
 }
 }
-simulation::SceneWorld
-SceneJourney::world(const PreviewScene& scene, const JourneySettings& settings, MovementBody body) {
+simulation::SceneWorld SceneJourney::world(const PreviewScene& scene,
+                                           const JourneySettings& settings,
+                                           MovementBody body,
+                                           bool borrowVolumeGeometry) {
     const auto& d = scene.definition();
     const auto free = d.domain == SceneDomain::volume;
     const auto mixed = d.domain == SceneDomain::mixed;
@@ -113,13 +115,16 @@ SceneJourney::world(const PreviewScene& scene, const JourneySettings& settings, 
                             p.maximum().z + d.origin.z});
     }
     const auto physicalOrigin = free ? Vec3{} : d.origin;
-    for (const auto& obstacle : d.obstacles) {
-        const auto bounds = Aabb::fromCorners(obstacle.minimum() + physicalOrigin,
-                                              obstacle.maximum() + physicalOrigin);
-        if (!bounds)
-            throw std::invalid_argument("Development obstacle range");
-        box.obstacles.push_back(*bounds);
-    }
+    if (free && borrowVolumeGeometry)
+        box.sceneObstacles = d.obstacles;
+    else
+        for (const auto& obstacle : d.obstacles) {
+            const auto bounds = Aabb::fromCorners(obstacle.minimum() + physicalOrigin,
+                                                  obstacle.maximum() + physicalOrigin);
+            if (!bounds)
+                throw std::invalid_argument("Development obstacle range");
+            box.obstacles.push_back(*bounds);
+        }
     simulation::SceneWorld result{std::move(box), std::move(surfaces)};
     if (free || mixed) {
         result.domain = Aabb::fromCorners(d.localBounds.minimum() + physicalOrigin,
