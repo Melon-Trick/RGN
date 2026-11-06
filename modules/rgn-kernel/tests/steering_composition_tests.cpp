@@ -559,6 +559,100 @@ void planeValidity() {
     rejected(f.compose(), SteeringStatus::numericRange);
 }
 
+void selectDrive(Fixture& f, std::string_view key, SteeringDriveTarget target) {
+    f.intent = {};
+    f.intent.drive = SteeringDriveRequest{key, target, f.epoch};
+}
+
+void driveInput() {
+    Fixture f;
+    selectDrive(f, steeringAlgorithms::moveDirection, SteeringDirectionTarget{{-3, 4, 0}, 5});
+    f.body.position = {4, -8, 16};
+    require(near(f.compose().velocity, {-3, 4, 0}),
+            "direction magnitude and body position are irrelevant");
+    auto& direction = std::get<SteeringDirectionTarget>(f.intent.drive->target).direction;
+    direction = direction * 2;
+    require(near(f.compose().velocity, {-3, 4, 0}), "rescaling a direction preserves its speed");
+    selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{-3, 4, 0}});
+    require(near(f.compose().velocity, {-3, 4, 0}), "the explicit velocity retains all components");
+    f.settings.maximumSpeed = 2.5;
+    require(near(f.compose().velocity, {-1.5, 2, 0}), "profile speed bounds the direct setpoint");
+    f.body.velocity = {2, 0, 0};
+    f.settings.maximumAcceleration = 4;
+    selectDrive(f, steeringAlgorithms::moveDirection, SteeringDirectionTarget{{}, 0});
+    require(near(f.compose().velocity, {1, 0, 0}), "zero speed asks for bounded braking");
+    selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{}});
+    require(near(f.compose().velocity, {1, 0, 0}),
+            "zero velocity asks for the same bounded braking");
+}
+
+void driveComposition() {
+    Fixture f;
+    selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{2, 3, 0}});
+    f.intent.target = {{4, 0, 0}};
+    f.intent.tangential = steeringAlgorithms::strafe;
+    f.intent.tangentNormal = Vec3{0, 1, 0};
+    f.intent.normal =
+        SteeringPlaneRequest{steeringAlgorithms::maintainPlane, {{}, {0, 1, 0}, 2, f.epoch}};
+    f.settings.plane = SteeringPlaneSettings{2};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    rejected(f.compose(), SteeringStatus::termLimit);
+    f.settings.maximumTerms = 4;
+    const auto composed = f.compose();
+    require(near(composed.velocity, {2, 1, -2.5})
+                && near(composed.angularVelocity, {0, quarterTurn / 2, 0}),
+            "direct translation composes with the normal, tangent and facing");
+    require(f.registry.add(
+                "test.double-drive",
+                [](const SteeringInput& input, const SteeringSettings&, WorkContext&) {
+                    if (const auto* target = std::get_if<SteeringVelocityTarget>(input.drive))
+                        return SteeringVelocity{SteeringStatus::ready, target->velocity * 2};
+                    return SteeringVelocity{SteeringStatus::invalidInput, {}};
+                },
+                {},
+                SteeringAxis::drive),
+            "an extension can substitute a direct strategy");
+    f.intent.drive->strategy = "test.double-drive";
+    require(near(f.compose().velocity, {4, 1, -2.5}), "the replacement uses the same composition");
+}
+
+void driveValidity() {
+    Fixture f;
+    selectDrive(f, steeringAlgorithms::moveDirection, SteeringDirectionTarget{{}, 1});
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.drive->target = SteeringDirectionTarget{{1, 0, 0}, -1};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->target = SteeringVelocityTarget{{1, 0, 0}};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->strategy = steeringAlgorithms::moveVelocity;
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, f.work, f.memory),
+             SteeringStatus::invalidInput);
+    ++f.intent.drive->epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    f.intent.drive->epoch = f.epoch;
+    f.intent.drive->epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.intent.drive->epoch = f.epoch;
+    f.intent.drive->target =
+        SteeringVelocityTarget{{std::numeric_limits<double>::infinity(), 0, 0}};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->target = SteeringVelocityTarget{{1, 0, 0}};
+    f.intent.linear = steeringAlgorithms::seek;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.linear.reset();
+    f.intent.drive->strategy = steeringAlgorithms::seek;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    f.intent.drive->strategy = steeringAlgorithms::moveVelocity;
+    WorkBudget insufficient(2);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    const auto result = f.compose();
+    require(result.status == SteeringStatus::ready && result.statistics.work == 3
+                && result.statistics.peakBytes == 0,
+            "direct setpoint adds no allocation to the registry");
+}
+
 void relativePoseValidity() {
     Fixture f;
     const SteeringFrameObservation reference{{}, {1, 0, 0}, {0, 0, 1}, {}, {}, f.epoch, {2, 1}};
@@ -629,6 +723,12 @@ int main(int argc, char** argv) {
             planeComposition();
         else if (mode == "plane-validity")
             planeValidity();
+        else if (mode == "drive-input")
+            driveInput();
+        else if (mode == "drive-composition")
+            driveComposition();
+        else if (mode == "drive-validity")
+            driveValidity();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

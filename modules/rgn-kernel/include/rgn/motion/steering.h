@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <variant>
 
 namespace rgn {
 namespace steeringAlgorithms {
@@ -18,6 +19,8 @@ inline constexpr std::string_view faceVelocity = "rgn.face-velocity";
 inline constexpr std::string_view lookAhead = "rgn.look-ahead";
 inline constexpr std::string_view matchAttitude = "rgn.match-attitude";
 inline constexpr std::string_view maintainPlane = "rgn.maintain-plane";
+inline constexpr std::string_view moveDirection = "rgn.move-direction",
+                                  moveVelocity = "rgn.move-velocity";
 }
 struct FleeSettings {
     double safeDistance;
@@ -138,6 +141,21 @@ struct SteeringPlaneRequest {
     std::string_view strategy;
     SteeringPlaneTarget target;
 };
+struct SteeringDirectionTarget {
+    Vec3 direction;
+    double speed;
+};
+struct SteeringVelocityTarget {
+    Vec3 velocity;
+};
+using SteeringDriveTarget = std::variant<SteeringDirectionTarget, SteeringVelocityTarget>;
+// The host expresses the vector in the body's world frame and supplies a fresh
+// epoch for each evaluation. Speed is in world length/time and must be nonnegative.
+struct SteeringDriveRequest {
+    std::string_view strategy;
+    SteeringDriveTarget target;
+    SteeringEpoch epoch;
+};
 struct SteeringComposition {
     SteeringTarget target;
     std::optional<std::string_view> radial{}, tangential{};
@@ -148,6 +166,8 @@ struct SteeringComposition {
     // Replaces the normal component of the translation preference. Alone it
     // retains the observed tangent before common speed/acceleration regulation.
     std::optional<SteeringPlaneRequest> normal{};
+    // A direct setpoint supplies the base velocity in place of linear/radial.
+    std::optional<SteeringDriveRequest> drive{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -170,6 +190,7 @@ struct SteeringInput {
     const SteeringDisplacementPrediction* displacementPrediction{};
     const SteeringFacingObservation* attitudeTarget{};
     const SteeringPlaneTarget* plane{}; // Normalized, borrowed during the callback.
+    const SteeringDriveTarget* drive{}; // Borrowed during the callback.
 };
 enum class SteeringStatus {
     ready,
@@ -225,13 +246,15 @@ struct SteeringPoseResult {
 // Radial returns a world-space velocity (including target drift), tangential
 // a relative increment, normal a velocity projected onto its plane normal,
 // and angular a world-space preference in radians/time.
-// Linear and radial strategies also work in the weighted translation path.
+// Drive returns a base world-space velocity from a typed setpoint. Linear and
+// radial strategies also work in the weighted translation path.
 enum class SteeringAxis {
     linear,
     radial,
     tangential,
     angular,
-    normal
+    normal,
+    drive
 };
 struct SteeringVelocity {
     SteeringStatus status;

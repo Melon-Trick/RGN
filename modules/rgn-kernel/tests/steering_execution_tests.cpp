@@ -649,10 +649,56 @@ AvoidancePhaseSettings localAvoidance(const Fixture& f) {
     return {f.host.steeringFrame(), 0, 1, 5};
 }
 
-void directAvoidance(bool ground) {
+void selectDrive(Fixture& f, std::string_view key, SteeringDriveTarget target) {
+    f.composition = {};
+    f.composition.drive =
+        SteeringDriveRequest{key, target, {f.host.steeringFrame(), f.host.current.time}};
+}
+
+void driveRealization() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        const auto desired = ground ? Vec3{2, 0, 0} : Vec3{0, 2, 1};
+        selectDrive(f,
+                    steeringAlgorithms::moveDirection,
+                    SteeringDirectionTarget{desired * 4, desired.length()});
+        const auto before = f.host.current;
+        auto built = f.build();
+        require(built.status == MovementStatus::ready && f.execution && !f.host.current.owner
+                    && f.host.current.state == before.state
+                    && f.host.current.version == before.version,
+                "direction is prepared without applying a motion");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        const auto driven = f.host.current;
+        require((driven.state.position - desired * .25).length() < Host::error
+                    && (driven.state.velocity - desired).length() < Host::error
+                    && driven.time == before.time + .5 && !driven.owner,
+                "direction is observed after physical integration");
+        f.execution.reset();
+        selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{}});
+        built = f.build(.5, {grant.identity, 2});
+        require(built.status == MovementStatus::ready && f.execution && !f.host.current.owner,
+                "prepare the zero-velocity setpoint from the observed motion");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        const auto stopped = f.host.current;
+        require((stopped.state.position - desired * .5).length() < Host::error
+                    && stopped.state.velocity == Vec3{} && stopped.time == before.time + 1
+                    && bool(stopped.state.support) == ground && !stopped.owner,
+                "braking advances the body until the observed stop");
+    }
+}
+
+void directAvoidance(bool ground, bool setpoint = false) {
     Fixture f(ground);
     const Vec3 direction = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
-    seekDirect(f, direction);
+    if (setpoint)
+        selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{direction * 8});
+    else
+        seekDirect(f, direction);
     const auto settings = localAvoidance(f);
     f.configure(8192, 2, {4, 6, 8, 1}, .75, settings);
     const auto population =
@@ -683,6 +729,23 @@ void directAvoidance(bool ground) {
                 projected,
                 progress,
                 gap);
+}
+
+void driveConstraint() {
+    Fixture f;
+    selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{0, 1, 0}});
+    const auto before = f.host.current;
+    f.composition.drive->epoch.time -= .25;
+    require(f.build().status == MovementStatus::stale && !f.execution && f.host.resolutions == 0,
+            "the host never receives a stale direct setpoint");
+    f.composition.drive->epoch.time = before.time;
+    const auto built = f.build();
+    require(built.status == MovementStatus::refused && built.refusal == MovementRefusal::support
+                && !f.execution && f.host.sweeps == 1 && !f.host.current.owner
+                && f.host.current.version == before.version && f.host.current.state == before.state,
+            "the direct setpoint cannot override physical support");
+    directAvoidance(true, true);
+    directAvoidance(false, true);
 }
 
 void directAvoidanceRefusals() {
@@ -1560,6 +1623,10 @@ int main(int argc, char** argv) {
             planeRealization();
         else if (category == "plane-capability")
             planeCapability();
+        else if (category == "drive-realization")
+            driveRealization();
+        else if (category == "drive-constraint")
+            driveConstraint();
         else if (category == "direct-avoidance-ground")
             directAvoidance(true);
         else if (category == "direct-avoidance-volume")

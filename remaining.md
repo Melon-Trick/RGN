@@ -244,6 +244,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24l](docs/kernel.md#steering-plane) ajoute la correction normale
   composable sur un plan hôte, avec consignes signées, profils et
   refus physique hors support.
+  [T24m](docs/kernel.md#direct-steering-setpoints) ajoute les consignes
+  directes de direction et de vitesse au registre. La réalisation et
+  le freinage sont observés en Ground et Volume, avec évitement et
+  refus hors support.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

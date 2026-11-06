@@ -123,6 +123,14 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::maintainPlane,
         steering_detail::validatePlane,
         SteeringAxis::normal);
+    add(std::string(steeringAlgorithms::moveDirection),
+        steering_detail::moveDirection,
+        steering_detail::validateDirectionTarget,
+        SteeringAxis::drive);
+    add(std::string(steeringAlgorithms::moveVelocity),
+        steering_detail::moveVelocity,
+        steering_detail::validateVelocityTarget,
+        SteeringAxis::drive);
 }
 bool SteeringRegistry::add(std::string key,
                            SteeringFunction function,
@@ -133,7 +141,7 @@ bool SteeringRegistry::add(std::string key,
         return false;
     }
     return !key.empty() && function
-           && static_cast<unsigned>(axis) <= static_cast<unsigned>(SteeringAxis::normal)
+           && static_cast<unsigned>(axis) <= static_cast<unsigned>(SteeringAxis::drive)
            && functions_
                   .emplace(std::move(key),
                            Strategy{std::move(function), std::move(validation), axis})
@@ -270,15 +278,26 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             };
         if (composition) {
             const auto& c = *composition;
-            require(!c.linear || !c.radial, SteeringStatus::invalidInput);
-            const auto count = std::size_t(bool(c.radial || c.linear)) + bool(c.tangential)
-                               + bool(c.facing) + bool(c.normal);
+            const auto bases = unsigned(bool(c.linear)) + bool(c.radial) + bool(c.drive);
+            require(bases <= 1, SteeringStatus::invalidInput);
+            const auto count = bases + bool(c.tangential) + bool(c.facing) + bool(c.normal);
             require(count > 0, SteeringStatus::invalidInput);
             require(count <= settings.maximumTerms, SteeringStatus::termLimit);
             auto translation = inputFor(c.target);
             auto angular = inputFor(c.facing && c.facing->target ? *c.facing->target : c.target);
+            std::optional<SteeringInput> direct;
             std::optional<SteeringPlaneTarget> planeTarget;
             std::optional<SteeringInput> normal;
+            if (c.drive) {
+                const auto& setpoint = *c.drive;
+                require(epoch && setpoint.epoch.frame.identity && setpoint.epoch.frame.revision
+                            && std::isfinite(setpoint.epoch.time),
+                        SteeringStatus::invalidInput);
+                require(setpoint.epoch.frame == epoch->frame, SteeringStatus::incompatibleFrame);
+                require(setpoint.epoch.time == epoch->time, SteeringStatus::staleTarget);
+                direct.emplace(inputFor({}));
+                direct->drive = &setpoint.target;
+            }
             if (c.tangential) {
                 require(c.tangentNormal.has_value(), SteeringStatus::missingPlane);
                 translation.planeNormal = c.tangentNormal->unit();
@@ -324,7 +343,9 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             }
             const auto* base = c.linear   ? &validate(*c.linear, translation, SteeringAxis::linear)
                                : c.radial ? &validate(*c.radial, translation, SteeringAxis::radial)
-                                          : nullptr;
+                               : c.drive
+                                   ? &validate(c.drive->strategy, *direct, SteeringAxis::drive)
+                                   : nullptr;
             const auto* tangent =
                 c.tangential ? &validate(*c.tangential, translation, SteeringAxis::tangential)
                              : nullptr;
@@ -339,7 +360,7 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 // A base strategy defines its own handling of target drift.
                 auto preferred = observed.velocity;
                 if (base)
-                    preferred = calculate(*base, translation);
+                    preferred = calculate(*base, direct ? *direct : translation);
                 else if (tangent)
                     preferred = c.target.motion ? c.target.motion->velocity : Vec3{};
                 if (tangent)

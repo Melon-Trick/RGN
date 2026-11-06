@@ -6488,6 +6488,59 @@ du nommage couvre les six fichiers C++ modifiés et leurs
 inclusions, soit 37 fichiers sur 254. Les 217 autres fichiers
 sont hors de ce contrôle. [Portée des tests](../tools/test/DEVELOPMENT.md)
 
+<a id="direct-steering-setpoints"></a>
+
+## Consignes de direction et de vitesse — T24m
+
+`SteeringDriveRequest` porte une clé et une consigne typée. La
+direction reçoit un vecteur et un module explicite en unités
+hôte. `rgn.move-direction` normalise le vecteur quand le module
+est positif. `rgn.move-velocity` prend directement les trois
+composantes. Les deux formes ont une base nulle à vitesse nulle.
+Employée seule, cette base demande le repos avec l'accélération
+disponible. Le profil continue de borner la vitesse et la
+variation de vitesse de la composition entière.
+
+Le corps et la consigne utilisent le même repère et le même
+epoch. L'hôte réalise toute transformation et fournit une
+consigne à chaque évaluation. Le registre réserve une entrée
+typée à ces stratégies. Elles partagent la place de la base
+linéaire ou radiale dans la composition, avec orientation,
+correction normale et terme tangentiel indépendants.
+Une cible spatiale intermédiaire ferait dépendre le calcul de
+la position et de la distance. Un tiers fictif détournerait la
+sémantique de MATCH_VELOCITY. Le builder contrôle la trajectoire
+du corps et l'évitement peut modifier la préférence.
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/) ·
+[PX4, consignes de vitesse et repères](https://docs.px4.io/main/en/flight_modes/offboard) ·
+[RVO2, préférence de vitesse et résolution](https://gamma-web.iacs.umd.edu/RVO2/documentation/2.0/using.html)
+
+Les deux calculs utilisent O(1) temps et mémoire locale,
+sans allocation ni historique. Le registre facture trois
+crédits pour la consigne seule, avec le calcul et la régulation.
+Les recherches de stratégies, les autres axes et la préparation
+physique ont leurs coûts propres. Une consigne vaut pour
+l'évaluation courante. La poursuite d'un mouvement utilise des
+observations et des commandes successives.
+
+Sur l'hôte analytique, la consigne de direction avance le
+corps pendant 0,5 s en Ground et Volume. La consigne nulle
+déclenche ensuite 0,5 s de freinage avec déplacement mesuré.
+Le corps est observé au repos, avec son contrôle libéré.
+L'hôte Ground refuse une consigne verticale incompatible avec
+le support avant commande. Face au voisin indépendant du banc,
+l'évitement ramène la vitesse demandée de 8 à 2,167474 unités
+par unité de temps dans les deux domaines. Le reçu confirme
+la vitesse résolue et un déplacement de 0,541868 unité.
+
+Les 75 tests ciblés du noyau et quatre régressions CPU Studio
+passent sur Windows et Linux. Les cinq nouvelles catégories
+passent aussi sous ASan/UBSan Linux. Le formatage et le nommage
+des sept fichiers C++ modifiés sont vérifiés. Le contrôle de
+nommage couvre 38 fichiers sur 256 via les unités ciblées.
+Les 218 autres sont hors de ce contrôle.
+[Portée des tests](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

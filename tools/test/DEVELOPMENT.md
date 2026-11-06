@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T24m utilise le filtre noyau de T24l et les quatre régressions
+CPU Studio du steering local. Sous ASan/UBSan, exécuter
+`drive-input`, `drive-composition` et `drive-validity` dans
+`rgn.steering-axes-sanitized`, puis `drive-realization` et
+`drive-constraint` dans `rgn.steering-execution-sanitized`.
+Vérifier le déplacement pendant le freinage et l'effet de
+l'évitement sur la vitesse effectivement observée.
+
 T24l cible la régulation normale et les consommateurs du steering.
 Construire les exécutables `rgn.steering*-contracts` et
 `rgn.navigation-contracts` dans les caches noyau Windows et Linux.
