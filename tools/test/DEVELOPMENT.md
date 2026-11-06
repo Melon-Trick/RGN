@@ -1,5 +1,9 @@
 # Validation pendant la conception de la refonte
 
+T23b cible [le desktop Linux](../../docs/studio.md#desktop-linux-t23b) sous
+Xvfb/Mesa. Exercer le lanceur, `desktop_smoke.py`, puis les cinq
+cas sélectionnés de `journey_desktop.py` avec captures inspectées.
+
 T23a/P02 prépare le [banc Paper](../../docs/build.md#minecraft-ground-probe)
 et son contrat hors serveur avec `run.py --check-contract` dans
 `modules/rgn-java/src/integration/minecraft`. P03 y ajoute l'arrivée

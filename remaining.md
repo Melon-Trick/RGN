@@ -358,11 +358,17 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   avec aller/retour/interruption, contrôles, profil CPU et ressources qualifiés.
   [Éditions Ground](docs/studio.md#scene-edits) et [vol éditable](docs/studio.md#volume-studio)
   qualifiés, modèles CPU sur Windows/Linux.
-- [ ] Qualifier l'intégration Minecraft et le desktop Studio Linux avec ses
-  prérequis graphiques ; les bindings gardent leur action dédiée ci-dessus.
+- [ ] Qualifier l'intégration Minecraft ; les bindings gardent leur action
+  dédiée ci-dessus.
   Le [banc Paper T23a](docs/build.md#minecraft-ground-probe) compile et
   vérifie son contrat de terrain hors serveur sur Windows et Linux x64.
-  Le trajet observé, le refus et l'arrêt dans le serveur restent à qualifier.
+  Le trajet observé, le refus et l'arrêt restent à
+  [qualifier dans le serveur](docs/build.md#minecraft-ground-pending)
+  après acceptation de l'EULA.
+- [ ] Qualifier le desktop Studio Linux avec ses prérequis graphiques.
+  Le [backend X11/GL](docs/studio.md#desktop-linux-t23b) passe les contrôles
+  de fenêtre, cinq parcours et l'inspection des captures sous Xvfb.
+  La vérification du lanceur Gradle usuel reste à solder.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.

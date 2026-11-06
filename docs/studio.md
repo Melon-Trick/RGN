@@ -63,9 +63,8 @@ Le binaire accepte `--help` sans créer de fenêtre ; les options disponibles y
 figurent. `--capture <nouveau-fichier.ppm>` nécessite `--frames <nombre positif>`.
 
 Sous Linux, `modules/rgn-studio/run.sh` utilise le même graphe, avec les headers
-X11/Xi/Xcursor/OpenGL système. Le port Metal n'est pas annoncé. La compilation
-Linux de cette tranche n'a **pas été vérifiée localement** : ces headers sont
-absents de WSL. Le workflow prépare ces prérequis, sans résultat CI revendiqué.
+X11/Xi/Xcursor/OpenGL système. La [qualification Linux](#desktop-linux-t23b)
+exerce ce backend sous Xvfb. Le port Metal reste hors du périmètre.
 
 Régression graphique volontaire (desktop/GPU nécessaires, nouveau dossier requis) :
 
@@ -76,6 +75,58 @@ python modules/rgn-studio/tests/desktop_smoke.py --executable build/gradle/produ
 Ce test est exclu des contrats CTest sans affichage. Il impose un timeout par
 processus et produit seulement dans le dossier demandé. Archiver les images
 utiles puis retirer les sorties temporaires.
+
+<a id="desktop-linux-t23b"></a>
+
+## Qualification desktop Linux — T23b
+
+Le binaire desktop X11/GL a été construit avec GCC 13.3 sous Ubuntu
+24.04.3 x86-64 dans WSL2. Xvfb 21.1.12 fournit l'affichage isolé,
+Mesa 25.2.8 le rendu logiciel. La validation réutilise l'arbre
+CMake Linux et le package du kernel déjà disponible. Aucun
+backend ou parcours de navigation supplémentaire.
+[X.Org, Xvfb](https://xorg.freedesktop.org/releases/X11R6.8.2/doc/Xvfb.1.html) ·
+[Mesa, rendu logiciel et cache](https://docs.mesa3d.org/envvars.html) ·
+[Microsoft, WSLg](https://github.com/microsoft/wslg)
+
+Depuis la racine Linux, avec X11, Xi, Xcursor, OpenGL, Xvfb
+et `xauth` installés, utiliser un dossier de validation neuf.
+Le lanceur usuel reste `modules/rgn-studio/run.sh`.
+
+```bash
+export LIBGL_ALWAYS_SOFTWARE=true MESA_SHADER_CACHE_DISABLE=true
+exe=build/gradle/products/rgn-studio/native/Linux/rgn.studio
+out=build/gradle/validation/studio-linux-t23b
+xvfb-run -a -s '-screen 0 1280x960x24 -nolisten tcp' \
+  python3 modules/rgn-studio/tests/desktop_smoke.py --executable "$exe" --output "$out/smoke"
+```
+
+Sous le même affichage, lancer `journey_desktop.py` avec le même
+`--executable`, un `--output` neuf par domaine et une fenêtre de
+900 × 650. Sélectionner `forward`, `interruption`, `edited` en
+Ground, `forward` en Volume, puis `resumed` en mixte.
+
+L'aide et les cinq catégories de lancement passent, avec dix
+processus. Les deux mises en page capturées sont à 800 × 500 et
+1200 × 700. Les contrôles incluent l'absence d'écriture implicite,
+les limites de capture et de rendu et la préservation d'une
+destination existante. Les cinq parcours graphiques donnent les
+résultats suivants, avec l'autorité libérée et la vitesse nulle.
+
+| Parcours | Résultat | Temps simulé (s) | Travail navigation / hôte |
+|---|---|---:|---:|
+| Ground direct | Arrivée | 6,50 | 273 275 / 1 259 |
+| Ground interrompu | Arrêt sur support | 3,50 | 272 683 / 657 |
+| Ground édité | Publication puis arrivée | 6,50 | 155 091 / 358 |
+| Volume direct | Arrivée après détour | 32,75 | 115 361 / 5 931 |
+| Mixte, reprise en vol | Arrivée après reprise | 8,143 | 2 702 / 11 920 |
+
+Les sept captures ont été inspectées. Le panneau, la géométrie,
+les corps et les guides attendus sont visibles. Les valeurs
+de la table décrivent la simulation et ses crédits. La
+qualification porte sur X11/GL avec Mesa logiciel dans WSL2.
+Les interactions manuelles, le backend Wayland natif, les
+pilotes GPU et leurs performances gardent un périmètre distinct.
 
 ## Validation retenue et défauts trouvés
 

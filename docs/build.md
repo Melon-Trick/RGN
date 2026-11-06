@@ -478,6 +478,36 @@ des données de test émises par un programme autonome.
 [Test Anything Protocol, grammaire et plan](https://testanything.org/tap-version-14-specification.html) ·
 [Python, deque bornée](https://docs.python.org/3/library/collections.html#collections.deque)
 
+<a id="minecraft-ground-pending"></a>
+
+### Qualification sur serveur restant à exécuter — T23a
+
+La qualification Ground reste ouverte pendant le travail Studio
+Linux. Le cache du build Paper 74 et le banc hors serveur sont
+prêts. Après acceptation explicite de l'EULA pour le serveur
+isolé, lancer le même plugin avec `--run-server` et vérifier
+les cinq conditions suivantes.
+
+1. Le serveur Paper épinglé charge le JAR Java 25 et la bibliothèque
+   native RGN issus du build de la plateforme.
+2. L'arrivée Ground repose sur les formes du monde et la hitbox
+   effectivement lues et se termine avec un reçu observé.
+3. L'obstruction refuse la route et l'arrêt en déplacement libère
+   l'autorité après observation.
+4. Le rapport identifie le thread, les ticks, les unités, la couverture,
+   le nombre de traversées de la frontière native et le travail.
+5. La version, la reproduction, les résultats et les limites sont
+   documentés. Les autres mouvements, domaines et agents restent au backlog.
+
+Le choix entre hôtes a retenu les formes Bukkit et les deux bornes de
+tick Paper pour ce corpus. Fabric permettrait des injections propres au
+mod et à la version si les observations Paper étaient insuffisantes.
+Une téléportation contournerait le mouvement du serveur et son
+pathfinding recalculerait la navigation de RGN.
+[Paper, événements](https://docs.papermc.io/paper/dev/event-listeners/) ·
+[Fabric, événements](https://docs.fabricmc.net/develop/events) ·
+[Minecraft 26.1](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1)
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest
