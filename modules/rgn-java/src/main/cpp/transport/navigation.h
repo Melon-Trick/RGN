@@ -144,7 +144,8 @@ typedef struct RgnGroundHost {
     void* user;
 } RgnGroundHost;
 
-// ABI v1. Callbacks and user must remain valid until the plan is destroyed.
+// ABI v1. Triangles are world-space; localBounds uses the mesh frame.
+// Callbacks and user must remain valid until the plan is destroyed.
 // The output handle is null on failure. Plan handles are uniquely owned and
 // may only be used/destroyed on their creating thread, outside callbacks.
 RGN_JAVA_API uint32_t rgnAbiVersion(void);

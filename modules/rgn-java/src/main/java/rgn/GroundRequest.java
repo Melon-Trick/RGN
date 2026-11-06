@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.OptionalLong;
 import rgn.internal.ffm.RgnNative;
 
-/** Input consumed synchronously when opening a plan. Geometry uses the mesh's local frame. */
+/** World-space triangles and states are consumed synchronously when opening a plan. */
 public record GroundRequest(Revision world, Revision request, long body, Mesh mesh,
                             Vec3 gravity, State start, State goal, List<Move> moves,
                             Settings settings, Limits limits) {
@@ -75,6 +75,7 @@ public record GroundRequest(Revision world, Revision request, long body, Mesh me
         }
     }
 
+    /** The mesh frame converts world-space triangles into its declared local bounds. */
     public record Mesh(List<Triangle> triangles, Vec3 origin, Up up, Bounds localBounds,
                        double cellSize, double cellHeight, double bodyHeight, double bodyRadius,
                        double climb, double inputError, float slopeDegrees, float contourErrorCells,
