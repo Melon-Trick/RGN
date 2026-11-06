@@ -8,6 +8,10 @@
 #include <rgn/planning/incremental_search.h>
 
 namespace rgn {
+class RegionalRouteRepair;
+class RegionalRouteRefinement;
+struct RegionalRefinementLimits;
+
 enum class NavigationPhase {
     planning,
     ready,
@@ -341,6 +345,17 @@ public:
     // The regional lease moves with admission to MovementExecution.
     NavigationBuild
     buildRegional(RegionalMovementWindow, WorkBudget&, std::pmr::memory_resource&) const;
+    // Resolve and load one selected step, then build the existing physical
+    // plan. Use the same body/world and cumulative grant as the repair view.
+    // No search advance, exclusion, retry or actuation is implicit.
+    [[nodiscard]] RegionalRouteRefinement refineRegional(RegionalRouteRepair&,
+                                                         const SearchReport&,
+                                                         std::span<const SearchPathStep>,
+                                                         std::size_t index,
+                                                         RegionalMovementProvider&,
+                                                         SourceRevision windowRevision,
+                                                         RegionalRefinementLimits,
+                                                         std::pmr::memory_resource&) const;
     // Requires real owners for current world, snapshot and retained native/source
     // inputs. No default quotas/registry fallback. Common/profile config is copied.
     NavigationSessionBuild buildSession(MovementState initial,

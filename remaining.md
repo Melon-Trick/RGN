@@ -299,8 +299,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   l'ancre intérieure. La [sélection abstraite des ports](docs/kernel.md#regional-route-topology)
   réutilise A*/Dijkstra et raffine les itinéraires natifs jusqu'à l'arrivée.
   Le pic physique reste stable entre 4 et 12 fenêtres, avec une mesure
-  séparée des résumés. Le recalcul après refus physique sous la même
-  révision et la qualification à plus grande échelle restent ouverts.
+  séparée des résumés. Le [recalcul après refus de raffinement](docs/kernel.md#regional-route-repair)
+  sélectionne un port parallèle après un `noPath` local établi et conserve
+  l'autorité en mouvement. La qualification à plus grande échelle et
+  la précision à grande translation restent ouvertes.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

@@ -14,6 +14,7 @@
 #include <rgn/planning/joined_movement.h>
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/regional_route.h>
+#include <rgn/navigation/regional_route.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_sequence.h>

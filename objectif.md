@@ -175,10 +175,30 @@ aucun mouvement au-delà de la preuve physique déjà exigée par RGN.
 [Dellin et Srinivasa](https://arxiv.org/abs/1603.03490),
 [Koenig et Likhachev](https://publications.ri.cmu.edu/d-lite).
 
+La vue de recalcul emprunte un espace fixe d'arcs triés et le même
+budget que le solveur et le raffinement. Chaque exclusion avance sa
+révision de requête, sans modifier celle de la topologie. Le builder
+lie une tentative à l'arc choisi et conserve cette provenance jusqu'au
+rapport terminal. Seule cette tentative peut fournir le `noPath`
+nécessaire à l'exclusion. Une révision physique ou topologique changée
+invalide toute la vue. Le suivi d'une tentative réutilise les tranches
+du plan existant. L'hôte appelle explicitement l'exclusion et la nouvelle
+recherche, puis utilise l'admission existante pour vérifier la frontière.
+Un rapport détaché ne suffirait pas à établir que l'arc et le corps ont
+été évalués ensemble. Une table copiée par requête doublerait la topologie.
+
+### Validation de P03
+
+[D94](docs/kernel.md#regional-route-repair) recalcule dans Ground et Volume
+après le refus du port préféré de la deuxième fenêtre. Le port parallèle
+est préparé et le relais conserve l'autorité après vérification de l'état
+observé. Deux refus locaux établis épuisent les deux ports. La géométrie
+manquante, les limites et la révision périmée gardent des statuts propres.
+Les 38 tests ciblés passent sur Windows et Linux, et les quatre catégories
+du lot passent sous ASan/UBSan. Les critères T19d sont couverts dans le
+corpus régional. La qualification à plus grande échelle reste distincte.
+
 ### Prochaine action
 
-Raccorder le refus de détail établi à la vue d'exclusion. Qualifier
-une alternative physiquement exécutable dans un trajet natif, le refus
-sans alternative et la conservation des autres statuts. Vérifier la
-révision et la frontière observée avant de reprendre sous les crédits
-restants.
+Consigner la clôture de T19d et ouvrir la qualification des distances,
+de la précision et des transitions de domaine sur le parcours régional.

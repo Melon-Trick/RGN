@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T19d/D94 couvre le recalcul régional après un refus physique établi.
+Cibler `^rgn[.](kernel-build-contract$|native-regional-|regional-movement-|joined-movement-)`
+sous Windows et Linux. Rejouer `repair-ground`, `repair-volume`,
+`repair-refusals` et `repair-revisions` dans `rgn.native-regional-sanitized`.
+Réutiliser les arbres des SDK installés et leurs consommateurs.
+
 T19d/D93 couvre la sélection abstraite des ports et leur raffinement natif.
 Cibler `^rgn[.](kernel-build-contract$|native-regional-|regional-movement-|joined-movement-)`
 sous Windows et Linux. Rejouer `routed-ground`, `routed-volume`,

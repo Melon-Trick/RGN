@@ -6779,9 +6779,67 @@ port. Le builder Ground prépare son mouvement avec une durée distincte.
 Une topologie incomplète, une description de port manquante, les
 refus de quota et une révision changée pendant le rappel restent
 distincts. Le recalcul après un refus physique sous la même révision
-reste à raccorder.
+est traité dans [D94](#regional-route-repair).
 
 Les 34 tests ciblés et les consommateurs des SDK installés passent sous
 Windows et Linux. Les quatre catégories nouvelles passent sous ASan/UBSan.
 Les compteurs concordent sur les deux OS. Formatage et nommage vérifiés.
 Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-route-repair"></a>
+
+## Recalcul après refus de raffinement — T19d/D94
+
+`RegionalRouteRepair` présente la topologie et ses exclusions au même
+registre statique. La vue est liée au corps, au profil, au budget et
+aux révisions du monde et de la topologie. Elle emprunte un stockage
+de capacité explicite. Un arc est identifié par son origine, sa
+destination et son action, ce qui distingue les ports parallèles.
+Une exclusion réussie avance la révision de requête et conserve la
+topologie partagée. Toute révision physique ou topologique différente
+périme la vue et les tentatives qu'elle possède encore.
+
+`NavigationBuilder::refineRegional` résout l'étape, charge la fenêtre
+et compose le plan existant. La tentative garde la provenance de son
+arc et se poursuit avec `advance`. L'appelant invoque `exclude`
+puis démarre une nouvelle recherche sous le même budget. Seul un
+`noPath` de la recherche physique complète dans cette tentative
+autorise l'exclusion. Les refus de ressources, données manquantes,
+annulations et résultats périmés gardent leur statut. Les décisions
+de commande et d'interruption restent dans `MovementExecution`.
+
+Pour F exclusions, le filtrage coûte O(log F) par arc avec O(1) de
+scratch, et l'insertion O(F) au pire dans le stockage fixe. Les coûts
+des rappels hôtes, du solveur et du chargement local sont séparés.
+Le budget est débité avant chaque consultation filtrée et avant
+l'insertion. Cette vue évite de dupliquer le graphe et permet de mesurer
+le recalcul avant de retenir une session incrémentale par agent. HPA*
+motive le raffinement à la demande, LazySP la séparation de la sélection
+et de la vérification coûteuse, et D* Lite la comparaison avec une
+réparation incrémentale sous changements complets. Les coûts abstraits
+ne garantissent pas l'optimalité de l'itinéraire physique.
+[HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near-optimal-hierarchical-path-finding-HPA.pdf),
+[Dellin et Srinivasa](https://arxiv.org/abs/1603.03490),
+[Koenig et Likhachev](https://publications.ri.cmu.edu/d-lite).
+
+Dans les bancs Ground et Volume, le port préféré de la deuxième
+fenêtre dépasse la portée de son modèle. Le recalcul garde l'ancre
+d'entrée et choisit le port parallèle. Le guide alternatif est adopté
+par l'autorité déjà active après vérification de l'état complet observé.
+Le port préféré de la troisième fenêtre reste disponible. Le trajet
+aboutit à l'ancre intérieure avec arrêt et restitution des fenêtres.
+Le pic PMR physique de ce corpus reste à 93 888 octets Ground et
+12 136 Volume. Le travail cumulé avec une tentative refusée atteint
+3 199 414 crédits Ground et 152 807 Volume. Le pic des résumés est de
+800 octets. Les deux passages fermés, la capacité d'exclusion nulle,
+la géométrie absente et les révisions périmées sont testés séparément.
+
+Les 38 tests ciblés et les consommateurs des SDK installés passent sous
+Windows et Linux. Les quatre catégories du lot passent sous ASan/UBSan.
+Les compteurs concordent sur les deux OS. Formatage et nommage vérifiés.
+Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+T19d est qualifiée sur les topologies dirigées fournies par l'hôte et les
+guides régionaux Ground et Volume du corpus. La qualification à plus
+grande distance, le raccord natif entre domaines et la précision sous
+grande translation gardent leurs propres mesures.

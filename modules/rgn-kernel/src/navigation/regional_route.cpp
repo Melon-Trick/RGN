@@ -1,0 +1,266 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/navigation/regional_route.h>
+#include <algorithm>
+#include <bit>
+#include <limits>
+#include <tuple>
+#include <utility>
+
+namespace rgn {
+namespace {
+using Status = SearchSourceStatus;
+
+auto key(const RegionalRouteEdge& edge) noexcept {
+    return std::tuple{edge.from.value, edge.target.value, edge.action.value};
+}
+bool valid(SourceRevision revision) noexcept {
+    return revision.identity && revision.revision;
+}
+NavigationReport failed(NavigationProblem problem) noexcept {
+    NavigationReport report{};
+    report.phase = NavigationPhase::failed;
+    report.problem = problem;
+    return report;
+}
+NavigationProblem sourceProblem(Status status) noexcept {
+    return {status == Status::stale ? NavigationIssue::stale : NavigationIssue::source, status};
+}
+
+class FilteringSink final : public SearchTransitionSink {
+public:
+    FilteringSink(SearchState from,
+                  std::span<const RegionalRouteEdge> exclusions,
+                  SearchTransitionSink& output,
+                  WorkBudget& work) noexcept
+        : from_(from), exclusions_(exclusions), output_(output), work_(work) {}
+
+    bool offer(const SearchTransition& transition) override {
+        if (stopped_)
+            return false;
+        // O(log F) work and O(1) scratch for F retained exclusions. Even an
+        // excluded edge consumes work before lookup; a host cannot bypass the
+        // cumulative grant by emitting only filtered transitions.
+        if (!work_.consume(1 + std::bit_width(exclusions_.size()))) {
+            stopped_ = true;
+            return false;
+        }
+        const auto edge = key({from_, transition.target, transition.action});
+        if (!std::ranges::binary_search(exclusions_, edge, {}, key))
+            stopped_ = !output_.offer(transition);
+        return !stopped_;
+    }
+
+private:
+    SearchState from_;
+    std::span<const RegionalRouteEdge> exclusions_;
+    SearchTransitionSink& output_;
+    WorkBudget& work_;
+    bool stopped_{};
+};
+} // namespace
+
+RegionalRouteRepair::RegionalRouteRepair(RegionalRouteTopology& topology,
+                                         MovementWorld& world,
+                                         MovementBody body,
+                                         const NavigationConfiguration& configuration,
+                                         SourceRevision queryRevision,
+                                         std::span<RegionalRouteEdge> exclusionStorage,
+                                         WorkBudget& work) noexcept
+    : topology_(topology), world_(world), body_(body), topologyRevision_(topology.revision()),
+      worldRevision_(world.revision()), configuration_(configuration.provenance().effective),
+      revision_(queryRevision), storage_(exclusionStorage), work_(work) {}
+
+SourceRevision RegionalRouteRepair::revision() const noexcept {
+    return valid(revision_) && valid(topologyRevision_) && valid(worldRevision_)
+                   && valid(configuration_) && revision_.identity != topologyRevision_.identity
+                   && topology_.revision() == topologyRevision_
+                   && world_.revision() == worldRevision_
+               ? revision_
+               : SourceRevision{};
+}
+
+Status RegionalRouteRepair::status(const WorkContext& context) const noexcept {
+    if (&context.work != &work_)
+        return Status::invalid;
+    if (work_.exhausted())
+        return Status::workLimit;
+    return valid(revision()) ? Status::ready : Status::stale;
+}
+
+std::span<const RegionalRouteEdge> RegionalRouteRepair::exclusions() const noexcept {
+    return storage_.first(count_);
+}
+
+Status RegionalRouteRepair::exhaustionStatus() const noexcept {
+    if (!valid(revision()))
+        return Status::stale;
+    const auto exhausted = topology_.exhaustionStatus();
+    return valid(revision()) ? exhausted : Status::stale;
+}
+
+SearchEvaluation RegionalRouteRepair::evaluate(SearchState state, WorkContext& context) {
+    if (const auto before = status(context); before != Status::ready)
+        return {before, false, 0};
+    const auto result = topology_.evaluate(state, context);
+    const auto after = status(context);
+    return after == Status::ready ? result : SearchEvaluation{after, false, 0};
+}
+
+Status
+RegionalRouteRepair::expand(SearchState state, SearchTransitionSink& sink, WorkContext& context) {
+    if (const auto before = status(context); before != Status::ready)
+        return before;
+    FilteringSink filtered(state, exclusions(), sink, work_);
+    const auto result = topology_.expand(
+        state, count_ ? static_cast<SearchTransitionSink&>(filtered) : sink, context);
+    const auto after = status(context);
+    return after == Status::ready ? result : after;
+}
+
+RegionalRouteAnchor RegionalRouteRepair::anchor(SearchState state, WorkContext& context) {
+    if (const auto before = status(context); before != Status::ready)
+        return {before, {}};
+    auto result = topology_.anchor(state, context);
+    const auto after = status(context);
+    return after == Status::ready ? result : RegionalRouteAnchor{after, {}};
+}
+
+RegionalRouteLink RegionalRouteRepair::link(SearchState from,
+                                            SearchState target,
+                                            SearchAction action,
+                                            WorkContext& context) {
+    if (const auto before = status(context); before != Status::ready)
+        return {before, {}};
+    if (!work_.consume(std::bit_width(count_)))
+        return {Status::workLimit, {}};
+    if (std::ranges::binary_search(exclusions(), key({from, target, action}), {}, key))
+        return {Status::invalid, {}};
+    auto result = topology_.link(from, target, action, context);
+    const auto after = status(context);
+    return after == Status::ready ? result : RegionalRouteLink{after, {}};
+}
+
+Status RegionalRouteRepair::exclude(const RegionalRouteRefinement& refinement) noexcept {
+    if (&refinement.repair_ != this || !refinement.edge_ || !refinement.build_.plan)
+        return Status::invalid;
+    const auto current = revision();
+    if (!valid(current) || current != refinement.revision_)
+        return Status::stale;
+    const auto report = refinement.build_.plan->report();
+    if (report.phase != NavigationPhase::failed || report.problem.issue != NavigationIssue::search
+        || report.search.status != SearchStatus::noPath)
+        return Status::invalid;
+    if (count_ == storage_.size())
+        return Status::memoryLimit;
+    if (revision_.revision == std::numeric_limits<std::uint64_t>::max())
+        return Status::numericRange;
+    // Fixed caller storage, no allocation. Charge the worst-case O(F) shift
+    // and O(log F) lookup before mutating either the set or its revision.
+    if (!work_.consume(1 + count_ + std::bit_width(count_)))
+        return Status::workLimit;
+    auto active = storage_.first(count_);
+    const auto edge = *refinement.edge_;
+    const auto position = std::ranges::lower_bound(active, key(edge), {}, key);
+    if (position != active.end() && key(*position) == key(edge))
+        return Status::invalid;
+    std::move_backward(position, active.end(), storage_.begin() + count_ + 1);
+    *position = edge;
+    ++count_;
+    ++revision_.revision;
+    return Status::ready;
+}
+
+RegionalRouteRefinement::RegionalRouteRefinement(RegionalRouteRepair& repair,
+                                                 SourceRevision revision,
+                                                 std::optional<RegionalRouteEdge> edge,
+                                                 NavigationBuild build) noexcept
+    : repair_(repair), revision_(revision), edge_(edge), build_(std::move(build)) {}
+
+NavigationReport RegionalRouteRefinement::report() const noexcept {
+    if (!build_.plan)
+        return failed(build_.problem.issue == NavigationIssue::none
+                          ? NavigationProblem{NavigationIssue::invalidInput}
+                          : build_.problem);
+    return repair_.revision() == revision_ ? build_.plan->report()
+                                           : failed(sourceProblem(Status::stale));
+}
+
+NavigationReport RegionalRouteRefinement::advance(std::uint64_t maximumExpansions) {
+    if (report().phase == NavigationPhase::planning)
+        build_.plan->advance(maximumExpansions);
+    if (build_.plan && repair_.revision() != revision_) {
+        build_.plan.reset();
+        build_.problem = sourceProblem(Status::stale);
+    }
+    return report();
+}
+
+std::unique_ptr<NavigationPlan> RegionalRouteRefinement::takePlan() noexcept {
+    return report().phase == NavigationPhase::ready ? std::move(build_.plan) : nullptr;
+}
+
+RegionalRouteRefinement NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
+                                                          const SearchReport& search,
+                                                          std::span<const SearchPathStep> path,
+                                                          std::size_t index,
+                                                          RegionalMovementProvider& provider,
+                                                          SourceRevision windowRevision,
+                                                          RegionalRefinementLimits limits,
+                                                          std::pmr::memory_resource& memory) const {
+    const auto failure = [&](NavigationProblem problem) {
+        return RegionalRouteRefinement(repair, search.revision, {}, {problem, {}});
+    };
+    if (busy_) {
+        fault_ = true;
+        return failure({NavigationIssue::invalidInput});
+    }
+    if (fault_ || world_ != &repair.world_ || !body_ || body_->value != repair.body_.value)
+        return failure({NavigationIssue::invalidInput});
+    if (!configuration_ || !search_ || source_ || ground_ || volume_ || movementsSelected_)
+        return failure({NavigationIssue::invalidSettings});
+    if (configuration_->provenance().effective != repair.configuration_)
+        return failure({NavigationIssue::invalidSettings});
+    if (configuration_->hasMovements())
+        return failure({NavigationIssue::unsupported});
+
+    std::optional<RegionalMovementWindow> window;
+    {
+        busy_ = true;
+        struct Leave {
+            bool& busy;
+            ~Leave() {
+                busy = false;
+            }
+        } leave{busy_};
+        const auto step = resolveRegionalStep(repair,
+                                              search,
+                                              path,
+                                              index,
+                                              repair.body_,
+                                              windowRevision,
+                                              limits.maximumLookupBytes,
+                                              repair.work_,
+                                              memory);
+        if (fault_)
+            return failure({NavigationIssue::invalidInput});
+        if (step.status != Status::ready)
+            return failure(sourceProblem(step.status));
+        auto loaded = RegionalMovementWindow::build(
+            provider, *step.request, limits.maximumLoadBytes, repair.work_, memory);
+        if (fault_)
+            return failure({NavigationIssue::invalidInput});
+        if (repair.revision() != search.revision)
+            return failure(sourceProblem(Status::stale));
+        if (loaded.status != Status::ready)
+            return failure(sourceProblem(loaded.status));
+        window = std::move(loaded.window);
+    }
+    std::optional<RegionalRouteEdge> edge;
+    if (path.size() > 1)
+        edge = RegionalRouteEdge{path[index].state, path[index + 1].state, *path[index + 1].action};
+    auto build = buildRegional(std::move(*window), repair.work_, memory);
+    if (repair.revision() != search.revision)
+        return failure(sourceProblem(Status::stale));
+    return RegionalRouteRefinement(repair, search.revision, edge, std::move(build));
+}
+} // namespace rgn

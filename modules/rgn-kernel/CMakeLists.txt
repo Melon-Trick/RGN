@@ -28,7 +28,7 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp)
-list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp)
+list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp)
 list(APPEND kernelSources src/motion/steering/registry.cpp
     src/motion/steering/algorithms/stop.cpp src/motion/steering/algorithms/seek.cpp src/motion/steering/algorithms/arrive.cpp
@@ -85,7 +85,7 @@ install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_buil
     include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
-install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h
+install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h
     include/rgn/navigation/path_following.h include/rgn/navigation/steering_execution.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
@@ -403,7 +403,8 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.native-regional-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume coverage resources moving-ground moving-volume moving-revoked
             curved-collision local-ground local-volume local-refusals local-observation
-            routed-ground routed-volume route-selection route-refusals)
+            routed-ground routed-volume route-selection route-refusals
+            repair-ground repair-volume repair-refusals repair-revisions)
         add_test(NAME "rgn.native-regional-${category}" COMMAND rgn.native-regional-contracts "${category}")
         set_tests_properties("rgn.native-regional-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
