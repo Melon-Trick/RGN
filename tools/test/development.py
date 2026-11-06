@@ -89,7 +89,11 @@ def preserved():
 def documents():
     for name in DOCUMENTS:
         path = ROOT / name
-        for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
+        text = path.read_text(encoding="utf-8")
+        # Code spans and backtick-fenced examples can contain patterns such
+        # as [.] followed by a group. Those are literal Markdown, not links.
+        text = re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "", text, flags=re.DOTALL)
+        for link in re.findall(r"\]\(([^)]+)\)", text):
             if "://" not in link and not link.startswith("#"):
                 target = (path.parent / link.split("#")[0]).resolve()
                 assert target.is_relative_to(ROOT) and target.exists(), f"Broken link: {name}: {link}"
