@@ -30,6 +30,19 @@ bool sameObservation(const MovementObservation& a, const MovementObservation& b)
     return a.time == b.time && a.body.value == b.body.value && a.source == b.source
            && a.version == b.version && a.state == b.state && a.owner == b.owner;
 }
+MovementStatus validateBranch(const MovementContingencyDescription& branch,
+                              const MovementEngagement& engagement,
+                              double duration) noexcept {
+    if (!valid(branch.revision) || !nonnegative(branch.switchOffset)
+        || !nonnegative(branch.coverage) || branch.switchOffset > branch.coverage)
+        return MovementStatus::invalidInput;
+    if (!sameObservation(engagement.observation(), branch.observation)
+        || branch.receiptSequence != engagement.receiptSequence())
+        return MovementStatus::stale;
+    if (branch.coverage < duration || branch.switchOffset > duration)
+        return MovementStatus::unsupported;
+    return MovementStatus::ready;
+}
 
 // C ordered commitments, O(log(C+1)) charged comparisons and O(1) local
 // storage. No per-actor hash table and no fallback on budget exhaustion.
@@ -233,17 +246,38 @@ MovementStatus validateAvoidanceCommitments(const AvoidancePhaseInput& input,
             return MovementStatus::stale;
         if (duration > entry.engagement.remaining())
             return MovementStatus::unsupported;
+        if (entry.contingency && entry.window)
+            return MovementStatus::invalidInput;
         if (entry.contingency) {
-            const auto& alternative = entry.contingency->description();
-            if (!alternative.revision.identity || !alternative.revision.revision
-                || !nonnegative(alternative.switchOffset) || !nonnegative(alternative.coverage)
-                || alternative.switchOffset > alternative.coverage)
+            const auto status =
+                validateBranch(entry.contingency->description(), entry.engagement, duration);
+            if (status != MovementStatus::ready)
+                return status;
+        }
+        if (entry.window) {
+            const auto revision = entry.window->revision();
+            const auto count = entry.window->size();
+            if (!valid(revision) || count == 0)
                 return MovementStatus::invalidInput;
-            if (!sameObservation(actor.observation, alternative.observation)
-                || alternative.receiptSequence != entry.engagement.receiptSequence())
+            double previousOffset = -1;
+            // Validate A branches once per admission pass in O(A) work and
+            // O(1) scratch. The host retains the immutable branch storage.
+            for (std::size_t i = 0; i < count; ++i) {
+                if (!work.consume(1))
+                    return MovementStatus::workLimit;
+                const auto& branch = entry.window->branch(i).description();
+                if (const auto status = validateBranch(branch, entry.engagement, duration);
+                    status != MovementStatus::ready)
+                    return status;
+                if (branch.revision == revision || branch.switchOffset <= previousOffset)
+                    return MovementStatus::invalidInput;
+                const auto time = branch.observation.time + branch.switchOffset;
+                if (!std::isfinite(time) || time - branch.observation.time != branch.switchOffset)
+                    return MovementStatus::numericRange;
+                previousOffset = branch.switchOffset;
+            }
+            if (entry.window->revision() != revision || entry.window->size() != count)
                 return MovementStatus::stale;
-            if (alternative.coverage < duration || alternative.switchOffset > duration)
-                return MovementStatus::unsupported;
         }
         previous = index;
     }
@@ -518,7 +552,9 @@ MovementBodyCheck verifyAvoidanceSweep(const AvoidancePopulation& population,
         peers.push_back({other.observation.state.position,
                          distance.hi,
                          entry ? &entry->engagement : nullptr,
-                         entry ? entry->contingency : nullptr});
+                         entry ? entry->contingency : nullptr,
+                         nullptr,
+                         entry ? entry->window : nullptr});
     }
     const auto status = verifySweptClearance(trajectory,
                                              *root.bounds,

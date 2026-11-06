@@ -5,6 +5,7 @@
 namespace rgn {
 class MovementEngagement;
 class MovementContingency;
+class MovementContingencyWindow;
 }
 namespace rgn::avoidance_detail {
 struct SweptPeer {
@@ -13,6 +14,7 @@ struct SweptPeer {
     const MovementEngagement* engagement{};
     const MovementContingency* contingency{};
     MovementTrajectory* trajectory{};
+    const MovementContingencyWindow* window{};
 };
 // Closed time intervals and an isotropic peer displacement bound of speed*t.
 // Returns unsupported if separation cannot be proved within the subdivisions.

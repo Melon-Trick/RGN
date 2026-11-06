@@ -287,8 +287,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   offre et conserve la protection déjà engagée jusqu'à son endpoint
   observé. Le [freinage mixte D101](docs/kernel.md#coordination-mixed-braking)
   maintient les membres arrêtés pendant les avances des autres jusqu'à
-  la frontière commune. Les fenêtres de bascule, le retrait entre
-  plusieurs inscriptions et les autres hôtes restent ouverts.
+  la frontière commune. La [fenêtre D102](docs/kernel.md#coordination-switch-window)
+  protège plusieurs frontières déclarées sous le même permis. Les
+  intervalles continus de bascule, le retrait entre plusieurs
+  inscriptions et les autres hôtes restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

@@ -1094,7 +1094,7 @@ public:
     const MovementPhasePermit& offer(const MovementObservation& follower,
                                      const MovementEngagement& engagement,
                                      SourceRevision population,
-                                     const MovementContingency* contingency) {
+                                     std::optional<SourceRevision> contingency) {
         const auto& peer = engagement.observation();
         const MovementPhasePermit permit{{84, population.revision},
                                          population,
@@ -1106,13 +1106,8 @@ public:
                                          peers_};
         require(registration_.offer(permit, follower) == MovementStatus::ready,
                 "offer needs a fresh permit revision and an available registration");
-        peers_[0] = {peer.body,
-                     *peer.owner,
-                     peer.version,
-                     engagement.receiptSequence(),
-                     1e-6,
-                     contingency ? std::optional(contingency->description().revision)
-                                 : std::nullopt};
+        peers_[0] = {
+            peer.body, *peer.owner, peer.version, engagement.receiptSequence(), 1e-6, contingency};
         offer_ = permit;
         return *offer_;
     }
@@ -1132,7 +1127,14 @@ public:
     void stopPlan(std::optional<ForceStop> stop) {
         require(!registration_.protectedUntil(),
                 "the scheduler cannot replace a protected contingency");
+        window_.reset();
         stop_ = std::move(stop);
+    }
+
+    void windowPlan(ForceStopWindow window) {
+        require(!registration_.protectedUntil(), "the scheduler cannot replace a protected window");
+        stop_.reset();
+        window_ = window;
     }
 
     const ForceStop* preparedStop() const {
@@ -1147,13 +1149,15 @@ public:
         if (!work.work.consume(1))
             return {ExecutionIssue::movementFailure, MovementStatus::workLimit};
         const auto current = leader_->engagement();
+        const auto configured = window_ ? std::optional(window_->revision())
+                                : stop_ ? std::optional(stop_->description().revision)
+                                        : std::nullopt;
         if (!offer_ || command.coordination() != offer_->revision || !current
             || leaderHost_->snapshot().version != peers_[0].observationVersion
             || leaderHost_->snapshot().time != observation.time
             || current->observation().owner != peers_[0].execution
             || current->receiptSequence() != peers_[0].receiptSequence
-            || (peers_[0].contingency
-                && (!stop_ || stop_->description().revision != peers_[0].contingency)))
+            || (peers_[0].contingency && peers_[0].contingency != configured))
             return stalePermit();
         const auto committed = registration_.commit(command, observation, work.work);
         if (committed != MovementStatus::ready)
@@ -1190,8 +1194,12 @@ public:
         return {};
     }
 
-    const ForceStop* contingency(const MovementObservation& observation) const noexcept override {
-        return protectUntil(observation) && protectedContingency_ ? &*stop_ : nullptr;
+    const ForceStop* contingency(const MovementObservation& observation,
+                                 std::optional<double> selected,
+                                 WorkBudget& work) const noexcept override {
+        if (!protectUntil(observation) || !protectedContingency_)
+            return nullptr;
+        return window_ ? window_->select(observation.time, selected, work) : &*stop_;
     }
 
     void completed(const MovementCommand& command,
@@ -1212,6 +1220,7 @@ private:
     SourceRevision protectedSource_{};
     bool protectedContingency_{};
     std::optional<ForceStop> stop_;
+    std::optional<ForceStopWindow> window_;
 };
 
 struct Crossing {
@@ -1334,17 +1343,18 @@ struct Crossing {
                                   std::optional<Vec3> external = {},
                                   bool stale = false,
                                   bool permitProvided = true,
-                                  const MovementContingency* contingency = nullptr) {
+                                  const MovementContingency* contingency = nullptr,
+                                  const MovementContingencyWindow* window = nullptr) {
         auto observed = host.observe({2}, actual);
         if (stale)
             ++observed.version;
         const auto view = population(follower, revision, external, 4, crowdFrame, observed, 5);
-        const std::array entries{AvoidanceCommitment{1, engagement, 1e-6, contingency}};
+        const std::array entries{AvoidanceCommitment{1, engagement, 1e-6, contingency, window}};
         const auto* permit = permitProvided
                                  ? &coordination.offer(follower.host.snapshot(),
                                                        engagement,
                                                        view.source()->description().revision,
-                                                       contingency)
+                                                       entries.front().contingencyRevision())
                                  : nullptr;
         const AvoidancePhaseInput input{view, 0, entries, permit};
         return follower.propose(&input);
@@ -1686,14 +1696,13 @@ void coordinationRevokeOffer() {
             "the original no-effect receipt resolves the pending command");
     bool reused = true;
     try {
-        crossing.coordination.offer(
-            before, engagement, {permit.identity, permit.revision}, nullptr);
+        crossing.coordination.offer(before, engagement, {permit.identity, permit.revision}, {});
     } catch (const std::runtime_error&) {
         reused = false;
     }
     require(!reused, "a retired permit identity cannot be issued again");
-    const auto& next = crossing.coordination.offer(
-        before, engagement, {permit.identity, permit.revision + 1}, nullptr);
+    const auto& next =
+        crossing.coordination.offer(before, engagement, {permit.identity, permit.revision + 1}, {});
     require(next.revision.revision > permit.revision
                 && crossing.coordination.revoke(permit) == MovementStatus::stale
                 && crossing.coordination.permitState() == CoordinationPermitState::offered,
@@ -1945,24 +1954,25 @@ void contingencyBinding() {
             "replacing the prepared branch after proof invalidates the permit before effect");
 }
 
-void contingencyResources() {
-    class ExhaustingStop final : public MovementContingency {
-    public:
-        explicit ExhaustingStop(const ForceStop& branch) : branch_(branch) {}
-        const MovementContingencyDescription& description() const noexcept override {
-            return branch_.description();
-        }
-        MovementBoundsResult bounds(double begin, double end, WorkContext& context) const override {
-            const auto result = branch_.bounds(begin, end, context);
-            if (!context.work.consume(context.work.limit() - context.work.used())
-                || !context.work.consume(1))
-                return {MovementStatus::workLimit, {}};
-            return result;
-        }
+class ExhaustingStop final : public MovementContingency {
+public:
+    explicit ExhaustingStop(const ForceStop& branch) : branch_(branch) {}
+    const MovementContingencyDescription& description() const noexcept override {
+        return branch_.description();
+    }
+    MovementBoundsResult bounds(double begin, double end, WorkContext& context) const override {
+        const auto result = branch_.bounds(begin, end, context);
+        if (!context.work.consume(context.work.limit() - context.work.used())
+            || !context.work.consume(1))
+            return {MovementStatus::workLimit, {}};
+        return result;
+    }
 
-    private:
-        const ForceStop& branch_;
-    };
+private:
+    const ForceStop& branch_;
+};
+
+void contingencyResources() {
     Crossing crossing(true, 4, 1);
     crossing.begin();
     const ExhaustingStop limited(*crossing.prepareStop(.5));
@@ -1972,6 +1982,211 @@ void contingencyResources() {
                 && proposal.update.report.problem.movement == MovementStatus::workLimit
                 && !crossing.follower.host.snapshot().owner,
             "contingency verification shares the execution credits without publishing effects");
+}
+
+struct StopPair {
+    std::array<std::optional<ForceStop>, 2> storage;
+    std::array<const ForceStop*, 2> branches;
+
+    StopPair(Crossing& crossing,
+             std::array<double, 2> offsets,
+             std::array<double, 2> coverage = {2, 2}) {
+        const auto engagement = crossing.leader->engagement();
+        require(engagement.has_value(), "window needs the peer's applied receipt");
+        for (std::size_t i = 0; i < branches.size(); ++i) {
+            storage[i] = crossing.host.prepareStop(
+                *engagement, {85, i + 1}, offsets[i], coverage[i], crossing.actual);
+            require(storage[i].has_value(), "each selectable brake is physically prepared");
+            branches[i] = &*storage[i];
+        }
+    }
+    StopPair(const StopPair&) = delete;
+    StopPair& operator=(const StopPair&) = delete;
+
+    ForceStopWindow window(WorkBudget& work, SourceRevision revision = {86, 1}) const {
+        const auto result = ForceStopWindow::build(revision, branches, work);
+        require(result.has_value(), "ordered selectable boundaries");
+        return *result;
+    }
+};
+
+void runWindowCrossing(bool ground, unsigned requestAt, std::optional<std::size_t> chosen) {
+    Crossing crossing(ground, 4, 1);
+    crossing.begin();
+    const StopPair stops(crossing, {.5, .75});
+    const auto window = stops.window(crossing.leaderPhysics);
+    crossing.coordination.windowPlan(window);
+    auto& follower = crossing.follower;
+    const auto begin =
+        crossing.proposeWith(*crossing.leader->engagement(), 1, {}, false, true, nullptr, &window);
+    require(begin.command.has_value(), "the same permit admits the full window");
+    crossing.applyFollower(*begin.command);
+    std::optional<MovementCommand> stop;
+    double minimum = std::numeric_limits<double>::max();
+    const auto* branch = chosen ? stops.branches[*chosen] : nullptr;
+    for (unsigned tick = 0; tick < 16; ++tick) {
+        if (tick == requestAt) {
+            crossing.leader->requestInterruption();
+            stop = crossing.leader->propose(crossing.host.snapshot(), .125).command;
+            require(stop.has_value(), "original owner proposes interruption");
+            const auto receipt = crossing.host.submit(*stop, crossing.actual);
+            require(receipt.status == ExecutionReceiptStatus::unknown, "protected stop is pending");
+            crossing.leader->acknowledge(receipt);
+        }
+        const auto b = follower.propose();
+        require(b.command.has_value(), "the dependent continues under its permit");
+        if (stop)
+            crossing.host.safetyTick(.125, crossing.actual);
+        else {
+            const auto a = crossing.leader->propose(crossing.host.snapshot(), .125);
+            require(a.command.has_value(), "the peer follows its nominal prefix");
+            crossing.applyLeader(*a.command);
+        }
+        const auto observed = crossing.host.snapshot();
+        if (stop)
+            require(
+                crossing.host.reconcile(stop->execution(), stop->sequence(), crossing.actual).status
+                    == ExecutionReceiptStatus::unknown,
+                "braking and holding leave the original receipt pending until release");
+        if (branch && observed.time > branch->description().switchOffset) {
+            const auto bounds = branch->bounds(observed.time, observed.time, crossing.actual);
+            require(
+                bounds.bounds
+                    && bounds.bounds->classify(observed.state.position) != PointRelation::outside
+                    && observed.state.velocity == Vec3{},
+                "the selected profile brakes and keeps the same held pose after later boundaries");
+        }
+        crossing.applyFollower(*b.command);
+        require(observed.time == follower.host.snapshot().time,
+                "the two physical clocks stay synchronized");
+        minimum = std::min(
+            minimum, (observed.state.position - follower.host.snapshot().state.position).length());
+    }
+    require(follower.report().phase == ExecutionPhase::completed && minimum > .65
+                && (crossing.host.snapshot().state.velocity == Vec3{}) == chosen.has_value(),
+            "the dependent is released at its endpoint and the late case stays nominal");
+    require(stop.has_value(), "the original interruption is still tracked");
+    for (unsigned i = 0; i < 8 && crossing.host.stopping(); ++i)
+        crossing.host.safetyTick(.125, crossing.actual);
+    const auto receipt =
+        crossing.host.reconcile(stop->execution(), stop->sequence(), crossing.actual);
+    require(receipt.status == ExecutionReceiptStatus::applied,
+            "the same stop settles after release");
+    crossing.leader->acknowledge(receipt);
+    require(crossing.leader->report().phase == ExecutionPhase::interrupted,
+            "the original owner confirms physical rest");
+}
+
+void contingencyWindowExecution() {
+    for (const bool ground : {true, false}) {
+        runWindowCrossing(ground, 3, 0);
+        runWindowCrossing(ground, 5, 1);
+    }
+}
+
+void contingencyWindowLate() {
+    for (const bool ground : {true, false})
+        runWindowCrossing(ground, 7, {});
+}
+
+void contingencyWindowConflict() {
+    Crossing control(true, 4, 1, avoidanceSettings, true, -.7, 9);
+    control.begin();
+    const auto* first = control.prepareStop(.125);
+    const auto clear =
+        control.proposeWith(*control.leader->engagement(), 1, {}, false, true, first);
+    require(clear.command.has_value(),
+            "the earlier stop and nominal phase both clear the crossing");
+
+    Crossing crossing(true, 4, 1, avoidanceSettings, true, -.7, 9);
+    crossing.begin();
+    const StopPair stops(crossing, {.125, .625});
+    const auto window = stops.window(crossing.leaderPhysics);
+    const auto refused =
+        crossing.proposeWith(*crossing.leader->engagement(), 1, {}, false, true, nullptr, &window);
+    require(!refused.command && !crossing.follower.host.snapshot().owner
+                && refused.update.report.problem.movement == MovementStatus::unsupported
+                && refused.update.report.problem.refusal == MovementRefusal::coverage,
+            "a conflict confined to the later stop rejects the entire advertised window");
+}
+
+void contingencyWindowBinding() {
+    Crossing crossing(true, 4, 1);
+    crossing.begin();
+    const StopPair stops(crossing, {.5, .75});
+    const auto window = stops.window(crossing.leaderPhysics);
+    const std::array reversed{stops.branches[1], stops.branches[0]};
+    const std::array duplicate{stops.branches[0], stops.branches[0]};
+    require(!ForceStopWindow::build({86, 2}, reversed, crossing.leaderPhysics)
+                && !ForceStopWindow::build({86, 2}, duplicate, crossing.leaderPhysics),
+            "unsorted and duplicate clock boundaries are refused");
+    crossing.coordination.windowPlan(window);
+    const auto begin =
+        crossing.proposeWith(*crossing.leader->engagement(), 1, {}, false, true, nullptr, &window);
+    require(begin.command.has_value(), "the proposal binds the window identity");
+    crossing.coordination.windowPlan(stops.window(crossing.leaderPhysics, {86, 2}));
+    const auto before = crossing.follower.host.snapshot();
+    const auto refused = crossing.follower.host.submit(*begin.command, crossing.follower.actual);
+    require(refused.status == ExecutionReceiptStatus::declined
+                && refused.problem.movement == MovementStatus::stale
+                && crossing.follower.host.snapshot().version == before.version
+                && !crossing.follower.host.snapshot().owner,
+            "replacing the window after proof refuses before effect");
+
+    Crossing uncovered(true, 4, 1);
+    uncovered.begin();
+    const StopPair shortStops(uncovered, {.5, .75}, {2, 1.5});
+    const auto shortWindow = shortStops.window(uncovered.leaderPhysics);
+    const auto missing = uncovered.proposeWith(
+        *uncovered.leader->engagement(), 1, {}, false, true, nullptr, &shortWindow);
+    require(!missing.command
+                && missing.update.report.problem.movement == MovementStatus::unsupported
+                && missing.update.report.problem.refusal == MovementRefusal::duration,
+            "every selectable branch must cover the whole dependent phase");
+}
+
+void contingencyWindowResources() {
+    Crossing crossing(true, 4, 1);
+    crossing.begin();
+    const StopPair stops(crossing, {.5, .75});
+    WorkBudget shortBuild(1);
+    require(!ForceStopWindow::build({86, 1}, stops.branches, shortBuild) && shortBuild.exhausted(),
+            "building a window charges each inspected branch");
+    const auto window = stops.window(crossing.leaderPhysics);
+    WorkBudget shortLookup(0);
+    require(!window.select(.625, {}, shortLookup) && shortLookup.exhausted(),
+            "a lookup cannot choose an unchecked branch when out of credits");
+    WorkBudget lookup(2);
+    require(window.select(.625, {}, lookup) == stops.branches[1] && lookup.used() <= 2,
+            "a charged lookup chooses the next admissible clock");
+
+    class LimitedWindow final : public MovementContingencyWindow {
+    public:
+        explicit LimitedWindow(const StopPair& stops)
+            : first_(*stops.branches[0]), last_(*stops.branches[1]) {}
+        SourceRevision revision() const noexcept override {
+            return {86, 1};
+        }
+        std::size_t size() const noexcept override {
+            return 2;
+        }
+        const MovementContingency& branch(std::size_t index) const noexcept override {
+            if (index == 0)
+                return first_;
+            return last_;
+        }
+
+    private:
+        const ForceStop& first_;
+        ExhaustingStop last_;
+    };
+    const LimitedWindow limited(stops);
+    const auto proposal =
+        crossing.proposeWith(*crossing.leader->engagement(), 1, {}, false, true, nullptr, &limited);
+    require(!proposal.command && crossing.follower.planning.exhausted()
+                && proposal.update.report.problem.movement == MovementStatus::workLimit
+                && !crossing.follower.host.snapshot().owner,
+            "work exhaustion on the later branch refuses the dependent before publication");
 }
 
 // Physical corridor shared by the support and free-space cases. The ceiling
@@ -2141,7 +2356,7 @@ struct Corridor {
         }
         const std::array entries{AvoidanceCommitment{1, hold, 1e-6}};
         const auto& permit =
-            coordination.offer(before, hold, neighbors.source()->description().revision, nullptr);
+            coordination.offer(before, hold, neighbors.source()->description().revision, {});
         const AvoidancePhaseInput input{neighbors, 0, entries, &permit};
         return execution.propose(before, tick, &input);
     }
@@ -2953,6 +3168,16 @@ int main(int argc, char** argv) {
             contingencyBinding();
         else if (c == "contingency-resources")
             contingencyResources();
+        else if (c == "contingency-window-execution")
+            contingencyWindowExecution();
+        else if (c == "contingency-window-late")
+            contingencyWindowLate();
+        else if (c == "contingency-window-conflict")
+            contingencyWindowConflict();
+        else if (c == "contingency-window-binding")
+            contingencyWindowBinding();
+        else if (c == "contingency-window-resources")
+            contingencyWindowResources();
         else if (c == "corridor-pass")
             corridorPass();
         else if (c == "corridor-denied")

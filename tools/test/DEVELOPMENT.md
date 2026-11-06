@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T20e/D102 couvre les frontières de bascule vérifiées sous un même permis.
+Cibler `^rgn[.](contingency-|coordination-(revoke-|protected-stop|permit-receipt|schedule-corridor)|coordination-group-(early-brake|mixed-braking)$|kernel-build-contract$)`
+et `^rgn[.]studio-force-(stopping|mixed-interruption)$` sous Windows et
+Linux. Rejouer les cinq `contingency-window-*`, `contingency-execution`
+et `coordination-revoke-receipts` dans `rgn.navigation-following-sanitized`.
+Réutiliser les SDK installés, vérifier le format et le nommage ciblé.
+
 T20d/D101 couvre les pas groupés avec freinage, maintien et continuation.
 Cibler `^rgn[.](coordination-group-|coordination-(protected-stop|schedule-corridor)$|contingency-(execution|binding)$|kernel-build-contract$)`
 et `^rgn[.]studio-force-(stopping|maintenance|mixed-interruption)$` sur Windows

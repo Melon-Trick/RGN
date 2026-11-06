@@ -7272,3 +7272,51 @@ Les 25 tests natifs, trois tests Studio et le consommateur installé
 passent sur les deux OS. Huit catégories passent sous ASan/UBSan.
 Formatage et nommage ciblé vérifiés. Voir la
 [portée reproductible](../tools/test/DEVELOPMENT.md).
+
+<a id="coordination-switch-window"></a>
+
+## Fenêtre de bascule sous un permis — T20e/D102
+
+`MovementContingencyWindow` expose une liste immuable de frontières
+strictement croissantes et représentables sur l'horloge commune.
+Chaque branche porte l'observation et le reçu de l'engagement qui
+l'ancre. Le noyau exige une couverture jusqu'à la fin de la phase
+dépendante pour chacune. Le permis porte la révision de la liste
+entière. Un remplacement entre la preuve et le premier effet
+périme l'admission.
+
+Le balayage vérifie séparément le nominal et chaque branche qui peut
+occuper la tranche visitée. Pour B tranches, K voisins et A branches,
+il effectue O(B × (K + A)) comparaisons au pire, hors coût des bornes
+fournies par l'hôte. Le noyau ne copie pas la liste et n'alloue pas
+de scratch par branche. L'hôte de forces emprunte les profils et
+charge leur vérification initiale en O(A). La sélection coûte
+O(log(A + 1)) comparaisons sous crédits et O(1) scratch.
+
+Sur l'hôte synchronisé, une demande choisit la première frontière
+encore accessible. Le nominal mène jusqu'à cette frontière. Dès le
+premier effet de freinage, l'instant et la révision de la branche
+sont conservés pendant le freinage et le maintien. Un état initial
+incompatible ou un profil changé refuse le pas. Après la dernière
+frontière, une demande suit encore le nominal protégé jusqu'à la
+libération. Le reçu d'arrêt reste en attente jusqu'au repos observé
+après cette libération.
+
+Les branches restent séparées pour préserver le dégagement entre
+elles. La preuve couvre les instants déclarés. Une preuve couvrant
+tous les instants d'un intervalle demanderait aussi des bornes sur
+les freinages intermédiaires et leur réalisabilité.
+[Hönig et al.](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf),
+[Ali et Yakovlev](https://arxiv.org/abs/2302.00776),
+[Kondo et al.](https://arxiv.org/abs/2303.06222).
+
+Le banc applique les deux profils de 0,5 s et 0,75 s sur support et
+en volume. Après une demande à 0,875 s, il observe la continuation
+nominale jusqu'à l'échéance. Un autre parcours admet le freinage à
+0,125 s seul et refuse la liste qui ajoute un freinage conflictuel
+à 0,625 s. Les autres cas couvrent la révision du permis, la
+couverture trop courte, les dates non ordonnées et le quota épuisé.
+Les 20 tests natifs, deux tests Studio et le consommateur installé
+passent sous Windows et Linux. Sept catégories passent sous
+ASan/UBSan. Formatage et nommage ciblé vérifiés. Voir la
+[portée reproductible](../tools/test/DEVELOPMENT.md).

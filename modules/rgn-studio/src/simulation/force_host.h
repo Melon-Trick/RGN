@@ -189,6 +189,75 @@ private:
     Vec3 force_;
     double duration_;
 };
+
+// The caller owns the immutable stops and pointer array through the permit's
+// physical release. A window stores no copies and makes no allocation.
+class ForceStopWindow final : public MovementContingencyWindow {
+public:
+    static std::optional<ForceStopWindow> build(SourceRevision revision,
+                                                std::span<const ForceStop* const> stops,
+                                                WorkBudget& work) noexcept {
+        if (!revision.identity || !revision.revision || stops.empty())
+            return {};
+        std::optional<double> previous;
+        // S declared stops: O(S) validation, O(1) storage, no allocation.
+        for (const auto* stop : stops) {
+            if (!work.consume(1) || !stop)
+                return {};
+            const auto& description = stop->description();
+            const auto time = switchTime(*stop);
+            if (description.revision == revision || !std::isfinite(time)
+                || time - description.observation.time != description.switchOffset
+                || (previous && time <= *previous))
+                return {};
+            previous = time;
+        }
+        return ForceStopWindow(revision, stops);
+    }
+
+    SourceRevision revision() const noexcept override {
+        return revision_;
+    }
+    std::size_t size() const noexcept override {
+        return stops_.size();
+    }
+    const ForceStop& branch(std::size_t index) const noexcept override {
+        return *stops_[index];
+    }
+
+    const ForceStop*
+    select(double clock, std::optional<double> selected, WorkBudget& work) const noexcept {
+        const auto target = selected.value_or(clock);
+        if (!std::isfinite(target))
+            return nullptr;
+        // Lower bound over S verified clock boundaries. O(log(S+1)) charged
+        // comparisons and O(1) scratch. An active branch requires an exact key.
+        std::size_t first = 0, end = stops_.size();
+        while (first < end) {
+            if (!work.consume(1))
+                return nullptr;
+            const auto middle = first + (end - first) / 2;
+            if (switchTime(*stops_[middle]) < target)
+                first = middle + 1;
+            else
+                end = middle;
+        }
+        if (first == stops_.size() || (selected && switchTime(*stops_[first]) != target))
+            return nullptr;
+        return stops_[first];
+    }
+
+private:
+    ForceStopWindow(SourceRevision revision, std::span<const ForceStop* const> stops)
+        : revision_(revision), stops_(stops) {}
+    static double switchTime(const ForceStop& stop) noexcept {
+        const auto& description = stop.description();
+        return description.observation.time + description.switchOffset;
+    }
+    SourceRevision revision_;
+    std::span<const ForceStop* const> stops_;
+};
+
 // Owner-thread hooks. An accepted phase retains its dependencies before the
 // effect. Advance checks run after physical preparation, immediately before
 // writing state. Hooks must not reenter the host or change the world.
@@ -200,7 +269,8 @@ public:
     virtual ExecutionProblem
     advance(const MovementCommand&, const MovementObservation&, double, WorkContext&) = 0;
     virtual std::optional<double> protectUntil(const MovementObservation&) const noexcept = 0;
-    virtual const ForceStop* contingency(const MovementObservation&) const noexcept {
+    virtual const ForceStop*
+    contingency(const MovementObservation&, std::optional<double>, WorkBudget&) const noexcept {
         return nullptr;
     }
     virtual void completed(const MovementCommand&, const MovementObservation&) noexcept = 0;
@@ -436,7 +506,13 @@ public:
                                          == state_.active->candidate().modelRevision(),
                               {ExecutionIssue::movementFailure, MovementStatus::stale},
                               "protected interruption source changed");
-                const auto* branch = held ? coordination_->contingency(snapshot()) : nullptr;
+                const auto selected =
+                    state_.branch ? std::optional(state_.branch->switchTime) : std::nullopt;
+                const auto* branch =
+                    held ? coordination_->contingency(snapshot(), selected, context.work) : nullptr;
+                checkPhysical(!context.work.exhausted(),
+                              {ExecutionIssue::movementFailure, MovementStatus::workLimit},
+                              "contingency selection budget");
                 if (!continueContingency(branch, held.value_or(state_.clock), interval, context)
                     && state_.elapsed < duration)
                     continueForStop(interval, context);
@@ -524,27 +600,35 @@ private:
     bool
     continueContingency(const ForceStop* stop, double deadline, double step, WorkContext& context) {
         if (!stop) {
-            requirePhysics(!state_.branch, "active contingency disappeared");
+            checkPhysical(!state_.branch,
+                          {ExecutionIssue::movementFailure, MovementStatus::stale},
+                          "active contingency disappeared");
             return false;
         }
         const auto& description = stop->description();
         const auto switchTime = description.observation.time + description.switchOffset;
-        if (state_.clock < switchTime) {
-            // The scheduler must publish this boundary to the other actors
-            // before giving the host another tick.
-            continueForStop(std::min(step, switchTime - state_.clock), context);
-            return true;
-        }
         if (state_.branch) {
-            requirePhysics(*state_.branch == description.revision
-                               && scene_.revision() == description.observation.source
-                               && deadline <= description.observation.time + description.coverage,
-                           "active contingency changed");
-        } else if (state_.clock != switchTime || state_.body != stop->start_
-                   || scene_.revision() != description.observation.source
-                   || deadline - switchTime < stop->duration_
-                   || deadline > description.observation.time + description.coverage) {
-            return false; // Missed the boundary: continue the nominal protected program.
+            checkPhysical(state_.branch->revision == description.revision
+                              && state_.branch->switchTime == switchTime
+                              && scene_.revision() == description.observation.source
+                              && deadline <= description.observation.time + description.coverage,
+                          {ExecutionIssue::movementFailure, MovementStatus::stale},
+                          "active contingency changed");
+        } else {
+            if (state_.clock < switchTime) {
+                // The scheduler must publish this boundary to the other actors
+                // before giving the host another tick.
+                continueForStop(std::min(step, switchTime - state_.clock), context);
+                return true;
+            }
+            if (state_.clock > switchTime)
+                return false; // The nominal protected program still covers a missed boundary.
+            checkPhysical(
+                state_.body == stop->start_ && scene_.revision() == description.observation.source
+                    && deadline - switchTime >= stop->duration_
+                    && deadline <= description.observation.time + description.coverage,
+                {ExecutionIssue::movementFailure, MovementStatus::stale, MovementRefusal::coverage},
+                "contingency boundary no longer matches");
         }
         const auto target = std::min(deadline, state_.clock + step);
         checkPhysical(target > state_.clock,
@@ -555,7 +639,7 @@ private:
         checkPhysical(applyTrace(path, stop->sample(path.last), nullptr, context, &*state_.active),
                       state_.lastPhysicsProblem,
                       "contingency brake or hold refused");
-        state_.branch = description.revision;
+        state_.branch = ActiveBranch{description.revision, switchTime};
         state_.appliedForce = path.last < stop->duration_                        ? stop->force_
                               : settings_.constraint == ForceConstraint::support ? Vec3{}
                                                                                  : holdingForce();
@@ -1102,6 +1186,10 @@ private:
     ForceBodySettings settings_;
     ForceCoordination* coordination_;
     const ForceGroup* group_;
+    struct ActiveBranch {
+        SourceRevision revision;
+        double switchTime;
+    };
     struct State {
         MovementState body;
         ForceMotion motion{};
@@ -1110,7 +1198,7 @@ private:
         std::optional<ExecutionReceipt> receipt{};
         ExecutionProblem lastPhysicsProblem{};
         std::optional<Brake> brake{};
-        std::optional<SourceRevision> branch{};
+        std::optional<ActiveBranch> branch{};
         Vec3 appliedForce{};
         double clock{}, elapsed{};
         std::uint64_t version{1}, lastSequence{};

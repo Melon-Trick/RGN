@@ -44,8 +44,42 @@ silencieusement la preuve physique.
 - La protection tient compte des trajectoires qui peuvent rester
   engagées pendant le délai. [Kondo et al.](https://arxiv.org/abs/2303.06222).
 
-### Prochaine action
+### P01 — Plusieurs frontières déclarées dans le même permis
 
-Tracer la frontière unique depuis les bornes D62 jusqu'à
-l'application dans l'hôte. Comparer une liste bornée de bascules
-vérifiées et une enveloppe valable sur un intervalle complet.
+Le permis conserve une seule révision pour la liste ordonnée des
+freinages. Chaque branche emprunte l'engagement, l'observation et le
+reçu d'origine. Elle couvre sa bascule exacte, le freinage et le
+maintien jusqu'à la fin de la dépendance. Le noyau compare chaque
+branche au mouvement dépendant avec le même balayage et le même
+budget. L'hôte possède les profils et leurs emplacements.
+
+Le simulateur sélectionne la première frontière encore accessible.
+Il continue sur le nominal jusqu'à celle-ci, puis conserve la
+branche choisie pendant le freinage et le maintien. Une demande
+après la dernière frontière conserve le nominal protégé. La
+protection et le reçu d'arrêt restent liés à la libération physique
+de la dépendance. Un remplacement de la liste après la preuve
+périme le permis avant l'effet.
+
+L'union géométrique des branches remplirait parfois l'espace libre
+entre elles. Une fenêtre continue demanderait de prouver aussi
+les profils intermédiaires et leur réalisabilité. Le premier
+contrat expose les frontières que l'hôte peut atteindre et prouve
+toutes celles qu'il lui permet de sélectionner. Il garde une
+preuve temporelle et physique pour chacune, conformément aux trois
+sources ci-dessus. Les dates intermédiaires restent hors domaine.
+
+### Validation de P01 et clôture
+
+[D102](docs/kernel.md#coordination-switch-window) qualifie les
+cinq catégories. Deux bascules distinctes sont observées sur les
+deux domaines et une demande tardive conserve le nominal. Un
+conflit dans la seule branche tardive refuse tout le permis. Les
+révisions, la couverture et les quotas refusent les effets non
+prouvés. Les 20 tests natifs, deux tests Studio et le SDK installé
+passent sous Windows et Linux. Sept catégories passent sous
+ASan/UBSan.
+
+T20e est qualifiée pour les frontières déclarées d'un engagement
+sur l'hôte synchronisé. Les intervalles continus et les
+interactions entre plusieurs inscriptions restent au backlog.

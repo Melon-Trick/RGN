@@ -47,12 +47,13 @@ MovementStatus verifySweptClearance(MovementTrajectory& path,
     TimeSlab slab{0, path.duration(), 0};
     auto bounds = root;
     std::pmr::vector<TimeSlab> pending(&context.memory);
-    // B visited time slabs and K local peers: O(B*K) interval tests and at
+    // B visited time slabs, K peers and A branches across those peers:
+    // O(B*(K+A)) interval tests and at
     // most B-1 additional model-bound calls. DFS keeps one pending right slab
     // per active level, O(depth) scratch, no recursive stack or retained state.
-    // At most two independently checked bounds per committed peer and slab
-    // (nominal plus optional contingency). Checking boxes separately avoids
-    // filling the space between branches. Callback costs are separate.
+    // Each eligible branch is checked separately to preserve the space between
+    // trajectories. Sorted windows allow stopping at the first future switch.
+    // Callback costs are separate.
     while (true) {
         if (!context.work.consume(1))
             return MovementStatus::workLimit;
@@ -84,16 +85,22 @@ MovementStatus verifySweptClearance(MovementTrajectory& path,
                 separated = false;
                 break;
             }
-            if (peer.contingency) {
-                const auto revision = peer.contingency->description().revision;
-                const auto switchOffset = peer.contingency->description().switchOffset;
-                if (slab.end < switchOffset)
-                    continue;
+            const auto branchCount = peer.window ? peer.window->size() : peer.contingency ? 1u : 0u;
+            const auto windowRevision = peer.window ? peer.window->revision() : SourceRevision{};
+            for (std::size_t i = 0; i < branchCount; ++i) {
                 if (!context.work.consume(1))
                     return MovementStatus::workLimit;
+                const auto& branch = peer.window ? peer.window->branch(i) : *peer.contingency;
+                const auto revision = branch.description().revision;
+                const auto switchOffset = branch.description().switchOffset;
+                if (slab.end < switchOffset)
+                    break;
                 const auto alternate =
-                    peer.contingency->bounds(std::max(slab.begin, switchOffset), slab.end, context);
-                if (peer.contingency->description().revision != revision)
+                    branch.bounds(std::max(slab.begin, switchOffset), slab.end, context);
+                if (branch.description().revision != revision
+                    || (peer.window
+                        && (peer.window->revision() != windowRevision
+                            || peer.window->size() != branchCount)))
                     return MovementStatus::stale;
                 if (alternate.status != MovementStatus::ready)
                     return alternate.status;
@@ -108,6 +115,8 @@ MovementStatus verifySweptClearance(MovementTrajectory& path,
                     break;
                 }
             }
+            if (!separated)
+                break;
         }
         if (separated) {
             if (pending.empty())

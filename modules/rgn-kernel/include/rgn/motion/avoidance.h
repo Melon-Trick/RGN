@@ -59,6 +59,17 @@ public:
     virtual const MovementContingencyDescription& description() const noexcept = 0;
     virtual MovementBoundsResult bounds(double begin, double end, WorkContext&) const = 0;
 };
+// Immutable finite set of selectable branches, in strictly increasing
+// switchOffset order. Every branch uses the same receipt-backed engagement.
+// The revision identifies the entire set and differs from branch revisions.
+// There is no permission to switch at an unlisted time. All methods are O(1).
+class MovementContingencyWindow {
+public:
+    virtual ~MovementContingencyWindow() = default;
+    virtual SourceRevision revision() const noexcept = 0;
+    virtual std::size_t size() const noexcept = 0;
+    virtual const MovementContingency& branch(std::size_t index) const noexcept = 0;
+};
 // The host maintains the nominal engagement or its admitted alternative at
 // the stated clock, including during interruption or an unresolved receipt.
 struct AvoidanceCommitment {
@@ -66,6 +77,14 @@ struct AvoidanceCommitment {
     const MovementEngagement& engagement;
     double trackingError;
     const MovementContingency* contingency{};
+    const MovementContingencyWindow* window{}; // Mutually exclusive with contingency.
+    std::optional<SourceRevision> contingencyRevision() const noexcept {
+        if (window)
+            return window->revision();
+        if (contingency)
+            return contingency->description().revision;
+        return {};
+    }
 };
 struct MovementPhasePeer {
     MovementBody body;
