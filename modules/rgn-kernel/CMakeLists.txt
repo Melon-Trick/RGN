@@ -72,6 +72,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/climb_direction.cpp
     src/motion/steering/detail/facing_geometry.cpp src/motion/steering/detail/attitude_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
+list(APPEND kernelSources src/navigation/algorithms/guide_recovery.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/algorithms/bvh_neighbors.cpp
     src/motion/avoidance/algorithms/orca.cpp
@@ -178,7 +179,7 @@ if(BUILD_TESTING)
     add_executable(rgn.navigation-following-contracts tests/navigation_following_tests.cpp)
     target_link_libraries(rgn.navigation-following-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-following-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category configuration composition transactions authority resources)
+    foreach(category configuration composition transactions authority resources recovery)
         add_test(NAME "rgn.navigation-following-${category}" COMMAND rgn.navigation-following-contracts "${category}")
         set_tests_properties("rgn.navigation-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -223,7 +224,7 @@ if(BUILD_TESTING)
     add_executable(rgn.path-following-contracts tests/path_following_tests.cpp)
     target_link_libraries(rgn.path-following-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.path-following-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category selection physics authority resources integration)
+    foreach(category selection physics authority resources integration recovery recovery-window recovery-refusals)
         add_test(NAME "rgn.path-following-${category}" COMMAND rgn.path-following-contracts "${category}")
         set_tests_properties("rgn.path-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

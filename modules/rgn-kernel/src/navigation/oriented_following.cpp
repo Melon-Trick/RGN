@@ -16,7 +16,8 @@ bool validOrientedFollowing(const PathFollowingSettings& settings,
                   && settings.maximumPhaseCost >= 0
             : validPathFollowingSettings(settings) && !weights.empty() && axes.radial.empty()
                   && !hasTangent && axes.facingTarget == PathFacingTarget::independent;
-    return validSelection && !axes.facing.empty() && hasTangent == axes.tangentNormal.has_value()
+    return validSelection && !settings.maximumRecoveryPhases && !axes.facing.empty()
+           && hasTangent == axes.tangentNormal.has_value()
            && (axes.facingTarget == PathFacingTarget::translation
                || axes.facingTarget == PathFacingTarget::independent)
            && (!axes.tangentNormal || axes.tangentNormal->unit())

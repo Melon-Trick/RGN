@@ -54,6 +54,10 @@ struct MovementPhaseTarget {
     std::optional<SourceRevision> coordination{};
     std::optional<SteeringPhaseTarget> steering{};
 };
+struct GuideRecoveryLimits {
+    std::size_t maximumPhases;
+    double maximumCost;
+};
 // A trusted admission policy, not an actuator/controller. Return the guide's
 // endpoint, possibly with a different velocity, and an explicit finite cost cap.
 // Point/support/body/duration and event semantics remain immutable. A typed
@@ -71,6 +75,15 @@ public:
     virtual SourceRevision revision() const noexcept = 0;
     virtual SourceRevision inputRevision() const noexcept = 0;
     virtual MovementPhaseTarget target(const MovementPhaseContext&, WorkContext&) const = 0;
+    // An opt-in for bounded recovery over ordinary phases. The index is the
+    // phase entered at a junction, including the first phase of the bridge.
+    virtual std::optional<GuideRecoveryLimits> guideRecovery() const noexcept {
+        return {};
+    }
+    virtual MovementStatus
+    permitRecovery(const MovementSequence&, std::size_t, WorkBudget&) const noexcept {
+        return MovementStatus::unsupported;
+    }
     // Additional whole-phase admission after the world's own check. Borrows
     // the already prepared trajectory and the same bounded physical context.
     // Applies to locked phases as well. No actuation or retained references.
@@ -106,6 +119,7 @@ struct ExecutionReport {
     std::size_t peakPreparationBytes;
     std::optional<MovementPhasePolicyReport>
         policy; // last preparation, not an applied-effect certificate
+    bool recoveryNeeded{};
 };
 enum class ExecutionEvent {
     none,
@@ -317,8 +331,9 @@ public:
                       std::optional<MovementObservation> admission = {}) noexcept;
     // Takes ownership of prepared data, never adds a controller per phase.
     // Query metadata (when captured), world/work/upstream outlive this session.
-    // Explicit checks bound ONE fresh preparation from the observed state at
-    // each junction, using the same cumulative credits. No retry or state snap.
+    // Ordinary junctions prepare once from the observation. An opted-in
+    // recovery may test bounded alternatives before issuing a command, using
+    // the same cumulative credits. No retry of an issued command or state snap.
     MovementExecution(std::unique_ptr<MovementSequence>,
                       MovementWorld&,
                       const MovementEndpointQueries*,
@@ -374,6 +389,8 @@ private:
                                  SourceRevision permit,
                                  std::size_t maximumRegionalBytes);
     ExecutionProposal proposeRegionalTransition(const MovementObservation&);
+    bool canRecover(const MovementObservation&, double elapsed) const noexcept;
+    ExecutionProposal proposeRecovery(const MovementObservation&);
     MovementPreparation preparePhase(std::size_t,
                                      const MovementObservation&,
                                      const AvoidancePhaseInput*,
@@ -390,7 +407,8 @@ private:
                             std::shared_ptr<const MovementModel>,
                             MovementCandidate,
                             std::optional<SourceRevision>,
-                            std::optional<SourceRevision> steeringBoundary = {});
+                            std::optional<SourceRevision> steeringBoundary = {},
+                            std::optional<std::size_t> recoveryTarget = {});
     std::shared_ptr<const MovementModel> model_;
     std::optional<MovementCandidate> candidate_;
     std::unique_ptr<MovementSequence> movements_;
@@ -413,6 +431,8 @@ private:
     std::size_t movementIndex_{}, peakPreparationBytes_{};
     double phaseBegin_{};
     bool admissionChecked_{}, phaseFinished_{};
+    bool recoveryNeeded_{};
+    std::optional<std::size_t> pendingRecovery_;
     std::shared_ptr<const MovementPhasePolicy> policy_;
     SourceRevision policyRevision_{};
     std::optional<MovementPhasePolicyReport> policyReport_;

@@ -4534,6 +4534,63 @@ absence vérifiée indépendamment. PNG inspecté puis retiré par chemin canoni
 et empreinte, SVG/folded conservés. Écritures optées ≤16 MiB/fichier APRÈS build,
 entrées archivées ≤4 MiB, archive ≤256 KiB. Arbres/SDK réutilisés ; aucune écriture,
 reconstruction ou collecte de rapports implicite dans le runtime.
+
+<a id="guide-recovery"></a>
+
+## Raccord local à un guide après déviation — T28a
+
+Le suivi linéaire peut activer `maximumRecoveryPhases`. À la fin
+d'une phase appliquée, l'autorité conserve le corps sous le même
+grant. Si la position ou la vitesse diverge, le temps, l'appui,
+l'état hôte et la propriété doivent encore correspondre. Une
+observation nouvelle à cette frontière suit le même protocole.
+La reprise démarre à l'état complet observé.
+
+Le raccord examine les extrémités du guide résident dans l'ordre.
+Il écarte une extrémité déjà dépassée dans l'axe local et s'arrête
+à une clôture imposée, une phase stationnaire ou un changement
+de modèle, d'appui, d'état hôte ou d'effet. Le candidat rejoint
+l'état complet du point retenu avec une durée égale au créneau
+réservé dans le guide. Le modèle d'origine et la validation du
+monde déterminent sa faisabilité et son coût. Les phases en aval
+conservent leurs validations d'admission avant commande.
+
+La transition garde l'identité et l'ordre des commandes. Le curseur
+reste sur la phase terminée jusqu'au reçu appliqué. Un reçu inconnu
+retient la commande en attente. Sans raccord admissible, le noyau
+demande le repli de l'hôte et attend l'arrêt observé. Une éventuelle
+nouvelle recherche passe par la session existante depuis cet état.
+Le suivi orienté, l'évitement coordonné et le transfert régional
+conservent leurs contrats spécifiques.
+
+Pour W phases résidentes examinées, F clôtures et M modèles
+autorisés, les contrôles de progression et de permission coûtent
+O(W × (1 + log(F+1) + log(M+1))). Chaque préparation physique
+consomme le grant cumulatif. La reprise conserve O(1) état propre
+et réutilise le guide. Un seul essai physique occupe la mémoire
+temporaire à la fois, sous le plafond de la préparation existante.
+Les budgets du monde et de l'actuation hôte sont séparés.
+[Detour, correction de corridor](https://recastnav.com/classdtPathCorridor.html) ·
+[Coulter, visée en avant](https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[D* Lite, départ mobile](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf)
+
+Les 58 contrats ciblés passent sous Windows et Linux. Les quatre catégories
+du lot couvrent l'impulsion latérale avec arrivée Ground et Volume,
+le point déjà dépassé, la collision lors du raccord, les refus
+sur clôture ou quota et le reçu inconnu. Après le refus du
+premier point, un raccord de deux phases est exécuté jusqu'à
+l'arrivée prévue au temps 6. Un Plan Ground et une
+Session Volume exercent la reprise sur un guide réellement lissé.
+Le raccord consomme 21 et 17 crédits sur ces deux guides, avec
+respectivement 1 536 et 3 368 octets PMR résidents, identiques
+avant et après la proposition. Les pics de préparation du parcours
+sont de 8 128 et 1 088 octets. Ces mesures concernent les bancs et
+excluent l'actuation physique, qui utilise son propre grant.
+Le formatage et le nommage des neuf fichiers C++ modifiés passent.
+T28a couvre la reprise locale. Le raccord entre fenêtres et la
+replanification après un arrêt restent à qualifier.
+
 ## Diagnostic de cible de phase — correction lors du raccord Studio
 
 Studio révèle un rapport targetChanged toujours faux malgré des commandes

@@ -708,6 +708,150 @@ void integration() {
                 "final full endpoint fixed even if caller claims editable");
     }
 }
+void recovery() {
+    for (const auto flight : {false, true}) {
+        Fixture f(flight);
+        f.settings.maximumRecoveryPhases = 2;
+        auto guide = f.guide();
+        auto policy = f.policy(*guide);
+        WorkBudget work(credits);
+        auto execution = f.execution(std::move(guide), std::move(policy), work);
+        if (flight) {
+            for (unsigned step = 0; step < 100 && !execution.report().recoveryNeeded; ++step) {
+                const auto next = f.propose(execution);
+                require(bool(next.command), "advance to the physical frontier");
+                auto receipt = f.host.submit(*next.command, f.actual);
+                require(receipt.status == ExecutionReceiptStatus::applied,
+                        "host reached the frontier");
+                if (next.command->phaseFinal()) {
+                    f.host.impulse({0, 0, .25});
+                    receipt.observation = f.host.snapshot();
+                }
+                execution.acknowledge(receipt);
+            }
+            require(execution.report().recoveryNeeded && execution.report().movementElapsed == 2,
+                    "applied terminal effects and observed deviation are distinct facts");
+        } else {
+            f.boundary(execution);
+            f.host.impulse({0, 0, .25});
+        }
+        const auto observed = f.host.snapshot();
+        const auto used = work.used();
+        const auto proposal = f.propose(execution);
+        require(proposal.command && proposal.command->kind() == MovementCommandKind::transition
+                    && proposal.command->candidate().request().initial == observed.state
+                    && proposal.command->execution() == observed.owner
+                    && proposal.update.report.movementIndex == 0
+                    && proposal.update.report.recoveryNeeded,
+                "physical lateral disturbance prepares a bridge under the retained owner");
+        const auto command = *proposal.command;
+        const auto receipt = f.host.submit(command, f.actual);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "host physically accepts the bridge");
+        auto unknown = receipt;
+        unknown.status = ExecutionReceiptStatus::unknown;
+        unknown.observation.reset();
+        execution.acknowledge(unknown);
+        require(!f.propose(execution).command && execution.report().movementIndex == 0
+                    && execution.report().recoveryNeeded,
+                "unknown bridge receipt keeps the previous cursor and blocks new commands");
+        require(execution.acknowledge(receipt).event == ExecutionEvent::began
+                    && execution.report().movementIndex == 1 && execution.report().elapsed == 2,
+                "the applied bridge advances the same cursor at the original time");
+        const auto preparation = work.used() - used;
+        f.finish(execution);
+        std::printf("guide recovery %s bridge_work=%llu peak_bytes=%zu\n",
+                    flight ? "volume" : "ground",
+                    static_cast<unsigned long long>(preparation),
+                    execution.report().peakPreparationBytes);
+    }
+}
+
+void recoveryWindow() {
+    for (const auto blocked : {false, true}) {
+        Fixture f;
+        f.settings.maximumRecoveryPhases = 2;
+        f.states[2].position = {4, 0, 0};
+        f.states[3].position = {6, 0, 0};
+        if (blocked)
+            f.scene.physics.obstacles.push_back(*Aabb::fromCorners({5, 0, .4}, {5.3, 1, 1.1}));
+        auto guide = f.guide();
+        auto policy = f.policy(*guide);
+        WorkBudget work(credits);
+        auto execution = f.execution(std::move(guide), std::move(policy), work);
+        f.boundary(execution);
+        auto displaced = f.host.snapshot();
+        ++displaced.version;
+        displaced.state.position = {4.5, 0, 1};
+        displaced.state.velocity = {};
+        const auto proposal = execution.propose(displaced, .125);
+        if (blocked) {
+            require(!proposal.command
+                        && proposal.update.report.problem.refusal == MovementRefusal::collision,
+                    "the forward connector must clear the actual body sweep");
+        } else {
+            require(proposal.command
+                        && proposal.command->candidate().request().initial == displaced.state
+                        && proposal.command->candidate().request().terminal == f.states.back()
+                        && proposal.command->candidate().request().duration == 4
+                        && proposal.command->releasesAtPhaseEnd(),
+                    "select a later endpoint without returning to the point already passed");
+        }
+    }
+    Fixture f(true);
+    f.settings.maximumRecoveryPhases = 2;
+    auto guide = f.guide();
+    auto policy = f.policy(*guide);
+    WorkBudget work(credits);
+    auto execution = f.execution(std::move(guide), std::move(policy), work);
+    f.boundary(execution);
+    f.host.impulse({0, 0, .25});
+    const auto actual = f.host.snapshot().state;
+    f.world.hook = [&](const MovementCandidate& candidate,
+                       WorkContext&) -> std::optional<MovementBodyCheck> {
+        // This host disallows stopping at the intermediate endpoint while
+        // recovering from the perturbation. Its last endpoint remains available.
+        if (candidate.request().initial == actual && candidate.request().terminal == f.states[2])
+            return f.scene.physics.answer(MovementStatus::refused, MovementRefusal::capability);
+        return {};
+    };
+    const auto proposal = f.propose(execution);
+    require(proposal.command && proposal.command->candidate().request().duration == 4
+                && proposal.command->candidate().request().terminal == f.states.back(),
+            "a refused first target can reach a later endpoint under the same grant");
+    const auto receipt = f.host.submit(*proposal.command, f.actual);
+    require(receipt.status == ExecutionReceiptStatus::applied
+                && execution.acknowledge(receipt).event == ExecutionEvent::began
+                && execution.report().elapsed == 2 && execution.report().movementIndex == 2,
+            "the observed transition installs a two-phase bridge at the original frontier");
+    f.finish(execution);
+    require(execution.report().elapsed == 6, "the bridge preserves the guide's terminal time");
+}
+
+void recoveryRefusals() {
+    for (const auto refusal :
+         {MovementStatus::refused, MovementStatus::stale, MovementStatus::workLimit}) {
+        Fixture f;
+        f.settings.maximumRecoveryPhases = 2;
+        if (refusal == MovementStatus::refused)
+            f.fixed = {1};
+        auto guide = f.guide();
+        auto policy = f.policy(*guide);
+        WorkBudget work(credits);
+        auto execution = f.execution(std::move(guide), std::move(policy), work);
+        f.boundary(execution);
+        if (refusal == MovementStatus::stale)
+            ++f.model->version.revision;
+        if (refusal == MovementStatus::workLimit)
+            require(work.consume(work.limit() - work.used() - 2), "leave a partial scan grant");
+        f.host.impulse({0, 0, .25});
+        const auto proposed = f.propose(execution);
+        require(!proposed.command && proposed.update.report.problem.movement == refusal
+                    && proposed.update.report.movementIndex == 0 && f.host.snapshot().owner,
+                "fixed junction, stale model or quota refuse without a new movement");
+        f.stop(execution);
+    }
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -747,6 +891,12 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "integration")
             integration();
+        else if (category == "recovery")
+            recovery();
+        else if (category == "recovery-window")
+            recoveryWindow();
+        else if (category == "recovery-refusals")
+            recoveryRefusals();
         else
             return 2;
         std::printf("path following %s passed\n", argv[1]);

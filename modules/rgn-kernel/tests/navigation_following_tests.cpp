@@ -166,12 +166,14 @@ struct Fixture {
                      bool ground = false,
                      bool vertical = false,
                      std::size_t goal = 4,
-                     ForceCoordination* coordination = nullptr)
+                     ForceCoordination* coordination = nullptr,
+                     std::size_t recoveryPhases = 0)
         : options([&] {
               auto s = settings(persistent);
               s.following->maximumPolicyBytes = policyBytes;
               s.following->selection.strategy = key;
               s.following->selection.avoidance = avoidance;
+              s.following->selection.maximumRecoveryPhases = recoveryPhases;
               return s;
           }()),
           configuration(config(options, setup, memory)),
@@ -590,6 +592,55 @@ void composition() {
                     "static preparation grant does not replace original execution grant");
     }
 }
+void recoveryOnSmoothedGuide() {
+    for (const auto persistent : {false, true}) {
+        Fixture f(
+            persistent, 65536, steeringAlgorithms::seek, {}, !persistent, false, 4, nullptr, 1);
+        const auto original = f.prepared()->revision();
+        const std::array<std::size_t, 1> retained{1};
+        WorkBudget smooth(credits), prepare(credits);
+        const auto changed =
+            f.plan ? f.plan->smooth(
+                         f.smoothing, {{73, 1}, f.allowed, retained, original}, {74, 1}, smooth)
+                   : f.session->smooth(
+                         f.smoothing, {{73, 1}, f.allowed, retained, original}, {74, 1}, smooth);
+        require(changed.committed && changed.report.changed && f.prepared()->phases().size() == 2,
+                "actual smoothing with a preserved first boundary");
+        const auto& suffix = f.prepared()->phases().back().candidate.request();
+        const auto destination = suffix.terminal;
+        const auto duration = suffix.duration;
+        require(f.follow(persistent ? f.executionWork : prepare).committed,
+                "resolved recovery setting reaches the native plan or session");
+        for (unsigned i = 0; i < 100; ++i) {
+            const auto command = f.propose();
+            require(bool(command.command), "approach the smoothed boundary");
+            const auto receipt = f.host.submit(*command.command, f.actual);
+            require(receipt.status == ExecutionReceiptStatus::applied, "observe smoothed movement");
+            f.acknowledge(receipt);
+            if (command.command->phaseFinal())
+                break;
+        }
+        f.host.impulse({0, 0, .25});
+        const auto used = f.report().work;
+        const auto resident = f.memory.tracked.live;
+        const auto proposal = f.propose();
+        require(proposal.command && proposal.command->kind() == MovementCommandKind::transition
+                    && proposal.command->candidate().request().terminal == destination
+                    && proposal.command->candidate().request().duration == duration
+                    && proposal.update.report.recoveryNeeded && f.memory.tracked.live == resident,
+                "recovery uses the smoothed suffix without retaining additional PMR storage");
+        const auto bridgeWork = f.report().work - used;
+        f.acknowledge(f.host.submit(*proposal.command, f.actual));
+        f.finish();
+        std::printf(
+            "smoothed %s recovery bridge_work=%llu resident_bytes=%zu peak_prepare_bytes=%zu\n",
+            persistent ? "volume session" : "ground plan",
+            static_cast<unsigned long long>(bridgeWork),
+            resident,
+            f.report().peakPreparationBytes);
+    }
+}
+
 void transactions() {
     for (bool persistent : {false, true})
         for (bool unknown : {false, true}) {
@@ -3118,6 +3169,8 @@ int main(int argc, char** argv) {
             configuration();
         else if (c == "composition")
             composition();
+        else if (c == "recovery")
+            recoveryOnSmoothedGuide();
         else if (c == "transactions")
             transactions();
         else if (c == "authority")

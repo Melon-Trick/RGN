@@ -14,6 +14,8 @@ struct PathFollowingSettings {
     std::size_t maximumLookAheadPhases, maximumModels, maximumFixedJunctions, maximumCandidates,
         maximumKeyBytes, maximumScratchBytes;
     std::optional<PathAvoidanceSettings> avoidance;
+    // Zero disables guide recovery. Shares maximumPhaseCost with following.
+    std::size_t maximumRecoveryPhases{};
 };
 bool validPathFollowingSettings(const PathFollowingSettings&) noexcept;
 MovementStatus validatePathFollowingWeights(std::span<const double>, WorkBudget&) noexcept;

@@ -51,10 +51,10 @@ public:
               std::pmr::memory_resource& memory)
         : registry_(std::move(registry)), key_(s.strategy, &memory), steering_(steering),
           distance_(s.lookAheadDistance), cost_(s.maximumPhaseCost),
-          scan_(s.maximumLookAheadPhases), scratch_(s.maximumScratchBytes), checks_(checks),
-          world_(world), revision_(revision), input_(p.input), source_(world.revision()),
-          permission_(p.revision), avoidance_(s.avoidance), models_(&memory), fixed_(&memory),
-          weights_(&memory) {}
+          scan_(s.maximumLookAheadPhases), scratch_(s.maximumScratchBytes),
+          recovery_(s.maximumRecoveryPhases), checks_(checks), world_(world), revision_(revision),
+          input_(p.input), source_(world.revision()), permission_(p.revision),
+          avoidance_(s.avoidance), models_(&memory), fixed_(&memory), weights_(&memory) {}
     SourceRevision revision() const noexcept override {
         return revision_;
     }
@@ -63,6 +63,39 @@ public:
     }
     SourceRevision permissionsRevision() const noexcept override {
         return permission_;
+    }
+    std::optional<GuideRecoveryLimits> guideRecovery() const noexcept override {
+        if (!recovery_ || avoidance_ || oriented_)
+            return {};
+        return GuideRecoveryLimits{recovery_, cost_};
+    }
+    MovementStatus permitRecovery(const MovementSequence& guide,
+                                  std::size_t phase,
+                                  WorkBudget& work) const noexcept override {
+        if (!guideRecovery() || !phase || phase >= guide.phases().size())
+            return MovementStatus::unsupported;
+        if (guide.revision() != input_ || world_.revision() != source_)
+            return MovementStatus::stale;
+        try {
+            const auto charge = [&] { require(work.consume(1), MovementStatus::workLimit); };
+            if (std::binary_search(fixed_.begin(), fixed_.end(), phase, [&](auto a, auto b) {
+                    charge();
+                    return a < b;
+                }))
+                return MovementStatus::refused;
+            const auto* model = guide.phases()[phase].model.get();
+            const auto match =
+                std::lower_bound(models_.begin(), models_.end(), model, [&](auto& item, auto* key) {
+                    charge();
+                    return std::less<const MovementModel*>{}(item.value.get(), key);
+                });
+            if (match == models_.end() || match->value.get() != model)
+                return MovementStatus::refused;
+            return model->revision() == match->revision ? MovementStatus::ready
+                                                        : MovementStatus::stale;
+        } catch (Failure failure) {
+            return failure.status;
+        }
     }
     MovementBodyCheck validatePrepared(const MovementPhaseContext& c,
                                        const MovementCandidate& candidate,
@@ -448,7 +481,7 @@ public:
     std::pmr::string key_;
     SteeringSettings steering_;
     double distance_, cost_;
-    std::size_t scan_, scratch_;
+    std::size_t scan_, scratch_, recovery_;
     MovementChecks checks_;
     MovementWorld& world_;
     SourceRevision revision_, input_, source_, permission_;
@@ -463,7 +496,9 @@ public:
 bool validPathFollowingSettings(const PathFollowingSettings& s) noexcept {
     return !s.strategy.empty() && nonnegative(s.lookAheadDistance)
            && nonnegative(s.maximumPhaseCost)
-           && (!s.avoidance || navigation_detail::validPhaseAvoidance(*s.avoidance));
+           && (!s.avoidance
+               || (!s.maximumRecoveryPhases
+                   && navigation_detail::validPhaseAvoidance(*s.avoidance)));
 }
 MovementStatus validatePathFollowingWeights(std::span<const double> weights,
                                             WorkBudget& work) noexcept {

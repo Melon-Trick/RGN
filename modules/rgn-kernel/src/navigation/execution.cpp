@@ -2,6 +2,7 @@
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/avoidance.h>
 #include "../support/quota_resource.h"
+#include "detail/guide_recovery.h"
 #include "detail/phase_world.h"
 #include "phase_semantics.h"
 #include <algorithm>
@@ -120,7 +121,8 @@ ExecutionReport MovementExecution::report() const noexcept {
             movementIndex_,
             elapsed_,
             peakPreparationBytes_,
-            policyReport_};
+            policyReport_,
+            recoveryNeeded_};
 }
 std::optional<MovementObservation> MovementExecution::arrival() const noexcept {
     return phase_ == ExecutionPhase::completed && authority_ == ExecutionAuthority::notOwned
@@ -501,8 +503,10 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                            std::shared_ptr<const MovementModel> model,
                                            MovementCandidate candidate,
                                            std::optional<SourceRevision> coordination,
-                                           std::optional<SourceRevision> steeringBoundary) {
-    const auto index = movementIndex_ + (kind == MovementCommandKind::transition ? 1 : 0);
+                                           std::optional<SourceRevision> steeringBoundary,
+                                           std::optional<std::size_t> recoveryTarget) {
+    const auto index =
+        recoveryTarget.value_or(movementIndex_ + (kind == MovementCommandKind::transition ? 1 : 0));
     const bool transfer = successor_ && kind == MovementCommandKind::transition
                           && index == movements_->phases().size();
     const bool last = !movements_ || index + 1 == movements_->phases().size();
@@ -544,11 +548,67 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                regionalRevision,
                                continuation,
                                steeringBoundary);
+    pendingRecovery_ = recoveryTarget;
     authority_ = ExecutionAuthority::unknown;
     phase_ = ExecutionPhase::awaitingReceipt;
     if (kind == MovementCommandKind::interrupt)
         interruptIssued_ = true;
     return {update(ExecutionEvent::commandReady), pending_};
+}
+bool MovementExecution::canRecover(const MovementObservation& observation,
+                                   double elapsed) const noexcept {
+    if (!policy_ || !movements_ || movementIndex_ + 1 >= movements_->phases().size() || regional_
+        || coordination_ || steeringBoundary_ || interruptRequested_
+        || problem_.issue != ExecutionIssue::none)
+        return false;
+    const auto limits = policy_->guideRecovery();
+    if (!limits || !limits->maximumPhases)
+        return false;
+    const auto& expected = candidate_->request().terminal;
+    const auto time = startTime_ + phaseBegin_ + elapsed;
+    return std::isfinite(time) && std::abs(observation.time - time) <= settings_.timeTolerance
+           && observation.state.support == expected.support
+           && observation.state.hostState == expected.hostState;
+}
+ExecutionProposal MovementExecution::proposeRecovery(const MovementObservation& observation) {
+    if (observation.version == observed_->version
+        && (observation.state != observed_->state || observation.time != observed_->time))
+        return {fail({ExecutionIssue::staleObservation}), {}};
+    const auto limits = policy_->guideRecovery();
+    if (!limits)
+        return {fail({ExecutionIssue::deviation}), {}};
+    recoveryNeeded_ = true;
+    observed_ = observation;
+    const auto bridge = navigation_detail::prepareGuideRecovery(*movements_,
+                                                                movementIndex_ + 1,
+                                                                observation,
+                                                                *policy_,
+                                                                *limits,
+                                                                world_,
+                                                                *junctionChecks_,
+                                                                work_,
+                                                                upstream_);
+    peakPreparationBytes_ = std::max(peakPreparationBytes_, bridge.peakBytes);
+    if (const auto problem = coherent(); problem.issue != ExecutionIssue::none)
+        return {fail(problem), {}};
+    if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
+        return {update(ExecutionEvent::failed), {}};
+    if (bridge.movement.status != MovementStatus::ready)
+        return {
+            fail(
+                {ExecutionIssue::movementFailure, bridge.movement.status, bridge.movement.refusal}),
+            {}};
+    const auto& phase = movements_->phases()[bridge.targetPhase];
+    if (phase.model->revision() != bridge.movement.candidate->modelRevision())
+        return {fail(movement(MovementStatus::stale)), {}};
+    return issue(MovementCommandKind::transition,
+                 observation,
+                 0,
+                 phase.model,
+                 *bridge.movement.candidate,
+                 {},
+                 {},
+                 bridge.targetPhase);
 }
 ExecutionProposal
 MovementExecution::proposeRegionalTransition(const MovementObservation& observation) {
@@ -664,11 +724,16 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
         return issue(MovementCommandKind::begin, observation, 0);
     }
     if (const auto problem = compare(observation, elapsed_, phaseFinished_);
-        problem.issue != ExecutionIssue::none)
+        problem.issue != ExecutionIssue::none) {
+        if (problem.issue == ExecutionIssue::deviation && phaseFinished_ && !avoidance
+            && canRecover(observation, elapsed_))
+            return proposeRecovery(observation);
         return {fail(problem), {}};
+    }
     if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
         return {update(ExecutionEvent::failed), {}};
     if (phaseFinished_) {
+        recoveryNeeded_ = false;
         if (successor_ && movementIndex_ + 1 == movements_->phases().size())
             return proposeRegionalTransition(observation);
         const auto& next = movements_->phases()[movementIndex_ + 1];
@@ -739,8 +804,10 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
         return update(ExecutionEvent::awaitingReceipt);
     }
     const auto command = *pending_;
+    const auto recovery = pendingRecovery_;
     const auto observation = *receipt.observation;
     pending_.reset();
+    pendingRecovery_.reset();
     observed_ = observation;
     authority_ =
         observation.owner == execution_ ? ExecutionAuthority::owned : ExecutionAuthority::notOwned;
@@ -755,7 +822,11 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     if (command.kind() == MovementCommandKind::transition) {
         // Applied transition changes the active primitive even if a later check
         // reports a problem: interruption must address the motion now in effect.
-        if (!movements_) {
+        if (recovery) {
+            phaseBegin_ = guideBegin_ + movements_->phases()[movementIndex_ + 1].begin;
+            movementIndex_ = *recovery;
+            recoveryNeeded_ = false;
+        } else if (!movements_) {
             ++movementIndex_;
             phaseBegin_ += elapsed_;
             startTime_ = command.before().time;
@@ -768,7 +839,7 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
             successor_.reset();
         } else
             ++movementIndex_;
-        if (movements_)
+        if (movements_ && !recovery)
             phaseBegin_ = guideBegin_ + movements_->phases()[movementIndex_].begin;
         model_ = command.model();
         candidate_ = command.candidate();
@@ -789,6 +860,7 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
             || observation.state.velocity.length() > settings_.velocityTolerance)
             return fail({ExecutionIssue::invalidReceipt});
         phase_ = ExecutionPhase::interrupted;
+        recoveryNeeded_ = false;
         coordination_.reset();
         steeringBoundary_.reset();
         return update(ExecutionEvent::interrupted);
@@ -800,8 +872,14 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     if (!work_.consume(1))
         return fail(movement(MovementStatus::workLimit));
     if (const auto problem = compare(observation, command.end(), command.phaseFinal());
-        problem.issue != ExecutionIssue::none)
-        return fail(problem);
+        problem.issue != ExecutionIssue::none) {
+        if (problem.issue != ExecutionIssue::deviation || !command.phaseFinal() || command.final()
+            || !canRecover(observation, command.end()))
+            return fail(problem);
+        // The host applied the terminal effects and retained the owner.
+        // Only the observed boundary may seed a later bridge preparation.
+        recoveryNeeded_ = true;
+    }
     if (problem_.issue != ExecutionIssue::none)
         return update(ExecutionEvent::failed);
     elapsed_ = command.end();

@@ -1139,6 +1139,15 @@ SDK/consommateurs et arbres existants réutilisés. Pas de campagne des solveurs
 providers ou du desktop tant que leur raccord n'est pas modifié. Cinq catégories
 physiques/ressources n'annoncent pas les futurs profils/owners/Studio raccordés.
 
+Pour T28a, reconstruire les cibles `rgn.path-following-contracts`,
+`rgn.navigation-following-contracts` et les régressions directes
+`rgn.phase-policy-contracts`, `rgn.execution-contracts`,
+`rgn.sequence-contracts` et `rgn.oriented-following-contracts`.
+Sélectionner `^rgn[.](path-following-|navigation-following-|phase-policy-|execution-|sequence-|oriented-following-)`.
+Les catégories recovery, recovery-window et recovery-refusals du suivi,
+ainsi que recovery de l'admission, couvrent le
+[raccord du guide](../../docs/kernel.md#guide-recovery).
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.
