@@ -5,54 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24v — Sortir d'une zone ou la contourner
+## Tâche courante — T24w — Enchaîner des points de patrouille observés
 
 ### Contexte et exigences
 
-U03, U04, U06 et U19 demandent des intentions composables avec les
-contraintes du monde hôte. AVOID_POINT s'éloigne d'un point fixe.
-AVOID_REGION vise la sortie ou le contournement d'une zone signalée.
-Le [choix régional](docs/kernel.md#steering-region-target) sélectionne
-déjà une cible hôte. Il reste à définir les états et les contraintes
-du déplacement lorsqu'une zone devient indésirable, notamment si le
-corps s'y trouve au moment de la décision. Le
-[banc Paper](docs/build.md#minecraft-ground-pending) attend l'acceptation
-de l'EULA.
+U03, U04, U06 et U19 demandent des intentions composables et
+des déplacements réalisables par l'hôte. PATROL parcourt une
+liste ordonnée et PING_PONG inverse l'ordre aux extrémités.
+Les primitives d'approche, le suivi et l'autorité disposent
+déjà de leurs propres reçus. Il reste à définir quand le
+séquenceur peut sélectionner le point suivant. Le
+[banc Paper](docs/build.md#minecraft-ground-pending) attend
+l'acceptation de l'EULA.
 
-### P01 — Auditer la répulsion, la sortie et le contournement
+### P01 — Auditer le curseur et la confirmation d'arrivée
 
-Comparer la répulsion de FLEE, une cible de sortie proposée par
-l'hôte et le routage autour d'une exclusion du monde. Distinguer
-une zone d'intention modifiable d'un obstacle physique et déterminer
-qui fournit les points de sortie, la couverture et la permission
-de repli. Qualifier l'absence de direction à la coïncidence, le
-cas d'un corps déjà dehors et les sorties ou détours physiquement
-impossibles. Une vitesse dirigée vers l'extérieur peut échouer
-à franchir la frontière ou couper une autre composante de la zone.
+Comparer un curseur borné par agent, un itinéraire déroulé
+en mémoire et un choix du point le plus proche à chaque pas.
+Distinguer l'index du point courant de la progression d'une
+phase physique. Examiner les listes vides, le point unique,
+les doublons, le sens aux extrémités, les révisions et les
+reçus retardés. Un point inaccessible doit garder un état
+explicite. Un changement de cible ne donne aucune autorité
+de mouvement par lui-même.
 
-Reynolds sépare la répulsion vers l'extérieur d'une réaction aux
-obstacles. Nav2 distingue les zones utilisées pour planifier de
-celles appliquées par le contrôle local. LaValle décrit la
-validation d'un segment entier. Ces sources motivent une
-composition explicite et une vérification de la trajectoire.
-Leurs contrôleurs et représentations ne sont pas des dépendances.
-[Reynolds, Flee et Obstacle Avoidance](https://www.red3d.com/cwr/steer/gdc99/) ·
-[Nav2, Keepout Zones](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_keepout_filter/navigation2_with_keepout_filter/) ·
-[LaValle, Checking a Path Segment](https://lavalle.pl/planning/node217.html)
+Nav2 séquence des points via son action de navigation et
+distingue les échecs. ArduPilot expose la répétition d'une
+mission et une condition d'arrivée. Godot distingue la
+boucle ordonnée du retour en sens inverse aux extrémités.
+Ces mécanismes motivent un curseur distinct des commandes
+physiques. L'animation ne qualifie aucun déplacement physique.
+[Nav2, Waypoint Follower](https://github.com/ros-navigation/navigation2/blob/main/nav2_waypoint_follower/README.md) ·
+[ArduPilot, Mission Commands](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html) ·
+[Godot, LoopMode](https://docs.godotengine.org/en/stable/classes/class_animation.html)
 
 ### Critères de fin
 
-1. Définir les entrées révisées, les comportements à la frontière
-   et la distinction entre préférence et exclusion.
-2. Qualifier l'éloignement, la sortie et le contournement avec
-   les primitives et le monde existants.
-3. Observer les effets et les refus sur support et en volume,
-   avec les mêmes contrôles et reçus physiques.
-4. Documenter les limites, actualiser le catalogue et rejouer
-   les régressions ciblées.
+1. Définir une liste révisée et une progression bornée
+   pour la boucle et l'aller-retour.
+2. Qualifier les limites de liste, les changements de sens
+   et la progression seulement après confirmation d'arrivée.
+3. Observer l'enchaînement sur support et en volume sous
+   les propriétaires existants, avec un refus sans saut implicite.
+4. Documenter les garanties et limites, actualiser le
+   catalogue et rejouer les régressions ciblées.
 
 ### Prochaine action
 
-Examiner FLEE, le résolveur régional et les exclusions du monde.
-Identifier le raccord minimal pour conserver une sortie explicite
-et contrôler le contournement.
+Examiner les reçus d'arrivée et les données de parcours.
+Déterminer le contrat minimal d'un curseur qui compose ces
+services.
