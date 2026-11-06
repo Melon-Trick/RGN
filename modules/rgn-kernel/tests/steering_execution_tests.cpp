@@ -212,6 +212,7 @@ public:
     }
     MovementStatus validateSteeringBoundary(const SteeringLocomotionInput& in,
                                             const MovementCandidate& candidate,
+                                            MovementTrajectory&,
                                             SourceRevision boundary,
                                             WorkContext& work) override {
         if (!work.work.consume(1))

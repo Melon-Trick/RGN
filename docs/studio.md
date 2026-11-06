@@ -1831,6 +1831,66 @@ régressions passent sous Windows et Linux. Les trois catégories
 passent sous ASan/UBSan Linux.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
 
+<a id="local-force-steering"></a>
+
+## Steering local dans l'hôte de forces — T24j
+
+Le banc de développement branche `ForceSteeringWorld` sur le
+même `ForceHost` que les parcours existants. Le builder C++
+prépare les vitesses de translation et garde l'autorité entre
+phases. L'adaptateur résout l'extrémité à partir de la vitesse
+observée, de la vitesse proposée et de la durée. L'hôte
+reconstruit le mouvement effectif à partir des forces du modèle,
+de la masse et de la gravité. Le support coplanaire et le
+volume conservent leurs contrôles du corps et des contacts.
+La configuration locale explicite active cette capacité.
+
+Le permis de frontière est lié à la version du corps. À la
+préparation et avant l'application, l'hôte vérifie le mouvement
+effectif, le freinage et l'immobilité jusqu'à la fin de la
+couverture. Une seule observation initiale et la borne de
+déplacement du voisin couvrent cette trace composée. Les
+prédictions du prochain échantillon ne servent pas d'observation.
+Le repli réutilise le calcul de force et de freinage de l'hôte.
+Quand l'heure d'arrêt demande un arrondi, l'hôte choisit un
+instant représentable ultérieur et recalcule la force, puis
+contrôle de nouveau la trajectoire et la durée. Chaque tick
+doit correspondre exactement à l'horloge de la preuve.
+[Fox, Burgard et Thrun, commandes réalisables et arrêt](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[Mayne et al., horizon glissant et faisabilité](https://experts.illinois.edu/en/publications/constrained-model-predictive-control-stability-and-optimality/) ·
+[LaValle, contraintes différentielles](https://lavalle.pl/planning/ch14.pdf)
+
+Une preuve active retient une révision, une échéance et un
+polynôme de freinage de taille fixe. Une requête de bornes
+de trace utilise au plus deux enveloppes polynomiales et leur
+union. Elle coûte O(1) calcul et mémoire locale, hors
+subdivision, index de voisinage et validation géométrique.
+Une nouvelle phase prend un instantané frais. La perte
+d'échantillon permet encore de freiner si les bornes et l'état
+physique restent valides. La révocation empêche de poursuivre
+sous l'ancienne preuve et garde le reçu d'arrêt en attente.
+
+Le banc CPU exerce la translation à forces affines, sur un
+support horizontal ou en volume, avec un voisin indépendant.
+Les deux phases durent 1 s et huit ticks. La seconde phase
+conserve le support au sol et monte de 0,265165 unité de scène
+en volume. Après perte de l'échantillon, le freinage parcourt
+0,281250 unité de scène et le reçu confirme l'arrêt à 0,875 s,
+dans les deux domaines. Une révocation garde l'autorité et
+la pose observée, avec un reçu en attente. Un support qui
+couvre le mouvement nominal mais manque sous le freinage
+refuse la rétention avant le premier effet.
+
+Windows et Linux passent chacun 26 tests ciblés Studio et
+28 tests du noyau sur l'exécution du steering. Les cinq
+nouveaux cas Studio passent aussi sous ASan/UBSan.
+Le formatage et le nommage des huit fichiers C++ modifiés
+sont vérifiés. La [portée de développement](../tools/test/DEVELOPMENT.md)
+décrit la reproduction.
+
+Le contrôle graphique de ce parcours, les rotations et les
+contacts mixtes du steering local restent à qualifier.
+
 <a id="external-nominal-fallback"></a>
 
 ### Repli après perte d'observation — T21b/D110

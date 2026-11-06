@@ -21,6 +21,15 @@ public:
     // absent revision invalidates every trace proved under the old promise.
     virtual bool observationsAvailable(double time) const noexcept = 0;
     virtual std::optional<SourceRevision> boundsRevision() const noexcept = 0;
+    AvoidancePopulationBuild sample(const MovementObservation& self, WorkContext& context) const {
+        const auto revision = boundsRevision();
+        if (!revision)
+            return {NeighborStatus::stale, {}};
+        auto result = population(self, context);
+        if (boundsRevision() != revision)
+            return {NeighborStatus::stale, {}};
+        return result;
+    }
     MovementBodyCheck
     verify(const MovementObservation& self, MovementTrajectory& trace, WorkContext& context) const {
         const auto revision = boundsRevision();

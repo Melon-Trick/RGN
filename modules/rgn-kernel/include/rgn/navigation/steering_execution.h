@@ -39,6 +39,7 @@ public:
     // the permit atomically and owns the fallback through settlement.
     virtual MovementStatus validateSteeringBoundary(const SteeringLocomotionInput&,
                                                     const MovementCandidate&,
+                                                    MovementTrajectory&,
                                                     SourceRevision,
                                                     WorkContext&) {
         return MovementStatus::unsupported;

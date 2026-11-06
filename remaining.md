@@ -236,7 +236,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de l'extrémité résolue, survitesse et budget.
   [T24i](docs/kernel.md#local-steering-continuation) qualifie l'enchaînement
   sous la même autorité dans l'hôte d'essai, avec repli physique et
-  règlement par reçus. L'intégration de cette capacité dans Studio reste ouverte.
+  règlement par reçus. [T24j](docs/studio.md#local-force-steering)
+  raccorde les phases de translation et leur repli au banc de forces
+  de Studio. L'exposition du parcours dans la fenêtre reste ouverte.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

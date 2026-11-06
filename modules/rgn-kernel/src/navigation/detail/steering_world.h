@@ -40,7 +40,8 @@ public:
         if (boundary_ && valid()) {
             if (!context.work.consume(1))
                 return {MovementStatus::workLimit, MovementRefusal::none, {}, checked.source};
-            auto status = world_.validateSteeringBoundary(input_, candidate, *boundary_, context);
+            auto status =
+                world_.validateSteeringBoundary(input_, candidate, trajectory, *boundary_, context);
             if (static_cast<unsigned>(status) > static_cast<unsigned>(MovementStatus::phaseLimit))
                 status = MovementStatus::invalidInput;
             checked.status = status;

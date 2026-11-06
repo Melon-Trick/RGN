@@ -1,9 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "simulation/force_host.h"
+#include "simulation/force_steering_world.h"
 #include "simulation/linear_neighbor.h"
 #include "simulation/movement_descriptions.h"
 #include "navigation/journey.h"
 #include <rgn/movement/movement_builder.h>
+#include <rgn/navigation/navigation.h>
 #include <array>
 #include <charconv>
 #include <cstdio>
@@ -185,6 +187,235 @@ LinearNeighborSettings externalSettings() {
             {3, .25, 1, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
             {{123, 1}, 1e-6, 1, 65536, 16},
             .25};
+}
+
+LinearNeighborSettings localNeighbor(bool ground, std::optional<double> until) {
+    auto settings = externalSettings();
+    settings.initial = {6, ground ? 0. : 5., 0};
+    settings.observationsUntil = until;
+    settings.population.horizon = 1.5;
+    settings.population.maximumActorSpeed = 2;
+    return settings;
+}
+
+struct LocalFixture {
+    explicit LocalFixture(bool ground, std::optional<double> until = {}, double edge = 12)
+        : scene(BoxBodyWorld({1}, {110, 1}, {0, -10, 0}, {.2, .2, .2}, false, 0, 24),
+                ground ? std::vector<Platform>{{-12, edge, -12, 12}} : std::vector<Platform>{}),
+          neighbor(scene.physics.shape, localNeighbor(ground, until)),
+          host(scene,
+               scene,
+               {1},
+               {{0, ground ? 0. : 5., 0},
+                {},
+                ground ? std::optional{MovementSupport{1}} : std::nullopt,
+                0},
+               settings(1000, 4, ground ? ForceConstraint::support : ForceConstraint::freeSpace),
+               nullptr,
+               nullptr,
+               &neighbor,
+               ForceLocalSettings{frame, 124, 1}),
+          world(host),
+          model(MovementBuilder(ground ? demonstration::walking({4, 10, 6, 2}, {1, 0, 0})
+                                       : demonstration::flying({4, 10, 6, 2}, {1, 0, 0}, 20))
+                    .build({125, 1})
+                    .model) {
+        NavigationSettings settings{std::string(searchAlgorithms::aStar),
+                                    {1, 1, 8192},
+                                    {65536, 1e-7, 1e-7},
+                                    {2, 65536, 65536},
+                                    {1e-6, 1e-6, 1e-6, .125, 65536},
+                                    65536,
+                                    {},
+                                    SteeringSettings{1.5, 8, 0, 1, 1, 0, {}, {}, {}},
+                                    {},
+                                    {},
+                                    AvoidancePhaseSettings{frame, 1e-6, 1, 16}};
+        auto result = NavigationConfigurationBuilder()
+                          .common(settings, {126, 1})
+                          .requestPolicy({})
+                          .resolve({127, 1}, 32);
+        require(result.configuration.has_value() && model, "configure local force steering");
+        configuration = std::move(result.configuration);
+        builder.body({1}, world).configuration(*configuration);
+        intent.target.position = {4, ground ? 0. : 5., 0};
+        intent.linear = steeringAlgorithms::seek;
+        if (ground)
+            plane = AvoidanceVelocityPlane{{0, 1, 0}, 0, 0};
+    }
+    AvoidancePopulationBuild population() {
+        WorkContext scratch{navigation, memory};
+        return neighbor.sample(host.snapshot(), scratch);
+    }
+    SteeringExecutionBuild prepare(const AvoidancePhaseInput& input) {
+        return builder.buildSteeringExecution(execution,
+                                              world,
+                                              model,
+                                              registry,
+                                              intent,
+                                              host.snapshot(),
+                                              .5,
+                                              grant,
+                                              navigation,
+                                              memory,
+                                              &input,
+                                              world.boundaryPermit());
+    }
+    void settle(const MovementCommand& command, ExecutionEvent event) {
+        const auto receipt = host.submit(command, physical);
+        if (receipt.status != ExecutionReceiptStatus::applied)
+            std::fprintf(stderr,
+                         "local command kind=%d issue=%d status=%d refusal=%d\n",
+                         int(command.kind()),
+                         int(receipt.problem.issue),
+                         int(receipt.problem.movement),
+                         int(receipt.problem.refusal));
+        require(receipt.status == ExecutionReceiptStatus::applied
+                    && execution->acknowledge(receipt).event == event,
+                "settle the force command");
+    }
+    void tick(ExecutionEvent event) {
+        const auto proposal = execution->propose(host.snapshot(), .125);
+        require(proposal.command.has_value(), "local force command");
+        settle(*proposal.command, event);
+    }
+    void firstPhase() {
+        const auto sample = population();
+        require(sample.population.has_value(), "fresh first population");
+        const AvoidancePhaseInput input{*sample.population, 0, {}, nullptr, true, plane};
+        const auto built = prepare(input);
+        if (built.status != MovementStatus::ready)
+            std::fprintf(stderr,
+                         "local prepare status=%d refusal=%d\n",
+                         int(built.status),
+                         int(built.refusal));
+        require(built.status == MovementStatus::ready, "prepare retained force phase");
+        tick(ExecutionEvent::began);
+        for (unsigned i = 0; i < 4; ++i)
+            tick(ExecutionEvent::advanced);
+        require(host.snapshot().time == .5 && host.snapshot().owner == grant
+                    && host.snapshot().state.velocity.length() > 0,
+                "moving body keeps the original force authority at the boundary");
+    }
+    MovementCommand stop() {
+        const auto next = execution->propose(host.snapshot(), .125);
+        require(next.command && next.command->kind() == MovementCommandKind::interrupt,
+                "retained force stop is explicit");
+        const auto receipt = host.submit(*next.command, physical);
+        require(receipt.status == ExecutionReceiptStatus::unknown
+                    && execution->acknowledge(receipt).event == ExecutionEvent::awaitingReceipt,
+                "interruption waits for the physical fallback");
+        return *next.command;
+    }
+
+    static constexpr SourceRevision frame{123, 1};
+    static constexpr SourceRevision grant{128, 1};
+    Memory memory;
+    SceneWorld scene;
+    LinearNeighbor neighbor;
+    ForceHost host;
+    ForceSteeringWorld world;
+    std::shared_ptr<const MovementModel> model;
+    WorkBudget navigation{credits}, physics{credits};
+    WorkContext physical{physics, memory};
+    SteeringRegistry registry;
+    SteeringComposition intent{};
+    std::optional<AvoidanceVelocityPlane> plane;
+    std::optional<NavigationConfiguration> configuration;
+    NavigationBuilder builder;
+    std::optional<MovementExecution> execution;
+};
+
+void localContinuation(bool ground) {
+    LocalFixture fixture(ground);
+    fixture.firstPhase();
+    const auto boundary = fixture.host.snapshot();
+    fixture.intent.target.position = boundary.state.position + Vec3{0, ground ? 0. : 4., 4};
+    const auto sample = fixture.population();
+    require(sample.population.has_value(), "refresh the neighbor at the physical boundary");
+    const AvoidancePhaseInput input{*sample.population, 0, {}, nullptr, true, fixture.plane};
+    const auto next = fixture.builder.continueSteeringExecution(*fixture.execution,
+                                                                fixture.world,
+                                                                fixture.model,
+                                                                fixture.registry,
+                                                                fixture.intent,
+                                                                boundary,
+                                                                .5,
+                                                                &input);
+    require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                && next.proposal.command->execution() == LocalFixture::grant,
+            "the new target prepares under the original force authority");
+    fixture.settle(*next.proposal.command, ExecutionEvent::began);
+    for (unsigned i = 0; i < 3; ++i)
+        fixture.tick(ExecutionEvent::advanced);
+    fixture.tick(ExecutionEvent::completed);
+    const auto end = fixture.host.snapshot();
+    require(!end.owner && end.time == 1 && bool(end.state.support) == ground
+                && end.state.position.z > .1 && fixture.host.physicsSteps == 8,
+            "two real force phases change direction and settle");
+    std::printf("local studio time=%.6f position=(%.6f,%.6f,%.6f)\n",
+                end.time,
+                end.state.position.x,
+                end.state.position.y,
+                end.state.position.z);
+}
+
+void localFallback(bool ground, bool revoked) {
+    LocalFixture fixture(ground, .25);
+    fixture.firstPhase();
+    const auto boundary = fixture.host.snapshot();
+    require(!fixture.population().population, "the next neighbor sample is unavailable");
+    const auto next = fixture.builder.continueSteeringExecution(*fixture.execution,
+                                                                fixture.world,
+                                                                fixture.model,
+                                                                fixture.registry,
+                                                                fixture.intent,
+                                                                boundary,
+                                                                .5);
+    require(next.preparation.status == MovementStatus::missingData && !next.proposal.command,
+            "a lost snapshot refuses the next phase before effects");
+    if (revoked)
+        fixture.neighbor.revokeBounds();
+    const auto stop = fixture.stop();
+    if (revoked) {
+        bool failed = false;
+        try {
+            fixture.host.safetyTick(.125, fixture.physical);
+        } catch (const std::runtime_error&) {
+            failed = true;
+        }
+        const auto after = fixture.host.snapshot();
+        require(failed && after.state == boundary.state && after.time == boundary.time
+                    && after.owner == boundary.owner
+                    && fixture.host.physicsProblem().movement == MovementStatus::stale,
+                "revocation prevents reuse of the retained proof and physical effects");
+        return;
+    }
+    for (unsigned i = 0; i < 8 && fixture.host.snapshot().owner; ++i)
+        fixture.host.safetyTick(.125, fixture.physical);
+    const auto receipt =
+        fixture.host.reconcile(stop.execution(), stop.sequence(), fixture.physical);
+    const auto end = fixture.host.snapshot();
+    require(fixture.execution->acknowledge(receipt).event == ExecutionEvent::interrupted
+                && end.state.velocity == Vec3{} && !end.owner && bool(end.state.support) == ground
+                && end.state.position.x > boundary.state.position.x && end.time > boundary.time
+                && end.time < 1.25,
+            "the retained force brake moves, stops, and settles before its deadline");
+    std::printf("local studio stop time=%.6f brake_distance=%.6f\n",
+                end.time,
+                end.state.position.x - boundary.state.position.x);
+}
+
+void localBrakeRefusal() {
+    LocalFixture fixture(true, {}, .5);
+    const auto sample = fixture.population();
+    require(sample.population.has_value(), "fresh population on the short support");
+    const AvoidancePhaseInput input{*sample.population, 0, {}, nullptr, true, fixture.plane};
+    const auto before = fixture.host.snapshot();
+    const auto result = fixture.prepare(input);
+    require(result.status == MovementStatus::unsupported && !fixture.execution
+                && fixture.host.snapshot().state == before.state && !fixture.host.snapshot().owner,
+            "a nominal phase with insufficient braking support is refused before effects");
 }
 
 void externalMotion() {
@@ -1011,6 +1242,17 @@ int main(int argc, char** argv) {
             externalLimits();
         else if (category == "external-fallback")
             externalFallback();
+        else if (category == "local-ground")
+            localContinuation(true);
+        else if (category == "local-volume")
+            localContinuation(false);
+        else if (category == "local-fallback") {
+            localFallback(true, false);
+            localFallback(false, false);
+        } else if (category == "local-revoked")
+            localFallback(false, true);
+        else if (category == "local-brake-refusal")
+            localBrakeRefusal();
         else
             throw std::runtime_error("unknown category");
         std::printf("force %s: passed\n", argv[1]);

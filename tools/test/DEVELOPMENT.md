@@ -299,6 +299,12 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24j couvre le [steering local dans l'hôte de forces](../../docs/studio.md#local-force-steering).
+Cibler `^rgn[.]studio-(force-|volume-(external-|journeys$)|following-(journeys|authority)$|coordinated-(crossing|interruption)$)`
+et `^rgn[.]steering-execution-` côté noyau. Rejouer `local-ground`,
+`local-volume`, `local-fallback`, `local-revoked` et
+`local-brake-refusal` dans `rgn.studio-force-sanitized`.
+
 T24i couvre l'[enchaînement de phases locales](../../docs/kernel.md#local-steering-continuation).
 Cibler `^rgn[.](steering-execution-|execution-|oriented-following-|coordination-permits-|navigation-(avoidance|following)-|joined-movement-regional|regional-movement-(handoff|rolling))`.
 Rejouer les cinq catégories `continuation-*` dans
