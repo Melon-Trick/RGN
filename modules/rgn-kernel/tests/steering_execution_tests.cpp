@@ -2216,6 +2216,108 @@ void ellipseRefusals() {
     checkBoundaryStop(expired);
 }
 
+void movingOrbitMotion(bool ground) {
+    Fixture f(ground);
+    const Vec3 firstAxis{1, 0, 0};
+    const auto initialUp = ground ? Vec3{0, 1, 0} : Vec3{0, .6, .8};
+    const auto rotationAxis = ground ? initialUp : firstAxis;
+    const auto linearVelocity = ground ? Vec3{.25, 0, .125} : Vec3{.125, .0625, .125};
+    const Vec3 initialOrigin{2, ground ? 0. : 3., 1};
+    const auto start = f.host.current.time;
+    constexpr double rate = .125;
+    const auto frameAt = [&](double time, std::uint64_t revision) {
+        const auto age = time - start;
+        return SteeringFrameObservation{initialOrigin + linearVelocity * age,
+                                        rotated(firstAxis, rotationAxis, rate * age),
+                                        rotated(initialUp, rotationAxis, rate * age),
+                                        linearVelocity,
+                                        rotationAxis * rate,
+                                        {f.host.steeringFrame(), time},
+                                        {8, revision}};
+    };
+    f.host.current.state.position = initialOrigin + firstAxis * 4;
+    if (ground)
+        selectOrbit(f, {0, 0, 1});
+    else
+        selectEllipse(f, {0, 0, 1}, {1, 0, 0});
+    auto frame = frameAt(start, 1);
+    f.composition.orbitFrame = &frame;
+
+    double angle = 0;
+    double maximumError = 0;
+    double maximumHeight = 0;
+    for (std::uint64_t phase = 0; phase < 12; ++phase) {
+        if (phase == 0)
+            retainLocalPhase(f);
+        else
+            advanceLocalPhase(f);
+        const auto& observed = f.host.current;
+        frame = frameAt(observed.time, phase + 2);
+        const auto offset = observed.state.position - frame.origin;
+        const auto tangent = cross(frame.forward, frame.upHint);
+        const auto x = dot(offset, frame.forward) / 4;
+        const auto y = dot(offset, tangent) / (ground ? 4 : 2.5);
+        const auto nextAngle = std::atan2(y, x);
+        require(nextAngle > angle && observed.owner == grant
+                    && bool(observed.state.support) == ground,
+                "each observed phase advances in the same direction in the moving frame");
+        angle = nextAngle;
+        maximumError = std::max(maximumError, std::abs(std::hypot(x, y) - 1));
+        maximumHeight = std::max(maximumHeight, std::abs(dot(offset, frame.upHint)));
+    }
+    require(angle > 1.4 && maximumError < (ground ? .02 : .10)
+                && maximumHeight < (ground ? Host::error : .12),
+            "the body follows the translated and rotated reference within the fixture's bounds");
+    if (ground) {
+        const auto offset = f.host.current.state.position - frame.origin;
+        const auto worldAngle = std::atan2(offset.z, offset.x);
+        require(worldAngle > 0 && std::abs((angle - worldAngle) - .75) < Host::error,
+                "relative progression includes the counter-rotation of the frame");
+    }
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "the same owner can brake after the moving orbit");
+    checkBoundaryStop(f);
+    std::printf("%s moving orbit relative_angle=%.6f normalized_error=%.6f plane_error=%.6f\n",
+                ground ? "ground" : "volume",
+                angle,
+                maximumError,
+                maximumHeight);
+}
+
+void movingOrbitRefusals() {
+    Fixture incompatible;
+    incompatible.host.current.state.position = {4, 0, 0};
+    SteeringFrameObservation frame{
+        {},
+        {1, 0, 0},
+        {0, 1, 0},
+        {},
+        {0, 0, .25},
+        {incompatible.host.steeringFrame(), incompatible.host.current.time},
+        {8, 1}};
+    selectOrbit(incompatible, {0, 0, 1});
+    incompatible.composition.orbitFrame = &frame;
+    const auto support = incompatible.build();
+    require(support.status == MovementStatus::refused && support.refusal == MovementRefusal::support
+                && incompatible.host.sweeps == 1 && !incompatible.execution
+                && !incompatible.host.current.owner,
+            "transport that leaves support is refused before publishing motion");
+
+    Fixture expired(false);
+    expired.host.current.state.position = {4, 0, 0};
+    frame.angularVelocity = {0, .125, 0};
+    frame.epoch = {expired.host.steeringFrame(), expired.host.current.time};
+    selectEllipse(expired, {0, 0, 1}, {1, 0, 0});
+    expired.composition.orbitFrame = &frame;
+    retainLocalPhase(expired);
+    const auto resolutions = expired.host.resolutions;
+    const auto stale = continueLocal(expired, expired.host.current);
+    require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                && expired.host.resolutions == resolutions,
+            "an old frame cannot authorize another phase");
+    checkBoundaryStop(expired);
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -2875,6 +2977,12 @@ int main(int argc, char** argv) {
             ellipseMotion(false);
         else if (category == "ellipse-refusals")
             ellipseRefusals();
+        else if (category == "moving-orbit-ground")
+            movingOrbitMotion(true);
+        else if (category == "moving-orbit-volume")
+            movingOrbitMotion(false);
+        else if (category == "moving-orbit-refusals")
+            movingOrbitRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")

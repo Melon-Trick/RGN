@@ -1,11 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include "frame_basis.h"
+#include "frame_observation.h"
 #include "range_correction.h"
 #include "response_interval.h"
 
 namespace rgn::steering_detail {
 struct OrbitGeometry {
-    Vec3 normal, inward, tangent;
+    Vec3 normal, inward, tangent, transport, ellipseAxis;
     double radius, height;
 };
 struct OrbitGeometryResult {
@@ -40,7 +42,29 @@ inline OrbitGeometryResult resolveOrbitGeometry(const SteeringInput& input) {
     const auto direction = center->offset.unit();
     if (!direction)
         return {SteeringStatus::undefinedDirection};
-    const auto normal = *input.linearPlaneNormal;
+    auto normal = *input.linearPlaneNormal;
+    auto transport = input.motion ? input.motion->velocity : Vec3{};
+    auto ellipseAxis = input.ellipse ? input.ellipse->firstAxis : Vec3{};
+    if (const auto* frame = input.orbitFrame) {
+        const auto basis = frameBasis(frame->forward, frame->upHint);
+        if (!basis)
+            return {SteeringStatus::invalidInput};
+        const auto worldNormal = basis->transform(normal).unit();
+        if (!worldNormal)
+            return {SteeringStatus::numericRange};
+        normal = *worldNormal;
+        // The arm is the observed body offset, including height. Using
+        // the projected orbit point would omit part of the rigid transport.
+        transport = framePointVelocity(*frame, center->offset * -1);
+        if (!transport.finite())
+            return {SteeringStatus::numericRange};
+        if (input.ellipse) {
+            const auto localAxis = ellipseAxis.unit();
+            if (!localAxis)
+                return {SteeringStatus::undefinedDirection};
+            ellipseAxis = basis->transform(*localAxis);
+        }
+    }
     const auto side = cross(normal, *direction);
     const auto tangent = side.unit();
     if (!tangent)
@@ -49,22 +73,26 @@ inline OrbitGeometryResult resolveOrbitGeometry(const SteeringInput& input) {
     const auto radius = radial.length();
     if (!std::isfinite(radius) || radius == 0)
         return {SteeringStatus::numericRange};
-    return {
-        SteeringStatus::ready,
-        {normal, radial / radius, *tangent, radius, dot(*direction, normal) * center->distance}};
+    return {SteeringStatus::ready,
+            {normal,
+             radial / radius,
+             *tangent,
+             transport,
+             ellipseAxis,
+             radius,
+             dot(*direction, normal) * center->distance}};
 }
 
 // One fixed-dimensional composition. Lookup, regulation, avoidance and
 // physical validation are accounted for separately.
-inline SteeringVelocity orbitVelocity(const SteeringInput& input,
-                                      const SteeringSettings& settings,
+inline SteeringVelocity orbitVelocity(const SteeringSettings& settings,
                                       const OrbitGeometry& geometry,
                                       Vec3 inward,
                                       Vec3 tangent,
                                       double error,
                                       double expansionSpeed = 0) {
-    const auto range =
-        correctedDirection(input, inward, error, settings.range->responseTime, expansionSpeed);
+    const auto range = correctedDirection(
+        geometry.transport, inward, error, settings.range->responseTime, expansionSpeed);
     if (range.status != SteeringStatus::ready)
         return range;
     const auto velocity = *range.velocity + tangent * settings.tangential->speed

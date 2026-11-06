@@ -323,6 +323,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25l](docs/kernel.md#elliptic-orbit) qualifie un tour complet en
   Ground et sur plan incliné en Volume, la réduction au cercle, le
   refus d'une phase bloquée et le repli après expiration du centre.
+  [T25m](docs/kernel.md#moving-frame-orbit) qualifie le transport
+  d'une orbite circulaire sur support et d'une ellipse en Volume,
+  avec translation et rotation du repère, refus et repli observés.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

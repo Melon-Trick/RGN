@@ -72,8 +72,7 @@ SteeringVelocity orbit(const SteeringInput& input, const SteeringSettings& setti
     if (status != SteeringStatus::ready)
         return {status, {}};
     const auto preference = radiusPreference(input, settings.range->preferredDistance);
-    return orbitVelocity(input,
-                         settings,
+    return orbitVelocity(settings,
                          geometry,
                          geometry.inward,
                          geometry.tangent,

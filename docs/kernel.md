@@ -8052,6 +8052,89 @@ UBSan. Le formatage, le nommage des unités
 modifiées et le catalogue ont été vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="moving-frame-orbit"></a>
+
+## Orbite dans un repère mobile — T25m
+
+`RELATIVE_ORBIT` utilise `rgn.orbit` ou
+`rgn.elliptic-orbit` avec une
+`SteeringFrameObservation`. Son origine fournit le
+centre. Le repère et l'instant doivent correspondre
+exactement à l'observation du corps. La révision de
+l'observation est obligatoire. L'hôte renouvelle
+l'échantillon entre phases.
+
+```cpp
+rgn::SteeringComposition request{};
+request.linear = rgn::steeringAlgorithms::orbit;
+request.linearPlaneNormal = localNormal;
+request.orbitFrame = &frame;
+```
+
+`target` reste vide dans la requête. Le noyau
+présente l'origine observée comme cible commune,
+y compris pour un regard composé sans cible
+propre. La normale et l'éventuelle direction
+elliptique sont exprimées dans la base locale
+avant, gauche, haut. Le centre et ses vitesses
+sont exprimés dans les axes du monde. La vitesse
+linéaire utilise des unités de longueur par unité
+de temps. La vitesse angulaire utilise des radians
+par unité de temps.
+
+Le champ calcule la correction et la circulation
+relatives sur la géométrie à l'instant observé.
+Le transport ajoute la vitesse du centre et
+`angularVelocity × (bodyPosition - origin)`.
+Le décalage est celui du corps, y compris son
+écart au plan. La vitesse du centre entre une
+fois. Le signe de circulation est relatif au
+repère. En sens opposés, la rotation du repère
+peut réduire ou inverser la vitesse tangentielle
+dans le monde.
+
+Lynch et Park décrivent le changement de point
+d'une vitesse rigide. Kapitanyuk et ses coauteurs
+suivent une courbe attachée à un repère mobile.
+Gonçalves et ses coauteurs séparent convergence,
+circulation et évolution de la courbe. Suivre
+uniquement le centre perdrait le transport
+angulaire. Recalculer seulement les axes déplacerait
+la courbe sans fournir sa vitesse. Le calcul retenu
+prend O(1) temps et mémoire locale, hors recherche
+de stratégie, régulation et contrôles physiques.
+Il utilise un échantillon instantané. La pose au
+cours de la phase dépend de l'hôte et du modèle.
+[Lynch et Park, Twists](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
+[Kapitanyuk et al., Moving Path Following](https://doi.org/10.1016/j.ifacol.2017.08.1340) ·
+[Gonçalves et al., Navigation Along Time-Varying Curves](https://www.cpdee.ufmg.br/~gpereira/papers/tro2010.pdf)
+
+Le banc analytique exécute douze phases de 0,5
+unité de temps. En Ground, l'orbite circulaire
+progresse de 1,453558 radian dans le repère et
+de 0,703558 radian dans le monde autour du centre.
+La rotation opposée du repère représente 0,75
+radian. L'écart normalisé maximal au cercle est
+de 0,015346 aux frontières. En Volume, le centre
+se déplace et le plan de l'ellipse bascule. La
+progression relative atteint 1,642794 radian.
+Les écarts maximaux mesurés aux frontières sont
+de 0,093153 en norme elliptique et de 0,114513
+unité au plan.
+
+Le support refuse avant publication un transport
+qui ferait décoller le corps. En Volume, un
+échantillon expiré empêche la phase suivante.
+Le reçu confirme le freinage sous le propriétaire
+existant. Les mesures dépendent de la cadence et
+de la dynamique du banc.
+Les cinq nouvelles catégories et 41 régressions
+ciblées passent sous Windows et Linux. Les cinq
+nouvelles catégories passent aussi sous ASan et
+UBSan. Le formatage, le nommage des unités
+modifiées et le catalogue ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

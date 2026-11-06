@@ -1328,6 +1328,77 @@ void ellipseValidity() {
     f.intent.radial = steeringAlgorithms::maintainRange;
     rejected(f.compose(), SteeringStatus::incompatibleAxis);
 }
+
+void movingOrbitGeometry() {
+    Fixture f;
+    selectOrbit(f);
+    SteeringFrameObservation frame{{6, 4, 2}, {1, 0, 0}, {0, 1, 0}, {}, {}, f.epoch, {7, 1}};
+    f.intent.orbitFrame = &frame;
+    f.intent.linearPlaneNormal = Vec3{0, 0, 1};
+    f.body.position = frame.origin + Vec3{4, 0, 0};
+    const auto initialWork = f.work.used();
+    require(near(f.compose().velocity, {0, 0, 3}) && f.work.used() - initialWork == 4
+                && f.memory.peak == 0,
+            "a static frame converts its local normal within the same linear budget");
+    const Vec3 translation{.25, .5, .75};
+    frame.linearVelocity = translation;
+    require(near(f.compose().velocity, translation + Vec3{0, 0, 3}),
+            "the origin velocity is added once");
+    frame.linearVelocity = {};
+    frame.angularVelocity = {0, .5, 0};
+    require(near(f.compose().velocity, {0, 0, 1}),
+            "rotation can oppose relative circulation without changing the selected sense");
+    frame.linearVelocity = translation;
+    require(near(f.compose().velocity, translation + Vec3{0, 0, 1}),
+            "the two transport components add independently");
+
+    frame.angularVelocity = {0, 0, .5};
+    f.body.position = frame.origin + Vec3{4, 2, 0};
+    require(near(f.compose().velocity, translation + Vec3{-1, 0, 3}),
+            "rotation acts at the observed body offset, including height");
+
+    f.intent.linear = steeringAlgorithms::ellipticOrbit;
+    f.intent.ellipse = SteeringEllipse{{1, 0, 0}, 8, 2};
+    frame.forward = {0, 0, 1};
+    frame.angularVelocity = {0, .25, 0};
+    f.body.position = frame.origin + Vec3{0, 0, 8};
+    require(near(f.compose().velocity, translation + Vec3{-1, 0, 0}),
+            "the ellipse uses the local major axis and transport of the same frame");
+    f.settings.maximumSpeed = .5;
+    const auto expected = (translation + Vec3{-1, 0, 0}).unit();
+    require(near(f.compose().velocity, *expected * .5),
+            "transport and local steering share the velocity bound");
+}
+
+void movingOrbitValidity() {
+    Fixture f;
+    selectOrbit(f);
+    SteeringFrameObservation frame{{}, {1, 0, 0}, {0, 1, 0}, {}, {}, f.epoch, {7, 1}};
+    f.intent.orbitFrame = &frame;
+    f.intent.linearPlaneNormal = Vec3{0, 0, 1};
+    f.intent.target.position = {1, 0, 0};
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    f.intent.target = {};
+    frame.epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    frame.epoch = f.epoch;
+    ++frame.epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    frame.epoch = f.epoch;
+    frame.upHint = frame.forward;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    frame.upHint = {0, 1, 0};
+    frame.revision = {};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    frame.revision = {7, 1};
+    frame.angularVelocity = {0, std::numeric_limits<double>::max(), 0};
+    rejected(f.compose(), SteeringStatus::numericRange);
+    frame.angularVelocity = {};
+    f.intent.linear.reset();
+    f.intent.linearPlaneNormal.reset();
+    f.intent.radial = steeringAlgorithms::maintainRange;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1375,6 +1446,10 @@ int main(int argc, char** argv) {
             ellipseGeometry();
         else if (mode == "ellipse-validity")
             ellipseValidity();
+        else if (mode == "moving-orbit-geometry")
+            movingOrbitGeometry();
+        else if (mode == "moving-orbit-validity")
+            movingOrbitValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

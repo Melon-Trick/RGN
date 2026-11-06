@@ -231,6 +231,10 @@ struct SteeringComposition {
     // Orbit overrides range.preferredDistance with this optional schedule.
     std::optional<SteeringRadiusProgram> radiusProgram{};
     std::optional<SteeringEllipse> ellipse{};
+    // An alternative center for either orbital strategy. When supplied,
+    // target is left empty and the plane normal and ellipse direction are
+    // local (forward, left, up). Borrowed for this evaluation only.
+    const SteeringFrameObservation* orbitFrame{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -259,6 +263,7 @@ struct SteeringInput {
     std::optional<Vec3> linearPlaneNormal{};
     const SteeringRadiusProgram* radiusProgram{}; // Borrowed during the callback.
     const SteeringEllipse* ellipse{};             // Borrowed during the callback.
+    const SteeringFrameObservation* orbitFrame{}; // Validated by the registry.
 };
 enum class SteeringStatus {
     ready,

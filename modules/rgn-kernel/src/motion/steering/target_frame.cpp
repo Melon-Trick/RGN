@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/steering.h>
 #include "detail/frame_basis.h"
-#include <cmath>
+#include "detail/frame_observation.h"
 
 namespace rgn {
 namespace {
@@ -13,17 +13,9 @@ SteeringStatus validateFrame(const SteeringFrameObservation& observed,
                              WorkBudget& work) noexcept {
     if (!work.consume(1))
         return SteeringStatus::workLimit;
-    if (!observed.epoch.frame.identity || !observed.epoch.frame.revision || !expected.frame.identity
-        || !expected.frame.revision || !observed.revision.identity || !observed.revision.revision
-        || !std::isfinite(observed.epoch.time) || !std::isfinite(expected.time)
-        || !observed.origin.finite() || !observed.linearVelocity.finite()
-        || !observed.angularVelocity.finite() || !localOffset.finite())
+    if (!localOffset.finite())
         return SteeringStatus::invalidInput;
-    if (observed.epoch.frame != expected.frame)
-        return SteeringStatus::incompatibleFrame;
-    if (observed.epoch.time != expected.time)
-        return SteeringStatus::staleTarget;
-    return SteeringStatus::ready;
+    return steering_detail::validateFrameObservation(observed, expected);
 }
 
 SteeringOffsetResult resolveOffset(const SteeringFrameObservation& observed,
@@ -32,19 +24,13 @@ SteeringOffsetResult resolveOffset(const SteeringFrameObservation& observed,
     // Fixed 3D basis: O(1) work and scratch, no retained pose or allocation.
     const auto arm = basis.transform(localOffset);
     const auto position = observed.origin + arm;
-    const auto velocity = observed.linearVelocity + cross(observed.angularVelocity, arm);
+    const auto velocity = steering_detail::framePointVelocity(observed, arm);
     if (!arm.finite() || !position.finite() || !velocity.finite())
         return {SteeringStatus::numericRange, {}};
 
     return {
         SteeringStatus::ready,
-        SteeringTargetObservation{position,
-                                  SteeringTargetMotion{velocity,
-                                                       observed.epoch.frame,
-                                                       observed.revision,
-                                                       observed.epoch.time,
-                                                       observed.epoch.time,
-                                                       SteeringTargetTimeModel::instantaneous}}};
+        SteeringTargetObservation{position, steering_detail::framePointMotion(observed, velocity)}};
 }
 }
 

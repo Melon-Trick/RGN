@@ -267,6 +267,7 @@ if(BUILD_TESTING)
             facing-recipes facing-recipe-validity
             orbit-geometry orbit-validity spiral-schedule spiral-validity
             ellipse-geometry ellipse-validity
+            moving-orbit-geometry moving-orbit-validity
             plane-distance plane-composition plane-validity drive-input drive-composition drive-validity
             acceleration-input acceleration-composition acceleration-validity
             brake-input brake-composition brake-validity coast-composition speed-limit-composition
@@ -283,6 +284,7 @@ if(BUILD_TESTING)
             facing-radial-motion facing-independent-motion facing-motion-refusals
             orbit-ground orbit-volume orbit-refusals spiral-ground spiral-volume spiral-refusals
             ellipse-ground ellipse-volume ellipse-refusals
+            moving-orbit-ground moving-orbit-volume moving-orbit-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground

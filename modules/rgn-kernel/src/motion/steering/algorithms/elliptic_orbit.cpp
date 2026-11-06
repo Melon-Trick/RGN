@@ -62,14 +62,13 @@ ellipticOrbit(const SteeringInput& input, const SteeringSettings& settings, Work
     if (status != SteeringStatus::ready)
         return {status, {}};
     const auto& ellipse = *input.ellipse;
-    const auto axis = ellipse.firstAxis.unit();
+    const auto axis = geometry.ellipseAxis.unit();
     const auto first =
         axis ? cross(cross(geometry.normal, *axis), geometry.normal).unit() : std::nullopt;
     if (!first)
         return {SteeringStatus::undefinedDirection, {}};
     if (ellipse.firstRadius == ellipse.secondRadius)
-        return orbitVelocity(input,
-                             settings,
+        return orbitVelocity(settings,
                              geometry,
                              geometry.inward,
                              geometry.tangent,
@@ -82,6 +81,6 @@ ellipticOrbit(const SteeringInput& input, const SteeringSettings& settings, Work
     if (!tangent || projection <= 0)
         return {SteeringStatus::numericRange, {}};
     const auto error = (geometry.radius - contour->radius) * projection;
-    return orbitVelocity(input, settings, geometry, contour->inward, *tangent, error);
+    return orbitVelocity(settings, geometry, contour->inward, *tangent, error);
 }
 } // namespace rgn::steering_detail

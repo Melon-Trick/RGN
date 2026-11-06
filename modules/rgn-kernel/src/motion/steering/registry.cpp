@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/steering.h>
 #include "builtins.h"
+#include "detail/frame_observation.h"
 #include "../../support/quota_resource.h"
 #include <algorithm>
 #include <cmath>
@@ -323,8 +324,21 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 require(work.consume(1), SteeringStatus::workLimit);
                 result.terminalSpeedLimit = std::min(*c.terminalSpeedLimit, settings.maximumSpeed);
             }
-            auto translation = inputFor(c.target);
-            auto angular = inputFor(c.facing && c.facing->target ? *c.facing->target : c.target);
+            auto target = c.target;
+            std::optional<SteeringTargetMotion> frameCenter;
+            if (const auto* frame = c.orbitFrame) {
+                require(c.linear && !target.motion && target.position == Vec3{},
+                        SteeringStatus::incompatibleAxis);
+                require(epoch.has_value(), SteeringStatus::invalidInput);
+                require(work.consume(1), SteeringStatus::workLimit);
+                const auto status = steering_detail::validateFrameObservation(*frame, *epoch);
+                require(status == SteeringStatus::ready, status);
+                frameCenter = steering_detail::framePointMotion(*frame, frame->linearVelocity);
+                target = {frame->origin, &*frameCenter};
+            }
+            auto translation = inputFor(target);
+            translation.orbitFrame = c.orbitFrame;
+            auto angular = inputFor(c.facing && c.facing->target ? *c.facing->target : target);
             std::optional<SteeringInput> direct;
             std::optional<SteeringPlaneTarget> planeTarget;
             std::optional<SteeringInput> normal;
