@@ -8,6 +8,7 @@ import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Order;
+import rgn.minecraft.transport.PlayerWire.Revoke;
 
 public final class PlayerWindowContract {
     private static final Revision OWNER = new Revision(1, 2);
@@ -22,12 +23,17 @@ public final class PlayerWindowContract {
         heldInput();
         identity();
         unresolved();
+        revoked();
     }
 
     private static void codec() {
         var first = application(1, 41);
         require(PlayerWire.order(PlayerWire.encode(ORDER)).equals(ORDER), "order round trip");
         require(PlayerWire.applied(PlayerWire.encode(first)).equals(first), "application round trip");
+        var revoke = new Revoke(OWNER, ORDER.sequence());
+        require(PlayerWire.revoke(PlayerWire.encode(revoke)).equals(revoke), "revocation round trip");
+        refuses(() -> PlayerWire.revoke(Arrays.copyOf(PlayerWire.encode(revoke), PlayerWire.REVOKE_BYTES - 1)));
+        refuses(() -> new Revoke(new Revision(1, 0), ORDER.sequence()));
         refuses(() -> PlayerWire.order(Arrays.copyOf(PlayerWire.encode(ORDER), PlayerWire.ORDER_BYTES + 1)));
         refuses(() -> new Order(OWNER, 3, 1, new Vec3(Double.NaN, 0, 0), 0));
         refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS | PlayerWire.BACKWARD));
@@ -48,6 +54,30 @@ public final class PlayerWindowContract {
             && window.previous().position().x() == 1 && window.observed().position().x() == 3,
             "constant input, independent position measurements, and coalesced Paper ticks");
         System.out.println("PASS held input and coalesced Paper observations");
+    }
+
+    private static void revoked() {
+        var start = new Sample(10, ZERO);
+        var revoke = new Revoke(OWNER, ORDER.sequence());
+        var stop = new PlayerStop(start, revoke, 12, 2, 0.01);
+        var unconfirmed = new PlayerStop(start, revoke, 3, 2, 0.01);
+        require(!unconfirmed.observe(new Sample(11, ZERO), true)
+            && !unconfirmed.observe(new Sample(12, ZERO), true), "rest without a release remains unresolved");
+        refuses(() -> unconfirmed.confirmRelease(new Revoke(new Revision(1, 3), ORDER.sequence())));
+        refuses(() -> unconfirmed.observe(new Sample(14, ZERO), true));
+        stop.confirmRelease(revoke);
+        refuses(() -> stop.confirmRelease(revoke));
+        var coast = new Vec3(0.25, 0, 0);
+        require(!stop.observe(new Sample(11, coast), true), "neutral while coasting is not rest");
+        require(!stop.observe(new Sample(12, coast), true), "one quiet tick is insufficient");
+        require(!stop.observe(new Sample(13, coast), false), "held input resets the proof");
+        require(!stop.observe(new Sample(14, coast), true), "new proof begins");
+        require(!stop.observe(new Sample(16, coast), true), "a missing observation resets the proof");
+        require(!stop.observe(new Sample(17, coast), true), "one contiguous observation");
+        refuses(() -> stop.observe(new Sample(17, coast), true));
+        require(stop.observe(new Sample(18, coast), true), "neutral and stationary on consecutive ticks");
+        refuses(() -> stop.observe(new Sample(23, coast), true));
+        System.out.println("PASS revocation requires fresh neutral input and observed rest");
     }
 
     private static void identity() {

@@ -25,9 +25,9 @@ from run import (BUILD, CLIENT_BUILD, FABRIC_API, PAPER_BYTES, PAPER_NAME, PAPER
 
 
 PREFIX = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] (RGN_PLAYER_.*)")
-PASS = re.compile(r"RGN_PLAYER_PASS (FORWARD|LATERAL|DIAGONAL|STOP) samples=\d+ dx=\S+ dz=\S+")
+PASS = re.compile(r"RGN_PLAYER_PASS (FORWARD|LATERAL|DIAGONAL|STOP|REVOKE) samples=\d+ dx=\S+ dz=\S+")
 READY = re.compile(r'\[\d{2}:\d{2}:\d{2} INFO\]: Done \([^()]+\)! For help, type "help"')
-EXPECTED = ("FORWARD", "LATERAL", "DIAGONAL", "STOP", "DONE")
+EXPECTED = ("FORWARD", "LATERAL", "DIAGONAL", "STOP", "REVOKE", "DONE")
 TAIL_LINES = 70
 
 
@@ -130,6 +130,7 @@ def server_command(java, paper, runtime, server, plugin, port, settings):
             f"-Drgn.minecraft.player.timeout={settings['orderTimeoutTicks']}",
             f"-Drgn.minecraft.player.movement={settings['movementSteps']}",
             f"-Drgn.minecraft.player.stop={settings['stopSteps']}",
+            f"-Drgn.minecraft.player.revoke={settings['revocationMovementSteps']}",
             f"-Drgn.minecraft.player.distance={settings['minimumDistance']}",
             f"-Drgn.minecraft.player.rest={settings['restTolerance']}",
             "-jar", paper, "nogui", "--noconsole"]

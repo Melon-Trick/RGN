@@ -420,8 +420,11 @@ python3 -B modules/rgn-java/src/integration/minecraft/connected.py \
   --asset-root /chemin/minecraft/assets
 ```
 
-La qualification exige les quatre observations physiques ordonnées
-et la fin du serveur. Le cas sans joueur reste non résolu.
+La qualification exige les cinq résultats physiques ordonnés
+et la fin du serveur. Le dernier exerce la révocation pendant une
+avance. `run.py --check-contract` couvre la corrélation de l'ordre,
+la perte de confirmation et les observations périmées ou manquantes.
+Le cas sans joueur reste non résolu.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

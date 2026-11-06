@@ -683,9 +683,41 @@ L'écart entre les deux dernières positions est sous la
 tolérance de 0,015 bloc. L'avance regroupe 16 applications
 clientes en 12 observations distinctes. Les dix tests du
 lanceur passent sous Linux. Sous Windows, neuf passent et le
-cas de liens Linux est ignoré. La perte d'autorité en mouvement,
-le trajet issu de l'exécution native et le regard avant un saut
-restent à qualifier sur ce client.
+cas de liens Linux est ignoré.
+
+<a id="minecraft-player-revocation"></a>
+
+### Révocation du contrôle joueur
+
+Le banc exerce un ordre d'avance de 64 applications au maximum.
+Paper envoie la révocation après au moins deux observations liées
+aux applications et un déplacement de 0,2 bloc. Le client libère
+le port, restaure son entrée manuelle et confirme la révision et la
+séquence révoquées. Paper refuse l'achèvement intégral de l'ordre
+initial, puis vérifie le neutre vanilla et le repos sur 24 ticks
+consécutifs. Le seuil du banc est de 0,015 bloc par tick et le délai
+de mesure est de 120 ticks à partir de la révocation. La sortie
+du port et l'arrêt du corps ont ainsi deux preuves distinctes.
+
+La fenêtre garde un état constant. Une entrée tenue, une rupture de
+la suite d'observations ou un déplacement au-delà du seuil remet à
+zéro le compteur. Une confirmation absente, étrangère ou répétée
+laisse le banc sans preuve d'arrêt. La déconnexion pendant la
+mesure et le délai dépassé produisent une issue non résolue.
+Les contrats, dont la variante sans confirmation, passent hors
+serveur sous Windows et Linux.
+[Fabric, messages](https://docs.fabricmc.net/26.1.2/develop/networking) ·
+[Paper, dernière entrée](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Player.html#getCurrentInput()) ·
+[RFC 5531, résultat distant sous TCP](https://www.rfc-editor.org/rfc/rfc5531.html#section-5)
+
+Le banc complet sous WSL a validé les cinq phases. Après l'envoi
+de la révocation, le joueur a encore parcouru 0,1774 bloc sur X
+et 0 sur Z avant de valider les 24 observations consécutives
+au neutre et au repos. Le serveur a confirmé la fin du banc.
+Ce déplacement résiduel dépend du tick où Paper observe l'avance.
+Le test porte sur le monde plat et sur un joueur de boucle locale.
+La qualification du trajet sous autorité native et du regard
+avant le saut continue dans T27c.
 
 ## Validation T03 — cinq catégories
 

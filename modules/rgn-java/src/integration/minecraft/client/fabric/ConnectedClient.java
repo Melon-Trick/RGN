@@ -25,6 +25,7 @@ import rgn.minecraft.client.PlayerInputPort.View;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Order;
+import rgn.minecraft.transport.PlayerWire.Revoke;
 
 /** Opt-in loopback fixture. LocalPlayer retains ownership of simulation and packet emission. */
 public final class ConnectedClient implements ClientModInitializer {
@@ -48,6 +49,17 @@ public final class ConnectedClient implements ClientModInitializer {
 
         @Override
         public Type<Application> type() { return TYPE; }
+    }
+
+    private record Revocation(Revoke revoke) implements CustomPacketPayload {
+        static final Type<Revocation> TYPE =
+            new Type<>(Identifier.fromNamespaceAndPath(PlayerWire.NAMESPACE, PlayerWire.REVOKE_PATH));
+        static final StreamCodec<RegistryFriendlyByteBuf, Revocation> CODEC = StreamCodec.of(
+            (buffer, value) -> buffer.writeBytes(PlayerWire.encode(value.revoke)),
+            buffer -> new Revocation(PlayerWire.revoke(read(buffer, PlayerWire.REVOKE_BYTES))));
+
+        @Override
+        public Type<Revocation> type() { return TYPE; }
     }
 
     private int serverPort;
@@ -82,9 +94,13 @@ public final class ConnectedClient implements ClientModInitializer {
             throw new IllegalStateException("Cannot load the local fixture controller", error);
         }
         PayloadTypeRegistry.clientboundPlay().register(Incoming.TYPE, Incoming.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Revocation.TYPE, Revocation.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Application.TYPE, Application.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(Revocation.TYPE, Revocation.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(Incoming.TYPE,
             (payload, context) -> receive(context.client(), payload.order));
+        ClientPlayNetworking.registerGlobalReceiver(Revocation.TYPE,
+            (payload, context) -> revoke(context.client(), payload.revoke));
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
             detach();
             invalidated = false;
@@ -106,6 +122,16 @@ public final class ConnectedClient implements ClientModInitializer {
         active = order;
         sequence = order.sequence();
         steps = 0;
+    }
+
+    private void revoke(Minecraft client, Revoke revoke) {
+        var currentOwner = active == null ? owner : active.owner();
+        if (local(client) && revoke.owner().equals(currentOwner) && revoke.sequence() == sequence) {
+            invalidate();
+            if (ClientPlayNetworking.canSend(Revocation.TYPE)) {
+                ClientPlayNetworking.send(new Revocation(revoke));
+            }
+        }
     }
 
     private void start(Minecraft client) {
@@ -140,8 +166,7 @@ public final class ConnectedClient implements ClientModInitializer {
         if (active == null || port == null || port.appliedTick() != tick) {
             return;
         }
-        if (!eligible(client) || client.player != attached || attached.input != port
-            || !ClientPlayNetworking.canSend(Application.TYPE)) {
+        if (!eligible(client) || client.player != attached || attached.input != port) {
             invalidate();
             return;
         }
@@ -162,7 +187,8 @@ public final class ConnectedClient implements ClientModInitializer {
     }
 
     private boolean eligible(Minecraft client) {
-        return local(client) && client.player != null && client.screen == null && client.isWindowActive();
+        return local(client) && client.player != null && client.screen == null && client.isWindowActive()
+            && ClientPlayNetworking.canSend(Application.TYPE);
     }
 
     private boolean local(Minecraft client) {

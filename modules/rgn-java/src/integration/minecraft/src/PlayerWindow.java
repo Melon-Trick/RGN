@@ -73,6 +73,10 @@ final class PlayerWindow {
         return observedStep == order.steps();
     }
 
+    boolean allApplied() {
+        return latest != null && latest.step() == order.steps();
+    }
+
     Sample start() { return start; }
     Sample previous() { return previous; }
     Sample observed() { return observed; }

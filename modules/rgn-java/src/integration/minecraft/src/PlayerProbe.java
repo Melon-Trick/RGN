@@ -16,6 +16,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Order;
+import rgn.minecraft.transport.PlayerWire.Revoke;
 
 /** Paper endpoint for a single local probe player. Only the client drives the body. */
 final class PlayerProbe implements Listener, PluginMessageListener {
@@ -23,7 +24,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         FORWARD(new Vec3(1, 0, 0), -90, PlayerWire.FORWARD),
         LATERAL(new Vec3(1, 0, 0), 0, PlayerWire.LEFT),
         DIAGONAL(new Vec3(1, 0, 1), -90, PlayerWire.FORWARD | PlayerWire.RIGHT),
-        STOP(new Vec3(0, 0, 0), -90, 0);
+        STOP(new Vec3(0, 0, 0), -90, 0),
+        REVOKE(new Vec3(1, 0, 0), -90, PlayerWire.FORWARD);
 
         final Vec3 direction;
         final float yaw;
@@ -37,19 +39,23 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     }
 
     private record Settings(String player, int startupTicks, int timeoutTicks,
-                            int movementSteps, int stopSteps, double distance, double rest) {
+                            int movementSteps, int stopSteps, int revokeSteps,
+                            double distance, double rest) {
         static Settings load() {
             var value = new Settings(System.getProperty("rgn.minecraft.player.name"),
                 Integer.getInteger("rgn.minecraft.player.startup", 0),
                 Integer.getInteger("rgn.minecraft.player.timeout", 0),
                 Integer.getInteger("rgn.minecraft.player.movement", 0),
                 Integer.getInteger("rgn.minecraft.player.stop", 0),
+                Integer.getInteger("rgn.minecraft.player.revoke", 0),
                 Double.parseDouble(System.getProperty("rgn.minecraft.player.distance")),
                 Double.parseDouble(System.getProperty("rgn.minecraft.player.rest")));
             require(value.player != null && value.player.matches("[A-Za-z0-9_]{1,16}")
                 && value.startupTicks > 0 && value.timeoutTicks > 0
                 && value.movementSteps >= 2 && value.movementSteps <= PlayerWire.MAXIMUM_STEPS
                 && value.stopSteps >= 2 && value.stopSteps <= PlayerWire.MAXIMUM_STEPS
+                && value.revokeSteps > value.movementSteps && value.revokeSteps <= PlayerWire.MAXIMUM_STEPS
+                && value.timeoutTicks > value.stopSteps
                 && Double.isFinite(value.distance) && value.distance > 0
                 && Double.isFinite(value.rest) && value.rest >= 0, "invalid player probe settings");
             return value;
@@ -65,6 +71,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private World world;
     private Revision owner;
     private PlayerWindow window;
+    private PlayerStop stop;
     private int phase;
     private boolean done;
 
@@ -75,18 +82,26 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         settings = Settings.load();
         var messenger = plugin.getServer().getMessenger();
         messenger.registerOutgoingPluginChannel(plugin, PlayerWire.ORDER_CHANNEL);
+        messenger.registerOutgoingPluginChannel(plugin, PlayerWire.REVOKE_CHANNEL);
         messenger.registerIncomingPluginChannel(plugin, PlayerWire.APPLIED_CHANNEL, this);
+        messenger.registerIncomingPluginChannel(plugin, PlayerWire.REVOKE_CHANNEL, this);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getLogger().info("RGN_PLAYER_CHANNELS_READY");
     }
 
     @Override
     public void onPluginMessageReceived(String channel, Player sender, byte[] message) {
-        if (done || !sender.equals(player) || !PlayerWire.APPLIED_CHANNEL.equals(channel)) {
+        if (done || !sender.equals(player)) {
             return;
         }
         try {
             require(Bukkit.isPrimaryThread() && window != null, "unexpected application");
+            if (PlayerWire.REVOKE_CHANNEL.equals(channel)) {
+                require(stop != null, "unsolicited player authority release");
+                stop.confirmRelease(PlayerWire.revoke(message));
+                return;
+            }
+            require(PlayerWire.APPLIED_CHANNEL.equals(channel), "unexpected player channel");
             var input = player.getCurrentInput();
             int actions = PlayerWire.actions(input.isForward(), input.isBackward(),
                 input.isLeft(), input.isRight());
@@ -118,7 +133,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 require(tick - startTick <= settings.startupTicks, "player did not become ready");
                 var candidate = Bukkit.getPlayerExact(settings.player);
                 if (candidate == null || Bukkit.getOnlinePlayers().size() != 1 || !supported(candidate)
-                    || !candidate.getListeningPluginChannels().contains(PlayerWire.ORDER_CHANNEL)) {
+                    || !candidate.getListeningPluginChannels().contains(PlayerWire.ORDER_CHANNEL)
+                    || !candidate.getListeningPluginChannels().contains(PlayerWire.REVOKE_CHANNEL)) {
                     return;
                 }
                 player = candidate;
@@ -126,12 +142,34 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 owner = new Revision(player.getEntityId(), Math.max(1, tick));
             }
             var sample = observe(tick);
+            if (stop != null) {
+                require(!window.allApplied(), "movement order ran to completion after revocation");
+                var input = player.getCurrentInput();
+                boolean neutral = PlayerWire.actions(input.isForward(), input.isBackward(),
+                    input.isLeft(), input.isRight()) == 0 && !input.isJump()
+                    && !input.isSneak() && !input.isSprint();
+                if (stop.observe(sample, neutral)) {
+                    advance(STEPS[phase], stop.quietTicks(), stop.start(), sample);
+                }
+                return;
+            }
             if (window == null) {
                 issue(sample);
                 return;
             }
             require(!window.expired(tick), "application or physical observation timed out");
             window.observe(sample);
+            if (STEPS[phase] == Step.REVOKE) {
+                require(!window.allApplied(), "movement ended before revocation could be exercised");
+                if (window.observations() >= 2
+                    && window.observed().position().x() - window.start().position().x() >= settings.distance) {
+                    var revoke = new Revoke(owner, phase + 1);
+                    stop = new PlayerStop(sample, revoke, settings.timeoutTicks, settings.stopSteps, settings.rest);
+                    player.sendPluginMessage(plugin, PlayerWire.REVOKE_CHANNEL,
+                        PlayerWire.encode(revoke));
+                }
+                return;
+            }
             if (window.complete()) {
                 finish();
                 window = null;
@@ -161,7 +199,11 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private void issue(Sample sample) {
         var step = STEPS[phase];
-        int count = step == Step.STOP ? settings.stopSteps : settings.movementSteps;
+        int count = switch (step) {
+            case STOP -> settings.stopSteps;
+            case REVOKE -> settings.revokeSteps;
+            default -> settings.movementSteps;
+        };
         var order = new Order(owner, phase + 1, count, step.direction, step.yaw);
         window = new PlayerWindow(order, step.actions, sample, settings.timeoutTicks);
         player.sendPluginMessage(plugin, PlayerWire.ORDER_CHANNEL, PlayerWire.encode(order));
@@ -184,8 +226,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 && (step == Step.DIAGONAL ? z >= settings.distance : Math.abs(z) <= settings.rest),
                 "player did not move along the expected world axes");
         }
-        plugin.getLogger().info("RGN_PLAYER_PASS " + step + " samples=" + window.observations()
-            + " dx=" + x + " dz=" + z);
+        advance(step, window.observations(), before, after);
+    }
+
+    private void advance(Step step, int observations, Sample before, Sample after) {
+        plugin.getLogger().info("RGN_PLAYER_PASS " + step + " samples=" + observations
+            + " dx=" + (after.position().x() - before.position().x())
+            + " dz=" + (after.position().z() - before.position().z()));
         if (++phase == STEPS.length) {
             done = true;
             plugin.getLogger().info("RGN_PLAYER_DONE");

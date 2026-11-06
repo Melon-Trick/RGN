@@ -10,14 +10,17 @@ public final class PlayerWire {
     public static final String NAMESPACE = "rgn";
     public static final String ORDER_PATH = "player_order_v1";
     public static final String APPLIED_PATH = "player_applied_v1";
+    public static final String REVOKE_PATH = "player_revoke_v1";
     public static final String ORDER_CHANNEL = NAMESPACE + ":" + ORDER_PATH;
     public static final String APPLIED_CHANNEL = NAMESPACE + ":" + APPLIED_PATH;
+    public static final String REVOKE_CHANNEL = NAMESPACE + ":" + REVOKE_PATH;
     public static final int FORWARD = 1;
     public static final int BACKWARD = 2;
     public static final int LEFT = 4;
     public static final int RIGHT = 8;
     public static final int ORDER_BYTES = 56;
     public static final int APPLIED_BYTES = 40;
+    public static final int REVOKE_BYTES = 24;
     public static final int MAXIMUM_STEPS = 128;
 
     private PlayerWire() {}
@@ -42,6 +45,14 @@ public final class PlayerWire {
         }
     }
 
+    public record Revoke(Revision owner, long sequence) {
+        public Revoke {
+            if (owner == null || owner.identity() == 0 || owner.revision() == 0 || sequence <= 0) {
+                throw new IllegalArgumentException("Invalid player revocation");
+            }
+        }
+    }
+
     public static byte[] encode(Order order) {
         var direction = order.direction();
         return writeHeader(ORDER_BYTES, order.owner(), order.sequence(), order.steps())
@@ -54,6 +65,11 @@ public final class PlayerWire {
             .putLong(applied.tick()).putInt(applied.actions()).array();
     }
 
+    public static byte[] encode(Revoke revoke) {
+        return ByteBuffer.allocate(REVOKE_BYTES).putLong(revoke.owner().identity())
+            .putLong(revoke.owner().revision()).putLong(revoke.sequence()).array();
+    }
+
     public static Order order(byte[] bytes) {
         var input = read(bytes, ORDER_BYTES);
         return new Order(readOwner(input), input.getLong(), input.getInt(),
@@ -64,6 +80,11 @@ public final class PlayerWire {
         var input = read(bytes, APPLIED_BYTES);
         return new Applied(readOwner(input), input.getLong(), input.getInt(), input.getLong(),
             input.getInt());
+    }
+
+    public static Revoke revoke(byte[] bytes) {
+        var input = read(bytes, REVOKE_BYTES);
+        return new Revoke(readOwner(input), input.getLong());
     }
 
     public static int actions(boolean forward, boolean backward, boolean left, boolean right) {

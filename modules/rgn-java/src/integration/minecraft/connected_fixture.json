@@ -4,6 +4,7 @@
   "orderTimeoutTicks": 120,
   "movementSteps": 16,
   "stopSteps": 24,
+  "revocationMovementSteps": 64,
   "minimumDistance": 0.2,
   "restTolerance": 0.015,
   "minimumPlanarFraction": 0.01,

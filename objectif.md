@@ -130,6 +130,32 @@ des ordres du banc pour isoler le transport et l'observation.
 Les reçus de l'autorité native et la perte de contrôle en
 mouvement restent à relier à ces observations.
 
+### P04 — Révoquer l'ordre en mouvement et observer l'arrêt
+
+Le serveur révoque l'ordre après avoir observé le déplacement
+et avant la dernière application autorisée. La révocation et
+la confirmation portent la même révision d'autorité et la même
+séquence. Le client rend l'entrée au port manuel existant.
+Paper vérifie ensuite les actions vanilla et des positions
+consécutives au repos, avec un délai borné. La clôture exige
+la confirmation et le repos observé. Une position stable avec
+confirmation manquante laisse l'issue inconnue. Écarter le
+remplacement de la révocation par un ordre neutre et le reçu
+déduit du dernier état d'entrée de Paper.
+[Fabric, réception et émission](https://docs.fabricmc.net/26.1.2/develop/networking) ·
+[Paper, dernier état d'entrée](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Player.html#getCurrentInput()) ·
+[RFC 5531, résultat distant sous TCP](https://www.rfc-editor.org/rfc/rfc5531.html#section-5)
+
+Le [banc de révocation](docs/build.md#minecraft-player-revocation)
+confirme la libération et le repos après révocation sur Paper.
+Les tests hors serveur couvrent le délai, une rupture de la suite
+d'observations et une confirmation étrangère. Le raccord natif
+doit tenir compte du regroupement des ticks clients dans Paper.
+Le pilote ArmorStand lit et écrit une vitesse sur le serveur.
+Le pilote joueur applique des actions discrètes côté client et
+observe les positions du serveur. Leur comparaison demandera de
+mesurer les vitesses et les contacts réellement observables.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -147,7 +173,8 @@ mouvement restent à relier à ces observations.
 
 ### Prochaine action
 
-Mesurer la perte de focus ou de canal pendant une commande
-active et distinguer le retour au neutre, l'arrêt observé et
-une issue inconnue. Composer ensuite le trajet du joueur avec
-l'autorité native.
+Composer le trajet du joueur avec l'autorité native. Mesurer
+les positions, vitesses et contacts du joueur avec les deux
+horloges, puis exercer la confirmation d'une phase et l'arrêt
+en conservant les refus et issues inconnues. Exercer ensuite
+la consigne de regard avec un saut réalisable.

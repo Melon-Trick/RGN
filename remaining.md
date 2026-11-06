@@ -515,8 +515,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les adaptateurs Fabric/Paper et exerce la corrélation hors connexion.
   Le [banc connecté](docs/build.md#minecraft-connected-client) observe
   l'avance, le déplacement latéral, la diagonale et l'arrêt demandé sur Paper.
-  Restent la révocation en mouvement, les reçus d'exécution native et
-  la composition des entrées et du regard pendant un saut.
+  La [révocation en mouvement](docs/build.md#minecraft-player-revocation)
+  confirme la libération du port et l'arrêt du joueur sur Paper. Restent
+  les reçus d'exécution native et le regard pendant un saut.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq
