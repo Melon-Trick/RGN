@@ -115,6 +115,21 @@ distingués d'un déplacement qualifié. Les adaptateurs sont
 compilés en mode opt-in avec des JAR Fabric locaux vérifiés.
 [Protocole du banc](docs/build.md#minecraft-player-transport)
 
+Le [lanceur connecté](docs/build.md#minecraft-connected-client)
+utilise un profil et un monde jetables, avec les caches
+existants en lecture et des plafonds de stockage explicites.
+Le premier démarrage graphique a expiré avant la connexion.
+Le binaire Mojang place son écran initial d'accessibilité
+avant Quick Play. Configurer ce seul profil de test évite
+de piloter une fenêtre du bureau ou d'emprunter un profil
+personnel. Les références Mojang, Fabric et X.Org motivant
+le lancement isolé sont réunies dans la documentation du banc.
+Le deuxième essai confirme sur Paper l'avance, la commande
+latérale, la diagonale et le retour au neutre. L'essai utilise
+des ordres du banc pour isoler le transport et l'observation.
+Les reçus de l'autorité native et la perte de contrôle en
+mouvement restent à relier à ces observations.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -132,7 +147,7 @@ compilés en mode opt-in avec des JAR Fabric locaux vérifiés.
 
 ### Prochaine action
 
-Préparer le lanceur client Fabric et exécuter la séquence
-avant, latérale, diagonale et arrêt avec le serveur local.
-Mesurer l'effet de la perte de focus ou de canal. Composer
-ensuite le trajet du joueur avec l'autorité native.
+Mesurer la perte de focus ou de canal pendant une commande
+active et distinguer le retour au neutre, l'arrêt observé et
+une issue inconnue. Composer ensuite le trajet du joueur avec
+l'autorité native.

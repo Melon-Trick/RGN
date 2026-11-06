@@ -406,6 +406,23 @@ et au refus avant commande sur agrandissement de la hitbox observée.
 P06 cible `test_runner.py` pour le contrôle de la
 [séquence de fin Paper](../../docs/build.md#minecraft-console-evidence).
 
+T27c/P03 cible le [client connecté](../../docs/build.md#minecraft-connected-client).
+Exécuter les tests de contrat du lanceur avec
+`python -B -m unittest discover -s modules/rgn-java/src/integration/minecraft -p 'test_*.py'`.
+Sous Linux x64 avec Xvfb et Mesa, reprendre les artefacts vérifiés
+du banc Ground et du client Fabric, puis lancer depuis la racine
+du dépôt. Donner les caches existants en lecture et omettre `--fetch`
+lorsque les ressources du client sont déjà disponibles.
+
+```sh
+python3 -B modules/rgn-java/src/integration/minecraft/connected.py \
+  --jdk /chemin/jdk25 --library-root /chemin/minecraft/libraries \
+  --asset-root /chemin/minecraft/assets
+```
+
+La qualification exige les quatre observations physiques ordonnées
+et la fin du serveur. Le cas sans joueur reste non résolu.
+
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec
 jextract local. Vérifier arrivée observée, jonction, arrêt, reçu

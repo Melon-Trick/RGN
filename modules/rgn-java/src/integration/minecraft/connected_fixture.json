@@ -1,0 +1,15 @@
+{
+  "player": "RgnProbe",
+  "startupTicks": 2400,
+  "orderTimeoutTicks": 120,
+  "movementSteps": 16,
+  "stopSteps": 24,
+  "minimumDistance": 0.2,
+  "restTolerance": 0.015,
+  "minimumPlanarFraction": 0.01,
+  "tieTolerance": 0.000000000001,
+  "serverStartupSeconds": 90,
+  "clientRunSeconds": 155,
+  "cacheBytes": 67108864,
+  "scratchBytes": 268435456
+}

@@ -1,0 +1,226 @@
+# Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+"""Run the pinned player probe in a disposable Linux Xvfb display and loopback world."""
+import argparse
+from collections import deque
+from contextlib import contextmanager, suppress
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import signal
+import socket
+import subprocess
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
+import time
+from uuid import UUID
+
+from client_runtime import BlobCache, CLIENT_MAIN, client_runtime
+from run import (BUILD, CLIENT_BUILD, FABRIC_API, PAPER_BYTES, PAPER_NAME, PAPER_SHA256, PROPERTIES,
+                 SOURCE, artifact_paths, build_connected_client, compile_probe, digest,
+                 fabric_artifact, fixture_lock, java_environment, runtime_manifest, verify_runtime)
+
+
+PREFIX = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] (RGN_PLAYER_.*)")
+PASS = re.compile(r"RGN_PLAYER_PASS (FORWARD|LATERAL|DIAGONAL|STOP) samples=\d+ dx=\S+ dz=\S+")
+READY = re.compile(r'\[\d{2}:\d{2}:\d{2} INFO\]: Done \([^()]+\)! For help, type "help"')
+EXPECTED = ("FORWARD", "LATERAL", "DIAGONAL", "STOP", "DONE")
+TAIL_LINES = 70
+
+
+class Output:
+    def __init__(self, process, paper):
+        self.tail = deque(maxlen=TAIL_LINES)
+        self.events = deque(maxlen=len(EXPECTED) + 1)
+        self.ready = Event()
+        self.channels = False
+        self.reader = Thread(target=self.read, args=(process.stdout, paper), daemon=True)
+        self.reader.start()
+
+    def read(self, pipe, paper):
+        for line in pipe:
+            line = line.rstrip()
+            self.tail.append(line[-2048:])
+            if not paper:
+                continue
+            if self.channels and READY.fullmatch(line):
+                self.ready.set()
+            entry = PREFIX.fullmatch(line)
+            if not entry:
+                continue
+            level, message = entry.groups()
+            if level == "INFO" and message == "RGN_PLAYER_CHANNELS_READY":
+                self.channels = True
+                continue
+            if level == "INFO" and message == "RGN_PLAYER_DONE":
+                self.events.append("DONE")
+            elif level == "INFO" and (passed := PASS.fullmatch(message)):
+                self.events.append(passed[1])
+            else:
+                self.events.append("UNRESOLVED")
+            print(line, flush=True)
+
+
+@contextmanager
+def started(command, cwd, *, paper=False):
+    environment = java_environment()
+    environment["TMPDIR"] = str(cwd)
+    if not paper:
+        environment["LIBGL_ALWAYS_SOFTWARE"] = "1"
+    with subprocess.Popen(command, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                          encoding="utf-8", errors="replace", start_new_session=True) as process:
+        output = Output(process, paper)
+        try:
+            yield process, output
+        finally:
+            if process.poll() is None:
+                with suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    with suppress(ProcessLookupError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+            output.reader.join(timeout=5)
+
+
+def listening_port():
+    with socket.socket() as candidate:
+        candidate.bind(("127.0.0.1", 0))
+        return candidate.getsockname()[1]
+
+
+def check_scratch(root, limit):
+    used = 0
+    for parent, _, files in os.walk(root):
+        for file in files:
+            path = Path(parent) / file
+            try:
+                if not path.is_symlink():
+                    used += path.stat().st_size
+            except FileNotFoundError:
+                continue  # The game may rotate or replace an output while we inspect it.
+            if used > limit:
+                raise RuntimeError("Connected probe exceeded its temporary disk limit")
+    if shutil.disk_usage(root).free < 16 * 1024 * 1024:
+        raise RuntimeError("Insufficient free space for the connected probe")
+
+
+def server_command(java, paper, runtime, server, plugin, port, settings):
+    eula = BUILD / "server/eula.txt"
+    if eula.resolve() != eula or not eula.is_file() or "eula=true" not in eula.read_text().splitlines():
+        raise RuntimeError(f"Explicit acceptance required in {eula}")
+    server.mkdir()
+    (server / "eula.txt").write_bytes(eula.read_bytes())
+    properties = PROPERTIES.replace("server-port=0", f"server-port={port}")
+    properties += "online-mode=false\nmax-players=1\nallow-nether=false\ndifficulty=peaceful\n"
+    (server / "server.properties").write_text(properties, encoding="ascii")
+    plugins = server / "plugins"
+    plugins.mkdir()
+    shutil.copyfile(plugin, plugins / plugin.name)
+    return [java, "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
+            f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true", "-Drgn.minecraft.player.probe=true",
+            f"-Drgn.minecraft.player.name={settings['player']}",
+            f"-Drgn.minecraft.player.startup={settings['startupTicks']}",
+            f"-Drgn.minecraft.player.timeout={settings['orderTimeoutTicks']}",
+            f"-Drgn.minecraft.player.movement={settings['movementSteps']}",
+            f"-Drgn.minecraft.player.stop={settings['stopSteps']}",
+            f"-Drgn.minecraft.player.distance={settings['minimumDistance']}",
+            f"-Drgn.minecraft.player.rest={settings['restTolerance']}",
+            "-jar", paper, "nogui", "--noconsole"]
+
+
+def client_command(java, client, assets, asset_index, libraries, mod, native, port, settings):
+    client.mkdir()
+    # The first-run accessibility screen precedes Quick Play in Minecraft 26.1.2.
+    (client / "options.txt").write_text("version:4790\nonboardAccessibility:false\n", encoding="ascii")
+    mods = client / "mods"
+    mods.mkdir()
+    for source in (mod, fabric_artifact(FABRIC_API)):
+        shutil.copyfile(source, mods / source.name)
+    natives = client / "natives"
+    natives.mkdir()
+    name = settings["player"]
+    identity = UUID(bytes=hashlib.md5(("OfflinePlayer:" + name).encode()).digest(), version=3)
+    return ["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", java, "-Xms512m", "-Xmx2g",
+            "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow",
+            f"-Duser.home={client}", f"-Djava.io.tmpdir={natives}", f"-Djava.library.path={natives}",
+            f"-Djna.tmpdir={natives}", f"-Dorg.lwjgl.system.SharedLibraryExtractPath={natives}",
+            f"-Dio.netty.native.workdir={natives}", "-Dminecraft.launcher.brand=RGN",
+            "-Dminecraft.launcher.version=1", "-DFabricMcEmu= net.minecraft.client.main.Main ",
+            f"-Drgn.minecraft.player.native={native}", f"-Drgn.minecraft.player.server-port={port}",
+            f"-Drgn.minecraft.player.planar={settings['minimumPlanarFraction']}",
+            f"-Drgn.minecraft.player.tie={settings['tieTolerance']}",
+            "-cp", os.pathsep.join(map(str, libraries)), CLIENT_MAIN,
+            "--username", name, "--uuid", str(identity), "--accessToken", "0",
+            "--clientId", "", "--xuid", "", "--version", "26.1.2", "--versionType", "release",
+            "--gameDir", client, "--assetsDir", assets, "--assetIndex", asset_index,
+            "--width", "640", "--height", "480", "--quickPlayMultiplayer", f"127.0.0.1:{port}"]
+
+
+def qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings):
+    port = listening_port()
+    server, client = scratch / "server", scratch / "client"
+    paper_command = server_command(java, paper, runtime, server, plugin, port, settings)
+    minecraft_command = client_command(java, client, assets, index, libraries, mod, native, port, settings)
+    with started(paper_command, server, paper=True) as (server_process, server_output):
+        startup = time.monotonic() + settings["serverStartupSeconds"]
+        while not server_output.ready.wait(1):
+            if server_process.poll() is not None or time.monotonic() > startup:
+                raise RuntimeError("Paper player probe did not start\n" + "\n".join(server_output.tail))
+            check_scratch(scratch, settings["scratchBytes"])
+        with started(minecraft_command, client) as (client_process, client_output):
+            deadline = time.monotonic() + settings["clientRunSeconds"]
+            while server_process.poll() is None and client_process.poll() is None and time.monotonic() < deadline:
+                check_scratch(scratch, settings["scratchBytes"])
+                time.sleep(1)
+            server_output.reader.join(timeout=2)
+            if server_process.poll() != 0 or tuple(server_output.events) != EXPECTED:
+                raise RuntimeError("Connected player probe did not produce the expected observations\nPaper:\n"
+                                   + "\n".join(server_output.tail) + "\nClient:\n" + "\n".join(client_output.tail))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jdk", type=Path, required=True)
+    parser.add_argument("--library-root", type=Path, action="append", default=[])
+    parser.add_argument("--asset-root", type=Path, action="append", default=[])
+    parser.add_argument("--fetch", action="store_true", help="fetch verified missing artifacts into the bounded cache")
+    args = parser.parse_args()
+    if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64") or not shutil.which("xvfb-run"):
+        parser.error("The graphical probe requires Linux x64 and Xvfb")
+    if CLIENT_BUILD.resolve() != CLIENT_BUILD or not CLIENT_BUILD.is_dir():
+        parser.error("The client fixture directory must already exist")
+    tools = args.jdk.resolve(strict=True) / "bin"
+    java, javac = tools / "java", tools / "javac"
+    rgn, native = artifact_paths()
+    paper = BUILD / PAPER_NAME
+    if paper.resolve() != paper or paper.stat().st_size != PAPER_BYTES or digest(paper) != PAPER_SHA256:
+        parser.error("Verified Paper bundle required")
+    if not rgn.is_file() or not native.is_file():
+        parser.error("The platform RGN JAR and native library must be built first")
+    settings = json.loads((SOURCE / "connected_fixture.json").read_text())
+    runtime, entries = runtime_manifest(paper)
+    library_roots = (*args.library_root, runtime / "libraries")
+    with fixture_lock(CLIENT_BUILD / ".rgn-player.lock"), fixture_lock(runtime / ".rgn-paperclip.lock"):
+        verify_runtime(entries)
+        plugin, _ = compile_probe(javac, paper, rgn)
+        mod = build_connected_client(javac, paper, rgn)
+        cache = BlobCache(CLIENT_BUILD / "artifacts", settings["cacheBytes"], args.fetch)
+        with TemporaryDirectory(prefix="rgn-player-", dir="/tmp") as directory:
+            scratch = Path(directory).resolve()
+            if scratch.parent != Path("/tmp"):
+                raise RuntimeError("Unexpected temporary client directory")
+            libraries, assets, index = client_runtime(scratch, cache, library_roots, args.asset_root)
+            check_scratch(scratch, settings["scratchBytes"])
+            print(f"Client runtime verified with {len(libraries)} JARs and {cache.used} cached bytes", flush=True)
+            qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings)
+
+
+if __name__ == "__main__":
+    main()

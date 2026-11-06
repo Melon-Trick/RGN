@@ -631,10 +631,61 @@ charge les canaux du nouveau mode et clôt le cas sans client
 comme non résolu. Le banc Ground observe à nouveau son
 arrivée, son obstruction et son arrêt. Son lanceur utilise
 `--noconsole` pour conserver les lignes de résultats dans un
-processus sans entrée interactive. Le trajet connecté, le
-freinage après révocation et l'intégration de cette mesure dans
-les reçus du noyau restent à qualifier.
+processus sans entrée interactive.
 [Paper, options de lancement](https://docs.papermc.io/paper/reference/cli-arguments/)
+
+<a id="minecraft-connected-client"></a>
+
+### Lancement du joueur de qualification
+
+`connected.py` utilise un JDK 25 Linux x64, Xvfb, Mesa logiciel
+et les artefacts locaux du banc. Le client et Paper tournent
+dans des répertoires jetables, avec un monde plat, un joueur
+de test et un port de bouclage. Le lanceur reprend l'EULA déjà
+acceptée pour le banc. Le profil client prépare Quick Play et
+renseigne l'option de premier démarrage avant la connexion.
+Le premier lancement avait atteint l'interface sans joindre
+Paper. Le binaire 26.1.2 place l'écran initial d'accessibilité
+avant Quick Play. Écarter une saisie clavier globale ou la
+réutilisation d'un profil personnel pour franchir cet écran.
+[Mojang, Quick Play](https://feedback.minecraft.net/hc/en-us/articles/14594878948237-Minecraft-Java-Edition-Snapshot-23w14a) ·
+[Fabric, lancement](https://docs.fabricmc.net/26.1.2/develop/getting-started/launching-the-game) ·
+[X.Org, Xvfb](https://www.x.org/X11R6/#Xvfb)
+
+Le lanceur vérifie les manifestes et les empreintes des JAR et
+des ressources avant leur usage. Les caches d'installation
+désignés par les arguments sont réutilisés en lecture via des
+liens dans le répertoire jetable. Seul `--fetch` autorise le
+téléchargement des artefacts manquants dans le cache du banc.
+Le premier inventaire Linux vérifie 69 JAR et 4 750 ressources
+distinctes et ajoute 14 248 361 octets au cache. Les plafonds
+sont de 64 Mio pour le cache et de 256 Mio pour le répertoire
+jetable. Les journaux capturés sont bornés en mémoire.
+[Mojang, manifeste client](https://piston-meta.mojang.com/v1/packages/4e49d699db7dba839226d0ed1fcf36c465c2edbe/26.1.2.json) ·
+[Fabric, profil du loader](https://meta.fabricmc.net/v2/versions/loader/26.1.2/0.20.1/profile/json) ·
+[Commandes de test](../tools/test/DEVELOPMENT.md)
+
+Sous WSL Linux x64, le deuxième lancement a réutilisé ce cache
+et le client Fabric 26.1.2 a rejoint Paper 26.1.2-74. Paper a
+mesuré les déplacements en blocs avec le corps sur le support.
+La vue a été tournée de 90 degrés pour la phase latérale,
+avec le même axe de déplacement mondial que pour l'avance.
+
+| Phase | Observations Paper | ΔX | ΔZ |
+| --- | ---: | ---: | ---: |
+| Avance | 12 | 3,0372 | 0 |
+| Latérale | 16 | 3,3359 | 0 |
+| Diagonale | 16 | 2,4464 | 2,3047 |
+| Neutre | 24 | 0,0996 | 0,0996 |
+
+Le neutre inclut le déplacement résiduel avant stabilisation.
+L'écart entre les deux dernières positions est sous la
+tolérance de 0,015 bloc. L'avance regroupe 16 applications
+clientes en 12 observations distinctes. Les dix tests du
+lanceur passent sous Linux. Sous Windows, neuf passent et le
+cas de liens Linux est ignoré. La perte d'autorité en mouvement,
+le trajet issu de l'exécution native et le regard avant un saut
+restent à qualifier sur ce client.
 
 ## Validation T03 — cinq catégories
 

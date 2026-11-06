@@ -1,0 +1,103 @@
+# Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+import hashlib
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
+from pathlib import Path
+import platform
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from client_runtime import Artifact, BlobCache, MOJANG, linux_library, relative_path
+from connected import EXPECTED, Output, check_scratch
+
+
+class Response(BytesIO):
+    def geturl(self):
+        return MOJANG.url
+
+
+class ConnectedContract(unittest.TestCase):
+    def test_linux_rules_and_library_paths(self):
+        self.assertTrue(linux_library({}))
+        self.assertTrue(linux_library({"rules": [{"action": "allow", "os": {"name": "linux"}}]}))
+        self.assertFalse(linux_library({"rules": [
+            {"action": "allow", "os": {"name": "linux", "arch": "arm64"}}]}))
+        self.assertFalse(linux_library({"rules": [
+            {"action": "allow"}, {"action": "disallow", "os": {"name": "linux"}}]}))
+        self.assertEqual(relative_path("group/name/1/a.jar"), Path("group/name/1/a.jar"))
+        for invalid in ("/absolute", "../escape", "C:/outside", "a\\b"):
+            with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
+                relative_path(invalid)
+
+    def test_cache_reuses_verified_objects_and_is_offline_by_default(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            data = b"probe"
+            checksum = hashlib.sha256(data).hexdigest()
+            artifact = Artifact(MOJANG.url, len(data), checksum)
+            source = root / "local.jar"
+            source.write_bytes(data)
+            cache = BlobCache(root / "cache", len(data), False)
+            with patch("client_runtime.OPENER.open") as request:
+                self.assertEqual(cache.obtain(artifact, (source,)), source)
+                with self.assertRaisesRegex(RuntimeError, "Missing verified"):
+                    cache.obtain(artifact)
+                request.assert_not_called()
+            self.assertEqual(cache.used, 0)
+
+    def test_download_integrity_and_byte_limit(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            data = b"probe"
+            checksum = hashlib.sha1(data).hexdigest()
+            artifact = Artifact(MOJANG.url, len(data), checksum)
+            cache = BlobCache(root / "cache", len(data), True)
+            with patch("client_runtime.OPENER.open", return_value=Response(b"other")):
+                with self.assertRaisesRegex(RuntimeError, "Invalid download"):
+                    cache.obtain(artifact)
+            self.assertEqual(tuple(cache.directory.iterdir()), ())
+            with patch("client_runtime.OPENER.open", return_value=Response(data)) as request:
+                self.assertEqual(cache.obtain(artifact).read_bytes(), data)
+                self.assertEqual(cache.obtain(artifact).read_bytes(), data)
+                with self.assertRaisesRegex(RuntimeError, "cache capacity"):
+                    cache.obtain(Artifact(MOJANG.url, 1, "0" * 40))
+                request.assert_called_once()
+
+    def test_only_ordered_server_observations_qualify(self):
+        def evidence(lines):
+            with redirect_stdout(StringIO()):
+                output = Output(SimpleNamespace(stdout=StringIO("\n".join(lines))), True)
+                output.reader.join(1)
+            self.assertFalse(output.reader.is_alive())
+            return output.ready.is_set(), tuple(output.events)
+
+        def probe(message):
+            return "[12:00:00 INFO]: [RGNGroundProbe] RGN_PLAYER_" + message
+
+        ready = [probe("CHANNELS_READY"), '[12:00:00 INFO]: Done (1s)! For help, type "help"']
+        passes = [probe(f"PASS {case} samples=2 dx=1 dz=0") for case in EXPECTED[:-1]]
+        self.assertEqual(evidence([*ready, *passes, probe("DONE")]), (True, EXPECTED))
+        self.assertFalse(evidence(ready[1:])[0])
+        self.assertNotEqual(evidence([*ready, passes[0], probe("UNRESOLVED"), probe("DONE")])[1],
+                            EXPECTED)
+        self.assertNotEqual(evidence([*ready, *passes, passes[-1], probe("DONE")])[1], EXPECTED)
+
+    @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
+    def test_temporary_limit_excludes_borrowed_resources(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            borrow = root / "borrow"
+            borrow.write_bytes(b"x" * 128)
+            scratch = root / "scratch"
+            scratch.mkdir()
+            (scratch / "resource").symlink_to(borrow)
+            (scratch / "local").write_bytes(b"x" * 8)
+            check_scratch(scratch, 8)
+            with self.assertRaisesRegex(RuntimeError, "temporary disk limit"):
+                check_scratch(scratch, 7)
+
+
+if __name__ == "__main__":
+    unittest.main()
