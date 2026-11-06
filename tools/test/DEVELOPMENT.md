@@ -299,6 +299,12 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24b couvre le [suivi adaptatif avec regard indépendant](../../docs/kernel.md#adaptive-independent-facing).
+Cibler `^rgn[.](oriented-following-|steering-(axes|execution)-|path-following-|navigation-(following|avoidance)-)`.
+Rejouer `adaptive-facing-plan`, `adaptive-facing-session` et
+`adaptive-facing-refusals` sous ASan/UBSan. Le corpus vérifie les
+poids explicites, la jonction contrôlée et l'autorité observée.
+
 T24a couvre la [cible de regard indépendante](../../docs/kernel.md#independent-facing-orbit).
 Cibler `^rgn[.](oriented-following-|steering-(axes|execution)-|path-following-)`.
 Rejouer les cinq catégories `independent-*` sous ASan/UBSan.

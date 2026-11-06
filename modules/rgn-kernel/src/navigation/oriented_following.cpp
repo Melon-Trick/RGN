@@ -9,10 +9,14 @@ bool validOrientedFollowing(const PathFollowingSettings& settings,
                             std::span<const double> weights,
                             const PathSteeringAxes& axes) noexcept {
     const bool hasTangent = !axes.tangential.empty();
-    return settings.strategy.empty() && settings.lookAheadDistance == 0
-           && !settings.maximumLookAheadPhases && !settings.avoidance && weights.empty()
-           && std::isfinite(settings.maximumPhaseCost) && settings.maximumPhaseCost >= 0
-           && !axes.facing.empty() && hasTangent == axes.tangentNormal.has_value()
+    const bool validSelection =
+        settings.strategy.empty()
+            ? settings.lookAheadDistance == 0 && !settings.maximumLookAheadPhases && weights.empty()
+                  && std::isfinite(settings.maximumPhaseCost) && settings.maximumPhaseCost >= 0
+            : validPathFollowingSettings(settings) && !weights.empty() && axes.radial.empty()
+                  && !hasTangent && axes.facingTarget == PathFacingTarget::independent;
+    return validSelection && !settings.avoidance && !axes.facing.empty()
+           && hasTangent == axes.tangentNormal.has_value()
            && (axes.facingTarget == PathFacingTarget::translation
                || axes.facingTarget == PathFacingTarget::independent)
            && (!axes.tangentNormal || axes.tangentNormal->unit())
@@ -56,7 +60,6 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
                                  WorkContext& work) const {
     auto& target = out.target;
     const auto& observation = phase.observation;
-    const SteeringEpoch epoch{frame_, observation.time};
     if (world_.steeringFrame() != frame_) {
         target.endpoint = {MovementStatus::stale, MovementRefusal::none, {}};
         return;
@@ -64,49 +67,75 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
     target.endpoint = {MovementStatus::ready, MovementRefusal::none, guide.terminal};
     if (!editable && observation.state.hostState == guide.initial.hostState)
         return;
-    SteeringPhaseTarget proof{&world_,
-                              observation.body,
-                              observation.source,
-                              observation.version,
-                              epoch,
-                              limits,
-                              {},
-                              {},
-                              {}};
     if (!editable) {
-        target.steering = proof;
+        target.steering = proof(observation, limits);
         return;
     }
+    auto preferred = prefer(observation, guide.duration, registry, limits, work);
+    if (!preferred.target) {
+        target.endpoint = {preferred.status, MovementRefusal::none, {}};
+        return;
+    }
+    const auto& selected = *preferred.target;
+    out.targetPoint = preferred.translationTarget;
+    out.preference = selected.velocity;
     if (!work.work.consume(1)) {
         target.endpoint = {MovementStatus::workLimit, MovementRefusal::none, {}};
         return;
     }
-    // At most one snapshot, three axis lookups and one endpoint query per
-    // phase. O(1) local values, no retained snapshot or guide copy. Key lookup
-    // is O(K log R) for key length K and R registry entries. Host and physical
-    // validation costs are separately charged under the same budget.
+    ++out.statistics.attempts;
+    target.endpoint = resolve({observation,
+                               limits,
+                               &*selected.facing,
+                               selected.velocity,
+                               selected.angularVelocity,
+                               guide.duration,
+                               &guide.terminal},
+                              work);
+    if (target.endpoint.status == MovementStatus::ready)
+        target.steering = std::move(preferred.target);
+}
+
+SteeringPhaseTarget OrientedFollowing::proof(const MovementObservation& observation,
+                                             const SteeringSettings& limits) const {
+    return {&world_,
+            observation.body,
+            observation.source,
+            observation.version,
+            {frame_, observation.time},
+            limits,
+            {},
+            {},
+            {}};
+}
+
+OrientedPreference OrientedFollowing::prefer(const MovementObservation& observation,
+                                             double duration,
+                                             const SteeringRegistry& registry,
+                                             const SteeringSettings& limits,
+                                             WorkContext& work) const {
+    if (world_.steeringFrame() != frame_)
+        return {MovementStatus::stale, {}};
+    if (!work.work.consume(1))
+        return {MovementStatus::workLimit, {}};
+    auto selected = proof(observation, limits);
+    // One snapshot and up to three lookups in O(K log R) for key length K
+    // and R strategies. O(1) local values and no retained snapshot. Host
+    // work and registry scratch remain separately charged.
     const auto snapshot = world_.observeSteering(observation, work);
-    if (snapshot.status != MovementStatus::ready) {
-        target.endpoint = {snapshot.status, MovementRefusal::none, {}};
-        return;
-    }
-    if (!snapshot.observation) {
-        target.endpoint = {MovementStatus::invalidInput, MovementRefusal::none, {}};
-        return;
-    }
+    if (snapshot.status != MovementStatus::ready)
+        return {snapshot.status, {}};
+    if (!snapshot.observation)
+        return {MovementStatus::invalidInput, {}};
     const auto& observed = *snapshot.observation;
     if (observed.body.value != observation.body.value || observed.source != observation.source
-        || observed.version != observation.version || observed.facing.epoch != epoch
-        || world_.steeringFrame() != frame_ || world_.revision() != observation.source) {
-        target.endpoint = {MovementStatus::stale, MovementRefusal::none, {}};
-        return;
-    }
+        || observed.version != observation.version || observed.facing.epoch != selected.epoch
+        || world_.steeringFrame() != frame_ || world_.revision() != observation.source)
+        return {MovementStatus::stale, {}};
     std::optional<SteeringTarget> facingTarget;
     if (facingTarget_ == PathFacingTarget::independent) {
-        if (!observed.facingTarget) {
-            target.endpoint = {MovementStatus::missingData, MovementRefusal::none, {}};
-            return;
-        }
+        if (!observed.facingTarget)
+            return {MovementStatus::missingData, {}};
         const auto& observedTarget = *observed.facingTarget;
         facingTarget = SteeringTarget{observedTarget.position,
                                       observedTarget.motion ? &*observedTarget.motion : nullptr};
@@ -124,33 +153,23 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
                               observed.displacementPrediction ? &*observed.displacementPrediction
                                                               : nullptr}};
     const auto preference = registry.compose(
-        composition, observation.state, guide.duration, limits, work.work, work.memory, epoch);
+        composition, observation.state, duration, limits, work.work, work.memory, selected.epoch);
     const auto status = movementStatus(preference.status);
-    if (status != MovementStatus::ready) {
-        target.endpoint = {status, MovementRefusal::none, {}};
-        return;
-    }
-    out.targetPoint = observed.target;
-    out.preference = preference.velocity;
-    if (!work.work.consume(1)) {
-        target.endpoint = {MovementStatus::workLimit, MovementRefusal::none, {}};
-        return;
-    }
-    proof.facing = observed.facing;
-    proof.velocity = preference.velocity;
-    proof.angularVelocity = preference.angularVelocity;
-    ++out.statistics.attempts;
-    target.endpoint = world_.resolveSteering({observation,
-                                              limits,
-                                              &*proof.facing,
-                                              proof.velocity,
-                                              proof.angularVelocity,
-                                              guide.duration,
-                                              &guide.terminal},
-                                             work);
-    if (world_.steeringFrame() != frame_ || world_.revision() != observation.source)
-        target.endpoint = {MovementStatus::stale, MovementRefusal::none, {}};
-    if (target.endpoint.status == MovementStatus::ready)
-        target.steering = proof;
+    if (status != MovementStatus::ready)
+        return {status, {}};
+    selected.facing = observed.facing;
+    selected.velocity = preference.velocity;
+    selected.angularVelocity = preference.angularVelocity;
+    return {MovementStatus::ready, selected, observed.target};
+}
+
+MovementEndpointResult OrientedFollowing::resolve(const SteeringLocomotionInput& input,
+                                                  WorkContext& work) const {
+    if (world_.steeringFrame() != frame_ || world_.revision() != input.observation.source)
+        return {MovementStatus::stale, MovementRefusal::none, {}};
+    const auto endpoint = world_.resolveSteering(input, work);
+    if (world_.steeringFrame() != frame_ || world_.revision() != input.observation.source)
+        return {MovementStatus::stale, MovementRefusal::none, {}};
+    return endpoint;
 }
 }

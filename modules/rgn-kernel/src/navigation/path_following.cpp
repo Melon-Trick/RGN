@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/path_following.h>
 #include "detail/oriented_following.h"
+#include "detail/steering_world.h"
 #include "phase_semantics.h"
 #include "steering_status.h"
 #include "../motion/avoidance/detail/orca_population.h"
@@ -254,21 +255,25 @@ public:
                 return !fence && allowed(phases[index].model.get())
                        && allowed(phases[index + 1].model.get());
             };
-            if (oriented_) {
+            if (oriented_)
                 require(!c.avoidance, MovementStatus::unsupported);
-                const auto adjustable = c.adjustableSteeringPose
-                                        && detail::editableSteeringPose(phases, c.phase)
-                                        && editable(c.phase);
+            const bool adaptive = !key_.empty();
+            const bool poseEditable =
+                oriented_ && c.adjustableSteeringPose && (!adaptive || c.adjustableVelocity)
+                && detail::editableSteeringPose(phases, c.phase) && editable(c.phase);
+            if (oriented_ && (!adaptive || !poseEditable)) {
                 std::pmr::monotonic_buffer_resource scratch(&memory);
                 WorkContext orientedWork{context.work, scratch};
                 oriented_->evaluate(out,
                                     c,
                                     current.candidate.request(),
-                                    adjustable,
+                                    poseEditable,
                                     *registry_,
                                     steering_,
                                     orientedWork);
-            } else if (c.adjustableVelocity && editable(c.phase)) {
+            } else if (oriented_ || (c.adjustableVelocity && editable(c.phase))) {
+                // The linear and angular evaluations share the phase's term cap.
+                require(!oriented_ || steering_.maximumTerms >= 2, MovementStatus::phaseLimit);
                 Vec3 point = endpoint.position;
                 double remaining = distance_;
                 // W scanned future phases, M permitted models, F fences:
@@ -330,6 +335,20 @@ public:
                         throw Failure{status};
                     require(bool(preferred.velocity), MovementStatus::invalidInput);
                     out.preference = preferred.velocity;
+                    WorkContext trialWork{context.work, pool};
+                    std::optional<SteeringPhaseTarget> facing;
+                    if (oriented_) {
+                        auto angular = oriented_->prefer(c.observation,
+                                                         current.candidate.request().duration,
+                                                         *registry_,
+                                                         steering_,
+                                                         trialWork);
+                        health();
+                        require(angular.status == MovementStatus::ready, angular.status);
+                        require(angular.target && angular.target->angularVelocity,
+                                MovementStatus::invalidInput);
+                        facing = std::move(angular.target);
+                    }
                     // Build K bounded constraints once. The explicit W weight
                     // trials share those O(K) buffers and each project in
                     // O(K^3) worst case. Physical trial costs are separate.
@@ -363,7 +382,8 @@ public:
                     bool found = false;
                     const auto trial = [&](const PreparedMovementPhase& base,
                                            MovementState initial,
-                                           MovementState terminal) {
+                                           MovementState terminal,
+                                           MovementWorld& trialWorld) {
                         charge();
                         require(base.model->revision() == base.candidate.modelRevision(),
                                 MovementStatus::stale);
@@ -371,7 +391,7 @@ public:
                         request.initial = initial;
                         request.terminal = terminal;
                         const auto result = prepareMovement(
-                            *base.model, request, world_, checks_, context.work, pool);
+                            *base.model, request, trialWorld, checks_, context.work, pool);
                         health();
                         require(static_cast<unsigned>(result.status)
                                         <= static_cast<unsigned>(MovementStatus::phaseLimit)
@@ -398,7 +418,8 @@ public:
                         return true;
                     };
                     // K explicit weights: <=2K common preparations, first
-                    // feasible pair wins. O(K) fixed candidate arithmetic and
+                    // feasible pair wins. An oriented selection reads once,
+                    // then resolves at most K coupled endpoints. O(K) arithmetic and
                     // O(1) local states, plus physics/validation callbacks and
                     // pool chunks under scratch cap. No retained trials, zero
                     // budget renewal or implicit extra weight/guide fallback.
@@ -419,10 +440,58 @@ public:
                                 throw avoidanceFailure(projected.status);
                             candidate.velocity = *projected.velocity;
                         }
-                        if (trial(current, c.observation.state, candidate)
-                            && trial(phases[c.phase + 1],
-                                     candidate,
-                                     phases[c.phase + 1].candidate.request().terminal)) {
+                        const auto feasible = [&](MovementWorld& currentWorld) {
+                            const auto& next = phases[c.phase + 1];
+                            return trial(current, c.observation.state, candidate, currentWorld)
+                                   && trial(
+                                       next, candidate, next.candidate.request().terminal, world_);
+                        };
+                        bool selected;
+                        if (facing) {
+                            charge();
+                            facing->velocity = candidate.velocity;
+                            const auto& guide = current.candidate.request();
+                            const SteeringLocomotionInput input{c.observation,
+                                                                steering_,
+                                                                &*facing->facing,
+                                                                facing->velocity,
+                                                                facing->angularVelocity,
+                                                                guide.duration,
+                                                                &guide.terminal};
+                            const auto resolved = oriented_->resolve(input, trialWork);
+                            health();
+                            require(static_cast<unsigned>(resolved.status)
+                                            <= static_cast<unsigned>(MovementStatus::phaseLimit)
+                                        && static_cast<unsigned>(resolved.refusal)
+                                               <= static_cast<unsigned>(MovementRefusal::endpoint)
+                                        && bool(resolved.state)
+                                               == (resolved.status == MovementStatus::ready),
+                                    MovementStatus::invalidInput);
+                            if (resolved.status == MovementStatus::refused
+                                || resolved.status == MovementStatus::unsupported) {
+                                refusal = resolved.refusal;
+                                continue;
+                            }
+                            require(resolved.status == MovementStatus::ready, resolved.status);
+                            require(resolved.refusal == MovementRefusal::none
+                                        && resolved.state->position == candidate.position
+                                        && resolved.state->support == candidate.support
+                                        && resolved.state->velocity.finite(),
+                                    MovementStatus::invalidInput);
+                            if ((resolved.state->velocity - candidate.velocity).length()
+                                > checks_.velocityTolerance) {
+                                refusal = MovementRefusal::velocity;
+                                continue;
+                            }
+                            candidate = *resolved.state;
+                            navigation_detail::SteeringWorldView view(*facing->world, input);
+                            selected = feasible(view);
+                            require(facing->world->steeringFrame() == facing->epoch.frame,
+                                    MovementStatus::stale);
+                        } else {
+                            selected = feasible(world_);
+                        }
+                        if (selected) {
                             endpoint = candidate;
                             out.statistics.selectedWeight = weight;
                             found = true;
@@ -431,6 +500,11 @@ public:
                     }
                     if (!found)
                         throw Failure{MovementStatus::refused, refusal};
+                    if (facing) {
+                        out.target.endpoint = {
+                            MovementStatus::ready, MovementRefusal::none, endpoint};
+                        out.target.steering = std::move(facing);
+                    }
                 }
             }
             epochs();
@@ -588,6 +662,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                 MovementStatus::invalidSettings);
         const auto& s = *settings_;
         const auto& p = *permissions_;
+        const bool adaptive = !s.strategy.empty();
         const auto validSelection =
             orientedWorld_ ? orientedWorld_ == &world && steeringSettings_->facing
                                  && navigation_detail::validOrientedFollowing(s, weights_, axes_)
@@ -599,7 +674,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         require(p.input == input, MovementStatus::stale);
         require(
             p.models.size() <= s.maximumModels && p.fixedJunctions.size() <= s.maximumFixedJunctions
-                && (orientedWorld_ ? s.maximumCandidates > 0 : !weights_.empty())
+                && (adaptive ? !weights_.empty() : s.maximumCandidates > 0)
                 && weights_.size() <= s.maximumCandidates && s.strategy.size() <= s.maximumKeyBytes,
             MovementStatus::phaseLimit);
         if (orientedWorld_) {
@@ -608,7 +683,8 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
             const auto status = navigation_detail::validateFollowingAxes(
                 axes_, *steering_, s.maximumKeyBytes, work);
             require(status == MovementStatus::ready, status);
-        } else {
+        }
+        if (adaptive) {
             require(work.consume(s.strategy.size()), MovementStatus::workLimit);
             if (!steering_->contains(s.strategy, SteeringAxis::linear))
                 throw Failure{MovementStatus::unsupported};

@@ -17,7 +17,9 @@ struct NavigationIncrementalResources {
 };
 // Inputs borrow weights and axis keys through resolve only. Published views
 // borrow the immutable block owned/shared by their NavigationConfiguration.
-// Oriented following selects one proposal and leaves the linear weights unset.
+// Without a linear strategy, oriented following selects one proposal and no
+// weights. With a linear strategy, its weighted trials use an independent
+// facing target and no additional linear axes or avoidance settings.
 struct NavigationFollowingSettings {
     PathFollowingSettings selection;
     std::span<const double> weights;

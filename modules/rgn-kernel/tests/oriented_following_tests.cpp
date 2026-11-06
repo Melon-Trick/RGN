@@ -174,6 +174,9 @@ public:
         }
         require(input.guideEndpoint && input.angularVelocity && input.facing,
                 "angular steering is resolved with the fixed guide endpoint");
+        if (resolutions == 1 && input.velocity && maximumFirstTrialSpeed
+            && input.velocity->length() > *maximumFirstTrialSpeed)
+            return {MovementStatus::refused, MovementRefusal::velocity, {}};
         auto endpoint = *input.guideEndpoint;
         const auto a = decode(input.observation.state.hostState);
         const auto w = dot(*input.angularVelocity, normal);
@@ -289,6 +292,7 @@ public:
     SourceRevision activeFrame{frame};
     std::span<const MovementState> previewPath;
     std::optional<PathSteeringTargetObservation> facingTarget;
+    std::optional<double> maximumFirstTrialSpeed;
     double previewHorizon{.375}, firstRequestedAngularSpeed{};
     unsigned stalePreviewAt{};
     double obstacleRadius{};
@@ -691,17 +695,27 @@ enum class FacingCase {
     pause,
     prediction,
     independent,
-    independentCollision
+    independentCollision,
+    adaptive,
+    adaptiveCollision
 };
 struct OwnerFixture : Fixture {
     explicit OwnerFixture(bool persistent,
                           bool capable = true,
                           std::size_t policyBytes = 8192,
-                          FacingCase facing = FacingCase::target)
-        : Fixture(!persistent, facing == FacingCase::independentCollision, false),
+                          FacingCase facing = FacingCase::target,
+                          std::optional<std::size_t> maximumTerms = {})
+        : Fixture(!persistent,
+                  facing == FacingCase::independentCollision
+                      || facing == FacingCase::adaptiveCollision,
+                  false),
           snapshot(std::make_shared<PlanningWorld>(host)) {
-        const bool independent =
-            facing == FacingCase::independent || facing == FacingCase::independentCollision;
+        const bool adaptive =
+            facing == FacingCase::adaptive || facing == FacingCase::adaptiveCollision;
+        const bool independent = adaptive || facing == FacingCase::independent
+                                 || facing == FacingCase::independentCollision;
+        if (maximumTerms)
+            steering.maximumTerms = *maximumTerms;
         if (!independent && facing != FacingCase::target) {
             for (auto& state : states)
                 state.hostState = encode(facing == FacingCase::prediction ? -1.47 : -1.2, 0);
@@ -738,6 +752,18 @@ struct OwnerFixture : Fixture {
         overrides.following = orientedSettings(*this, key, policyBytes);
         if (independent)
             overrides.following->oriented->facingTarget = PathFacingTarget::independent;
+        const std::array weights{.15, 0.};
+        if (adaptive) {
+            auto& following = *overrides.following;
+            following.selection.strategy = steeringAlgorithms::seek;
+            following.selection.lookAheadDistance = .25;
+            following.selection.maximumLookAheadPhases = 1;
+            following.selection.maximumCandidates = weights.size();
+            following.oriented->radial = {};
+            following.oriented->tangential = {};
+            following.oriented->tangentNormal.reset();
+            following.weights = weights;
+        }
         if (facing == FacingCase::pause) {
             auto& axes = *overrides.following->oriented;
             axes.radial = {};
@@ -951,6 +977,96 @@ void independentLimits() {
                 "return to the fixed final pose cannot exceed angular acceleration");
         f.step(ExecutionEvent::interrupted);
         require(!f.host.current.owner, "the stop receipt releases authority");
+    }
+}
+
+void adaptiveArc(bool persistent) {
+    OwnerFixture f(persistent, true, 8192, FacingCase::adaptive);
+    auto& host = f.host;
+    host.facingTarget =
+        PathSteeringTargetObservation{host.center - cross(host.normal, radial) * 2.0};
+    if (persistent)
+        host.maximumFirstTrialSpeed = 1.5;
+    require(f.follow(f.input(f.prepared()->revision())).committed,
+            "admit the combined profile through the navigation owner");
+    for (std::size_t phase = 1; phase < f.states.size(); ++phase) {
+        f.step(ExecutionEvent::began);
+        f.step(ExecutionEvent::advanced);
+        const bool final = phase + 1 == f.states.size();
+        f.step(final ? ExecutionEvent::completed : ExecutionEvent::advanced);
+        require((host.current.state.position - f.states[phase].position).length() < error
+                    && host.current.owner == (final ? std::nullopt : std::optional{grant}),
+                "combined following stays on the guide and preserves its authority");
+        if (phase == 1) {
+            const auto velocityChange =
+                (host.current.state.velocity - f.states[phase].velocity).length();
+            require((persistent ? velocityChange < error : velocityChange > .05)
+                        && decode(host.current.state.hostState).angle > .36,
+                    "selected speed and separate look are both physically observed");
+            require(host.resolutions == (persistent ? 2 : 1) && host.observations == 1,
+                    "fallback uses an explicit weight and the same look snapshot");
+        }
+    }
+    require(host.current.state.hostState == f.states.back().hostState && host.observations == 3
+                && host.sweeps == 7,
+            "trial and command sweeps cover each edited phase and the fixed final pose");
+}
+
+void adaptiveRefusals() {
+    for (const bool persistent : {false, true}) {
+        OwnerFixture missing(persistent, true, 8192, FacingCase::adaptive);
+        require(missing.follow(missing.input(missing.prepared()->revision())).committed,
+                "admit the configured adaptive policy");
+        const auto absent = propose(missing);
+        require(!absent.command
+                    && absent.update.report.problem.movement == MovementStatus::missingData
+                    && missing.host.resolutions == 0 && !missing.host.current.owner,
+                "missing facing target prevents any candidate resolution");
+
+        OwnerFixture incapable(persistent, false, 8192, FacingCase::adaptive);
+        const auto* guide = incapable.prepared();
+        const auto refused = incapable.follow(incapable.input(guide->revision()));
+        require(!refused.committed && refused.problem.movement == MovementStatus::unsupported
+                    && incapable.prepared() == guide && !incapable.host.current.owner,
+                "combined following requires the capability on the live world");
+
+        OwnerFixture bounded(persistent, true, 0, FacingCase::adaptive);
+        const auto* saved = bounded.prepared();
+        const auto noMemory = bounded.follow(bounded.input(saved->revision()));
+        require(!noMemory.committed && noMemory.problem.movement == MovementStatus::memoryLimit
+                    && bounded.prepared() == saved && bounded.host.observations == 0
+                    && !bounded.host.current.owner,
+                "the combined policy shares the existing retained quota");
+
+        OwnerFixture oneTerm(persistent, true, 8192, FacingCase::adaptive, 1);
+        require(oneTerm.follow(oneTerm.input(oneTerm.prepared()->revision())).committed,
+                "the profile retains its configured term quota");
+        const auto insufficient = propose(oneTerm);
+        require(!insufficient.command
+                    && insufficient.update.report.problem.movement == MovementStatus::phaseLimit
+                    && oneTerm.host.observations == 0 && !oneTerm.host.current.owner,
+                "two strategies cannot bypass a one-term grant");
+
+        OwnerFixture blocked(persistent, true, 8192, FacingCase::adaptiveCollision);
+        auto& host = blocked.host;
+        host.facingTarget =
+            PathSteeringTargetObservation{host.center + cross(host.normal, radial) * .01};
+        require(blocked.follow(blocked.input(blocked.prepared()->revision())).committed,
+                "admit the guide before testing the turning body");
+        for (unsigned phase = 0; phase < 2; ++phase) {
+            blocked.step(ExecutionEvent::began);
+            blocked.step(ExecutionEvent::advanced);
+            blocked.step(ExecutionEvent::advanced);
+        }
+        const auto before = host.current;
+        const auto contact = propose(blocked);
+        require(!contact.command
+                    && contact.update.report.problem.refusal == MovementRefusal::collision
+                    && host.observations == 3 && host.resolutions == 4
+                    && host.current.version == before.version && host.current.owner == grant,
+                "every configured weight is refused before publishing the colliding turn");
+        blocked.step(ExecutionEvent::interrupted);
+        require(!host.current.owner, "only the stop receipt releases the engaged body");
     }
 }
 
@@ -1178,6 +1294,12 @@ int main(int argc, char** argv) {
             independentCollision();
         else if (category == "independent-limits")
             independentLimits();
+        else if (category == "adaptive-facing-plan")
+            adaptiveArc(false);
+        else if (category == "adaptive-facing-session")
+            adaptiveArc(true);
+        else if (category == "adaptive-facing-refusals")
+            adaptiveRefusals();
         else
             require(false, "unknown contract");
         return 0;

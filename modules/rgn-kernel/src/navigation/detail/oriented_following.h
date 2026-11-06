@@ -11,6 +11,12 @@ MovementStatus validateFollowingAxes(const PathSteeringAxes&,
                                      std::size_t maximumKeyBytes,
                                      WorkBudget&) noexcept;
 
+struct OrientedPreference {
+    MovementStatus status;
+    std::optional<SteeringPhaseTarget> target;
+    Vec3 translationTarget{};
+};
+
 class OrientedFollowing {
 public:
     OrientedFollowing(SteeringFollowingWorld&,
@@ -24,8 +30,15 @@ public:
                   const SteeringRegistry&,
                   const SteeringSettings&,
                   WorkContext&) const;
+    OrientedPreference prefer(const MovementObservation&,
+                              double duration,
+                              const SteeringRegistry&,
+                              const SteeringSettings&,
+                              WorkContext&) const;
+    MovementEndpointResult resolve(const SteeringLocomotionInput&, WorkContext&) const;
 
 private:
+    SteeringPhaseTarget proof(const MovementObservation&, const SteeringSettings&) const;
     SteeringFollowingWorld& world_;
     SourceRevision frame_;
     std::pmr::string radial_, tangential_, facing_;

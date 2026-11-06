@@ -9,12 +9,10 @@
 namespace rgn {
 namespace navigation_detail {
 struct FollowingConfiguration {
-    explicit FollowingConfiguration(std::pmr::memory_resource& memory, bool oriented)
-        : data(std::in_place_type<std::pmr::vector<double>>, &memory) {
-        if (oriented)
-            data.emplace<std::pmr::string>(&memory);
-    }
-    std::variant<std::pmr::vector<double>, std::pmr::string> data;
+    explicit FollowingConfiguration(std::pmr::memory_resource& memory)
+        : weights(&memory), keys(&memory) {}
+    std::pmr::vector<double> weights;
+    std::pmr::string keys;
 };
 }
 namespace {
@@ -252,7 +250,8 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                                      ConfigurationStatus::keyLimit);
                     charge(key.size());
                 }
-                return;
+                if (s.strategy.empty())
+                    return;
             }
             requireFollowing(s.strategy.size() <= maximum && s.strategy.size() <= s.maximumKeyBytes,
                              ConfigurationStatus::keyLimit);
@@ -305,7 +304,8 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
         if (result.values_.following) {
             auto& statistics = result.followingStatistics_;
             auto& following = *result.values_.following;
-            statistics.candidates = following.oriented ? 1 : following.weights.size();
+            statistics.candidates =
+                following.selection.strategy.empty() ? 1 : following.weights.size();
             if (base_ && base_->following_ && (!profile_ || !profile_->following)
                 && (!request_ || !request_->following)) {
                 // Validating K inherited weights/key bytes remains O(K); adoption is one
@@ -325,22 +325,18 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                 auto data = std::allocate_shared<navigation_detail::FollowingConfiguration>(
                     detail::SharedResourceAllocator<navigation_detail::FollowingConfiguration>(
                         memory),
-                    *memory,
-                    following.oriented.has_value());
+                    *memory);
                 if (following.oriented) {
-                    auto& keys = std::get<std::pmr::string>(data->data);
                     const auto& axes = *following.oriented;
                     for (const auto key : {axes.radial, axes.tangential, axes.facing}) {
                         charge(key.size());
-                        keys.append(key);
+                        data->keys.append(key);
                     }
-                } else {
-                    auto& weights = std::get<std::pmr::vector<double>>(data->data);
-                    weights.reserve(following.weights.size());
-                    for (const auto weight : following.weights) {
-                        charge();
-                        weights.push_back(weight);
-                    }
+                }
+                data->weights.reserve(following.weights.size());
+                for (const auto weight : following.weights) {
+                    charge();
+                    data->weights.push_back(weight);
                 }
                 result.following_ = std::move(data);
                 statistics.residentBytes = memory->resident();
@@ -349,16 +345,14 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
             }
             if (following.oriented) {
                 auto& axes = *following.oriented;
-                const auto& keys = std::get<std::pmr::string>(result.following_->data);
-                auto remaining = std::string_view(keys);
+                auto remaining = std::string_view(result.following_->keys);
                 for (auto* key : {&axes.radial, &axes.tangential, &axes.facing}) {
                     const auto size = key->size();
                     *key = remaining.substr(0, size);
                     remaining.remove_prefix(size);
                 }
-            } else {
-                following.weights = std::get<std::pmr::vector<double>>(result.following_->data);
             }
+            following.weights = result.following_->weights;
             statistics.work = work->used() - started;
         }
         requireFollowing(!fault_, ConfigurationStatus::invalidSettings);

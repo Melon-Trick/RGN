@@ -5985,6 +5985,50 @@ autorisée par les hôtes de test. La génération d'orbites,
 le couplage avec l'évitement et le raccord Studio ne font pas
 partie de cette validation.
 
+<a id="adaptive-independent-facing"></a>
+
+## Suivi adaptatif avec cible de regard indépendante — T24b
+
+Le profil associe la stratégie linéaire et ses poids habituels à
+un axe de regard indépendant. Les clés d'axes et les poids sont
+possédés dans le même bloc immuable sous quota. Une combinaison
+avec des axes radial ou tangentiel ajouterait un second producteur
+de vitesse. Le profil la refuse, ainsi que la combinaison avec
+l'évitement, dont l'admission coordonnée garde son propre contrat.
+
+À une jonction éditable, le suivi choisit son point sur le guide
+et calcule la préférence linéaire. Le même suivi lit un instantané
+hôte pour l'axe angulaire. Chaque poids explicite produit un
+couple vitesse et cap que l'hôte résout en un seul état terminal.
+Le corps entier est contrôlé par le validateur orienté. La
+préparation commune contrôle ensuite une continuation depuis
+cette jonction. L'autorité revalide le candidat choisi avant sa
+commande. Les jonctions verrouillées et la pose finale gardent
+le contrat du guide.
+
+Le cap est calculé une fois par phase. Pour K poids, la sélection
+effectue au plus K résolutions et 2K préparations d'essai, avec
+O(K) arithmétique locale et O(1) état temporaire en plus du
+pool borné. Les recherches dans le guide, le registre et les
+coûts physiques se comptent séparément. Les deux évaluations
+de steering partagent le plafond de termes et les crédits
+de la phase. L'hôte reste propriétaire du modèle et des effets.
+[Reynolds](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
+[Khatib](https://khatib.stanford.edu/publications/pdfs/Khatib_1987_RA.pdf) ·
+[LaValle](https://lavalle.pl/planning/ch5.pdf)
+
+Le corpus utilise un guide Ground via Plan et Volume via Session.
+Les 58 tests ciblés passent sous Windows et Linux, et les trois
+catégories du suivi combiné passent sous ASan/UBSan. En Volume,
+le premier essai de vitesse est refusé et le poids explicite
+suivant est retenu à partir du même instantané de regard. Les
+refus couvrent la cible absente, la capacité hôte manquante,
+les quotas de mémoire et de termes et le contact du corps
+tournant avec conservation de l'autorité jusqu'au reçu d'arrêt.
+Le corpus couvre le suivi d'un guide fourni. Une cible de translation
+mobile qui impose une nouvelle route relève du replanning de
+l'hôte. Le lot ne qualifie pas l'interface Studio.
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

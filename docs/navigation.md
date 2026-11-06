@@ -380,6 +380,10 @@ au contrôle du corps entier.
 cible de regard du centre de l'orbite dans le même instantané hôte.
 Le choix est résolu par profil. Les axes et l'admission orientée
 restent communs au suivi d'un arc guidé.
+[FOLLOW_WHILE_FACING](kernel.md#adaptive-independent-facing) ajoute
+la cible de regard indépendante au suivi de chemin avec choix
+de vitesse. Le corps et sa continuation sont vérifiés ensemble
+avant la commande.
 
 ### Première tranche de préférences
 
