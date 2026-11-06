@@ -5,56 +5,52 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25g — Suivre les surfaces et le relief
+## Tâche courante — T25h — Réguler l'attitude et la vitesse angulaire
 
 ### Contexte et exigences
 
-U03, U04, U06, U19, U20 et U21 demandent des
-préférences compatibles avec les contacts et les
-mouvements décrits par l'hôte. FOLLOW_SURFACE
-régule une distance signée à une surface.
-TERRAIN_FOLLOW conserve une garde relative au
-relief selon un axe déclaré. CLIMB_DIRECTION guide
-la progression sur un support déclaré grimpable.
-Le noyau dispose de champs tangents, de régulation
-sur plan, de contacts et de mouvements déclarés.
+U03, U04, U06, U19, U20 et U21 demandent une
+orientation composable avec la translation et les
+capacités hôtes. ALIGN_ORIENTATION vise une attitude
+fixe. MATCH_ORIENTATION suit l'attitude et la
+rotation d'une cible observée. MATCH_ANGULAR_VELOCITY
+suit une vitesse angulaire sans viser une pose.
+Le noyau dispose de match-attitude, de la régulation
+angulaire et du balayage de corps orienté.
 
-### P01 — Séparer géométrie, préférence et preuve de contact
+### P01 — Séparer erreur d'attitude, taux et actuation
 
-Comparer le plan tangent local, la mesure du terrain
-dans un axe déclaré et une requête hôte d'anticipation.
-Identifier les observations à dater, les transitions de
-support et le traitement des surfaces ambiguës ou
-absentes. Distinguer la direction de progression des
-capacités de contact et de freinage réellement
-validées par le modèle de mouvement.
+Auditer les contrats de cap et d'attitude, les
+repères et le contrôle du corps à l'admission.
+Comparer l'erreur de cap projetée, l'erreur de
+rotation sur SO(3) et une consigne de taux seule.
+Identifier la donnée nécessaire au demi-tour et
+les capacités hôtes de lacet, roulis et rotation
+spatiale. Éviter une deuxième régulation angulaire.
 
-Detour borne les requêtes locales sur le navmesh.
-Miki et ses coauteurs distinguent l'observation à
-distance de la perception au contact. Bretl montre
-pourquoi le mouvement sur une paroi dépend des
-contacts et de l'équilibre. Ces références motivent
-des contrats distincts pour la géométrie et le
-mouvement. Le noyau garde les modèles hôtes et
-les contrôles de trajectoire.
-[Recast Navigation, dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) ·
-[Miki et al., Perceptive Locomotion](https://doi.org/10.1126/scirobotics.abk2822) ·
-[Bretl, Free-Climbing Robot](https://ai.stanford.edu/~latombe/papers/ijrr-bretl-06/paper.pdf)
+Grassia décrit le lien entre axe-angle et rotation.
+Lee distingue le suivi d'attitude du suivi de taux.
+Mahony, Hamel et Pflimlin séparent estimation
+d'attitude et mesures gyroscopiques. Ces sources
+motivent la séparation des observations, de la
+préférence et de la réalisation du mouvement.
+[Grassia, Exponential Map](https://doi.org/10.1080/10867651.1998.10487493) ·
+[Lee, Attitude Tracking on SO(3)](https://arxiv.org/abs/1010.1725) ·
+[Mahony et al., Complementary Filters on SO(3)](https://doi.org/10.1109/TAC.2008.923738)
 
 ### Critères de fin
 
-1. Définir les données de surface, de garde, de
-   projection et de contact sous révision et quota.
-2. Qualifier le maintien de la distance et de la
-   garde sur des géométries non horizontales.
-3. Qualifier une direction de progression sur un
-   support grimpable fourni par l'hôte et le refus
-   sans capacité, sans support ou sans observation.
-4. Vérifier le passage entre observations et le repli
-   sous la même autorité, puis actualiser le catalogue.
+1. Qualifier les trois intentions avec des consignes
+   datées et la régulation angulaire existante.
+2. Vérifier l'alignement fixe, une cible tournante
+   et un taux indépendant de la pose.
+3. Observer les mouvements permis sous la même
+   autorité et le refus d'un axe ou d'un balayage
+   incompatible avec le corps.
+4. Documenter les limites, les mesures et les
+   entrées du catalogue.
 
 ### Prochaine action
 
-Auditer SURFACE_FLOW, la correction de plan et les
-modèles de contact pour retenir une composition qui
-sépare la consigne de la preuve physique.
+Auditer match-attitude et les observations de cap
+pour choisir les données minimales de chaque mode.
