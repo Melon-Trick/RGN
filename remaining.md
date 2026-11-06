@@ -335,6 +335,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25p](docs/kernel.md#moving-target-rendezvous) qualifie la réduction
   conjointe des écarts de position et de vitesse, le déplacement commun
   sous la même autorité en Ground et Volume, et le repli après expiration.
+  [T25q](docs/kernel.md#moving-target-follow-offset) qualifie le maintien
+  d'un décalage local sur un repère mobile par composition, avec refus
+  d'une continuation expirée ou bloquée et freinage sous la même autorité.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

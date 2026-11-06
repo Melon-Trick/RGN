@@ -8377,6 +8377,80 @@ signale aucun diagnostic sur les cinq unités et trois en-têtes
 modifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="moving-target-follow-offset"></a>
+
+## Maintien d'un décalage sur cible mobile — T25q
+
+FOLLOW_OFFSET compose `resolveSteeringOffset` et
+`steeringAlgorithms::rendezvous`. L'hôte fournit un
+décalage en unités de longueur selon les axes locaux
+avant, gauche et haut. À chaque frontière, il publie
+un repère daté et utilise l'epoch de l'observation du
+corps. Le résolveur fournit la position et la vitesse
+du point, y compris la vitesse tangentielle due à la
+rotation.
+
+```cpp
+const auto offset = rgn::resolveSteeringOffset(frame, localOffset, epoch, work);
+if (offset.target) {
+    rgn::SteeringComposition request{};
+    request.linear = rgn::steeringAlgorithms::rendezvous;
+    request.target = offset.target->view();
+    // Utiliser request avec le builder tant que offset est vivant.
+}
+```
+
+Le profil règle `rendezvousResponseTime` en unités de
+temps. La recette utilise une cible instantanée, avec
+une avance nulle. Le résultat du résolveur possède les
+données empruntées par la requête durant l'appel. En
+cas de refus du résolveur, l'hôte traite son statut
+sans proposer de nouveau mouvement. Une cible déjà
+résolue expire à la frontière suivante. L'orientation
+du suiveur reste indépendante.
+
+Reynolds décrit la construction d'un point décalé
+dans la poursuite. Lynch et Park relient la vitesse
+d'un corps rigide à son repère. Desai, Ostrowski et
+Kumar montrent comment une position relative au
+leader s'inscrit dans un problème de locomotion
+contraint. Un décalage en axes du monde resterait
+fixe pendant le virage. Un contrôleur dédié ferait
+double emploi avec la correction position-vitesse.
+La composition conserve l'admission du builder et
+les limites de chacune de ses primitives.
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Lynch et Park, Modern Robotics](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
+[Desai, Ostrowski et Kumar, Formation Control](https://doi.org/10.1109/70.976023)
+
+Les bancs suivent seize phases de 0,5 unité de temps
+sous le même propriétaire. L'origine translate tandis
+que le repère tourne à 0,25 radian par unité de temps.
+La cible tourne en lacet en Ground et en roulis en
+Volume. La référence analytique vérifie le point et
+sa vitesse. Les maxima sont relevés sur les huit
+dernières phases.
+
+| Domaine | Écart maximal de position | Écart maximal de vitesse | Écart final au décalage fixe en axes du monde |
+|---|---:|---:|---:|
+| Ground | 0,069886 | 0,018294 | 3,813655 |
+| Volume | 0,078120 | 0,020364 | 4,263802 |
+
+Le résolveur refuse un repère incompatible. Une
+cible expirée échoue avant la résolution physique.
+Un offset frais dont la trajectoire rencontre un mur
+échoue au balayage. Dans les deux refus de continuation,
+le propriétaire confirme le freinage déjà admis. Ces
+essais qualifient le suivi de ce point dans les bancs
+de locomotion. Le pas, l'accélération du repère, les
+limites du corps et les obstacles peuvent augmenter
+l'écart ou empêcher la phase suivante.
+Les trois nouvelles catégories et 21 régressions
+passent sous Windows et Linux. Les trois nouveaux
+cas passent sous ASan/UBSan. Le formatage et le
+nommage de l'unité de test modifiée sont conformes.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

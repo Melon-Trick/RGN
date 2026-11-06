@@ -293,6 +293,7 @@ if(BUILD_TESTING)
             interception-ground interception-volume interception-refusals
             lead-ground lead-volume lead-refusals
             rendezvous-ground rendezvous-volume rendezvous-refusals
+            follow-offset-ground follow-offset-volume follow-offset-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground

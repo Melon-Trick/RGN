@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T25q reconstruit `rgn.steering-execution-contracts` et réutilise les
+cibles de composition, de géométrie et de réalisation de T25p.
+Filtre noyau
+`^rgn[.](steering-execution-(follow-offset-.*|rendezvous-.*|relative-pose-.*|continuation-.*|sweep|authority)|steering-axes-(rendezvous-.*|relative-pose.*)|steering-target-offset-.*|steering-realization-offset-.*)$`.
+Sous ASan/UBSan, exécuter `follow-offset-ground`,
+`follow-offset-volume` et `follow-offset-refusals` dans
+`rgn.steering-execution-sanitized`.
+
 T25p reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.

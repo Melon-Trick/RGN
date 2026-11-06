@@ -2547,6 +2547,133 @@ void rendezvousRefusals() {
     checkBoundaryStop(expired);
 }
 
+void followOffsetMotion(bool ground) {
+    Fixture f(ground);
+    configureRendezvous(f);
+    constexpr Vec3 initialForward{1, 0, 0}, initialUp{0, 1, 0};
+    const auto axis = ground ? initialUp : initialForward;
+    const auto localOffset = ground ? Vec3{2, 1, 0} : Vec3{0, 1.5, 2};
+    const auto initialArm = ground ? Vec3{2, 0, -1} : Vec3{0, 2, -1.5};
+    const auto drift = ground ? Vec3{.25, 0, .125} : Vec3{.125, .25, .125};
+    const Vec3 origin{2, ground ? 0. : 3., 1};
+    constexpr double rate = .25;
+    const auto omega = axis * rate;
+    const auto start = f.host.current.time;
+    f.host.current.state.position = origin + initialArm - initialForward * .75;
+    f.host.current.state.velocity = drift + cross(omega, initialArm);
+
+    SteeringOffsetResult resolved;
+    double maximumPositionError = 0, maximumVelocityError = 0;
+    constexpr std::uint64_t phases = 16;
+    for (std::uint64_t phase = 0; phase < phases; ++phase) {
+        const auto time = f.host.current.time;
+        const auto age = time - start;
+        const SteeringEpoch epoch{f.host.steeringFrame(), time};
+        const SteeringFrameObservation frame{origin + drift * age,
+                                             rotated(initialForward, axis, rate * age),
+                                             rotated(initialUp, axis, rate * age),
+                                             drift,
+                                             omega,
+                                             epoch,
+                                             {8, phase + 1}};
+        resolved = resolveSteeringOffset(frame, localOffset, epoch, f.work);
+        const auto arm = rotated(initialArm, axis, rate * age);
+        require(resolved.status == SteeringStatus::ready && resolved.target
+                    && resolved.target->motion
+                    && (resolved.target->position - frame.origin - arm).length() < Host::error
+                    && (resolved.target->motion->velocity - drift - cross(omega, arm)).length()
+                           < Host::error,
+                "the local offset follows the analytic rigid point and its tangential velocity");
+        f.composition.target = resolved.target->view();
+        if (phase == 0)
+            retainLocalPhase(f);
+        else
+            advanceLocalPhase(f);
+
+        const auto& observed = f.host.current;
+        require(observed.owner == grant && observed.time == time + .5
+                    && bool(observed.state.support) == ground,
+                "the same owner observes each admitted phase with the domain's support");
+        const auto endAge = observed.time - start;
+        const auto endArm = rotated(initialArm, axis, rate * endAge);
+        if (phase >= phases / 2) {
+            const auto positionError = observed.state.position - origin - drift * endAge - endArm;
+            const auto velocityError = observed.state.velocity - drift - cross(omega, endArm);
+            maximumPositionError = std::max(maximumPositionError, positionError.length());
+            maximumVelocityError = std::max(maximumVelocityError, velocityError.length());
+        }
+    }
+    const auto& end = f.host.current;
+    const auto worldOffsetError =
+        (end.state.position - origin - drift * (end.time - start) - initialArm).length();
+    require(maximumPositionError < .12 && maximumVelocityError < .08 && worldOffsetError > 3
+                && f.host.sweeps == phases,
+            "the settled follower tracks the rotating offset through admitted sweeps");
+    std::printf(
+        "%s follow offset position_error=%.6f velocity_error=%.6f world_offset_error=%.6f\n",
+        ground ? "ground" : "volume",
+        maximumPositionError,
+        maximumVelocityError,
+        worldOffsetError);
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "following the offset can stop under the same owner");
+    checkBoundaryStop(f);
+}
+
+void followOffsetRefusals() {
+    for (const bool blocked : {false, true}) {
+        Fixture f;
+        configureRendezvous(f);
+        SteeringFrameObservation frame{{},
+                                       {1, 0, 0},
+                                       {0, 1, 0},
+                                       {},
+                                       {},
+                                       {f.host.steeringFrame(), f.host.current.time},
+                                       {8, 1}};
+        auto wrongEpoch = frame.epoch;
+        ++wrongEpoch.frame.revision;
+        auto offset = resolveSteeringOffset(frame, {1, 0, 0}, wrongEpoch, f.work);
+        require(offset.status == SteeringStatus::incompatibleFrame && !offset.target
+                    && f.host.sweeps == 0,
+                "an incompatible frame does not produce a target");
+        offset = resolveSteeringOffset(frame, {1, 0, 0}, frame.epoch, f.work);
+        require(offset.status == SteeringStatus::ready && offset.target,
+                "a fresh target can start offset following");
+        f.composition.target = offset.target->view();
+        retainLocalPhase(f);
+        const auto resolutions = f.host.resolutions;
+        const auto sweeps = f.host.sweeps;
+        const SteeringEpoch now{f.host.steeringFrame(), f.host.current.time};
+        if (blocked) {
+            f.host.wall = 2;
+            frame.epoch = now;
+            ++frame.revision.revision;
+            offset = resolveSteeringOffset(frame, {10, 0, 0}, now, f.work);
+            require(offset.status == SteeringStatus::ready && offset.target,
+                    "a fresh offset still requires physical admission");
+            f.composition.target = offset.target->view();
+        } else {
+            const auto stale = resolveSteeringOffset(frame, {1, 0, 0}, now, f.work);
+            require(stale.status == SteeringStatus::staleTarget && !stale.target,
+                    "the frame resolver refuses the previous observation");
+        }
+        const auto refused = continueLocal(f, f.host.current);
+        require(!refused.proposal.command, "a failed continuation publishes no command");
+        if (blocked) {
+            require(refused.preparation.status == MovementStatus::refused
+                        && refused.preparation.refusal == MovementRefusal::collision
+                        && f.host.sweeps == sweeps + 1,
+                    "the whole-body sweep refuses the new offset before a transition");
+        } else {
+            require(refused.preparation.status == MovementStatus::stale
+                        && f.host.resolutions == resolutions && f.host.sweeps == sweeps,
+                    "a resolved offset also expires before locomotion is evaluated");
+        }
+        checkBoundaryStop(f);
+    }
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -3230,6 +3357,12 @@ int main(int argc, char** argv) {
             rendezvousMotion(false);
         else if (category == "rendezvous-refusals")
             rendezvousRefusals();
+        else if (category == "follow-offset-ground")
+            followOffsetMotion(true);
+        else if (category == "follow-offset-volume")
+            followOffsetMotion(false);
+        else if (category == "follow-offset-refusals")
+            followOffsetRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")
