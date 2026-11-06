@@ -138,7 +138,8 @@ if(BUILD_TESTING)
                      external-motion external-stopping external-limits external-fallback
                      local-ground local-volume local-fallback local-revoked local-brake-refusal
                      hover-stationary hover-recovery hover-freshness hover-refusals
-                     hold-radius-recovery leash-continuous leash-interruption leash-refusals)
+                     hold-radius-recovery leash-continuous leash-interruption leash-refusals
+                     avoid-point avoid-region-exit avoid-region-detour avoid-region-refusals)
         add_test(NAME "rgn.studio-force-${category}" COMMAND rgn.studio-force "${category}")
         set_tests_properties("rgn.studio-force-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

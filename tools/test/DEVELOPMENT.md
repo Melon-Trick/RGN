@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T24v cible `^rgn[.]studio-(force-(avoid-|hover-|local-|leash-)|local-steering-)`.
+Construire `rgn.studio-force` et `rgn.studio-local-steering` sur les
+deux plateformes. Rejouer `avoid-point`, `avoid-region-exit`,
+`avoid-region-detour` et `avoid-region-refusals` dans
+`rgn.studio-force-sanitized` sous ASan/UBSan. Vérifier le point
+coïncident, le départ intérieur, la séparation pendant le détour
+et les refus avant effet.
+
 T24u reprend le filtre noyau de T24l et les neuf régressions
 CPU Studio de T24p. Sous ASan/UBSan, exécuter `region-selection`
 et `region-contracts` dans `rgn.steering-target-sanitized`, puis

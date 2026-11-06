@@ -203,6 +203,7 @@ struct LocalSetup {
     double maximumForce{1000};
     std::optional<SteeringRangeSettings> range{};
     std::optional<MovementAnchorBoundary> anchorBoundary{};
+    std::optional<FleeSettings> flee{};
 };
 
 struct LocalFixture {
@@ -233,17 +234,18 @@ struct LocalFixture {
                                        : demonstration::flying({4, 10, 6, 2}, {1, 0, 0}, 20))
                     .build({125, 1})
                     .model) {
-        NavigationSettings settings{std::string(searchAlgorithms::aStar),
-                                    {1, 1, 8192},
-                                    {65536, 1e-7, 1e-7},
-                                    {2, 65536, 65536},
-                                    {1e-6, 1e-6, 1e-6, .125, 65536},
-                                    65536,
-                                    {},
-                                    SteeringSettings{1.5, 8, 0, 1, 1, 0, {}, {}, setup.range},
-                                    {},
-                                    {},
-                                    AvoidancePhaseSettings{frame, 1e-6, 1, 16}};
+        NavigationSettings settings{
+            std::string(searchAlgorithms::aStar),
+            {1, 1, 8192},
+            {65536, 1e-7, 1e-7},
+            {2, 65536, 65536},
+            {1e-6, 1e-6, 1e-6, .125, 65536},
+            65536,
+            {},
+            SteeringSettings{1.5, 8, 0, 1, 1, 0, setup.flee, {}, setup.range},
+            {},
+            {},
+            AvoidancePhaseSettings{frame, 1e-6, 1, 16}};
         auto result = NavigationConfigurationBuilder()
                           .common(settings, {126, 1})
                           .requestPolicy({})
@@ -274,6 +276,21 @@ struct LocalFixture {
                                               &input,
                                               world.boundaryPermit());
     }
+    SteeringExecutionContinuation continuePhase(bool retain) {
+        const auto before = host.snapshot();
+        const auto sample = population();
+        require(sample.population.has_value(), "resample the local neighborhood");
+        const AvoidancePhaseInput input{*sample.population, 0, {}, nullptr, true, plane};
+        return builder.continueSteeringExecution(*execution,
+                                                 world,
+                                                 model,
+                                                 registry,
+                                                 intent,
+                                                 before,
+                                                 .5,
+                                                 &input,
+                                                 retain ? world.boundaryPermit() : std::nullopt);
+    }
     void settle(const MovementCommand& command, ExecutionEvent event) {
         const auto receipt = host.submit(command, physical);
         if (receipt.status != ExecutionReceiptStatus::applied)
@@ -292,6 +309,10 @@ struct LocalFixture {
         require(proposal.command.has_value(), "local force command");
         settle(*proposal.command, event);
     }
+    void advancePhase(bool retained) {
+        for (unsigned step = 0; step < 4; ++step)
+            tick(step == 3 && !retained ? ExecutionEvent::completed : ExecutionEvent::advanced);
+    }
     void firstPhase() {
         const auto sample = population();
         require(sample.population.has_value(), "fresh first population");
@@ -304,8 +325,7 @@ struct LocalFixture {
                          int(built.refusal));
         require(built.status == MovementStatus::ready, "prepare retained force phase");
         tick(ExecutionEvent::began);
-        for (unsigned i = 0; i < 4; ++i)
-            tick(ExecutionEvent::advanced);
+        advancePhase(true);
         require(host.snapshot().time == .5 && host.snapshot().owner == grant
                     && host.snapshot().state.velocity.length() > 0,
                 "moving body keeps the original force authority at the boundary");
@@ -464,25 +484,10 @@ struct HoverFixture {
         return local.prepare(input);
     }
     SteeringExecutionContinuation continuation(bool retain) {
-        const auto before = local.host.snapshot();
-        const auto sample = local.population();
-        require(sample.population.has_value(), "hover resamples the current neighborhood");
-        const AvoidancePhaseInput input{*sample.population, 0, {}, nullptr, true, {}};
-        return local.builder.continueSteeringExecution(*local.execution,
-                                                       local.world,
-                                                       local.model,
-                                                       local.registry,
-                                                       local.intent,
-                                                       before,
-                                                       .5,
-                                                       &input,
-                                                       retain ? local.world.boundaryPermit()
-                                                              : std::nullopt);
+        return local.continuePhase(retain);
     }
     void advance(bool retained) {
-        for (unsigned step = 0; step < 4; ++step)
-            local.tick(step == 3 && !retained ? ExecutionEvent::completed
-                                              : ExecutionEvent::advanced);
+        local.advancePhase(retained);
     }
     static constexpr double radius = .125;
     LocalFixture local;
@@ -751,6 +756,226 @@ void leashRefusals() {
                     && untouched.state == observed.state && untouched.version == observed.version
                     && untouched.time == observed.time && !untouched.owner,
                 "the actual force trace is checked independently at command admission");
+    }
+}
+
+MovementObservation settleSpatialStop(LocalFixture& f) {
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "request the retained force fallback");
+    const auto stop = f.stop();
+    for (unsigned step = 0; step < 8 && f.host.snapshot().owner; ++step)
+        f.host.safetyTick(.125, f.physical);
+    const auto receipt = f.host.reconcile(stop.execution(), stop.sequence(), f.physical);
+    require(f.execution->acknowledge(receipt).event == ExecutionEvent::interrupted,
+            "settle the spatial intent under the original authority");
+    return f.host.snapshot();
+}
+
+void avoidPoint() {
+    for (const bool ground : {true, false}) {
+        for (const double offset : {0., .5, 1.}) {
+            LocalSetup setup;
+            setup.flee = FleeSettings{1};
+            LocalFixture f(ground, {}, 12, setup);
+            const auto initial = f.host.snapshot();
+            const Vec3 point = initial.state.position + Vec3{offset, 0, 0};
+            const SteeringTargetObservation reference{
+                point,
+                SteeringTargetMotion{{},
+                                     LocalFixture::frame,
+                                     {130, 1},
+                                     initial.time,
+                                     initial.time,
+                                     SteeringTargetTimeModel::instantaneous}};
+            f.intent = {};
+            f.intent.target = reference.view();
+            f.intent.linear = steeringAlgorithms::flee;
+            const auto built = prepareLocal(f);
+            const auto preferred = offset == .5 ? Vec3{-1.5, 0, 0} : Vec3{};
+            require(built.status == MovementStatus::ready && built.preference.velocity == preferred
+                        && f.execution && !f.host.snapshot().owner,
+                    "flee selects a direction only inside the configured distance from the point");
+            f.tick(ExecutionEvent::began);
+            f.advancePhase(true);
+            const auto after = f.host.snapshot();
+            require((offset == .5 ? after.state.position.x < -.37 : after.state == initial.state)
+                        && after.owner == LocalFixture::grant,
+                    "the observed body moves away or stays at rest without an invented direction");
+            const auto end = settleSpatialStop(f);
+            require((offset == .5 ? (end.state.position - point).length() > 1
+                                  : end.state == initial.state)
+                        && end.state.velocity == Vec3{} && !end.owner,
+                    "finish the physical fallback at rest");
+        }
+    }
+}
+
+SteeringRegionResult selectExit(LocalFixture& f,
+                                std::span<const Vec3> exits,
+                                PointRelation relation = PointRelation::outside) {
+    const auto observed = f.host.snapshot();
+    const SteeringEpoch epoch{LocalFixture::frame, observed.time};
+    return resolveSteeringRegion({observed.state.position, relation, exits, epoch, {131, 1}},
+                                 observed.state.position,
+                                 epoch,
+                                 f.navigation);
+}
+
+std::optional<Aabb> observedBodyBox(const LocalFixture& f) {
+    const auto position = f.host.snapshot().state.position;
+    const auto point = Aabb::fromCorners(position, position);
+    return point ? outerBodyBox(*point, f.scene.physics.shape.envelope()) : std::nullopt;
+}
+
+void avoidRegionExit() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground);
+        const auto origin = f.host.snapshot().state.position;
+        const Vec3 halfZone{.25, .25, .25};
+        const auto zone = *Aabb::fromCorners(origin - halfZone, origin + halfZone);
+        const auto initial = observedBodyBox(f);
+        require(initial && zone.classify(initial->minimum()) == PointRelation::inside
+                    && zone.classify(initial->maximum()) == PointRelation::inside,
+                "start with the full body inside a policy zone");
+        const std::array exits{origin + Vec3{1.25, 0, 0}, origin + Vec3{-1, 0, 0}};
+        const auto selected = selectExit(f, exits);
+        require(selected.target && selected.target->position == exits.back()
+                    && zone.classify(selected.target->position) == PointRelation::outside,
+                "select the nearer acceptable point outside the policy zone");
+        f.intent = {};
+        f.intent.target = selected.target->view();
+        f.intent.linear = steeringAlgorithms::arrive;
+        require(prepareLocal(f).status == MovementStatus::ready && f.execution,
+                "prepare the explicit exit from a policy zone");
+        f.tick(ExecutionEvent::began);
+        f.advancePhase(true);
+        require(zone.classify(f.host.snapshot().state.position) == PointRelation::outside,
+                "the reference point exits after the nominal phase");
+        const auto end = settleSpatialStop(f);
+        const auto outside = observedBodyBox(f);
+        require(outside && !outside->overlaps(zone) && end.state.velocity == Vec3{} && !end.owner
+                    && bool(end.state.support) == ground,
+                "the full body clears the zone and stops through a physical receipt");
+
+        LocalFixture settled(ground);
+        const auto safe = settled.host.snapshot();
+        const auto remoteZone =
+            *Aabb::fromCorners(origin + Vec3{1, -.25, -.25}, origin + Vec3{2, .25, .25});
+        const auto body = observedBodyBox(settled);
+        require(body && !body->overlaps(remoteZone),
+                "the body starts outside a remote policy zone");
+        const auto stay = selectExit(settled, {}, PointRelation::inside);
+        require(stay.target && stay.target->position == safe.state.position,
+                "a body already in the acceptable complement needs no exit");
+        settled.intent = {};
+        settled.intent.target = stay.target->view();
+        settled.intent.linear = steeringAlgorithms::arrive;
+        const auto held = prepareLocal(settled);
+        require(held.status == MovementStatus::ready && held.preference.velocity == Vec3{}
+                    && settled.execution,
+                "the outside body prepares a stationary phase");
+        settled.tick(ExecutionEvent::began);
+        settled.advancePhase(true);
+        require(settleSpatialStop(settled).state == safe.state && !settled.host.snapshot().owner,
+                "the body outside the policy zone stays in place");
+    }
+}
+
+void avoidRegionDetour() {
+    const std::array velocities{
+        Vec3{0, 0, -1}, Vec3{1, 0, -1}, Vec3{1, 0, 0}, Vec3{1, 0, 1}, Vec3{0, 0, 1}, Vec3{}};
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground);
+        const auto initial = f.host.snapshot();
+        const auto origin = initial.state.position;
+        const auto exclusion =
+            *Aabb::fromCorners(origin + Vec3{.5, -.25, -.25}, origin + Vec3{.75, .25, .25});
+        f.scene.physics.obstacles = {exclusion};
+        const auto goal = origin + Vec3{1.5, 0, 0};
+        constexpr double goalTolerance = .125;
+        f.intent.target.position = goal;
+        const auto straight = prepareLocal(f);
+        require(straight.status == MovementStatus::refused
+                    && straight.refusal == MovementRefusal::collision && !f.execution
+                    && f.host.snapshot().state == initial.state && f.host.physicsSteps == 0,
+                "a direct approach through the exclusion is refused before effects");
+        bool projected = false;
+        for (std::size_t phase = 0; phase < velocities.size(); ++phase) {
+            const auto before = f.host.snapshot();
+            const bool retain = phase + 1 != velocities.size();
+            f.intent = {};
+            f.intent.drive = SteeringDriveRequest{steeringAlgorithms::moveVelocity,
+                                                  SteeringVelocityTarget{velocities[phase]},
+                                                  {LocalFixture::frame, before.time}};
+            if (phase == 0) {
+                const auto first = prepareLocal(f);
+                require(first.status == MovementStatus::ready && first.avoidedVelocity
+                            && f.execution,
+                        "prepare the first host-supplied detour phase");
+                projected = (*first.avoidedVelocity - velocities[phase]).length() > 1e-7;
+                f.tick(ExecutionEvent::began);
+            } else {
+                const auto next = f.continuePhase(retain);
+                require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                            && next.preparation.avoidedVelocity
+                            && next.proposal.command->execution() == LocalFixture::grant,
+                        "prepare each subsequent detour under the same authority");
+                projected =
+                    projected
+                    || (*next.preparation.avoidedVelocity - velocities[phase]).length() > 1e-7;
+                f.settle(*next.proposal.command, ExecutionEvent::began);
+            }
+            for (unsigned step = 0; step < 4; ++step) {
+                f.tick(step == 3 && !retain ? ExecutionEvent::completed : ExecutionEvent::advanced);
+                const auto body = observedBodyBox(f);
+                require(body && !body->overlaps(exclusion),
+                        "the observed body clears the exclusion");
+            }
+        }
+        const auto end = f.host.snapshot();
+        const auto error = (end.state.position - goal).length();
+        std::printf("spatial detour %s error=%.9f time=%.9f\n",
+                    ground ? "ground" : "volume",
+                    error,
+                    end.time);
+        require(projected && error <= goalTolerance && end.state.velocity == Vec3{} && end.time == 3
+                    && f.host.physicsSteps == 24 && !end.owner && bool(end.state.support) == ground,
+                "the projected detour arrives in the goal region and settles at rest");
+    }
+}
+
+void avoidRegionRefusals() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground);
+        const auto before = f.host.snapshot();
+        const auto origin = before.state.position;
+        f.scene.physics.obstacles = {
+            *Aabb::fromCorners(origin + Vec3{-.5, -.25, -.25}, origin + Vec3{-.35, .25, .25})};
+        const std::array exits{origin + Vec3{1.25, 0, 0}, origin + Vec3{-1, 0, 0}};
+        auto selected = selectExit(f, exits);
+        require(selected.target && selected.target->position == exits.back(),
+                "select the near exit before attempting the sweep");
+        f.intent = {};
+        f.intent.linear = steeringAlgorithms::arrive;
+        selected.target->motion->sampledAt -= .125;
+        selected.target->motion->validUntil -= .125;
+        f.intent.target = selected.target->view();
+        const auto stale = prepareLocal(f);
+        require(stale.status == MovementStatus::stale
+                    && stale.preference.status == SteeringStatus::staleTarget && !f.execution,
+                "a stale exit observation is refused");
+        selected = selectExit(f, exits);
+        require(selected.target.has_value(), "refresh the exit candidates at the current epoch");
+        f.intent.target = selected.target->view();
+        const auto blocked = prepareLocal(f);
+        const auto unchanged = f.host.snapshot();
+        require(
+            blocked.status == MovementStatus::refused
+                && blocked.refusal == MovementRefusal::collision && !f.execution
+                && unchanged.state == before.state && unchanged.time == before.time
+                && unchanged.version == before.version && !unchanged.owner
+                && f.host.appliedCommands == 0,
+            "the exit preference does not bypass a physical obstruction or retry another point");
     }
 }
 
@@ -1605,6 +1830,14 @@ int main(int argc, char** argv) {
             leashInterruption();
         else if (category == "leash-refusals")
             leashRefusals();
+        else if (category == "avoid-point")
+            avoidPoint();
+        else if (category == "avoid-region-exit")
+            avoidRegionExit();
+        else if (category == "avoid-region-detour")
+            avoidRegionDetour();
+        else if (category == "avoid-region-refusals")
+            avoidRegionRefusals();
         else
             throw std::runtime_error("unknown category");
         std::printf("force %s: passed\n", argv[1]);

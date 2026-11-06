@@ -1952,6 +1952,62 @@ passent sur Windows et Linux. Les quatre cas passent aussi
 sous ASan/UBSan. Le formatage et le nommage du banc sont
 vérifiés. Voir la [portée de développement](../tools/test/DEVELOPMENT.md).
 
+<a id="spatial-avoidance"></a>
+
+### Éloignement d'un point, sortie et détour — T24v
+
+AVOID_POINT compose `rgn.flee` avec un point fixe daté
+dans le repère du corps. Le profil fournit la distance de
+sécurité. À la coïncidence et à partir de cette distance,
+la préférence est nulle. La régulation et le modèle
+déterminent le freinage effectivement réalisable.
+
+Pour sortir d'une zone de consigne, l'hôte fournit une
+observation de l'ensemble acceptable situé à l'extérieur.
+`resolveSteeringRegion` choisit un point de sortie révisé
+et la composition l'utilise avec ARRIVE. L'appartenance
+porte sur l'ensemble acceptable. Un corps déjà à l'extérieur
+peut garder sa position si elle satisfait ce but. L'hôte
+décide des points acceptables et des autorisations de sortie.
+Les obstacles physiques restent contrôlés pendant la phase
+et son repli.
+
+Pour un détour, le monde de forces reçoit les volumes
+exclus avec sa géométrie. L'hôte ou le planificateur fournit
+le trajet, puis la préparation vérifie la phase nominale
+et le repli. La même autorité applique les étapes admises
+et attend les reçus. Une phase obstruée refuse avant effet.
+La répulsion seule exprime une préférence de vitesse. Une
+zone de consigne peut autoriser une sortie de l'intérieur,
+alors qu'un solide sert au contrôle des collisions.
+[Reynolds, Flee et Obstacle Avoidance](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Nav2, Keepout Zones](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_keepout_filter/navigation2_with_keepout_filter/) ·
+[LaValle, Checking a Path Segment](https://lavalle.pl/planning/node217.html)
+
+Le banc de développement emploie des boîtes fixes, le
+support coplanaire et le volume de forces sous gravité
+uniforme. Le choix des sorties réutilise le
+[résolveur régional](kernel.md#steering-region-target) et
+son budget, en O(N) pour N points. La répulsion utilise
+O(1) calcul et mémoire. Les coûts du détour et des
+contrôles physiques appartiennent à leurs propriétaires.
+
+Au sol et en volume, la sortie choisie permet au corps
+entier de quitter la zone puis de s'arrêter. Un corps
+déjà au repos à l'extérieur conserve sa pose. Le détour
+fourni suit six phases sous la même autorité et se termine
+au repos après 24 pas de forces en 3 s. La projection
+d'évitement modifie les vitesses et le point d'arrêt
+se trouve à 0,084042311 unité du centre, dans une zone
+d'arrivée de rayon 0,125. L'approche directe, la sortie
+obstruée et l'échantillon de sortie périmé sont refusés
+avant déplacement.
+
+Les 20 tests ciblés passent sur Windows et Linux. Les quatre
+cas d'évitement spatial passent aussi avec le banc et le modèle
+Studio instrumentés sous ASan/UBSan. Formatage et nommage du
+banc vérifiés. Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
 <a id="local-steering-desktop"></a>
 
 ### Steering local dans la fenêtre — T24k

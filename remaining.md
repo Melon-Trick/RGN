@@ -272,6 +272,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24u](docs/kernel.md#steering-region-target) choisit une cible
   dans une région hôte et qualifie l'approche sur support et en
   volume, le maintien sur place et les refus physiques.
+  [T24v](docs/studio.md#spatial-avoidance) qualifie l'éloignement
+  d'un point, la sortie d'une zone de consigne et le détour hôte
+  autour d'un volume exclu, avec arrêt observé en Ground et Volume.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.
