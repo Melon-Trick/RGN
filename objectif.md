@@ -5,47 +5,54 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T23b — Studio desktop Linux
+## Tâche courante — T24a — Orbite avec cible de regard indépendante
 
 ### Contexte et exigences
 
-U09, U10, U16 et U17 demandent un Studio utilisable pour tester la
-géométrie et les parcours avec le moteur commun, et des sorties de
-développement explicites. Les contrats CPU étaient qualifiés sur Linux,
-et les captures desktop sur Windows. Les [essais Paper sur serveur](docs/build.md#minecraft-ground-pending)
-restent ouverts dans le backlog, en attente de l'acceptation de l'EULA.
-Le desktop Studio peut être qualifié indépendamment.
+U04–U06 et U19 demandent un steering configurable et composable. L'entrée
+`ORBIT_WHILE_FACING` du [catalogue](docs/steering_coverage.csv) spécifie
+une cible de translation distincte de celle du regard. Le registre reçoit
+déjà une cible angulaire indépendante. Le [suivi orienté du builder](docs/kernel.md#owner-oriented-following)
+lui transmet toujours la cible commune. CIRCLE_STRAFE utilise ce cas
+commun. L'essai [Minecraft sur serveur](docs/build.md#minecraft-ground-pending)
+reste ouvert dans le backlog, en attente de l'acceptation de l'EULA.
 
-### P01 — Exercer la fenêtre et le rendu existants
+### P01 — Prolonger la composition par profil et observation
 
-Réutiliser l'arbre CMake Linux et l'export du kernel, sans nouveau SDK.
-Activer le backend existant X11/GL et cibler le binaire desktop. Exécuter
-les tests de fenêtre dans Xvfb avec Mesa logiciel pour isoler l'affichage
-de test et limiter les sorties aux captures demandées. Le modèle sans
-fenêtre ne couvre pas la présentation ni la lecture du framebuffer.
-WSLg peut aussi présenter une fenêtre sur le bureau, mais dépend du
-compositeur et de la session utilisateur. Ce lot porte sur X11/GLX logiciel.
-[X.Org, Xvfb](https://xorg.freedesktop.org/releases/X11R6.8.2/doc/Xvfb.1.html) ·
-[Mesa, rendu logiciel et cache](https://docs.mesa3d.org/envvars.html) ·
-[Microsoft, WSLg](https://github.com/microsoft/wslg)
+Exposer le choix explicite de la source de la cible de regard dans le
+suivi orienté existant. Le mode commun conserve la cible de translation.
+Le mode indépendant exige un point distinct fourni par le même snapshot
+hôte, avec les métadonnées cinématiques optionnelles déjà contrôlées par
+le registre. Une observation manquante, périmée ou dans un autre repère
+doit refuser avant résolution physique. Le registre réutilise
+`maintain-range`, `strafe` et `face-target`. L'admission et l'autorité
+existantes contrôlent l'ensemble du mouvement et du corps.
+
+Une autre stratégie du registre dupliquerait les calculs des axes.
+Deux lectures hôtes indépendantes pourraient mélanger les versions.
+Un repli automatique vers le centre de l'orbite changerait l'intention
+lorsque la seconde cible disparaît. Le choix conserve une demande
+synchrone et ne suppose ni que le corps puisse tourner et translater
+simultanément, ni que le chemin soit valide dans tous les hôtes.
+[Reynolds, composition et locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
+[Khatib, description de la tâche en position et orientation](https://khatib.stanford.edu/publications/pdfs/Khatib_1987_RA.pdf) ·
+[LaValle, espace des configurations et validation des segments](https://lavalle.pl/planning/ch5.pdf)
 
 ### Critères de fin
 
-1. Construire le desktop et vérifier le lanceur Linux usuel.
-2. Exercer le cycle de fenêtre, les deux mises en page, les quotas
-   et les refus dans le test graphique existant.
-3. Exercer l'arrivée et l'interruption Ground, l'édition publiée,
-   l'arrivée Volume et la reprise en vol du parcours mixte.
-4. Inspecter les captures pour vérifier géométrie, guide, corps et
-   panneau d'inspection. Écarter les résultats du moteur CPU seul.
-5. Documenter les prérequis, la reproduction et les limites dans
-   docs/studio.md. Retirer les sorties temporaires du lot.
+1. Profils et builder sélectionnent la source commune ou indépendante.
+2. Une cible angulaire distincte modifie le regard sans déplacer le centre
+   de l'orbite, sous les mêmes limites configurées.
+3. Les cibles absentes, périmées et hors repère échouent avant la commande,
+   sans repli ni changement d'autorité.
+4. Qualifier la réalisation et les refus du corps entier sur les parcours
+   natifs Ground et Volume via Plan et Session. Conserver la régression
+   CIRCLE_STRAFE en cible commune.
+5. Contrôler les budgets existants, documenter la preuve et la limite de
+   l'intention, puis actualiser son entrée dans le catalogue.
 
 ### Prochaine action
 
-Le [desktop X11/GL](docs/studio.md#desktop-linux-t23b) compile.
-L'aide, dix processus de contrôle et cinq parcours graphiques passent.
-Les sept captures ont été inspectées et les 12,95 Mo de sorties
-temporaires ont été retirés. Solder le lancement avec
-`modules/rgn-studio/run.sh --domain ground --frames 5`. Cette
-commande utilise le package du kernel livré par Gradle.
+Raccorder la cible angulaire à `PathSteeringAxes` et
+`PathSteeringObservation` dans le suivi orienté existant. Étendre ses
+contrats natifs ciblés avant de compter l'intention comme couverte.
