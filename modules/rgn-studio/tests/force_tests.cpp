@@ -6,6 +6,7 @@
 #include "navigation/journey.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/motion/flock.h>
+#include <rgn/motion/formation.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <charconv>
@@ -944,6 +945,133 @@ void flockAdmission() {
                     && prepared.refusal == MovementRefusal::coverage && !f.execution
                     && f.host.physicsSteps == 0 && f.host.snapshot().state == observed.state,
                 "nonmember's overlapping hull prevents a continuous separation proof");
+    }
+}
+
+void formationMotion() {
+    for (const bool ground : {true, false}) {
+        constexpr double responseTime = 2.5;
+        LocalSetup setup;
+        setup.range = SteeringRangeSettings{0, 0, 0, responseTime};
+        LocalFixture f(ground, {}, 12, setup);
+        const std::array<std::size_t, 2> members{0, 1};
+        const std::array oldSlots{FormationSlot{1, {.5, 0, 0}}, FormationSlot{}};
+        const std::array newSlots{FormationSlot{2, {-1, 0, 0}}, FormationSlot{}};
+        std::uint64_t targetWork{};
+        for (unsigned phase = 0; phase < 3; ++phase) {
+            const auto before = f.host.snapshot();
+            const auto snapshot = f.population();
+            require(snapshot.population.has_value(), "current formation population");
+            const auto& population = *snapshot.population;
+            const auto& source = *population.source();
+            const auto revision = source.description().revision;
+            const FormationEpoch current{{LocalFixture::frame, before.time},
+                                         {139, phase == 2 ? 2U : 1U}};
+            const SteeringFrameObservation frame{before.state.position
+                                                     + Vec3{0, ground ? 0. : .2, .2},
+                                                 {0, 0, 1},
+                                                 {0, 1, 0},
+                                                 {.125, 0, .125},
+                                                 {0, .25, 0},
+                                                 current.steering,
+                                                 current.formation};
+            const auto used = f.navigation.used();
+            SteeringOffsetResult target{SteeringStatus::invalidInput, {}};
+            if (phase == 0)
+                target = resolveFormationCenter(
+                    source, {current.formation, revision, members}, current, f.navigation);
+            else if (phase == 1)
+                target = resolveFormationSlot(
+                    frame, oldSlots.front(), current.formation, current, f.navigation);
+            else {
+                const auto stale = resolveAssignedFormationSlot(
+                    source, frame, {{139, 1}, revision, oldSlots}, 0, {1}, current, f.navigation);
+                require(stale.status == SteeringStatus::staleTarget && !stale.target
+                            && f.host.snapshot().state == before.state && !f.execution->pending(),
+                        "old assignment cannot publish a new movement phase");
+                target = resolveAssignedFormationSlot(source,
+                                                      frame,
+                                                      {current.formation, revision, newSlots},
+                                                      0,
+                                                      {1},
+                                                      current,
+                                                      f.navigation);
+            }
+            targetWork += f.navigation.used() - used;
+            require(target.target && target.target->motion, "resolve current formation target");
+            const auto expected =
+                target.target->motion->velocity
+                + (target.target->position - before.state.position) / responseTime;
+            f.intent = {};
+            f.intent.target = target.target->view();
+            f.intent.radial = steeringAlgorithms::maintainRange;
+            const AvoidancePhaseInput avoidance{population, 0, {}, nullptr, true, f.plane};
+            if (phase == 0) {
+                require(f.prepare(avoidance).status == MovementStatus::ready && f.execution,
+                        "prepare the shared center under the physical owner");
+                f.tick(ExecutionEvent::began);
+            } else {
+                const auto continuation =
+                    f.builder.continueSteeringExecution(*f.execution,
+                                                        f.world,
+                                                        f.model,
+                                                        f.registry,
+                                                        f.intent,
+                                                        before,
+                                                        .5,
+                                                        &avoidance,
+                                                        f.world.boundaryPermit());
+                require(continuation.preparation.status == MovementStatus::ready
+                            && continuation.proposal.command
+                            && continuation.proposal.command->execution() == LocalFixture::grant,
+                        "continue with fixed and assigned slots under the same authority");
+                f.settle(*continuation.proposal.command, ExecutionEvent::began);
+            }
+            f.intent = {};
+            f.advancePhase(true);
+            const auto after = f.host.snapshot();
+            require(after.owner == LocalFixture::grant
+                        && after.state.position != before.state.position
+                        && bool(after.state.support) == ground
+                        && (after.state.velocity - expected).length() < 1e-7,
+                    "physical velocity follows the formation reference with position correction");
+            if (phase == 2)
+                require(after.state.velocity.z < 0,
+                        "fresh assignment changes the observed direction");
+        }
+        const auto end = settleSpatialStop(f);
+        require(!end.owner && end.state.velocity == Vec3{} && targetWork == 9,
+                "formation phases and stop settled, with bounded target work");
+        std::printf("formation %s target_work=%llu steps=%llu\n",
+                    ground ? "ground" : "volume",
+                    static_cast<unsigned long long>(targetWork),
+                    static_cast<unsigned long long>(f.host.physicsSteps));
+    }
+}
+
+void formationBlocked() {
+    for (const bool ground : {true, false}) {
+        LocalSetup setup;
+        setup.range = SteeringRangeSettings{0, 0, 0, 1};
+        LocalFixture f(ground, {}, 12, setup);
+        const auto before = f.host.snapshot();
+        const auto origin = before.state.position;
+        f.scene.physics.obstacles = {
+            *Aabb::fromCorners(origin + Vec3{.35, -.3, -.3}, origin + Vec3{.5, .3, .3})};
+        const FormationEpoch epoch{{LocalFixture::frame, before.time}, {139, 1}};
+        const SteeringFrameObservation frame{
+            origin, {1, 0, 0}, {0, 1, 0}, {}, {}, epoch.steering, epoch.formation};
+        const auto target =
+            resolveFormationSlot(frame, {1, {2, 0, 0}}, epoch.formation, epoch, f.navigation);
+        require(target.target.has_value(), "fixed slot remains a valid geometric target");
+        f.intent = {};
+        f.intent.target = target.target->view();
+        f.intent.radial = steeringAlgorithms::maintainRange;
+        const auto result = prepareLocal(f);
+        require(result.status == MovementStatus::refused
+                    && result.refusal == MovementRefusal::collision && !f.execution
+                    && f.host.physicsSteps == 0 && f.host.snapshot().state == before.state,
+                "obstacle rejects the proposed approach before any actuation");
     }
 }
 
@@ -2016,6 +2144,10 @@ int main(int argc, char** argv) {
             flockMotion();
         else if (category == "flock-admission")
             flockAdmission();
+        else if (category == "formation-motion")
+            formationMotion();
+        else if (category == "formation-blocked")
+            formationBlocked();
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

@@ -140,7 +140,8 @@ if(BUILD_TESTING)
                      hover-stationary hover-recovery hover-freshness hover-refusals
                      hold-radius-recovery leash-continuous leash-interruption leash-refusals
                      avoid-point avoid-region-exit avoid-region-detour avoid-region-refusals
-                     wander-motion roam-confinement flock-motion flock-admission)
+                     wander-motion roam-confinement flock-motion flock-admission
+                     formation-motion formation-blocked)
         add_test(NAME "rgn.studio-force-${category}" COMMAND rgn.studio-force "${category}")
         set_tests_properties("rgn.studio-force-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

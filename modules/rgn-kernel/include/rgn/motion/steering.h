@@ -247,7 +247,8 @@ enum class SteeringStatus {
     missingDisplacementPrediction,
     staleDisplacementPrediction,
     predictionHorizonExceeded,
-    missingRegionCandidate
+    missingRegionCandidate,
+    missingFormationTarget
 };
 struct SteeringOffsetResult {
     SteeringStatus status;

@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T24z reconstruit `rgn.steering-target-contracts`,
+`rgn.steering-axes-contracts`, `rgn.steering-execution-contracts`
+et `rgn.studio-force`. Filtres noyau
+`^rgn[.](steering-target-(formation-|offset-|flock-|region-|composition$|resources$)|steering-(axes|execution)-relative-pose($|-))`
+et Studio `^rgn[.]studio-force-(formation-|flock-|local-|avoid-region-)`.
+Sous ASan/UBSan, exécuter `formation-center`, `formation-slots`
+et `formation-revisions` dans `rgn.steering-target-sanitized`,
+puis `formation-motion` et `formation-blocked` dans
+`rgn.studio-force-sanitized`.
+
 T24y reconstruit `rgn.steering-target-contracts`,
 `rgn.neighbor-contracts` et `rgn.studio-force`. Filtres noyau
 `^rgn[.](steering-target-(flock-|composition$|resources$)|neighbor-)`

@@ -7130,6 +7130,68 @@ catégories passent sous ASan/UBSan. Le formatage et le
 nommage des six unités et des deux en-têtes sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="formation-reference"></a>
+
+## Centre, emplacement et affectation de formation — T24z
+
+FORMATION_CENTER calcule les moyennes de position et de
+vitesse sur la liste explicite des membres du snapshot.
+La liste est strictement ordonnée par index et identifiée
+par les révisions de la formation et de la population.
+Un membre dont la vitesse est inconnue empêche de publier
+un centre cinématique. L'hôte peut partager le résultat
+pendant l'epoch dont il est issu.
+
+FORMATION_SLOT réutilise le repère fourni par l'hôte.
+Le décalage tourne avec lui. La vitesse instantanée
+additionne la vitesse du repère et le produit vectoriel
+de sa vitesse angulaire avec le bras du décalage.
+SLOT_FOLLOW sélectionne l'emplacement à l'index du corps
+dans une table d'affectations liée au snapshot. Le corps,
+la révision, le repère et l'epoch doivent correspondre.
+L'hôte choisit et révise les affectations. Le résolveur
+ne réaffecte aucun autre membre et n'ordonne aucun mouvement.
+
+Les trois cibles composent MAINTAIN_RANGE à distance
+préférée nulle pour ajouter à la vitesse de la cible
+une correction de position. Le profil borne la réponse.
+L'évitement et l'autorité physique restent nécessaires.
+Un changement d'affectation ne prend effet qu'à une
+nouvelle proposition. Un emplacement géométriquement
+valide peut être inaccessible au corps.
+
+Le centre observé réagit aux membres présents et un
+repère piloté peut conserver une orientation alors que
+les vitesses des membres s'annulent. Un repère calé sur
+un leader suit ses virages. Un décalage exprimé dans le
+monde laisserait l'emplacement fixe pendant une rotation.
+[Balch et Arkin, références de formation](https://sites.cc.gatech.edu/ai/robot-lab/tmr/formjour.pdf) ·
+[Lewis et Tan, structure virtuelle](https://karhan-tan.github.io/Publications/KarHanTan1996Virtual.pdf) ·
+[Reynolds, suivi décalé](https://www.red3d.com/cwr/steer/LeaderFollow.html)
+
+Pour M membres, le centre demande un crédit initial
+et un par membre. Les moyennes progressives réutilisent
+le calcul du voisinage de groupe en O(M) travail et O(1)
+mémoire locale. Un emplacement fixe utilise deux crédits
+et une affectation trois, en O(1). Les résultats retiennent
+uniquement les données de la cible, sans allocation ni
+copie des listes de membres ou des affectations. Le coût
+du snapshot et celui du mouvement sont distincts.
+
+Le banc enchaîne le centre, un emplacement fixe puis une
+affectation révisée sous la même autorité. La résolution
+utilise neuf crédits au total, dont un pour l'affectation
+périmée. Le corps change de direction après la nouvelle
+affectation et s'arrête après treize pas physiques.
+Un obstacle bloque la proposition d'approche sans pas
+appliqué, sur support et en volume.
+
+Les cinq nouvelles catégories et les vingt-trois régressions
+ciblées passent sur Windows et Linux. Les cinq nouvelles
+catégories passent sous ASan/UBSan. Le formatage et le
+nommage ont été vérifiés sur les fichiers touchés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

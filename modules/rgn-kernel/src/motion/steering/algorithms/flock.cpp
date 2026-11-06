@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../detail/flock_sample.h"
+#include "../detail/vector_mean.h"
 #include <rgn/motion/avoidance.h>
 #include <rgn/support/interval_arithmetic.h>
 #include <algorithm>
@@ -31,21 +32,6 @@ std::optional<Aabb> queryEnvelope(Vec3 position, double radius, double hull) noe
         return {};
     return Aabb::fromCorners({x.lo, y.lo, z.lo}, {x.hi, y.hi, z.hi});
 }
-Vec3 interpolate(Vec3 left, Vec3 right, double amount) noexcept {
-    return {std::lerp(left.x, right.x, amount),
-            std::lerp(left.y, right.y, amount),
-            std::lerp(left.z, right.z, amount)};
-}
-struct MeanVelocity {
-    std::size_t count{};
-    std::optional<Vec3> value;
-    void offer(std::optional<Vec3> sample) noexcept {
-        if (!sample)
-            return;
-        ++count;
-        value = value ? interpolate(*value, *sample, 1 / static_cast<double>(count)) : *sample;
-    }
-};
 std::optional<Vec3> blend(const FlockPreferences& preferences,
                           const FlockSettings& settings) noexcept {
     const std::array values{preferences.separation, preferences.cohesion, preferences.alignment};
@@ -64,7 +50,8 @@ std::optional<Vec3> blend(const FlockPreferences& preferences,
         if (weight == 0)
             continue;
         total += weight;
-        result = result ? interpolate(*result, *values[i], weight / total) : values[i];
+        result =
+            result ? steering_detail::interpolate(*result, *values[i], weight / total) : values[i];
     }
     return result;
 }
@@ -129,7 +116,7 @@ FlockResult evaluateFlock(const AvoidancePopulation& population,
     // O(K) accumulation and O(1) local state beyond caller-owned index scratch.
     // Interpolating the running means avoids unbounded velocity/position sums.
     // The spatial query and physical admission are separate work.
-    MeanVelocity separation, cohesion, alignment;
+    steering_detail::VectorMean separation, cohesion, alignment;
     for (const auto index : scratch.first(query.count)) {
         if (!work.consume(1))
             return fail(NeighborStatus::workLimit);

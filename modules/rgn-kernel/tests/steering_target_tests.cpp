@@ -2,6 +2,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/motion/avoidance.h>
 #include <rgn/motion/flock.h>
+#include <rgn/motion/formation.h>
 #include "support/tracking_resource.h"
 #include <array>
 #include <cmath>
@@ -526,7 +527,7 @@ void randomPointSampling() {
                 && empty.status == SteeringStatus::missingRegionCandidate && work.used() == 7,
             "stale, selected malformed and empty input are explicit");
 }
-struct FlockFixture {
+struct NeighborhoodFixture {
     static constexpr SourceRevision frame{130, 1};
     rgn_tests::TrackingResource memory;
     WorkBudget work{10000};
@@ -559,7 +560,7 @@ struct FlockFixture {
 };
 
 void flockPreferences() {
-    FlockFixture f;
+    NeighborhoodFixture f;
     const std::array actors{f.actor(1, {}),
                             f.actor(2, {1, 0, 0}, {0, 0, 2}),
                             f.actor(3, {0, 1, 0}, {9, 9, 9}, NeighborKnowledge::positionOnly),
@@ -622,7 +623,7 @@ void flockPreferences() {
 }
 
 void flockLimits() {
-    FlockFixture f;
+    NeighborhoodFixture f;
     std::array actors{f.actor(1, {}), f.actor(2, {1.875, 0, 0})};
     actors.back().envelope = *Aabb::fromCorners({2.25, -.125, -.125}, {2.5, .125, .125});
     const auto snapshot = f.make(actors);
@@ -673,6 +674,114 @@ void flockLimits() {
                 sizeof(scratch),
                 static_cast<unsigned long long>(result.work));
 }
+void formationCenter() {
+    NeighborhoodFixture f;
+    const std::array actors{f.actor(1, {}),
+                            f.actor(2, {4, 2, -2}, {2, 0, 1}),
+                            f.actor(3, {6, 4, 2}, {4, 0, 1}, NeighborKnowledge::positionOnly)};
+    const auto snapshot = f.make(actors);
+    const auto& source = *snapshot.source();
+    const FormationEpoch expected{{f.frame, 2}, {137, 1}};
+    const std::array<std::size_t, 2> roster{0, 1}, reversed{1, 0}, unknown{0, 2};
+    const FormationMembers members{expected.formation, source.description().revision, roster};
+    const auto allocations = f.memory.allocations;
+    WorkBudget work(3);
+    const auto center = resolveFormationCenter(source, members, expected, work);
+    require(center.status == SteeringStatus::ready && center.target && center.target->motion
+                && center.target->position == Vec3{2, 1, -1}
+                && center.target->motion->velocity == Vec3{1, 0, .5}
+                && center.target->motion->observation == expected.formation
+                && center.target->motion->timeModel == SteeringTargetTimeModel::instantaneous
+                && work.used() == 3 && f.memory.allocations == allocations,
+            "centroid only includes the declared roster and retains no snapshot storage");
+    WorkBudget limited(2);
+    const auto shortResult = resolveFormationCenter(source, members, expected, limited);
+    const auto missing = resolveFormationCenter(
+        source, {members.formation, members.population, {}}, expected, f.work);
+    const auto malformed = resolveFormationCenter(
+        source, {members.formation, members.population, reversed}, expected, f.work);
+    const auto unknownVelocity = resolveFormationCenter(
+        source, {members.formation, members.population, unknown}, expected, f.work);
+    require(shortResult.status == SteeringStatus::workLimit && !shortResult.target
+                && missing.status == SteeringStatus::missingFormationTarget && !missing.target
+                && malformed.status == SteeringStatus::invalidInput && !malformed.target
+                && unknownVelocity.status == SteeringStatus::missingTargetMotion
+                && !unknownVelocity.target,
+            "incomplete roster, ordering and motion never publish a partial centroid");
+}
+
+void formationSlots() {
+    const FormationEpoch expected{{{130, 1}, 2}, {137, 1}};
+    SteeringFrameObservation frame{{10, 2, 0},
+                                   {1, 0, 0},
+                                   {0, 1, 0},
+                                   {1, 0, 3},
+                                   {0, 2, 0},
+                                   expected.steering,
+                                   expected.formation};
+    const FormationSlot slot{1, {2, 1, 0}};
+    WorkBudget work(4);
+    const auto direct = resolveFormationSlot(frame, slot, expected.formation, expected, work);
+    frame.forward = {0, 0, 1};
+    const auto rotated = resolveFormationSlot(frame, slot, expected.formation, expected, work);
+    require(direct.target && direct.target->motion && direct.target->position == Vec3{12, 2, -1}
+                && direct.target->motion->velocity == Vec3{-1, 0, -1} && rotated.target
+                && rotated.target->motion && rotated.target->position == Vec3{11, 2, 2}
+                && rotated.target->motion->velocity == Vec3{5, 0, 1} && work.used() == 4,
+            "rotating slot rotates its offset and adds the tangential velocity");
+    frame.upHint = frame.forward;
+    WorkBudget invalidWork(2), insufficient(1);
+    require(
+        resolveFormationSlot(frame, slot, expected.formation, expected, invalidWork).status
+                == SteeringStatus::invalidInput
+            && resolveFormationSlot(frame, slot, expected.formation, expected, insufficient).status
+                   == SteeringStatus::workLimit,
+        "invalid basis and exhausted geometry work refuse a fixed slot");
+}
+
+void formationRevisions() {
+    NeighborhoodFixture f;
+    const std::array actors{f.actor(1, {}), f.actor(2, {4, 0, 0})};
+    const auto snapshot = f.make(actors);
+    const auto& source = *snapshot.source();
+    const FormationEpoch first{{f.frame, 2}, {137, 1}}, current{first.steering, {137, 2}};
+    SteeringFrameObservation frame{
+        {10, 2, 0}, {0, 0, 1}, {0, 1, 0}, {1, 0, 3}, {0, 2, 0}, first.steering, first.formation};
+    const std::array oldSlots{FormationSlot{1, {2, 1, 0}}, FormationSlot{}};
+    const std::array newSlots{FormationSlot{2, {-1, 0, 0}}, FormationSlot{}};
+    const auto revision = source.description().revision;
+    const FormationAssignments previous{first.formation, revision, oldSlots};
+    const FormationAssignments next{current.formation, revision, newSlots};
+    const auto old = resolveAssignedFormationSlot(source, frame, previous, 0, {1}, first, f.work);
+    const auto staleFrame =
+        resolveAssignedFormationSlot(source, frame, next, 0, {1}, current, f.work);
+    frame.revision = current.formation;
+    const auto staleMap =
+        resolveAssignedFormationSlot(source, frame, previous, 0, {1}, current, f.work);
+    const auto wrongBody =
+        resolveAssignedFormationSlot(source, frame, next, 0, {2}, current, f.work);
+    const auto noSlot = resolveAssignedFormationSlot(source, frame, next, 1, {2}, current, f.work);
+    WorkBudget work(3);
+    const auto reassigned =
+        resolveAssignedFormationSlot(source, frame, next, 0, {1}, current, work);
+    const std::array<std::size_t, 1> roster{0};
+    const auto staleTime = resolveFormationCenter(
+        source, {current.formation, revision, roster}, {{f.frame, 3}, current.formation}, f.work);
+    const auto differentFrame = resolveFormationCenter(
+        source, {current.formation, revision, roster}, {{{99, 1}, 2}, current.formation}, f.work);
+    require(old.target && old.target->position == Vec3{11, 2, 2}
+                && staleFrame.status == SteeringStatus::staleTarget && !staleFrame.target
+                && staleMap.status == SteeringStatus::staleTarget && !staleMap.target
+                && wrongBody.status == SteeringStatus::staleTarget && !wrongBody.target
+                && noSlot.status == SteeringStatus::missingFormationTarget && !noSlot.target
+                && reassigned.target && reassigned.target->motion
+                && reassigned.target->position == Vec3{10, 2, -1}
+                && reassigned.target->motion->observation == current.formation && work.used() == 3
+                && staleTime.status == SteeringStatus::staleTarget
+                && differentFrame.status == SteeringStatus::incompatibleFrame,
+            "only a current snapshot, frame and assignment resolve the body slot");
+    std::printf("formation assignment work=%llu\n", static_cast<unsigned long long>(work.used()));
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -705,6 +814,12 @@ int main(int argc, char** argv) {
             flockPreferences();
         else if (name == "flock-limits")
             flockLimits();
+        else if (name == "formation-center")
+            formationCenter();
+        else if (name == "formation-slots")
+            formationSlots();
+        else if (name == "formation-revisions")
+            formationRevisions();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

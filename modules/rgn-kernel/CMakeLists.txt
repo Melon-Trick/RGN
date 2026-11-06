@@ -51,6 +51,8 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/select_random_point.cpp
     src/motion/steering/algorithms/separate.cpp src/motion/steering/algorithms/cohere.cpp
     src/motion/steering/algorithms/align.cpp src/motion/steering/algorithms/flock.cpp
+    src/motion/steering/algorithms/formation_center.cpp src/motion/steering/algorithms/formation_slot.cpp
+    src/motion/steering/algorithms/slot_follow.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -100,6 +102,7 @@ install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_buil
     include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h
     include/rgn/movement/anchor_boundary.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h include/rgn/motion/flock.h
+    include/rgn/motion/formation.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
@@ -285,7 +288,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.steering-target-contracts PRIVATE RGN::Kernel)
     foreach(category configuration geometry composition validity resources offset-frame offset-validity
             region-selection region-contracts wander-sampling random-point-sampling
-            flock-preferences flock-limits)
+            flock-preferences flock-limits formation-center formation-slots formation-revisions)
         add_test(NAME "rgn.steering-target-${category}" COMMAND rgn.steering-target-contracts "${category}")
         set_tests_properties("rgn.steering-target-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
