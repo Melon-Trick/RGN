@@ -750,7 +750,40 @@ Counts apply(NavigationPlan& plan,
     }
     return {work.used(), physics.used(), host.physicsSteps};
 }
-Counts groundUsing(std::string_view strategy) {
+enum class JourneyGoal {
+    fixed,
+    sampledReachable,
+    sampledBlocked
+};
+Vec3 journeyGoal(JourneyGoal mode, Vec3 reachable, Vec3 blocked, WorkBudget& work) {
+    if (mode == JourneyGoal::fixed)
+        return reachable;
+    const SteeringEpoch epoch{{110, 1}, 0};
+    const std::array points{blocked, reachable};
+    const bool reaches = mode == JourneyGoal::sampledReachable;
+    const SteeringExplorationSample sample{0, reaches ? 0U : 1U};
+    const auto chosen = selectSteeringRandomPoint({points, epoch, {111, 1}}, epoch, sample, work);
+    require(chosen.target && chosen.target->index == (reaches ? 1U : 0U)
+                && chosen.nextOffset == sample.offset + 1,
+            "sample one specific destination without substitution");
+    return chosen.target->observation.position;
+}
+
+void requireUnreachable(NavigationBuild& built) {
+    if (built.plan) {
+        for (unsigned tick = 0;
+             tick < 10000 && built.plan->report().phase == NavigationPhase::planning;
+             ++tick)
+            built.plan->advance(64);
+        require(built.plan->report().phase == NavigationPhase::failed
+                    && !built.plan->execution({105, 1}),
+                "inaccessible plan publishes no execution");
+    } else
+        require(built.problem.issue != NavigationIssue::none,
+                "inaccessible endpoint explicitly refused");
+}
+
+Counts groundUsing(std::string_view strategy, JourneyGoal goal = JourneyGoal::fixed) {
     rgn_tests::GroundScene scene;
     WorkBudget work(credits);
     auto values = settings();
@@ -758,7 +791,7 @@ Counts groundUsing(std::string_view strategy) {
     auto config = resolved(values);
     SearchRegistry registry;
     MovementState initial{{1, 0, 0}, {}, MovementSupport{1}, 0},
-        terminal{{7, 0, 0}, {}, MovementSupport{2}, 0};
+        terminal{journeyGoal(goal, {7, 0, 0}, {10, 0, 0}, work), {}, MovementSupport{2}, 0};
     auto built = NavigationBuilder()
                      .body({1}, scene.host)
                      .configuration(config)
@@ -766,6 +799,10 @@ Counts groundUsing(std::string_view strategy) {
                      .movements(scene.choices)
                      .ground(*scene.mesh, scene.host, {.75, 1}, {1000, 1 << 22})
                      .build(initial, terminal, {50, 1}, work, scene.memory);
+    if (goal == JourneyGoal::sampledBlocked) {
+        requireUnreachable(built);
+        return {};
+    }
     require(bool(built.plan), "Ground provider composed");
     ForceHost host(scene.host,
                    scene.host,
@@ -1061,7 +1098,8 @@ void snapshotLifetime() {
 }
 Counts volumeCase(std::optional<double> stopAt,
                   bool edited,
-                  std::string_view strategy = searchAlgorithms::aStar) {
+                  std::string_view strategy = searchAlgorithms::aStar,
+                  JourneyGoal goal = JourneyGoal::fixed) {
     rgn_tests::TrackingResource memory;
     rgn_tests::BoxVolumeGeometry geometry;
     geometry.solids = {rgn_tests::box({7, 0, 0}, {9, 12, 12})};
@@ -1087,7 +1125,8 @@ Counts volumeCase(std::optional<double> stopAt,
     values.strategy = strategy;
     auto config = resolved(values);
     SearchRegistry registry;
-    MovementState initial{{2, 4, 4}, {}, {}, 0}, terminal{{14, 4, 4}, {}, {}, 0};
+    MovementState initial{{2, 4, 4}, {}, {}, 0},
+        terminal{journeyGoal(goal, {14, 4, 4}, {8, 4, 4}, work), {}, {}, 0};
     auto planned = NavigationBuilder()
                        .body({1}, world)
                        .configuration(config)
@@ -1095,6 +1134,10 @@ Counts volumeCase(std::optional<double> stopAt,
                        .movements(choices)
                        .volume(*built.volume, variants, {1 << 20, 1 << 20, 1024})
                        .build(initial, terminal, {62, 1}, work, memory);
+    if (goal == JourneyGoal::sampledBlocked) {
+        requireUnreachable(planned);
+        return {};
+    }
     require(bool(planned.plan), "Volume movement provider composed");
     NoContacts contacts;
     ForceHost host(world,
@@ -1136,6 +1179,14 @@ void journeys() {
     }
     for (double time : {.25, 4.25, 10.25})
         volumeCase(time, time == 4.25);
+}
+void randomPointJourneys() {
+    const auto strategy = searchAlgorithms::aStar;
+    const auto ground = groundUsing(strategy, JourneyGoal::sampledReachable);
+    const auto volume = volumeCase({}, false, strategy, JourneyGoal::sampledReachable);
+    require(ground.steps > 0 && volume.steps > 0, "sampled goals have observed physical arrivals");
+    groundUsing(strategy, JourneyGoal::sampledBlocked);
+    volumeCase({}, false, strategy, JourneyGoal::sampledBlocked);
 }
 WaypointTarget waypointAt(const WaypointCursor& cursor,
                           WaypointRouteRevision stamp,
@@ -1304,17 +1355,7 @@ void unreachableWaypoint(WaypointCursor& cursor,
                          WaypointRouteRevision stamp,
                          const WaypointTarget& target,
                          NavigationBuild& built) {
-    if (built.plan) {
-        for (unsigned tick = 0;
-             tick < 10000 && built.plan->report().phase == NavigationPhase::planning;
-             ++tick)
-            built.plan->advance(64);
-        require(built.plan->report().phase == NavigationPhase::failed
-                    && !built.plan->execution({105, 1}),
-                "inaccessible plan publishes no execution");
-    } else
-        require(built.problem.issue != NavigationIssue::none,
-                "inaccessible endpoint explicitly refused");
+    requireUnreachable(built);
     require(waypointAt(cursor, stamp, target.index).position == target.position,
             "inaccessible target remains current");
 }
@@ -1615,6 +1656,8 @@ int main(int argc, char** argv) {
             selection();
         else if (category == "journeys")
             journeys();
+        else if (category == "random-point-journeys")
+            randomPointJourneys();
         else if (category == "waypoint-order")
             waypointOrder();
         else if (category == "waypoint-receipts")

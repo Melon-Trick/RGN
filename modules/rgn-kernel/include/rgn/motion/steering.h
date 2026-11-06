@@ -280,6 +280,47 @@ struct SteeringRegionResult {
                                                          Vec3 observedPosition,
                                                          SteeringEpoch expected,
                                                          WorkBudget&) noexcept;
+// The host chooses the seed and owns progress. Keep a proposal's nextOffset
+// only when its movement has been settled as intended. Failure returns the
+// input offset without refunding work. Identical seed/offset replay the draws.
+struct SteeringExplorationSample {
+    std::uint64_t seed, offset;
+};
+struct SteeringWanderSettings {
+    double speed, maximumTurn; // World length/time and radians per proposal.
+};
+struct SteeringWanderResult {
+    SteeringStatus status;
+    std::optional<SteeringDirectionTarget> target;
+    std::uint64_t nextOffset;
+};
+// With a plane normal, project the previous heading onto that plane. A
+// heading without a direction in the requested space cannot start a turn.
+[[nodiscard]] SteeringWanderResult proposeSteeringWander(Vec3 previousHeading,
+                                                         std::optional<Vec3> planeNormal,
+                                                         SteeringWanderSettings,
+                                                         SteeringExplorationSample,
+                                                         WorkBudget&) noexcept;
+struct SteeringDestinationSet {
+    std::span<const Vec3> points;
+    SteeringEpoch epoch;
+    SourceRevision revision;
+};
+struct SteeringRandomPoint {
+    std::size_t index;
+    SteeringTargetObservation observation;
+};
+struct SteeringRandomPointResult {
+    SteeringStatus status;
+    std::optional<SteeringRandomPoint> target;
+    std::uint64_t nextOffset;
+};
+// Sample an index uniformly from the current host list, with one work credit
+// per draw. The result is a destination proposal, independent of reachability.
+[[nodiscard]] SteeringRandomPointResult selectSteeringRandomPoint(const SteeringDestinationSet&,
+                                                                  SteeringEpoch expected,
+                                                                  SteeringExplorationSample,
+                                                                  WorkBudget&) noexcept;
 struct SteeringLocalPose {
     Vec3 offset, forward, upHint; // All three vectors in the reference's local basis.
 };

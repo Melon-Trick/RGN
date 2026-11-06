@@ -278,6 +278,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24w](docs/kernel.md#waypoint-cursor) compose la patrouille et
   l'aller-retour avec les arrivées observées Ground et Volume.
   Un refus de trajet conserve le point courant.
+  [T24x](docs/kernel.md#steering-exploration) compose la dérive bornée,
+  le confinement et le tirage de destinations avec les contrôles
+  Ground et Volume, sur une graine et des crédits explicites.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

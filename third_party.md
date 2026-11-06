@@ -36,6 +36,19 @@ Ground, sans `rcAllocSetCustom` ni fallback malloc. Ce code n'est pas une API
 Recast publique. À la demande de l'utilisateur, il appartient aux sources Ground,
 sans dossier vendor kernel ; licence et provenance restent conservées. Voir [les limites et validations](docs/kernel.md#ground-backend).
 
+## Tirage local pour le steering
+
+Le calcul de mot dans `motion/steering/detail/exploration_random.h`
+reprend la permutation et l'incrément SplitMix64 de la référence
+2015 de Sebastiano Vigna. La référence dédie ces droits au domaine
+public dans la mesure permise et accorde une permission d'usage,
+de copie, de modification et de distribution sans garantie.
+L'adaptation calcule le mot à un index explicite avec des entiers
+non signés, sans reprendre l'état statique de la référence.
+Aucune source n'est téléchargée pendant la compilation ou l'exécution.
+[Source et avis amont](https://prng.di.unimi.it/splitmix.c) ·
+[Steele et al., Fast Splittable Pseudorandom Number Generators](https://doi.org/10.1145/2714064.2660195)
+
 ## Matériaux Studio et provenance du moteur retiré
 
 Les snapshots Sokol (`c0db757ea10cbe40aa8398aa378b2b5aae0278b2`) et Dear ImGui

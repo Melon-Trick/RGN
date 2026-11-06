@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+T24x reconstruit `rgn.steering-target-contracts`,
+`rgn.navigation-contracts` et `rgn.studio-force`. Filtres noyau
+`^rgn[.](steering-target-(wander-|random-point-|region-|composition$|resources$)|navigation-(random-point-|waypoint-|journeys$))`,
+et Studio `^rgn[.]studio-force-(wander-motion|roam-confinement|leash-|avoid-|local-)`.
+Sous ASan/UBSan, exécuter `wander-sampling` et
+`random-point-sampling` dans `rgn.steering-target-sanitized`,
+`random-point-journeys` dans `rgn.navigation-sanitized`, puis
+`wander-motion` et `roam-confinement` dans `rgn.studio-force-sanitized`.
+Le test Studio instrumente son hôte. Les échantillonneurs
+sont instrumentés par les deux cibles du noyau.
+
 T24w reconstruit `rgn.navigation-contracts` sur Windows et Linux et
 rejoue `^rgn[.]navigation-(waypoint-|journeys$|selection$|snapshot-(admission|interruption|receipts|isolation|lifetime)$)`.
 Rejouer `waypoint-order`, `waypoint-receipts`, `waypoint-ground`

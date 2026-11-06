@@ -444,6 +444,88 @@ void resources() {
            SteeringStatus::callbackFailure);
 }
 }
+namespace {
+void wanderSampling() {
+    constexpr double turn = .15;
+    for (const auto normal : {std::optional{Vec3{0, 2, 0}}, std::optional<Vec3>{}}) {
+        WorkBudget work(128);
+        SteeringExplorationSample sample{0, 0};
+        Vec3 heading{1, 0, 0};
+        bool turnedOutOfPlane = false;
+        for (unsigned step = 0; step < 32; ++step) {
+            WorkBudget replay(2);
+            const auto target = proposeSteeringWander(heading, normal, {2, turn}, sample, work);
+            const auto again = proposeSteeringWander(heading, normal, {2, turn}, sample, replay);
+            require(target.status == SteeringStatus::ready && target.target && again.target
+                        && target.target->direction == again.target->direction
+                        && target.target->speed == 2
+                        && target.nextOffset == sample.offset + (normal ? 1 : 2),
+                    "deterministic bounded heading and draw count");
+            const auto direction = target.target->direction;
+            require(std::abs(direction.length() - 1) < 1e-12
+                        && dot(*heading.unit(), direction) >= std::cos(turn) - 1e-12
+                        && (!normal || direction.y == 0),
+                    "heading stays in the configured angular bound and plane");
+            turnedOutOfPlane = turnedOutOfPlane || std::abs(direction.y) > 1e-6;
+            sample.offset = target.nextOffset;
+            heading = direction;
+        }
+        require(work.used() == sample.offset && (normal || turnedOutOfPlane),
+                "spatial wander does not silently project onto a plane");
+    }
+    WorkBudget work(4), insufficient(1);
+    const auto refused = proposeSteeringWander({1, 0, 0}, {}, {1, .2}, {0, 4}, insufficient);
+    const auto noDirection = proposeSteeringWander({0, 2, 0}, Vec3{0, 1, 0}, {1, .2}, {0, 4}, work);
+    const auto fixed = proposeSteeringWander({1, 1, 0}, Vec3{0, 1, 0}, {1, 0}, {0, 4}, work);
+    const auto overflow = proposeSteeringWander(
+        {1, 0, 0}, {}, {1, .2}, {0, std::numeric_limits<std::uint64_t>::max() - 1}, work);
+    require(refused.status == SteeringStatus::workLimit && !refused.target
+                && refused.nextOffset == 4 && insufficient.used() == 0
+                && noDirection.status == SteeringStatus::undefinedDirection && fixed.target
+                && fixed.target->direction == Vec3{1, 0, 0}
+                && overflow.status == SteeringStatus::numericRange && work.used() == 1,
+            "planar projection, zero turn, atomic work reservation and offset limit");
+}
+
+void randomPointSampling() {
+    const SteeringEpoch epoch{{5, 1}, 10};
+    std::array points{Vec3{1, 0, 0}, Vec3{2, 0, 0}, Vec3{3, 0, 0}};
+    SteeringDestinationSet destinations{points, epoch, {6, 1}};
+    WorkBudget work(16);
+    for (std::uint64_t offset = 0; offset < points.size(); ++offset) {
+        const auto choice = selectSteeringRandomPoint(destinations, epoch, {17, offset}, work);
+        require(choice.status == SteeringStatus::ready && choice.target
+                    && choice.target->index == offset
+                    && choice.target->observation.position == points[offset]
+                    && choice.target->observation.motion
+                    && choice.target->observation.motion->sampledAt == epoch.time
+                    && choice.target->observation.motion->observation == destinations.revision
+                    && choice.nextOffset == offset + 1,
+                "known sequence, exact target provenance and deterministic draw count");
+    }
+    constexpr auto zeroFirstWordSeed = UINT64_C(0x61c8864680b583eb);
+    WorkBudget single(1);
+    const auto rejected =
+        selectSteeringRandomPoint(destinations, epoch, {zeroFirstWordSeed, 0}, single);
+    const auto retry = selectSteeringRandomPoint(destinations, epoch, {zeroFirstWordSeed, 0}, work);
+    require(rejected.status == SteeringStatus::workLimit && !rejected.target
+                && rejected.nextOffset == 0 && single.used() == 1 && retry.target
+                && retry.nextOffset == 2 && work.used() == 5,
+            "modulo rejection is charged and never returns partial progress");
+    const auto stale = selectSteeringRandomPoint(destinations, {epoch.frame, 11}, {17, 0}, work);
+    points.front().x = std::numeric_limits<double>::quiet_NaN();
+    const auto malformed = selectSteeringRandomPoint(destinations, epoch, {17, 0}, work);
+    const auto other = selectSteeringRandomPoint(destinations, epoch, {17, 1}, work);
+    destinations.points = {};
+    const auto empty = selectSteeringRandomPoint(destinations, epoch, {17, 0}, work);
+    require(stale.status == SteeringStatus::staleTarget && !stale.target
+                && malformed.status == SteeringStatus::invalidInput && malformed.nextOffset == 0
+                && other.target && other.target->index == 1
+                && empty.status == SteeringStatus::missingRegionCandidate && work.used() == 7,
+            "stale, selected malformed and empty input are explicit");
+}
+} // namespace
+
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "one target category");
@@ -466,6 +548,10 @@ int main(int argc, char** argv) {
             regionSelection();
         else if (name == "region-contracts")
             regionContracts();
+        else if (name == "wander-sampling")
+            wanderSampling();
+        else if (name == "random-point-sampling")
+            randomPointSampling();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

@@ -7001,6 +7001,75 @@ ASan/UBSan. Le formatage et le nommage des deux unités et des
 deux en-têtes touchés sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="steering-exploration"></a>
+
+## Dérive, confinement et destinations aléatoires — T24x
+
+`proposeSteeringWander` calcule une consigne `MOVE_DIRECTION`
+à partir du cap précédent, de la vitesse et de l'angle maximal
+fournis. En plan, le cap est projeté dans le plan déclaré et
+varie dans un arc symétrique. En volume, la direction est
+tirée dans un cône autour du cap, uniformément en angle solide.
+La validation physique et l'évitement gardent la décision
+sur la vitesse réellement réalisable.
+
+ROAM combine cette dérive avec une limite de trajectoire de
+l'hôte. Le banc utilise le confinement continu du point de
+référence, vérifié aussi pour le freinage. En cas de refus
+d'une continuation, l'autorité demande l'arrêt avec le
+repli déjà admis. Après le reçu d'arrêt, l'hôte décide
+s'il change le cap ou termine l'exploration. Les contacts
+et collisions du corps restent des contrôles distincts.
+
+`selectSteeringRandomPoint` tire un index dans une liste
+d'hôte datée, liée à un repère et à une révision. Seul le
+point tiré est lu. Le résultat copie ce point et sa provenance.
+Le builder de navigation vérifie l'accès avant d'admettre
+le mouvement. Un refus reste celui du point tiré, sans
+nouvelle destination choisie automatiquement.
+
+L'hôte garde la graine, l'offset et le cap. Les générateurs
+renvoient un offset proposé, à conserver une fois l'effet
+attendu confirmé. Le calcul n'a aucun état partagé. Une
+erreur conserve l'offset d'entrée et les crédits déjà
+consommés. Le tirage entier est reproductible. Pour l'arc et
+le cône, les derniers bits peuvent varier avec les fonctions
+mathématiques de la plateforme. Deux graines ne garantissent
+pas des flux statistiquement indépendants.
+
+Un arc utilise un crédit et un cône deux. Le tirage de
+destination utilise O(D) travail pour D mots, sous le
+budget fourni. Le rejet avant modulo évite de favoriser
+certains index. Les trois compositions ajoutent O(1)
+d'état d'échantillonnage, sans allocation par appel ni copie
+de la liste. La recherche, le confinement et la physique
+sont comptés séparément. Tirer un nouveau cap indépendant
+à chaque phase supprimerait la borne de variation. Choisir
+dans la région géométrique sans recherche ne prouverait pas
+que l'agent puisse rejoindre la destination.
+[Reynolds, Wander](https://www.red3d.com/cwr/steer/gdc99/) ·
+[PBRT, échantillonnage multidimensionnel](https://pbr-book.org/4ed/Sampling_Algorithms/Sampling_Multidimensional_Functions) ·
+[Lemire, tirage entier borné](https://arxiv.org/abs/1805.10941) ·
+[OMPL, GoalSpace](https://ompl.kavrakilab.org/classompl_1_1base_1_1GoalSpace.html) ·
+[Provenance SplitMix64](../third_party.md#tirage-local-pour-le-steering)
+
+Dans le banc Windows, quatre phases WANDER confirment quatre
+mots en Ground et huit en Volume, avec 18 pas physiques dans
+les deux cas, freinage compris. ROAM confirme deux phases,
+avec deux mots en Ground et quatre en Volume. Une troisième
+proposition est refusée. Le repli termine après 10 pas
+physiques à 0,633 unité du centre environ, sous la limite
+de 0,82. Les types compilés sous Linux occupent 16 octets
+pour la graine et l'offset et 24 pour le cap, si l'hôte ne
+le conserve pas déjà. L'état du mouvement appartient toujours
+à l'autorité existante.
+
+Les cinq nouvelles catégories et les vingt-et-une régressions
+ciblées passent sur Windows et Linux. Les cinq catégories
+passent aussi sous ASan/UBSan. Les cinq unités et les deux
+en-têtes touchés passent les contrôles de format et de nommage.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

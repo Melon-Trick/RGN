@@ -760,8 +760,9 @@ void leashRefusals() {
 }
 
 MovementObservation settleSpatialStop(LocalFixture& f) {
-    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
-            "request the retained force fallback");
+    if (!f.execution->report().interruptionRequested)
+        require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+                "request the retained force fallback");
     const auto stop = f.stop();
     for (unsigned step = 0; step < 8 && f.host.snapshot().owner; ++step)
         f.host.safetyTick(.125, f.physical);
@@ -769,6 +770,85 @@ MovementObservation settleSpatialStop(LocalFixture& f) {
     require(f.execution->acknowledge(receipt).event == ExecutionEvent::interrupted,
             "settle the spatial intent under the original authority");
     return f.host.snapshot();
+}
+
+void explorationMotion(bool confined) {
+    for (const bool ground : {true, false}) {
+        constexpr double radius = .82;
+        LocalFixture f(ground, {}, 12, confined ? leashSetup(ground, radius) : LocalSetup{});
+        const auto origin = f.host.snapshot().state.position;
+        const auto normal = ground ? std::optional{Vec3{0, 1, 0}} : std::nullopt;
+        SteeringExplorationSample sample{17, 0};
+        constexpr SteeringWanderSettings wander{.75, .12};
+        Vec3 heading{1, 0, 0};
+        const unsigned completed = confined ? 2 : 4;
+        const unsigned attempts = completed + (confined ? 1 : 0);
+        for (unsigned phase = 0; phase < attempts; ++phase) {
+            const auto before = f.host.snapshot();
+            const auto steps = f.host.physicsSteps;
+            const auto drawn = proposeSteeringWander(heading, normal, wander, sample, f.navigation);
+            require(drawn.target.has_value(), "bounded exploratory direction");
+            f.intent = {};
+            f.intent.drive = SteeringDriveRequest{steeringAlgorithms::moveDirection,
+                                                  *drawn.target,
+                                                  {LocalFixture::frame, before.time}};
+            if (phase == 0) {
+                require(prepareLocal(f).status == MovementStatus::ready && f.execution,
+                        "prepare the first exploratory phase");
+                const auto begin = f.execution->propose(before, .125);
+                require(begin.command.has_value(), "exploration begin command");
+                const auto applied = f.host.submit(*begin.command, f.physical);
+                require(applied.status == ExecutionReceiptStatus::applied, "host applies begin");
+                const auto waiting = f.execution->acknowledge(
+                    {applied.execution, applied.sequence, ExecutionReceiptStatus::unknown, {}, {}});
+                WorkBudget replay(2);
+                const auto same = proposeSteeringWander(heading, normal, wander, sample, replay);
+                require(waiting.event == ExecutionEvent::awaitingReceipt && same.target
+                            && same.target->direction == drawn.target->direction
+                            && sample.offset == 0,
+                        "unknown receipt preserves the caller's pending proposal");
+                require(f.execution->acknowledge(applied).event == ExecutionEvent::began,
+                        "same physical begin is confirmed");
+            } else {
+                const auto next = f.continuePhase(true);
+                if (phase == completed) {
+                    require(next.preparation.status == MovementStatus::refused
+                                && !next.proposal.command && f.host.physicsSteps == steps
+                                && f.host.snapshot().state == before.state
+                                && next.proposal.update.report.phase
+                                       == ExecutionPhase::needsInterruption
+                                && next.proposal.update.report.authority
+                                       == ExecutionAuthority::owned,
+                            "confinement refuses continuation before effect");
+                    break;
+                }
+                require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                            && next.proposal.command->execution() == LocalFixture::grant,
+                        "continue exploration under the same authority");
+                f.settle(*next.proposal.command, ExecutionEvent::began);
+            }
+            f.advancePhase(true);
+            const auto after = f.host.snapshot();
+            require((after.state.velocity - drawn.target->direction * wander.speed).length() < 1e-7
+                        && f.host.physicsSteps > steps
+                        && after.state.position != before.state.position
+                        && after.owner == LocalFixture::grant && bool(after.state.support) == ground
+                        && (!confined || (after.state.position - origin).length() < radius),
+                    "observed body follows the admitted heading");
+            sample.offset = drawn.nextOffset;
+            heading = drawn.target->direction;
+        }
+        const auto end = settleSpatialStop(f);
+        require(sample.offset == completed * (ground ? 1U : 2U) && end.state.velocity == Vec3{}
+                    && !end.owner && (!confined || (end.state.position - origin).length() < radius),
+                "draw count follows confirmed phases, and fallback ends at rest");
+        std::printf("exploration %s %s words=%llu physics=%llu displacement=%.9f\n",
+                    confined ? "roam" : "wander",
+                    ground ? "ground" : "volume",
+                    static_cast<unsigned long long>(sample.offset),
+                    static_cast<unsigned long long>(f.host.physicsSteps),
+                    (end.state.position - origin).length());
+    }
 }
 
 void avoidPoint() {
@@ -1832,6 +1912,10 @@ int main(int argc, char** argv) {
             leashRefusals();
         else if (category == "avoid-point")
             avoidPoint();
+        else if (category == "wander-motion")
+            explorationMotion(false);
+        else if (category == "roam-confinement")
+            explorationMotion(true);
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

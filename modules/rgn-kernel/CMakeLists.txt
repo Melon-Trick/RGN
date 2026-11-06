@@ -47,6 +47,8 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/brake.cpp
     src/motion/steering/algorithms/coast.cpp
     src/motion/steering/algorithms/select_region_target.cpp
+    src/motion/steering/algorithms/wander.cpp
+    src/motion/steering/algorithms/select_random_point.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -279,7 +281,7 @@ if(BUILD_TESTING)
     endforeach()
     target_link_libraries(rgn.steering-target-contracts PRIVATE RGN::Kernel)
     foreach(category configuration geometry composition validity resources offset-frame offset-validity
-            region-selection region-contracts)
+            region-selection region-contracts wander-sampling random-point-sampling)
         add_test(NAME "rgn.steering-target-${category}" COMMAND rgn.steering-target-contracts "${category}")
         set_tests_properties("rgn.steering-target-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -381,7 +383,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.navigation-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
     foreach(category configuration selection journeys validity resources repaired-preparation
-        waypoint-order waypoint-receipts waypoint-ground waypoint-volume
+        waypoint-order waypoint-receipts waypoint-ground waypoint-volume random-point-journeys
         configuration-incremental-resolution configuration-incremental-permissions configuration-incremental-snapshot
         snapshot-admission snapshot-interruption snapshot-receipts snapshot-isolation snapshot-lifetime)
         add_test(NAME "rgn.navigation-${category}" COMMAND rgn.navigation-contracts "${category}")
