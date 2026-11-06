@@ -75,6 +75,125 @@ change pas le graphe de compilation ; il sélectionne les tests exécutés.
 Une expression vide ou ne sélectionnant aucun test est refusée. Ne pas utiliser
 un filtre de composant sur un `check` racine regroupant d'autres produits.
 
+<a id="java-binding-probe"></a>
+
+## Banc de frontière Java — T22a
+
+Minecraft Java 26.1 demande Java 25. Paper recommande Java 21 pour
+1.21.x et Java 25 pour 26.1+. FFM est stable à partir de Java 22.
+Le banc compare FFM généré, FFM manuel et JNI sur 25. Il vérifie
+aussi JNI sur 21 pour séparer la compatibilité d'un choix de transport.
+[Mojang](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1) ·
+[Paper](https://docs.papermc.io/paper/getting-started/) ·
+[FFM Java 21](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/foreign/package-summary.html) ·
+[FFM Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/package-summary.html)
+
+Le banc utilise le kernel existant pour préparer une translation au
+repos aux deux extrémités. Un callback hôte décide de la couverture
+de l'intervalle spatial. L'entrée et la sortie font 48 et 32 octets,
+alignées sur 8. Les deux ABI transportent les mêmes valeurs
+binaires, dont un identifiant 64 bits avec le bit de signe positionné
+en Java. Les buffers appartiennent à l'appelant. Le callback reste
+synchrone, sur le thread d'appel. Le banc refuse la réentrance et
+convertit l'exception Java en échec du callback tout en gardant
+l'objet exception côté Java. Le JNI brut laisse l'exception
+pendante à la JVM et cesse d'appeler le validateur.
+[Linker Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) ·
+[Spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[ABI Windows x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
+[ABI System V x86-64](https://gitlab.com/x86-psABIs/x86-64-ABI/-/wikis/home)
+
+### Reproduire
+
+Configurer et compiler le consommateur autonome avec le compilateur du
+package C++ existant. Sous Windows avec MinGW, placer ses bibliothèques
+d'exécution dans le `PATH` comme pour les tests du kernel.
+
+```text
+cmake -S modules/rgn-kernel/tests/bindings -B <banc> -G Ninja -DRGNKernel_DIR=<export-kernel> -DCMAKE_BUILD_TYPE=Release
+cmake --build <banc>
+ctest --test-dir <banc> --output-on-failure -V
+python modules/rgn-kernel/tests/bindings/run.py --probe-dir <banc> --jdk <jdk25> --jdk21 <jdk21> --jextract <jextract25> --measure
+```
+
+Le générateur d'essai est jextract `25-jextract+2-4`, compilé
+avec libclang 13. Il est fourni explicitement au banc.
+La compilation et le lancement ordinaires restent indépendants de
+jextract. Les sources Java générées et les bibliothèques du banc
+restent dans son arbre de build.
+[Projet jextract](https://raw.githubusercontent.com/openjdk/jextract/master/README.md) ·
+[Accès natif Java 25](https://docs.oracle.com/en/java/javase/25/core/restricted-methods.html)
+
+### Résultats ciblés
+
+| Plateforme x64 | Compilateur | JDK 25 | JDK 21 |
+|---|---|---|---|
+| Windows | MinGW GCC 13.1 | OpenJDK 25.0.1 | Temurin 21.0.10 |
+| Linux sous WSL | GCC 13.3 | OpenJDK 25.0.4.1 | OpenJDK 21.0.12.1 |
+
+Sur chaque plateforme, le consommateur C et les tests Java vérifient
+les layouts, la parité physique, les quotas, les callbacks et les
+durées de vie. Le succès coûte 2 avec 11 crédits, aucun octet de
+scratch et un appel hôte. La vitesse insuffisante et le budget nul
+refusent la phase avant ce callback. Java 21 vérifie aussi le refus
+d'un buffer sur le tas, désaligné ou trop court et la propagation
+de l'exception JNI pendante.
+
+Temps médians en µs par requête, préparation physique comprise.
+Trois passages de 128 000 requêtes, chacun précédé de 64 000 requêtes
+d'échauffement. Ryzen 7 7735HS, banc Release et SDK existant Debug.
+
+| Plateforme | Callback | Lot | FFM généré | FFM manuel | JNI |
+|---|---|---:|---:|---:|---:|
+| Windows | Non | 1 | 10,79 | 10,33 | 10,96 |
+| Windows | Non | 32 | 9,65 | 9,25 | 9,46 |
+| Windows | Oui | 1 | 8,80 | 8,85 | 9,88 |
+| Windows | Oui | 32 | 8,80 | 8,77 | 8,95 |
+| Linux WSL | Non | 1 | 6,56 | 6,24 | 6,65 |
+| Linux WSL | Non | 32 | 6,61 | 6,59 | 6,68 |
+| Linux WSL | Oui | 1 | 6,23 | 6,30 | 6,56 |
+| Linux WSL | Oui | 32 | 6,58 | 6,84 | 6,76 |
+
+Les buffers directs réutilisés occupent 80 octets par requête,
+soit 2 560 octets pour 32. Les transports prêtent les mêmes adresses
+sans copier les buffers. Le C lit et écrit les représentations
+des enregistrements. Sur le thread Java, 70 des 72 passages
+mesurent 0 octet alloué par requête et deux mesurent 0,0097 octet.
+Le scratch natif reste à 0. La préparation inclut l'allocation
+du modèle natif, dont les octets ne sont pas comptés par le scratch.
+La création des buffers et des stubs est hors mesure.
+
+Le lot de 32 divise le nombre d'appels Java vers C par 32.
+Il garde un callback par requête quand celui-ci est actif. Le JNI
+du banc résout sa méthode de callback une fois par lot. Le temps
+mesuré inclut la construction du modèle et la validation physique.
+La dispersion et les changements de classement entre cas limitent
+l'interprétation à ce corpus.
+[Les 72 échantillons](evidence/java-binding-probe.csv)
+
+### Frontière proposée pour le premier produit Java
+
+Prendre Java 25 et générer les appels FFM depuis un en-tête C
+possédé par RGN. Le C++ garde les algorithmes et l'autorité de
+mouvement. Les classes Java écrites à la main portent les builders
+et la durée de vie. Les classes générées restent internes.
+La génération est explicite et reproductible à partir d'un outil
+épinglé. Vérifier les signatures et les layouts par plateforme.
+L'hôte devra activer l'accès natif au lancement.
+
+FFM manuel duplique les signatures, les layouts et les descriptions
+de callbacks. JNI reste viable pour un hôte Java 21, avec un pont
+maintenu côté natif. Le premier produit vise Minecraft 26.1+ sur
+Java 25. L'ajout d'une seconde implémentation de transport dépendra
+d'un besoin de prise en charge de Java 21. Les tailles, symboles et
+statuts du banc sont propres à la mesure. Le contrat de produit doit
+définir sa version, ses tailles, ses erreurs et les durées de vie
+à partir d'un parcours réel et de ses limites.
+[Projet jextract](https://raw.githubusercontent.com/openjdk/jextract/master/README.md) ·
+[Mojang](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1) ·
+[ABI Windows x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
+[ABI System V x86-64](https://gitlab.com/x86-psABIs/x86-64-ABI/-/wikis/home)
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

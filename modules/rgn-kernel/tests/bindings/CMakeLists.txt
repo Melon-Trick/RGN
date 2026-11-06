@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.24)
+project(RGNBindingProbe LANGUAGES C CXX)
+
+find_package(RGNKernel CONFIG REQUIRED)
+find_package(JNI REQUIRED OPTIONAL_COMPONENTS AWT JVM)
+add_library(rgn.binding-probe SHARED probe.cpp jni.cpp)
+target_compile_definitions(rgn.binding-probe PRIVATE RGN_PROBE_BUILD)
+target_link_libraries(rgn.binding-probe PRIVATE RGN::Kernel JNI::JNI)
+set_target_properties(rgn.binding-probe PROPERTIES CXX_VISIBILITY_PRESET hidden)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(rgn.binding-probe PRIVATE "LINKER:--exclude-libs,ALL")
+endif()
+
+add_executable(rgn.binding-probe-c contract.c)
+target_link_libraries(rgn.binding-probe-c PRIVATE rgn.binding-probe)
+enable_testing()
+add_test(NAME rgn.binding-probe-c COMMAND rgn.binding-probe-c)

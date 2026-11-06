@@ -77,6 +77,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et de repères déclarées ; ni navigation multi-domaine ni naturalité qualifiée.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
+  Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
+  sur Windows/Linux x64. Le premier parcours public Java, le package, la
+  parité des autres capacités du kernel et l'intégration Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

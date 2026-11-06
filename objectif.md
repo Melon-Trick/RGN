@@ -38,6 +38,37 @@ la vérification du layout sur chaque plateforme.
 [ABI Windows x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
 [ABI System V x86-64](https://gitlab.com/x86-psABIs/x86-64-ABI/-/wikis/home)
 
+### P02 — Périmètre Java et opération de comparaison
+
+Minecraft Java 26.1 demande Java 25. Paper recommande Java 21 pour
+la branche 1.21.x. FFM est stable à partir de Java 22 et reste en
+preview sous Java 21. Le corpus cible donc FFM et JNI sur 25, et
+vérifie JNI sur 21 pour rendre explicite le coût de compatibilité.
+Le SDK C++ existant est consommé via son export CMake. Le banc
+est isolé des cibles de livraison et utilise l'avis de droits du
+code RGN de son module.
+
+Le banc prépare un déplacement déclaré et demande à un callback
+hôte s'il couvre sa trajectoire entière. Les trois transports
+appellent la même préparation, avec un résultat par requête
+et des buffers possédés par l'appelant. Les entiers de taille fixe
+et les pointeurs vers les enregistrements simplifient la comparaison
+des deux ABI. Les refus physiques et les erreurs d'appel sont
+distingués. Un callback synchrone emprunte son contexte, rend un
+statut en cas d'exception et ne peut pas rentrer dans le même
+banc sur son thread. Les cas unitaires et groupés réutilisent les
+buffers et les mêmes réglages. Les résultats mesurent une
+préparation réelle, avec et sans aller-retour vers Java.
+
+Comparer un ping seul masquerait les coûts des données et de la
+validation. Garder des objets C++ ou Java à travers la frontière
+imposerait leur représentation et leur durée de vie à l'autre
+langage. L'essai ne fige pas de protocole de production.
+[Mojang](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1) ·
+[Paper](https://docs.papermc.io/paper/getting-started/) ·
+[FFM Java 21](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/foreign/package-summary.html) ·
+[Linker Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+
 ### Critères de fin
 
 1. Matrice JDK/plateforme/outillage et comparaison des transports documentées.
@@ -46,7 +77,18 @@ la vérification du layout sur chaque plateforme.
 4. Frontière proposée avec alternatives et limites, dans la documentation du
    produit. Les bindings Minecraft auront leur qualification propre.
 
+### Validation de T22a
+
+Le [banc](docs/build.md#java-binding-probe) passe sous Windows
+et Linux x64 avec le même résultat C et Java. Les trois transports
+passent sur 25, le JNI brut passe aussi sur 21. Le format et le
+nommage des trois unités natives passent. Les 72 mesures et leurs
+limites sont documentées. Le premier produit vise Java 25 et FFM
+généré depuis l'en-tête C. Ce choix réduit la maintenance des
+signatures et correspond au premier hôte visé. Les mesures ne
+démontrent pas un avantage général de débit.
+
 ### Prochaine action
 
-Inventorier les JDK cibles, l'outillage disponible et les opérations natives
-susceptibles de couvrir les critères avec un seul corpus de validation.
+Archiver le banc qualifié et passer au premier parcours physique
+depuis le produit Java.

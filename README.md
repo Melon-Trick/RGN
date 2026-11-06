@@ -158,6 +158,8 @@ les propositions. [L’organisation C++/Gradle](docs/architecture.md) est approu
 Les contrats du support, de navigation et des bindings restent à qualifier ; pas
 de framework ou de générateur sélectionné par défaut. Chaque choix technique
 nécessite trois sources solides et une discussion de ses limites.
+Le [banc Java](docs/build.md#java-binding-probe) compare FFM généré,
+FFM manuel et JNI sur une préparation physique du kernel.
 
 Les [règles de travail et conventions](AGENTS.md) sont regroupées en un seul fichier.
 L’objectif Codex suit [la tâche courante](objectif.md) ; les réalisations sont

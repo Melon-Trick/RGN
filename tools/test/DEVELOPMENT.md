@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T22a qualifie la frontière native Java dans le banc autonome
+`modules/rgn-kernel/tests/bindings`. Lier son CMake à l'export
+du kernel existant, exécuter son unique test CTest puis `run.py`
+avec JDK 25, JDK 21 et jextract 25 locaux. Exercer Windows et
+Linux x64. `--measure` ajoute les mesures unitaires et groupées.
+Voir la [reproduction](../../docs/build.md#java-binding-probe).
+
 T21b/D111 exerce le voisin indépendant dans le parcours Volume.
 Cibler `^rgn[.]studio-(volume-(external-|journeys$|edits$)|force-external-|settings$|coordinated-crossing$)`
 sous Windows et Linux. Rejouer `external-passage`, `external-conflict`
