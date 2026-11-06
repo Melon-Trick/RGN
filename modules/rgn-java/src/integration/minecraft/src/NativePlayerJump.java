@@ -25,6 +25,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.minecraft.probe.BlockCollision.Axis;
 import rgn.minecraft.probe.PlayerJump.Settings;
 import rgn.minecraft.probe.PlayerJumpPrediction.Trace;
 import rgn.minecraft.probe.PlayerWindow.Sample;
@@ -125,8 +126,11 @@ final class NativePlayerJump {
             "No observed contact coverage for native jump");
         if (distinctSupports && !crossedGap && sample.position().y() > supportHeight) {
             box.shift(0, supportHeight - sample.position().y(), 0);
-            var below = terrain.supportAt(Terrain.relative(box, REST), terrain.cellCount());
-            crossedGap = below.status() == Status.ABSENT;
+            // The entire footprint must have room through one full block
+            // below the departure plane. An occupied but covered top face
+            // on the raised platform is not evidence of open space.
+            var below = BlockCollision.clip(terrain, Axis.VERTICAL, Terrain.relative(box, REST), -1, terrain.cellCount());
+            crossedGap = below.status() == Status.READY && below.distance() == -1;
         }
         return contact.id();
     }

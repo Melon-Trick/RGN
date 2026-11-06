@@ -167,6 +167,22 @@ final class Terrain implements GroundHost {
         return shape;
     }
 
+    Bounds bodyAt(Vec3 position, boolean conservative) {
+        return between(position, position, conservative ? shape : contactShape);
+    }
+
+    boolean covers(Bounds box) {
+        var low = box.minimum();
+        var high = box.maximum();
+        return low.x() >= region.minX() && high.x() <= region.maxX()
+            && low.y() >= region.floor() && high.y() <= region.ceiling()
+            && low.z() >= region.minZ() && high.z() <= region.maxZ();
+    }
+
+    boolean filled(int x, int y, int z) {
+        return cells[cellIndex(x, y, z)];
+    }
+
     boolean coversShape(Bounds actual) {
         return actual.minimum().x() >= shape.minimum().x()
             && actual.maximum().x() <= shape.maximum().x()
@@ -216,7 +232,7 @@ final class Terrain implements GroundHost {
     }
 
     Support supportAt(Vec3 position, long availableWork) {
-        return supportAt(between(position, position, contactShape), availableWork);
+        return supportAt(bodyAt(position, false), availableWork);
     }
 
     long supportAt(Vec3 position) {
@@ -237,12 +253,15 @@ final class Terrain implements GroundHost {
         int maxX = block(Math.nextDown(high.x()));
         int minZ = block(low.z());
         int maxZ = block(Math.nextDown(high.z()));
-        if (!inside(minX, minZ) || !inside(maxX, maxZ)
-            || low.y() < region.floor() || high.y() > region.ceiling()) {
+        if (!covers(bodyBox)) {
             return new Support(Status.MISSING_DATA, 0, 1);
         }
-        if (low.y() != region.floor() + 1.0) {
+        int layer = block(Math.nextDown(low.y()));
+        if (low.y() != layer + 1.0) {
             return new Support(Status.ABSENT, 0, 1);
+        }
+        if (layer < region.floor()) {
+            return new Support(Status.MISSING_DATA, 0, 1);
         }
         long used = 0;
         long id = 0;
@@ -252,7 +271,7 @@ final class Terrain implements GroundHost {
                     return new Support(Status.WORK_LIMIT, 0, used);
                 }
                 ++used;
-                int label = supports.at(floorIndex(x, z));
+                int label = supports.at(cellIndex(x, layer, z));
                 if (label != 0) {
                     if (id != 0 && id != label) {
                         return new Support(Status.REFUSED, 0, used);
@@ -282,18 +301,6 @@ final class Terrain implements GroundHost {
     }
 
     Validation swept(Bounds envelope, long availableWork) {
-        return swept(envelope, availableWork, true);
-    }
-
-    Validation sweptSampled(long body, Bounds reference, long availableWork) {
-        if (body != this.body || reference.minimum().y() + shape.minimum().y() < region.floor() + 1.0) {
-            return new Validation(Status.REFUSED, 0);
-        }
-        return swept(new Bounds(add(reference.minimum(), shape.minimum()),
-            add(reference.maximum(), shape.maximum())), availableWork, false);
-    }
-
-    private Validation swept(Bounds envelope, long availableWork, boolean requiresFloor) {
         var low = envelope.minimum();
         var high = envelope.maximum();
         int minX = block(low.x());
@@ -305,7 +312,7 @@ final class Terrain implements GroundHost {
             return new Validation(Status.MISSING_DATA, 0);
         }
         long used = 0;
-        for (int x = minX; requiresFloor && x <= maxX; ++x) {
+        for (int x = minX; x <= maxX; ++x) {
             for (int z = minZ; z <= maxZ; ++z) {
                 if (used == availableWork) {
                     return new Validation(Status.WORK_LIMIT, used);
@@ -328,12 +335,25 @@ final class Terrain implements GroundHost {
         return new Validation(Status.READY, used);
     }
 
+    boolean owns(long body) {
+        return this.body == body;
+    }
+
+    boolean coversReference(Bounds reference) {
+        return covers(new Bounds(add(reference.minimum(), shape.minimum()),
+            add(reference.maximum(), shape.maximum())));
+    }
+
     private boolean inside(int x, int z) {
         return x >= region.minX() && x < region.maxX() && z >= region.minZ() && z < region.maxZ();
     }
 
     private boolean floorAt(int x, int z) {
         return cells[floorIndex(x, z)];
+    }
+
+    private int cellIndex(int x, int y, int z) {
+        return (y - region.floor()) * region.area() + floorIndex(x, z);
     }
 
     private int floorIndex(int x, int z) {

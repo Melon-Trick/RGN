@@ -39,6 +39,7 @@ final class PlayerJump {
 
     private final Sample start;
     private final Settings settings;
+    private final double landingHeight;
     private int lookTicks;
     private int airTicks;
     private double rise;
@@ -51,8 +52,13 @@ final class PlayerJump {
     private double velocityError;
 
     PlayerJump(Sample start, Settings settings) {
+        this(start, settings, start.position().y());
+    }
+
+    PlayerJump(Sample start, Settings settings, double landingHeight) {
         this.start = start;
         this.settings = settings;
+        this.landingHeight = landingHeight;
     }
 
     Order order(Revision owner, long sequence) {
@@ -139,7 +145,7 @@ final class PlayerJump {
             rise = Math.max(rise, sample.position().y() - start.position().y());
         } else if (airTicks != 0) {
             landingTravel = sample.position().x() - start.position().x();
-            require(sample.position().y() == start.position().y() && rise >= settings.minimumRise()
+            require(sample.position().y() == landingHeight && rise >= settings.minimumRise()
                 && landingTravel >= settings.minimumTravel(), "The observed jump did not reach the landing bounds");
             landed = true;
         } else {

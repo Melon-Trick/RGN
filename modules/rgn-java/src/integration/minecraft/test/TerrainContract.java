@@ -27,6 +27,7 @@ import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.minecraft.probe.BlockCollision.Axis;
 
 final class TerrainContract {
     static final Bounds SHAPE = shapeAtStart(1.975);
@@ -43,6 +44,7 @@ final class TerrainContract {
         exerciseOverhang(planner);
         exerciseSampledJump(planner);
         exerciseGap(planner);
+        exerciseHeight(planner);
         exerciseCapture();
         var terrain = slab();
         var region = Fixture.REGION;
@@ -97,6 +99,8 @@ final class TerrainContract {
         var model = new PlayerJumpPrediction(.098, .0196, .546F, .91F, .98F, .08, .42F, .003);
         var terrain = gap(7, false);
         var trace = model.trace(Fixture.START, 7, 24, 48, terrain::supportAt);
+        require(trace.equals(model.trace(Fixture.START, 7, 24, 48, terrain)),
+            "ordered collision resolution reproduces the coplanar forecast");
         long first = trace.initial().support().orElseThrow();
         long second = trace.steps().get(trace.landingTick() - 1).terminal().support().orElseThrow();
         require(first != second && gap(7, false).supportAt(trace.steps().getLast().terminal().position()) == second,
@@ -134,6 +138,69 @@ final class TerrainContract {
             require(expected.tick() == trace.landingTick(), "failed at the descending contact tick");
         }
         System.out.println("PASS distinct supports, airborne gap, wrong contact, obstruction, coverage and work");
+    }
+
+    private static void exerciseHeight(GroundPlanner planner) {
+        var model = new PlayerJumpPrediction(.098, .0196, .546F, .91F, .98F, .08, .42F, .003);
+        var upper = height(1, false, 7);
+        var beforeEdge = new Vec3(6.4, 80, 8.5);
+        var raised = Axis.VERTICAL.shift(beforeEdge, 1);
+        require(BlockCollision.clip(upper, Axis.FORWARD, upper.bodyAt(beforeEdge, false), .75, 64).distance() < .75
+            && BlockCollision.clip(upper, Axis.VERTICAL, upper.bodyAt(beforeEdge, false), 1, 64).distance() == 1
+            && BlockCollision.clip(upper, Axis.FORWARD, upper.bodyAt(raised, false), .75, 64).distance() == .75,
+            "Y-first motion clears a side face that X-first motion would hit");
+        for (int offset : new int[] {1, -1}) {
+            var terrain = height(offset, false, 7);
+            var trace = model.trace(Fixture.START, 7, 24, 48, terrain);
+            var landing = trace.steps().get(trace.landingTick() - 1).terminal();
+            require(landing.position().y() == Fixture.START.y() + offset
+                && landing.support().isPresent() && !landing.support().equals(trace.initial().support()),
+                "vertical clipping resolves the real reception surface");
+            require(trace.steps().get(trace.landingTick() - 2).terminal().support().isEmpty(),
+                "the body was airborne immediately before receiving support");
+            var move = new SampledMove(new Revision(3, 1), trace.initial(), trace.steps(),
+                Contact.TAKEOFF_AND_LANDING, 0, 0, 8192);
+            exerciseSampled(planner, terrain, move, Status.READY);
+            if (offset > 0) {
+                exerciseSampled(planner, height(offset, true, 7), move, Status.COLLISION);
+            }
+        }
+        refusesHeight(model, height(1, true, 7), Status.COLLISION);
+        var outsideReach = height(-1, false, 12);
+        refusesHeight(model, outsideReach, Status.MISSING_DATA);
+        try {
+            model.trace(Fixture.START, 7, 20, 20, outsideReach);
+            throw new AssertionError("Accepted an unsupported arrival within the covered interval");
+        } catch (PlayerJumpPrediction.Unreachable expected) {
+            require(expected.tick() == 20, "the covered trace ended without support");
+        }
+        System.out.println("PASS higher and lower landings, ordered body sweeps, side collision and missing coverage");
+    }
+
+    private static void refusesHeight(PlayerJumpPrediction model, Terrain terrain, Status expected) {
+        try {
+            model.trace(Fixture.START, 7, 24, 48, terrain);
+            throw new AssertionError("Unexpectedly forecast a valid landing");
+        } catch (PlayerJumpPrediction.Refusal error) {
+            require(error.status() == expected && error.tick() > 7, "refused during the physical jump: " + error);
+        }
+    }
+
+    private static Terrain height(int offset, boolean blocked, int reception) {
+        var region = new Terrain.Region(2, 14, 78, 84, 3, 13);
+        var cells = new boolean[region.cellCount(1024)];
+        fillPlatform(cells, region, 79, region.minX(), 6);
+        fillPlatform(cells, region, 79 + offset, reception, region.maxX());
+        if (blocked) {
+            fillPlatform(cells, region, 80 + offset, reception, reception + 1);
+        }
+        return Terrain.fromSnapshot(region, Material.STONE, SHAPE, BODY, cells);
+    }
+
+    private static void fillPlatform(boolean[] cells, Terrain.Region region, int y, int start, int end) {
+        int layer = (y - region.floor()) * region.area();
+        int depth = region.maxZ() - region.minZ();
+        Arrays.fill(cells, layer + (start - region.minX()) * depth, layer + (end - region.minX()) * depth, true);
     }
 
     private static void exerciseSampled(GroundPlanner planner, Terrain terrain, SampledMove move, Status expected) {

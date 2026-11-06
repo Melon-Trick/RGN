@@ -8,10 +8,12 @@ import java.util.function.ToLongFunction;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
+import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.minecraft.probe.BlockCollision.Axis;
 import rgn.minecraft.probe.PlayerGroundMotion.Drive;
 import rgn.minecraft.transport.PlayerWire;
 
@@ -20,11 +22,32 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
                             float airDrag, float verticalDrag, double gravity, float impulse, double deadZone) {
     record Trace(State initial, List<SampledStep> steps, int landingTick, double rise, double gravity) {}
 
+    private record Motion(Vec3 position, long support) {}
+
+    @FunctionalInterface
+    private interface TickMotion {
+        Motion resolve(Vec3 from, double dx, double dy, int tick);
+    }
+
+    static final class Refusal extends IllegalStateException {
+        private final Status status;
+        private final int tick;
+
+        Refusal(Status status, int tick) {
+            super("Jump motion at tick " + tick + ": " + status);
+            this.status = status;
+            this.tick = tick;
+        }
+
+        Status status() { return status; }
+        int tick() { return tick; }
+    }
+
     static final class Unreachable extends IllegalStateException {
         private final int tick;
 
         Unreachable(int tick) {
-            super("No coplanar support for the body at tick " + tick);
+            super("No admissible support for the jump at tick " + tick);
             this.tick = tick;
         }
 
@@ -95,6 +118,21 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
     }
 
     Trace trace(Vec3 start, int jumpStep, int driveSteps, int ticks, ToLongFunction<Vec3> floor) {
+        return propagate(start, jumpStep, driveSteps, ticks, floor, (from, dx, dy, tick) -> {
+            double targetY = from.y() + dy;
+            boolean needsSupport = targetY < start.y();
+            var end = new Vec3(from.x() + dx, needsSupport ? start.y() : targetY, from.z());
+            return new Motion(end, needsSupport ? requireSupport(floor, end, tick) : 0);
+        });
+    }
+
+    Trace trace(Vec3 start, int jumpStep, int driveSteps, int ticks, Terrain terrain) {
+        return propagate(start, jumpStep, driveSteps, ticks, terrain::supportAt,
+            (from, dx, dy, tick) -> resolve(terrain, from, dx, dy, tick));
+    }
+
+    private Trace propagate(Vec3 start, int jumpStep, int driveSteps, int ticks, ToLongFunction<Vec3> floor,
+                            TickMotion movement) {
         if (jumpStep <= 0 || jumpStep >= driveSteps || driveSteps > ticks || ticks > PlayerWire.MAXIMUM_STEPS
             || !Double.isFinite(start.x()) || !Double.isFinite(start.y()) || !Double.isFinite(start.z())) {
             throw new IllegalArgumentException("Invalid jump trace interval");
@@ -111,13 +149,12 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
             double vx = filtered(before.velocity().x()) + thrust;
             double vy = tick == jumpStep ? Math.max(impulse, filtered(before.velocity().y()))
                 : filtered(before.velocity().y());
-            double targetY = position.y() + vy;
-            boolean needsSupport = targetY < start.y();
-            var end = new Vec3(position.x() + vx, needsSupport ? start.y() : targetY, position.z());
-            if (!Double.isFinite(end.x()) || !Double.isFinite(targetY)) {
+            if (!Double.isFinite(position.x() + vx) || !Double.isFinite(position.y() + vy)) {
                 throw new IllegalStateException("Jump forecast exceeded its coordinate range");
             }
-            long support = needsSupport ? requireSupport(floor, end, tick) : 0;
+            var moved = movement.resolve(position, vx, vy, tick);
+            var end = moved.position();
+            long support = moved.support();
             var next = state(end, vx * (ground ? groundDrag : airDrag),
                 ((support != 0 ? 0 : vy) - gravity) * verticalDrag, support);
             var low = new Vec3(position.x(), Math.min(position.y(), end.y()), position.z());
@@ -130,9 +167,37 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
             before = next;
         }
         if (landing <= jumpStep || !positive(rise)) {
-            throw new IllegalStateException("Jump forecast never returned to support in the order");
+            throw new Unreachable(ticks);
         }
         return new Trace(initial, List.copyOf(result), landing, rise, gravity);
+    }
+
+    private static Motion resolve(Terrain terrain, Vec3 start, double dx, double dy, int tick) {
+        // Both axis queries are bounded by the captured cells. With N capped
+        // ticks and C captured cells, worst case O(N*C) work and O(1) scratch.
+        long maximum = terrain.cellCount();
+        var vertical = BlockCollision.clip(terrain, Axis.VERTICAL, terrain.bodyAt(start, false), dy, maximum);
+        if (vertical.status() != Status.READY) {
+            throw new Refusal(vertical.status(), tick);
+        }
+        boolean landed = vertical.distance() != dy;
+        if (landed && dy >= 0) {
+            throw new Refusal(Status.COLLISION, tick);
+        }
+        var raised = Axis.VERTICAL.shift(start, vertical.distance());
+        var forward = BlockCollision.clip(terrain, Axis.FORWARD, terrain.bodyAt(raised, false), dx, maximum);
+        if (forward.status() != Status.READY || forward.distance() != dx) {
+            throw new Refusal(forward.status() == Status.READY ? Status.COLLISION : forward.status(), tick);
+        }
+        var end = Axis.FORWARD.shift(raised, dx);
+        var contact = terrain.supportAt(end, maximum);
+        if (contact.status() != Status.READY && contact.status() != Status.ABSENT) {
+            throw new Refusal(contact.status(), tick);
+        }
+        if (landed != (contact.id() != 0)) {
+            throw new Refusal(Status.REFUSED, tick);
+        }
+        return new Motion(end, contact.id());
     }
 
     private static long requireSupport(ToLongFunction<Vec3> floor, Vec3 position, int tick) {

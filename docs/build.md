@@ -1139,8 +1139,75 @@ et l'invalidation après changement de bloc.
 Le quatrième monde rejoue le saut sur sol uniforme avec le même
 validateur. Les 48 applications et les 24 ticks au repos concordent
 avec le reçu terminal. Les quatre mondes passent sous WSL.
-T27d est qualifiée pour les appuis coplanaires. Les autres hauteurs
-et le vol du joueur connecté restent à qualifier.
+T27d est qualifiée pour les appuis coplanaires. Les
+[réceptions à une autre hauteur](#minecraft-player-native-height)
+font l'objet de T27e.
+
+<a id="minecraft-player-native-height"></a>
+
+### Réception à une autre hauteur sur Paper — T27e
+
+Le binaire client Minecraft 26.1.2 inspecté avec `javap -p -c`
+place Y avant les axes horizontaux. `Entity.collideWithShapes`
+teste chaque axe sur la boîte décalée par les axes précédents.
+Pour les formes pleines et le déplacement vers X de ce banc,
+un bloc qui raccourcit une descente établit l'appui si la
+géométrie le confirme après le déplacement horizontal. Une face
+qui bloque X ou une montée entraîne un refus. Le banc n'utilise
+ni la tentative de franchissement de marche du client ni ses
+approximations pour les contacts presque tangents.
+
+La même capture conserve les cellules et identifie les faces
+supérieures exposées à chaque niveau. Le balayage natif vérifie
+les deux sous-déplacements de chaque tick et les appuis associés.
+L'enveloppe globale borne la couverture. Cette séparation laisse
+une trajectoire passer au-dessus du coin d'une plateforme même
+si l'enveloppe agrégée intersecte la face. L'observation terminale
+confirme la hauteur, l'identité d'appui et le repos. Les trajectoires
+hors zone, les chocs de côté et le sol absent gardent des causes
+distinctes.
+
+Pour C cellules capturées, l'index des appuis utilise O(C) travail
+et mémoire retenue. Sa file occupe O(A) pour une couche de A cellules.
+Un balayage d'axe consulte uniquement les cellules de sa boîte et
+utilise O(1) mémoire temporaire. La preuve cumule les crédits des
+cellules visitées sur N ticks. Le modèle hôte reste borné par son
+nombre de ticks et les dimensions de sa capture.
+[Mojang, version épinglée](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[Paper, formes de collision](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/Block.html#getCollisionShape()) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[LaValle, propagation sous contraintes](https://lavalle.pl/planning/ch14.pdf)
+
+Sur le joueur connecté sous WSL, la réception un bloc plus haut
+se produit sur l'appui 11 après 8 ticks en vol et à 2,514592 blocs
+du départ horizontal. Paper relève 7 ticks de regard anticipé.
+Le noyau confirme le reçu après les 48 applications et 24 ticks
+au repos, en 485 crédits cumulés. Une pose de freinage est
+associée à un tick antérieur et les résidus de position après
+association et de vitesse diagnostiquée sont nuls.
+
+La réception un bloc plus bas passe de l'appui 8 à l'appui 4.
+Paper relève 7 ticks de regard, 13 ticks en vol et une réception
+à 3,442350 blocs du départ horizontal. Le noyau confirme les
+48 applications et les 24 ticks au repos en 581 crédits. Une
+pose de freinage est différée et les deux résidus sont nuls.
+
+La face rehaussée bloque le déplacement horizontal pendant la
+prédiction. Le monde négatif confirme le refus avant toute
+commande et 24 ticks client et serveur au neutre. Les contrats
+hors serveur sur Windows et Linux comparent aussi les deux ordres
+d'axes, le contact absent dans la zone connue et la sortie de
+couverture.
+
+Le quatrième monde rejoue le franchissement coplanaire. Il
+retrouve les 11 ticks en vol, la réception à 3,062311 blocs et
+les 24 ticks au repos. Le rapport cumule 579 crédits contre 203
+pour T27d avec l'enveloppe agrégée. La preuve par axe examine
+maintenant les cellules balayées de chaque tick. Ces crédits
+mesurent le travail du banc et le coût de cette preuve, avec des
+quotas inchangés. Les quatre mondes passent sous WSL. T27e est
+qualifiée pour des écarts de hauteur d'un bloc, sur des formes
+pleines avec un déplacement dans le plan Y–X.
 
 ## Validation T03 — cinq catégories
 

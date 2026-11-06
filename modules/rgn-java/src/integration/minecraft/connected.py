@@ -44,12 +44,17 @@ GAP_PASS = re.compile(NATIVE_JUMP_PASS.pattern.replace("NATIVE_JUMP", "NATIVE_GA
                       + r" departure=([1-9]\d*) reception=([1-9]\d*)")
 GAP_BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_GAP_BLOCKED reason=(collision|unreachable)"
                               r" clientTicks=\d+ serverTicks=\d+")
+HEIGHT_PASS = re.compile(GAP_PASS.pattern.replace("NATIVE_GAP", "NATIVE_HEIGHT") + r" dy=(-?1\.0)")
+HEIGHT_BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_HEIGHT_BLOCKED clientTicks=\d+ serverTicks=\d+")
+HEIGHT_CASES = ("higher", "lower", "higher-blocked")
 SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "blocked": ("NATIVE_BLOCKED", "DONE"), "lost": ("NATIVE_LOST", "DONE"),
              "jump": ("JUMP", "DONE"), "jump-native": ("NATIVE_JUMP", "DONE"),
              "jump-blocked": ("NATIVE_JUMP_BLOCKED", "DONE"),
              "gap": ("NATIVE_GAP", "DONE"), "gap-blocked": ("GAP_COLLISION", "DONE"),
-             "gap-unreachable": ("GAP_UNREACHABLE", "DONE")}
+             "gap-unreachable": ("GAP_UNREACHABLE", "DONE"),
+             "higher": ("HIGHER", "DONE"), "lower": ("LOWER", "DONE"),
+             "higher-blocked": ("HEIGHT_BLOCKED", "DONE")}
 TAIL_LINES = 70
 
 
@@ -95,6 +100,10 @@ class Output:
                 self.events.append("NATIVE_GAP")
             elif level == "INFO" and (refusal := GAP_BLOCKED_PASS.fullmatch(message)):
                 self.events.append("GAP_" + refusal[1].upper())
+            elif level == "INFO" and (height := HEIGHT_PASS.fullmatch(message)) and height[1] != height[2]:
+                self.events.append("LOWER" if height[3].startswith("-") else "HIGHER")
+            elif level == "INFO" and HEIGHT_BLOCKED_PASS.fullmatch(message):
+                self.events.append("HEIGHT_BLOCKED")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -169,18 +178,23 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
         case_args = ()
     elif scenario == "jump":
         case_args = jump_args
-    elif scenario in ("jump-native", "jump-blocked", "gap", "gap-blocked", "gap-unreachable"):
+    elif scenario in ("jump-native", "jump-blocked", "gap", "gap-blocked", "gap-unreachable", *HEIGHT_CASES):
         case_args = [*jump_args, *native_args, "-Drgn.minecraft.player.native-jump=true",
                      *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["nativeJump"].items())]
-        if scenario in ("jump-blocked", "gap-blocked"):
+        if scenario in ("jump-blocked", "gap-blocked", "higher-blocked"):
             case_args.append("-Drgn.minecraft.player.obstructed-jump=true")
-        if scenario.startswith("gap"):
+        if scenario.startswith("gap") or scenario in HEIGHT_CASES:
             gap = settings["jumpGap"]
             columns = gap["unreachableColumns"] if scenario == "gap-unreachable" else gap["columns"]
             case_args.extend((f"-Drgn.minecraft.player.jump-gap-offset={gap['offset']}",
                               f"-Drgn.minecraft.player.jump-gap-columns={columns}"))
         if scenario == "gap-unreachable":
             case_args.append("-Drgn.minecraft.player.unreachable-jump=true")
+        if scenario in HEIGHT_CASES:
+            heights = settings["jumpHeight"]
+            height = heights["lower"] if scenario == "lower" else heights["higher"]
+            case_args.extend((f"-Drgn.minecraft.player.jump-reception-height={height}",
+                              f"-Drgn.minecraft.player.jump-forward-margin={heights['forwardMargin']}"))
     else:
         case_args = [*native_args, f"-Drgn.minecraft.player.native-case={scenario.upper()}"]
     drive_args = (f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["groundDrive"].items())
@@ -266,6 +280,7 @@ def main():
     scope.add_argument("--jump", action="store_true", help="observe a camera cue, takeoff and landing on Paper")
     scope.add_argument("--native-jump", action="store_true", help="exercise the admitted jump and obstructed reception")
     scope.add_argument("--native-gap", action="store_true", help="exercise the admitted crossing and two refusals")
+    scope.add_argument("--native-height", action="store_true", help="exercise higher and lower landings and a wall")
     args = parser.parse_args()
     if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64") or not shutil.which("xvfb-run"):
         parser.error("The graphical probe requires Linux x64 and Xvfb")
@@ -302,6 +317,8 @@ def main():
                 scenarios = ("jump-native", "jump-blocked")
             elif args.native_gap:
                 scenarios = ("gap", "gap-blocked", "gap-unreachable", "jump-native")
+            elif args.native_height:
+                scenarios = (*HEIGHT_CASES, "gap")
             else:
                 scenarios = ("jump",) if args.jump else ("transport",)
             for scenario in scenarios:

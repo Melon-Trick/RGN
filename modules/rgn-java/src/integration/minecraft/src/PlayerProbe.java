@@ -86,6 +86,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final PlayerJump.Settings jumpSettings;
     private final boolean nativeJumpCase;
     private final int jumpGapColumns;
+    private final int jumpReceptionHeight;
     private final boolean unreachableJump;
     private final boolean obstructedJump;
     private long startTick = -1;
@@ -116,12 +117,15 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         jumpSettings = Boolean.getBoolean("rgn.minecraft.player.jump") ? PlayerJump.Settings.load(settings.distance) : null;
         nativeJumpCase = Boolean.getBoolean("rgn.minecraft.player.native-jump");
         jumpGapColumns = Integer.getInteger("rgn.minecraft.player.jump-gap-columns", 0);
+        jumpReceptionHeight = Integer.getInteger("rgn.minecraft.player.jump-reception-height", 0);
         unreachableJump = Boolean.getBoolean("rgn.minecraft.player.unreachable-jump");
         obstructedJump = Boolean.getBoolean("rgn.minecraft.player.obstructed-jump");
         require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
         require((!nativeJumpCase || jumpSettings != null) && (!obstructedJump || nativeJumpCase), "Invalid jump probe case");
         require(jumpGapColumns >= 0 && (jumpGapColumns == 0 || nativeJumpCase)
-            && (!unreachableJump || (jumpGapColumns > 0 && !obstructedJump)), "Invalid jump gap case");
+            && (jumpReceptionHeight == 0 || jumpGapColumns > 0)
+            && (!unreachableJump || (jumpGapColumns > 0 && !obstructedJump && jumpReceptionHeight == 0)),
+            "Invalid jump gap case");
         require(jumpSettings == null || Math.IEEEremainder(jumpSettings.yaw() + 90.0, 360) == 0,
             "The jump forecast requires the fixture view along positive X");
         var messenger = plugin.getServer().getMessenger();
@@ -340,8 +344,9 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             "Player moved after native collision refusal");
         require(sample.tick() - blockedAt.tick() <= settings.timeoutTicks, "No live client after native refusal");
         if (blockedClientTicks >= settings.stopSteps && sample.tick() - blockedAt.tick() >= settings.stopSteps) {
-            String event = jumpGapColumns > 0
-                ? "RGN_PLAYER_NATIVE_GAP_BLOCKED reason=" + (unreachableJump ? "unreachable" : "collision")
+            String event = jumpReceptionHeight != 0 ? "RGN_PLAYER_NATIVE_HEIGHT_BLOCKED"
+                : jumpGapColumns > 0
+                    ? "RGN_PLAYER_NATIVE_GAP_BLOCKED reason=" + (unreachableJump ? "unreachable" : "collision")
                 : obstructedJump ? "RGN_PLAYER_NATIVE_JUMP_BLOCKED" : "RGN_PLAYER_NATIVE_BLOCKED";
             plugin.getLogger().info(event + " clientTicks=" + blockedClientTicks
                 + " serverTicks=" + (sample.tick() - blockedAt.tick()));
@@ -410,7 +415,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 && window.latestReading().sample().position().equals(sample.position()),
                 "Jump arming requires consecutive support observations at rest");
             if (nativeJump != null) {
-                jump = new PlayerJump(sample, nativeJump.look());
+                jump = new PlayerJump(sample, nativeJump.look(), jumpTrace.steps().getLast().terminal().position().y());
                 send(jump.order(owner, nativeJump.advance(sample), jumpTrace.steps().size()), PlayerWire.FORWARD, sample);
             } else {
                 jumpTrace = forecast(sample, jumpSettings.steps());
@@ -429,12 +434,16 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             if (stop.observe(sample, neutral() && terminal)) {
                 require(support != 0, "Player did not stop on the landing support");
                 verifyJumpReception();
-                String event = jumpGapColumns > 0 ? "RGN_PLAYER_NATIVE_GAP"
+                String event = jumpReceptionHeight != 0 ? "RGN_PLAYER_NATIVE_HEIGHT"
+                    : jumpGapColumns > 0 ? "RGN_PLAYER_NATIVE_GAP"
                     : nativeJump == null ? "RGN_PLAYER_JUMP" : "RGN_PLAYER_NATIVE_JUMP";
                 String nativeEvidence = nativeJump == null ? "" : " deferredTicks=" + jump.deferredTicks()
                     + " work=" + nativeJump.complete(sample, jump.comparedTicks());
                 if (jumpGapColumns > 0) {
                     nativeEvidence += " departure=" + jumpTrace.initial().support().orElseThrow() + " reception=" + support;
+                }
+                if (jumpReceptionHeight != 0) {
+                    nativeEvidence += " dy=" + (sample.position().y() - jumpTrace.initial().position().y());
                 }
                 plugin.getLogger().info(event + " lookTicks=" + jump.lookTicks()
                     + " airTicks=" + jump.airTicks() + " rise=" + jump.rise()
@@ -469,18 +478,30 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         // Only a trace with every required coplanar support is admissible.
         // Such a trace shares its kinematics with this uniform-floor envelope.
         var envelope = prediction.trace(sample.position(), jumpSettings.jumpStep(), jumpSettings.steps(), total);
-        var terrain = PlayerJumpTerrain.capture(player, envelope, tolerance,
-            Integer.getInteger("rgn.minecraft.player.jump-gap-offset", 0), jumpGapColumns, obstructedJump,
+        var scene = new PlayerJumpTerrain.Scene(Integer.getInteger("rgn.minecraft.player.jump-gap-offset", 0),
+            jumpGapColumns, jumpReceptionHeight, obstructedJump,
+            Double.parseDouble(System.getProperty("rgn.minecraft.player.jump-forward-margin", "0")));
+        var terrain = PlayerJumpTerrain.capture(player, envelope, tolerance, scene,
             Integer.getInteger("rgn.minecraft.player.maximum-phase-cells", 0));
         try {
-            jumpTrace = prediction.trace(sample.position(), jumpSettings.jumpStep(), jumpSettings.steps(), total,
-                terrain::supportAt);
+            jumpTrace = jumpReceptionHeight == 0
+                ? prediction.trace(sample.position(), jumpSettings.jumpStep(), jumpSettings.steps(), total, terrain::supportAt)
+                : prediction.trace(sample.position(), jumpSettings.jumpStep(), jumpSettings.steps(), total, terrain);
             require(!unreachableJump, "The wide gap unexpectedly had a reachable reception");
             if (jumpGapColumns > 0) {
                 require(!jumpTrace.initial().support().equals(jumpTrace.steps().getLast().terminal().support()),
                     "The gap did not separate the two supports");
             }
+            require(jumpTrace.steps().getLast().terminal().position().y() == sample.position().y() + jumpReceptionHeight,
+                "The jump did not reach its declared reception height");
             nativeJump = new NativePlayerJump(player, owner, terrain, jumpTrace, jumpSettings, tolerance);
+        } catch (PlayerJumpPrediction.Refusal error) {
+            if (!obstructedJump || jumpReceptionHeight == 0 || error.status() != Status.COLLISION
+                || error.tick() <= jumpSettings.jumpStep()) {
+                throw error;
+            }
+            blockedAt = sample;
+            return;
         } catch (PlayerJumpPrediction.Unreachable error) {
             if (!unreachableJump || error.tick() != envelope.landingTick()) {
                 throw error;

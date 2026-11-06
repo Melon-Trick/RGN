@@ -10,6 +10,7 @@ import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.minecraft.probe.BlockCollision.Axis;
 
 /** Gives a declared sampled phase a contact and clearance proof over one terrain view. */
 final class SampledGround implements GroundHost {
@@ -33,20 +34,20 @@ final class SampledGround implements GroundHost {
 
     @Override
     public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
-        if (!phase.model().equals(movement.model()) || !phase.initial().equals(movement.initial())
+        if (!terrain.owns(body) || !phase.model().equals(movement.model()) || !phase.initial().equals(movement.initial())
             || !phase.terminal().equals(steps.getLast().terminal()) || phase.duration() != steps.size()
             || phase.contact() != movement.contact()
             || phase.initial().support().isEmpty() || phase.terminal().support().isEmpty()) {
             return new Validation(Status.REFUSED, 0);
         }
-        var swept = terrain.sweptSampled(body, reference, availableWork);
-        if (swept.status() != Status.READY) {
-            return swept;
+        if (!terrain.coversReference(reference)) {
+            return new Validation(Status.MISSING_DATA, 0);
         }
         // For N ticks, visit the N+1 footprint states under the remaining
         // work grant. Each lookup costs the cells examined, with O(1) scratch.
-        // The native whole-body enclosure was checked separately above.
-        long used = swept.work();
+        // Each tick additionally checks its two ordered axis sweeps. There is
+        // no retained collision buffer and each cell query consumes one credit.
+        long used = 0;
         var state = movement.initial();
         for (var step : steps) {
             var support = terrain.supportAt(state.position(), availableWork - used);
@@ -54,11 +55,37 @@ final class SampledGround implements GroundHost {
             if (!matches(support, state.support().orElse(0))) {
                 return new Validation(failure(support), used);
             }
+            var travel = validateStep(state.position(), step.terminal().position(), availableWork - used);
+            used += travel.work();
+            if (travel.status() != Status.READY) {
+                return new Validation(travel.status(), used);
+            }
             state = step.terminal();
         }
         var support = terrain.supportAt(state.position(), availableWork - used);
         return new Validation(matches(support, state.support().orElse(0)) ? Status.READY : failure(support),
             used + support.work());
+    }
+
+    private Validation validateStep(Vec3 start, Vec3 end, long availableWork) {
+        if (start.z() != end.z()) {
+            return new Validation(Status.UNSUPPORTED, 0);
+        }
+        double vertical = end.y() - start.y();
+        var first = BlockCollision.clip(terrain, Axis.VERTICAL, terrain.bodyAt(start, true), vertical, availableWork);
+        if (first.status() != Status.READY || first.distance() != vertical) {
+            return new Validation(travelStatus(first), first.work());
+        }
+        double forward = end.x() - start.x();
+        var raised = new Vec3(start.x(), end.y(), start.z());
+        var second = BlockCollision.clip(terrain, Axis.FORWARD, terrain.bodyAt(raised, true), forward,
+            availableWork - first.work());
+        return new Validation(second.distance() == forward ? second.status() : travelStatus(second),
+            first.work() + second.work());
+    }
+
+    private static Status travelStatus(BlockCollision.Travel travel) {
+        return travel.status() == Status.READY ? Status.COLLISION : travel.status();
     }
 
     private static boolean matches(Terrain.Support support, long expected) {

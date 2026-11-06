@@ -111,6 +111,12 @@ class ConnectedContract(unittest.TestCase):
                             SCENARIOS["gap"])
         self.assertEqual(evidence([*ready, collision, probe("DONE")]), (True, SCENARIOS["gap-blocked"]))
         self.assertEqual(evidence([*ready, unreachable, probe("DONE")]), (True, SCENARIOS["gap-unreachable"]))
+        higher = gap.replace("NATIVE_GAP", "NATIVE_HEIGHT") + " dy=1.0"
+        lower = higher.replace("dy=1.0", "dy=-1.0")
+        high_wall = probe("NATIVE_HEIGHT_BLOCKED clientTicks=24 serverTicks=24")
+        self.assertEqual(evidence([*ready, higher, probe("DONE")]), (True, SCENARIOS["higher"]))
+        self.assertEqual(evidence([*ready, lower, probe("DONE")]), (True, SCENARIOS["lower"]))
+        self.assertEqual(evidence([*ready, high_wall, probe("DONE")]), (True, SCENARIOS["higher-blocked"]))
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

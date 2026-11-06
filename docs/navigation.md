@@ -450,7 +450,12 @@ des commandes joueur demande donc un adaptateur avec autorité sur
 les entrées du client et des reçus de mouvement observé.
 Le [contrat T27c/P02](build.md#minecraft-player-input-contract) exerce
 l'application sur les classes clientes 26.1.2 et partage la conversion
-native avec Studio. La session cliente connectée reste à qualifier.
+native avec Studio. Le [joueur connecté](build.md#minecraft-player-native-jump)
+confirme le regard avant l'appel et le repos sous autorité native.
+Le [franchissement T27d](build.md#minecraft-player-native-gap)
+vérifie la réception sur un autre appui et les refus avant commande.
+[T27e](build.md#minecraft-player-native-height) exerce deux
+réceptions à une autre hauteur et un choc latéral refusé.
 [Paper, PlayerInputEvent](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html) ·
 [Fabric, associations de touches](https://docs.fabricmc.net/develop/key-mappings)
 

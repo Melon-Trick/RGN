@@ -471,6 +471,11 @@ un second appui Paper, puis les refus avant commande sur obstacle et
 sur manque de portée. Un dernier monde rejoue le saut sur sol uniforme.
 `run.py --check-contract --check-client-input` exerce la capture, les
 appuis intermédiaires, les quotas et la validation native hors serveur.
+Pour T27e, `--native-height` cible les [réceptions à une autre hauteur](../../docs/build.md#minecraft-player-native-height).
+Vérifier la réception un bloc plus haut et un bloc plus bas, le
+refus sur une face trop haute avant commande et le franchissement
+coplanaire. Le contrat hors serveur vérifie aussi la couverture
+insuffisante et le balayage ordonné sous quota.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

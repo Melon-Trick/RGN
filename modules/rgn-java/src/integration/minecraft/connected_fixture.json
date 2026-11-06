@@ -35,6 +35,11 @@
     "columns": 1,
     "unreachableColumns": 3
   },
+  "jumpHeight": {
+    "higher": 1,
+    "lower": -1,
+    "forwardMargin": 1.0
+  },
   "groundDrive": {
     "ground-acceleration": 0.21600002,
     "input-scale": 0.98,

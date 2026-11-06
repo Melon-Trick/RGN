@@ -537,8 +537,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   concorde avec 24 ticks Paper sur sol plat. Le [saut admis et sa réception obstruée](docs/build.md#minecraft-player-native-jump)
   ferment T27c pour le sol uniforme. Le [franchissement T27d](docs/build.md#minecraft-player-native-gap)
   qualifie deux appuis coplanaires, le refus sur obstacle et le
-  refus hors de portée sur Paper. Les autres hauteurs et les
-  autres mouvements restent à qualifier.
+  refus hors de portée sur Paper. Les [réceptions T27e](docs/build.md#minecraft-player-native-height)
+  qualifient un bloc de différence vers le haut ou le bas et
+  le refus d'une face trop haute. Le vol du joueur connecté,
+  les autres gabarits et formes restent à qualifier.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq
