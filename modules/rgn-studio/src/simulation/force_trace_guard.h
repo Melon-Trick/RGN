@@ -16,12 +16,26 @@ public:
     double holdDuration() const noexcept {
         return holdDuration_;
     }
+    // Sample availability and validity of the earlier displacement promise
+    // are independent. A lost sample can preserve the promise. A changed or
+    // absent revision invalidates every trace proved under the old promise.
+    virtual bool observationsAvailable(double time) const noexcept = 0;
+    virtual std::optional<SourceRevision> boundsRevision() const noexcept = 0;
     MovementBodyCheck
     verify(const MovementObservation& self, MovementTrajectory& trace, WorkContext& context) const {
+        const auto revision = boundsRevision();
+        const MovementBodyCheck stale{MovementStatus::stale,
+                                      MovementRefusal::none,
+                                      MovementCoverage::wholeMovement,
+                                      self.source};
+        if (!revision)
+            return stale;
         const auto sample = population(self, context);
-        if (sample.status == NeighborStatus::ready && sample.population)
-            return verifyAvoidanceTrace(
-                *sample.population, selfIndex_, self, trace, limits_, context);
+        if (sample.status == NeighborStatus::ready && sample.population) {
+            const auto checked =
+                verifyAvoidanceTrace(*sample.population, selfIndex_, self, trace, limits_, context);
+            return boundsRevision() == revision ? checked : stale;
+        }
         auto status = MovementStatus::invalidInput;
         auto refusal = MovementRefusal::none;
         switch (sample.status) {

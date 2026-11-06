@@ -304,7 +304,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [raccord physique D109](docs/studio.md#external-force-admission)
   exerce le détour, le freinage et le refus avant effet dans le banc
   Studio. Le parcours interactif et la qualification d'autres hôtes
-  restent ouverts.
+  restent ouverts. Le [repli D110](docs/studio.md#external-nominal-fallback)
+  rejoint le point d'arrêt déjà prouvé si la borne reste valide.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

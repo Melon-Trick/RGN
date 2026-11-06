@@ -233,40 +233,79 @@ void externalStopping() {
     require(after.time == before.time + .5 && after.state.position == Vec3{.5, 5, 0}
                 && after.state.velocity == Vec3{} && !after.owner && fixture.host.physicsSteps == 4,
             "the original host integrates the verified full brake and confirms a rest hold");
+}
 
-    auto config = externalSettings();
-    config.observationsUntil = 0;
-    Fixture stale({2, 0, 0}, {}, settings(), config);
-    require(stale.beginTo({{4, 5, 4}, {}, {}, 0}).status == ExecutionReceiptStatus::applied,
+void loseExternalObservation(Fixture& fixture) {
+    require(fixture.beginTo({{4, 5, 4}, {}, {}, 0}).status == ExecutionReceiptStatus::applied,
             "the first observation covers the proposed departure");
-    const auto tick = stale.execution->propose(stale.host.snapshot(), .125);
+    const auto tick = fixture.execution->propose(fixture.host.snapshot(), .125);
     require(tick.command.has_value(), "first guarded physical tick");
-    stale.execution->acknowledge(stale.host.submit(*tick.command, stale.physical));
-    const auto beforeRefusal = stale.host.snapshot();
-    const auto next = stale.execution->propose(beforeRefusal, .125);
+    const auto applied = fixture.host.submit(*tick.command, fixture.physical);
+    fixture.execution->acknowledge(applied);
+    require(applied.status == ExecutionReceiptStatus::applied, "first interval observes the peer");
+    const auto beforeRefusal = fixture.host.snapshot();
+    const auto next = fixture.execution->propose(beforeRefusal, .125);
     require(next.command.has_value(), "second guarded physical tick");
-    const auto refusal = stale.host.submit(*next.command, stale.physical);
-    stale.execution->acknowledge(refusal);
+    const auto refusal = fixture.host.submit(*next.command, fixture.physical);
+    fixture.execution->acknowledge(refusal);
     require(refusal.status == ExecutionReceiptStatus::declined
                 && refusal.problem.movement == MovementStatus::stale
-                && stale.host.snapshot().version == beforeRefusal.version,
+                && fixture.host.snapshot().version == beforeRefusal.version,
             "expired sensor data declines a tick while preserving the last effect");
-    stale.requestStop();
-    bool failed = false;
-    try {
-        stale.host.safetyTick(.125, stale.physical);
-    } catch (const std::runtime_error&) {
-        failed = true;
+    fixture.requestStop();
+}
+
+void externalFallback() {
+    auto config = externalSettings();
+    config.observationsUntil = 0;
+    Fixture retained({2, 0, 0}, {}, settings(), config);
+    loseExternalObservation(retained);
+    retained.finishStop();
+    const auto stopped = retained.host.snapshot();
+    require(stopped.time == 2 && stopped.state.position == Vec3{4, 5, 4}
+                && retained.host.physicsSteps == 16 && !stopped.owner,
+            "lost observations preserve the exact admitted phase and its terminal hold");
+
+    for (const bool revoke : {true, false}) {
+        Fixture invalidated({2, 0, 0}, {}, settings(), config);
+        loseExternalObservation(invalidated);
+        if (revoke)
+            invalidated.neighbor->revokeBounds();
+        else
+            invalidated.host.impulse({0, 0, .125});
+        const auto before = invalidated.host.snapshot();
+        bool failed = false;
+        try {
+            invalidated.host.safetyTick(.125, invalidated.physical);
+        } catch (const std::runtime_error&) {
+            failed = true;
+        }
+        const auto unresolved = invalidated.host.reconcile(
+            invalidated.stop->execution(), invalidated.stop->sequence(), invalidated.physical);
+        const auto after = invalidated.host.snapshot();
+        require(failed && unresolved.status == ExecutionReceiptStatus::unknown
+                    && unresolved.problem.movement == MovementStatus::stale
+                    && after.owner == before.owner && after.time == before.time
+                    && after.state == before.state,
+                "revocation or a pose change prevents any effect under the retained proof");
     }
-    const auto unresolved =
-        stale.host.reconcile(stale.stop->execution(), stale.stop->sequence(), stale.physical);
-    const auto afterRefusal = stale.host.snapshot();
-    require(failed && unresolved.status == ExecutionReceiptStatus::unknown
-                && unresolved.problem.movement == MovementStatus::stale
-                && afterRefusal.owner == beforeRefusal.owner
-                && afterRefusal.time == beforeRefusal.time
-                && afterRefusal.state == beforeRefusal.state,
-            "an unproved brake keeps ownership and does not report a physical stop");
+
+    config.observationsUntil = 1;
+    Fixture clock({}, {}, settings(), config);
+    clock.host.idleTick(1, clock.physical);
+    loseExternalObservation(clock);
+    const auto before = clock.host.snapshot();
+    bool inexact = false;
+    try {
+        clock.host.safetyTick(.05, clock.physical);
+    } catch (const std::runtime_error&) {
+        inexact = true;
+    }
+    require(inexact && clock.host.physicsProblem().movement == MovementStatus::stale
+                && clock.host.snapshot().time == before.time
+                && clock.host.snapshot().version == before.version,
+            "a rounded clock cannot shift the retained phase relative to the neighbor");
+    clock.finishStop(); // A subsequent explicit, representable tick can still use the proof.
 }
 
 void externalLimits() {
@@ -970,6 +1009,8 @@ int main(int argc, char** argv) {
             externalStopping();
         else if (category == "external-limits")
             externalLimits();
+        else if (category == "external-fallback")
+            externalFallback();
         else
             throw std::runtime_error("unknown category");
         std::printf("force %s: passed\n", argv[1]);

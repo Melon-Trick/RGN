@@ -106,7 +106,7 @@ if(BUILD_TESTING)
     add_executable(rgn.studio-force tests/force_tests.cpp)
     target_link_libraries(rgn.studio-force PRIVATE rgn_studio_model)
     foreach(category stopping maintenance capabilities validity resources compound-body mixed-journey mixed-interruption mixed-refusals
-                     external-motion external-stopping external-limits)
+                     external-motion external-stopping external-limits external-fallback)
         add_test(NAME "rgn.studio-force-${category}" COMMAND rgn.studio-force "${category}")
         set_tests_properties("rgn.studio-force-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

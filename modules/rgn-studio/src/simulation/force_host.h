@@ -353,6 +353,7 @@ public:
         settings_ = settings;
         state_.receipt.reset();
         state_.brake.reset();
+        state_.nominal.reset();
         ++state_.version;
     }
     MovementObservation observe(MovementBody body, WorkContext& context) override {
@@ -460,19 +461,23 @@ public:
         if (!advance(state_.motion, state_.elapsed, end, &command.candidate(), context, &command))
             return declined(command, state_.lastPhysicsProblem);
         state_.elapsed = command.end();
+        if (state_.nominal)
+            state_.nominal->version = state_.version;
         state_.lastSequence = command.sequence();
         ++appliedCommands;
         if (command.phaseFinal() && !finishContact(command.candidate()))
             return appliedProblem(command, {ExecutionIssue::deviation});
-        if (command.phaseFinal() && traceGuard_)
-            state_.body
-                .velocity = {}; // The admitted analytic rest event, within settling tolerance.
+        if (command.phaseFinal() && traceGuard_) {
+            // The admitted analytic rest event, within settling tolerance.
+            state_.body.velocity = {};
+        }
         if (command.phaseFinal() && coordination_)
             coordination_->completed(command, snapshot());
         if (command.final()) {
             settleForce();
             state_.owner.reset();
             state_.active.reset();
+            state_.nominal.reset();
         }
         state_.receipt = ExecutionReceipt{command.execution(),
                                           command.sequence(),
@@ -494,6 +499,10 @@ public:
         checkPhysical(context.work.consume(1),
                       {ExecutionIssue::movementFailure, MovementStatus::workLimit},
                       "physical safety budget");
+        if (traceGuard_ && !traceGuard_->observationsAvailable(state_.clock)) {
+            continueRetainedNominal(step, context);
+            return;
+        }
         const bool mixed = settings_.constraint == ForceConstraint::mixedContacts;
         if (mixed)
             checkPhysical(scene_.revision() == state_.active->candidate().sourceRevision()
@@ -599,6 +608,7 @@ public:
     }
     void impulse(Vec3 impulse) {
         state_.body.velocity = state_.body.velocity + impulse;
+        state_.nominal.reset();
         ++state_.version;
     }
     bool stopping() const noexcept {
@@ -688,6 +698,47 @@ private:
         }
     }
 
+    bool nominalMatches(double elapsed, double clock) const noexcept {
+        if (!state_.nominal || state_.brake || !state_.active || !state_.owner
+            || state_.nominal->version != state_.version
+            || state_.active->candidate().sourceRevision() != scene_.revision()
+            || state_.active->candidate().modelRevision() != state_.active->model()->revision()
+            || traceGuard_->boundsRevision() != state_.nominal->bounds)
+            return false;
+        const auto sum = body_detail::sumBounds(state_.nominal->startedAt, elapsed);
+        return sum.lo == clock && sum.hi == clock;
+    }
+
+    void continueRetainedNominal(double step, WorkContext& context) {
+        checkPhysical(nominalMatches(state_.elapsed, state_.clock),
+                      {ExecutionIssue::movementFailure, MovementStatus::stale},
+                      "retained nominal proof invalid");
+        const auto& candidate = state_.active->candidate();
+        const auto duration = candidate.request().duration;
+        if (state_.elapsed < duration) {
+            const auto end = std::min(duration, state_.elapsed + step);
+            const auto final = end == duration;
+            checkPhysical(
+                end > state_.elapsed
+                    && (!final || state_.version < std::numeric_limits<std::uint64_t>::max() - 1),
+                {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                "retained nominal interval exhausted");
+            checkPhysical(
+                advance(state_.motion, state_.elapsed, end, &candidate, context, nullptr, end),
+                state_.lastPhysicsProblem,
+                "retained nominal interval refused");
+            state_.elapsed = end;
+            state_.nominal->version = state_.version;
+            if (!final)
+                return;
+            state_.body.velocity = {}; // Same analytic rest event as an ordinary final advance.
+        }
+        checkPhysical(state_.body.velocity == Vec3{},
+                      {ExecutionIssue::deviation},
+                      "retained nominal did not reach rest");
+        completeStop();
+    }
+
     void completeStop() {
         settleForce();
         checkPhysical(state_.version != std::numeric_limits<std::uint64_t>::max(),
@@ -704,6 +755,7 @@ private:
         state_.stop.reset();
         state_.active.reset();
         state_.brake.reset();
+        state_.nominal.reset();
         state_.branch.reset();
     }
 
@@ -806,7 +858,7 @@ private:
                                context);
     }
     bool checkTraceWithHold(const ForceMotion& motion, double duration, WorkContext& context) {
-        const auto end = duration + traceGuard_->holdDuration();
+        const auto end = body_detail::sumBounds(duration, traceGuard_->holdDuration()).hi;
         if (!std::isfinite(end) || end <= duration) {
             state_.lastPhysicsProblem = {ExecutionIssue::movementFailure,
                                          MovementStatus::unsupported,
@@ -977,6 +1029,7 @@ private:
         checkPhysical(advance(state_.brake->motion, state_.brake->elapsed, end, nullptr, context),
                       state_.lastPhysicsProblem,
                       "stopping physical step");
+        state_.nominal.reset();
         state_.brake->elapsed = end;
         state_.brake->version = state_.version;
         state_.appliedForce = state_.brake->force;
@@ -1098,6 +1151,7 @@ private:
         if (state_.version == std::numeric_limits<std::uint64_t>::max())
             return declined(c, {ExecutionIssue::movementFailure, MovementStatus::numericRange});
         const ForceMotion motion{state_.body.position, initial, acceleration, jerk, 0};
+        std::optional<SourceRevision> observedBounds;
         if (traceGuard_) {
             const auto& request = c.candidate().request();
             if (settings_.constraint != ForceConstraint::freeSpace || coordination_ || group_
@@ -1114,9 +1168,14 @@ private:
                 || end.velocity.length() > settings_.settlingSpeedTolerance)
                 return declined(c, {ExecutionIssue::deviation});
             ForceTrajectory whole(motion, 0, request.duration);
+            observedBounds = traceGuard_->boundsRevision();
+            if (!observedBounds || !observedBounds->identity || !observedBounds->revision)
+                return declined(c, {ExecutionIssue::movementFailure, MovementStatus::stale});
             if (!checkTrace(whole, &c.candidate(), context)
                 || !checkTraceWithHold(motion, request.duration, context))
                 return declined(c, state_.lastPhysicsProblem);
+            if (traceGuard_->boundsRevision() != observedBounds)
+                return declined(c, {ExecutionIssue::movementFailure, MovementStatus::stale});
         }
         // Admission may commit peer protection. Everything below a successful
         // admission publishes the command and receipt without fallible checks.
@@ -1139,6 +1198,8 @@ private:
         state_.elapsed = 0;
         state_.lastSequence = c.sequence();
         ++state_.version;
+        if (observedBounds)
+            state_.nominal = NominalProof{*observedBounds, state_.clock, state_.version};
         ++appliedCommands;
         state_.receipt = ExecutionReceipt{c.execution(),
                                           c.sequence(),
@@ -1177,19 +1238,21 @@ private:
                  double end,
                  const MovementCandidate* candidate,
                  WorkContext& context,
-                 const MovementCommand* scheduled = nullptr) {
+                 const MovementCommand* scheduled = nullptr,
+                 std::optional<double> retainedEnd = {}) {
         if (!std::isfinite(begin) || !std::isfinite(end) || end < begin) {
             state_.lastPhysicsProblem = {ExecutionIssue::invalidInput};
             return false;
         }
         ForceTrajectory actual(motion, begin, end);
-        return applyTrace(actual, motion.sample(end), candidate, context, scheduled);
+        return applyTrace(actual, motion.sample(end), candidate, context, scheduled, retainedEnd);
     }
     bool applyTrace(MovementTrajectory& actual,
                     const MovementSample& state,
                     const MovementCandidate* candidate,
                     WorkContext& context,
-                    const MovementCommand* scheduled) {
+                    const MovementCommand* scheduled,
+                    std::optional<double> retainedEnd = {}) {
         const auto source = scene_.revision();
         const auto version = state_.version;
         const auto gravity = scene_.gravity();
@@ -1200,7 +1263,7 @@ private:
         }
         if (!checkTrace(actual, candidate, context))
             return false;
-        if (traceGuard_ && !checkObservedTrace(actual, context))
+        if (traceGuard_ && !retainedEnd && !checkObservedTrace(actual, context))
             return false;
         if (!state.position.finite() || !state.velocity.finite()) {
             state_.lastPhysicsProblem = {ExecutionIssue::movementFailure,
@@ -1216,6 +1279,12 @@ private:
         }
         const auto currentSupport = support(state.position, state.velocity);
         if (scene_.revision() != source || state_.version != version) {
+            state_.lastPhysicsProblem = {ExecutionIssue::movementFailure, MovementStatus::stale};
+            return false;
+        }
+        if (retainedEnd
+            && (!nominalMatches(state_.elapsed, state_.clock)
+                || !nominalMatches(*retainedEnd, next))) {
             state_.lastPhysicsProblem = {ExecutionIssue::movementFailure, MovementStatus::stale};
             return false;
         }
@@ -1267,6 +1336,12 @@ private:
         SourceRevision revision;
         double switchTime;
     };
+    // One O(1) retained proof marker. Its polynomial remains state_.motion.
+    struct NominalProof {
+        SourceRevision bounds;
+        double startedAt;
+        std::uint64_t version;
+    };
     struct State {
         MovementState body;
         ForceMotion motion{};
@@ -1275,6 +1350,7 @@ private:
         std::optional<ExecutionReceipt> receipt{};
         ExecutionProblem lastPhysicsProblem{};
         std::optional<Brake> brake{};
+        std::optional<NominalProof> nominal{};
         std::optional<ActiveBranch> branch{};
         Vec3 appliedForce{};
         double clock{}, elapsed{};

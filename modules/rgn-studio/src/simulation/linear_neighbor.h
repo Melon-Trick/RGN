@@ -33,6 +33,16 @@ public:
     LinearNeighbor(const LinearNeighbor&) = delete;
     LinearNeighbor& operator=(const LinearNeighbor&) = delete;
 
+    bool observationsAvailable(double time) const noexcept override {
+        return !settings_.observationsUntil || time <= *settings_.observationsUntil;
+    }
+    std::optional<SourceRevision> boundsRevision() const noexcept override {
+        return boundsRevoked_ ? std::nullopt : std::optional(settings_.source);
+    }
+    void revokeBounds() noexcept {
+        boundsRevoked_ = true;
+    }
+
     std::optional<MovementObservation> observe(double time) const noexcept {
         if (!std::isfinite(time) || time < 0)
             return {};
@@ -55,10 +65,12 @@ private:
                                         WorkContext& context) const override {
         if (!context.work.consume(1))
             return {NeighborStatus::workLimit, {}};
+        if (boundsRevoked_)
+            return {NeighborStatus::stale, {}};
         const auto cutoff = settings_.observationsUntil;
         if (cutoff && (!std::isfinite(*cutoff) || *cutoff < 0))
             return {NeighborStatus::invalidSettings, {}};
-        if (cutoff && self.time > *cutoff)
+        if (!observationsAvailable(self.time))
             return {NeighborStatus::stale, {}};
         const auto speed = settings_.population.maximumActorSpeed;
         const auto square = [](double value) {
@@ -109,5 +121,6 @@ private:
     const BodyBoxes& self_;
     const LinearNeighborSettings settings_;
     mutable std::uint64_t snapshots_{};
+    bool boundsRevoked_{};
 };
 } // namespace rgn::studio::simulation

@@ -119,11 +119,41 @@ sur données périmées et les quotas. Trois catégories et neuf
 régressions passent par OS. Les trois catégories passent aussi
 sous ASan/UBSan Linux.
 
+### P03 — Conserver une preuve quand le capteur se tait
+
+Le fournisseur expose séparément la disponibilité d'un échantillon
+et la révision de sa garantie de déplacement. L'hôte garde un
+marqueur de la preuve du nominal et du maintien déjà vérifiés. Le
+marqueur est lié à la version du corps et à l'origine temporelle
+de la phase. Une impulsion ou un freinage commencé retire cette
+preuve.
+
+Si un arrêt est demandé après la perte d'observation, l'hôte peut
+terminer le polynôme admis jusqu'à son endpoint au repos. Chaque
+intervalle garde les vérifications géométriques, le quota et le
+contrôle des révisions. La correspondance entre l'horloge et le
+polynôme doit être exacte aux deux extrémités. Une révocation,
+une perturbation ou une horloge incohérente garde le reçu non
+résolu. Ce repli couvre l'horizon du maintien déjà prouvé.
+
+Les approches de contrôle supervisé motivent un repli préparé
+avant la perte d'information. L'occupation doit rester vérifiée
+dans l'espace et le temps, et la dynamique impose de rejoindre un
+arrêt réalisable. Réutiliser le nominal évite de prétendre qu'un
+freinage différent est couvert. Calculer une nouvelle enveloppe
+à partir d'une observation périmée changerait la preuve.
+[Bak et al.](https://www.taylortjohnson.com/research/bak2014rtss.pdf) ·
+[LaValle](https://lavalle.pl/planning/ch7.pdf) ·
+[Fox et al.](https://www.ri.cmu.edu/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf)
+
+La [validation D110](docs/studio.md#external-nominal-fallback)
+confirme le repli à 2 s, le refus sur révocation ou perturbation,
+et le refus d'un pas temporel inexact. Quatre cas externes et neuf
+régressions passent par OS, les quatre cas sous ASan/UBSan Linux.
+
 ### Prochaine action
 
-Intégrer le voisin dans le propriétaire de parcours et le rendu
-Studio. Distinguer la perte d'un échantillon et la révocation
-de la borne de déplacement. Si la borne reste valide, conserver
-la preuve du nominal jusqu'au point d'arrêt sur son horizon.
-Sinon afficher le refus avec le dernier reçu et l'autorité
-restante. Qualifier la scène interactive sous Windows.
+Intégrer le voisin au parcours Volume existant et au rendu.
+Exposer l'état des observations, la dernière décision physique
+et l'autorité. Qualifier dans la fenêtre Windows un passage,
+un refus et le repli D110 avec des pas représentables.

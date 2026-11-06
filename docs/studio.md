@@ -1771,3 +1771,40 @@ et l'horizon sont aussi testés. Les trois catégories et neuf
 régressions passent sous Windows et Linux. Les trois catégories
 passent sous ASan/UBSan Linux.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="external-nominal-fallback"></a>
+
+### Repli après perte d'observation — T21b/D110
+
+L'hôte conserve la révision de la borne de déplacement, l'heure
+de départ et la version du corps liées à la preuve D109. Une
+demande d'arrêt sans nouvel échantillon peut terminer la phase
+déjà vérifiée, avec le maintien terminal couvert. Le reçu d'arrêt
+est publié lorsque le corps a effectivement atteint ce point
+au repos. Le crédit physique et les contrôles géométriques
+continuent de s'appliquer à chaque pas.
+
+L'horloge doit représenter exactement les deux extrémités de
+l'intervalle par rapport au départ de la phase. Une somme bornée
+par FastTwoSum vérifie cette condition en **O(1)**. La révision
+de la borne est vérifiée avant publication. Une perturbation
+ou un freinage différent commencé retire la preuve. Ces cas
+conservent la dernière observation et l'autorité si l'arrêt
+ne peut être établi. Un marqueur **O(1)** suffit, hors polynôme
+et reçus que l'hôte conservait déjà. Le repli s'arrête à
+l'endpoint, avec le seul maintien déjà couvert.
+
+Les approches de repli supervisé, le calcul de l'occupation
+et les contraintes de freinage motivent ces frontières.
+[Bak et al.](https://www.taylortjohnson.com/research/bak2014rtss.pdf) ·
+[LaValle](https://lavalle.pl/planning/ch7.pdf) ·
+[Fox et al.](https://www.ri.cmu.edu/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf)
+
+Le banc rejoint le point d'arrêt à 2 s malgré une perte de
+données après le départ. Une révocation, une impulsion et un
+pas à l'horloge inexacte refusent tout effet sous l'ancienne
+preuve. Les quatre cas externes et neuf régressions passent
+sur Windows et Linux. Les quatre cas passent aussi sous
+ASan/UBSan Linux. Le format et le nommage ciblé passent.
+La fenêtre et le raccord au propriétaire de parcours restent
+à qualifier.
