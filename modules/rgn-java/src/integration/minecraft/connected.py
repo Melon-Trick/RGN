@@ -25,7 +25,9 @@ from run import (BUILD, CLIENT_BUILD, FABRIC_API, PAPER_BYTES, PAPER_NAME, PAPER
 
 
 PREFIX = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] (RGN_PLAYER_.*)")
-PASS = re.compile(r"RGN_PLAYER_PASS (FORWARD|LATERAL|DIAGONAL|STOP|REVOKE) samples=\d+ dx=\S+ dz=\S+")
+PASS = re.compile(r"RGN_PLAYER_PASS (FORWARD|LATERAL|DIAGONAL|STOP|REVOKE) samples=\d+ dx=\S+ dz=\S+"
+                  r" Kinematics\[pairs=\d+, samePaperTick=\d+, movingWithinTick=\d+, groundDisagreements=\d+,"
+                  r" peakPaperError=\S+, peakClientError=\S+, peakTickEndShift=\S+\]")
 READY = re.compile(r'\[\d{2}:\d{2}:\d{2} INFO\]: Done \([^()]+\)! For help, type "help"')
 EXPECTED = ("FORWARD", "LATERAL", "DIAGONAL", "STOP", "REVOKE", "DONE")
 TAIL_LINES = 70

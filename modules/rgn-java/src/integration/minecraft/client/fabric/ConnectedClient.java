@@ -172,7 +172,9 @@ public final class ConnectedClient implements ClientModInitializer {
         }
         var input = port.keyPresses;
         int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right());
-        ClientPlayNetworking.send(new Application(new Applied(owner, sequence, ++steps, tick, actions)));
+        var velocity = attached.getDeltaMovement();
+        ClientPlayNetworking.send(new Application(new Applied(owner, sequence, ++steps, tick, actions,
+            new Vec3(velocity.x, velocity.y, velocity.z))));
         if (steps == active.steps()) {
             active = null;
         }

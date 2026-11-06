@@ -4,6 +4,7 @@ package rgn.minecraft.probe;
 import java.util.Arrays;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
+import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Applied;
@@ -36,23 +37,31 @@ public final class PlayerWindowContract {
         refuses(() -> new Revoke(new Revision(1, 0), ORDER.sequence()));
         refuses(() -> PlayerWire.order(Arrays.copyOf(PlayerWire.encode(ORDER), PlayerWire.ORDER_BYTES + 1)));
         refuses(() -> new Order(OWNER, 3, 1, new Vec3(Double.NaN, 0, 0), 0));
-        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS | PlayerWire.BACKWARD));
+        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS | PlayerWire.BACKWARD, ZERO));
+        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS, new Vec3(0, Double.NaN, 0)));
         System.out.println("PASS fixed-width player probe wire and malformed records");
     }
 
     private static void heldInput() {
         var window = window();
-        window.accept(application(1, 41), ACTIONS, 11);
-        window.accept(application(2, 42), ACTIONS, 11);
-        require(window.observed() == null && !window.complete(), "two inputs alone are not physical evidence");
+        window.accept(application(1, 41), ACTIONS, reading(11));
+        window.accept(application(2, 42), ACTIONS,
+            new Reading(new Sample(11, new Vec3(0.5, 0, 0)), ZERO, true));
+        require(window.observed() == null && !window.complete(), "application samples cannot finish a window");
         window.observe(new Sample(11, new Vec3(1, 0, 0)));
         window.observe(new Sample(12, new Vec3(2, 0, 0)));
         require(window.observations() == 1, "duplicate observation without a new application");
-        window.accept(application(3, 43), ACTIONS, 13);
+        window.accept(application(3, 43), ACTIONS,
+            new Reading(new Sample(13, new Vec3(1, 0, 0)), new Vec3(0.5, 0, 0), false));
         window.observe(new Sample(13, new Vec3(3, 0, 0)));
         require(window.complete() && window.observations() == 2
             && window.previous().position().x() == 1 && window.observed().position().x() == 3,
             "constant input, independent position measurements, and coalesced Paper ticks");
+        var motion = window.kinematics();
+        require(motion.pairs() == 2 && motion.samePaperTick() == 1 && motion.movingWithinTick() == 1
+            && motion.groundDisagreements() == 1 && motion.peakPaperError() == 0.5
+            && motion.peakClientError() == 0.25 && motion.peakTickEndShift() == 2,
+            "clock separation, raw velocity comparison, and support agreement");
         System.out.println("PASS held input and coalesced Paper observations");
     }
 
@@ -82,14 +91,14 @@ public final class PlayerWindowContract {
 
     private static void identity() {
         var window = window();
-        refuses(() -> window.accept(new Applied(new Revision(1, 3), 3, 1, 41, ACTIONS), ACTIONS, 11));
-        refuses(() -> window.accept(new Applied(OWNER, 4, 1, 41, ACTIONS), ACTIONS, 11));
-        refuses(() -> window.accept(application(1, 41), 0, 11));
-        window.accept(application(1, 41), ACTIONS, 11);
-        refuses(() -> window.accept(application(1, 41), ACTIONS, 11));
-        refuses(() -> window.accept(application(3, 42), ACTIONS, 12));
-        refuses(() -> window.accept(application(2, 43), ACTIONS, 12));
-        window.accept(application(2, 42), ACTIONS, 12);
+        refuses(() -> window.accept(new Applied(new Revision(1, 3), 3, 1, 41, ACTIONS, ZERO), ACTIONS, reading(11)));
+        refuses(() -> window.accept(new Applied(OWNER, 4, 1, 41, ACTIONS, ZERO), ACTIONS, reading(11)));
+        refuses(() -> window.accept(application(1, 41), 0, reading(11)));
+        window.accept(application(1, 41), ACTIONS, reading(11));
+        refuses(() -> window.accept(application(1, 41), ACTIONS, reading(11)));
+        refuses(() -> window.accept(application(3, 42), ACTIONS, reading(12)));
+        refuses(() -> window.accept(application(2, 43), ACTIONS, reading(12)));
+        window.accept(application(2, 42), ACTIONS, reading(12));
         refuses(() -> window.observe(new Sample(11, ZERO)));
         require(window.observed() == null, "sample from before the latest application cannot prove an effect");
         System.out.println("PASS ownership, order, replay and causal Paper sample checks");
@@ -97,12 +106,12 @@ public final class PlayerWindowContract {
 
     private static void unresolved() {
         var window = window();
-        window.accept(application(1, 41), ACTIONS, 11);
+        window.accept(application(1, 41), ACTIONS, reading(11));
         window.observe(new Sample(11, new Vec3(1, 0, 0)));
         window.observe(new Sample(12, new Vec3(2, 0, 0)));
         require(window.expired(17) && !window.complete() && window.observed().position().x() == 1,
             "lost application cannot consume later movement as proof");
-        refuses(() -> window.accept(application(2, 42), ACTIONS, 17));
+        refuses(() -> window.accept(application(2, 42), ACTIONS, reading(17)));
         System.out.println("PASS observation loss remains unresolved after timeout");
     }
 
@@ -111,7 +120,11 @@ public final class PlayerWindowContract {
     }
 
     private static Applied application(int step, long tick) {
-        return new Applied(OWNER, ORDER.sequence(), step, tick, ACTIONS);
+        return new Applied(OWNER, ORDER.sequence(), step, tick, ACTIONS, new Vec3(0.25, 0, 0));
+    }
+
+    private static Reading reading(long tick) {
+        return new Reading(new Sample(tick, ZERO), ZERO, true);
     }
 
     private static void refuses(Runnable action) {

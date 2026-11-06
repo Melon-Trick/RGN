@@ -156,6 +156,34 @@ Le pilote joueur applique des actions discrètes côté client et
 observe les positions du serveur. Leur comparaison demandera de
 mesurer les vitesses et les contacts réellement observables.
 
+### P05 — Dater l'état physique de chaque application
+
+Le binaire Mojang 26.1.2 termine `LocalPlayer.tick` en envoyant
+la position vanilla. Fabric publie ensuite la confirmation en
+fin de tick client sur la même connexion. Paper relève la pose
+et sa vitesse brute au traitement de cette confirmation, puis
+reprend la mesure de fin de tick pour qualifier l'ordre. Le tick
+client identifie l'application. Le tick Paper peut se répéter.
+Les différences entre deux positions consécutives, l'état de
+contact et les vitesses brutes permettent de choisir une
+observation physique pour le reçu natif. La vitesse du client
+reste un diagnostic. Écarter le calcul de vitesse par division
+sur les ticks Paper, et la déduction d'une pose depuis une touche.
+Cette mesure cible le sol plat et les mouvements sans correction
+de position. Une politique de validation devra couvrir la
+géométrie, les corrections et les délais du trajet utilisé.
+[Fabric, cycle client](https://docs.fabricmc.net/26.1.2/develop/events) ·
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[RFC 9293, ordre du flux TCP](https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2)
+
+Le [banc connecté](docs/build.md#minecraft-player-kinematics)
+compare 70 paires, dont quatre déplacements dans le même tick
+Paper. Le maximum atteint 0,22026 bloc par tick client pour
+l'écart avec la vitesse Paper. Le binaire client amortit la
+vitesse horizontale après le déplacement. Le reçu de mouvement
+devra distinguer le déplacement observé et la vitesse d'état
+à reconstruire sous les hypothèses du modèle d'hôte.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -173,8 +201,8 @@ mesurer les vitesses et les contacts réellement observables.
 
 ### Prochaine action
 
-Composer le trajet du joueur avec l'autorité native. Mesurer
-les positions, vitesses et contacts du joueur avec les deux
-horloges, puis exercer la confirmation d'une phase et l'arrêt
-en conservant les refus et issues inconnues. Exercer ensuite
-la consigne de regard avec un saut réalisable.
+Composer le trajet du joueur avec l'autorité native. Décrire
+la locomotion au sol avec les paramètres de l'hôte, puis
+vérifier la vitesse d'état et la confirmation d'une phase
+depuis les poses corrélées. Exercer l'arrêt avec les refus et
+issues inconnues, puis le regard avec un saut réalisable.

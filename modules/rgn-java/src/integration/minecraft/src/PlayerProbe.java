@@ -13,6 +13,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
+import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Order;
@@ -105,10 +106,18 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             var input = player.getCurrentInput();
             int actions = PlayerWire.actions(input.isForward(), input.isBackward(),
                 input.isLeft(), input.isRight());
-            window.accept(PlayerWire.applied(message), actions, lastObservedTick + 1);
+            window.accept(PlayerWire.applied(message), actions, readApplication());
         } catch (RuntimeException error) {
             fail(error);
         }
+    }
+
+    @SuppressWarnings("deprecation") // The vanilla flag is compared against geometry for diagnosis.
+    private Reading readApplication() {
+        var sample = observe(lastObservedTick + 1);
+        var velocity = player.getVelocity();
+        return new Reading(sample, new Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
+            player.isOnGround());
     }
 
     @EventHandler
@@ -232,7 +241,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private void advance(Step step, int observations, Sample before, Sample after) {
         plugin.getLogger().info("RGN_PLAYER_PASS " + step + " samples=" + observations
             + " dx=" + (after.position().x() - before.position().x())
-            + " dz=" + (after.position().z() - before.position().z()));
+            + " dz=" + (after.position().z() - before.position().z()) + " " + window.kinematics());
         if (++phase == STEPS.length) {
             done = true;
             plugin.getLogger().info("RGN_PLAYER_DONE");

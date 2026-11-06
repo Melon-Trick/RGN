@@ -516,8 +516,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [banc connecté](docs/build.md#minecraft-connected-client) observe
   l'avance, le déplacement latéral, la diagonale et l'arrêt demandé sur Paper.
   La [révocation en mouvement](docs/build.md#minecraft-player-revocation)
-  confirme la libération du port et l'arrêt du joueur sur Paper. Restent
-  les reçus d'exécution native et le regard pendant un saut.
+  confirme la libération du port et l'arrêt du joueur sur Paper. Les
+  [mesures des deux horloges](docs/build.md#minecraft-player-kinematics)
+  corrèlent les positions Paper aux applications clientes, même regroupées.
+  Restent les reçus d'exécution native et le regard pendant un saut.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

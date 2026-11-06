@@ -425,6 +425,10 @@ et la fin du serveur. Le dernier exerce la révocation pendant une
 avance. `run.py --check-contract` couvre la corrélation de l'ordre,
 la perte de confirmation et les observations périmées ou manquantes.
 Le cas sans joueur reste non résolu.
+Pour T27c/P05, les cinq lignes contiennent les mesures des
+[deux horloges](../../docs/build.md#minecraft-player-kinematics).
+Le contrat simule deux applications traitées au même tick Paper,
+avec déplacement, vitesses distinctes et désaccord de contact.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

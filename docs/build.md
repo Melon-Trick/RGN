@@ -719,6 +719,54 @@ Le test porte sur le monde plat et sur un joueur de boucle locale.
 La qualification du trajet sous autorité native et du regard
 avant le saut continue dans T27c.
 
+<a id="minecraft-player-kinematics"></a>
+
+### Mesures physiques aux deux horloges
+
+Paper relève la position lorsqu'il traite la confirmation
+d'application et à la fin de son propre tick. Une application
+porte le numéro du tick client, ses actions et sa vitesse brute.
+La vitesse brute de Paper est relevée séparément. La fenêtre
+compare ces vitesses à la différence de positions Paper entre
+deux ticks clients consécutifs du même ordre. Elle compte les
+déplacements survenus entre deux applications traitées dans
+le même tick Paper. Les confirmations ne transportent aucune
+position et la vitesse du client sert au diagnostic.
+
+Dans le binaire Mojang 26.1.2, `LocalPlayer.sendPosition`
+envoie une position si le déplacement cumulé dépasse
+0,0002 bloc ou si le rappel de 20 ticks est atteint. Les petits
+déplacements peuvent donc être regroupés. La différence de
+positions donne un déplacement observé sur le flux vanilla,
+avec cette résolution. Elle ne représente pas directement la
+vitesse instantanée. Le drapeau de contact fourni par le
+client est comparé au support vérifié dans la géométrie Paper.
+[Fabric, cycle client](https://docs.fabricmc.net/26.1.2/develop/events) ·
+[Paper, `isOnGround`](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Player.html#isOnGround()) ·
+[RFC 9293, ordre du flux TCP](https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2)
+
+Le banc complet sous WSL compare 70 paires. Les écarts maximaux
+ci-dessous portent sur le plan horizontal, en blocs par tick client.
+
+| Phase | Paires | Déplacements dans le même tick Paper | Écart vitesse Paper | Écart vitesse client |
+| --- | ---: | ---: | ---: | ---: |
+| Avance | 15 | 3 | 0,21584 | 0,09799 |
+| Latérale | 15 | 1 | 0,21585 | 0,09800 |
+| Diagonale | 15 | 0 | 0,22026 | 0,10000 |
+| Neutre | 23 | 0 | 0,03585 | 0,01628 |
+| Révocation | 2 | 0 | 0,18072 | 0,08205 |
+
+Dans ce corpus, la géométrie et le drapeau de contact concordent.
+La dernière pose relevée lors des applications correspond à la
+pose de fin de tick Paper. Une seule pose par tick Paper aurait
+perdu les quatre déplacements relevés lors du traitement des
+messages. La vitesse brute serveur s'écarte fortement de ces
+déplacements. Le binaire client amortit la vitesse horizontale
+après la translation dans `LivingEntity.travelInAir`. La valeur
+client représente donc un autre instant que le déplacement mesuré.
+La prochaine étape doit interpréter les deux états dans un modèle
+d'hôte, avec les limites de la géométrie et des corrections.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest
