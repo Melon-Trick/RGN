@@ -1,0 +1,169 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.minecraft.probe;
+
+import java.util.Optional;
+import java.util.OptionalLong;
+import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Observation;
+import rgn.GroundExecution.Phase;
+import rgn.GroundPlanner;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.minecraft.probe.TickJourney.Reading;
+
+import static rgn.minecraft.probe.Fixture.GOAL;
+import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
+import static rgn.minecraft.probe.Fixture.START;
+import static rgn.minecraft.probe.Fixture.ZERO;
+import static rgn.minecraft.probe.TickJourney.length;
+import static rgn.minecraft.probe.TickJourney.subtract;
+
+final class TickContract {
+    private static final int FIRST_TICK = 31;
+    private static final int STOP_AFTER = 32;
+    private static final double DEAD_ZONE = .003;
+    private static final double RETAINED_SPEED = .55;
+
+    private TickContract() {}
+
+    static void run(GroundPlanner planner) {
+        exercise(planner, false);
+        exercise(planner, true);
+    }
+
+    private static void exercise(GroundPlanner planner, boolean stop) {
+        var terrain = TerrainContract.slab(false);
+        var initial = new Observation(TerrainContract.BODY, new Revision(1, 1), 1, 0,
+            new State(START, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), Optional.empty());
+        try (var plan = planner.open(Fixture.request(terrain, initial), terrain)) {
+            for (int slice = 0; slice < 128 && plan.report().status() == Status.PLANNING; ++slice) {
+                plan.advance(32);
+            }
+            var prepared = plan.report();
+            require(prepared.status() == Status.READY && prepared.phases() == 2, "two fixture phases");
+            var execution = plan.admit(new Revision(2, 1));
+            var body = new Body();
+            var journey = new TickJourney(execution, terrain, body, () -> body.covered,
+                initial, FIRST_TICK, (int) prepared.duration());
+            if (stop) {
+                rejected(() -> journey.start(FIRST_TICK + 1), "unexpected start tick");
+                body.covered = false;
+                rejected(() -> journey.start(FIRST_TICK), "live collision coverage changed");
+                require(body.writes == 0 && execution.report().authority() == Authority.FREE,
+                    "clock and coverage refused before first effect");
+                body.covered = true;
+            }
+            int advances = stop ? STOP_AFTER : (int) prepared.duration();
+            for (int step = 0; step < advances; ++step) {
+                int tick = FIRST_TICK + step;
+                if (stop && step == 0) {
+                    body.failAfterWrite = true;
+                    rejected(() -> journey.start(tick), "physical write outcome unavailable");
+                    require(execution.report().authority() == Authority.UNKNOWN
+                        && execution.report().issue() == Issue.OUTCOME_UNKNOWN,
+                        "host write may have taken effect");
+                } else {
+                    journey.start(tick);
+                }
+                body.tick();
+                if (stop && step == 0) {
+                    rejected(() -> journey.end(tick + 1), "unexpected end tick");
+                    body.covered = false;
+                    rejected(() -> journey.end(tick), "live collision coverage changed");
+                    body.covered = true;
+                    long sequence = execution.report().pendingSequence();
+                    require(sequence > 0 && execution.report().authority() == Authority.UNKNOWN
+                        && execution.report().issue() == Issue.OUTCOME_UNKNOWN,
+                        "unknown outcome retains native pending sequence");
+                    try {
+                        plan.close();
+                        throw new AssertionError("closed unresolved native authority");
+                    } catch (PlanningException expected) {
+                        require(expected.report().status() == Status.AUTHORITY_UNRESOLVED,
+                            "refused close while pending");
+                    }
+                    rejected(() -> journey.start(tick + 1), "prior tick did not settle its command");
+                    require(execution.report().pendingSequence() == sequence && body.writes == 1,
+                        "single effect while reconciling");
+                }
+                var settled = journey.end(tick);
+                require(settled.pendingSequence() == 0
+                    && (settled.phase() == Phase.ACTIVE || settled.phase() == Phase.COMPLETED),
+                    "successful settlement: " + settled);
+            }
+            if (stop) {
+                journey.requestStop();
+                journey.start(FIRST_TICK + advances);
+                body.tick();
+                var stopped = journey.end(FIRST_TICK + advances);
+                require(stopped.phase() == Phase.INTERRUPTED && stopped.authority() == Authority.FREE
+                    && body.writes == advances + 1 && journey.observed().state().velocity().equals(ZERO)
+                    && length(subtract(body.position, START)) > POSITION_ERROR, "observed stop in motion");
+                System.out.println("PASS tick ordering, lost outcome reconciliation and observed stop");
+            } else {
+                var arrived = execution.report();
+                require(arrived.phase() == Phase.COMPLETED && arrived.authority() == Authority.FREE
+                    && arrived.arrival().orElseThrow().equals(journey.observed())
+                    && length(subtract(body.position, GOAL)) <= POSITION_ERROR && body.writes == advances
+                    && journey.observed().version() == initial.version() + prepared.phases() + advances,
+                    "arrival and junction over two phases: " + arrived);
+                System.out.println("PASS same tick driver settles " + advances + " physical steps and two phases");
+            }
+        }
+    }
+
+    private static void rejected(Runnable call, String expected) {
+        try {
+            call.run();
+            throw new AssertionError("expected " + expected);
+        } catch (IllegalStateException error) {
+            require(expected.equals(error.getMessage()), error.toString());
+        }
+    }
+
+    private static void require(boolean condition, String label) {
+        if (!condition) {
+            throw new AssertionError(label);
+        }
+    }
+
+    private static final class Body implements TickJourney.Body {
+        private Vec3 position = START;
+        private Vec3 velocity = ZERO;
+        private Vec3 command;
+        private boolean covered = true;
+        private boolean failAfterWrite;
+        private int writes;
+
+        @Override
+        public Reading read() {
+            return new Reading(TerrainContract.BODY, position, TerrainContract.SHAPE, velocity, true, true);
+        }
+
+        @Override
+        public void drive(double x, double z) {
+            require(command == null, "one physical write per tick");
+            command = new Vec3(x, 0, z);
+            ++writes;
+            if (failAfterWrite) {
+                failAfterWrite = false;
+                throw new IllegalStateException("physical write outcome unavailable");
+            }
+        }
+
+        private void tick() {
+            require(command != null, "simulated tick requires a command");
+            // Test-only dead zone and residual velocity exercise observed
+            // displacement without using the native endpoint as a receipt.
+            double x = Math.abs(command.x()) < DEAD_ZONE ? 0 : command.x();
+            double z = Math.abs(command.z()) < DEAD_ZONE ? 0 : command.z();
+            position = new Vec3(position.x() + x, position.y(), position.z() + z);
+            velocity = new Vec3(x * RETAINED_SPEED, 0, z * RETAINED_SPEED);
+            command = null;
+        }
+    }
+}

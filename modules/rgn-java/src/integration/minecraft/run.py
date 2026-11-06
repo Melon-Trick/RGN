@@ -111,7 +111,7 @@ def check_contract(java, javac, plugin, dependencies, native):
         if classes.parent != plugin.parent:
             raise RuntimeError("Contract output outside the owned build")
         subprocess.run([javac, "--release", "25", "-cp", classpath, "-d", classes,
-                        SOURCE / "test/TerrainContract.java"], check=True, timeout=60)
+                        *sorted((SOURCE / "test").glob("*.java"))], check=True, timeout=60)
         subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp",
                         str(classes) + os.pathsep + classpath,
                         "rgn.minecraft.probe.TerrainContract", native], check=True, timeout=60)

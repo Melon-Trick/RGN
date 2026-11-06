@@ -68,6 +68,25 @@ recalculerait la navigation déjà fournie par le kernel.
 [Fabric, événements](https://docs.fabricmc.net/develop/events) ·
 [Mojang](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1)
 
+### P03 — Vérifier le protocole de tick hors serveur
+
+Isoler l'enchaînement commande, effet et observation dans le banc.
+Paper fournit les lectures du corps et applique la vitesse sur son
+thread. Le même enchaînement peut être testé avec une horloge et un
+corps déterministes. Un début de tick inattendu refuse avant effet.
+Une lecture incomplète après l'envoi garde la séquence et l'autorité
+en attente. Une observation valide du même tick peut la régler.
+
+Un test limité aux formes ne couvre pas la jonction ni l'arrêt.
+Un deuxième pilote réservé aux tests risquerait de reproduire les
+résultats attendus sans exercer le code du plugin. Le banc délégué
+réutilise la séquence, les commandes et les reçus du noyau. Les
+valeurs de simulation du corps de test ne qualifient que ce corpus.
+[Paper, début de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickStartEvent.html) ·
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[PhysX, lecture après simulation](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
+[ROS 2 Actions, suivi des résultats](https://design.ros2.org/articles/actions.html)
+
 ### Critères de fin
 
 1. Consommateur de test démarré sur un serveur Minecraft identifié,
@@ -90,6 +109,11 @@ passent sur Windows et Linux x64. Le cadre translaté prépare deux phases
 et le mur donne `NO_PATH`. La géométrie doit être transmise dans le repère
 monde, avec les bornes locales séparées. Le lancement vérifie l'acceptation
 avant toute écriture serveur.
+
+Le [contrat P03](docs/build.md#minecraft-tick-contract)
+exerce le pilote du plugin hors serveur sur les deux plateformes.
+Il confirme 240 pas, la jonction, les refus de tick et de couverture,
+le règlement d'un effet incertain et l'arrêt observé.
 
 Attendre l'acceptation explicite pour ce dossier de test, puis lancer
 Paper et exercer les trois scénarios avec ses ticks et observations.

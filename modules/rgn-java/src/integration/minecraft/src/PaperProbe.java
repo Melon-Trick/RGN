@@ -16,29 +16,27 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import rgn.GroundExecution;
 import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
-import rgn.GroundExecution.CommandKind;
-import rgn.GroundExecution.Disposition;
-import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
-import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Status;
-import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.minecraft.probe.TickJourney.Reading;
 
 import static rgn.minecraft.probe.Fixture.DURATION;
 import static rgn.minecraft.probe.Fixture.GOAL;
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.REGION;
 import static rgn.minecraft.probe.Fixture.START;
+import static rgn.minecraft.probe.Fixture.STOP_ERROR;
 import static rgn.minecraft.probe.Fixture.ZERO;
+import static rgn.minecraft.probe.TickJourney.horizontal;
+import static rgn.minecraft.probe.TickJourney.length;
+import static rgn.minecraft.probe.TickJourney.subtract;
 
 /** Disposable-server harness. Server owns motion and collision. */
 public final class PaperProbe extends JavaPlugin implements Listener {
@@ -49,26 +47,18 @@ public final class PaperProbe extends JavaPlugin implements Listener {
     private static final int STOP_AFTER = 32;
     private static final int SETTLE_LIMIT = 20;
     private static final int JOURNEY_LIMIT = 3 * DURATION;
-    private static final double STOP_ERROR = .003;
-    private static final long ACTUATION_CHECKS = REGION.area() * (REGION.ceiling() - REGION.floor());
 
+    private final TickJourney.Body physical = new PaperBody();
     private GroundPlanner planner;
     private World world;
     private ArmorStand body;
     private Terrain terrain;
     private Plan plan;
-    private GroundExecution execution;
-    private Observation observed;
-    private Command pending;
+    private TickJourney journey;
     private int scenario;
     private int setupTick;
-    private int startTick;
-    private int journeyTicks;
-    private int advances;
-    private long calls;
-    private long hostWork;
+    private long planningCalls;
     private long planWork;
-    private long liveReads;
     private boolean done;
 
     @Override
@@ -96,7 +86,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
                 setup(tick);
                 return;
             }
-            if (execution == null) {
+            if (journey == null) {
                 if (!body.isOnGround()) {
                     require(tick - setupTick <= SETTLE_LIMIT, "body did not settle on support");
                     return;
@@ -105,30 +95,10 @@ public final class PaperProbe extends JavaPlugin implements Listener {
                     return;
                 }
             }
-            require(tick - startTick < journeyTicks, "journey tick quota");
-            require(pending == null, "prior tick did not settle its command");
-            require(position().equals(observed.state().position()) && body.isOnGround(),
-                "world tick changed the observed body before dispatch");
-            require(currentTerrain() && terrain.coversShape(shape()),
-                "live collision coverage changed");
-            if (currentCase() == Case.STOP && advances == STOP_AFTER) {
-                require(length(observed.state().velocity()) > STOP_ERROR, "stop requires moving body");
-                ++calls;
-                execution.requestInterruption();
+            if (currentCase() == Case.STOP && journey.advances() == STOP_AFTER) {
+                journey.requestStop();
             }
-            Command command = propose();
-            if (command.kind() == CommandKind.BEGIN || command.kind() == CommandKind.TRANSITION) {
-                boolean begin = command.kind() == CommandKind.BEGIN;
-                require(command.before().equals(observed)
-                    && (begin ? observed.owner().isEmpty()
-                        : observed.owner().equals(Optional.of(command.execution()))),
-                    "phase authority does not match observed body");
-                observed = observation(observed.version() + 1, observed.time(), observed.state().velocity(),
-                    Optional.of(command.execution()));
-                require(acknowledge(command).phase() == Phase.ACTIVE, "phase receipt refused");
-                command = propose();
-            }
-            dispatch(command);
+            journey.start(tick);
         } catch (RuntimeException | Error error) {
             fail(error);
         }
@@ -136,39 +106,25 @@ public final class PaperProbe extends JavaPlugin implements Listener {
 
     @EventHandler
     public void end(ServerTickEndEvent event) {
-        if (done || pending == null) {
+        if (done || journey == null || !journey.awaitingTick()) {
             return;
         }
         try {
             require(Bukkit.isPrimaryThread(), "end outside server thread");
-            require(event.getTickNumber() - startTick == observed.time(), "tick sequence changed");
-            require(currentTerrain() && body.isValid() && body.isOnGround() && terrain.coversShape(shape()),
-                "applied tick lost body/support coverage");
-            var velocity = subtract(position(), observed.state().position());
-            var command = pending;
-            boolean release = command.finalAdvance() || command.kind() == CommandKind.INTERRUPT;
-            if (release) {
-                require(length(velocity) <= STOP_ERROR && horizontal(rawVelocity()) <= STOP_ERROR,
-                    "physical motion remains after release request: " + velocity + ", " + rawVelocity());
-            }
-            observed = observation(observed.version() + 1, observed.time() + 1, velocity,
-                release ? Optional.empty() : observed.owner());
-            pending = null;
-            var report = acknowledge(command);
-            if (command.kind() == CommandKind.ADVANCE) {
-                ++advances;
-            }
+            var report = journey.end(event.getTickNumber());
+            var observed = journey.observed();
             if (report.phase() == Phase.COMPLETED) {
                 require(currentCase() == Case.ARRIVAL && report.authority() == Authority.FREE
                     && report.arrival().orElseThrow().equals(observed)
                     && length(subtract(observed.state().position(), GOAL)) <= POSITION_ERROR,
                     "arrival receipt mismatch");
-                finish(report.work());
+                finish(observed, report.work());
             } else if (report.phase() == Phase.INTERRUPTED) {
                 require(currentCase() == Case.STOP && report.authority() == Authority.FREE
-                    && advances == STOP_AFTER && length(subtract(position(), START)) > POSITION_ERROR,
+                    && journey.advances() == STOP_AFTER
+                    && length(subtract(observed.state().position(), START)) > POSITION_ERROR,
                     "interruption receipt mismatch");
-                finish(report.work());
+                finish(observed, report.work());
             } else {
                 require(report.phase() == Phase.ACTIVE,
                     "post-tick receipt rejected: " + report + ", observed=" + observed);
@@ -201,124 +157,60 @@ public final class PaperProbe extends JavaPlugin implements Listener {
     }
 
     private boolean prepare(int tick) {
-        require(horizontal(rawVelocity()) <= STOP_ERROR && position().equals(START), "unexpected start");
-        terrain = Terrain.capture(world, REGION, SOLID, shape(), body.getEntityId());
+        var reading = physical.read();
+        require(reading.valid() && reading.supported() && horizontal(reading.velocity()) <= STOP_ERROR
+            && reading.position().equals(START), "unexpected start");
+        terrain = Terrain.capture(world, REGION, SOLID, reading.shape(), reading.identity());
         require(!terrain.triangles().isEmpty(), "empty collision surface");
-        observed = observation(1, 0, ZERO, Optional.empty());
-        plan = planner.open(Fixture.request(terrain, observed), terrain);
-        ++calls;
+        var revision = new Revision(1, scenario + 1);
+        var state = new State(reading.position(), ZERO, OptionalLong.of(Terrain.SUPPORT), 0);
+        var initial = new Observation(reading.identity(), revision, 1, 0, state, Optional.empty());
+        plan = planner.open(Fixture.request(terrain, initial), terrain);
+        ++planningCalls;
         for (int slice = 0; slice < 128 && plan.report().status() == Status.PLANNING; ++slice) {
-            ++calls;
+            ++planningCalls;
             plan.advance(32);
         }
         planWork = plan.report().work();
         if (currentCase() == Case.BLOCKED) {
             require(plan.report().status() == Status.NO_PATH && terrain.validationCalls() > 0,
                 "blocked scene: " + plan.report());
-            require(position().equals(START) && calls > 0 && advances == 0, "blocked scene moved");
-            finish(planWork);
+            require(physical.read().position().equals(START), "blocked scene moved");
+            finish(initial, planWork);
             return false;
         }
         require(plan.report().status() == Status.READY && plan.report().phases() > 0
             && plan.report().duration() > 0 && plan.report().duration() <= JOURNEY_LIMIT
             && plan.report().duration() == Math.rint(plan.report().duration()),
             "fixture expected a bounded tick-aligned path: " + plan.report());
-        journeyTicks = (int) plan.report().duration();
-        ++calls;
-        execution = plan.admit(new Revision(body.getEntityId(), scenario + 1));
-        startTick = tick;
+        int duration = (int) plan.report().duration();
+        ++planningCalls;
+        var execution = plan.admit(new Revision(reading.identity(), scenario + 1));
+        journey = new TickJourney(execution, terrain, physical, () -> terrain.current(world),
+            initial, tick, duration);
         return true;
-    }
-
-    private Command propose() {
-        ++calls;
-        var proposal = execution.propose(observed, 1);
-        return proposal.command().orElseThrow(() -> new IllegalStateException("No command: " + proposal.report()));
-    }
-
-    private void dispatch(Command command) {
-        require(command.before().equals(observed) && observed.owner().equals(Optional.of(command.execution())),
-            "command does not match the observation and owner");
-        var target = observed.state().position();
-        if (command.kind() == CommandKind.ADVANCE) {
-            ++calls;
-            var sampled = execution.samplePending(command.sequence(), source(), 16);
-            require(sampled.status() == Status.READY, "reference refused: " + sampled.status());
-            hostWork += sampled.work();
-            target = sampled.references().orElseThrow().end().position();
-        } else {
-            require(command.kind() == CommandKind.INTERRUPT, "unexpected physical command");
-        }
-        var current = observed.state().position();
-        var clearance = terrain.swept(Terrain.between(current, target, terrain.shape()), ACTUATION_CHECKS);
-        require(clearance.status() == Status.READY, "tick sweep: " + clearance.status());
-        hostWork += clearance.work();
-        var delta = subtract(target, current);
-        require(command.end() - command.begin() <= 1 && Math.abs(delta.y()) <= POSITION_ERROR,
-            "unsupported controller step");
-        // The server performs the move in its next world tick.
-        body.setVelocity(new Vector(delta.x(), body.getVelocity().getY(), delta.z()));
-        pending = command;
-    }
-
-    private GroundExecution.Report acknowledge(Command command) {
-        ++calls;
-        return execution.acknowledge(new Receipt(command.execution(), command.sequence(),
-            Disposition.APPLIED, Issue.NONE, Status.READY, Optional.of(observed)));
-    }
-
-    private Observation observation(long version, double time, Vec3 velocity, Optional<Revision> owner) {
-        var support = body.isOnGround() ? OptionalLong.of(Terrain.SUPPORT) : OptionalLong.empty();
-        return new Observation(body.getEntityId(), source(), version, time,
-            new State(position(), velocity, support, 0), owner);
-    }
-
-    private Revision source() {
-        return new Revision(1, scenario + 1);
     }
 
     private Case currentCase() {
         return CASES[scenario];
     }
 
-    private Vec3 position() {
-        var location = body.getLocation();
-        return new Vec3(location.getX(), location.getY(), location.getZ());
-    }
-
-    private Vec3 rawVelocity() {
-        var velocity = body.getVelocity();
-        return new Vec3(velocity.getX(), velocity.getY(), velocity.getZ());
-    }
-
-    private Bounds shape() {
-        return Terrain.relative(body.getBoundingBox(), position());
-    }
-
-    private boolean currentTerrain() {
-        if (!terrain.current(world)) {
-            return false;
-        }
-        liveReads += ACTUATION_CHECKS;
-        return true;
-    }
-
-    private void finish(long work) {
+    private void finish(Observation observed, long work) {
         plan.close();
-        ++calls;
+        var velocity = physical.read().velocity();
+        long calls = planningCalls + 1 + (journey == null ? 0 : journey.calls());
+        long hostWork = journey == null ? 0 : journey.hostWork();
+        long liveReads = journey == null ? 0 : journey.liveReads();
         getLogger().info("RGN_MINECRAFT_PASS " + currentCase() + " tick=" + observed.time()
-            + " position=" + position() + " box=" + terrain.shape() + " velocity=" + rawVelocity()
+            + " position=" + observed.state().position() + " box=" + terrain.shape() + " velocity=" + velocity
             + " calls=" + calls + " plan_work=" + planWork + " navigation_work=" + work
             + " host_work=" + hostWork + " live_block_reads=" + liveReads
             + " checks=" + terrain.validationCalls());
         body.remove();
         body = null;
         plan = null;
-        execution = null;
-        advances = 0;
-        calls = 0;
-        hostWork = 0;
-        liveReads = 0;
+        journey = null;
+        planningCalls = 0;
         if (++scenario == CASES.length) {
             world.setChunkForceLoaded(0, 0, false);
             getLogger().info("RGN_MINECRAFT_DONE");
@@ -333,16 +225,21 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         Bukkit.shutdown();
     }
 
-    private static Vec3 subtract(Vec3 a, Vec3 b) {
-        return new Vec3(a.x() - b.x(), a.y() - b.y(), a.z() - b.z());
-    }
+    private final class PaperBody implements TickJourney.Body {
+        @Override
+        public Reading read() {
+            var location = body.getLocation();
+            var point = new Vec3(location.getX(), location.getY(), location.getZ());
+            var motion = body.getVelocity();
+            var velocity = new Vec3(motion.getX(), motion.getY(), motion.getZ());
+            return new Reading(body.getEntityId(), point, Terrain.relative(body.getBoundingBox(), point),
+                velocity, body.isOnGround(), body.isValid() && body.getWorld().equals(world));
+        }
 
-    private static double length(Vec3 value) {
-        return Math.hypot(Math.hypot(value.x(), value.y()), value.z());
-    }
-
-    private static double horizontal(Vec3 value) {
-        return Math.hypot(value.x(), value.z());
+        @Override
+        public void drive(double x, double z) {
+            body.setVelocity(new Vector(x, body.getVelocity().getY(), z));
+        }
     }
 
     private static void require(boolean condition, String message) {

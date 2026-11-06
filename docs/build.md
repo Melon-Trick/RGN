@@ -369,6 +369,29 @@ reste en cours.
 [Début de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickStartEvent.html) ·
 [Fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html)
 
+<a id="minecraft-tick-contract"></a>
+
+### Contrat de tick hors serveur — T23a/P03
+
+Le plugin délègue à `TickJourney` la proposition, la validation du
+pas et le reçu. Un début de tick hors séquence refuse avant effet.
+Une exception pendant l'écriture, un numéro de tick incohérent
+ou une couverture perdue après l'écriture conserve la commande
+en attente avec une autorité inconnue. Le test règle le résultat
+avec une lecture du même tick et vérifie l'absence de seconde
+écriture et le refus de fermer le plan pendant l'attente.
+
+La commande `--check-contract` utilise le même pilote et les mêmes
+appels natifs avec un corps déterministe. Il applique une zone morte
+et mesure le déplacement résultant. Le parcours libre confirme
+240 pas et la jonction entre deux phases. L'interruption confirme
+le repos après 32 pas de progression. Les cas passent sous Windows
+et Linux x64. Cette preuve porte sur le protocole. La physique Paper,
+ses lectures réelles et le coût des appels en serveur restent à mesurer.
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[PhysX, lecture après simulation](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
+[ROS 2 Actions](https://design.ros2.org/articles/actions.html)
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

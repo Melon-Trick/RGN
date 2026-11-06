@@ -15,8 +15,8 @@ import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
 
 final class TerrainContract {
-    private static final Bounds SHAPE = new Bounds(new Vec3(-.25, 0, -.25), new Vec3(.25, 1.975, .25));
-    private static final long BODY = 41;
+    static final Bounds SHAPE = new Bounds(new Vec3(-.25, 0, -.25), new Vec3(.25, 1.975, .25));
+    static final long BODY = 41;
 
     private TerrainContract() {}
 
@@ -36,6 +36,7 @@ final class TerrainContract {
             new Bounds(SHAPE.minimum(), new Vec3(.26, 1.975, .25))), "body envelope");
         require(terrain.triangles().size() == region.area() * 2, "captured floor faces");
         System.out.println("PASS fixture terrain geometry, body clearance, coverage and work");
+        TickContract.run(planner);
     }
 
     private static void exercise(GroundPlanner planner, boolean wall, Status expected) {
@@ -58,7 +59,7 @@ final class TerrainContract {
         }
     }
 
-    private static Terrain slab(boolean wall) {
+    static Terrain slab(boolean wall) {
         var region = Fixture.REGION;
         var cells = new boolean[region.area() * (region.ceiling() - region.floor())];
         Arrays.fill(cells, 0, region.area(), true);

@@ -173,6 +173,10 @@ final class Terrain implements GroundHost {
         return validationCalls;
     }
 
+    int cellCount() {
+        return cells.length;
+    }
+
     @Override
     public Sample sample(int polygon, Vec3 point, long availableWork) {
         if (availableWork == 0) {

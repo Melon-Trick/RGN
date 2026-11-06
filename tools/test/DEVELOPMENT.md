@@ -2,7 +2,9 @@
 
 T23a/P02 prépare le [banc Paper](../../docs/build.md#minecraft-ground-probe)
 et son contrat hors serveur avec `run.py --check-contract` dans
-`modules/rgn-java/src/integration/minecraft`. Tester le lancement
+`modules/rgn-java/src/integration/minecraft`. P03 y ajoute l'arrivée
+en deux phases, l'interruption, les refus de tick et le règlement
+d'un effet incertain avec le pilote du plugin. Tester le lancement
 réel séparément dans le dossier de validation prévu, avec
 `--run-server` après acceptation explicite de l'EULA.
 

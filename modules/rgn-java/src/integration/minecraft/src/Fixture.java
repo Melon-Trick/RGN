@@ -27,6 +27,7 @@ final class Fixture {
     static final int DURATION = 120;
     static final double POSITION_ERROR = .015;
     static final double VELOCITY_ERROR = .012;
+    static final double STOP_ERROR = .003;
 
     private Fixture() {}
 
