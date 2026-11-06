@@ -83,8 +83,9 @@ utiles puis retirer les sorties temporaires.
 Le binaire desktop X11/GL a été construit avec GCC 13.3 sous Ubuntu
 24.04.3 x86-64 dans WSL2. Xvfb 21.1.12 fournit l'affichage isolé,
 Mesa 25.2.8 le rendu logiciel. La validation réutilise l'arbre
-CMake Linux et le package du kernel déjà disponible. Aucun
-backend ou parcours de navigation supplémentaire.
+CMake Linux. Le lanceur usuel reprend le package Gradle du
+kernel, dont l'archive statique est identique à celle du
+premier essai avec le SDK local.
 [X.Org, Xvfb](https://xorg.freedesktop.org/releases/X11R6.8.2/doc/Xvfb.1.html) ·
 [Mesa, rendu logiciel et cache](https://docs.mesa3d.org/envvars.html) ·
 [Microsoft, WSLg](https://github.com/microsoft/wslg)
@@ -95,8 +96,10 @@ Le lanceur usuel reste `modules/rgn-studio/run.sh`.
 
 ```bash
 export LIBGL_ALWAYS_SOFTWARE=true MESA_SHADER_CACHE_DISABLE=true
+xvfb-run -a -s '-screen 0 1280x960x24 -nolisten tcp' \
+  bash modules/rgn-studio/run.sh --domain ground --frames 5
 exe=build/gradle/products/rgn-studio/native/Linux/rgn.studio
-out=build/gradle/validation/studio-linux-t23b
+out=build/gradle/validation/studio-linux-t23b-gradle
 xvfb-run -a -s '-screen 0 1280x960x24 -nolisten tcp' \
   python3 modules/rgn-studio/tests/desktop_smoke.py --executable "$exe" --output "$out/smoke"
 ```
@@ -106,8 +109,12 @@ Sous le même affichage, lancer `journey_desktop.py` avec le même
 900 × 650. Sélectionner `forward`, `interruption`, `edited` en
 Ground, `forward` en Volume, puis `resumed` en mixte.
 
-L'aide et les cinq catégories de lancement passent, avec dix
-processus. Les deux mises en page capturées sont à 800 × 500 et
+Le lanceur termine ses quatre tâches Gradle et affiche exactement
+cinq images. Xvfb utilise le repli DPI de Sokol à 96. L'aide et
+les cinq catégories de fenêtre passent sur ce binaire, avec dix
+processus. SHA-256 du binaire Gradle testé
+`2191199aa398976194cb271c167256fefb5e5fe024568f9832b86a03991c6efe`.
+Les deux mises en page capturées sont à 800 × 500 et
 1200 × 700. Les contrôles incluent l'absence d'écriture implicite,
 les limites de capture et de rendu et la préservation d'une
 destination existante. Les cinq parcours graphiques donnent les
@@ -121,8 +128,9 @@ résultats suivants, avec l'autorité libérée et la vitesse nulle.
 | Volume direct | Arrivée après détour | 32,75 | 115 361 / 5 931 |
 | Mixte, reprise en vol | Arrivée après reprise | 8,143 | 2 702 / 11 920 |
 
-Les sept captures ont été inspectées. Le panneau, la géométrie,
-les corps et les guides attendus sont visibles. Les valeurs
+Les sept captures du binaire Gradle ont été inspectées. Le panneau,
+la géométrie, les corps et les guides attendus sont visibles. Les
+sorties temporaires des deux séries ont été retirées. Les valeurs
 de la table décrivent la simulation et ses crédits. La
 qualification porte sur X11/GL avec Mesa logiciel dans WSL2.
 Les interactions manuelles, le backend Wayland natif, les

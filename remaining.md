@@ -365,10 +365,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le trajet observé, le refus et l'arrêt restent à
   [qualifier dans le serveur](docs/build.md#minecraft-ground-pending)
   après acceptation de l'EULA.
-- [ ] Qualifier le desktop Studio Linux avec ses prérequis graphiques.
-  Le [backend X11/GL](docs/studio.md#desktop-linux-t23b) passe les contrôles
-  de fenêtre, cinq parcours et l'inspection des captures sous Xvfb.
-  La vérification du lanceur Gradle usuel reste à solder.
+- [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
+  Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
+  passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq
+  parcours graphiques, avec inspection des captures. La qualification
+  des pilotes matériels et les interactions manuelles restent distinctes.
 
 Les actions de conception sont des portes de décision, pas huit fonctionnalités
 équivalentes. Aucun pourcentage de maturité n’est déduit de cette liste.
