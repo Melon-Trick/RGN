@@ -3,6 +3,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/joined_movement.h>
 #include <rgn/planning/regional_movement.h>
+#include <rgn/planning/regional_route.h>
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
 #include <algorithm>
@@ -12,6 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 using namespace rgn;
@@ -236,6 +238,109 @@ struct Atlas final : RegionalMovementProvider {
                                      1e-10}};
     }
 };
+
+enum class LookupFault {
+    none,
+    unavailable,
+    missingPort,
+    invalidDuration,
+    changedRevision,
+    scratch
+};
+
+struct AtlasTopology final : RegionalRouteTopology {
+    static constexpr SearchAction preferred{1}, alternate{2}, local{3};
+    const Atlas& atlas;
+    const std::uint64_t destination;
+    SourceRevision version{58, 1};
+    bool preferredClosed{}, allClosed{}, partial{};
+    LookupFault fault{};
+    std::size_t anchorCalls{}, linkCalls{};
+
+    AtlasTopology(const Atlas& atlas, std::uint64_t windows) : atlas(atlas), destination(windows) {}
+
+    SourceRevision revision() const noexcept override {
+        return version;
+    }
+    Status exhaustionStatus() const noexcept override {
+        return partial ? Status::missingData : Status::ready;
+    }
+    SearchEvaluation evaluate(SearchState state, WorkContext&) override {
+        if (state.value > destination)
+            return {Status::invalid, false, 0};
+        return {Status::ready,
+                state.value == destination,
+                static_cast<double>(destination - state.value)};
+    }
+    Status expand(SearchState from, SearchTransitionSink& sink, WorkContext&) override {
+        if (from.value >= destination)
+            return from.value == destination ? Status::ready : Status::invalid;
+        const SearchState target{from.value + 1};
+        if (target.value == destination) {
+            (void)sink.offer({target, local, 2, 0});
+        } else if (!allClosed) {
+            if (!preferredClosed && !sink.offer({target, preferred, 1, 0}))
+                return Status::ready;
+            (void)sink.offer({target, alternate, 3, 0});
+        }
+        return Status::ready;
+    }
+    RegionalRouteAnchor anchor(SearchState state, WorkContext&) override {
+        ++anchorCalls;
+        if (state.value > destination)
+            return {Status::invalid, {}};
+        const auto region = firstRegion + std::min(state.value, destination - 1);
+        return {Status::ready,
+                RegionalMovementAnchor{{region, 1}, state.value == destination ? exitId : entryId}};
+    }
+    RegionalRouteLink
+    link(SearchState from, SearchState target, SearchAction action, WorkContext& context) override {
+        ++linkCalls;
+        if (from.value >= destination || target.value != from.value + 1)
+            return {Status::invalid, {}};
+        if (target.value == destination)
+            return {action == local ? Status::ready : Status::invalid, {}};
+        if (allClosed || (action != alternate && (action != preferred || preferredClosed)))
+            return {Status::invalid, {}};
+        if (fault == LookupFault::unavailable)
+            return {Status::missingData, {}};
+        if (fault == LookupFault::missingPort)
+            return {Status::ready, {}};
+        if (fault == LookupFault::changedRevision)
+            ++version.revision;
+        if (fault == LookupFault::scratch)
+            (void)context.memory.allocate(32); // Scratch is reclaimed by the resolver.
+        const auto portTime = action == preferred ? duration : duration - step;
+        return {Status::ready,
+                RegionalMovementPort{exitId,
+                                     entryId,
+                                     atlas.movement,
+                                     fault == LookupFault::invalidDuration ? 0 : portTime}};
+    }
+};
+
+SearchReport selectRoute(AtlasTopology& topology,
+                         SearchState start,
+                         std::string_view strategy,
+                         SearchLimits limits,
+                         WorkBudget& work,
+                         TrackingResource& memory,
+                         std::pmr::vector<SearchPathStep>& path) {
+    SearchRegistry registry;
+    auto search = registry.create(strategy, topology, start, work, limits, memory);
+    require(search.status == SearchCreationStatus::ready && search.query,
+            "abstract route uses the common static registry");
+    const auto report = search.query->advance(4096);
+    if (report.status == SearchStatus::found) {
+        require(report.pathSize <= limits.maximumStates
+                    && report.pathSize <= windowBytes / sizeof(SearchPathStep),
+                "copy the compact path under the fixture's explicit output cap");
+        path.resize(report.pathSize);
+        require(search.query->copyPath(path) == SearchCopyStatus::copied,
+                "copy the selected states and directed actions");
+    }
+    return report;
+}
 
 MovementBodyCheck wholeMovement(MovementStatus status,
                                 MovementRefusal refusal = MovementRefusal::none) {
@@ -637,7 +742,7 @@ struct MovingHost {
 
 struct MovingMetrics {
     std::uint64_t work{};
-    std::size_t peak{}, jointResidence{}, phases{};
+    std::size_t peak{}, jointResidence{}, phases{}, summaryPeak{}, pathBytes{};
 };
 
 enum class RouteEnd {
@@ -646,13 +751,48 @@ enum class RouteEnd {
     revoked
 };
 
-MovingMetrics movingRoute(Domain domain, std::uint64_t count, RouteEnd end = RouteEnd::port) {
+MovingMetrics movingRoute(Domain domain,
+                          std::uint64_t count,
+                          RouteEnd end = RouteEnd::port,
+                          std::string_view abstractStrategy = {}) {
     Atlas atlas(domain, true);
     PhysicalWorld world(domain);
     TrackingResource memory;
     WorkBudget work(credits);
     MovingMetrics metrics;
-    const auto request = [&](std::uint64_t index) {
+    AtlasTopology topology(atlas, count);
+    TrackingResource summaryMemory;
+    std::pmr::vector<SearchPathStep> path(&summaryMemory);
+    SearchReport route;
+    if (!abstractStrategy.empty()) {
+        route = selectRoute(
+            topology, {0}, abstractStrategy, {64, 128, windowBytes}, work, summaryMemory, path);
+        require(end == RouteEnd::local && route.status == SearchStatus::found
+                    && route.pathSize == count + 1 && route.cost == static_cast<double>(count + 1)
+                    && atlas.loads == 0 && topology.anchorCalls == 0 && topology.linkCalls == 0,
+                "abstract route is selected before any native data or port model is loaded");
+        metrics.pathBytes = summaryMemory.live;
+    }
+    const auto windowRevision = [](std::uint64_t index) { return SourceRevision{53, index + 1}; };
+    const auto request = [&](std::uint64_t index) -> RegionalMovementRequest {
+        if (!abstractStrategy.empty()) {
+            auto resolved = resolveRegionalStep(topology,
+                                                route,
+                                                path,
+                                                index,
+                                                body,
+                                                windowRevision(index),
+                                                windowBytes,
+                                                work,
+                                                summaryMemory);
+            require(resolved.status == Status::ready && resolved.request,
+                    "selected abstract action resolves under the same topology revision");
+            require(index + 1 == count
+                        ? !resolved.request->port
+                        : resolved.request->port && resolved.request->port->duration == duration,
+                    "selected preferred port precedes the local destination step");
+            return std::move(*resolved.request);
+        }
         return end == RouteEnd::local && index + 1 == count ? atlas.localRequest(index)
                                                             : atlas.request(index);
     };
@@ -670,7 +810,7 @@ MovingMetrics movingRoute(Domain domain, std::uint64_t count, RouteEnd end = Rou
     auto first = prepare(0, windowBytes);
     MovingHost host{world,
                     {body, world.revision(), 1, 0, first->prepared()->request().initial, {}},
-                    request(0).revision,
+                    windowRevision(0),
                     {}};
     auto phases = first->prepared()->phases().size();
     const SourceRevision owner{56, 1};
@@ -697,8 +837,8 @@ MovingMetrics movingRoute(Domain domain, std::uint64_t count, RouteEnd end = Rou
             auto next = prepare(index + 1, windowBytes - outgoingBytes);
             incomingPhases = next->prepared()->phases().size();
             host.permit = PortPermit{{57, index + 1},
-                                     request(index).revision,
-                                     request(index + 1).revision,
+                                     windowRevision(index),
+                                     windowRevision(index + 1),
                                      next->prepared()->request().initial};
             require(next->stageRegional(*execution, host.permit->id, windowBytes)
                         == MovementStatus::ready,
@@ -791,6 +931,7 @@ MovingMetrics movingRoute(Domain domain, std::uint64_t count, RouteEnd end = Rou
     require(memory.live == 0, "all PMR allocations returned after execution");
     metrics.peak = memory.peak;
     metrics.work = work.used();
+    metrics.summaryPeak = summaryMemory.peak;
     std::printf(
         "native-moving domain=%s end=%s windows=%llu work=%llu peak=%zu joint=%zu phases=%zu\n",
         domain == Domain::ground ? "ground" : "volume",
@@ -800,6 +941,17 @@ MovingMetrics movingRoute(Domain domain, std::uint64_t count, RouteEnd end = Rou
         metrics.peak,
         metrics.jointResidence,
         metrics.phases);
+    if (!abstractStrategy.empty()) {
+        require(topology.linkCalls == count && topology.anchorCalls == 2 * count
+                    && summaryMemory.live == metrics.pathBytes,
+                "resolve only one leg per prepared window; retain only compact path storage");
+        std::printf("regional-summary windows=%llu strategy=%.*s peak=%zu path=%zu\n",
+                    static_cast<unsigned long long>(count),
+                    static_cast<int>(abstractStrategy.size()),
+                    abstractStrategy.data(),
+                    metrics.summaryPeak,
+                    metrics.pathBytes);
+    }
     return metrics;
 }
 
@@ -814,6 +966,122 @@ void moving(Domain domain) {
 void localArrival(Domain domain) {
     movingRoute(domain, 1, RouteEnd::local);
     movingRoute(domain, 3, RouteEnd::local);
+}
+
+void routedArrival(Domain domain, std::string_view strategy) {
+    const auto shortRoute = movingRoute(domain, 4, RouteEnd::local, strategy);
+    const auto longRoute = movingRoute(domain, 12, RouteEnd::local, strategy);
+    require(shortRoute.peak == longRoute.peak
+                && shortRoute.jointResidence == longRoute.jointResidence && shortRoute.pathBytes > 0
+                && shortRoute.pathBytes < longRoute.pathBytes
+                && longRoute.summaryPeak >= longRoute.pathBytes,
+            "physical detail stays bounded while compact route storage follows the path length");
+}
+
+void routeSelection() {
+    Atlas atlas(Domain::ground, true);
+    AtlasTopology topology(atlas, 3);
+    TrackingResource memory;
+    WorkBudget work(credits);
+    const SearchLimits limits{64, 128, windowBytes};
+    std::pmr::vector<SearchPathStep> path(&memory);
+    for (const auto strategy : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+        const auto report = selectRoute(topology, {0}, strategy, limits, work, memory, path);
+        require(report.status == SearchStatus::found && report.cost == 4 && path.size() == 4
+                    && path[1].action == AtlasTopology::preferred
+                    && path[2].action == AtlasTopology::preferred
+                    && path[3].action == AtlasTopology::local,
+                "both strategies choose the least abstract cost among directed parallel ports");
+    }
+    const auto before =
+        selectRoute(topology, {0}, searchAlgorithms::aStar, limits, work, memory, path);
+    ++topology.version.revision;
+    topology.preferredClosed = true;
+    const auto stale =
+        resolveRegionalStep(topology, before, path, 0, body, {53, 1}, 0, work, memory);
+    require(stale.status == Status::stale && !stale.request && topology.anchorCalls == 0,
+            "a copied route cannot resolve against a newer topology snapshot");
+    const auto after =
+        selectRoute(topology, {0}, searchAlgorithms::dijkstra, limits, work, memory, path);
+    require(after.status == SearchStatus::found && after.cost == 8
+                && path[1].action == AtlasTopology::alternate,
+            "a fresh query selects the alternate port when the preferred one is closed");
+    const auto selected =
+        resolveRegionalStep(topology, after, path, 0, body, {53, 1}, 0, work, memory);
+    require(selected.status == Status::ready && selected.request && selected.request->port
+                && selected.request->port->duration == duration - step
+                && selected.request->initial == RegionalMovementAnchor{{firstRegion, 1}, entryId}
+                && selected.request->terminal
+                       == RegionalMovementAnchor{{firstRegion + 1, 1}, entryId},
+            "alternate action resolves its own duration and preserves both directed anchors");
+    {
+        PhysicalWorld world(atlas.domain);
+        auto loaded =
+            RegionalMovementWindow::build(atlas, *selected.request, windowBytes, work, memory);
+        require(loaded.status == Status::ready && loaded.window, "load the selected alternate");
+        auto built = plan(std::move(*loaded.window), world, work, memory);
+        require(built.plan && built.plan->advance(4096).phase == NavigationPhase::ready
+                    && built.plan->prepared()->phases().back().candidate.request().duration
+                           == duration - step,
+                "the native builder certifies the alternate's distinct physical port");
+    }
+    const auto previousLoads = atlas.loads;
+    const auto already =
+        selectRoute(topology, {3}, searchAlgorithms::aStar, limits, work, memory, path);
+    const auto local =
+        resolveRegionalStep(topology, already, path, 0, body, {53, 2}, 0, work, memory);
+    require(already.pathSize == 1 && local.status == Status::ready && local.request
+                && !local.request->port && local.request->initial == local.request->terminal
+                && local.request->initial.local == exitId && atlas.loads == previousLoads,
+            "singleton routes resolve a local arrival without any geometry acquisition");
+}
+
+void routeRefusals() {
+    Atlas atlas(Domain::volume, true);
+    AtlasTopology topology(atlas, 2);
+    TrackingResource memory;
+    WorkBudget work(credits);
+    const SearchLimits limits{64, 128, windowBytes};
+    std::pmr::vector<SearchPathStep> path(&memory);
+    topology.allClosed = true;
+    require(selectRoute(topology, {0}, searchAlgorithms::aStar, limits, work, memory, path).status
+                == SearchStatus::noPath,
+            "known closed topology has no abstract path");
+    topology.partial = true;
+    ++topology.version.revision;
+    require(selectRoute(topology, {0}, searchAlgorithms::aStar, limits, work, memory, path).status
+                == SearchStatus::missingData,
+            "partial topology exhaustion cannot establish a closure");
+    topology.allClosed = false;
+    ++topology.version.revision;
+    const auto report =
+        selectRoute(topology, {0}, searchAlgorithms::aStar, limits, work, memory, path);
+    require(report.status == SearchStatus::found, "a known path is valid even in a partial graph");
+    const auto resident = memory.live;
+    const auto resolve = [&](std::size_t index, std::size_t scratch, WorkBudget& grant) {
+        return resolveRegionalStep(
+            topology, report, path, index, body, {53, 1}, scratch, grant, memory);
+    };
+    WorkBudget limited(1);
+    require(resolve(0, 0, limited).status == Status::workLimit && topology.linkCalls == 0,
+            "insufficient credits stop before consulting the port");
+    require(resolve(path.size(), 0, work).status == Status::invalid,
+            "invalid output index cannot resolve a window");
+    for (const auto& [fault, expected] : {std::pair{LookupFault::unavailable, Status::missingData},
+                                          std::pair{LookupFault::missingPort, Status::invalid},
+                                          std::pair{LookupFault::invalidDuration, Status::invalid},
+                                          std::pair{LookupFault::scratch, Status::memoryLimit},
+                                          std::pair{LookupFault::changedRevision, Status::stale}}) {
+        topology.fault = fault;
+        if (fault == LookupFault::scratch) {
+            require(resolve(0, 4096, work).status == Status::ready && memory.live == resident,
+                    "temporary callback allocations are reclaimed after successful resolution");
+        }
+        const auto refused = resolve(0, 0, work);
+        require(refused.status == expected && !refused.request && memory.live == resident,
+                "preserve the refusal status and publish no partial request");
+    }
+    require(atlas.loads == 0, "summary refusals never acquire native geometry");
 }
 
 void localRefusals() {
@@ -988,6 +1256,14 @@ int main(int argc, char** argv) {
             localRefusals();
         else if (category == "local-observation")
             localObservation();
+        else if (category == "routed-ground")
+            routedArrival(Domain::ground, searchAlgorithms::aStar);
+        else if (category == "routed-volume")
+            routedArrival(Domain::volume, searchAlgorithms::dijkstra);
+        else if (category == "route-selection")
+            routeSelection();
+        else if (category == "route-refusals")
+            routeRefusals();
         else
             return 2;
     } catch (const std::exception& error) {

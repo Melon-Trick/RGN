@@ -296,8 +296,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   mesurent un pic stable sur 4 et 12 fenêtres et vérifient le freinage
   après révocation du permis. Le [raffinement de la destination locale](docs/kernel.md#regional-local-destination)
   charge une seule région et peut prolonger le même trajet jusqu'à
-  l'ancre intérieure. Le choix et le raffinement globaux des ports
-  restent ouverts.
+  l'ancre intérieure. La [sélection abstraite des ports](docs/kernel.md#regional-route-topology)
+  réutilise A*/Dijkstra et raffine les itinéraires natifs jusqu'à l'arrivée.
+  Le pic physique reste stable entre 4 et 12 fenêtres, avec une mesure
+  séparée des résumés. Le recalcul après refus physique sous la même
+  révision et la qualification à plus grande échelle restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

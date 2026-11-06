@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T19d/D93 couvre la sélection abstraite des ports et leur raffinement natif.
+Cibler `^rgn[.](kernel-build-contract$|native-regional-|regional-movement-|joined-movement-)`
+sous Windows et Linux. Rejouer `routed-ground`, `routed-volume`,
+`route-selection` et `route-refusals` dans `rgn.native-regional-sanitized`.
+Comparer sur stdout le pic des résumés, la copie du chemin et le pic
+physique sur 4 et 12 fenêtres. Réutiliser les SDK et consommateurs existants.
+
 T19d/D92 couvre l'arrivée locale, seule ou après relais en mouvement.
 Cibler `^rgn[.](kernel-build-contract$|native-regional-|regional-movement-|joined-movement-)`
 sous Windows et Linux. Rejouer `local-ground`, `local-volume`,

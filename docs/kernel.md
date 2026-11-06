@@ -6725,3 +6725,63 @@ Les 30 tests ciblés et les consommateurs des SDK installés passent sous
 Windows et Linux. Les quatre catégories locales passent sous ASan/UBSan.
 Les mesures concordent sur les deux OS. Formatage et nommage vérifiés.
 Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-route-topology"></a>
+
+## Choix abstrait des ports et raffinement natif — T19d/D93
+
+L'hôte fournit une `RegionalRouteTopology` spécifique au but et au profil.
+C'est un `SearchSpace` pour le registre A*/Dijkstra. Un état désigne une
+ancre locale sous une révision régionale. Plusieurs actions orientées
+peuvent relier les mêmes ancres. Le registre sélectionne selon le coût
+abstrait, avec les plafonds habituels de recherche. La topologie ne
+charge aucune géométrie. L'appelant borne la copie des pas et garde leur
+rapport de recherche pour interpréter les IDs sous la bonne révision.
+
+`resolveRegionalStep` matérialise au plus deux ancres et une action.
+La révision est contrôlée autour des consultations. Le résolveur utilise
+les crédits cumulés et un scratch plafonné rendu avant de répondre.
+Le travail et les métadonnées du raccord sont O(1) par étape hors
+consultations et allocateur. Une copie de P pas coûte O(P) en mémoire.
+Une étape inter-régions exige un port dirigé. Une étape locale ou un
+chemin d'un seul état produit une demande locale. Le builder et
+l'autorité gardent la validation physique et la publication.
+
+Un moteur de recherche régional dédié aurait répété les plafonds et
+la sélection de stratégie. Évaluer toutes les liaisons à l'avance
+aurait chargé le détail de régions hors itinéraire. HPA* motive le
+raffinement à la demande, A* l'objectif du graphe déclaré, et LazySP
+la séparation de la recherche et des évaluations coûteuses. Les coûts
+abstraits du banc ne certifient ni l'ordre ni l'optimalité des coûts
+physiques. Le raccord actuel réutilise une recherche statique.
+[HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near-optimal-hierarchical-path-finding-HPA.pdf),
+[Hart, Nilsson et Raphael](https://doi.org/10.1109/TSSC.1968.300136),
+[Dellin et Srinivasa](https://arxiv.org/abs/1603.03490).
+
+| Domaine | Stratégie | Fenêtres | Crédits cumulés | Pic des résumés (o) | Chemin copié (o) | Pic PMR physique (o) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | A* | 4 | 2 491 223 | 800 | 160 | 93 888 |
+| Ground | A* | 12 | 8 158 247 | 1 696 | 416 | 93 888 |
+| Volume | Dijkstra | 4 | 124 283 | 800 | 160 | 12 136 |
+| Volume | Dijkstra | 12 | 378 691 | 1 696 | 416 | 12 136 |
+
+Les ressources PMR sont mesurées séparément. Le pic des résumés inclut
+la copie du chemin pendant que la requête vit encore. Les coûts de la
+topologie hôte et les contrôles hors PMR ne sont pas comptés. Les guides
+sont relayés sous une seule autorité et aboutissent à l'ancre intérieure
+vérifiée de la dernière région. La recherche ne résout aucune ancre ou
+action avant le raffinement, puis le banc résout une étape par fenêtre.
+
+Les deux stratégies choisissent le port préféré parmi des actions
+parallèles. Après une fermeture publiée sous une nouvelle révision,
+l'ancien chemin est périmé et une nouvelle recherche trouve l'autre
+port. Le builder Ground prépare son mouvement avec une durée distincte.
+Une topologie incomplète, une description de port manquante, les
+refus de quota et une révision changée pendant le rappel restent
+distincts. Le recalcul après un refus physique sous la même révision
+reste à raccorder.
+
+Les 34 tests ciblés et les consommateurs des SDK installés passent sous
+Windows et Linux. Les quatre catégories nouvelles passent sous ASan/UBSan.
+Les compteurs concordent sur les deux OS. Formatage et nommage vérifiés.
+Voir les [commandes](../tools/test/DEVELOPMENT.md).

@@ -27,7 +27,7 @@ set(kernelSources src/world/geometry.cpp
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp src/movement/engagement.cpp
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
-list(APPEND kernelSources src/planning/movement/regional_window.cpp)
+list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp)
 list(APPEND kernelSources src/motion/steering/registry.cpp
@@ -76,7 +76,7 @@ install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_
 install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
     include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
-    include/rgn/planning/regional_movement.h
+    include/rgn/planning/regional_movement.h include/rgn/planning/regional_route.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
@@ -402,7 +402,8 @@ if(BUILD_TESTING)
     add_executable(rgn.native-regional-contracts tests/native_regional_tests.cpp)
     target_link_libraries(rgn.native-regional-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume coverage resources moving-ground moving-volume moving-revoked
-            curved-collision local-ground local-volume local-refusals local-observation)
+            curved-collision local-ground local-volume local-refusals local-observation
+            routed-ground routed-volume route-selection route-refusals)
         add_test(NAME "rgn.native-regional-${category}" COMMAND rgn.native-regional-contracts "${category}")
         set_tests_properties("rgn.native-regional-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

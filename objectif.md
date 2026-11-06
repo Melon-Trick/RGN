@@ -129,10 +129,56 @@ automatique sur l'écart au meilleur trajet physique.
 [Dellin et Srinivasa, LazySP](https://arxiv.org/abs/1603.03490),
 [Koenig et Likhachev, D* Lite](https://publications.ri.cmu.edu/d-lite).
 
+La résolution prend le rapport et les pas copiés, un indice, le corps
+et une révision de fenêtre distincte. Elle contrôle le format de l'étape
+en temps constant puis consulte au plus deux ancres et une action.
+Le chemin compact reste possédé par l'appelant sous son plafond de copie.
+Les consultations utilisent un quota scratch explicite et les crédits
+cumulés. Aucun fournisseur de géométrie n'intervient à ce stade.
+Vérifier la provenance de tout le chemin à chaque pas coûterait O(P)
+par étape pour P états. Le contrat exige donc le chemin copié du même
+rapport. La résolution vérifie le pas demandé, la révision et la forme
+de sa liaison avant de rendre une demande sans effet physique.
+
+### Validation de P02
+
+[D93](docs/kernel.md#regional-route-topology) qualifie le choix de deux
+ports parallèles, la résolution et l'arrivée observée Ground et Volume.
+La nouvelle recherche après fermeture publiée choisit un port alternatif
+physiquement préparé. Les résumés culminent à 800 puis 1 696 octets sur
+4 et 12 fenêtres. Le pic physique reste à 93 888 octets Ground et
+12 136 Volume. Les 34 tests ciblés passent sur les deux OS et quatre
+catégories sous ASan/UBSan. La topologie reste fournie par l'hôte.
+
+### P03 — Rechercher une alternative après un refus de détail établi
+
+Le premier recalcul utilisera une vue de requête qui écarte des arcs
+orientés par `(origine, destination, action)`. Cela permet de garder
+un autre port entre les mêmes ancres. La liste d'exclusions est
+explicite et bornée. Elle est liée à la topologie, au corps et au
+monde physique qui ont établi le refus. Le `noPath` de la recherche
+locale sous couverture complète est la preuve de refus dans ce modèle.
+Une limite, une absence de données ou une révision périmée conservent
+leur propre statut. Le registre reprend sous les crédits restants.
+
+Le recalcul avant admission peut remplacer le prochain guide à préparer.
+Après admission, le protocole de reçu et de freinage de T19c reste
+propriétaire de la transition. Une recherche ne reprend que depuis un
+état observé admissible. Modifier la topologie partagée propagerait un
+refus propre à une requête. Maintenir une session incrémentale est une
+alternative lorsque les révisions publient des changements complets.
+Le raffinement de HPA* et la séparation des évaluations de LazySP
+motivent l'exclusion locale. D* Lite motive une mesure séparée avant de
+retenir un état de réparation par agent. Ces méthodes ne certifient
+aucun mouvement au-delà de la preuve physique déjà exigée par RGN.
+[HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near-optimal-hierarchical-path-finding-HPA.pdf),
+[Dellin et Srinivasa](https://arxiv.org/abs/1603.03490),
+[Koenig et Likhachev](https://publications.ri.cmu.edu/d-lite).
+
 ### Prochaine action
 
-Implémenter la résolution d'un pas retenu par A* ou Dijkstra vers une
-demande de fenêtre. Vérifier la sélection entre deux ports dirigés et
-la résolution des ancres, puis brancher ce résultat sur un détour natif
-jusqu'à l'arrivée. Contrôler les révisions et la couverture avant de
-traiter le recalcul après fermeture.
+Raccorder le refus de détail établi à la vue d'exclusion. Qualifier
+une alternative physiquement exécutable dans un trajet natif, le refus
+sans alternative et la conservation des autres statuts. Vérifier la
+révision et la frontière observée avant de reprendre sous les crédits
+restants.
