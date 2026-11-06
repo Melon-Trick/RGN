@@ -5,54 +5,57 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24c — Évitement pendant le suivi orienté
+## Tâche courante — T24d — Cible de steering liée à un repère mobile
 
 ### Contexte et exigences
 
-U02, U04–U06 et U19 demandent un steering composable pour plusieurs
-agents. Le [suivi adaptatif orienté](docs/kernel.md#adaptive-independent-facing)
-compose la vitesse et le regard pour un corps. Le suivi adaptatif
-avec évitement vérifie séparément ses instantanés, les permis et
-les trajectoires voisines. Un profil ne peut pas sélectionner les
-deux aujourd'hui. Le [banc Paper](docs/build.md#minecraft-ground-pending)
-reste en attente de l'acceptation de l'EULA.
+U04–U06 et U19 demandent des modes composables, avec les données
+et capacités fournies par l'hôte. `MOVE_TO_OFFSET` du
+[catalogue](docs/steering_coverage.csv) demande de rejoindre un
+point exprimé relativement à une pose. `MAINTAIN_RELATIVE_POSE`
+exige aussi un cap relatif. Le registre reçoit actuellement
+des points du monde et éventuellement une vitesse linéaire.
+Le suivi et l'exécution restent ceux des tranches précédentes.
+Le [banc Paper](docs/build.md#minecraft-ground-pending) attend
+toujours l'acceptation de l'EULA.
 
-### P01 — Auditer l'intersection des preuves avant la commande
+### P01 — Identifier le contrat de transformation utile aux recettes
 
-Comparer la projection de vitesse, le balayage orienté, la marge
-utilisée pour représenter un corps tournant et l'admission des
-trajectoires voisines. Une vitesse candidate doit satisfaire les
-contraintes applicables, et le mouvement réalisé doit préserver
-les garanties de couverture. Distinguer les voisins coopératifs,
-indépendants et les engagements déjà publiés. Un modèle incapable
-de prouver son mouvement dans la couverture disponible doit rendre
-un refus explicite avec le budget et l'autorité existants.
+Étudier le raccord d'une pose et d'un offset locaux aux cibles
+existantes. Le résultat doit rester en coordonnées du monde
+et dans l'epoch de l'observation hôte. Le point déplacé porte
+la vitesse de l'origine et la composante due à la rotation.
+Distinguer une position évaluée à l'instant du snapshot d'une
+prévision. La seconde exige un modèle et un horizon explicites.
+Qualifier d'abord la translation vers le point relatif. Le
+contrôle d'une orientation relative aura ses propres critères.
 
-Un deuxième owner exposerait des mouvements incompatibles. Une
-projection ORCA seule ne vérifie ni le balayage d'une rotation ni
-le comportement d'un voisin non coopératif. Une intersection de
-préférences sans preuve de trajectoire ne suffit pas. Documenter
-le point de composition et les hypothèses du corps avant
-d'autoriser la combinaison par profil.
-[Reynolds, steering et locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
-[van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
-[LaValle, espace des configurations et validation des segments](https://lavalle.pl/planning/ch5.pdf)
+Une translation seule perdrait l'offset dès que la cible tourne.
+Inférer un repère depuis la vitesse échouerait au repos et
+lors d'un déplacement latéral. Dupliquer le calcul dans chaque
+mode disperserait les contrôles de repère et de validité.
+Documenter les conventions du repère, les hypothèses de
+prédiction et le coût avant de fixer le raccord.
+[Reynolds, steering et offset pursuit](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
+[Lynch et Park, transformations rigides](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) ·
+[ROS REP 105, conventions de repères](https://www.ros.org/reps/rep-0105.html)
 
 ### Critères de fin
 
-1. Identifier et documenter les combinaisons de corps, capacités
-   hôtes, voisins et permis prises en charge.
-2. Composer la sélection de vitesse et le regard sous les quotas
-   existants et vérifier le corps et les voisins avant l'effet.
-3. Exercer un trajet orienté qui respecte une contrainte de
-   voisinage et un refus de couverture ou de permis.
-4. Vérifier l'autorité après refus et les régressions du suivi
-   orienté, de l'évitement et de la coordination directement touchées.
-5. Documenter la qualification et ses limites. Actualiser le
-   catalogue seulement pour les intentions effectivement couvertes.
+1. Exprimer l'offset dans une pose hôte cohérente avec son
+   repère, son instant et ses vitesses observées.
+2. Qualifier le calcul sur cible fixe, en translation et
+   en rotation, avec refus des entrées incohérentes.
+3. Réutiliser une stratégie existante pour réaliser la
+   translation vers le point relatif sous le contrôle
+   physique en Ground et Volume.
+4. Vérifier les budgets et les régressions des cibles
+   cinématiques et du suivi touché.
+5. Documenter le périmètre testé. Actualiser le catalogue
+   pour les recettes effectivement qualifiées.
 
 ### Prochaine action
 
-Tracer les garanties de `PhaseWorld`, de `verifyAvoidancePhase`
-et du permis. Vérifier ce que leurs enveloppes supposent de la
-forme orientée avant de modifier la sélection.
+Auditer les représentations de pose et de cible existantes.
+Choisir un raccord de transformation et d'epoch sans copie
+de monde ni historique caché dans le registre.
