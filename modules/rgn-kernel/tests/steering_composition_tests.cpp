@@ -1263,6 +1263,71 @@ void spiralValidity() {
     f.intent.radial = steeringAlgorithms::maintainRange;
     rejected(f.compose(), SteeringStatus::incompatibleAxis);
 }
+
+void selectEllipse(Fixture& f) {
+    selectOrbit(f);
+    f.intent.linear = steeringAlgorithms::ellipticOrbit;
+    f.intent.ellipse = SteeringEllipse{{2, 3, 0}, 8, 2};
+}
+
+void ellipseGeometry() {
+    Fixture f;
+    selectEllipse(f);
+    const Vec3 onCurve{4.8, 0, 1.6};
+    const auto inward = *Vec3{-.075, 0, -.4}.unit();
+    const auto tangent = cross(Vec3{0, 1, 0}, inward);
+    for (const double scale : {.5, 1., 1.5}) {
+        f.body.position = onCurve * scale;
+        const auto error = dot(onCurve - f.body.position, inward);
+        require(near(f.compose().velocity, inward * (error / 2) + tangent * 3),
+                "the oblique normal measures signed length and the tangent stays orthogonal");
+    }
+    f.settings.tangential->speed = -3;
+    f.body.position = {9, 0, 0};
+    require(near(f.compose().velocity, {-.5, 0, -3}), "first axis with reverse circulation");
+    f.body.position = {0, 0, 1};
+    require(near(f.compose().velocity, {3, 0, .5}), "second axis from inside the ellipse");
+    f.body.position = {8, 0, 1e-9};
+    require(near(f.compose().velocity, {6e-9, 0, -3}),
+            "the tangent varies continuously near the first axis");
+
+    f.intent.ellipse->firstRadius = f.intent.ellipse->secondRadius = 4;
+    f.body.position = {5, 2, 1};
+    f.intent.target.motion = &f.motion;
+    const auto ellipse = f.compose();
+    f.intent.ellipse.reset();
+    f.intent.linear = steeringAlgorithms::orbit;
+    const auto circle = f.compose();
+    require(ellipse.velocity && ellipse.velocity == circle.velocity,
+            "equal semiaxes reuse the circular field with the same drift and height correction");
+}
+
+void ellipseValidity() {
+    Fixture f;
+    selectEllipse(f);
+    f.intent.ellipse.reset();
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.ellipse = SteeringEllipse{{0, 4, 0}, 8, 2};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.ellipse->firstAxis = {1, 0, 0};
+    f.intent.ellipse->secondRadius = 0;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.ellipse->secondRadius = 9;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.ellipse->secondRadius = 2;
+    f.intent.radiusProgram = SteeringRadiusProgram{f.epoch, 4, 4, 6};
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    f.intent.radiusProgram.reset();
+    f.body.position = {0, 2, 0};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.body.position = {5, 0, 0};
+    f.intent.linear = steeringAlgorithms::orbit;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    f.intent.linear.reset();
+    f.intent.linearPlaneNormal.reset();
+    f.intent.radial = steeringAlgorithms::maintainRange;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1306,6 +1371,10 @@ int main(int argc, char** argv) {
             spiralSchedule();
         else if (mode == "spiral-validity")
             spiralValidity();
+        else if (mode == "ellipse-geometry")
+            ellipseGeometry();
+        else if (mode == "ellipse-validity")
+            ellipseValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

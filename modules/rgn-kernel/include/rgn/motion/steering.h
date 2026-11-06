@@ -16,6 +16,7 @@ inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
 inline constexpr std::string_view orbit = "rgn.orbit";
+inline constexpr std::string_view ellipticOrbit = "rgn.elliptic-orbit";
 inline constexpr std::string_view faceVelocity = "rgn.face-velocity";
 inline constexpr std::string_view lookAhead = "rgn.look-ahead";
 inline constexpr std::string_view matchAttitude = "rgn.match-attitude";
@@ -83,6 +84,12 @@ struct SteeringRadiusProgram {
     SteeringEpoch begin;
     double endTime;
     double initialRadius, finalRadius;
+};
+// The first axis direction is projected onto the orbital plane in world axes.
+// Both semiaxes use world length and must be positive and inside the profile range.
+struct SteeringEllipse {
+    Vec3 firstAxis;
+    double firstRadius, secondRadius;
 };
 enum class SteeringTargetTimeModel {
     linear,
@@ -223,6 +230,7 @@ struct SteeringComposition {
     std::optional<Vec3> linearPlaneNormal{};
     // Orbit overrides range.preferredDistance with this optional schedule.
     std::optional<SteeringRadiusProgram> radiusProgram{};
+    std::optional<SteeringEllipse> ellipse{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -250,6 +258,7 @@ struct SteeringInput {
     // Normalized by the registry and scoped to the linear composition axis.
     std::optional<Vec3> linearPlaneNormal{};
     const SteeringRadiusProgram* radiusProgram{}; // Borrowed during the callback.
+    const SteeringEllipse* ellipse{};             // Borrowed during the callback.
 };
 enum class SteeringStatus {
     ready,

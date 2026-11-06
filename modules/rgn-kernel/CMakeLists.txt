@@ -39,7 +39,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
     src/motion/steering/algorithms/pursue.cpp src/motion/steering/algorithms/evade.cpp
     src/motion/steering/algorithms/maintain_range.cpp src/motion/steering/algorithms/maintain_band.cpp
-    src/motion/steering/algorithms/orbit.cpp
+    src/motion/steering/algorithms/orbit.cpp src/motion/steering/algorithms/elliptic_orbit.cpp
     src/motion/steering/algorithms/strafe.cpp src/motion/steering/algorithms/face_target.cpp
     src/motion/steering/algorithms/face_velocity.cpp src/motion/steering/algorithms/look_ahead.cpp
     src/motion/steering/algorithms/match_attitude.cpp
@@ -266,6 +266,7 @@ if(BUILD_TESTING)
             attitude-targets angular-rate-target
             facing-recipes facing-recipe-validity
             orbit-geometry orbit-validity spiral-schedule spiral-validity
+            ellipse-geometry ellipse-validity
             plane-distance plane-composition plane-validity drive-input drive-composition drive-validity
             acceleration-input acceleration-composition acceleration-validity
             brake-input brake-composition brake-validity coast-composition speed-limit-composition
@@ -281,6 +282,7 @@ if(BUILD_TESTING)
             attitude-align attitude-match attitude-refusals
             facing-radial-motion facing-independent-motion facing-motion-refusals
             orbit-ground orbit-volume orbit-refusals spiral-ground spiral-volume spiral-refusals
+            ellipse-ground ellipse-volume ellipse-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground

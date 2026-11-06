@@ -7959,6 +7959,99 @@ et UBSan. Le formatage, le nommage des unités
 modifiées et le catalogue ont été vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="elliptic-orbit"></a>
+
+## Orbite elliptique — T25l
+
+`rgn.elliptic-orbit` reçoit le centre de l'orbite,
+la normale du plan et un `SteeringEllipse`. La
+direction du premier axe est projetée dans le
+plan. Le second axe complète la base par produit
+vectoriel. Les deux demi-axes sont exprimés en
+unités de longueur du monde, strictement positifs
+et compris dans les bornes du profil.
+
+```cpp
+rgn::SteeringComposition request{};
+request.target = center.view();
+request.linear = rgn::steeringAlgorithms::ellipticOrbit;
+request.linearPlaneNormal = planeNormal;
+request.ellipse = rgn::SteeringEllipse{firstAxis, firstRadius, secondRadius};
+```
+
+Le rayon observé rencontre l'ellipse en un point.
+Le gradient de l'équation implicite y donne la
+normale à la courbe. Le noyau projette sur cette
+normale l'écart entre le corps et le point radial.
+L'erreur signée a une unité de longueur. Son signe
+distingue l'intérieur de l'extérieur. La tangente
+est orthogonale à la normale de la courbe. Son sens
+positif suit le produit vectoriel de la normale du
+plan et de la normale à la courbe dirigée vers
+l'intérieur. Un changement de signe de
+`tangential.speed` inverse la circulation.
+
+Une correction purement radiale ajouterait une
+composante tangentielle sur une ellipse allongée.
+La distance euclidienne minimale introduirait
+une résolution supplémentaire et des points
+équivalents dans certaines régions intérieures.
+L'intersection radiale fournit ici le point de
+référence en O(1) temps et mémoire locale. Les
+rapports d'axes sont mis à l'échelle pour éviter
+les carrés de longueurs. Au centre projeté,
+aucune direction n'est définie. Une direction du
+premier axe parallèle à la normale du plan est
+également refusée.
+
+La stratégie partage avec le cercle la résolution
+du centre daté, sa vitesse, la correction normale
+au plan et l'admission. Les demi-axes égaux
+retrouvent le champ circulaire avec les mêmes
+réponses. Le profil continue de fixer les vitesses,
+les accélérations et les temps de réponse. Les
+demi-axes sont fixes pendant une phase. Le programme
+de rayon circulaire et la géométrie elliptique
+sont mutuellement exclusifs.
+
+Kapitanyuk et ses coauteurs construisent le champ
+de suivi à partir d'un gradient et l'éprouvent sur
+une ellipse. Chen et ses coauteurs séparent
+l'écart à la courbe de la tangente pour commander
+un hélicoptère. Gonçalves et ses coauteurs
+distinguent correction et circulation dans le
+suivi de courbes générales. Ces travaux motivent
+les deux composantes, avec leurs propres hypothèses
+de dynamique. Le rayon et la tangente restent des
+préférences locales soumises au balayage et aux
+limites hôtes.
+[Kapitanyuk et al., Guiding Vector Field](https://arxiv.org/abs/1610.04391) ·
+[Chen et al., Planar Smooth Path Following](https://doi.org/10.1155/2023/8638882) ·
+[Gonçalves et al., Navigation Along Time-Varying Curves](https://www.cpdee.ufmg.br/~gpereira/papers/tro2010.pdf)
+
+Le banc analytique suit une ellipse de demi-axes 4
+et 2,5 en 48 phases de 0,5 unité de temps. En Ground
+et en Volume incliné, la phase orbitale cumulée
+atteint 6,723252 radians sous la même autorité.
+Le maximum observé de `abs(hypot(x/a, y/b) - 1)`
+aux frontières est de 0,126461. Cet écart est
+adimensionnel et distinct de la correction en
+longueur calculée par la stratégie. L'écart
+maximal au plan dans le banc Volume est de
+6,66 × 10⁻¹⁶ unité.
+
+Le banc confirme le freinage après le tour et après
+expiration du centre. Un obstacle sur la phase
+initiale est refusé avant publication. Les limites
+mesurées correspondent à la cadence, au profil
+et au modèle hôte de ces essais.
+Les cinq nouvelles catégories et 27 régressions
+ciblées passent sous Windows et Linux. Les cinq
+nouvelles catégories passent aussi sous ASan et
+UBSan. Le formatage, le nommage des unités
+modifiées et le catalogue ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

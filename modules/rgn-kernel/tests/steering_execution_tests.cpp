@@ -2143,6 +2143,79 @@ void spiralRefusals() {
     checkBoundaryStop(lost);
 }
 
+void selectEllipse(Fixture& f, Vec3 normal, Vec3 firstAxis, SteeringTarget center = {}) {
+    selectOrbit(f, normal, center);
+    f.composition.linear = steeringAlgorithms::ellipticOrbit;
+    f.composition.ellipse = SteeringEllipse{firstAxis, 4, 2.5};
+}
+
+void ellipseMotion(bool ground) {
+    Fixture f(ground);
+    const auto normal = ground ? Vec3{0, 1, 0} : Vec3{0, .6, .8};
+    const Vec3 firstAxis{1, 0, 0};
+    const auto tangent = cross(normal, firstAxis * -1);
+    f.host.current.state.position = firstAxis * 4.5;
+    selectEllipse(f, normal, firstAxis);
+    double angle = 0;
+    double previousAngle = 0;
+    double maximumError = 0;
+    double maximumHeight = 0;
+    for (int phase = 0; phase < 48; ++phase) {
+        if (phase == 0)
+            retainLocalPhase(f);
+        else
+            advanceLocalPhase(f);
+        const auto& observed = f.host.current;
+        const auto position = observed.state.position;
+        const auto x = dot(position, firstAxis) / f.composition.ellipse->firstRadius;
+        const auto y = dot(position, tangent) / f.composition.ellipse->secondRadius;
+        const auto nextAngle = std::atan2(y, x);
+        const auto step = std::remainder(nextAngle - previousAngle, 2 * std::numbers::pi);
+        require(step > 0 && observed.owner == grant && bool(observed.state.support) == ground,
+                "each confirmed phase advances around the ellipse under the original owner");
+        angle += step;
+        previousAngle = nextAngle;
+        maximumError = std::max(maximumError, std::abs(std::hypot(x, y) - 1));
+        maximumHeight = std::max(maximumHeight, std::abs(dot(position, normal)));
+    }
+    require(angle > 2 * std::numbers::pi && maximumError < .13 && maximumHeight < Host::error,
+            "a complete revolution stays within the measured orbital band");
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "request the checked fallback after a complete revolution");
+    checkBoundaryStop(f);
+    std::printf("%s ellipse angle=%.6f normalized_error=%.6f plane_error=%.3g\n",
+                ground ? "ground" : "volume",
+                angle,
+                maximumError,
+                maximumHeight);
+}
+
+void ellipseRefusals() {
+    Fixture blocked;
+    blocked.host.current.state.position = {0, 0, -2.5};
+    blocked.host.wall = .125;
+    selectEllipse(blocked, {0, 1, 0}, {1, 0, 0});
+    const auto collision = blocked.build();
+    require(collision.status == MovementStatus::refused
+                && collision.refusal == MovementRefusal::collision && blocked.host.sweeps == 1
+                && !blocked.execution && !blocked.host.current.owner,
+            "the whole-body check refuses a blocked ellipse before publication");
+
+    Fixture expired(false);
+    expired.host.current.state.position = {4, 0, 0};
+    const auto now = expired.host.current.time;
+    const SteeringTargetMotion center{
+        {}, expired.host.steeringFrame(), {8, 1}, now, now, SteeringTargetTimeModel::instantaneous};
+    selectEllipse(expired, {0, 1, 0}, {1, 0, 0}, {{}, &center});
+    retainLocalPhase(expired);
+    const auto resolutions = expired.host.resolutions;
+    const auto stale = continueLocal(expired, expired.host.current);
+    require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                && expired.host.resolutions == resolutions,
+            "the next elliptic phase requires a current center observation");
+    checkBoundaryStop(expired);
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -2796,6 +2869,12 @@ int main(int argc, char** argv) {
             spiralMotion(false);
         else if (category == "spiral-refusals")
             spiralRefusals();
+        else if (category == "ellipse-ground")
+            ellipseMotion(true);
+        else if (category == "ellipse-volume")
+            ellipseMotion(false);
+        else if (category == "ellipse-refusals")
+            ellipseRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")

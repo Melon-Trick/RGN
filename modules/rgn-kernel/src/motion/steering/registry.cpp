@@ -108,6 +108,9 @@ SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::orbit),
         steering_detail::orbit,
         steering_detail::validateOrbit);
+    add(std::string(steeringAlgorithms::ellipticOrbit),
+        steering_detail::ellipticOrbit,
+        steering_detail::validateEllipticOrbit);
     add(std::string(steeringAlgorithms::faceTarget),
         steering_detail::faceTarget,
         {},
@@ -349,9 +352,10 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 translation.linearPlaneNormal = c.linearPlaneNormal->unit();
                 require(translation.linearPlaneNormal.has_value(), SteeringStatus::invalidInput);
             }
-            if (c.radiusProgram) {
+            if (c.radiusProgram || c.ellipse) {
                 require(c.linear.has_value(), SteeringStatus::incompatibleAxis);
-                translation.radiusProgram = &*c.radiusProgram;
+                translation.radiusProgram = c.radiusProgram ? &*c.radiusProgram : nullptr;
+                translation.ellipse = c.ellipse ? &*c.ellipse : nullptr;
             }
             if (c.facing) {
                 require(settings.facing.has_value(), SteeringStatus::invalidSettings);

@@ -8,22 +8,31 @@ namespace rgn::steering_detail {
 // feedback before common speed/acceleration bounds. These bounds can invalidate the
 // unconstrained linear stability analysis; no physical safety proof is implied.
 // Registry/lookup/callback/physics costs are excluded from this local bound.
-inline SteeringVelocity correctedRange(const SteeringInput& input,
-                                       const TargetOffset& offset,
-                                       double desiredDistance,
-                                       double responseTime,
-                                       double expansionSpeed = 0) {
-    const auto error = offset.distance - desiredDistance;
+inline SteeringVelocity correctedDirection(const SteeringInput& input,
+                                           Vec3 inward,
+                                           double error,
+                                           double responseTime,
+                                           double expansionSpeed = 0) {
     const auto base = input.motion ? input.motion->velocity : Vec3{};
     if (error == 0 && expansionSpeed == 0)
         return {SteeringStatus::ready, base};
-    if (offset.distance == 0)
-        return {SteeringStatus::undefinedDirection, {}};
     const auto speed = error / responseTime - expansionSpeed;
     if (!std::isfinite(speed))
         return {SteeringStatus::numericRange, {}};
-    const auto value = base + (offset.offset / offset.distance) * speed;
+    const auto value = base + inward * speed;
     return value.finite() ? SteeringVelocity{SteeringStatus::ready, value}
                           : SteeringVelocity{SteeringStatus::numericRange, {}};
+}
+
+inline SteeringVelocity correctedRange(const SteeringInput& input,
+                                       const TargetOffset& offset,
+                                       double desiredDistance,
+                                       double responseTime) {
+    const auto error = offset.distance - desiredDistance;
+    if (error == 0)
+        return correctedDirection(input, {}, error, responseTime);
+    if (offset.distance == 0)
+        return {SteeringStatus::undefinedDirection, {}};
+    return correctedDirection(input, offset.offset / offset.distance, error, responseTime);
 }
 } // namespace rgn::steering_detail
