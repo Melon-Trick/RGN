@@ -16,6 +16,27 @@ struct Leave {
     }
 };
 
+MovementStatus
+checkCoastingVelocity(Vec3 initial, Vec3 terminal, double maximumSpeed, double tolerance) {
+    const auto initialSpeed = initial.length();
+    const auto speed = terminal.length();
+    if (!std::isfinite(speed))
+        return MovementStatus::numericRange;
+    if (speed - std::min(initialSpeed, maximumSpeed) > tolerance)
+        return MovementStatus::refused;
+    if (speed <= tolerance)
+        return MovementStatus::ready;
+    const auto direction = initial.unit();
+    if (!direction)
+        return MovementStatus::refused;
+    const auto forward = dot(*direction, terminal);
+    const auto lateral = cross(*direction, terminal).length();
+    if (!std::isfinite(forward) || !std::isfinite(lateral))
+        return MovementStatus::numericRange;
+    return forward < -tolerance || lateral > tolerance ? MovementStatus::refused
+                                                       : MovementStatus::ready;
+}
+
 }
 
 SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
@@ -263,8 +284,14 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
     result.status = navigation_detail::movementStatus(result.preference.status);
     if (result.status != MovementStatus::ready)
         return result;
-    if (!result.preference.velocity && !result.preference.angularVelocity) {
+    const auto coasting = result.preference.passiveTranslation;
+    if (!coasting && !result.preference.velocity && !result.preference.angularVelocity) {
         result.status = MovementStatus::invalidInput;
+        return result;
+    }
+    if (coasting != model->passiveTranslation()) {
+        result.status = MovementStatus::unsupported;
+        result.refusal = MovementRefusal::capability;
         return result;
     }
 
@@ -273,18 +300,25 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
                                   composition.facing ? composition.facing->observed : nullptr,
                                   result.preference.velocity,
                                   result.preference.angularVelocity,
-                                  duration};
-    const auto reach = avoidance ? std::optional{avoidance->reach(input.limits.maximumAcceleration,
-                                                                  duration,
-                                                                  values.checks.velocityTolerance)}
-                                 : std::nullopt;
+                                  duration,
+                                  nullptr,
+                                  coasting};
+    const auto reach = avoidance || coasting ? std::optional{avoidance_detail::VelocityReach{
+                                                   observation.state.velocity,
+                                                   input.limits.maximumAcceleration * duration,
+                                                   values.checks.velocityTolerance}}
+                                             : std::nullopt;
     const auto resolve = [&](WorkContext& context) -> MovementEndpointResult {
         if (avoidance) {
-            if (!input.velocity)
+            if (!input.velocity && !coasting)
                 return {MovementStatus::unsupported, MovementRefusal::capability, {}};
             const auto check = avoidance->preflight(duration, work);
             if (check.status != MovementStatus::ready)
                 return {check.status, check.refusal, {}};
+        }
+        if (coasting)
+            return locomotion.resolveCoasting(input, *model, context);
+        if (avoidance) {
             // One projection of K shared ORCA constraints, worst O(K^3) in
             // space or O(K^2) on a disk, with O(K) scratch under the quota. No hidden trial
             // or new grant. Host trajectory and collision costs are separate.
@@ -350,6 +384,17 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
         result.status = MovementStatus::refused;
         result.refusal = MovementRefusal::velocity;
         return result;
+    }
+    if (coasting) {
+        result.status = checkCoastingVelocity(observation.state.velocity,
+                                              endpoint.state->velocity,
+                                              input.limits.maximumSpeed,
+                                              values.checks.velocityTolerance);
+        if (result.status != MovementStatus::ready) {
+            if (result.status == MovementStatus::refused)
+                result.refusal = MovementRefusal::velocity;
+            return result;
+        }
     }
     if (reach) {
         if (!work.consume(1)) {

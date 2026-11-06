@@ -6655,6 +6655,65 @@ six fichiers C++ modifiés sont vérifiés. Le contrôle de nommage
 couvre 37 fichiers sur 260. Les 223 autres sont hors de ce
 contrôle ciblé. [Portée des tests](../tools/test/DEVELOPMENT.md)
 
+<a id="steering-coast"></a>
+
+## Dérive passive déclarée par l'hôte — T24p
+
+`rgn.coast` sélectionne une translation passive via
+`SteeringCoastTarget` et l'epoch exact de `SteeringDriveRequest`.
+Le registre renvoie un choix passif. Un terme linéaire,
+radial, tangentiel ou normal actif est incompatible avec
+ce choix. Une consigne angulaire indépendante reste possible.
+Le cap de translation est la direction de la vitesse.
+
+Le modèle retenu par le profil déclare que tous ses programmes
+réalisent leur translation passivement. L'hôte résout
+l'endpoint avec `resolveCoasting`, puis `validateCoasting`
+atteste la dynamique passive, le cap, les contacts et le
+balayage sur la trajectoire entière. Les capacités sont
+optionnelles et leurs implémentations de base refusent.
+La préparation refuse les impulsions aux extrémités et
+contrôle la vitesse finale, sa direction et la variation
+autorisée par le profil. La commande transporte le modèle
+retenu vers le destinataire. Celui-ci doit respecter cette
+dynamique ou refuser avant effet.
+
+Avec l'évitement configuré, la phase exige la population et
+les permis usuels. Elle vérifie la trajectoire passive
+entière et garde la vitesse que l'hôte a prédite. Un vecteur
+actif vers la vitesse courante pourrait demander une
+compensation. Une coupure de commande hors du propriétaire
+perdrait le suivi des reçus et le repli à une frontière.
+[MuJoCo, forces passives et actuation](https://mujoco.readthedocs.io/en/stable/computation/index.html#passive-forces) ·
+[Box2D, amortissement et contacts](https://box2d.org/documentation/md_simulation.html) ·
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/)
+
+Le choix seul consomme deux crédits et aucune allocation
+temporaire. Le contrôle de l'endpoint coûte O(1) calcul et
+mémoire locale. Les coûts de résolution, de balayage,
+d'évitement et de validation physique restent imputés à
+la préparation existante. L'intégrateur de forces Studio
+reste limité aux modèles actifs. Le banc analytique fournit
+le premier hôte passif de test.
+
+Dans ce banc, l'amortissement déclaré par l'hôte fait
+passer la norme de vitesse de 2 à 1 en 0,5 s. Les deux
+pas observés parcourent ensemble 0,721348 unité, sur
+support et en volume, avec une orientation indépendante
+dans le second cas. Les vérifications distinguent le
+choix du registre, la réalisation, les refus de capacité
+ou de dynamique et la couverture d'évitement. Un voisin
+proche entraîne un refus avant effet, tandis que la
+trajectoire reste passive en présence d'un voisin éloigné.
+
+Les 89 tests ciblés du noyau, les neuf régressions Studio et
+les cinq tests de recherche avec corps composés passent sur
+Windows et Linux. Les quatre cas COAST passent aussi sous
+ASan/UBSan. Le formatage passe et l'audit de nommage ne
+signale aucun diagnostic dans les six unités de compilation
+contrôlées, avec leurs en-têtes. Voir la
+[portée reproductible](../tools/test/DEVELOPMENT.md).
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

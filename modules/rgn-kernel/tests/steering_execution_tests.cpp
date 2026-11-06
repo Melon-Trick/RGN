@@ -37,7 +37,7 @@ Vec3 rotated(Vec3 vector, Vec3 axis, double angle) {
 
 // Test locomotion with an analytic constant-acceleration program. Dyadic test
 // times keep the compact host pose IDs reproducible across physical steps.
-class AngularRamp final : public MovementModel {
+class AngularRamp : public MovementModel {
 public:
     SourceRevision revision() const noexcept override {
         return source;
@@ -85,6 +85,47 @@ public:
                                    std::max(first.position.z, last.position.z)})};
     }
     SourceRevision source{2, 1};
+};
+
+void integrateDrag(Vec3& position, Vec3& velocity, double damping, double duration) {
+    const auto exponent = -damping * duration;
+    position = position + velocity * (-std::expm1(exponent) / damping);
+    velocity = velocity * std::exp(exponent);
+}
+
+class DragRamp final : public AngularRamp {
+public:
+    explicit DragRamp(double damping) : damping_(damping) {
+        source = {12, 1};
+    }
+    bool passiveTranslation() const noexcept override {
+        return true;
+    }
+    double damping() const noexcept {
+        return damping_;
+    }
+    MovementPrediction
+    predict(const MovementRequest& r, Vec3 gravity, WorkContext& work) const override {
+        auto position = r.initial.position;
+        auto velocity = r.initial.velocity;
+        integrateDrag(position, velocity, damping_, r.duration);
+        if ((position - r.terminal.position).length() > 1e-10
+            || (velocity - r.terminal.velocity).length() > 1e-10)
+            return {MovementStatus::refused, MovementRefusal::endpoint, {}};
+        return AngularRamp::predict(r, gravity, work);
+    }
+    MovementSampleResult
+    sample(const MovementCandidate& c, double time, WorkContext& work) const override {
+        auto value = AngularRamp::sample(c, time, work);
+        value.sample.position = c.request().initial.position;
+        value.sample.velocity = c.request().initial.velocity;
+        integrateDrag(value.sample.position, value.sample.velocity, damping_, time);
+        value.sample.acceleration = value.sample.velocity * -damping_;
+        return value;
+    }
+
+private:
+    double damping_;
 };
 
 class Host final : public SteeringMovementWorld, public MovementCommandTarget {
@@ -155,6 +196,38 @@ public:
         terminal.hostState =
             token(initial.angle + (initial.speed + speed) * in.duration / 2, speed);
         return {MovementStatus::ready, MovementRefusal::none, terminal};
+    }
+    MovementEndpointResult resolveCoasting(const SteeringLocomotionInput& in,
+                                           const MovementModel& model,
+                                           WorkContext& work) override {
+        const auto* drag = dynamic_cast<const DragRamp*>(&model);
+        if (!in.passiveTranslation || in.velocity || !drag || coastDamping != drag->damping())
+            return {MovementStatus::unsupported, MovementRefusal::capability, {}};
+        auto result = resolveSteering(in, work);
+        if (result.state) {
+            result.state->position = current.state.position;
+            result.state->velocity = current.state.velocity;
+            integrateDrag(
+                result.state->position, result.state->velocity, *coastDamping, in.duration);
+            result.state->velocity = result.state->velocity + terminalVelocityBias;
+        }
+        return result;
+    }
+    MovementBodyCheck validateCoasting(const SteeringLocomotionInput& in,
+                                       const MovementCandidate& candidate,
+                                       MovementTrajectory& trajectory,
+                                       WorkContext& work) override {
+        ++passiveChecks;
+        if (!coastDamping)
+            return checked(MovementStatus::unsupported, MovementRefusal::capability);
+        // Linear drag in this fixture preserves the velocity ray. The largest
+        // speed and acceleration magnitudes both occur at the initial state.
+        const auto speed = candidate.request().initial.velocity.length();
+        if (speed > in.limits.maximumSpeed)
+            return checked(MovementStatus::refused, MovementRefusal::velocity);
+        if (speed * *coastDamping > in.limits.maximumAcceleration)
+            return checked(MovementStatus::refused, MovementRefusal::acceleration);
+        return validateSteering(in, candidate, trajectory, work);
     }
     MovementBodyCheck validateSteering(const SteeringLocomotionInput& in,
                                        const MovementCandidate& c,
@@ -241,6 +314,11 @@ public:
             return receipt;
         const bool enters = command.kind() == MovementCommandKind::begin
                             || command.kind() == MovementCommandKind::transition;
+        if (command.model()->passiveTranslation()) {
+            const auto* drag = dynamic_cast<const DragRamp*>(command.model().get());
+            if (!drag || coastDamping != drag->damping())
+                return receipt;
+        }
         if (enters) {
             if (command.steeringBoundary()
                 && (command.steeringBoundary() != authorizedBoundary
@@ -274,10 +352,16 @@ public:
                 // Independent physical integration over the requested tick,
                 // with forces from the host's own constant-acceleration law.
                 const auto dt = command.end() - command.begin();
-                const auto dv = (r.terminal.velocity - r.initial.velocity) * (dt / r.duration);
-                current.state.position =
-                    current.state.position + (current.state.velocity + dv / 2) * dt;
-                current.state.velocity = current.state.velocity + dv;
+                if (command.model()->passiveTranslation()) {
+                    integrateDrag(
+                        current.state.position, current.state.velocity, *coastDamping, dt);
+                    ++passiveTicks;
+                } else {
+                    const auto dv = (r.terminal.velocity - r.initial.velocity) * (dt / r.duration);
+                    current.state.position =
+                        current.state.position + (current.state.velocity + dv / 2) * dt;
+                    current.state.velocity = current.state.velocity + dv;
+                }
                 const auto state = pose(current.state.hostState);
                 const auto dw =
                     (double(pose(r.terminal.hostState).speed) - pose(r.initial.hostState).speed)
@@ -356,6 +440,8 @@ public:
     bool unsupported{}, endpointsOnly{}, memoryFailure{}, mutateRevision{}, deviate{},
         neutralGuide{};
     unsigned resolutions{}, sweeps{}, ordinaryChecks{};
+    std::optional<double> coastDamping;
+    unsigned passiveChecks{}, passiveTicks{};
     std::optional<ExecutionReceipt> lastReceipt;
     CoordinationPermitRegistration* permit{};
     std::optional<SourceRevision> authorizedBoundary, activeBoundary;
@@ -653,6 +739,122 @@ void selectDrive(Fixture& f, std::string_view key, SteeringDriveTarget target) {
     f.composition = {};
     f.composition.drive =
         SteeringDriveRequest{key, target, {f.host.steeringFrame(), f.host.current.time}};
+}
+
+constexpr double coastDamping = 2 * std::numbers::ln2;
+
+void enableCoasting(Fixture& f) {
+    f.model = std::make_shared<DragRamp>(coastDamping);
+    f.host.coastDamping = coastDamping;
+    selectDrive(f, steeringAlgorithms::coast, SteeringCoastTarget{});
+}
+
+void coastRealization() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        const auto direction = ground ? Vec3{1, 0, 0} : Vec3{0, 0, -1};
+        f.host.current.state.velocity = direction * 2;
+        enableCoasting(f);
+        if (!ground) {
+            f.composition.facing = SteeringFacingRequest{
+                steeringAlgorithms::faceTarget, &f.face, {}, {}, SteeringTarget{{0, 8, 0}}};
+        }
+        const auto before = f.host.current;
+        const auto built = f.build();
+        require(built.status == MovementStatus::ready && built.preference.passiveTranslation
+                    && !built.preference.velocity && f.execution && f.host.passiveChecks == 1
+                    && f.host.current.state == before.state && !f.host.current.owner,
+                "coasting is prepared as a read-only passive phase");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        const auto observed = f.host.current;
+        require(f.host.passiveTicks == 2 && observed.time == before.time + .5
+                    && (observed.state.position - direction / coastDamping).length() < Host::error
+                    && (observed.state.velocity - direction).length() < Host::error
+                    && bool(observed.state.support) == ground && !observed.owner,
+                "host drag is independently integrated before the receipt releases authority");
+        require(ground || pose(observed.state.hostState).angle == .5,
+                "independent rotation is realized alongside passive translation");
+    }
+}
+
+void coastContracts() {
+    Fixture f;
+    f.host.current.state.velocity = {2, 0, 0};
+    selectDrive(f, steeringAlgorithms::coast, SteeringCoastTarget{});
+    auto result = f.build();
+    require(result.status == MovementStatus::unsupported
+                && result.refusal == MovementRefusal::capability && !f.execution
+                && f.host.resolutions == 0,
+            "an active movement model cannot be used for coasting");
+    f.model = std::make_shared<DragRamp>(coastDamping);
+    result = f.build();
+    require(result.status == MovementStatus::unsupported && !f.execution && f.host.resolutions == 0,
+            "the world must opt into the same passive dynamics");
+    enableCoasting(f);
+    f.composition.drive->epoch.time -= .25;
+    require(f.build().status == MovementStatus::stale && !f.execution && f.host.resolutions == 0,
+            "a stale coast request is refused before host resolution");
+    enableCoasting(f);
+    f.host.terminalVelocityBias = {0, .25, 0};
+    result = f.build();
+    require(result.status == MovementStatus::refused && result.refusal == MovementRefusal::velocity
+                && !f.execution && f.host.passiveChecks == 0,
+            "a passive endpoint must preserve the velocity ray");
+    f.host.terminalVelocityBias = {};
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, {}, 2.5);
+    result = f.build();
+    require(result.status == MovementStatus::refused
+                && result.refusal == MovementRefusal::acceleration && !f.execution
+                && f.host.passiveChecks == 1,
+            "the host checks instantaneous acceleration across the trajectory");
+    f.configure(8192);
+    require(f.build().status == MovementStatus::ready && f.execution,
+            "valid passive motion is prepared");
+    const auto before = f.host.current;
+    f.host.coastDamping.reset();
+    const auto proposal = f.execution->propose(before, .25);
+    require(proposal.command.has_value(), "prepare the existing begin command");
+    const auto declined = f.host.submit(*proposal.command, f.physical);
+    require(declined.status == ExecutionReceiptStatus::declined
+                && f.host.current.state == before.state && f.host.current.version == before.version
+                && !f.host.current.owner,
+            "loss of the physical capability before begin has no effect");
+}
+
+void coastCoverage() {
+    for (const auto clear : {true, false}) {
+        Fixture f;
+        f.host.current.state.velocity = {clear ? 2. : 4., 0, 0};
+        enableCoasting(f);
+        f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f));
+        require(f.build().status == MovementStatus::missingData && f.host.resolutions == 0,
+                "configured avoidance still needs a current snapshot");
+        const auto population = localPopulation(
+            f, externalAt(f, {clear ? 9. : 6., 0, 0}), NeighborKnowledge::positionOnly);
+        const AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+        const auto before = f.host.current;
+        const auto built = f.build(.5, grant, &input);
+        require(!built.avoidedVelocity && f.host.passiveChecks == 1 && !f.host.current.owner
+                    && f.host.current.state == before.state
+                    && f.host.current.version == before.version,
+                "avoidance checks the passive trace without producing an active velocity");
+        if (clear) {
+            require(built.status == MovementStatus::ready && f.execution,
+                    "a covered passive path can be admitted");
+            f.tick(ExecutionEvent::began);
+            f.tick(ExecutionEvent::advanced);
+            f.tick(ExecutionEvent::completed);
+            require((f.host.current.state.velocity - Vec3{1, 0, 0}).length() < Host::error
+                        && !f.host.current.owner,
+                    "the observed endpoint follows the passive dynamics");
+        } else {
+            require(built.status == MovementStatus::unsupported
+                        && built.refusal == MovementRefusal::coverage && !f.execution,
+                    "missing separation refuses the passive phase before effects");
+        }
+    }
 }
 
 void driveRealization() {
@@ -1766,6 +1968,12 @@ int main(int argc, char** argv) {
             brakeRealization();
         else if (category == "brake-constraint")
             brakeConstraint();
+        else if (category == "coast-realization")
+            coastRealization();
+        else if (category == "coast-contracts")
+            coastContracts();
+        else if (category == "coast-coverage")
+            coastCoverage();
         else if (category == "direct-avoidance-ground")
             directAvoidance(true);
         else if (category == "direct-avoidance-volume")

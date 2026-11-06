@@ -254,6 +254,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24o](docs/kernel.md#steering-brake) ajoute une décélération de
   steering, avec repos observé et refus avant effet en cas de collision
   ou de couverture insuffisante.
+  [T24p](docs/kernel.md#steering-coast) ajoute une translation passive
+  attestée par l'hôte, observée au sol et en volume dans le banc
+  analytique, avec refus sur dynamique ou couverture insuffisante.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

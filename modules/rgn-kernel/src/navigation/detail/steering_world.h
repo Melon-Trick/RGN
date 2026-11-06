@@ -22,7 +22,13 @@ public:
     MovementBodyCheck validate(const MovementCandidate& candidate,
                                MovementTrajectory& trajectory,
                                WorkContext& context) override {
-        auto checked = world_.validateSteering(input_, candidate, trajectory, context);
+        if (input_.passiveTranslation
+            && (candidate.program().initialVelocityChange != Vec3{}
+                || candidate.program().terminalVelocityChange != Vec3{}))
+            return {MovementStatus::unsupported, MovementRefusal::capability, {}, revision()};
+        auto checked = input_.passiveTranslation
+                           ? world_.validateCoasting(input_, candidate, trajectory, context)
+                           : world_.validateSteering(input_, candidate, trajectory, context);
         if (static_cast<unsigned>(checked.status)
                 > static_cast<unsigned>(MovementStatus::phaseLimit)
             || static_cast<unsigned>(checked.refusal)

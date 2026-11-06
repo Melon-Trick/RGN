@@ -1,5 +1,17 @@
 # Validation pendant la conception de la refonte
 
+T24p reprend le filtre noyau de T24l et cible aussi
+`^rgn[.]studio-(local-steering-|force-local-)` pour l'hôte de
+forces et son raccord Studio. Sous ASan/UBSan, exécuter
+`coast-composition` dans `rgn.steering-axes-sanitized`, puis
+`coast-realization`, `coast-contracts` et `coast-coverage`
+dans `rgn.steering-execution-sanitized`. Observer la vitesse
+et le déplacement intégrés, la rotation indépendante et les
+refus sur capacité ou couverture insuffisante.
+Reconstruire aussi `rgn.compound-body-contracts` et rejouer
+`^rgn[.]compound-body-` pour les contraintes et le balayage
+de corps de la préparation commune.
+
 T24o reprend le filtre noyau de T24l et les quatre régressions
 CPU Studio du steering local. Sous ASan/UBSan, exécuter
 `brake-input`, `brake-composition` et `brake-validity` dans

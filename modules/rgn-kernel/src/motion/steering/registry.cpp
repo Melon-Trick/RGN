@@ -143,6 +143,7 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::brake,
         steering_detail::validateBrakeTarget,
         SteeringAxis::drive);
+    add(std::string(steeringAlgorithms::coast), steering_detail::coast, {}, SteeringAxis::drive);
 }
 bool SteeringRegistry::add(std::string key,
                            SteeringFunction function,
@@ -270,12 +271,15 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             require(work.consume(1), SteeringStatus::workLimit);
             const auto value = strategy.calculate(input, settings, context);
             health();
-            require(known(value.status)
-                        && bool(value.velocity) == (value.status == SteeringStatus::ready),
+            const auto hasVelocity = value.velocity.has_value();
+            require(known(value.status) && !(hasVelocity && value.passiveTranslation)
+                        && (hasVelocity || value.passiveTranslation)
+                               == (value.status == SteeringStatus::ready)
+                        && (!value.passiveTranslation || strategy.axis == SteeringAxis::drive),
                     SteeringStatus::invalidInput);
             require(value.status == SteeringStatus::ready, value.status);
-            require(value.velocity->finite(), SteeringStatus::invalidInput);
-            return *value.velocity;
+            require(!value.velocity || value.velocity->finite(), SteeringStatus::invalidInput);
+            return value;
         };
         // Acceleration has precedence over the cruise-speed preference:
         // the current velocity need not already be inside its speed ball.
@@ -365,21 +369,27 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 c.facing ? &validate(c.facing->strategy, angular, SteeringAxis::angular) : nullptr;
             const auto* correction =
                 c.normal ? &validate(c.normal->strategy, *normal, SteeringAxis::normal) : nullptr;
-            if (base || tangent || correction) {
+            const auto baseValue =
+                base ? std::optional{calculate(*base, direct ? *direct : translation)}
+                     : std::nullopt;
+            if (baseValue && baseValue->passiveTranslation) {
+                require(!tangent && !correction, SteeringStatus::incompatibleAxis);
+                result.passiveTranslation = true;
+            } else if (base || tangent || correction) {
                 // At most four typed lookups and fixed-dimensional vector arithmetic:
                 // O(K log R) lookup cost for K key characters/R strategies,
                 // O(1) composition scratch plus quota-bounded callback work.
                 // A base strategy defines its own handling of target drift.
                 auto preferred = observed.velocity;
-                if (base)
-                    preferred = calculate(*base, direct ? *direct : translation);
+                if (baseValue)
+                    preferred = *baseValue->velocity;
                 else if (tangent)
                     preferred = c.target.motion ? c.target.motion->velocity : Vec3{};
                 if (tangent)
-                    preferred = preferred + calculate(*tangent, translation);
+                    preferred = preferred + *calculate(*tangent, translation).velocity;
                 if (correction) {
                     const auto axis = planeTarget->normal;
-                    const auto velocity = calculate(*correction, *normal);
+                    const auto velocity = *calculate(*correction, *normal).velocity;
                     preferred =
                         (preferred - axis * dot(preferred, axis)) + axis * dot(velocity, axis);
                 }
@@ -390,7 +400,7 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                                            settings.maximumAcceleration);
             }
             if (facing) {
-                const auto preferred = calculate(*facing, angular);
+                const auto preferred = *calculate(*facing, angular).velocity;
                 require(work.consume(1), SteeringStatus::workLimit);
                 result.angularVelocity = regulate(angular.facing->angularVelocity,
                                                   preferred,
@@ -423,8 +433,9 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             for (const auto& term : terms) {
                 if (term.weight == 0)
                     continue;
-                const auto value = calculate(functions_.find(term.strategy)->second,
-                                             inputFor({term.target, term.motion}));
+                const auto value = *calculate(functions_.find(term.strategy)->second,
+                                              inputFor({term.target, term.motion}))
+                                        .velocity;
                 preferred =
                     preferred
                     + limited(value, settings.maximumSpeed) * ((term.weight / largest) / total);
@@ -449,6 +460,7 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
     if (result.status != SteeringStatus::ready) {
         result.velocity.reset();
         result.angularVelocity.reset();
+        result.passiveTranslation = false;
     }
     result.statistics = {work.used() - before, quota.peak()};
     return result;

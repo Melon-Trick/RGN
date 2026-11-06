@@ -164,6 +164,11 @@ class MovementModel {
 public:
     virtual ~MovementModel() = default;
     virtual SourceRevision revision() const noexcept = 0;
+    // Every program from this model uses no active translation or velocity
+    // impulses. A command target must implement those semantics or decline.
+    virtual bool passiveTranslation() const noexcept {
+        return false;
+    }
     virtual MovementPrediction
     predict(const MovementRequest&, Vec3 gravity, WorkContext&) const = 0;
     virtual MovementSampleResult

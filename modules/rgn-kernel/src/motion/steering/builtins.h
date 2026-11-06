@@ -23,6 +23,7 @@ SteeringVelocity moveVelocity(const SteeringInput&, const SteeringSettings&, Wor
 SteeringVelocity accelerate(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity matchAcceleration(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity brake(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity coast(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateFlee(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateMotion(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validatePrediction(const SteeringInput&, const SteeringSettings&, WorkContext&);

@@ -13,6 +13,7 @@ struct SteeringLocomotionInput {
     // For guided phases this endpoint fixes position/support. The model
     // decides whether it can reach it with the requested terminal velocities.
     const MovementState* guideEndpoint{};
+    bool passiveTranslation{};
 };
 // Opt-in world capability for a bounded local phase. Frame, body definitions
 // and capabilities are covered by the world revision. A selected axis supplies
@@ -33,6 +34,20 @@ public:
                                                const MovementCandidate&,
                                                MovementTrajectory&,
                                                WorkContext&) = 0;
+    // Opt-in to the selected passive model. Resolve the unforced translation
+    // and any independently realizable angular request from the same observation.
+    virtual MovementEndpointResult
+    resolveCoasting(const SteeringLocomotionInput&, const MovementModel&, WorkContext&) {
+        return {MovementStatus::unsupported, MovementRefusal::capability, {}};
+    }
+    // Certify no active translation, a forward, nonaccelerating course,
+    // profile limits, and continuous contacts/body clearance for this phase.
+    virtual MovementBodyCheck validateCoasting(const SteeringLocomotionInput&,
+                                               const MovementCandidate&,
+                                               MovementTrajectory&,
+                                               WorkContext&) {
+        return {MovementStatus::unsupported, MovementRefusal::capability, {}, revision()};
+    }
     // Validate the host permit for retaining control at this exact candidate's
     // endpoint, including a physically checked, time-bounded fallback. The
     // normal phase checks certify only the phase. The command target enforces

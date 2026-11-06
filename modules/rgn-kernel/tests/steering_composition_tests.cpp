@@ -811,6 +811,45 @@ void brakeValidity() {
             "the brake uses the ordinary registry credits and no scratch allocation");
 }
 
+void coastComposition() {
+    Fixture f;
+    f.body.velocity = {2, 0, 0};
+    selectDrive(f, steeringAlgorithms::coast, SteeringCoastTarget{});
+    const auto passive = f.compose();
+    require(passive.status == SteeringStatus::ready && passive.passiveTranslation
+                && !passive.velocity && !passive.angularVelocity && passive.statistics.work == 2
+                && passive.statistics.peakBytes == 0,
+            "coasting selects passive translation without inventing a velocity");
+    f.intent.target = {{4, 0, 0}};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    const auto oriented = f.compose();
+    require(oriented.passiveTranslation && !oriented.velocity
+                && near(oriented.angularVelocity, {0, quarterTurn / 2, 0}),
+            "an independent angular preference can accompany passive translation");
+    f.intent.tangential = steeringAlgorithms::strafe;
+    f.intent.tangentNormal = Vec3{0, 1, 0};
+    const auto conflicting = f.compose();
+    rejected(conflicting, SteeringStatus::incompatibleAxis);
+    require(!conflicting.passiveTranslation, "a rejected composition exports no passive intent");
+    f.intent.tangential.reset();
+    f.intent.normal =
+        SteeringPlaneRequest{steeringAlgorithms::maintainPlane, {{}, {0, 1, 0}, 2, f.epoch}};
+    f.settings.plane = SteeringPlaneSettings{2};
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    f.intent.normal.reset();
+    f.intent.facing.reset();
+    f.intent.drive->target = SteeringVelocityTarget{{}};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->target = SteeringCoastTarget{};
+    f.intent.drive->epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.intent.drive->epoch = f.epoch;
+    WorkBudget insufficient(1);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+}
+
 void relativePoseValidity() {
     Fixture f;
     const SteeringFrameObservation reference{{}, {1, 0, 0}, {0, 0, 1}, {}, {}, f.epoch, {2, 1}};
@@ -899,6 +938,8 @@ int main(int argc, char** argv) {
             brakeComposition();
         else if (mode == "brake-validity")
             brakeValidity();
+        else if (mode == "coast-composition")
+            coastComposition();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

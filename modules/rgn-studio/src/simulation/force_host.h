@@ -1133,6 +1133,11 @@ private:
     }
     ExecutionReceipt
     begin(const MovementCommand& c, WorkContext& context, bool transition = false) {
+        if (c.model()->passiveTranslation())
+            return declined(c,
+                            {ExecutionIssue::movementFailure,
+                             MovementStatus::unsupported,
+                             MovementRefusal::capability});
         if (transition ? state_.owner != c.execution() : bool(state_.owner))
             return declined(c, {ExecutionIssue::ownership});
         if (!transition && !context.work.consume(1))

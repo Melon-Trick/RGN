@@ -116,7 +116,7 @@ id,intent,family,placement,mechanism,limitations,proof
 114,SPRING,"Cibles prédites, offsets et relations",differee,,Composition de cibles/repères/primitives. Prévision bornée et observation hôte ; ressorts et trails nécessitent état isolé/borné. ESCORT/GUARD demandent aussi politique et perception.,
 115,ELASTIC_FOLLOW,"Cibles prédites, offsets et relations",differee,,Composition de cibles/repères/primitives. Prévision bornée et observation hôte ; ressorts et trails nécessitent état isolé/borné. ESCORT/GUARD demandent aussi politique et perception.,
 116,BRAKE,Translation et régulation,composee,STOP avec acceleration publique,"Preference bornee, arret physique par execution/hote",docs/kernel.md#steering-preferences
-117,COAST,Translation et régulation,composee,Regulation commune avec maximumAcceleration=0,"Conserve la vitesse observee, aucune garantie de support ou de collision",docs/kernel.md#steering-preferences
+117,COAST,Translation et régulation,native,rgn.coast,"Translation passive déclarée et validée par l'hôte, cap conservé et orientation indépendante si réalisable",docs/kernel.md#steering-coast
 118,ACCELERATE,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
 119,MOVE_DIRECTION,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
 120,MOVE_VELOCITY,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",

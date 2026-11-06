@@ -24,6 +24,7 @@ inline constexpr std::string_view moveDirection = "rgn.move-direction",
 inline constexpr std::string_view accelerate = "rgn.accelerate",
                                   matchAcceleration = "rgn.match-acceleration";
 inline constexpr std::string_view brake = "rgn.brake";
+inline constexpr std::string_view coast = "rgn.coast";
 }
 struct FleeSettings {
     double safeDistance;
@@ -161,11 +162,13 @@ struct SteeringAccelerationTarget {
 struct SteeringBrakeTarget {
     double deceleration; // Nonnegative world length/time squared.
 };
+struct SteeringCoastTarget {};
 using SteeringDriveTarget = std::variant<SteeringDirectionTarget,
                                          SteeringVelocityTarget,
                                          SteeringDirectedAccelerationTarget,
                                          SteeringAccelerationTarget,
-                                         SteeringBrakeTarget>;
+                                         SteeringBrakeTarget,
+                                         SteeringCoastTarget>;
 // The host expresses the vector in the body's world frame and supplies a fresh
 // epoch for each evaluation. Scalar magnitudes are nonnegative.
 struct SteeringDriveRequest {
@@ -276,6 +279,8 @@ enum class SteeringAxis {
 struct SteeringVelocity {
     SteeringStatus status;
     std::optional<Vec3> velocity;
+    // A successful drive callback may select passive translation instead.
+    bool passiveTranslation{};
 };
 // Synchronous preference, NOT actuation or a trajectory. No retained input,
 // world effects or reentrancy. Extensions use the supplied cumulative credits
@@ -298,6 +303,7 @@ struct SteeringEvaluation {
     // Evaluation context, not a certificate of environment/target validity later.
     std::optional<SteeringEpoch> epoch;
     std::optional<Vec3> angularVelocity{};
+    bool passiveTranslation{};
 };
 // Host-owned setup registry/closures, outside per-evaluation quotas. No global
 // state or agent history. Serialized owner-thread calls, no replacement of keys.
