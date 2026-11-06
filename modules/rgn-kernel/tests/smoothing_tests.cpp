@@ -26,6 +26,13 @@ void require(bool value, const char* text) {
 SmoothingSettings settings() {
     return {std::string(smoothingAlgorithms::greedyShortcut), 64, 64, 8, 64, 1 << 18, 1 << 18};
 }
+SmoothingSettings chainSettings() {
+    auto s = settings();
+    s.strategy.clear();
+    s.chain = {"host.merge-first", std::string(smoothingAlgorithms::greedyShortcut)};
+    s.maximumPasses = s.chain.size();
+    return s;
+}
 MovementState state(double x) {
     return {{x, 0, 0}, {}, {}, 0};
 }
@@ -87,12 +94,15 @@ struct Fixture {
         rebuild();
     }
     void rebuild() {
+        rebuild(phases);
+    }
+    void rebuild(std::span<const MovementPhase> path) {
         WorkBudget work(credits);
         auto p = MovementSequenceBuilder()
-                     .phases(phases)
+                     .phases(path)
                      .checks({65536, 1e-7, 1e-7})
                      .limits(caps)
-                     .prepare({state(0), phases.back().endpoint.value(), {1}},
+                     .prepare({state(0), path.back().endpoint.value(), {1}},
                               world,
                               endpointQueries,
                               {15, 1},
@@ -119,6 +129,100 @@ struct Fixture {
                                 memory);
     }
 };
+void mergeFirst(Fixture& f, unsigned& calls) {
+    require(f.registry.add("host.merge-first",
+                           [&](SmoothingPass& pass, WorkContext&) {
+                               ++calls;
+                               const auto trial = pass.shortcut(2);
+                               require(trial.accepted, "first pass merges two phases");
+                               while (pass.position() < pass.phases().size()) {
+                                   const auto status = pass.keep();
+                                   if (status != MovementStatus::ready)
+                                       return status;
+                               }
+                               return MovementStatus::ready;
+                           }),
+            "register first pass");
+}
+void chain() {
+    Fixture f;
+    const std::array path{f.phases[0],
+                          f.phases[1],
+                          f.phases[2],
+                          MovementPhase{f.model, {}, 2, state(8)},
+                          MovementPhase{f.model, {}, 2, state(10)}};
+    f.fences = {2};
+    f.endpointQueries = &f.queries;
+    f.rebuild(path);
+    unsigned calls = 0;
+    mergeFirst(f, calls);
+    WorkBudget work(credits);
+    const auto result = f.smooth(work, chainSettings());
+    expect(result, MovementStatus::ready);
+    const auto phases = result.sequence->phases();
+    require(calls == 1 && result.report.statistics.completedPasses == 2
+                && result.report.statistics.shortcuts == 2 && phases.size() == 2
+                && phases.front().end == 4
+                && phases.front().candidate.request().terminal == state(4)
+                && result.sequence->duration() == 10 && result.sequence->cost() == 12
+                && result.sequence->queryRevision() == f.queries.revision()
+                && f.input->phases().size() == 5 && f.input->cost() == 15,
+            "both passes improve the private sequence while preserving the original fence");
+    auto outputLimited = chainSettings();
+    outputLimited.maximumOutputBytes = result.report.statistics.sequence.residentBytes;
+    expect(f.smooth(work, outputLimited), MovementStatus::ready);
+}
+void chainFailures() {
+    Fixture f;
+    unsigned calls = 0;
+    mergeFirst(f, calls);
+    auto s = chainSettings();
+    s.chain.back() = "host.absent";
+    const auto live = f.memory.live;
+    WorkBudget work(credits);
+    expect(f.smooth(work, s), MovementStatus::unsupported);
+    require(calls == 0 && f.memory.live == live, "resolve every key before any pass");
+    s.chain.back() = "host.refuse";
+    require(f.registry.add(s.chain.back(),
+                           [](SmoothingPass& pass, WorkContext&) {
+                               require(pass.phases().size() == 2,
+                                       "second pass receives the first private result");
+                               return MovementStatus::refused;
+                           }),
+            "register rejecting pass");
+    const auto refused = f.smooth(work, s);
+    expect(refused, MovementStatus::refused);
+    require(refused.report.statistics.completedPasses == 1 && !refused.report.changed
+                && f.memory.live == live && f.input->phases().size() == 3,
+            "late refusal discards the private result");
+}
+void chainResources() {
+    Fixture f;
+    unsigned calls = 0;
+    mergeFirst(f, calls);
+    auto s = chainSettings();
+    s.maximumAttempts = 1;
+    WorkBudget work(credits);
+    const auto live = f.memory.live;
+    std::size_t peak = 0;
+    std::uint64_t cost = 0;
+    {
+        const auto bounded = f.smooth(work, s);
+        expect(bounded, MovementStatus::ready);
+        const auto& stats = bounded.report.statistics;
+        require(stats.attempts == 1 && stats.attemptLimited && stats.completedPasses == 2
+                    && bounded.sequence->phases().size() == 2,
+                "the second pass cannot renew the attempt budget");
+        peak = stats.peakScratchBytes;
+        cost = stats.work;
+    }
+    WorkBudget shortWork(cost - 1);
+    expect(f.smooth(shortWork, s), MovementStatus::workLimit);
+    s.maximumScratchBytes = peak - 1;
+    expect(f.smooth(work, s), MovementStatus::memoryLimit);
+    require(f.memory.live == live && f.input->phases().size() == 3,
+            "budget failures release all private sequences");
+}
 void composition() {
     Fixture f;
     WorkBudget work(credits);
@@ -675,6 +779,36 @@ void configuration() {
     expect(root.smooth(f.registry, *f.input, f.permissions(), nullptr, {41, 4}, work, f.memory),
            MovementStatus::invalidInput);
 }
+void chainConfiguration() {
+    auto common = values();
+    common.smoothing = chainSettings();
+    NavigationOverrides profile;
+    profile.smoothing = chainSettings();
+    std::reverse(profile.smoothing->chain.begin(), profile.smoothing->chain.end());
+    auto builder = NavigationConfigurationBuilder().common(common, {30, 1}).requestPolicy({});
+    auto result = builder.resolve({31, 1}, 128);
+    require(result.configuration
+                && result.configuration->values().smoothing->chain == common.smoothing->chain,
+            "common chain is owned in order");
+    builder.profile(profile, {32, 1});
+    result = builder.resolve({33, 1}, 128);
+    require(result.configuration
+                && result.configuration->origins().smoothing == ConfigurationOrigin::profile
+                && result.configuration->values().smoothing->chain == profile.smoothing->chain,
+            "profile replaces the whole ordered chain");
+    profile.smoothing->chain.back() = std::string(129, 'x');
+    require(result.configuration->values().smoothing->chain.back() == "host.merge-first"
+                && builder.resolve({34, 1}, 128).status == ConfigurationStatus::keyLimit,
+            "every stage key is capped and the resolved order is immutable");
+    profile.smoothing->chain.back() = "host.merge-first";
+    profile.smoothing->maximumPasses = 1;
+    require(builder.resolve({35, 1}, 128).status == ConfigurationStatus::invalidSettings,
+            "the explicit pass cap is validated");
+    profile.smoothing->maximumPasses = 2;
+    profile.smoothing->strategy = smoothingAlgorithms::greedyShortcut;
+    require(builder.resolve({36, 1}, 128).status == ConfigurationStatus::invalidSettings,
+            "mixed singular and chain selections are ambiguous");
+}
 struct IntegrationMetrics {
     std::uint64_t steps{}, work{}, attempts{}, removed{};
     std::size_t peakBytes{};
@@ -932,6 +1066,14 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "configuration")
             configuration();
+        else if (category == "chain")
+            chain();
+        else if (category == "chain-failures")
+            chainFailures();
+        else if (category == "chain-resources")
+            chainResources();
+        else if (category == "chain-configuration")
+            chainConfiguration();
         else if (category == "integration")
             integration();
         else if (category == "owners")

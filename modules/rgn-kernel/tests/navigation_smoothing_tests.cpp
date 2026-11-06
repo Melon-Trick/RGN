@@ -98,7 +98,8 @@ struct RetiringResource final : std::pmr::memory_resource {
 };
 NavigationConfiguration config(bool session,
                                std::string_view strategy = smoothingAlgorithms::greedyShortcut,
-                               std::size_t attempts = 64) {
+                               std::size_t attempts = 64,
+                               bool useChain = false) {
     NavigationSettings settings{
         std::string(session ? searchAlgorithms::lpaStar : searchAlgorithms::aStar),
         {32, 32, 1 << 20},
@@ -109,6 +110,11 @@ NavigationConfiguration config(bool session,
     settings.incremental = NavigationIncrementalResources{1 << 18, 32};
     settings.smoothing =
         SmoothingSettings{std::string(strategy), attempts, 32, 4, 32, 1 << 18, 1 << 18};
+    if (useChain) {
+        settings.smoothing->strategy.clear();
+        settings.smoothing->chain = {std::string(strategy), "host.finish"};
+        settings.smoothing->maximumPasses = settings.smoothing->chain.size();
+    }
     auto made = NavigationConfigurationBuilder()
                     .common(settings, {60, 1})
                     .requestPolicy({})
@@ -130,8 +136,9 @@ struct Fixture {
     std::unique_ptr<NavigationSession> session;
     explicit Fixture(bool persistent,
                      std::string_view key = smoothingAlgorithms::greedyShortcut,
-                     std::size_t attempts = 64)
-        : configuration(config(persistent, key, attempts)) {
+                     std::size_t attempts = 64,
+                     bool useChain = false)
+        : configuration(config(persistent, key, attempts, useChain)) {
         for (auto world : {current, snapshot})
             world->field = {};
         NavigationBuilder builder;
@@ -452,11 +459,30 @@ void authority() {
     require(session.execution()->phase == ExecutionPhase::interrupted && !host.snapshot().owner,
             "existing authority releases body after cancellation");
 }
-void integration() {
+void integration(bool useChain = false) {
     for (bool persistent : {false, true}) {
-        Fixture f(persistent);
+        Fixture f(persistent, smoothingAlgorithms::greedyShortcut, 64, useChain);
         WorkBudget smoothing(credits), physics(credits), authority(credits);
-        require(f.smooth(smoothing).accepted(), "smoothed owner");
+        bool refuse = true;
+        if (useChain) {
+            require(f.smoothing.add("host.finish",
+                                    [&](SmoothingPass& pass, WorkContext&) {
+                                        require(pass.phases().size() == 1,
+                                                "second stage receives the merged phases");
+                                        return refuse ? MovementStatus::refused : pass.keep();
+                                    }),
+                    "register owner chain callback");
+            const auto* original = f.prepared();
+            const auto failed = f.smooth(smoothing);
+            require(!failed.committed && f.prepared() == original && !f.published()
+                        && failed.report.statistics.completedPasses == 1,
+                    "late stage refusal preserves the owner's canonical proposal");
+            refuse = false;
+        }
+        const auto published = f.smooth(smoothing);
+        require(published.accepted()
+                    && published.report.statistics.completedPasses == (useChain ? 2u : 1u),
+                "smoothed owner publishes the complete chain once");
         Contacts contacts;
         ForceHost host(*f.current, contacts, {1}, f.source->states[0], physicsSettings());
         WorkContext context{physics, f.memory};
@@ -507,6 +533,8 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "integration")
             integration();
+        else if (category == "chain-owners")
+            integration(true);
         else
             return 2;
         std::printf("navigation smoothing %s passed\n", argv[1]);

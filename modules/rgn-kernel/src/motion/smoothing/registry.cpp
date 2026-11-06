@@ -17,6 +17,14 @@ void require(bool condition, MovementStatus status) {
     if (!condition)
         throw Failure{status};
 }
+void checkResources(MovementStatus fault,
+                    const WorkBudget& work,
+                    const detail::QuotaResource& memory) {
+    require(fault == MovementStatus::ready, fault);
+    require(!work.exhausted(), MovementStatus::workLimit);
+    require(!memory.exhausted(), MovementStatus::memoryLimit);
+    require(!memory.allocationFailed(), MovementStatus::allocationFailure);
+}
 bool known(MovementStatus value) {
     return static_cast<unsigned>(value) <= static_cast<unsigned>(MovementStatus::phaseLimit);
 }
@@ -65,10 +73,7 @@ public:
         return settings_.maximumAttempts - statistics_.attempts;
     }
     void health() {
-        require(fault_ == MovementStatus::ready, fault_);
-        require(!context_.work.exhausted(), MovementStatus::workLimit);
-        require(!memory_.exhausted(), MovementStatus::memoryLimit);
-        require(!memory_.allocationFailed(), MovementStatus::allocationFailure);
+        checkResources(fault_, context_.work, memory_);
         require(bool(query_) == bool(queries_), MovementStatus::invalidInput);
         require(input_.revision() == inputRevision_ && input_.sourceRevision() == source_
                     && input_.queryRevision() == query_ && world_.revision() == source_
@@ -285,9 +290,9 @@ public:
         }
         return fault_;
     }
-    void verify(const MovementSequence& result) {
+    void verify(const MovementSequence& result, std::span<std::size_t> mappedFences) {
         require(result.phases().size() == selected_.size(), MovementStatus::invalidInput);
-        std::size_t first{};
+        std::size_t first{}, fence{};
         for (std::size_t i = 0; i < selected_.size(); ++i) {
             charge();
             const auto& oldFirst = phases()[first];
@@ -305,8 +310,16 @@ public:
                            == oldLast.candidate.program().terminalVelocityChange,
                 MovementStatus::invalidInput);
             first = selected_[i].end;
+            // The sorted boundary list can be overwritten in place: each
+            // entry is read once before replacement. This adds O(P) time
+            // within the existing verification and O(1) local storage.
+            if (fence < mappedFences.size() && permissions_.fixedJunctions[fence] == first) {
+                mappedFences[fence] = i + 1;
+                ++fence;
+            }
         }
-        require(first == phases().size() && result.duration() == input_.duration(),
+        require(fence == mappedFences.size() && first == phases().size()
+                    && result.duration() == input_.duration(),
                 MovementStatus::invalidInput);
         epochs();
         health();
@@ -338,7 +351,15 @@ private:
 };
 }
 bool validSmoothingSettings(const SmoothingSettings& settings) noexcept {
-    return !settings.strategy.empty() && settings.maximumSpan >= 2;
+    return settings.maximumSpan >= 2
+           && (settings.chain.empty()
+                   ? !settings.strategy.empty()
+                   : settings.strategy.empty() && settings.chain.size() <= settings.maximumPasses
+                         && std::ranges::none_of(settings.chain, &std::string::empty));
+}
+bool smoothingKeysFit(const SmoothingSettings& settings, std::size_t maximum) noexcept {
+    return std::ranges::all_of(settings.strategies(),
+                               [maximum](const auto& key) { return key.size() <= maximum; });
 }
 SmoothingRegistry::SmoothingRegistry() {
     functions_.emplace(smoothingAlgorithms::greedyShortcut, smoothing_detail::greedyShortcut);
@@ -381,57 +402,124 @@ SmoothingPreparation SmoothingRegistry::prepare(const MovementSequence& input,
     } leave{busy_};
     const auto before = work.used();
     detail::QuotaResource memory(settings.maximumScratchBytes, upstream);
-    Pass pass(input,
-              permissions,
-              settings,
-              world,
-              queries,
-              checks,
-              work,
-              memory,
-              fault_,
-              report.statistics);
+    const auto query = input.queryRevision();
+    const auto source = input.sourceRevision();
+    const auto healthy = [&] {
+        checkResources(fault_, work, memory);
+        require(bool(query) == bool(queries), MovementStatus::invalidInput);
+        require(input.revision() == report.input && input.sourceRevision() == source
+                    && input.queryRevision() == query && world.revision() == source
+                    && (!queries || queries->revision() == *query),
+                MovementStatus::stale);
+    };
     try {
-        pass.health();
+        healthy();
         require(validSmoothingSettings(settings), MovementStatus::invalidSettings);
-        require(revision != input.revision(), MovementStatus::invalidInput);
-        const auto function = functions_.find(settings.strategy);
-        if (function == functions_.end())
-            throw Failure{MovementStatus::unsupported, MovementRefusal::capability};
-        pass.initialize(limits);
+        require(revision != report.input, MovementStatus::invalidInput);
+        require(permissions.input == report.input, MovementStatus::stale);
+        const auto strategies = settings.strategies();
+        for (const auto& key : strategies) {
+            require(work.consume(1), MovementStatus::workLimit);
+            if (!functions_.contains(key))
+                throw Failure{MovementStatus::unsupported, MovementRefusal::capability};
+        }
         report.inputCost = input.cost();
         {
-            std::pmr::monotonic_buffer_resource local(&memory);
-            WorkContext context{work, local};
-            const auto status = function->second(pass, context);
-            pass.health();
-            require(known(status), MovementStatus::invalidInput);
-            require(status == MovementStatus::ready, status);
+            // P live input/output phases and F protected junctions. Keep at
+            // most two private stage sequences during a handover. Their
+            // variable storage and the O(F) ordinal map share the pass
+            // scratch quota. Sequence control objects remain fixed overhead.
+            // No trajectory copy or O(number of passes) retained history.
+            std::pmr::vector<std::size_t> mapped(&memory);
+            if (strategies.size() > 1) {
+                require(permissions.fixedJunctions.size() <= settings.maximumFixedJunctions
+                            && permissions.fixedJunctions.size() <= mapped.max_size(),
+                        MovementStatus::phaseLimit);
+                mapped.resize(permissions.fixedJunctions.size());
+            }
+            std::unique_ptr<MovementSequence> intermediate;
+            for (const auto& key : strategies) {
+                const auto& current = intermediate ? *intermediate : input;
+                const bool last = report.statistics.completedPasses + 1 == strategies.size();
+                auto prepared = [&] {
+                    Pass pass(current,
+                              permissions,
+                              settings,
+                              world,
+                              queries,
+                              checks,
+                              work,
+                              memory,
+                              fault_,
+                              report.statistics);
+                    pass.initialize(limits);
+                    {
+                        std::pmr::monotonic_buffer_resource local(&memory);
+                        WorkContext context{work, local};
+                        const auto status = functions_.find(key)->second(pass, context);
+                        pass.health();
+                        require(known(status), MovementStatus::invalidInput);
+                        require(status == MovementStatus::ready, status);
+                    }
+                    require(pass.position() == current.phases().size(),
+                            MovementStatus::invalidInput);
+                    pass.epochs();
+                    pass.health();
+                    auto stageLimits = limits;
+                    const auto scratchRemaining = settings.maximumScratchBytes - memory.resident();
+                    stageLimits.maximumScratchBytes =
+                        std::min(limits.maximumScratchBytes, scratchRemaining);
+                    stageLimits.maximumRetainedBytes =
+                        last ? std::min(limits.maximumRetainedBytes, settings.maximumOutputBytes)
+                             : scratchRemaining;
+                    // Only the final stage escapes. Earlier materializations
+                    // use the reserved output stamp privately and borrow the
+                    // enclosing scratch resource until their retirement.
+                    auto stage = MovementSequenceBuilder()
+                                     .phases(pass.output())
+                                     .checks(checks)
+                                     .limits(stageLimits)
+                                     .prepare(current.request(),
+                                              world,
+                                              queries,
+                                              revision,
+                                              work,
+                                              last ? upstream : memory);
+                    if (last) {
+                        report.statistics.sequence = stage.statistics;
+                        report.statistics.peakScratchBytes =
+                            memory.resident() + stage.statistics.peakScratchBytes;
+                    }
+                    pass.health();
+                    if (stage.status != MovementStatus::ready)
+                        throw Failure{stage.status, stage.refusal};
+                    require(bool(stage.sequence), MovementStatus::invalidInput);
+                    pass.verify(*stage.sequence,
+                                last ? std::span<std::size_t>{} : std::span(mapped));
+                    return std::move(stage.sequence);
+                }();
+                ++report.statistics.completedPasses;
+                if (last) {
+                    result.sequence = std::move(prepared);
+                } else {
+                    intermediate = std::move(prepared);
+                    permissions.input = intermediate->revision();
+                    permissions.fixedJunctions = mapped;
+                }
+                healthy();
+            }
         }
-        require(pass.position() == input.phases().size(), MovementStatus::invalidInput);
-        pass.epochs();
-        pass.health();
-        limits.maximumScratchBytes =
-            std::min(limits.maximumScratchBytes, settings.maximumScratchBytes - memory.resident());
-        limits.maximumRetainedBytes =
-            std::min(limits.maximumRetainedBytes, settings.maximumOutputBytes);
-        auto prepared = MovementSequenceBuilder()
-                            .phases(pass.output())
-                            .checks(checks)
-                            .limits(limits)
-                            .prepare(input.request(), world, queries, revision, work, upstream);
-        report.statistics.sequence = prepared.statistics;
-        report.statistics.peakScratchBytes =
-            memory.resident() + prepared.statistics.peakScratchBytes;
-        pass.health();
-        if (prepared.status != MovementStatus::ready)
-            throw Failure{prepared.status, prepared.refusal};
-        require(bool(prepared.sequence), MovementStatus::invalidInput);
-        pass.verify(*prepared.sequence);
+        // Retirement may invoke host/allocator callbacks. Check the actual
+        // final epochs after all private storage has been released.
+        healthy();
+        require(work.consume(result.sequence->phases().size()), MovementStatus::workLimit);
+        for (const auto& phase : result.sequence->phases())
+            require(phase.model->revision() == phase.candidate.modelRevision(),
+                    MovementStatus::stale);
+        healthy();
         report.status = MovementStatus::ready;
         report.changed = report.statistics.shortcuts > 0;
-        report.outputCost = prepared.sequence->cost();
-        result.sequence = std::move(prepared.sequence);
+        report.outputCost = result.sequence->cost();
     } catch (Failure failure) {
         report.status = failure.status;
         report.refusal = failure.refusal;
@@ -441,7 +529,7 @@ SmoothingPreparation SmoothingRegistry::prepare(const MovementSequence& input,
         report.status = MovementStatus::callbackFailure;
     }
     try {
-        pass.health();
+        healthy();
     } catch (Failure failure) {
         report.status = failure.status;
         report.refusal = failure.refusal;

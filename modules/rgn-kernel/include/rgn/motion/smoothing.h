@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace rgn {
 namespace smoothingAlgorithms {
@@ -14,8 +15,16 @@ struct SmoothingSettings {
     std::string strategy;
     std::size_t maximumAttempts, maximumSpan, maximumModels, maximumFixedJunctions,
         maximumScratchBytes, maximumOutputBytes;
+    // Set either strategy or chain. A chain requires an explicit pass cap.
+    std::vector<std::string> chain{};
+    std::size_t maximumPasses{};
+
+    [[nodiscard]] std::span<const std::string> strategies() const noexcept {
+        return chain.empty() ? std::span(&strategy, 1) : std::span(chain);
+    }
 };
 bool validSmoothingSettings(const SmoothingSettings&) noexcept;
+bool smoothingKeysFit(const SmoothingSettings&, std::size_t maximum) noexcept;
 // Trusted HOST permission, not an untrusted request adding physical capabilities.
 // Listed models may replace repeated traversal phases without hidden intermediate
 // events. Model identity is the object, not a behavior name or coincident revision.
@@ -58,6 +67,7 @@ struct SmoothingStatistics {
     std::uint64_t work{};
     std::size_t attempts{}, shortcuts{}, peakScratchBytes{};
     bool attemptLimited{};
+    std::size_t completedPasses{};
     // Output sequence only. The input already belongs to the caller and remains
     // live during preparation. Added output has its own explicit byte cap; these
     // snapshots are not summed RSS/config/registry/allocator metadata.
@@ -83,8 +93,10 @@ struct SmoothingPreparation {
 // Input sequence/world/queries and PMR outlive the call; returned model/program
 // data and PMR outlive the result and execution. Pass queries iff input has their
 // revision; output retains that dependency. Output revision differs from input.
-// Bounded attempt exhaustion can publish a complete, revalidated sequence with
-// attemptLimited=true. Work/memory/fault exhaustion publishes nothing.
+// Attempts and work are cumulative across passes. Intermediate retained data
+// counts against scratch; final retained data uses the output cap. Protected
+// junctions are remapped between private passes. A pass may keep phases when
+// the attempt cap is reached. Work/memory/fault exhaustion publishes nothing.
 class SmoothingRegistry {
 public:
     SmoothingRegistry();

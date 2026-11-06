@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T26a reconstruit `rgn.smoothing-contracts` et
+`rgn.navigation-smoothing-contracts` sous Windows et Linux,
+avec le filtre `^rgn[.](smoothing-|navigation-smoothing-)`.
+Sous ASan/UBSan, lancer `chain`, `chain-failures`,
+`chain-resources`, `chain-configuration` dans
+`rgn.smoothing-sanitized`, puis `chain-owners` dans
+`rgn.navigation-smoothing-sanitized`.
+Pour le consommateur Studio, cibler `^rgn[.]studio-smoothing-`.
+
 T25r reconstruit `rgn.steering-target-contracts`,
 `rgn.steering-axes-contracts` et `rgn.steering-execution-contracts`.
 Filtre noyau

@@ -3832,6 +3832,87 @@ T16 reste ouverte pour le raccord Studio puis la consommation du steering de
 suivi compatible avec les mouvements ; aucune qualification desktop implicite.
 
 
+<a id="smoothing-chains"></a>
+
+## Chaînes de smoothing physiques — T26a
+
+`SmoothingSettings` accepte une clé `strategy` ou une liste
+ordonnée `chain` avec `maximumPasses` explicite. Un profil
+remplace le bloc de smoothing commun en entier. La résolution
+possède une copie des clés et vérifie chacune sous la même
+limite de taille que pour une stratégie unique. Le registre
+résout toutes les clés avant d'appeler une passe.
+
+```cpp
+rgn::SmoothingSettings settings{
+    {}, attempts, span, models, junctions, scratchBytes, outputBytes};
+settings.chain = {hostStrategy, std::string(rgn::smoothingAlgorithms::greedyShortcut)};
+settings.maximumPasses = passLimit;
+```
+
+Les callbacks hôtes et les stratégies natives utilisent
+le même `SmoothingPass`. Chaque passe reçoit la séquence
+réalisée et vérifiée par la précédente. Une jonction protégée
+garde son temps, son état et ses effets. La vérification
+des remplacements reporte ses indices vers la sortie en
+un passage, sans changer le droit hôte sur la séquence
+d'origine. Les coûts exacts, limites du modèle et contrôles
+de trajectoire s'appliquent à chaque préparation.
+
+Les passes partagent les compteurs d'essais et de travail.
+Le quota temporaire couvre les données variables des
+séquences intermédiaires, les buffers des passes et les
+indices des jonctions protégées. Deux séquences privées
+peuvent coexister pendant un transfert. Les objets de
+contrôle fixes restent un surcoût structurel. Les
+modèles restent possédés par le profil.
+Seule la dernière séquence utilise le stockage retenu
+de la sortie. Aucun historique de toutes les passes
+n'est conservé. Pour F jonctions, le tableau d'indices
+ajoute O(F) octets à facteur fixe. Son remappage est
+intégré au parcours linéaire des phases de sortie.
+
+Les séquences privées utilisent le tampon de révision
+réservé à la sortie. Elles restent internes à la préparation.
+Après leur retrait, le registre revérifie le monde, les
+requêtes et les modèles. En cas de refus ou d'épuisement,
+Plan et Session gardent leur proposition d'origine. Sur
+succès, ils publient la dernière séquence via la transaction
+existante. `completedPasses` indique le nombre de passes
+préparées, y compris en cas de refus tardif. L'épuisement
+des essais permet encore de conserver des phases si la
+stratégie le prévoit. L'épuisement du travail ou de la
+mémoire annule la préparation.
+
+MoveIt 2 expose une chaîne ordonnée de post-traitements.
+OMPL sépare plusieurs opérations de simplification et leur
+validation d'état. Nav2 configure des plugins adaptés à
+différentes contraintes. Un choix exclusif rend les passes
+incomposables. Un optimiseur unique imposerait sa
+représentation et son budget à toutes les stratégies.
+RGN réutilise ses transactions et contrôles physiques pour
+la chaîne, avec le même contrat pour chaque callback.
+[MoveIt 2, Planning Pipeline](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
+[OMPL, PathSimplifier](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
+[Nav2, Constrained Smoother](https://index.ros.org/p/nav2_constrained_smoother/)
+
+Le banc transforme cinq phases en deux, avec un raccourci
+par passe. Le coût passe de 15 à 12 et la durée reste 10.
+La jonction protégée est au même temps avec le même état.
+Le banc Plan et Session vérifie le refus tardif puis
+l'arrivée observée après publication de la chaîne.
+Le contrat des passes couvre les remplacements existants.
+Catmull–Rom et la descente de gradient demandent un raccord
+de propositions géométriques vers la réalisation physique.
+Le profil C++ sélectionne une chaîne. La configuration
+de scène Studio reste sur le format à stratégie unique.
+Les 16 essais ciblés du noyau et les cinq régressions de
+smoothing Studio passent sous Windows et Linux. Les cinq
+nouvelles catégories passent aussi sous ASan/UBSan.
+Le formatage et le nommage des cinq unités et de l'en-tête
+modifiés sont conformes.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="phase-admission-policy"></a>
 ## T16d.1 — réalisation d'une phase avant admission physique
 

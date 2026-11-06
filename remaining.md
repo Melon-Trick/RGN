@@ -344,10 +344,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.
-  U24 demande une chaîne configurable et des passes utilisables seules.
-  Étendre le registre actuel de shortcuts avec un contrat de proposition
-  compatible avec Catmull–Rom et la descente de gradient. Qualifier les
-  étapes, leur composition, leurs quotas et la publication physique.
+  [Chaînes T26a](docs/kernel.md#smoothing-chains) qualifiées en C++ avec
+  ordre par profil, jonctions remappées, ressources partagées et publication
+  Plan/Session. Étendre la proposition physique à Catmull–Rom, à la
+  descente de gradient et aux autres passes retenues par U24, puis
+  qualifier leur usage seul et en chaîne.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.

@@ -60,7 +60,7 @@ bool validStages(const JourneySettings& settings) noexcept {
     // here, O(N) value validation/owned copy in the existing quota/work resolver.
     // Demo model key checks are bounded by its finite catalogue, not a kernel cap.
     return validSmoothingSettings(smoothing.settings)
-           && smoothing.settings.strategy.size() <= settings.maximumStrategyKeyLength
+           && smoothingKeysFit(smoothing.settings, settings.maximumStrategyKeyLength)
            && smoothing.models.size() <= smoothing.settings.maximumModels
            && validModels(settings, smoothing.models)
            && validPathFollowingSettings(following.settings)

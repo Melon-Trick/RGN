@@ -51,12 +51,12 @@ bool valid(const NavigationOverrides& values, std::size_t maximum) {
                || navigation_detail::validPhaseAvoidance(*values.steeringAvoidance))
            && (!values.smoothing
                || (validSmoothingSettings(*values.smoothing)
-                   && values.smoothing->strategy.size() <= maximum));
+                   && smoothingKeysFit(*values.smoothing, maximum)));
 }
 bool keyLimit(const NavigationOverrides* layer, std::size_t maximum) {
     return layer
            && ((layer->strategy && layer->strategy->size() > maximum)
-               || (layer->smoothing && layer->smoothing->strategy.size() > maximum));
+               || (layer->smoothing && !smoothingKeysFit(*layer->smoothing, maximum)));
 }
 bool forbidden(const NavigationOverrides& patch, NavigationOverridePolicy allowed) {
     return (patch.strategy && !allowed.strategy) || (patch.search && !allowed.search)
@@ -230,7 +230,7 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                 return {ConfigurationStatus::forbiddenOverride, {}};
         }
         if (common->strategy.size() > maximum
-            || (common->smoothing && common->smoothing->strategy.size() > maximum)
+            || (common->smoothing && !smoothingKeysFit(*common->smoothing, maximum))
             || keyLimit(profile_, maximum) || keyLimit(request_, maximum))
             return {ConfigurationStatus::keyLimit, {}};
         if (common->strategy.empty() || !valid(common->checks) || !valid(common->execution)
