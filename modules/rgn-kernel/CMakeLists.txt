@@ -25,7 +25,8 @@ set(kernelSources src/world/geometry.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp src/movement/engagement.cpp
-    src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp)
+    src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp
+    src/movement/algorithms/anchor_boundary.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp src/navigation/coordination_replay.cpp src/navigation/coordination_permit.cpp)
@@ -90,7 +91,8 @@ install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revis
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
 install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h
-    include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
+    include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h
+    include/rgn/movement/anchor_boundary.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h

@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T24t reconstruit le noyau et cible
+`^rgn[.]studio-(force-(leash-|hold-radius-|hover-|local-|stopping$|maintenance$)|local-steering-|volume-(journeys|interruption)$|mixed-(journeys|refusals)$)`.
+Rejouer `hold-radius-recovery`, `leash-continuous`, `leash-interruption`
+et `leash-refusals` dans `rgn.studio-force-sanitized` sous ASan/UBSan.
+Le contrôle couvre la preuve continue, la profondeur et le quota,
+la correction souple et la trace de freinage réellement admise.
+
 T24s cible `^rgn[.]studio-(force-hover-|force-local-|local-steering-)`.
 Construire `rgn.studio-force` et `rgn.studio-local-steering` sur les
 deux plateformes. Rejouer `hover-stationary`, `hover-recovery`,

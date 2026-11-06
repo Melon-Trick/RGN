@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "force_host.h"
+#include <rgn/movement/anchor_boundary.h>
 #include <rgn/planning/ground_movement.h>
 
 namespace rgn::studio::simulation {
@@ -11,8 +12,11 @@ struct Platform {
 // indices of these owned surfaces under the world revision. State generation
 // maps Ground points to body centers; full-body validation remains mandatory.
 struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
-    SceneWorld(BoxBodyWorld body, std::vector<Platform> supports)
-        : physics(std::move(body)), platforms(std::move(supports)) {}
+    SceneWorld(BoxBodyWorld body,
+               std::vector<Platform> supports,
+               std::optional<MovementAnchorBoundary> anchorBoundary = {})
+        : physics(std::move(body)), platforms(std::move(supports)),
+          anchorBoundary_(anchorBoundary) {}
     BoxBodyWorld physics;
     std::vector<Platform> platforms;
     std::optional<Aabb> domain; // Explicit known world envelope for the free-space scene.
@@ -25,6 +29,11 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
                    && domain->classify(body.maximum()) == PointRelation::inside);
     }
     MovementBodyCheck checkDomain(MovementTrajectory& path, WorkContext& context) {
+        if (anchorBoundary_) {
+            const auto checked = checkAnchorBoundary(*anchorBoundary_, revision(), path, context);
+            if (checked.status != MovementStatus::ready)
+                return checked;
+        }
         // Whole-body domain inclusion, not point sampling. A conservative bound
         // crossing the boundary may be inconclusive (not actual escape), notably
         // for a late interval of an independently integrated cubic polynomial.
@@ -223,5 +232,9 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
         }
         return physics.validateBody(candidate, path, context);
     }
+
+private:
+    // The constraint travels with the world value and its source revision.
+    std::optional<MovementAnchorBoundary> anchorBoundary_;
 };
 } // namespace rgn::studio::simulation

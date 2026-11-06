@@ -266,6 +266,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24s](docs/studio.md#hover-under-gravity) qualifie le maintien d'un
   point 3D et le retour dans sa bande sous gravité dans le banc de
   forces Studio, avec référence datée et reçus d'une même autorité.
+  [T24t](docs/kernel.md#anchor-boundary) qualifie la récupération
+  radiale et la limite continue autour d'une ancre, appliquée
+  jusqu'au freinage et au reçu dans l'hôte de forces Ground et Volume.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

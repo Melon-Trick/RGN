@@ -202,6 +202,7 @@ struct LocalSetup {
     Vec3 gravity{0, -10, 0}, velocity{};
     double maximumForce{1000};
     std::optional<SteeringRangeSettings> range{};
+    std::optional<MovementAnchorBoundary> anchorBoundary{};
 };
 
 struct LocalFixture {
@@ -209,8 +210,9 @@ struct LocalFixture {
                           std::optional<double> until = {},
                           double edge = 12,
                           LocalSetup setup = {})
-        : scene(BoxBodyWorld({1}, {110, 1}, setup.gravity, {.2, .2, .2}, false, 0, 24),
-                ground ? std::vector<Platform>{{-12, edge, -12, 12}} : std::vector<Platform>{}),
+        : scene(BoxBodyWorld({1}, source, setup.gravity, {.2, .2, .2}, false, 0, 24),
+                ground ? std::vector<Platform>{{-12, edge, -12, 12}} : std::vector<Platform>{},
+                setup.anchorBoundary),
           neighbor(scene.physics.shape, localNeighbor(ground, until)),
           host(scene,
                scene,
@@ -321,6 +323,7 @@ struct LocalFixture {
 
     static constexpr SourceRevision frame{123, 1};
     static constexpr SourceRevision grant{128, 1};
+    static constexpr SourceRevision source{110, 1};
     Memory memory;
     SceneWorld scene;
     LinearNeighbor neighbor;
@@ -592,6 +595,162 @@ void hoverRefusals() {
                     && f.local.host.physicsSteps == 0 && before.state == after.state
                     && before.version == after.version && before.time == after.time && !after.owner,
                 "hover refuses unavailable force or body coverage before physical effects");
+    }
+}
+
+SteeringExecutionBuild prepareLocal(LocalFixture& f) {
+    const auto sample = f.population();
+    require(sample.population.has_value(), "sample the local neighborhood");
+    const AvoidancePhaseInput input{*sample.population, 0, {}, nullptr, true, f.plane};
+    return f.prepare(input);
+}
+
+LocalSetup leashSetup(bool ground, double radius) {
+    LocalSetup setup;
+    setup.anchorBoundary =
+        MovementAnchorBoundary{{0, ground ? 0. : 5., 0}, radius, 8, LocalFixture::source};
+    return setup;
+}
+
+void holdRadiusRecovery() {
+    for (const bool ground : {true, false}) {
+        LocalSetup setup;
+        setup.range = SteeringRangeSettings{0, 0, .5, 1};
+        LocalFixture f(ground, {}, 12, setup);
+        const auto initial = f.host.snapshot();
+        f.intent = {};
+        f.intent.target.position = initial.state.position + Vec3{1, 0, 0};
+        f.intent.radial = steeringAlgorithms::maintainBand;
+        const auto built = prepareLocal(f);
+        require(built.status == MovementStatus::ready
+                    && built.preference.velocity == Vec3{.5, 0, 0},
+                "the band can request recovery from outside its radius");
+        f.tick(ExecutionEvent::began);
+        for (unsigned step = 0; step < 4; ++step)
+            f.tick(ExecutionEvent::advanced);
+        const auto end = f.host.snapshot();
+        require(
+            end.state.position == initial.state.position + Vec3{.125, 0, 0}
+                && (end.state.position - f.intent.target.position).length() > .5,
+            "an admitted recovery phase makes progress while still outside the preference band");
+    }
+}
+
+void leashContinuous() {
+    Memory memory;
+    const SourceRevision source{42, 1};
+    MovementAnchorBoundary boundary{{}, .75, 4, source};
+    const ForceMotion excursion{{}, {4, 0, 0}, {-8, 0, 0}, {}, 0};
+    ForceTrajectory outward(excursion, 0, 1);
+    WorkBudget work(1000);
+    WorkContext context{work, memory};
+    const auto exceeded = checkAnchorBoundary(boundary, source, outward, context);
+    require(exceeded.status == MovementStatus::refused && exceeded.refusal == MovementRefusal::range
+                && excursion.sample(0).position == Vec3{} && excursion.sample(1).position == Vec3{},
+            "a mid-phase excursion is refused even when both endpoints coincide at the anchor");
+
+    const ForceMotion corner{{0, 1, 0}, {2, 0, 0}, {-2, -2, 0}, {}, 0};
+    ForceTrajectory curved(corner, 0, 1);
+    boundary.radius = 1.25;
+    boundary.maximumSubdivision = 0;
+    const auto unresolved = checkAnchorBoundary(boundary, source, curved, context);
+    require(unresolved.status == MovementStatus::unsupported
+                && unresolved.refusal == MovementRefusal::coverage,
+            "an outer box alone cannot certify the curved motion");
+    boundary.maximumSubdivision = 4;
+    const auto accepted = checkAnchorBoundary(boundary, source, curved, context);
+    require(accepted.status == MovementStatus::ready && memory.peak > 0 && memory.live == 0,
+            "bounded subdivision certifies the curved motion and releases its scratch");
+
+    WorkBudget shortWork(3);
+    WorkContext shortContext{shortWork, memory};
+    require(checkAnchorBoundary(boundary, source, curved, shortContext).status
+                    == MovementStatus::workLimit
+                && shortWork.exhausted(),
+            "the interval search respects the shared work grant");
+    WorkContext noScratch{work, *std::pmr::null_memory_resource()};
+    bool allocationRefused = false;
+    try {
+        (void)checkAnchorBoundary(boundary, source, curved, noScratch);
+    } catch (const std::bad_alloc&) {
+        allocationRefused = true;
+    }
+    require(allocationRefused, "an inconclusive interval requires caller-owned scratch");
+    boundary = {{1, 2, 3}, 0, 0, source};
+    const ForceMotion rest{boundary.center, {}, {}, {}, 0};
+    ForceTrajectory hold(rest, 0, 0);
+    require(checkAnchorBoundary(boundary, source, hold, context).status == MovementStatus::ready,
+            "a literal zero-radius hold is valid at the translated anchor");
+    require(checkAnchorBoundary(boundary, {source.identity, 2}, hold, context).status
+                == MovementStatus::stale,
+            "a different world revision cannot use the old anchor");
+}
+
+void leashInterruption() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground, {}, 12, leashSetup(ground, .75));
+        f.firstPhase();
+        const auto boundary = f.host.snapshot();
+        require(std::abs(boundary.state.position.x - .375) < 1e-7,
+                "the nominal phase is inside the radius");
+        require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+                "interrupt through the existing authority");
+        const auto stop = f.stop();
+        for (unsigned step = 0; step < 4 && f.host.snapshot().owner; ++step) {
+            f.host.safetyTick(.125, f.physical);
+            require(f.host.snapshot().state.position.x <= .75,
+                    "every applied braking interval remains inside the radius");
+        }
+        const auto receipt = f.host.reconcile(stop.execution(), stop.sequence(), f.physical);
+        const auto end = f.host.snapshot();
+        require(f.execution->acknowledge(receipt).event == ExecutionEvent::interrupted
+                    && std::abs(end.state.position.x - .65625) < 1e-7
+                    && end.state.velocity == Vec3{} && std::abs(end.time - .875) < 1e-7
+                    && !end.owner && bool(end.state.support) == ground,
+                "the brake settles inside the radius before releasing its authority");
+        std::printf("leash %s phase_x=%.9f stop_x=%.9f time=%.9f\n",
+                    ground ? "ground" : "volume",
+                    boundary.state.position.x,
+                    end.state.position.x,
+                    end.time);
+    }
+}
+
+void leashRefusals() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground, {}, 12, leashSetup(ground, .5));
+        const auto before = f.host.snapshot();
+        const auto built = prepareLocal(f);
+        require(built.status == MovementStatus::refused && !f.execution
+                    && f.host.snapshot().state == before.state && f.host.appliedCommands == 0,
+                "a nominal phase inside the radius is refused if its brake would leave it");
+
+        auto setup = leashSetup(ground, .5);
+        setup.anchorBoundary->center.x = 1;
+        LocalFixture outside(ground, {}, 12, setup);
+        const auto start = outside.host.snapshot();
+        const auto rejected = prepareLocal(outside);
+        require(rejected.status == MovementStatus::refused
+                    && rejected.refusal == MovementRefusal::range && !outside.execution
+                    && outside.host.snapshot().state == start.state
+                    && outside.host.physicsSteps == 0,
+                "the initial body position must already be within the hard boundary");
+
+        LocalFixture actual(ground, {}, 12, leashSetup(ground, .75));
+        const auto observed = actual.host.snapshot();
+        require(prepareLocal(actual).status == MovementStatus::ready && actual.execution,
+                "prepare a valid modeled phase before changing the actuation");
+        const auto proposal = actual.execution->propose(observed, .125);
+        require(proposal.command.has_value(), "obtain the begin command");
+        actual.host.horizontalGain = 3;
+        const auto receipt = actual.host.submit(*proposal.command, actual.physical);
+        const auto untouched = actual.host.snapshot();
+        require(receipt.status == ExecutionReceiptStatus::declined
+                    && receipt.problem.movement == MovementStatus::refused
+                    && receipt.problem.refusal == MovementRefusal::range
+                    && untouched.state == observed.state && untouched.version == observed.version
+                    && untouched.time == observed.time && !untouched.owner,
+                "the actual force trace is checked independently at command admission");
     }
 }
 
@@ -1438,6 +1597,14 @@ int main(int argc, char** argv) {
             hoverFreshness();
         else if (category == "hover-refusals")
             hoverRefusals();
+        else if (category == "hold-radius-recovery")
+            holdRadiusRecovery();
+        else if (category == "leash-continuous")
+            leashContinuous();
+        else if (category == "leash-interruption")
+            leashInterruption();
+        else if (category == "leash-refusals")
+            leashRefusals();
         else
             throw std::runtime_error("unknown category");
         std::printf("force %s: passed\n", argv[1]);

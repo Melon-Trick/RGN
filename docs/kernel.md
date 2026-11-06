@@ -6832,6 +6832,70 @@ catégories passent sous ASan/UBSan. Le formatage et le
 nommage des quatre fichiers C++ touchés sont vérifiés.
 Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
 
+<a id="anchor-boundary"></a>
+
+## Préférence radiale et limite autour d'une ancre — T24t
+
+HOLD_RADIUS utilise `rgn.maintain-band` avec une borne basse
+nulle et le rayon comme borne haute. Un agent situé hors de la
+bande peut préparer une phase qui réduit l'écart tout en restant
+hors rayon. LEASH borne la position de référence d'une phase
+admise et de son repli. Une position initiale prouvée hors de
+la sphère refuse la phase. Le contrôle des contacts et du corps
+complet reste celui du monde.
+
+L'hôte installe un `MovementAnchorBoundary` sous la révision
+du monde, dans les mêmes coordonnées que la trajectoire. Il
+applique `checkAnchorBoundary` aux trajectoires prévues,
+réalisées et de repli. Studio stocke la limite dans `SceneWorld`
+et l'applique au point de validation partagé de son hôte de
+forces. La source du monde reste liée à la limite pendant
+l'exécution et une révision différente rend la limite périmée.
+Le freinage, le maintien et le reçu restent sous l'autorité
+existante.
+
+Une borne supérieure du carré de la distance pour toute la
+boîte suffit à certifier un intervalle. Un échantillon prouvé
+hors rayon refuse la phase. Quand la boîte est inconclusive,
+le contrôle subdivise en profondeur sous quotas. Une preuve
+incomplète refuse la couverture. Les arrondis aux frontières
+peuvent empêcher une certification. Le rayon zéro exige une
+position et une enveloppe constantes au centre.
+
+Le contrôle aux seules extrémités peut manquer une sortie.
+La correction radiale ou une projection de vitesse peut guider
+la phase, et sa trajectoire reste à vérifier. Les sources
+motivent une preuve continue sous les contraintes du modèle.
+[LaValle, validation de segments](https://lavalle.pl/planning/node217.html) ·
+[MoveIt, contraintes de chemin](https://github.com/moveit/moveit_msgs/blob/ros2/msg/MotionPlanRequest.msg) ·
+[Ames et al., invariance sous contrôle](https://arxiv.org/abs/1609.06408)
+
+En 3D, chaque boîte demande O(1) calcul local. Avec une
+profondeur D, le contrôle effectue au plus O(2^D) requêtes
+avec O(D) mémoire temporaire. Une boîte initiale concluante
+ne demande aucune allocation. Le travail des rappels et des
+autres contrôles physiques est compté séparément. L'hôte
+fournit le rayon, la profondeur et les ressources.
+
+Le test continu refuse une excursion de 1 unité entre deux
+extrémités à l'ancre pour un rayon de 0,75. Il certifie une
+courbe valide après subdivision et vérifie les refus de
+profondeur, de crédits et de mémoire. Dans Studio, la phase
+nominale atteint environ 0,375 unité. Le freinage se termine
+à environ 0,65625 unité et 0,875 s, sur support et en volume.
+Un rayon de 0,5 refuse cette même phase avant le premier
+effet à cause du repli. Une force modifiée après préparation
+est contrôlée à la réception de la commande. Le point observé
+et l'horloge sont conservés si la trajectoire réalisée sort
+de la limite. HOLD_RADIUS effectue sa correction depuis
+l'extérieur de la bande dans les deux domaines.
+
+Les 23 tests ciblés passent sur Windows et Linux. Les
+quatre catégories passent aussi avec le banc et le modèle
+Studio instrumentés sous ASan/UBSan, liés au noyau normal.
+Formatage et nommage vérifiés sur les quatre fichiers C++
+touchés. Voir la [portée de développement](../tools/test/DEVELOPMENT.md).
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73
