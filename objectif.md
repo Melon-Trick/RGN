@@ -5,59 +5,62 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T27b — Regard anticipé selon le passage
+## Tâche courante — T27c — Raccord des entrées du joueur Minecraft
 
 ### Contexte et exigences
 
-U23 distingue le regard, les commandes directionnelles et
-le mouvement effectivement observé. T27a qualifie les entrées
-planaires en Studio, y compris le regard latéral tant que
-les touches peuvent réaliser la direction demandée. Il faut
-maintenant choisir où regarder avant un passage exigeant,
-sans contraindre systématiquement le regard sur les portions
-simples. Le saut de démonstration est une description hôte.
-Voir le [contrat U23](docs/navigation.md#player-input-and-gaze)
-et le [banc d'entrées](docs/studio.md#player-directional-input).
+U23 demande des entrées configurables selon la vue effective,
+un regard anticipé et des mouvements observés. T27a a qualifié
+les entrées planaires dans le simulateur Studio. T27b a qualifié
+le regard avec un saut et un parcours mixte dans Studio. Paper
+a déjà confirmé le parcours d'un ArmorStand. Il reste à exercer
+les entrées et l'observation d'un joueur sur un client de test
+relié au banc local, avec la même autorité de mouvement.
+Voir [U23](docs/navigation.md#player-input-and-gaze), le
+[banc Studio](docs/studio.md#anticipatory-player-gaze) et le
+[banc Paper](docs/build.md#minecraft-ground-server).
 
-### P01 — Composer le regard depuis les repères hôtes
+### P01 — Distinguer l'application cliente et l'observation
 
-Comparer un verrouillage de la vue sur la vitesse, un horizon
-fixe sur le guide et la sélection de repères selon l'approche.
-Privilégier les repères hôtes associés aux phases préparées.
-Un passage peut fournir ses marges de déclenchement et ses
-cibles d'appel et de réception, sans déduire la difficulté
-d'un nom de mouvement. Quand ces marges ne sont pas engagées,
-laisser la consigne de regard libre. Le profil fournit les
-seuils, les limites de rotation et l'horizon de consultation.
-La consigne de caméra reste distincte de son orientation
-observée et du contrôle du corps. Examiner les repères et
-l'observation dans le même cadre de révision avant de s'en servir.
+Comparer un adaptateur local au client, des entrées système
+globales et la commande directe du corps par le serveur.
+Étudier un adaptateur de test côté client qui écrit les actions
+du jeu sous une autorité explicite et fournit le cap appliqué.
+Paper observe les entrées reçues et les effets du mouvement.
+Une confirmation de touche ne vaut pas reçu de déplacement.
+La rotation de caméra et les actions restent distinctes,
+avec résolution et désactivation sous une version cohérente.
+Réutiliser les contrats et calculs natifs. Écarter une copie de
+l'algorithme de direction en Java, les événements clavier globaux
+et les écritures de position pour imiter un trajet joueur.
 
-Matthis et al. observent une adaptation du regard à la difficulté
-du terrain. Patla et Vickers étudient le regard avant les appuis
-imposés. Diaz et al. distinguent les informations utiles à
-différents instants de l'approche d'un obstacle. Ces résultats
-motivent les repères et leur anticipation. Les seuils du jeu
-et leur comportement seront qualifiés dans Studio.
-[Matthis et al., terrain naturel](https://pmc.ncbi.nlm.nih.gov/articles/PMC5937949/) ·
-[Patla et Vickers, placement du pied](https://doi.org/10.1007/s00221-002-1246-y) ·
-[Diaz et al., approche d'un obstacle](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0192044)
+Les associations de touches Fabric 26.1.2 vivent côté client.
+L'événement Paper expose les entrées du joueur reçues côté
+serveur. Microsoft documente la composition de vue et déplacement
+avec des actions indépendantes. Ces références motivent le
+découpage. La compatibilité des points d'application et
+d'observation doit être vérifiée pour le banc 26.1.2.
+[Fabric 26.1.2, associations de touches](https://docs.fabricmc.net/26.1.2/develop/key-mappings) ·
+[Paper 26.1.2, entrées reçues](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html) ·
+[Microsoft, Move-look](https://learn.microsoft.com/en-us/windows/uwp/gaming/tutorial--adding-move-look-controls-to-your-directx-game)
 
 ### Critères de fin
 
-1. Qualifier un déplacement simple où une autre cible peut
-   garder la priorité de regard.
-2. Exercer une approche et une réception exigeantes dans
-   un trajet Studio observé, avec des repères hôtes et
-   une consigne qui tient compte du temps disponible.
-3. Vérifier les limites de rotation, la perte des données
-   et le retrait d'un repère lors d'une interruption ou
-   d'un changement du guide, sous travail borné.
-4. Documenter les limites du modèle et l'intégration
-   nécessaire pour le joueur Minecraft.
+1. Vérifier les capacités réelles du client et du serveur,
+   les limites des bindings et la frontière réutilisable
+   pour les commandes et leur observation.
+2. Qualifier les actions d'un trajet joueur sur le banc
+   local, dont les diagonales et un regard latéral, avec
+   associations configurables, position et reçus observés.
+3. Qualifier le retour au neutre et l'arrêt sur perte
+   d'autorité ou d'observation, sans reçu d'effet inventé.
+4. Exercer le regard à l'approche d'un saut si la description
+   de locomotion est effectivement réalisable par le client.
+   Documenter le périmètre restant pour le saut, le vol
+   et les autres mouvements de l'hôte.
 
 ### Prochaine action
 
-Identifier où les phases et jonctions préparées sont
-observables dans le parcours mixte Studio, puis choisir
-le point de composition qui expose les repères à la caméra.
+Auditer les ressources du banc Paper, l'API de contrôle
+disponible dans un client de test local et le chemin le
+plus court vers une observation physique corrélée.
