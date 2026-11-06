@@ -5,61 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T27d — Franchir un vide entre deux appuis sur Paper
+## Tâche courante — T27e — Réception à une hauteur différente sur Paper
 
 ### Contexte et exigences
 
-U03 et U19–U23 demandent des mouvements décrits par l'hôte,
-vérifiés avec le corps et la géométrie, puis observés sous une seule
-autorité. Le [saut sur le joueur connecté](docs/build.md#minecraft-player-native-jump)
-dispose déjà du regard anticipé, d'une trace admise et d'une réception
-confirmée sur sol uniforme. Qualifier maintenant un vrai franchissement
-entre deux appuis distincts. Le premier terrain utilise des blocs pleins
-sur des plateformes de même hauteur et une bande vide plus large que
-l'empreinte du corps. Les hauteurs différentes et les surfaces composites
-gardent leurs propres qualifications.
+U03 et U19–U23 demandent de composer les mouvements décrits par
+l'hôte avec la géométrie et le corps, puis d'observer leurs effets
+sous l'autorité existante. Le [franchissement Paper T27d](docs/build.md#minecraft-player-native-gap)
+a qualifié deux appuis distincts de même hauteur. Il a aussi
+qualifié le refus d'un obstacle et d'une réception hors de portée.
+Le modèle coplanaire et son enveloppe agrégée ne distinguent pas
+encore un bord montant, une réception plus basse et un choc de
+côté. Qualifier ces situations sur des blocs pleins avant d'étendre
+les matières et les formes.
 
-### P01 — Séparer la preuve d'appui et la preuve du passage
+### P01 — Vérifier les contacts et les collisions à l'échelle du tick
 
-Capturer une géométrie chargée, bornée et révisée, avant publication.
-La géométrie hôte donne des identités distinctes aux deux surfaces. La
-prédiction doit résoudre l'appui à partir de l'empreinte et de la
-géométrie à chaque état au sol, et déclarer les ticks en vol sans appui.
-Le validateur vérifie le volume balayé et les appuis obligatoires
-depuis la même vue immuable. Le port de test conserve l'autorité
-native unique et utilise la géométrie Paper observée pour confirmer
-l'appui de réception. Un état inconnu ou périmé ne vaut pas appui.
+Prendre l'ordre de déplacement et de résolution du client 26.1.2
+comme contrat hôte à vérifier dans le binaire épinglé. Capturer
+les formes de collision dans une zone bornée sur plusieurs niveaux.
+Déterminer l'appui et la hauteur à partir de la position et du
+gabarit réellement obtenus après la résolution. La preuve doit
+couvrir le déplacement à l'intérieur du tick, y compris contre
+la face d'une plateforme. Garder la trace échantillonnée, le
+quota et l'autorité native existants.
 
-La présence d'un lien entre deux surfaces décrit une possibilité de
-route. La propagation physique et la preuve de couverture déterminent
-si ce corps peut la traverser. Une règle exigeant du sol sous tout le
-trajet empêcherait le saut. La remplacer par la seule vérification
-des extrémités admettrait des collisions et des appuis intermédiaires
-fictifs. Réutiliser la trace échantillonnée et l'autorité existante.
-Garder la validation conservatrice du balayage tant qu'elle suffit au
-corpus. Éviter un nouveau mouvement métier dans le noyau et un
-assouplissement global du validateur Ground.
-[Detour, lien entre surfaces](https://recastnav.com/structdtOffMeshConnection.html) ·
-[Paper, géométrie de collision des blocs](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/Block.html#getCollisionShape()) ·
-[LaValle, propagation avec dynamique](https://lavalle.pl/planning/ch14.pdf) ·
-[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
+Une interpolation entre hauteurs inventerait un contact. Un test
+des deux extrémités pourrait manquer un choc de côté. Une seule
+boîte couvrant tout le saut peut inclure une face que le corps
+évite effectivement. Évaluer d'abord des enveloppes locales
+calées sur les sous-déplacements du client. Refuser explicitement
+les états et les résolutions qui sortent du modèle vérifié.
+[Paper, formes de collision](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/Block.html#getCollisionShape()) ·
+[Mojang, version cliente épinglée](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[LaValle, propagation sous contraintes](https://lavalle.pl/planning/ch14.pdf) ·
+[Box2D, collisions entre pas de simulation](https://box2d.org/documentation/md_simulation.html)
 
 ### Critères de fin
 
-1. Identifier les deux appuis sur géométrie réelle et refuser une
-   capture incomplète, hors quota ou périmée.
-2. Vérifier hors serveur que la trace quitte le premier appui,
-   traverse le vide et atteint le second avec le volume balayé du
-   corps. Rejouer le contrat du sol uniforme.
-3. Observer sur le joueur Paper le regard avant l'appel, le
-   franchissement, la réception sur le second appui et le repos
-   avec le reçu natif, sans écriture de pose.
-4. Refuser avant commande un franchissement hors de portée ou une
-   réception physiquement obstruée, selon le résultat de la preuve.
+1. Reproduire hors serveur la résolution vérifiée sur les
+   plateformes plus haute et plus basse, avec un gabarit réel.
+2. Vérifier le balayage complet et le refus d'une face rencontrée
+   pendant le saut. Rejouer le contrat coplanaire.
+3. Observer sur le joueur Paper le départ, le regard, la réception
+   à l'autre hauteur et le repos confirmé par le noyau.
+4. Vérifier un refus avant ordre en cas de portée insuffisante ou
+   de collision. Distinguer données absentes et contact impossible.
 
 ### Prochaine action
 
-Construire le contrat hors serveur de deux surfaces séparées avec
-identifiants stables. Utiliser la même capture pour prédire les
-contacts et vérifier le passage, puis exercer les cas positif et
-négatif avant le lancement du client connecté.
+Inspecter le déplacement de l'entité et l'ordre des axes dans le
+client épinglé. Établir les tests de résolution avec des formes
+pleines sur deux niveaux, puis raccorder le résultat à la capture
+Paper et au validateur de trace existant.
