@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T21b/D109 raccorde la preuve au départ, aux pas et à l'arrêt
+du simulateur avec un voisin indépendant. Cibler
+`^rgn[.]studio-(force-(external-|stopping$|maintenance$|capabilities$|validity$|resources$|mixed-interruption$)|coordinated-(crossing|interruption)$|volume-journeys$)`
+sous Windows et Linux. Rejouer `external-motion`, `external-stopping`
+et `external-limits` dans `rgn.studio-force-sanitized`. Réutiliser
+les arbres et le SDK Linux configurés. Vérifier format et nommage.
+
 T21b/D108 couvre la vérification d'une trajectoire physique face
 aux observations d'un voisin indépendant. Cibler
 `^rgn[.](avoidance-(trace|admission)-|navigation-avoidance-(journeys|epochs)$|coordination-group-(rotation|conflicts|resources|early-brake|brake-separation|mixed-conflict|mixed-coverage)$)`

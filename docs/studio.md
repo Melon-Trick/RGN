@@ -1731,3 +1731,43 @@ l'agent orange viennent du catalogue de scène. La géométrie, le
 profil compatible et les objectifs du corps vert sont éditables
 dans l'inspecteur. Les agents externes, d'autres modèles de
 physique et le bureau Linux demandent leur propre qualification.
+
+<a id="external-force-admission"></a>
+
+### Commandes physiques face à un voisin indépendant — T21b/D109
+
+Le banc Volume utilise un voisin affine évalué à l'horloge
+physique. Le voisin garde son identité et son propre mouvement.
+La source publie l'enveloppe de ses hitboxes autour de la position
+arrondie vers l'extérieur, avec une borne de vitesse, une région
+de couverture et une échéance d'observation optionnelle. Pour deux
+corps, les données analytiques et leur calcul coûtent **O(1)**,
+hors index, preuve de séparation et allocations sous quotas.
+
+L'hôte vérifie les coefficients de la trajectoire qu'il intègre.
+Avant le premier effet, la preuve couvre la phase entière et un
+maintien configuré à son endpoint au repos. Le freinage est
+vérifié avant sa première décélération et les intervalles
+appliqués sont contrôlés sous le même crédit physique. Au repos,
+un maintien couvert permet de publier le reçu d'arrêt. Une
+observation périmée laisse la dernière observation confirmée et
+le reçu d'arrêt non résolu. Le repli sur le nominal déjà prouvé
+reste à raccorder dans la scène interactive.
+
+L'admission de cette tranche vise le Volume, avec des phases
+sans impulsion et une vitesse terminale déclarée nulle. Les
+sources distinguent freinage, occupation future et publication
+du résultat physique.
+[Fox et al.](https://www.ri.cmu.edu/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[Fraichard et Asama](https://doi.org/10.1163/1568553042674662) ·
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html)
+
+Le trajet direct est refusé avant la première commande appliquée.
+Le détour arrive avec un reçu et le voisin a avancé selon sa
+propre loi. Le freinage vérifié parcourt 0,5 unité en 0,5 s et
+libère le corps au repos. Une perte de données refuse un pas
+et le freinage qui demanderait cette observation. Les quotas
+et l'horizon sont aussi testés. Les trois catégories et neuf
+régressions passent sous Windows et Linux. Les trois catégories
+passent sous ASan/UBSan Linux.
+[Portée des tests](../tools/test/DEVELOPMENT.md)

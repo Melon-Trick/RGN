@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "simulation/force_host.h"
+#include "simulation/linear_neighbor.h"
 #include "simulation/movement_descriptions.h"
 #include "navigation/journey.h"
 #include <rgn/movement/movement_builder.h>
@@ -72,6 +73,7 @@ struct Fixture {
     Contacts contacts;
     MovementState initial;
     ForceBodySettings config;
+    std::optional<LinearNeighbor> neighbor;
     ForceHost host;
     std::shared_ptr<const MovementModel> model;
     WorkBudget navigation{credits}, physics{credits};
@@ -80,9 +82,20 @@ struct Fixture {
     std::optional<MovementCommand> stop;
     Fixture(Vec3 velocity = {2, 1, -1},
             Vec3 gravity = {0, -10, 0},
-            ForceBodySettings config = settings())
+            ForceBodySettings config = settings(),
+            std::optional<LinearNeighborSettings> external = {})
         : world(gravity), initial{{0, 5, 0}, velocity, {}, 0}, config(config),
-          host(world, contacts, {1}, initial, config),
+          neighbor(external ? std::optional<LinearNeighbor>(
+                                  std::in_place, world.shape, std::move(*external))
+                            : std::nullopt),
+          host(world,
+               contacts,
+               {1},
+               initial,
+               config,
+               nullptr,
+               nullptr,
+               neighbor ? &*neighbor : nullptr),
           model(MovementBuilder(demonstration::flying({100, 100, 100, 10}, {1, 0, 0}, 100))
                     .build({111, 1})
                     .model) {}
@@ -92,6 +105,9 @@ struct Fixture {
                                      arrival ? Vec3{} : initial.velocity,
                                      {},
                                      0};
+        return beginTo(terminal);
+    }
+    ExecutionReceipt beginTo(const MovementState& terminal) {
         auto prepared = prepareMovement(
             *model, {initial, terminal, {1}, 2}, world, {1 << 16, 1e-7, 1e-7}, navigation, memory);
         require(prepared.candidate.has_value(), "host fixture candidate");
@@ -154,6 +170,129 @@ void stopping() {
         require(f.host.appliedForce() == f.world.gravity() * (-f.config.mass),
                 "holding force already selected at interruption release");
     }
+}
+
+LinearNeighborSettings externalSettings() {
+    return {{2},
+            {121, 1},
+            122,
+            {2.8, 5, 0},
+            {0, 0, .125},
+            BodyBoxes(Vec3{.2, .2, .2}),
+            Aabb::fromCorners({-20, -20, -20}, {20, 20, 20}),
+            {},
+            {2, 2, 65536},
+            {3, .25, 1, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
+            {{123, 1}, 1e-6, 1, 65536, 16},
+            .25};
+}
+
+void externalMotion() {
+    const auto config = externalSettings();
+    Fixture conflict({2, 0, 0}, {}, settings(), config);
+    const auto initial = conflict.host.snapshot();
+    const auto denied = conflict.beginTo({{4, 5, 0}, {}, {}, 0});
+    const auto untouched = conflict.host.snapshot();
+    require(denied.status == ExecutionReceiptStatus::declined
+                && denied.problem.movement == MovementStatus::unsupported
+                && denied.problem.refusal == MovementRefusal::coverage
+                && untouched.state == initial.state && untouched.version == initial.version
+                && untouched.time == initial.time && !untouched.owner,
+            "the actual crossing is denied before the first effect");
+
+    Fixture bypass({2, 0, 0}, {}, settings(), config);
+    const MovementState goal{{4, 5, 4}, {}, {}, 0};
+    require(bypass.beginTo(goal).status == ExecutionReceiptStatus::applied,
+            "the host admits a distinct path with a stationary reserve");
+    for (unsigned i = 0; i < 20 && bypass.host.snapshot().owner; ++i) {
+        const auto next = bypass.execution->propose(bypass.host.snapshot(), .125);
+        require(next.command.has_value(), "the owner proposes a physical interval");
+        const auto receipt = bypass.host.submit(*next.command, bypass.physical);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "the whole applied interval is proved");
+        bypass.execution->acknowledge(receipt);
+        const auto self = bypass.host.snapshot();
+        const auto peer = bypass.neighbor->observe(self.time);
+        require(peer && !peer->owner && peer->state.position.z == .125 * self.time
+                    && (self.state.position - peer->state.position).length() > .74,
+                "the independent body moves at its own velocity and remains separated");
+    }
+    require(bypass.execution->report().phase == ExecutionPhase::completed
+                && bypass.host.snapshot().state == goal && !bypass.host.snapshot().owner,
+            "terminal receipt releases the physically observed arrival");
+}
+
+void externalStopping() {
+    Fixture fixture({2, 0, 0}, {}, settings(), externalSettings());
+    require(fixture.beginTo({{4, 5, 4}, {}, {}, 0}).status == ExecutionReceiptStatus::applied,
+            "guarded motion begins");
+    fixture.requestStop();
+    const auto before = fixture.host.snapshot();
+    fixture.finishStop();
+    const auto after = fixture.host.snapshot();
+    require(after.time == before.time + .5 && after.state.position == Vec3{.5, 5, 0}
+                && after.state.velocity == Vec3{} && !after.owner && fixture.host.physicsSteps == 4,
+            "the original host integrates the verified full brake and confirms a rest hold");
+
+    auto config = externalSettings();
+    config.observationsUntil = 0;
+    Fixture stale({2, 0, 0}, {}, settings(), config);
+    require(stale.beginTo({{4, 5, 4}, {}, {}, 0}).status == ExecutionReceiptStatus::applied,
+            "the first observation covers the proposed departure");
+    const auto tick = stale.execution->propose(stale.host.snapshot(), .125);
+    require(tick.command.has_value(), "first guarded physical tick");
+    stale.execution->acknowledge(stale.host.submit(*tick.command, stale.physical));
+    const auto beforeRefusal = stale.host.snapshot();
+    const auto next = stale.execution->propose(beforeRefusal, .125);
+    require(next.command.has_value(), "second guarded physical tick");
+    const auto refusal = stale.host.submit(*next.command, stale.physical);
+    stale.execution->acknowledge(refusal);
+    require(refusal.status == ExecutionReceiptStatus::declined
+                && refusal.problem.movement == MovementStatus::stale
+                && stale.host.snapshot().version == beforeRefusal.version,
+            "expired sensor data declines a tick while preserving the last effect");
+    stale.requestStop();
+    bool failed = false;
+    try {
+        stale.host.safetyTick(.125, stale.physical);
+    } catch (const std::runtime_error&) {
+        failed = true;
+    }
+    const auto unresolved =
+        stale.host.reconcile(stale.stop->execution(), stale.stop->sequence(), stale.physical);
+    const auto afterRefusal = stale.host.snapshot();
+    require(failed && unresolved.status == ExecutionReceiptStatus::unknown
+                && unresolved.problem.movement == MovementStatus::stale
+                && afterRefusal.owner == beforeRefusal.owner
+                && afterRefusal.time == beforeRefusal.time
+                && afterRefusal.state == beforeRefusal.state,
+            "an unproved brake keeps ownership and does not report a physical stop");
+}
+
+void externalLimits() {
+    const auto check =
+        [](LinearNeighborSettings config, MovementStatus expected, MovementRefusal reason) {
+            Fixture fixture({2, 0, 0}, {}, settings(), std::move(config));
+            const auto before = fixture.host.snapshot();
+            const auto receipt = fixture.beginTo({{4, 5, 4}, {}, {}, 0});
+            require(receipt.status == ExecutionReceiptStatus::declined
+                        && receipt.problem.movement == expected && receipt.problem.refusal == reason
+                        && fixture.host.snapshot().version == before.version
+                        && fixture.memory.live == 0,
+                    "failed proof keeps the old observation and releases scratch");
+        };
+    auto config = externalSettings();
+    config.population.horizon = 2;
+    check(config, MovementStatus::unsupported, MovementRefusal::duration);
+    config = externalSettings();
+    config.coverage.reset();
+    check(config, MovementStatus::unsupported, MovementRefusal::coverage);
+    config = externalSettings();
+    config.neighbors.maximumRetainedBytes = 0;
+    check(config, MovementStatus::memoryLimit, MovementRefusal::none);
+    config = externalSettings();
+    config.trace.maximumScratchBytes = 0;
+    check(config, MovementStatus::memoryLimit, MovementRefusal::none);
 }
 void maintenance() {
     for (double clock : {22., 1e6, std::ldexp(1., 40)}) {
@@ -825,6 +964,12 @@ int main(int argc, char** argv) {
             mixedInterruption();
         else if (category == "mixed-refusals")
             mixedRefusals();
+        else if (category == "external-motion")
+            externalMotion();
+        else if (category == "external-stopping")
+            externalStopping();
+        else if (category == "external-limits")
+            externalLimits();
         else
             throw std::runtime_error("unknown category");
         std::printf("force %s: passed\n", argv[1]);

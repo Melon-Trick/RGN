@@ -86,11 +86,44 @@ couvre trois cas et quatorze régressions directes par OS, et
 les trois cas sous ASan/UBSan Linux. Le raccord aux effets
 Studio et sa qualification dans la fenêtre restent à réaliser.
 
+### P02 — Vérification avant les effets du simulateur
+
+Le voisin de développement suit sa propre trajectoire affine, à
+l'horloge physique. Son observation inclut une enveloppe arrondie
+vers l'extérieur, une borne de vitesse, une région complète et une
+date optionnelle de perte de données. La demande RGN ne modifie
+jamais sa loi. Chaque vérification emprunte un snapshot borné.
+
+L'hôte Volume construit le polynôme effectivement intégré. Il
+vérifie la phase entière et un maintien de durée configurée à
+son point d'arrêt avant l'effet initial. Il vérifie aussi le
+freinage entier avant sa première décélération, puis chaque
+intervalle réellement publié. Les phases optent pour une fin
+au repos et une translation sans impulsions. Le reçu d'arrêt
+reste non résolu si l'hôte ne peut pas établir la séparation.
+
+Le maintien en fin de phase matérialise un repli borné. Un freinage
+déclenché en cours de phase demande sa propre preuve. Reporter
+le contrôle au premier pas laisserait déjà publier un effet
+de départ. Les résultats physiques sont lus après publication,
+selon les frontières décrites par les sources. La disponibilité
+du repli nominal après perte de données sera traitée par le
+contrôle de scène en respectant l'horizon précédemment admis.
+[Fox et al.](https://www.ri.cmu.edu/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[Fraichard et Asama](https://doi.org/10.1163/1568553042674662) ·
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html)
+
+La [validation D109](docs/studio.md#external-force-admission)
+couvre le détour réellement appliqué, l'arrêt avec reçu, le refus
+sur données périmées et les quotas. Trois catégories et neuf
+régressions passent par OS. Les trois catégories passent aussi
+sous ASan/UBSan Linux.
+
 ### Prochaine action
 
-Raccorder la preuve à l'hôte physique et au suivi Studio. Le
-voisin possède sa propre évolution et ne reçoit aucune commande
-RGN. L'admission vérifie une trajectoire et son horizon de repli
-avant le premier effet. Une branche d'arrêt doit être vérifiée
-avec la même source d'observation ou une source fraîche. Un refus
-faute de preuve doit rester distinct d'un arrêt physique confirmé.
+Intégrer le voisin dans le propriétaire de parcours et le rendu
+Studio. Distinguer la perte d'un échantillon et la révocation
+de la borne de déplacement. Si la borne reste valide, conserver
+la preuve du nominal jusqu'au point d'arrêt sur son horizon.
+Sinon afficher le refus avec le dernier reçu et l'autorité
+restante. Qualifier la scène interactive sous Windows.

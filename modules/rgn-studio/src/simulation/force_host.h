@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/navigation/execution.h>
 #include "box_world.h"
+#include "force_trace_guard.h"
 #include <rgn/motion/avoidance.h>
 #include <rgn/movement/engagement.h>
 #include <rgn/support/interval_arithmetic.h>
@@ -285,9 +286,10 @@ public:
               MovementState initial,
               ForceBodySettings settings,
               ForceCoordination* coordination = nullptr,
-              const ForceGroup* group = nullptr)
+              const ForceGroup* group = nullptr,
+              const ForceTraceGuard* traceGuard = nullptr)
         : scene_(scene), contacts_(contacts), identity_(body), settings_(settings),
-          coordination_(coordination), group_(group), state_{initial} {}
+          coordination_(coordination), group_(group), traceGuard_(traceGuard), state_{initial} {}
     double horizontalGain{1}; // Explicit test fault injection, not product configuration.
     std::uint64_t appliedCommands{}, physicsSteps{}, normalContacts{};
     MovementObservation snapshot() const {
@@ -307,14 +309,14 @@ public:
                                          WorkContext& context) {
         const auto observed = snapshot();
         const auto& anchor = engagement.observation();
-        if (!context.work.consume(1) || !state_.active || state_.stop || !settings_.valid()
-            || settings_.constraint == ForceConstraint::mixedContacts || !revision.identity
-            || !revision.revision || !std::isfinite(switchOffset) || !std::isfinite(coverage)
-            || switchOffset < 0 || switchOffset >= coverage || coverage > engagement.remaining()
-            || anchor.body.value != observed.body.value || anchor.owner != observed.owner
-            || anchor.source != observed.source || anchor.version != observed.version
-            || anchor.time != observed.time || anchor.state != observed.state
-            || engagement.receiptSequence() != state_.lastSequence
+        if (!context.work.consume(1) || !state_.active || state_.stop || traceGuard_
+            || !settings_.valid() || settings_.constraint == ForceConstraint::mixedContacts
+            || !revision.identity || !revision.revision || !std::isfinite(switchOffset)
+            || !std::isfinite(coverage) || switchOffset < 0 || switchOffset >= coverage
+            || coverage > engagement.remaining() || anchor.body.value != observed.body.value
+            || anchor.owner != observed.owner || anchor.source != observed.source
+            || anchor.version != observed.version || anchor.time != observed.time
+            || anchor.state != observed.state || engagement.receiptSequence() != state_.lastSequence
             || state_.active->candidate().program().contact == MovementContact::takeoffAndLanding)
             return {};
         const auto switchTime = state_.clock + switchOffset,
@@ -462,6 +464,9 @@ public:
         ++appliedCommands;
         if (command.phaseFinal() && !finishContact(command.candidate()))
             return appliedProblem(command, {ExecutionIssue::deviation});
+        if (command.phaseFinal() && traceGuard_)
+            state_.body
+                .velocity = {}; // The admitted analytic rest event, within settling tolerance.
         if (command.phaseFinal() && coordination_)
             coordination_->completed(command, snapshot());
         if (command.final()) {
@@ -521,11 +526,12 @@ public:
         }
         // A committed descent keeps its proved landing while unsupported.
         // Other mixed phases brake in the current observed contact regime.
+        const auto wasMoving = state_.body.velocity != Vec3{};
         if (mixed && !state_.body.support
             && state_.active->candidate().request().terminal.support) {
             continueForStop(step, context);
         } else if (settings_.constraint == ForceConstraint::freeSpace || mixed) {
-            if (state_.body.velocity != Vec3{})
+            if (wasMoving)
                 brakeStep(step, context);
             else
                 validateRest(context);
@@ -548,8 +554,16 @@ public:
             if (time == speed / settings_.brakingAcceleration)
                 state_.body.velocity = {}; // Analytic zero-speed event, after finite deceleration.
         }
-        if ((state_.body.support || usesAirControl(state_.body)) && state_.body.velocity == Vec3{})
+        if ((state_.body.support || usesAirControl(state_.body))
+            && state_.body.velocity == Vec3{}) {
+            if (traceGuard_ && wasMoving) {
+                const ForceMotion rest{state_.body.position, {}, {}, {}};
+                checkPhysical(checkTraceWithHold(rest, 0, context),
+                              state_.lastPhysicsProblem,
+                              "observed stop hold unproved");
+            }
             completeStop();
+        }
     }
     // Explicit host simulation, not a hidden navigation command or timer.
     // The free actuator stabilizes after arrival/release using bounded real
@@ -727,14 +741,13 @@ private:
         else if (settings_.constraint == ForceConstraint::mixedContacts)
             state_.appliedForce = {};
     }
-    bool
-    checkTrace(MovementTrajectory& path, const MovementCandidate* candidate, WorkContext& context) {
+    template <class Verify>
+    bool checkTraceProof(Verify verify, WorkContext& context) {
         const auto source = scene_.revision();
         const auto version = state_.version;
         MovementBodyCheck checked;
         try {
-            checked = candidate ? scene_.validate(*candidate, path, context)
-                                : scene_.validateActual(identity_, path, context);
+            checked = verify();
         } catch (const std::bad_alloc&) {
             state_.lastPhysicsProblem = {ExecutionIssue::movementFailure,
                                          MovementStatus::allocationFailure};
@@ -774,6 +787,38 @@ private:
         }
         return true;
     }
+    bool
+    checkTrace(MovementTrajectory& path, const MovementCandidate* candidate, WorkContext& context) {
+        return checkTraceProof(
+            [&] {
+                return candidate ? scene_.validate(*candidate, path, context)
+                                 : scene_.validateActual(identity_, path, context);
+            },
+            context);
+    }
+    bool checkObservedTrace(MovementTrajectory& trace, WorkContext& context) {
+        if (settings_.constraint != ForceConstraint::freeSpace || coordination_ || group_
+            || !std::isfinite(traceGuard_->holdDuration()) || traceGuard_->holdDuration() <= 0) {
+            state_.lastPhysicsProblem = {ExecutionIssue::invalidSettings};
+            return false;
+        }
+        return checkTraceProof([&] { return traceGuard_->verify(snapshot(), trace, context); },
+                               context);
+    }
+    bool checkTraceWithHold(const ForceMotion& motion, double duration, WorkContext& context) {
+        const auto end = duration + traceGuard_->holdDuration();
+        if (!std::isfinite(end) || end <= duration) {
+            state_.lastPhysicsProblem = {ExecutionIssue::movementFailure,
+                                         MovementStatus::unsupported,
+                                         MovementRefusal::duration};
+            return false;
+        }
+        // The same force polynomial drives the applied movement and brake.
+        // Extending its endpoint with a fixed pose costs O(1) state and
+        // arithmetic per bounds query, excluding the separation proof.
+        ForceStop::Window trace(motion, duration, 0, end, end);
+        return checkObservedTrace(trace, context);
+    }
     void validateRest(WorkContext& context) {
         const auto force = usesAirControl(state_.body) ? holdingForce() : Vec3{};
         ForceMotion hold{state_.body.position, state_.body.velocity, {}, {}, 0};
@@ -781,6 +826,10 @@ private:
         checkPhysical(checkTrace(actual, nullptr, context),
                       state_.lastPhysicsProblem,
                       "rest body collision/coverage");
+        if (traceGuard_)
+            checkPhysical(checkTraceWithHold(hold, 0, context),
+                          state_.lastPhysicsProblem,
+                          "observed stop hold unproved");
         state_.appliedForce = force;
     }
     struct Brake {
@@ -907,6 +956,10 @@ private:
         checkPhysical(checkTrace(whole, nullptr, context),
                       state_.lastPhysicsProblem,
                       "complete stopping sweep refused");
+        if (traceGuard_)
+            checkPhysical(checkTraceWithHold(motion, duration, context),
+                          state_.lastPhysicsProblem,
+                          "observed braking sweep refused");
         return {motion, duration, 0, scene_.revision(), state_.version, force};
     }
     void brakeStep(double step, WorkContext& context) {
@@ -1044,6 +1097,27 @@ private:
             return declined(c, {ExecutionIssue::movementFailure, MovementStatus::stale});
         if (state_.version == std::numeric_limits<std::uint64_t>::max())
             return declined(c, {ExecutionIssue::movementFailure, MovementStatus::numericRange});
+        const ForceMotion motion{state_.body.position, initial, acceleration, jerk, 0};
+        if (traceGuard_) {
+            const auto& request = c.candidate().request();
+            if (settings_.constraint != ForceConstraint::freeSpace || coordination_ || group_
+                || c.coordination() || request.initial.support || request.terminal.support
+                || c.candidate().program().initialVelocityChange != Vec3{}
+                || c.candidate().program().terminalVelocityChange != Vec3{}
+                || request.terminal.velocity != Vec3{})
+                return declined(c,
+                                {ExecutionIssue::movementFailure,
+                                 MovementStatus::unsupported,
+                                 MovementRefusal::capability});
+            const auto end = motion.sample(request.duration);
+            if (!end.position.finite() || !end.velocity.finite()
+                || end.velocity.length() > settings_.settlingSpeedTolerance)
+                return declined(c, {ExecutionIssue::deviation});
+            ForceTrajectory whole(motion, 0, request.duration);
+            if (!checkTrace(whole, &c.candidate(), context)
+                || !checkTraceWithHold(motion, request.duration, context))
+                return declined(c, state_.lastPhysicsProblem);
+        }
         // Admission may commit peer protection. Everything below a successful
         // admission publishes the command and receipt without fallible checks.
         if (coordination_) {
@@ -1055,7 +1129,7 @@ private:
                             {ExecutionIssue::movementFailure,
                              MovementStatus::unsupported,
                              MovementRefusal::capability});
-        state_.motion = {state_.body.position, initial, acceleration, jerk, 0};
+        state_.motion = motion;
         state_.body.velocity = initial;
         state_.body.support = initialSupport;
         state_.appliedForce = f0;
@@ -1126,6 +1200,8 @@ private:
         }
         if (!checkTrace(actual, candidate, context))
             return false;
+        if (traceGuard_ && !checkObservedTrace(actual, context))
+            return false;
         if (!state.position.finite() || !state.velocity.finite()) {
             state_.lastPhysicsProblem = {ExecutionIssue::movementFailure,
                                          MovementStatus::numericRange};
@@ -1186,6 +1262,7 @@ private:
     ForceBodySettings settings_;
     ForceCoordination* coordination_;
     const ForceGroup* group_;
+    const ForceTraceGuard* traceGuard_;
     struct ActiveBranch {
         SourceRevision revision;
         double switchTime;
