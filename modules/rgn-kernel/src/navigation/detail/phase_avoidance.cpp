@@ -116,6 +116,11 @@ PhaseAvoidance::constrain(Vec3 preferred,
                                            input.commitments);
 }
 
+avoidance_detail::VelocityReach
+PhaseAvoidance::reach(double acceleration, double duration, double tolerance) const noexcept {
+    return {observation.state.velocity, acceleration * duration, tolerance};
+}
+
 MovementBodyCheck PhaseAvoidance::verify(const MovementCandidate& candidate,
                                          MovementTrajectory& trajectory,
                                          WorkContext& work) const {

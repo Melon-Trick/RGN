@@ -6301,8 +6301,72 @@ La preuve numérique peut refuser une limite arrondie,
 notamment avec un résidu nul et des coefficients obliques.
 Le plan contraint la vitesse terminale. Les limites de variation
 de vitesse et les changements de support restent contrôlés par
-les étapes de préparation et l'hôte. La sélection ne recherche
-pas encore directement dans l'enveloppe de variation de vitesse.
+les étapes de préparation et l'hôte. La
+[sélection avec limite d'accélération](#reachable-avoidance)
+ajoute la borne de variation terminale à ce même projecteur.
+
+<a id="reachable-avoidance"></a>
+
+## Évitement sous limite d'accélération — T24h
+
+La phase locale et le suivi guidé qui sélectionne une vitesse
+utilisent la même enveloppe de variation. Le centre est la
+vitesse observée. Le rayon est l'accélération linéaire du
+profil effectif multipliée par la durée de la phase. La
+sélection conserve la boule de vitesse d'évitement, le plan
+hôte éventuel et tous les demi-espaces de voisinage. Une
+phase guidée à extrémité fixe garde les limites de son
+modèle de mouvement. L'accélération angulaire relève
+du steering orienté et du contrôle de locomotion existants.
+
+Le projecteur réutilise la réduction incrémentale de dimension.
+La projection de départ est calculée sur l'intersection de
+deux boules ou de leurs sections. Si aucune projection
+individuelle n'appartient aux deux ensembles, le calcul
+utilise l'intersection de leurs frontières. Sur une droite,
+il intersecte les deux intervalles avant les contraintes
+linéaires précédentes. Ces opérations ajoutent un coût
+constant par étape. Pour N contraintes, le coût reste
+O(N³) au pire en volume ou O(N²) sur le plan hôte, avec
+O(1) espace local et sans allocation dans le projecteur.
+Le voisinage, le stockage des contraintes et la validation
+physique restent comptés séparément. Rabattre la vitesse
+après projection pourrait violer une contrainte de voisinage.
+Une grille pourrait manquer une intersection étroite.
+[Fox, Burgard et Thrun, fenêtre atteignable](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[Van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Boyd et Vandenberghe, contraintes convexes](https://web.stanford.edu/~boyd/cvxbook/)
+
+La certification compare les bornes de la variation en
+coordonnées monde et réutilise la tolérance de vitesse
+de la préparation. Un rayon nul exige exactement la
+vitesse observée. L'extrémité que l'hôte résout est
+revérifiée avec la même limite. Les tolérances d'évitement
+et du plan gardent leur contrôle propre. Un corps déjà
+en survitesse doit pouvoir revenir dans la borne de
+vitesse terminale pendant la phase. Une intersection
+vide ou un résultat numérique impossible à certifier
+refuse la phase sous le même budget.
+
+Les 86 tests ciblés passent sur Windows et Linux. Les cinq
+nouveaux cas passent aussi sous ASan/UBSan. Le formatage et
+le nommage des dix fichiers C++ modifiés sont vérifiés.
+Les essais au sol et en volume partent d'une vitesse de
+3 unités de scène/s face à un acteur indépendant. Pour
+une phase de 0,5 s, l'ancienne projection aurait demandé
+une variation de 1,275588 unité de scène/s. La sélection
+admise respecte le maximum de 1 unité de scène/s et le
+corps parcourt latéralement 0,124897 unité de scène. Le
+corpus couvre aussi les deux frontières actives, le retour
+depuis une survitesse quand il est atteignable, l'intersection
+vide, le budget et le refus d'une correction hôte à rayon nul.
+
+Cette enveloppe porte sur la vitesse terminale. Le
+modèle hôte et le balayage continu restent responsables
+des forces, des contacts, des trajectoires et du
+voisinage. La borne ne prouve pas qu'une phase est
+réalisable ni que l'agent pourra poursuivre au-delà de
+l'horizon admis.
 
 <a id="compound-body-search"></a>
 

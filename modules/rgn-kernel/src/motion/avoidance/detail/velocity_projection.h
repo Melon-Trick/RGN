@@ -14,6 +14,11 @@ std::optional<double> upperLength(Vec3) noexcept;
 bool validVelocityPlane(const AvoidanceVelocityPlane&) noexcept;
 // Nullopt denotes unrepresentable interval arithmetic, false an unproven residual.
 std::optional<bool> certifyVelocityPlane(const AvoidanceVelocityPlane&, Vec3) noexcept;
+struct VelocityReach {
+    Vec3 center;
+    double radius, tolerance;
+};
+std::optional<bool> certifyVelocityReach(const VelocityReach&, Vec3) noexcept;
 // Computed coefficient space: dot(normal, velocity) <= offset. This is NOT
 // geometry, cooperation, an ORCA construction or a physical motion certificate.
 struct VelocityPlane {
@@ -32,6 +37,7 @@ struct VelocityProjection {
     double maximumViolation;
     std::size_t maximumPlanes;
     std::optional<AvoidanceVelocityPlane> velocityPlane{};
+    std::optional<VelocityReach> reach{};
 };
 enum class ProjectionStatus {
     candidate,
@@ -51,7 +57,8 @@ struct ProjectedVelocity {
     // Conservative computed-coefficient bounds, meaningful only for candidate.
     double maximumViolationBound{}, squaredSpeedUpper{};
 };
-// Deterministic closest-point construction in fixed 3D or on an affine disk.
+// Deterministic closest-point construction in fixed 3D or on an affine disk,
+// optionally restricted to a second ball around the observed velocity.
 // Finite intermediates required. Numerical
 // feasibility is checked, exact optimality and physical execution are NOT.
 // Borrows input only through this call. No callbacks, allocations, retained

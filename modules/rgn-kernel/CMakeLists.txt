@@ -117,7 +117,8 @@ if(BUILD_TESTING)
     add_executable(rgn.velocity-projection-contracts tests/velocity_projection_tests.cpp)
     target_link_libraries(rgn.velocity-projection-contracts PRIVATE RGN::Kernel Threads::Threads)
     target_include_directories(rgn.velocity-projection-contracts PRIVATE src)
-    foreach(category geometry dimensions optimality validity resources planar-geometry planar-refusals)
+    foreach(category geometry dimensions optimality validity resources planar-geometry planar-refusals
+            reachable-geometry reachable-refusals)
         add_test(NAME "rgn.velocity-projection-${category}" COMMAND rgn.velocity-projection-contracts "${category}")
         set_tests_properties("rgn.velocity-projection-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -232,7 +233,8 @@ if(BUILD_TESTING)
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
-            direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint)
+            direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
+            reachable-ground reachable-volume reachable-endpoint)
         add_test(NAME "rgn.steering-execution-${category}" COMMAND rgn.steering-execution-contracts "${category}")
         set_tests_properties("rgn.steering-execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

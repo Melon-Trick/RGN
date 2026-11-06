@@ -66,7 +66,8 @@ OrcaProposal projectOrca(const OrcaConstraints&,
                          std::span<const VelocityPlane>,
                          Vec3 preferred,
                          WorkBudget&,
-                         const std::optional<AvoidanceVelocityPlane>& = {}) noexcept;
+                         const std::optional<AvoidanceVelocityPlane>& = {},
+                         const std::optional<VelocityReach>& = {}) noexcept;
 MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation&,
                                        const OrcaPhaseCheck&,
                                        const MovementObservation&,

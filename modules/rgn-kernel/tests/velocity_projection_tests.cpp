@@ -164,6 +164,60 @@ void planarRefusals() {
             "world-space plane certification consumes work");
 }
 
+void reachableGeometry() {
+    const std::array neighbor{VelocityPlane{{1, 0, 0}, .6}};
+    const VelocityReach reach{{1, 0, 0}, .5, 1e-9};
+    const Vec3 spatialWish{1, .3, .4};
+    const auto unconstrained = project(neighbor, spatialWish);
+    candidate(unconstrained);
+    require((*unconstrained.velocity - reach.center).length() > reach.radius,
+            "projecting onto the neighbor alone leaves the attainable ball");
+    WorkBudget work(1000);
+    const auto spatial = projectVelocity({neighbor, spatialWish, 2, 1e-9, 1, {}, reach}, work);
+    candidate(spatial);
+    close(*spatial.velocity, {.6, .18, .24});
+    const AvoidanceVelocityPlane ground{{0, 1, 0}, 0, 0};
+    const auto planar = projectVelocity({neighbor, {1, 0, .5}, 2, 1e-9, 1, ground, reach}, work);
+    candidate(planar);
+    close(*planar.velocity, {.6, 0, .3});
+
+    const VelocityReach overlap{{1, 0, 0}, 1, 1e-9};
+    const Vec3 wish{.5, 0, 2};
+    const Vec3 nearest{.5, 0, std::sqrt(.75)};
+    for (const auto plane : {std::optional<AvoidanceVelocityPlane>{}, std::optional{ground}}) {
+        const auto result = projectVelocity({{}, wish, 1, 1e-9, 0, plane, overlap}, work);
+        candidate(result);
+        close(*result.velocity, nearest);
+    }
+    WorkBudget shortGrant(planar.statistics.work - 1);
+    const auto exhausted =
+        projectVelocity({neighbor, {1, 0, .5}, 2, 1e-9, 1, ground, reach}, shortGrant);
+    require(exhausted.status == ProjectionStatus::workLimit && !exhausted.velocity,
+            "a shortened grant refuses even at the final reach certificate");
+}
+
+void reachableRefusals() {
+    WorkBudget work(1000);
+    const VelocityReach overspeed{{3, 0, 0}, .5, 1e-9};
+    const auto disjoint = projectVelocity({{}, {}, 2, 1e-9, 0, {}, overspeed}, work);
+    require(disjoint.status == ProjectionStatus::noCandidate && !disjoint.velocity,
+            "the observed overspeed cannot brake into the configured cap");
+    auto braking = overspeed;
+    braking.radius = 1.25;
+    const auto slowed = projectVelocity({{}, {}, 2, 1e-9, 0, {}, braking}, work);
+    candidate(slowed);
+    close(*slowed.velocity, {1.75, 0, 0});
+
+    const AvoidanceVelocityPlane tilted{{1, -1, 0}, 0, 1e-12};
+    const VelocityReach fixed{{.3, .3, 0}, 0, 1e-9};
+    const auto exact = projectVelocity({{}, {1, 0, 0}, 2, 1e-9, 0, tilted, fixed}, work);
+    candidate(exact);
+    require(*exact.velocity == fixed.center, "zero reach keeps the observed velocity exactly");
+    const std::array blocked{VelocityPlane{{1, 0, 0}, .25}};
+    const auto refused = projectVelocity({blocked, {}, 2, 1e-9, 1, tilted, fixed}, work);
+    require(!refused.velocity, "zero reach cannot be widened to evade a constraint");
+}
+
 // Independent finite-corpus oracle: enumerate active sets using Gram matrices/
 // Cramer's rule and sphere intersections. It does NOT call the native projection,
 // face basis, clipping, interval verifier, Vec3::unit or dot implementation.
@@ -377,6 +431,8 @@ int main(int argc, char** argv) {
                                std::pair{"dimensions", &dimensions},
                                std::pair{"planar-geometry", &planarGeometry},
                                std::pair{"planar-refusals", &planarRefusals},
+                               std::pair{"reachable-geometry", &reachableGeometry},
+                               std::pair{"reachable-refusals", &reachableRefusals},
                                std::pair{"optimality", &optimality},
                                std::pair{"validity", &validity},
                                std::pair{"resources", &resources}};

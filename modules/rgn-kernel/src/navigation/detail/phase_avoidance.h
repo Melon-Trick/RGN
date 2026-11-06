@@ -19,6 +19,8 @@ struct PhaseAvoidance {
     bool requiresHull;
 
     AvoidanceFailure preflight(double duration, WorkBudget&) const noexcept;
+    avoidance_detail::VelocityReach
+    reach(double acceleration, double duration, double tolerance) const noexcept;
     // Call after preflight. O(K) indices and planes, with K bounded by the
     // configured limit and snapshot size. Projection reuses these planes.
     avoidance_detail::OrcaConstraints constrain(Vec3 preferred,

@@ -299,6 +299,13 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24h couvre l'[évitement sous limite d'accélération](../../docs/kernel.md#reachable-avoidance).
+Cibler `^rgn[.](velocity-projection-|orca-|steering-execution-|oriented-following-|path-following-|navigation-(following|avoidance)-)`.
+Rejouer `reachable-geometry` et `reachable-refusals` dans
+`rgn.velocity-projection-sanitized`, puis `reachable-ground`,
+`reachable-volume` et `reachable-endpoint` dans
+`rgn.steering-execution-sanitized`.
+
 T24g couvre l'[évitement dans le plan de locomotion](../../docs/kernel.md#planar-avoidance).
 Cibler `^rgn[.](velocity-projection-|orca-|steering-execution-|oriented-following-|path-following-|navigation-(following|avoidance)-)`.
 Rejouer `planar-geometry` et `planar-refusals` dans

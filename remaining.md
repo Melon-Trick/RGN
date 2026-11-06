@@ -231,7 +231,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sur une phase locale Ground et Volume avec acteur indépendant, refus et
   permis. [T24g](docs/kernel.md#planar-avoidance) qualifie la sélection de
   vitesse dans un plan hôte pour l'approche directe et le suivi guidé.
-  La sélection sous une borne de variation de vitesse reste ouverte.
+  [T24h](docs/kernel.md#reachable-avoidance) qualifie la sélection sous
+  une borne de variation de vitesse en plan et en volume, avec contrôle
+  de l'extrémité résolue, survitesse et budget.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

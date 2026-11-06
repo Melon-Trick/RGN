@@ -251,13 +251,16 @@ public:
                     // O(K^3) in space or O(K^2) on a disk in the worst case.
                     // Physical trial costs are separate.
                     std::optional<avoidance_detail::OrcaConstraints> constraints;
+                    std::optional<avoidance_detail::VelocityReach> reach;
                     std::pmr::vector<avoidance_detail::VelocityPlane> planes(&pool);
                     if (avoidance_) {
-                        constraints =
-                            PhaseAvoidance{
-                                *avoidance_, *c.avoidance, c.observation, bool(oriented_)}
-                                .constrain(
-                                    *preferred.velocity, steering_.maximumSpeed, planes, trialWork);
+                        const PhaseAvoidance phaseAvoidance{
+                            *avoidance_, *c.avoidance, c.observation, bool(oriented_)};
+                        reach = phaseAvoidance.reach(steering_.maximumAcceleration,
+                                                     current.candidate.request().duration,
+                                                     checks_.velocityTolerance);
+                        constraints = phaseAvoidance.constrain(
+                            *preferred.velocity, steering_.maximumSpeed, planes, trialWork);
                         if (constraints->status != avoidance_detail::OrcaPopulationStatus::ready) {
                             const auto failure = avoidanceFailure(constraints->status);
                             throw Failure{failure.status, failure.refusal};
@@ -329,7 +332,8 @@ public:
                                                               planes,
                                                               candidate.velocity,
                                                               context.work,
-                                                              c.avoidance->velocityPlane);
+                                                              c.avoidance->velocityPlane,
+                                                              reach);
                             if (!projected.velocity) {
                                 const auto failure = avoidanceFailure(projected.status);
                                 throw Failure{failure.status, failure.refusal};
@@ -378,6 +382,17 @@ public:
                                 > checks_.velocityTolerance) {
                                 rejected = {MovementStatus::refused, MovementRefusal::velocity};
                                 continue;
+                            }
+                            if (reach) {
+                                charge();
+                                const auto reached = avoidance_detail::certifyVelocityReach(
+                                    *reach, resolved.state->velocity);
+                                require(reached.has_value(), MovementStatus::numericRange);
+                                if (!*reached) {
+                                    rejected = {MovementStatus::refused,
+                                                MovementRefusal::acceleration};
+                                    continue;
+                                }
                             }
                             candidate = *resolved.state;
                             navigation_detail::PhaseWorld checked(world_, *this, c, &*facing);

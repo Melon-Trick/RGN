@@ -138,6 +138,10 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
                                   result.preference.velocity,
                                   result.preference.angularVelocity,
                                   duration};
+    const auto reach = avoidance ? std::optional{avoidance->reach(input.limits.maximumAcceleration,
+                                                                  duration,
+                                                                  values.checks.velocityTolerance)}
+                                 : std::nullopt;
     const auto resolve = [&](WorkContext& context) -> MovementEndpointResult {
         if (avoidance) {
             if (!input.velocity)
@@ -152,17 +156,11 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
             const auto constraints =
                 avoidance->constrain(*input.velocity, input.limits.maximumSpeed, planes, context);
             const auto proposal = avoidance_detail::projectOrca(
-                constraints, planes, *input.velocity, work, avoidanceInput->velocityPlane);
+                constraints, planes, *input.velocity, work, avoidanceInput->velocityPlane, reach);
             if (!proposal.velocity) {
                 const auto failure = navigation_detail::avoidanceFailure(proposal.status);
                 return {failure.status, failure.refusal, {}};
             }
-            const auto change = (*proposal.velocity - observation.state.velocity).length();
-            if (!std::isfinite(change))
-                return {MovementStatus::numericRange, MovementRefusal::none, {}};
-            if (change - input.limits.maximumAcceleration * duration
-                > values.checks.velocityTolerance)
-                return {MovementStatus::refused, MovementRefusal::acceleration, {}};
             input.velocity = proposal.velocity;
         }
         return locomotion.resolveSteering(input, context);
@@ -216,6 +214,20 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
         result.status = MovementStatus::refused;
         result.refusal = MovementRefusal::velocity;
         return result;
+    }
+    if (reach) {
+        if (!work.consume(1)) {
+            result.status = MovementStatus::workLimit;
+            return result;
+        }
+        ++result.preparation.work;
+        const auto reached =
+            avoidance_detail::certifyVelocityReach(*reach, endpoint.state->velocity);
+        if (!reached || !*reached) {
+            result.status = reached ? MovementStatus::refused : MovementStatus::numericRange;
+            result.refusal = reached ? MovementRefusal::acceleration : MovementRefusal::none;
+            return result;
+        }
     }
 
     navigation_detail::SteeringWorldView checked(

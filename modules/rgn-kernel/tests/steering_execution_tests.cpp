@@ -314,7 +314,8 @@ struct Fixture {
                    double angularSpeed = 2,
                    SteeringRangeSettings range = {4, 6, 8, 1},
                    double angularResponse = .75,
-                   std::optional<AvoidancePhaseSettings> avoidance = {}) {
+                   std::optional<AvoidancePhaseSettings> avoidance = {},
+                   double linearAcceleration = 16) {
         NavigationSettings settings{
             "rgn.astar",
             {1, 1, 1},
@@ -324,7 +325,7 @@ struct Fixture {
             0,
             {},
             SteeringSettings{8,
-                             16,
+                             linearAcceleration,
                              0,
                              1,
                              3,
@@ -479,7 +480,8 @@ void seekDirect(Fixture& f, Vec3 direction = {1, 0, 0}) {
 AvoidancePopulation localPopulation(Fixture& f,
                                     MovementObservation peer,
                                     NeighborKnowledge knowledge,
-                                    double coverage = 16) {
+                                    double coverage = 16,
+                                    double horizon = .5) {
     const auto& self = f.host.current;
     const auto box = [](Vec3 position, Vec3 extent) {
         return *Aabb::fromCorners(position - extent, position + extent);
@@ -500,7 +502,7 @@ AvoidancePopulation localPopulation(Fixture& f,
                                                                f.memory);
     require(snapshot.status == NeighborStatus::ready, "publish the two observed bodies");
     auto result = AvoidancePopulation::prepare(
-        snapshot.source, {.5, 8, 1.1, .05, {0, 0, 1}, 1e-8, 1e-8, 1e-9}, f.work);
+        snapshot.source, {horizon, 8, 1.1, .05, {0, 0, 1}, 1e-8, 1e-8, 1e-9}, f.work);
     require(result.status == NeighborStatus::ready, "prepare bounded independent actors");
     return std::move(*result.population);
 }
@@ -657,6 +659,58 @@ void planarEndpoint() {
     require(result.status == MovementStatus::refused && result.refusal == MovementRefusal::velocity
                 && f.host.sweeps == 1 && !result.avoidedVelocity && !f.execution,
             "endpoint resolution tolerance cannot widen the declared plane");
+}
+
+void reachableAvoidance(bool ground) {
+    Fixture f(ground);
+    const Vec3 lateral = ground ? Vec3{0, 0, 1} : Vec3{0, 1, 0};
+    seekDirect(f, lateral);
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f), 2);
+    const Vec3 initial{3, 0, 0};
+    f.host.current.state.velocity = initial;
+    const auto population =
+        localPopulation(f, externalAt(f, {11.55, 0, 0}), NeighborKnowledge::positionOnly, 32, 1);
+    AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+    if (ground)
+        input.velocityPlane = AvoidanceVelocityPlane{{0, 1, 0}, 0, 0};
+    const auto admitted = f.build(.5, grant, &input);
+    require(admitted.status == MovementStatus::ready && admitted.preference.velocity
+                && admitted.avoidedVelocity && f.host.sweeps == 1,
+            "the reachable proposal passes the complete physical sweep");
+    const auto selected = *admitted.avoidedVelocity;
+    auto oldProjection = *admitted.preference.velocity;
+    oldProjection.x = selected.x;
+    require((oldProjection - initial).length() > 1.1
+                && (selected - initial).length() <= 1 + Host::error && dot(selected, lateral) > .4
+                && dot(selected, lateral) < dot(oldProjection, lateral),
+            "the speed reachable during this phase still yields lateral progress");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::completed);
+    const auto& state = f.host.current.state;
+    require(bool(state.support) == ground && !f.host.current.owner
+                && (state.velocity - selected).length() < Host::error
+                && dot(state.position, lateral) > 0,
+            "the observed movement follows the reachable proposal");
+    std::printf("avoidance velocity_change=%.6f former_change=%.6f lateral_progress=%.6f\n",
+                (state.velocity - initial).length(),
+                (oldProjection - initial).length(),
+                dot(state.position, lateral));
+}
+
+void reachableEndpoint() {
+    Fixture f(false);
+    seekDirect(f);
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f), 0);
+    const auto population =
+        localPopulation(f, externalAt(f, {6.5, 0, 0}), NeighborKnowledge::positionOnly);
+    const AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+    f.host.terminalVelocityBias = {0, Host::error / 2, 0};
+    const auto refused = f.build(.5, grant, &input);
+    require(refused.status == MovementStatus::refused
+                && refused.refusal == MovementRefusal::acceleration && !f.execution
+                && f.host.resolutions == 1 && f.host.sweeps == 0,
+            "the host cannot change a zero-acceleration endpoint within a generic tolerance");
 }
 
 void directAvoidancePermit() {
@@ -1179,6 +1233,12 @@ int main(int argc, char** argv) {
             planarAvoidance();
         else if (category == "planar-endpoint")
             planarEndpoint();
+        else if (category == "reachable-ground")
+            reachableAvoidance(true);
+        else if (category == "reachable-volume")
+            reachableAvoidance(false);
+        else if (category == "reachable-endpoint")
+            reachableEndpoint();
         else
             require(false, "unknown contract category");
         return 0;
