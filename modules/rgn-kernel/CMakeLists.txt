@@ -45,6 +45,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/accelerate.cpp src/motion/steering/algorithms/match_acceleration.cpp
     src/motion/steering/algorithms/brake.cpp
     src/motion/steering/algorithms/coast.cpp
+    src/motion/steering/algorithms/select_region_target.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -251,7 +252,8 @@ if(BUILD_TESTING)
             acceleration-realization acceleration-constraint brake-realization brake-constraint
             coast-realization coast-contracts coast-coverage speed-limit-realization
             speed-limit-passive speed-limit-avoidance speed-limit-refusals
-            vertical-rate-realization vertical-datum-realization vertical-refusals)
+            vertical-rate-realization vertical-datum-realization vertical-refusals
+            region-realization region-refusals)
         add_test(NAME "rgn.steering-execution-${category}" COMMAND rgn.steering-execution-contracts "${category}")
         set_tests_properties("rgn.steering-execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -275,7 +277,8 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.oriented-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     target_link_libraries(rgn.steering-target-contracts PRIVATE RGN::Kernel)
-    foreach(category configuration geometry composition validity resources offset-frame offset-validity)
+    foreach(category configuration geometry composition validity resources offset-frame offset-validity
+            region-selection region-contracts)
         add_test(NAME "rgn.steering-target-${category}" COMMAND rgn.steering-target-contracts "${category}")
         set_tests_properties("rgn.steering-target-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

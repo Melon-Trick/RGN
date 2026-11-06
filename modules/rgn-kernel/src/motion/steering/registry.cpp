@@ -47,6 +47,7 @@ bool known(SteeringStatus status) {
         case SteeringStatus::missingDisplacementPrediction:
         case SteeringStatus::staleDisplacementPrediction:
         case SteeringStatus::predictionHorizonExceeded:
+        case SteeringStatus::missingRegionCandidate:
             return true;
     }
     return false;

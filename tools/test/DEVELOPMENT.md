@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T24u reprend le filtre noyau de T24l et les neuf régressions
+CPU Studio de T24p. Sous ASan/UBSan, exécuter `region-selection`
+et `region-contracts` dans `rgn.steering-target-sanitized`, puis
+`region-realization` et `region-refusals` dans
+`rgn.steering-execution-sanitized`. Vérifier le choix déterministe,
+le quota, les régions disjointes, le maintien et le refus physique.
+
 T24t reconstruit le noyau et cible
 `^rgn[.]studio-(force-(leash-|hold-radius-|hover-|local-|stopping$|maintenance$)|local-steering-|volume-(journeys|interruption)$|mixed-(journeys|refusals)$)`.
 Rejouer `hold-radius-recovery`, `leash-continuous`, `leash-interruption`

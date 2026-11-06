@@ -6896,6 +6896,62 @@ Studio instrumentés sous ASan/UBSan, liés au noyau normal.
 Formatage et nommage vérifiés sur les quatre fichiers C++
 touchés. Voir la [portée de développement](../tools/test/DEVELOPMENT.md).
 
+<a id="steering-region-target"></a>
+
+## Choix d'une cible dans une région — T24u
+
+L'hôte évalue l'appartenance de la position de référence
+du corps et fournit les points qu'il juge acceptables.
+`SteeringRegionObservation` emprunte ces points et porte la
+position interrogée, l'epoch et la révision de la région. Le
+résolveur exige la position et l'epoch courants. L'hôte choisit
+la révision courante de la région avant d'appeler le résolveur.
+Une région peut avoir plusieurs composantes disjointes.
+
+`resolveSteeringRegion` renvoie la position observée si elle
+convient déjà. Sinon il choisit le point dont la distance
+euclidienne calculée est la plus petite. En cas d'égalité,
+il compare les coordonnées monde dans l'ordre X, Y, Z.
+Le résultat possède une observation ponctuelle à vitesse nulle,
+valide à l'instant demandé et portant la révision de la région.
+Le corps au repos peut rester sur place avec SEEK ou ARRIVE.
+Un corps déjà en mouvement reste soumis aux limites de freinage.
+
+Le consommateur utilise `result.target->view()` pendant
+la composition et conserve le résultat pendant cet appel.
+Le monde prépare ensuite le mouvement, vérifie le balayage
+et publie les reçus habituels. Un point géométriquement
+proche peut avoir une approche bloquée. Le refus appartient
+à la phase essayée et l'hôte décide d'une nouvelle demande.
+Une cible fixe imposerait de départager les points en amont.
+Une projection sur une géométrie particulière mêlerait
+la représentation de la région et la validation physique.
+[LaValle, formulation du problème](https://lavalle.pl/planning/node37.html) ·
+[OMPL, Representing Goals](https://ompl.kavrakilab.org/core/goalRepresentation.html) ·
+[MoveIt, MotionPlanRequest](https://github.com/moveit/moveit_msgs/blob/ros2/msg/MotionPlanRequest.msg)
+
+Pour N candidats, la sélection utilise O(N) calcul, un
+crédit initial puis un par point. La mémoire temporaire est
+O(1) et le résultat retient seulement le point choisi et ses
+métadonnées. Une position déjà admise prend un crédit.
+Une liste vide hors région, un point invalide, une distance
+non représentable ou un quota épuisé refusent la sélection
+entière. Les coûts de l'oracle hôte et de la préparation
+du mouvement sont séparés.
+
+Le banc propose deux composantes disjointes. Le corps
+atteint le point retenu à 2 unités en 0,5 s avec ARRIVE,
+sur support puis en volume. Un corps déjà au repos dans
+la région garde sa position jusqu'au reçu. Un mur bloque
+l'approche du point le plus proche avant tout effet et
+une cible périmée refuse avant la résolution physique.
+
+Les 103 tests ciblés du noyau et les neuf régressions CPU
+Studio passent sur Windows et Linux. Les quatre nouveaux
+cas passent avec le noyau instrumenté sous ASan/UBSan.
+Le formatage et le nommage des six fichiers C++ touchés
+sont vérifiés. Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

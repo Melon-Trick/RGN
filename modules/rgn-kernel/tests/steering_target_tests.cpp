@@ -290,6 +290,71 @@ void validity() {
     f.epoch.frame = {};
     status(f.evaluate(work), SteeringStatus::invalidInput);
 }
+void regionSelection() {
+    const Vec3 position{10, 20, 30};
+    const SteeringEpoch epoch{{7, 1}, 2};
+    const SourceRevision revision{44, 2};
+    std::array candidates{Vec3{12, 20, 30}, Vec3{10, 20, 39}, Vec3{8, 20, 30}};
+    SteeringRegionObservation region{position, PointRelation::outside, candidates, epoch, revision};
+    WorkBudget work(8);
+    const auto first = resolveSteeringRegion(region, position, epoch, work);
+    require(first.status == SteeringStatus::ready && first.target && first.target->motion
+                && first.target->position == candidates.back() && work.used() == 4
+                && first.target->motion->observation == revision
+                && first.target->motion->frame == epoch.frame
+                && first.target->motion->sampledAt == epoch.time
+                && first.target->motion->validUntil == epoch.time
+                && first.target->motion->velocity == Vec3{}
+                && first.target->motion->timeModel == SteeringTargetTimeModel::instantaneous,
+            "choose the nearest point with a coordinate tie break and current provenance");
+    std::swap(candidates.front(), candidates.back());
+    const auto reordered = resolveSteeringRegion(region, position, epoch, work);
+    require(reordered.target && reordered.target->position == first.target->position,
+            "candidate order cannot change the equal-distance result");
+    candidates.front() = {};
+    require(first.target->position == Vec3{8, 20, 30}, "the target owns the selected point");
+    region.relation = PointRelation::inside;
+    region.candidates = {};
+    WorkBudget one(1);
+    const auto stay = resolveSteeringRegion(region, position, epoch, one);
+    require(stay.target && stay.target->position == position && one.used() == 1,
+            "an acceptable observed position needs no candidates");
+}
+
+void regionContracts() {
+    const SteeringEpoch epoch{{7, 1}, 2};
+    std::array candidates{Vec3{1, 0, 0}, Vec3{2, 0, 0}};
+    const SteeringRegionObservation region{{}, PointRelation::outside, candidates, epoch, {44, 2}};
+    WorkBudget work(20);
+    const auto reject = [](const SteeringRegionResult& result, SteeringStatus status) {
+        require(result.status == status && !result.target, "a failed query exposes no target");
+    };
+    reject(resolveSteeringRegion(region, {}, {{7, 2}, 2}, work), SteeringStatus::incompatibleFrame);
+    reject(resolveSteeringRegion(region, {}, {epoch.frame, 3}, work), SteeringStatus::staleTarget);
+    reject(resolveSteeringRegion(region, {1, 0, 0}, epoch, work), SteeringStatus::staleTarget);
+    auto invalid = region;
+    invalid.relation = PointRelation::invalid;
+    reject(resolveSteeringRegion(invalid, {}, epoch, work), SteeringStatus::invalidInput);
+    invalid = region;
+    invalid.revision = {};
+    reject(resolveSteeringRegion(invalid, {}, epoch, work), SteeringStatus::invalidInput);
+    invalid = region;
+    invalid.candidates = {};
+    reject(resolveSteeringRegion(invalid, {}, epoch, work), SteeringStatus::missingRegionCandidate);
+
+    WorkBudget shortGrant(2);
+    reject(resolveSteeringRegion(region, {}, epoch, shortGrant), SteeringStatus::workLimit);
+    require(shortGrant.exhausted(), "a prefix cannot stand in for the full list");
+    candidates.back().x = std::numeric_limits<double>::infinity();
+    reject(resolveSteeringRegion(region, {}, epoch, work), SteeringStatus::invalidInput);
+    const auto largest = std::numeric_limits<double>::max();
+    candidates.back().x = largest;
+    invalid = region;
+    invalid.position.x = -largest;
+    reject(resolveSteeringRegion(invalid, invalid.position, epoch, work),
+           SteeringStatus::numericRange);
+}
+
 void resources() {
     Fixture f;
     WorkBudget work(1000);
@@ -397,6 +462,10 @@ int main(int argc, char** argv) {
             offsetFrame();
         else if (name == "offset-validity")
             offsetValidity();
+        else if (name == "region-selection")
+            regionSelection();
+        else if (name == "region-contracts")
+            regionContracts();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

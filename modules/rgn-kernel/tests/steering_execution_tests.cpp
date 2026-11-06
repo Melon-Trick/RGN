@@ -1089,6 +1089,93 @@ void verticalRefusals() {
             "the volume host must opt in to realizing the motion");
 }
 
+SteeringRegionResult
+regionTarget(Fixture& f, PointRelation relation, std::span<const Vec3> candidates) {
+    const auto& observation = f.host.current;
+    const SteeringEpoch epoch{f.host.steeringFrame(), observation.time};
+    return resolveSteeringRegion({observation.state.position, relation, candidates, epoch, {14, 1}},
+                                 observation.state.position,
+                                 epoch,
+                                 f.work);
+}
+
+void regionRealization() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        const auto direction = ground ? Vec3{1, 0, 0} : Vec3{0, 0, -1};
+        const std::array candidates{direction * -6, direction * 2};
+        const auto hostContains = [&](Vec3 position) {
+            return (position - candidates.front()).length() <= .25
+                   || (position - candidates.back()).length() <= .25;
+        };
+        const auto selected = regionTarget(f, PointRelation::outside, candidates);
+        require(selected.target && selected.target->position == candidates.back()
+                    && !hostContains(f.host.current.state.position),
+                "the host supplies two disjoint acceptable goal components");
+        f.composition = {};
+        f.composition.target = selected.target->view();
+        f.composition.linear = steeringAlgorithms::arrive;
+        const auto built = f.build();
+        require(built.status == MovementStatus::ready && f.host.sweeps == 1 && !f.host.current.owner
+                    && f.execution,
+                "prepare the selected approach under the usual body sweep");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        require(hostContains(f.host.current.state.position)
+                    && f.host.current.state.position == selected.target->position
+                    && !f.host.current.owner && bool(f.host.current.state.support) == ground,
+                "the observed body enters the chosen component under the existing authority");
+
+        Fixture settled(ground);
+        settled.host.current.state.position = candidates.back();
+        const auto stay = regionTarget(settled, PointRelation::inside, {});
+        require(stay.target && hostContains(stay.target->position),
+                "the acceptable position is itself a target");
+        settled.composition = {};
+        settled.composition.target = stay.target->view();
+        settled.composition.linear = steeringAlgorithms::seek;
+        const auto held = settled.build();
+        require(held.status == MovementStatus::ready && held.preference.velocity == Vec3{}
+                    && settled.execution,
+                "prepare a hold when already at rest in the region");
+        settled.tick(ExecutionEvent::began);
+        settled.tick(ExecutionEvent::advanced);
+        settled.tick(ExecutionEvent::completed);
+        require(settled.host.current.state.position == stay.target->position
+                    && settled.host.current.state.velocity == Vec3{} && !settled.host.current.owner,
+                "an acceptable stationary body stays in place through the receipt");
+    }
+}
+
+void regionRefusals() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        const auto direction = ground ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
+        const std::array candidates{direction * -3, direction * 2};
+        const auto selected = regionTarget(f, PointRelation::outside, candidates);
+        require(selected.target && selected.target->position == candidates.back(),
+                "select the near point independently of the path");
+        f.composition = {};
+        f.composition.target = selected.target->view();
+        f.composition.linear = steeringAlgorithms::arrive;
+        const auto before = f.host.current;
+        f.host.wall = 1.5;
+        const auto blocked = f.build();
+        require(blocked.status == MovementStatus::refused
+                    && blocked.refusal == MovementRefusal::collision && f.host.resolutions == 1
+                    && f.host.sweeps == 1 && !f.execution && f.host.current.state == before.state
+                    && !f.host.current.owner,
+                "the blocked approach does not publish or try an alternative implicitly");
+        f.host.current.time += .25;
+        const auto stale = f.build();
+        require(stale.status == MovementStatus::stale
+                    && stale.preference.status == SteeringStatus::staleTarget
+                    && f.host.resolutions == 1 && !f.execution && !f.host.current.owner,
+                "an old resolved target is refused before another physical attempt");
+    }
+}
+
 void driveRealization() {
     for (const auto ground : {true, false}) {
         Fixture f(ground);
@@ -2220,6 +2307,10 @@ int main(int argc, char** argv) {
             verticalDatumRealization();
         else if (category == "vertical-refusals")
             verticalRefusals();
+        else if (category == "region-realization")
+            regionRealization();
+        else if (category == "region-refusals")
+            regionRefusals();
         else if (category == "direct-avoidance-ground")
             directAvoidance(true);
         else if (category == "direct-avoidance-volume")

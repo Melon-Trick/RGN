@@ -30,7 +30,7 @@ id,intent,family,placement,mechanism,limitations,proof
 28,HOLD_RADIUS,Translation et régulation,composee,MAINTAIN_BAND avec borne basse nulle et rayon en borne haute,Retour progressif vers la bande observé sur support et en volume,docs/kernel.md#anchor-boundary
 29,AVOID_POINT,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
 30,AVOID_REGION,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",
-31,SEEK_REGION,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
+31,SEEK_REGION,Translation et régulation,composee,resolveSteeringRegion avec SEEK ou ARRIVE,"Points admissibles fournis par l'hôte, choix déterministe sous crédits et approche vérifiée séparément",docs/kernel.md#steering-region-target
 32,WANDER,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",
 33,ROAM,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",
 34,PATROL,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",

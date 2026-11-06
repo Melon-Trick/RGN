@@ -269,6 +269,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24t](docs/kernel.md#anchor-boundary) qualifie la récupération
   radiale et la limite continue autour d'une ancre, appliquée
   jusqu'au freinage et au reçu dans l'hôte de forces Ground et Volume.
+  [T24u](docs/kernel.md#steering-region-target) choisit une cible
+  dans une région hôte et qualifie l'approche sur support et en
+  volume, le maintien sur place et les refus physiques.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

@@ -246,7 +246,8 @@ enum class SteeringStatus {
     incompatibleAxis,
     missingDisplacementPrediction,
     staleDisplacementPrediction,
-    predictionHorizonExceeded
+    predictionHorizonExceeded,
+    missingRegionCandidate
 };
 struct SteeringOffsetResult {
     SteeringStatus status;
@@ -256,6 +257,27 @@ struct SteeringOffsetResult {
 // epoch. This gives instantaneous kinematics and does not predict the frame.
 [[nodiscard]] SteeringOffsetResult resolveSteeringOffset(const SteeringFrameObservation&,
                                                          Vec3 localOffset,
+                                                         SteeringEpoch expected,
+                                                         WorkBudget&) noexcept;
+// The host evaluated relation at position in this exact epoch. Outside,
+// candidates are the host's acceptable goal points in the same frame, not
+// certificates of traversability. Inside, the candidate span is unused.
+struct SteeringRegionObservation {
+    Vec3 position;
+    PointRelation relation;
+    std::span<const Vec3> candidates;
+    SteeringEpoch epoch;
+    SourceRevision revision;
+};
+struct SteeringRegionResult {
+    SteeringStatus status;
+    std::optional<SteeringTargetObservation> target;
+};
+// Select the observed position if inside, otherwise the nearest listed point
+// by computed distance, then lexicographic world coordinates. The result
+// owns an instantaneous target and borrows nothing from the region.
+[[nodiscard]] SteeringRegionResult resolveSteeringRegion(const SteeringRegionObservation&,
+                                                         Vec3 observedPosition,
                                                          SteeringEpoch expected,
                                                          WorkBudget&) noexcept;
 struct SteeringLocalPose {
