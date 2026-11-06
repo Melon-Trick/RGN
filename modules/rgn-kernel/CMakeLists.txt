@@ -54,6 +54,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/formation_center.cpp src/motion/steering/algorithms/formation_slot.cpp
     src/motion/steering/algorithms/slot_follow.cpp
     src/motion/steering/algorithms/queue.cpp
+    src/motion/steering/algorithms/yield.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -105,6 +106,7 @@ install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_buil
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h include/rgn/motion/flock.h
     include/rgn/motion/formation.h
     include/rgn/motion/queue.h
+    include/rgn/motion/yield.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
@@ -291,7 +293,7 @@ if(BUILD_TESTING)
     foreach(category configuration geometry composition validity resources offset-frame offset-validity
             region-selection region-contracts wander-sampling random-point-sampling
             flock-preferences flock-limits formation-center formation-slots formation-revisions
-            queue-order queue-braking)
+            queue-order queue-braking yield-decisions yield-clearance)
         add_test(NAME "rgn.steering-target-${category}" COMMAND rgn.steering-target-contracts "${category}")
         set_tests_properties("rgn.steering-target-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

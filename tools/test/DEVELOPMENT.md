@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T25b reconstruit `rgn.steering-target-contracts`, `rgn.orca-contracts`,
+`rgn.steering-execution-contracts` et `rgn.studio-force`.
+Filtres noyau
+`^rgn[.](steering-target-(yield-|queue-|composition$)|orca-population-|steering-execution-(direct-avoidance-|continuation-))`
+et Studio `^rgn[.]studio-force-(yield-|queue-|local-|flock-admission$)`.
+Sous ASan/UBSan, exécuter `yield-decisions` et `yield-clearance`
+dans `rgn.steering-target-sanitized`, puis `yield-motion` et
+`yield-blocked` dans `rgn.studio-force-sanitized`.
+
 T25a reconstruit `rgn.steering-target-contracts`,
 `rgn.steering-execution-contracts` et `rgn.studio-force`.
 Filtres noyau

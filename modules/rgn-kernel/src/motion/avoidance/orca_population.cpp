@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/orca_population.h"
 #include "detail/trajectory_clearance.h"
+#include "../detail/peer_query_bounds.h"
 #include "../../support/quota_resource.h"
 #include <rgn/movement/engagement.h>
 #include <algorithm>
@@ -94,24 +95,6 @@ Interval combinedRadius(Vec3 a, Vec3 b, Vec3 displacement, double rA, double rB,
     // L1 bounds the Euclidean shift of the center. Expand the obstacle by the
     // same amount in both directions so reciprocal planes stay compatible.
     return add(add(add(point(rA), point(rB)), point(clearance)), error);
-}
-
-std::optional<Aabb> queryBounds(Vec3 low,
-                                Vec3 high,
-                                double radius,
-                                Interval travel,
-                                const AvoidancePopulationSettings& settings) {
-    const auto otherDiameter = mul(point(2), point(settings.maximumActorRadius));
-    const auto reach =
-        add(add(add(point(radius), otherDiameter), travel), point(settings.clearance));
-    if (!reach.valid())
-        return {};
-    // One peer radius reaches the peer center, the second reaches its observed
-    // AABB even when the center lies outside it. Outward bounds preserve closed
-    // overlaps at large coordinate offsets and at the coverage boundary.
-    return Aabb::fromCorners(
-        {down(low.x - reach.hi), down(low.y - reach.hi), down(low.z - reach.hi)},
-        {up(high.x + reach.hi), up(high.y + reach.hi), up(high.z + reach.hi)});
 }
 
 bool outOfReach(Vec3 displacement, Interval radius, Interval travel) {
@@ -326,7 +309,8 @@ OrcaConstraints constrainOrca(const AvoidancePopulation& population,
     const auto travel = mul(point(settings.horizon),
                             add(point(request.maximumSpeed), point(settings.maximumActorSpeed)));
     const auto bounds =
-        radius ? queryBounds(center, center, *radius, travel, settings) : std::nullopt;
+        radius ? motion_detail::peerQueryBounds(center, center, *radius, travel, settings)
+               : std::nullopt;
     if (!bounds)
         return finish(Status::numericRange);
     const auto workspace = neighbors.first(std::min(neighbors.size(), planes.size()));
@@ -483,7 +467,7 @@ MovementBodyCheck verifyAvoidanceSweep(const AvoidancePopulation& population,
     const auto travel = mul(point(duration), point(settings.maximumActorSpeed));
     const auto bounds =
         selfHull.valid()
-            ? queryBounds(
+            ? motion_detail::peerQueryBounds(
                   root.bounds->minimum(), root.bounds->maximum(), selfHull.hi, travel, settings)
             : std::nullopt;
     if (!bounds)

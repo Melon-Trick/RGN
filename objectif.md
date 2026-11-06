@@ -41,6 +41,36 @@ modifier un engagement physique à elle seule.
 [Phillips et Likhachev, SIPP](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
 [Van den Berg et al., ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf)
 
+### P02 — Composer la cession avec la preuve de couverture existante
+
+L'hôte publie la relation de priorité, le corps qui cède
+et la zone de conflit sous une révision. YIELD approche
+une place d'attente. GIVE_WAY approche un refuge.
+YIELD_UNTIL_CLEAR prépare un maintien. Les places
+déclarées laissent la zone hors du gabarit à l'arrêt.
+La préparation de mouvement contrôle la trajectoire,
+les contacts et le repli sous l'autorité existante.
+
+Après le signal de libération, la zone est élargie
+par les bornes de déplacement et de gabarit de la
+population préparée. Une requête de comptage sans
+sortie refuse une reprise quand un corps pourrait
+occuper cette zone sur l'horizon demandé. Une
+couverture incomplète ou une observation périmée
+empêche également la reprise. Le résultat rend la
+main au guidage à la frontière de phase. Le builder
+continue d'exiger le règlement de la commande en cours.
+
+SUMO motive les places d'attente et la priorité
+déclarée. SIPP motive la vérification d'une fenêtre
+de temps et ORCA fournit les bornes de la population.
+Une préférence sans couverture pourrait confondre
+absence de données et passage libre. Une réservation
+de passage demanderait une admission coordonnée.
+Le comptage conservatif peut retarder la reprise
+près de la zone. La mémoire locale reste O(1) et
+les quotas de la requête restent explicites.
+
 ### Critères de fin
 
 1. Définir les données de priorité, de dégagement,
@@ -51,7 +81,18 @@ modifier un engagement physique à elle seule.
    via les propriétaires physiques et reçus existants.
 4. Documenter les mesures et actualiser le catalogue.
 
+### Validation
+
+Les 30 tests ciblés passent sous Windows et Linux.
+Les quatre nouveaux scénarios passent sous ASan/UBSan.
+Les parcours Ground et Volume confirment approche,
+dégagement, attente et reprise après le reçu. Ils
+mesurent 17 crédits de décision et 22 pas physiques.
+Le [contrat](docs/kernel.md#observed-yield) décrit le
+refus sur couverture manquante et les limites de la
+preuve conservatrice. Le catalogue est actualisé.
+
 ### Prochaine action
 
-Auditer les contrats de phase, de repli et de
-couverture du voisinage avant de choisir les entrées.
+Commiter la cession qualifiée et passer aux
+préférences de côté.

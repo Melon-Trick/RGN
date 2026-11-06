@@ -8,6 +8,7 @@
 #include <rgn/motion/flock.h>
 #include <rgn/motion/formation.h>
 #include <rgn/motion/queue.h>
+#include <rgn/motion/yield.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <charconv>
@@ -1220,6 +1221,180 @@ void queueBlocked() {
     }
 }
 
+void yieldingMotion() {
+    for (const bool ground : {true, false}) {
+        const double y = ground ? 0 : 5;
+        const BodyBoxes shape(Vec3{.2, .2, .2});
+        auto peerSettings = localNeighbor(ground, {}, 5.5);
+        peerSettings.velocity = {0, 0, 1.5};
+        peerSettings.population.maximumActorRadius = .5;
+        const LinearNeighbor peer(shape, peerSettings);
+        LocalSetup setup;
+        setup.traceGuard = &peer;
+        LocalFixture f(ground, {}, 12, setup);
+        constexpr SourceRevision interaction{143, 1};
+        const auto conflict = *Aabb::fromCorners({5.25, y - .25, -.25}, {5.75, y + .25, .25});
+        const std::array expected{YieldAction::approach,
+                                  YieldAction::giveWay,
+                                  YieldAction::hold,
+                                  YieldAction::hold,
+                                  YieldAction::resume};
+        std::optional<ExecutionReceipt> late;
+        std::uint64_t targetWork{};
+        for (std::size_t phase = 0; phase < expected.size(); ++phase) {
+            const auto before = f.host.snapshot();
+            const auto snapshot = f.population();
+            require(snapshot.population.has_value(), "same yielding and avoidance population");
+            const auto& population = *snapshot.population;
+            YieldDirective directive{interaction,
+                                     population.source()->description().revision,
+                                     {1},
+                                     {2},
+                                     conflict,
+                                     YieldMode::untilClear,
+                                     phase >= 2,
+                                     {}};
+            if (phase == 0) {
+                directive.mode = YieldMode::approach;
+                directive.waitingPoint = Vec3{.3, y, 0};
+            } else if (phase < 3) {
+                directive.mode = YieldMode::giveWay;
+                directive.waitingPoint = Vec3{.15, y, -.35};
+            }
+            const auto used = f.navigation.used();
+            const auto decision =
+                evaluateYield(population,
+                              directive,
+                              {before, 0, interaction, {LocalFixture::frame, before.time}},
+                              {.26, .5},
+                              f.navigation);
+            targetWork += f.navigation.used() - used;
+            require(decision.preference && decision.preference->action == expected[phase]
+                        && (phase == 2 || phase == 3 ? decision.preference->possibleBlockers == 1
+                                                     : decision.preference->possibleBlockers == 0),
+                    "approach, give way and wait until the moving peer clears the zone");
+            if (decision.preference->steering)
+                f.intent = *decision.preference->steering;
+            else {
+                f.intent = {};
+                f.intent.drive = SteeringDriveRequest{steeringAlgorithms::moveVelocity,
+                                                      SteeringVelocityTarget{{.6, 0, 0}},
+                                                      {LocalFixture::frame, before.time}};
+            }
+            const AvoidancePhaseInput avoidance{population, 0, {}, nullptr, true, f.plane};
+            if (phase == 0) {
+                require(f.prepare(avoidance).status == MovementStatus::ready && f.execution,
+                        "admit the yield approach under the existing owner");
+                f.tick(ExecutionEvent::began);
+            } else {
+                const auto continueUnderOwner = [&] {
+                    return f.builder.continueSteeringExecution(*f.execution,
+                                                               f.world,
+                                                               f.model,
+                                                               f.registry,
+                                                               f.intent,
+                                                               before,
+                                                               .5,
+                                                               &avoidance,
+                                                               f.world.boundaryPermit());
+                };
+                if (late) {
+                    const auto pending = continueUnderOwner();
+                    require(!pending.proposal.command
+                                && pending.proposal.update.event == ExecutionEvent::awaitingReceipt
+                                && f.execution->acknowledge(*late).event
+                                       == ExecutionEvent::advanced,
+                            "a clear crossing cannot replace an unresolved wait command");
+                    late.reset();
+                }
+                const auto next = continueUnderOwner();
+                require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                            && next.proposal.command->execution() == LocalFixture::grant,
+                        "publish the next yield phase under the same authority");
+                f.settle(*next.proposal.command, ExecutionEvent::began);
+            }
+            if (phase == 3) {
+                for (unsigned step = 0; step < 3; ++step)
+                    f.tick(ExecutionEvent::advanced);
+                const auto last = f.execution->propose(f.host.snapshot(), .125);
+                require(last.command.has_value(), "last waiting interval");
+                late = f.host.submit(*last.command, f.physical);
+                require(late->status == ExecutionReceiptStatus::applied
+                            && f.execution
+                                       ->acknowledge({late->execution,
+                                                      late->sequence,
+                                                      ExecutionReceiptStatus::unknown,
+                                                      {},
+                                                      {}})
+                                       .event
+                                   == ExecutionEvent::awaitingReceipt,
+                        "actual final waiting step has an unresolved receipt");
+            } else
+                f.advancePhase(true);
+            const auto after = f.host.snapshot();
+            const bool movedAsExpected =
+                phase == 0 || phase == 4 ? after.state.position.x > before.state.position.x
+                : phase == 1             ? after.state.position.z < before.state.position.z
+                                         : after.state.velocity == Vec3{};
+            if (!movedAsExpected)
+                std::fprintf(stderr,
+                             "yield %s phase=%zu dx=%.17g dz=%.17g speed=%.17g\n",
+                             ground ? "ground" : "volume",
+                             phase,
+                             after.state.position.x - before.state.position.x,
+                             after.state.position.z - before.state.position.z,
+                             after.state.velocity.length());
+            require(after.owner == LocalFixture::grant && bool(after.state.support) == ground
+                        && movedAsExpected,
+                    "physical receipts observe the approach, refuge, waiting and renewed motion");
+        }
+        const auto end = settleSpatialStop(f);
+        require(!late && !end.owner && end.state.velocity == Vec3{},
+                "release after the final brake");
+        std::printf("yield %s target_work=%llu steps=%llu\n",
+                    ground ? "ground" : "volume",
+                    static_cast<unsigned long long>(targetWork),
+                    static_cast<unsigned long long>(f.host.physicsSteps));
+    }
+}
+
+void yieldingBlocked() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground);
+        const auto before = f.host.snapshot();
+        const auto origin = before.state.position;
+        f.scene.physics.obstacles = {
+            *Aabb::fromCorners(origin + Vec3{.35, -.3, -.3}, origin + Vec3{.5, .3, .3})};
+        const auto snapshot = f.population();
+        require(snapshot.population.has_value(), "yield refuge obstruction fixture");
+        const auto& population = *snapshot.population;
+        const YieldDirective directive{
+            {143, 1},
+            population.source()->description().revision,
+            {1},
+            {2},
+            *Aabb::fromCorners(origin + Vec3{4, -.25, -.25}, origin + Vec3{4.5, .25, .25}),
+            YieldMode::giveWay,
+            false,
+            origin + Vec3{2, 0, 0}};
+        const auto refuge =
+            evaluateYield(population,
+                          directive,
+                          {before, 0, directive.interaction, {LocalFixture::frame, before.time}},
+                          {.125, .5},
+                          f.navigation);
+        require(refuge.preference && refuge.preference->steering,
+                "refuge geometry is a preference");
+        f.intent = *refuge.preference->steering;
+        const AvoidancePhaseInput avoidance{population, 0, {}, nullptr, true, f.plane};
+        const auto result = f.prepare(avoidance);
+        require(result.status == MovementStatus::refused
+                    && result.refusal == MovementRefusal::collision && !f.execution
+                    && f.host.physicsSteps == 0 && f.host.snapshot().state == before.state,
+                "blocked refuge is rejected before movement");
+    }
+}
+
 void avoidPoint() {
     for (const bool ground : {true, false}) {
         for (const double offset : {0., .5, 1.}) {
@@ -2297,6 +2472,10 @@ int main(int argc, char** argv) {
             queueMotion();
         else if (category == "queue-blocked")
             queueBlocked();
+        else if (category == "yield-motion")
+            yieldingMotion();
+        else if (category == "yield-blocked")
+            yieldingBlocked();
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

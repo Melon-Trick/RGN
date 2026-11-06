@@ -290,6 +290,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25a](docs/kernel.md#local-queue) compose le suivi du prédécesseur,
   l'écart entre gabarits et la limite terminale. Les reçus qualifient
   le freinage, l'attente et la reprise sur support et en volume.
+  [T25b](docs/kernel.md#observed-yield) compose cession, refuge et
+  attente jusqu'à libération. Ground et Volume reprennent sous la
+  même autorité après preuve de couverture et règlement du reçu.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

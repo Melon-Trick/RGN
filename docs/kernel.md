@@ -7254,6 +7254,67 @@ Les quatre nouvelles catégories passent sous ASan/UBSan.
 Le formatage et le nommage des fichiers touchés sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="observed-yield"></a>
+
+## Cession de passage sur observations datées — T25b
+
+L'hôte publie la relation de priorité, la zone de conflit
+et la révision de l'interaction. La demande identifie le
+corps qui cède et le corps prioritaire. Le résolveur
+vérifie le repère, le snapshot et l'observation exacte
+du corps qui cède. YIELD prépare l'approche d'une place
+d'attente. GIVE_WAY vise un refuge. Les places gardent
+la zone hors du gabarit à l'arrêt, sous la borne de
+rayon du snapshot. YIELD_UNTIL_CLEAR demande un maintien
+avec une vitesse terminale nulle. L'hôte fournit une
+approche compatible avec sa politique de passage et
+applique cette politique dans la validation du monde.
+
+Le signal de libération déclenche une requête qui
+élargit la zone par les bornes existantes de gabarit,
+de déplacement et de dégagement. L'horizon doit couvrir
+la prochaine phase et rester dans la promesse de la
+population préparée. Un voisin pouvant atteindre la
+zone retarde la reprise, même s'il appartient à une
+autre interaction. Une couverture incomplète, un
+snapshot périmé ou un quota épuisé refuse la décision.
+Le comptage conservatif peut attendre plus longtemps
+qu'une vérification de trajectoires individuelles.
+
+Une reprise rend la main au guidage à la frontière
+de phase. Le builder vérifie l'évitement, la préparation
+physique et le règlement de l'autorité courante.
+Une réservation demanderait de protéger un créneau
+entre les propriétaires. Un simple score de voisinage
+ne distinguerait pas un passage couvert d'une absence
+d'observations.
+[SUMO, priorité et places d'attente](https://sumo.dlr.de/docs/Networks/SUMO_Road_Networks.html) ·
+[Phillips et Likhachev, attente et fenêtre libre](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Van den Berg et al., préférence et évitement](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf)
+
+Le résolveur coûte un crédit initial, puis les crédits
+de la requête de voisinage quand la libération est
+demandée. La requête compte les recouvrements avec une
+sortie vide. Le noyau ne copie aucun index, et la
+mémoire locale est O(1). Le coût de la requête dépend
+des nœuds et des corps visités. La construction du
+snapshot et l'exécution physique sont distinctes.
+
+Sur support et en volume, le banc approche la place
+d'attente, rejoint le refuge puis tient sa position.
+La zone devient libre après le déplacement du corps
+prioritaire. Le guidage reprend seulement après
+règlement du reçu retardé. Le parcours utilise 17
+crédits de décision et 22 pas physiques jusqu'à
+l'arrêt final. Un refuge obstrué est refusé avant
+le premier pas.
+
+Les quatre nouvelles catégories et les vingt-six
+régressions ciblées passent sous Windows et Linux.
+Les quatre nouvelles catégories passent sous ASan/UBSan.
+Le formatage et le nommage des fichiers touchés sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

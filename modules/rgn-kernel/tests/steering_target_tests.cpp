@@ -4,6 +4,7 @@
 #include <rgn/motion/flock.h>
 #include <rgn/motion/formation.h>
 #include <rgn/motion/queue.h>
+#include <rgn/motion/yield.h>
 #include "support/tracking_resource.h"
 #include <array>
 #include <cmath>
@@ -876,6 +877,83 @@ void queueBraking() {
     require(unknown.status == SteeringStatus::missingTargetMotion && !unknown.preference,
             "missing leader velocity is explicit");
 }
+void yieldDecisions() {
+    NeighborhoodFixture f;
+    const std::array actors{f.actor(1, {}), f.actor(2, {4, 0, 0})};
+    const auto population = f.make(actors);
+    const auto revision = population.source()->description().revision;
+    const YieldSettings settings{.125, .5};
+    const YieldObservation observation{actors[0].observation, 0, {142, 1}, {f.frame, 2}};
+    YieldDirective directive{observation.interaction,
+                             revision,
+                             {1},
+                             {2},
+                             *Aabb::fromCorners({3, -.25, -.25}, {4, .25, .25}),
+                             YieldMode::approach,
+                             false,
+                             Vec3{1, 0, 0}};
+    WorkBudget work(4);
+    const auto approach = evaluateYield(population, directive, observation, settings, work);
+    directive.mode = YieldMode::giveWay;
+    directive.waitingPoint = Vec3{0, 0, 1};
+    const auto refuge = evaluateYield(population, directive, observation, settings, work);
+    directive.waitingPoint = Vec3{};
+    const auto waiting = evaluateYield(population, directive, observation, settings, work);
+    directive.waitingPoint = Vec3{2.5, 0, 0};
+    const auto tooClose = evaluateYield(population, directive, observation, settings, work);
+    require(
+        approach.preference && approach.preference->action == YieldAction::approach
+            && approach.preference->steering
+            && approach.preference->steering->target.position == Vec3{1, 0, 0} && refuge.preference
+            && refuge.preference->action == YieldAction::giveWay && refuge.preference->steering
+            && refuge.preference->steering->target.position == Vec3{0, 0, 1} && waiting.preference
+            && waiting.preference->action == YieldAction::hold && waiting.preference->steering
+            && waiting.preference->steering->terminalSpeedLimit == 0
+            && tooClose.status == NeighborStatus::invalidInput && !tooClose.preference
+            && work.used() == 4,
+        "select an approach, a refuge or a hold and require space for the stopped body");
+}
+
+void yieldClearance() {
+    NeighborhoodFixture f;
+    const auto self = f.actor(1, {});
+    const std::array close{self, f.actor(3, {2.5, 0, 0})};
+    const std::array far{self, f.actor(2, {6, 0, 0})};
+    const auto blocked = f.make(close), clear = f.make(far), narrow = f.make(far, {1, 1, 1});
+    const YieldObservation observed{self.observation, 0, {142, 1}, {f.frame, 2}};
+    const YieldSettings settings{.125, .5};
+    YieldDirective directive{observed.interaction,
+                             {},
+                             {1},
+                             {2},
+                             *Aabb::fromCorners({-.25, -.25, -.25}, {.25, .25, .25}),
+                             YieldMode::untilClear,
+                             false,
+                             {}};
+    const auto attempt = [&](const AvoidancePopulation& population, WorkBudget& work) {
+        directive.population = population.source()->description().revision;
+        return evaluateYield(population, directive, observed, settings, work);
+    };
+    const auto claimed = attempt(clear, f.work);
+    directive.released = true;
+    const auto stillBlocked = attempt(blocked, f.work);
+    const auto resume = attempt(clear, f.work);
+    const auto unobserved = attempt(narrow, f.work);
+    WorkBudget insufficient(1);
+    const auto exhausted = attempt(clear, insufficient);
+    auto displaced = self.observation;
+    displaced.state.position.x = .25;
+    const auto stale = evaluateYield(
+        clear, directive, {displaced, 0, observed.interaction, observed.epoch}, settings, f.work);
+    require(claimed.preference && claimed.preference->action == YieldAction::hold
+                && stillBlocked.preference && stillBlocked.preference->action == YieldAction::hold
+                && stillBlocked.preference->possibleBlockers == 1 && resume.preference
+                && resume.preference->action == YieldAction::resume && !resume.preference->steering
+                && unobserved.status == NeighborStatus::missingCoverage && !unobserved.preference
+                && exhausted.status == NeighborStatus::workLimit && !exhausted.preference
+                && stale.status == NeighborStatus::stale && !stale.preference,
+            "resume requires release, complete coverage, no possible blocker and exact self");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -918,6 +996,10 @@ int main(int argc, char** argv) {
             queueOrder();
         else if (name == "queue-braking")
             queueBraking();
+        else if (name == "yield-decisions")
+            yieldDecisions();
+        else if (name == "yield-clearance")
+            yieldClearance();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);
