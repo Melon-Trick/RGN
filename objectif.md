@@ -5,63 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T28a — Rejoindre le guide depuis une pose déviée
+## Tâche courante — T28b — Replanifier depuis l'arrêt confirmé
 
 ### Contexte et exigences
 
-Le cahier des charges demande de choisir entre continuer, réparer,
-replanifier, attendre ou refuser quand le corps observé dévie.
-Le [suivi natif](docs/kernel.md#owner-following) adapte ses phases
-depuis des observations admises. L'[exécution](docs/kernel.md#observed-execution)
-interrompt sur un écart hors contrat et la [session à départ mobile](docs/kernel.md#mobile-navigation)
-sait réparer depuis un départ résolu. Le raccord explicite
-`RESUME_PATH` reste différé. L'utilisateur a demandé ce qui
-arrive après une petite ou une grande déviation, y compris sur
-une route longue. Qualifier d'abord la reprise locale Ground et
-Volume avec les propriétaires existants.
+Le [raccord T28a](docs/kernel.md#guide-recovery) reprend un guide
+Ground ou Volume dans sa fenêtre résidente et conserve l'autorité.
+Lorsqu'un obstacle ou une jonction imposée empêche le raccord, le
+noyau attend le repli physique de l'hôte. La [session à départ mobile](docs/kernel.md#mobile-navigation)
+sait réparer depuis un état canonique de sa source. Relier ces
+deux mécanismes sur un arrêt confirmé, en distinguant une pose
+canonique d'une pose qui demande une nouvelle préparation locale.
+La transition entre fenêtres régionales garde une qualification
+distincte.
 
-### P01 — Décider depuis la faisabilité et la progression observée
+### P01 — Ancrer la nouvelle recherche à la pose qui a réellement arrêté
 
-Sur une frontière d'exécution où la modification est autorisée,
-examiner un nombre borné de points en aval dans le guide résident.
-Préparer la jonction depuis l'état complet observé avec le corps,
-les modèles du profil et le monde courant. Vérifier le volume
-balayé, la continuité d'état, les transitions obligatoires et le
-suffixe qui sera conservé. Publier seulement une jonction admise
-sous la même autorité et son grant. Un point proche qui se trouve
-derrière un mur ou de l'autre côté d'un changement d'appui peut
-être irréalisable. Une distance mondiale seule ne classe donc
-pas l'écart.
+Exiger le reçu d'arrêt appliqué, la libération du propriétaire et
+une observation fraîche du corps. Si la source représente
+exactement l'état arrêté, réutiliser la capacité de changement de
+départ de la stratégie incrémentale. Si la pose est hors des
+états représentés, examiner un raccord physique et borné vers la
+source ou un redémarrage explicite depuis une source qui inclut
+la pose. L'admission doit toujours commencer à la pose observée.
+Le profil, l'objectif et les limites restent explicites.
 
-Si le raccord manque de couverture ou de preuve, conserver le
-mouvement déjà autorisé tant que sa branche sûre reste valide.
-Sinon appliquer le repli physique de l'hôte. La session pourra
-replanifier depuis la pose confirmée à la libération, avec ses
-limites et son solveur existants. Une commande en vol ou de
-résultat inconnu conserve la propriété jusqu'à résolution.
-Éviter le repositionnement, le retour forcé au dernier waypoint
-et la reconstruction du guide mondial à chaque écart.
+Un reçu inconnu, un graphe dont les identifiants sont périmés ou
+un ancrage sans couverture suspendent l'admission. Le propriétaire
+précédent reste responsable jusqu'à la libération confirmée. Une
+nouvelle autorité exige une identité distincte et un grant fourni
+par l'appelant. Éviter un point projeté considéré comme déjà
+atteint, une reconstruction systématique du graphe et une relance
+implicite après chaque refus.
+[Koenig et Likhachev, départ mobile](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf) ·
 [Detour, limites des corrections locales](https://recastnav.com/classdtPathCorridor.html) ·
-[Coulter, suivi et visée en avant](https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm) ·
-[Koenig et Likhachev, réparation depuis un départ mobile](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf) ·
-[OMPL, validité de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
 
 ### Critères de fin
 
-1. Qualifier en Ground et Volume un raccord depuis un écart
-   latéral qui conserve la progression et l'identité d'exécution.
-2. Refuser le raccord au travers d'un obstacle ou qui saute une
-   transition obligatoire. Observer le repli ou le statut de
-   replanification depuis l'état physique.
-3. Vérifier les révisions périmées, les quotas et les reçus inconnus
-   sans publier de nouvelle commande sur l'autorité engagée.
-4. Exercer un guide lissé ou régional sans conserver davantage
-   que la fenêtre de reprise configurée. Mesurer les coûts et
-   documenter les cas restant au-delà de cette tranche.
+1. Observer le refus du raccord, le repli et la libération avant
+   la nouvelle admission. Couvrir un reçu inconnu et un état périmé.
+2. Reprendre depuis un arrêt canonique en réutilisant le départ
+   mobile sous son grant. Vérifier l'arrivée et l'identité distincte.
+3. Exercer une pose hors graphe, avec un raccord physiquement
+   admis ou un refus explicite si la source ou le budget manque.
+4. Vérifier ces décisions sur des hôtes Ground et Volume et
+   mesurer les coûts de reprise et de préparation.
 
 ### Prochaine action
 
-Auditer le curseur et les politiques déjà partagés par le suivi
-Ground et Volume. Identifier la frontière où la préparation peut
-lier un raccord à l'état observé sans remplacer la phase engagée.
-Établir les tests de franchissement et de refus sur cette frontière.
+Examiner le contrat de reçu d'interruption et l'API de départ
+mobile de NavigationSession. Établir un parcours complet du
+refus de raccord jusqu'à une nouvelle arrivée observée, puis
+traiter le cas où la pose d'arrêt est absente du graphe.
