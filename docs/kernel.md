@@ -5940,6 +5940,51 @@ temporaire, hors prévision hôte. Les [preuves D72](evidence/predicted-facing.z
 regroupent le contexte, les scripts et 18 journaux en 30 753 octets,
 SHA256 `b7d7ab05dbd4676e9ef9d672feb6113017cd1ee09e24e28e88867f2b83730571`.
 
+<a id="independent-facing-orbit"></a>
+
+## Orbite avec cible de regard indépendante — T24a
+
+`PathSteeringAxes::facingTarget` sélectionne le point commun
+de translation ou la cible indépendante. Le choix appartient
+à la section de suivi orienté du profil. Le monde renvoie les
+deux cibles dans le même `PathSteeringObservation`. Une cible
+statique appartient au repère et à l'instant du snapshot.
+Une cible cinématique peut avoir son propre instant d'échantillonnage,
+avec le repère, la révision et la fenêtre de validité du registre.
+
+La recette compose `maintain-range` et `strafe` autour du centre,
+avec `face-target` sur la seconde cible. Le mode commun reste
+le choix par défaut, y compris pour CIRCLE_STRAFE. Le mode
+indépendant rend `missingData` si la cible manque et réutilise
+les refus de fraîcheur et de repère du registre. Le calcul fait
+un choix et construit une vue locale en O(1) temps et mémoire.
+Il ne retient pas le snapshot. Le registre, l'hôte et la validation
+physique conservent leurs propres coûts sous les quotas existants.
+Une stratégie dédiée dupliquerait les calculs des trois axes.
+Deux lectures hôtes risqueraient de combiner des révisions distinctes.
+[Reynolds, composition et locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
+[Khatib, position et orientation de la tâche](https://khatib.stanford.edu/publications/pdfs/Khatib_1987_RA.pdf) ·
+[LaValle, validation dans l'espace des configurations](https://lavalle.pl/planning/ch5.pdf)
+
+Les parcours Ground via Plan et Volume via Session comparent
+deux exécutions du même arc. Les positions et vitesses linéaires
+observées restent égales. La seconde cible inverse le premier
+virage, et le corps conserve la même autorité jusqu'à la pose
+finale du guide. Trois autres catégories couvrent les cibles
+absentes, périmées ou hors repère, le contact du corps tournant
+et le dépassement d'accélération lors du retour à la pose finale.
+Un refus pendant le trajet conserve l'autorité jusqu'au reçu
+d'arrêt. Les jonctions verrouillées gardent la pose du guide.
+
+Les 45 tests ciblés passent sous Windows et Linux. Les cinq
+catégories de la recette passent également sous ASan/UBSan.
+Le formatage et les quatre fichiers C++ touchés passent
+le contrôle de nommage.
+Le corpus qualifie le suivi d'un arc fourni et une rotation
+autorisée par les hôtes de test. La génération d'orbites,
+le couplage avec l'évitement et le raccord Studio ne font pas
+partie de cette validation.
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

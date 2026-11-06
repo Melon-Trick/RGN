@@ -30,5 +30,6 @@ private:
     SourceRevision frame_;
     std::pmr::string radial_, tangential_, facing_;
     std::optional<Vec3> tangentNormal_, facingNormal_, reversalAxis_;
+    PathFacingTarget facingTarget_;
 };
 }

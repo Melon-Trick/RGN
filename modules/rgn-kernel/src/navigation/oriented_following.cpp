@@ -13,6 +13,8 @@ bool validOrientedFollowing(const PathFollowingSettings& settings,
            && !settings.maximumLookAheadPhases && !settings.avoidance && weights.empty()
            && std::isfinite(settings.maximumPhaseCost) && settings.maximumPhaseCost >= 0
            && !axes.facing.empty() && hasTangent == axes.tangentNormal.has_value()
+           && (axes.facingTarget == PathFacingTarget::translation
+               || axes.facingTarget == PathFacingTarget::independent)
            && (!axes.tangentNormal || axes.tangentNormal->unit())
            && (!axes.facingNormal || axes.facingNormal->unit())
            && (!axes.reversalAxis || axes.reversalAxis->unit());
@@ -43,7 +45,7 @@ OrientedFollowing::OrientedFollowing(SteeringFollowingWorld& world,
     : world_(world), frame_(frame), radial_(axes.radial, &memory),
       tangential_(axes.tangential, &memory), facing_(axes.facing, &memory),
       tangentNormal_(axes.tangentNormal), facingNormal_(axes.facingNormal),
-      reversalAxis_(axes.reversalAxis) {}
+      reversalAxis_(axes.reversalAxis), facingTarget_(axes.facingTarget) {}
 
 void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
                                  const MovementPhaseContext& phase,
@@ -99,6 +101,16 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
         target.endpoint = {MovementStatus::stale, MovementRefusal::none, {}};
         return;
     }
+    std::optional<SteeringTarget> facingTarget;
+    if (facingTarget_ == PathFacingTarget::independent) {
+        if (!observed.facingTarget) {
+            target.endpoint = {MovementStatus::missingData, MovementRefusal::none, {}};
+            return;
+        }
+        const auto& observedTarget = *observed.facingTarget;
+        facingTarget = SteeringTarget{observedTarget.position,
+                                      observedTarget.motion ? &*observedTarget.motion : nullptr};
+    }
     const SteeringComposition composition{
         {observed.target, observed.targetMotion ? &*observed.targetMotion : nullptr},
         radial_.empty() ? std::nullopt : std::optional<std::string_view>{radial_},
@@ -108,7 +120,7 @@ void OrientedFollowing::evaluate(PathFollowingEvaluation& out,
                               &observed.facing,
                               facingNormal_,
                               reversalAxis_,
-                              {},
+                              facingTarget,
                               observed.displacementPrediction ? &*observed.displacementPrediction
                                                               : nullptr}};
     const auto preference = registry.compose(

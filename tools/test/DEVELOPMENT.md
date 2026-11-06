@@ -299,6 +299,11 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24a couvre la [cible de regard indépendante](../../docs/kernel.md#independent-facing-orbit).
+Cibler `^rgn[.](oriented-following-|steering-(axes|execution)-|path-following-)`.
+Rejouer les cinq catégories `independent-*` sous ASan/UBSan.
+Le corpus compare la trajectoire linéaire en cible commune et indépendante.
+
 T16j/D72 couvre la visée sur un déplacement prévu. Cibler
 `rgn.steering-axes-`, `rgn.steering-execution-` et `rgn.oriented-following-`.
 Rejouer les deux cas de registre et les trois cas physiques

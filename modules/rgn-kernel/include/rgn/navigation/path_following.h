@@ -28,9 +28,18 @@ struct PathFollowingPermissions {
     std::span<const std::shared_ptr<const MovementModel>> models;
     std::span<const std::size_t> fixedJunctions; // strictly increasing, [1,P)
 };
+enum class PathFacingTarget {
+    translation,
+    independent
+};
 struct PathSteeringAxes {
     std::string_view radial, tangential, facing; // empty radial/tangential disables that axis
     std::optional<Vec3> tangentNormal, facingNormal, reversalAxis;
+    PathFacingTarget facingTarget{PathFacingTarget::translation};
+};
+struct PathSteeringTargetObservation {
+    Vec3 position;
+    std::optional<SteeringTargetMotion> motion{};
 };
 struct PathSteeringObservation {
     MovementBody body;
@@ -40,6 +49,10 @@ struct PathSteeringObservation {
     Vec3 target;
     std::optional<SteeringTargetMotion> targetMotion;
     std::optional<SteeringDisplacementPrediction> displacementPrediction{};
+    // Required for independent facing. Like the translation target, a static
+    // point belongs to the snapshot's frame and time. Motion carries its own
+    // observation epoch and bounds the use of earlier sampled positions.
+    std::optional<PathSteeringTargetObservation> facingTarget{};
 };
 struct PathSteeringObservationResult {
     MovementStatus status;

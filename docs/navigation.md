@@ -376,6 +376,10 @@ la direction est nulle. L'admission continue reste celle de D68.
 prévu du corps dans le même repère et à partir du même instant.
 Le profil borne son horizon et la phase préparée reste soumise
 au contrôle du corps entier.
+[ORBIT_WHILE_FACING](kernel.md#independent-facing-orbit) sépare la
+cible de regard du centre de l'orbite dans le même instantané hôte.
+Le choix est résolu par profil. Les axes et l'admission orientée
+restent communs au suivi d'un arc guidé.
 
 ### Première tranche de préférences
 

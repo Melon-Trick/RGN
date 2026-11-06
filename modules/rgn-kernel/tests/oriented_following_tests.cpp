@@ -159,7 +159,8 @@ public:
                     {basis(angle.angle) * -1, normal * angle.speed, {activeFrame, o.time}},
                     center,
                     motion,
-                    forecast}};
+                    forecast,
+                    facingTarget}};
     }
     MovementEndpointResult resolveSteering(const SteeringLocomotionInput& input,
                                            WorkContext& work) override {
@@ -287,6 +288,7 @@ public:
     MovementObservation current;
     SourceRevision activeFrame{frame};
     std::span<const MovementState> previewPath;
+    std::optional<PathSteeringTargetObservation> facingTarget;
     double previewHorizon{.375}, firstRequestedAngularSpeed{};
     unsigned stalePreviewAt{};
     double obstacleRadius{};
@@ -687,15 +689,20 @@ enum class FacingCase {
     target,
     velocity,
     pause,
-    prediction
+    prediction,
+    independent,
+    independentCollision
 };
 struct OwnerFixture : Fixture {
     explicit OwnerFixture(bool persistent,
                           bool capable = true,
                           std::size_t policyBytes = 8192,
                           FacingCase facing = FacingCase::target)
-        : Fixture(!persistent, false, false), snapshot(std::make_shared<PlanningWorld>(host)) {
-        if (facing != FacingCase::target) {
+        : Fixture(!persistent, facing == FacingCase::independentCollision, false),
+          snapshot(std::make_shared<PlanningWorld>(host)) {
+        const bool independent =
+            facing == FacingCase::independent || facing == FacingCase::independentCollision;
+        if (!independent && facing != FacingCase::target) {
             for (auto& state : states)
                 state.hostState = encode(facing == FacingCase::prediction ? -1.47 : -1.2, 0);
         }
@@ -723,11 +730,14 @@ struct OwnerFixture : Fixture {
         host.current.state = states.front();
         const auto common = ownerSettings(*this, persistent);
         const auto strategy = facing == FacingCase::prediction ? steeringAlgorithms::lookAhead
-                              : facing == FacingCase::target   ? steeringAlgorithms::faceTarget
-                                                               : steeringAlgorithms::faceVelocity;
+                              : independent || facing == FacingCase::target
+                                  ? steeringAlgorithms::faceTarget
+                                  : steeringAlgorithms::faceVelocity;
         std::string key(strategy);
         NavigationOverrides overrides{};
         overrides.following = orientedSettings(*this, key, policyBytes);
+        if (independent)
+            overrides.following->oriented->facingTarget = PathFacingTarget::independent;
         if (facing == FacingCase::pause) {
             auto& axes = *overrides.following->oriented;
             axes.radial = {};
@@ -805,6 +815,144 @@ struct OwnerFixture : Fixture {
     std::unique_ptr<NavigationPlan> plan;
     std::unique_ptr<NavigationSession> session;
 };
+
+ExecutionProposal propose(OwnerFixture& f) {
+    if (f.plan)
+        return f.execution->propose(f.host.current, tick);
+    return f.session->propose(f.host.current, tick).value();
+}
+
+void independentArc(bool persistent) {
+    OwnerFixture common(persistent);
+    OwnerFixture separate(persistent, true, 8192, FacingCase::independent);
+    separate.host.facingTarget = PathSteeringTargetObservation{
+        separate.host.center - cross(separate.host.normal, radial) * 2.0};
+    for (auto* fixture : {&common, &separate}) {
+        require(fixture->follow(fixture->input(fixture->prepared()->revision())).committed,
+                "admit the configured arc");
+    }
+    bool differentHeading{};
+    for (std::size_t phase = 1; phase < common.states.size(); ++phase) {
+        common.step(ExecutionEvent::began);
+        separate.step(ExecutionEvent::began);
+        for (unsigned step = 0; step < 2; ++step) {
+            const bool final = phase + 1 == common.states.size() && step == 1;
+            const auto event = final ? ExecutionEvent::completed : ExecutionEvent::advanced;
+            common.step(event);
+            separate.step(event);
+            const auto& shared = common.host.current;
+            const auto& other = separate.host.current;
+            differentHeading |= shared.state.hostState != other.state.hostState;
+            require(shared.state.position == other.state.position
+                        && shared.state.velocity == other.state.velocity
+                        && (other.state.position - separate.host.center).length() > 3.8
+                        && other.owner == (final ? std::nullopt : std::optional{grant}),
+                    "look target changes rotation while preserving the orbit and ownership");
+        }
+    }
+    require(common.host.firstRequestedAngularSpeed < -.1
+                && separate.host.firstRequestedAngularSpeed > .1 && differentHeading
+                && separate.host.sweeps == 4 && separate.host.observations == 3
+                && separate.host.current.state.hostState == separate.states.back().hostState,
+            "separate look target reverses the turn with a checked sweep and final pose");
+}
+
+void independentObservations() {
+    for (const bool persistent : {false, true}) {
+        OwnerFixture f(persistent, true, 8192, FacingCase::independent);
+        require(f.follow(f.input(f.prepared()->revision())).committed, "admit independent facing");
+        const auto absent = propose(f);
+        require(!absent.command
+                    && absent.update.report.problem.movement == MovementStatus::missingData
+                    && f.host.resolutions == 0 && !f.host.current.owner,
+                "missing look target cannot fall back to the orbit center");
+
+        OwnerFixture moving(persistent, true, 8192, FacingCase::independent);
+        auto& host = moving.host;
+        host.facingTarget =
+            PathSteeringTargetObservation{host.center - cross(host.normal, radial) * 2.4};
+        require(moving.follow(moving.input(moving.prepared()->revision())).committed,
+                "admit independent facing with an observed target");
+        moving.step(ExecutionEvent::began);
+        moving.step(ExecutionEvent::advanced);
+        moving.step(ExecutionEvent::advanced);
+        const auto before = host.current;
+        host.facingTarget->motion =
+            SteeringTargetMotion{{}, frame, {39, 2}, before.time - 1, before.time - tick};
+        const auto expired = propose(moving);
+        require(!expired.command && expired.update.report.problem.movement == MovementStatus::stale
+                    && host.resolutions == 1 && host.sweeps == 1
+                    && host.current.version == before.version && host.current.owner == grant,
+                "expired look target keeps authority and never reaches locomotion");
+        moving.step(ExecutionEvent::interrupted);
+
+        OwnerFixture mismatched(persistent, true, 8192, FacingCase::independent);
+        auto& otherHost = mismatched.host;
+        otherHost.facingTarget =
+            PathSteeringTargetObservation{otherHost.center,
+                                          SteeringTargetMotion{{},
+                                                               {frame.identity, frame.revision + 1},
+                                                               {39, 1},
+                                                               otherHost.current.time,
+                                                               otherHost.current.time + interval}};
+        require(mismatched.follow(mismatched.input(mismatched.prepared()->revision())).committed,
+                "admit the guide before reading its live look target");
+        const auto wrongFrame = propose(mismatched);
+        require(!wrongFrame.command
+                    && wrongFrame.update.report.problem.movement == MovementStatus::invalidInput
+                    && otherHost.resolutions == 0 && otherHost.sweeps == 0
+                    && !otherHost.current.owner,
+                "look target in another frame is refused before the first command");
+    }
+}
+
+void independentCollision() {
+    for (const bool persistent : {false, true}) {
+        OwnerFixture f(persistent, true, 8192, FacingCase::independentCollision);
+        f.host.facingTarget =
+            PathSteeringTargetObservation{f.host.center + cross(f.host.normal, radial) * .01};
+        require(f.follow(f.input(f.prepared()->revision())).committed,
+                "admit the unobstructed guide");
+        for (unsigned phase = 0; phase < 2; ++phase) {
+            f.step(ExecutionEvent::began);
+            f.step(ExecutionEvent::advanced);
+            f.step(ExecutionEvent::advanced);
+        }
+        const auto before = f.host.current;
+        const auto collision = propose(f);
+        require(!collision.command
+                    && collision.update.report.problem.refusal == MovementRefusal::collision
+                    && f.host.sweeps == 3 && f.host.current.version == before.version
+                    && f.host.current.owner == grant,
+                "independent look still requires the entire turning body to clear");
+        f.step(ExecutionEvent::interrupted);
+        require(!f.host.current.owner, "the stop receipt releases authority");
+    }
+}
+
+void independentLimits() {
+    for (const bool persistent : {false, true}) {
+        OwnerFixture f(persistent, true, 8192, FacingCase::independent);
+        f.host.facingTarget =
+            PathSteeringTargetObservation{f.host.center - cross(f.host.normal, radial) * 2.4};
+        require(f.follow(f.input(f.prepared()->revision())).committed,
+                "admit the arc with the original limits");
+        for (unsigned phase = 0; phase < 3; ++phase) {
+            f.step(ExecutionEvent::began);
+            f.step(ExecutionEvent::advanced);
+            f.step(ExecutionEvent::advanced);
+        }
+        const auto before = f.host.current;
+        const auto exceedsLimit = propose(f);
+        require(!exceedsLimit.command
+                    && exceedsLimit.update.report.problem.refusal == MovementRefusal::acceleration
+                    && f.host.sweeps == 4 && f.host.current.version == before.version
+                    && f.host.current.owner == grant,
+                "return to the fixed final pose cannot exceed angular acceleration");
+        f.step(ExecutionEvent::interrupted);
+        require(!f.host.current.owner, "the stop receipt releases authority");
+    }
+}
 
 void ownerArc(bool persistent, bool velocityFacing = false) {
     OwnerFixture f(
@@ -1020,6 +1168,16 @@ int main(int argc, char** argv) {
             lookAheadArc(true);
         else if (category == "look-ahead-epochs")
             lookAheadEpochs();
+        else if (category == "independent-plan")
+            independentArc(false);
+        else if (category == "independent-session")
+            independentArc(true);
+        else if (category == "independent-observations")
+            independentObservations();
+        else if (category == "independent-collision")
+            independentCollision();
+        else if (category == "independent-limits")
+            independentLimits();
         else
             require(false, "unknown contract");
         return 0;
