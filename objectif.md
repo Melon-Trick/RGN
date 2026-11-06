@@ -198,11 +198,39 @@ révisions avant et après le franchissement, le repli et le quota cumulé.
 Les 43 tests ciblés et les consommateurs SDK passent sur les deux OS.
 Quinze cas passent sous ASan/UBSan.
 
+### P05 — Relais natif courbe et branche de freinage
+
+Le banc conserve les essais au repos et donne une vitesse longitudinale
+aux ancres d'entrée du nouveau parcours. Les détours peuvent alors courber
+entre les ancres. Le monde du banc contrôle l'enveloppe de chaque intervalle
+contre les obstacles dilatés du rayon du corps, subdivise les intervalles
+ambigus sous une profondeur et un crédit finis, et refuse les cas indécidables.
+L'hôte intègre la cubique en base Hermite séparément du modèle RGN.
+
+Une corde ou des points échantillonnés laisseraient un contact intermédiaire
+sans preuve. Une résolution analytique de toutes les intersections ajouterait
+un second oracle cubique propre au banc. Les enveloppes subdivisées peuvent
+refuser une trajectoire valide près d'un obstacle. Elles ne qualifient que le
+corps de test fixe et les parois statiques. Le permis est révocable au port.
+Le banc contrôle avant le passage la branche de freinage en ligne droite
+sous réaction au sol ou maintien en vol. Il la mesure après un refus de la
+transition et conserve les deux fenêtres jusqu'au reçu d'interruption.
+Les trajets de 4 et 12 fenêtres distinguent la somme des résidences
+régionales du pic PMR total, scratch inclus, sans cache externe.
+[LaValle, §5.3.4](https://lavalle.pl/planning/ch5.pdf),
+[Kielas-Jensen et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC8915131/),
+[Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf).
+
+### Validation de P05
+
+[D91](docs/kernel.md#native-moving-regional-handoff) qualifie les détours
+courbes, les reçus du relais et le freinage après révocation. Le pic PMR
+reste à 93 888 octets Ground et 12 136 Volume, pour 4 et 12 fenêtres.
+Les 18 tests ciblés passent sous Windows et Linux et les quatre nouvelles
+catégories passent sous ASan/UBSan. Le reçu d'arrêt libère les régions.
+Le guide courant reste possédé jusqu'à destruction de l'exécution.
+
 ### Prochaine action
 
-Qualifier le même relais avec des guides multi-phases produits à la
-demande par Ground et Volume. Contrôler la trajectoire complète lorsque
-les vitesses d'extrémité courbent le mouvement, le maintien de l'autorité
-au port et la durée globale après plusieurs transferts. Mesurer la
-résidence native avec deux fenêtres simultanées et vérifier le repli
-physique d'un port devenu indisponible.
+Terminer T19c dans le périmètre des ports déclarés et ouvrir T19d pour
+le choix global des ports et le raffinement par fenêtre.

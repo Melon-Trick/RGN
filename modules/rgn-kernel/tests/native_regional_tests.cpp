@@ -23,6 +23,8 @@ constexpr SourceRevision worldRevision{51, 1}, modelRevision{52, 1};
 constexpr Vec3 atlasOrigin{1024, -2048, 4096}, fixtureGravity{0, -8, 0};
 constexpr double tileSize = 16, wallBegin = 6, wallEnd = 10, wallTop = 5;
 constexpr double radius = .25, reach = 10, duration = 2, step = 1;
+constexpr Vec3 portVelocity{1, 0, 0};
+constexpr unsigned sweepDepth = 8;
 constexpr std::uint64_t firstRegion = 100, credits = 20'000'000;
 constexpr std::size_t windowBytes = 1 << 20;
 constexpr SearchState entryId{0}, exitId{1};
@@ -43,8 +45,11 @@ std::optional<MovementSupport> support(Domain domain) noexcept {
 Vec3 origin(std::uint64_t tile) noexcept {
     return atlasOrigin + Vec3{tileSize * static_cast<double>(tile), 0, 0};
 }
-MovementState anchor(Domain domain, bool exit) noexcept {
-    return {{exit ? 14. : 2., domain == Domain::ground ? radius : 3., 4}, {}, support(domain), 7};
+MovementState anchor(Domain domain, bool exit, bool moving = false) noexcept {
+    return {{exit ? 14. : 2., domain == Domain::ground ? radius : 3., 4},
+            moving && !exit ? portVelocity : Vec3{},
+            support(domain),
+            7};
 }
 
 struct TileGeometry final : GroundStateSampler, VolumeGeometry {
@@ -107,11 +112,13 @@ struct Tile {
 
 struct Atlas final : RegionalMovementProvider {
     Domain domain;
+    bool moving;
     std::shared_ptr<const MovementModel> movement;
     std::optional<std::uint64_t> absent;
     std::size_t loads{};
 
-    explicit Atlas(Domain domain) : domain(domain), movement(model(domain)) {}
+    explicit Atlas(Domain domain, bool moving = false)
+        : domain(domain), moving(moving), movement(model(domain)) {}
 
     RegionalMovementRequest request(std::uint64_t index, bool open = true) const {
         return {{{firstRegion + index, 1}, entryId},
@@ -142,7 +149,7 @@ struct Atlas final : RegionalMovementProvider {
                                                                 : Status::invalid;
         require(built.mesh->polygons().size() > 1, "Ground region has native polygon detail");
         tile.mesh = std::move(built.mesh);
-        const std::array anchors{anchor(domain, false), anchor(domain, true)};
+        const std::array anchors{anchor(domain, false, moving), anchor(domain, true, moving)};
         auto source = buildGroundMovementSource(*tile.mesh,
                                                 tile.geometry,
                                                 choices,
@@ -182,8 +189,8 @@ struct Atlas final : RegionalMovementProvider {
         tile.volume = std::move(built.volume);
         const std::array variants{VolumeMovementVariant{{}, 7}};
         auto source = buildVolumeMovementSource(*tile.volume,
-                                                anchor(domain, false),
-                                                anchor(domain, true),
+                                                anchor(domain, false, moving),
+                                                anchor(domain, true, moving),
                                                 variants,
                                                 choices,
                                                 body,
@@ -224,6 +231,11 @@ struct Atlas final : RegionalMovementProvider {
     }
 };
 
+MovementBodyCheck wholeMovement(MovementStatus status,
+                                MovementRefusal refusal = MovementRefusal::none) {
+    return {status, refusal, MovementCoverage::wholeMovement, worldRevision};
+}
+
 struct PhysicalWorld final : MovementWorld {
     Domain domain;
     bool blockedPort;
@@ -239,29 +251,75 @@ struct PhysicalWorld final : MovementWorld {
         return p.x >= 0 && p.y >= radius && p.y <= tileSize - radius && p.z >= radius
                && p.z <= tileSize - radius && (domain != Domain::ground || p.y == radius);
     }
+    MovementStatus sweep(MovementTrajectory& trajectory,
+                         double begin,
+                         double end,
+                         unsigned depth,
+                         WorkContext& context) const {
+        const auto bounds = trajectory.bounds(begin, end);
+        if (bounds.status != MovementStatus::ready)
+            return bounds.status;
+        if (!bounds.bounds)
+            return MovementStatus::unsupported;
+        const auto low = bounds.bounds->minimum() - atlasOrigin;
+        const auto high = bounds.bounds->maximum() - atlasOrigin;
+        // Ground Y is constant by the cubic endpoint conditions checked below.
+        // All walls span the permitted Y range, so only X/Z separate them.
+        const bool inBounds =
+            low.x >= 0 && low.z >= radius && high.z <= tileSize - radius
+            && (domain == Domain::ground || (low.y >= radius && high.y <= tileSize - radius));
+        if (inBounds) {
+            const auto first = std::floor((low.x - radius) / tileSize);
+            const auto last = std::floor((high.x + radius) / tileSize);
+            bool clear = true;
+            for (auto tile = first; tile <= last; ++tile) {
+                if (!context.work.consume(1))
+                    return MovementStatus::workLimit;
+                if (low.x <= tile * tileSize + wallEnd + radius
+                    && high.x >= tile * tileSize + wallBegin - radius
+                    && low.z <= wallTop + radius) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (clear)
+                return MovementStatus::ready;
+        }
+        if (depth == 0)
+            return MovementStatus::refused;
+        // At most O(K * 2^D) work and O(D) stack for K strips per bound and
+        // depth D. Outward model bounds certify each interval, including all
+        // unsampled times. Ambiguity at the depth limit never admits motion.
+        const auto middle = begin + (end - begin) * .5;
+        const auto left = sweep(trajectory, begin, middle, depth - 1, context);
+        return left == MovementStatus::ready ? sweep(trajectory, middle, end, depth - 1, context)
+                                             : left;
+    }
     MovementBodyCheck validate(const MovementCandidate& candidate,
-                               MovementTrajectory&,
+                               MovementTrajectory& trajectory,
                                WorkContext& context) override {
-        const auto answer = [](MovementStatus status,
-                               MovementRefusal refusal = MovementRefusal::none) {
-            return MovementBodyCheck{
-                status, refusal, MovementCoverage::wholeMovement, worldRevision};
-        };
         const auto& request = candidate.request();
         const auto expected = support(domain);
         if (candidate.modelRevision() != modelRevision || request.body.value != body.value
-            || request.initial.velocity != Vec3{} || request.terminal.velocity != Vec3{}
+            || (domain == Domain::ground
+                && (request.initial.velocity.y != 0 || request.terminal.velocity.y != 0))
             || request.initial.support != expected || request.terminal.support != expected
             || request.initial.hostState != 7 || request.terminal.hostState != 7)
-            return answer(MovementStatus::unsupported, MovementRefusal::capability);
+            return wholeMovement(MovementStatus::unsupported, MovementRefusal::capability);
         auto a = request.initial.position - atlasOrigin,
              b = request.terminal.position - atlasOrigin;
         if (!inSection(a) || !inSection(b))
-            return answer(MovementStatus::refused, MovementRefusal::collision);
+            return wholeMovement(MovementStatus::refused, MovementRefusal::collision);
         if (b.x < a.x)
             std::swap(a, b);
         if (blockedPort && a.x < tileSize && b.x >= tileSize)
-            return answer(MovementStatus::refused, MovementRefusal::collision);
+            return wholeMovement(MovementStatus::refused, MovementRefusal::collision);
+        if (request.initial.velocity != Vec3{} || request.terminal.velocity != Vec3{}) {
+            const auto status = sweep(trajectory, 0, request.duration, sweepDepth, context);
+            return wholeMovement(status,
+                                 status == MovementStatus::refused ? MovementRefusal::collision
+                                                                   : MovementRefusal::none);
+        }
         // Rest-to-rest cubic follows the segment monotonically. Intersect its
         // X interval with each touched expanded wall, then bound Z on that
         // interval. Full-height walls and a convex cross-section remove any
@@ -270,7 +328,7 @@ struct PhysicalWorld final : MovementWorld {
         const auto last = std::floor((b.x + radius) / tileSize);
         for (auto tile = first; tile <= last; ++tile) {
             if (!context.work.consume(1))
-                return answer(MovementStatus::workLimit);
+                return wholeMovement(MovementStatus::workLimit);
             const auto lo = std::max(a.x, tile * tileSize + wallBegin - radius);
             const auto hi = std::min(b.x, tile * tileSize + wallEnd + radius);
             if (lo > hi)
@@ -278,9 +336,9 @@ struct PhysicalWorld final : MovementWorld {
             const auto z = [&](double x) { return a.z + (b.z - a.z) * ((x - a.x) / (b.x - a.x)); };
             const auto clearance = a.x == b.x ? std::min(a.z, b.z) : std::min(z(lo), z(hi));
             if (clearance <= wallTop + radius)
-                return answer(MovementStatus::refused, MovementRefusal::collision);
+                return wholeMovement(MovementStatus::refused, MovementRefusal::collision);
         }
-        return answer(MovementStatus::ready);
+        return wholeMovement(MovementStatus::ready);
     }
 };
 
@@ -321,6 +379,21 @@ void hold(MovementObservation& observation, const PhysicalWorld& world) {
     observation.state.velocity = observation.state.velocity + acceleration * step;
     observation.time += step;
     ++observation.version;
+}
+
+MovementState integrate(const MovementRequest& movement, double time) {
+    const auto u = time / movement.duration;
+    const auto u2 = u * u, u3 = u2 * u;
+    const auto delta = movement.terminal.position - movement.initial.position;
+    const auto v0 = movement.initial.velocity, v1 = movement.terminal.velocity;
+    // Evaluate in Hermite form independently of the model's Bernstein form.
+    return {movement.initial.position + delta * (3 * u2 - 2 * u3)
+                + v0 * (movement.duration * (u3 - 2 * u2 + u))
+                + v1 * (movement.duration * (u3 - u2)),
+            delta * ((6 * u - 6 * u2) / movement.duration) + v0 * (3 * u2 - 4 * u + 1)
+                + v1 * (3 * u2 - 2 * u),
+            movement.initial.support,
+            movement.initial.hostState};
 }
 
 struct Metrics {
@@ -379,12 +452,7 @@ Metrics run(Domain domain, std::uint64_t count) {
                     require(observed.owner == command.execution(),
                             "moving under the existing grant");
                     const auto before = observed.state.position;
-                    const auto u = command.end() / movement.duration;
-                    const auto delta = movement.terminal.position - movement.initial.position;
-                    // Independent closed-form position/velocity, with fixed endpoints at rest.
-                    observed.state.position =
-                        movement.initial.position + delta * (u * u * (3 - 2 * u));
-                    observed.state.velocity = delta * (6 * u * (1 - u) / movement.duration);
+                    observed.state = integrate(movement, command.end());
                     observed.time += command.end() - command.begin();
                     const auto after = observed.state.position;
                     if (before.x < gate && after.x >= gate) {
@@ -457,6 +525,294 @@ void rolling(Domain domain) {
             "same peak native residency as route length grows at fixed resolution");
 }
 
+struct PortPermit {
+    SourceRevision id, from, to;
+    MovementState frontier;
+    bool available = true;
+};
+
+struct MovingHost {
+    const PhysicalWorld& world;
+    MovementObservation observed;
+    SourceRevision region;
+    std::optional<PortPermit> permit;
+    bool brakingReserved{};
+
+    MovementState brake(const MovementState& state, double time) const {
+        require(state.velocity == portVelocity && state.support == support(world.domain),
+                "supported or hovering frontier with declared velocity");
+        // Unit-mass host applies horizontal deceleration and cancels gravity
+        // with floor reaction or thrust. The reserved branch is monotone in X.
+        const auto acceleration = world.gravity() + Vec3{-1, 8, 0};
+        auto result = state;
+        result.position =
+            state.position + state.velocity * time + acceleration * (.5 * time * time);
+        result.velocity = state.velocity + acceleration * time;
+        return result;
+    }
+
+    ExecutionReceipt apply(const MovementCommand& command) {
+        const auto token = command.regionalContinuation();
+        const auto kind = command.kind();
+        const auto& movement = command.candidate().request();
+        require(command.before().version == observed.version
+                    && command.before().state == observed.state
+                    && command.before().owner == observed.owner
+                    && command.before().source == observed.source
+                    && command.before().time == observed.time && movement.body.value == body.value,
+                "the host receives its current observation and body");
+        if (token) {
+            require(permit && token == permit->id && region == permit->from,
+                    "host verifies permit and outgoing revision");
+            if (!permit->available)
+                return {command.execution(),
+                        command.sequence(),
+                        ExecutionReceiptStatus::declined,
+                        {ExecutionIssue::movementFailure, MovementStatus::stale},
+                        observed};
+        }
+        const bool transfer = token && kind == MovementCommandKind::transition;
+        if (kind != MovementCommandKind::interrupt)
+            require(command.regionalRevision() == (transfer ? permit->to : region),
+                    "host verifies incoming or active revision");
+        if (kind == MovementCommandKind::begin || kind == MovementCommandKind::transition) {
+            require(observed.state == movement.initial
+                        && (kind == MovementCommandKind::begin
+                                ? !observed.owner
+                                : observed.owner == command.execution()),
+                    "new phase starts from the actual state, preserving the current grant");
+            observed.owner = command.execution();
+            if (transfer) {
+                require(brakingReserved && observed.state == permit->frontier,
+                        "regional transfer starts at the permitted moving frontier");
+                region = permit->to;
+                brakingReserved = false;
+                permit.reset();
+            }
+        } else if (kind == MovementCommandKind::advance) {
+            require(observed.owner == command.execution(), "advance uses the same physical grant");
+            if (token) {
+                const auto& frontier = permit->frontier;
+                const auto start = frontier.position - atlasOrigin;
+                const auto stop = brake(frontier, step).position - atlasOrigin;
+                const auto tile = std::floor(start.x / tileSize);
+                require(command.phaseFinal() && !command.final() && frontier == movement.terminal
+                            && world.inSection(start) && world.inSection(stop)
+                            && start.x >= tile * tileSize + radius
+                            && stop.x < tile * tileSize + wallBegin - radius,
+                        "the entire monotone brake fits before the first wall of the shared tile");
+                brakingReserved = true;
+            }
+            observed.state = integrate(movement, command.end());
+            observed.time += command.end() - command.begin();
+            if (command.final())
+                observed.owner.reset();
+        } else {
+            require(kind == MovementCommandKind::interrupt && !command.regionalRevision() && !token
+                        && permit && brakingReserved && observed.owner == command.execution()
+                        && observed.state == permit->frontier,
+                    "interruption uses the prechecked brake under the original grant");
+            observed.state = brake(observed.state, step);
+            observed.time += step;
+            observed.owner.reset();
+            brakingReserved = false;
+        }
+        ++observed.version;
+        return {command.execution(),
+                command.sequence(),
+                ExecutionReceiptStatus::applied,
+                {},
+                observed,
+                {},
+                command.regionalRevision(),
+                token};
+    }
+};
+
+struct MovingMetrics {
+    std::uint64_t work{};
+    std::size_t peak{}, jointResidence{}, phases{};
+};
+
+MovingMetrics movingRoute(Domain domain, std::uint64_t count, bool revoke = false) {
+    Atlas atlas(domain, true);
+    PhysicalWorld world(domain);
+    TrackingResource memory;
+    WorkBudget work(credits);
+    MovingMetrics metrics;
+    const auto prepare = [&](std::uint64_t index, std::size_t cap) {
+        auto loaded = RegionalMovementWindow::build(atlas, atlas.request(index), cap, work, memory);
+        require(loaded.status == Status::ready && loaded.window
+                    && loaded.statistics.peakBytes <= cap,
+                "next native window loads within the remaining allowance");
+        auto result = plan(std::move(*loaded.window), world, work, memory);
+        require(result.plan && result.plan->advance(4096).phase == NavigationPhase::ready,
+                "native path clears the wall with moving anchors");
+        return std::move(result.plan);
+    };
+
+    auto first = prepare(0, windowBytes);
+    MovingHost host{world,
+                    {body, world.revision(), 1, 0, first->prepared()->request().initial, {}},
+                    atlas.request(0).revision,
+                    {}};
+    auto phases = first->prepared()->phases().size();
+    const SourceRevision owner{56, 1};
+    auto execution = first->execution(owner);
+    require(bool(execution), "native route has one grant");
+    first.reset();
+    std::uint64_t sequence = 0;
+    const auto propose = [&] {
+        auto next = execution->propose(host.observed, step);
+        require(next.command && next.command->execution() == owner
+                    && next.command->sequence() == ++sequence,
+                "one owner and monotonically ordered commands for the entire route");
+        return *next.command;
+    };
+    for (std::uint64_t index = 0; index < count; ++index) {
+        require(phases >= 3, "native guide has local detour phases before the port");
+        metrics.phases += phases;
+        const auto outgoingBytes = execution->regionalResidentBytes();
+        require(outgoingBytes > 0 && outgoingBytes < windowBytes, "active region is charged");
+        const bool continues = index + 1 < count;
+        std::size_t incomingBytes = 0, incomingPhases = 0;
+        if (continues) {
+            auto next = prepare(index + 1, windowBytes - outgoingBytes);
+            incomingPhases = next->prepared()->phases().size();
+            host.permit = PortPermit{{57, index + 1},
+                                     atlas.request(index).revision,
+                                     atlas.request(index + 1).revision,
+                                     next->prepared()->request().initial};
+            require(next->stageRegional(*execution, host.permit->id, windowBytes)
+                        == MovementStatus::ready,
+                    "stage the next native window under the same regional allowance");
+            const auto joint = execution->regionalResidentBytes();
+            require(joint > outgoingBytes && joint <= windowBytes && memory.live >= joint,
+                    "both native windows are resident and accounted for");
+            incomingBytes = joint - outgoingBytes;
+            metrics.jointResidence = std::max(metrics.jointResidence, joint);
+        }
+        const auto gate = origin(index).x + (wallBegin + wallEnd) / 2;
+        bool crossed = false, curved = false, reachedPort = false;
+        for (std::size_t tick = 0; tick < 3 * phases && !reachedPort; ++tick) {
+            const auto command = propose();
+            const auto before = host.observed.state.position;
+            const auto receipt = host.apply(command);
+            require(receipt.status == ExecutionReceiptStatus::applied,
+                    "native phase accepted by host");
+            execution->acknowledge(receipt);
+            if (command.kind() == MovementCommandKind::advance) {
+                const auto& movement = command.candidate().request();
+                const auto after = host.observed.state.position;
+                crossed |= before.x < gate && after.x >= gate;
+                const auto delta = movement.terminal.position - movement.initial.position;
+                curved |= cross(delta, after - movement.initial.position).length() > 1e-7;
+            }
+            reachedPort = command.final() || command.regionalContinuation().has_value();
+            if (reachedPort)
+                require(command.phaseFinal() && command.final() == !continues,
+                        "only the last port releases physical authority");
+        }
+        const auto elapsed = static_cast<double>(metrics.phases) * duration;
+        require(reachedPort && crossed && curved && host.observed.state.velocity == portVelocity
+                    && host.observed.time == elapsed && execution->report().elapsed == elapsed,
+                "observed curved detour reaches the port at nonzero velocity on the global clock");
+        if (!continues)
+            break;
+        require(host.observed.owner == owner
+                    && execution->regionalResidentBytes() == outgoingBytes + incomingBytes,
+                "frontier receipt keeps authority and both native windows");
+        host.permit->available = !revoke;
+        const auto transfer = propose();
+        require(transfer.kind() == MovementCommandKind::transition
+                    && transfer.regionalContinuation() == host.permit->id,
+                "the successor needs a stamped transition from the exact frontier");
+        const auto receipt = host.apply(transfer);
+        const auto beforeReceipt = memory.live;
+        if (revoke) {
+            require(receipt.status == ExecutionReceiptStatus::declined
+                        && execution->acknowledge(receipt).event == ExecutionEvent::declined
+                        && host.observed.owner == owner
+                        && host.observed.state == host.permit->frontier
+                        && execution->regionalResidentBytes() == outgoingBytes + incomingBytes,
+                    "port revocation has no movement effect and retains both native windows");
+            const auto beforeStop = host.observed;
+            const auto stop = propose();
+            require(execution->acknowledge(host.apply(stop)).event == ExecutionEvent::interrupted
+                        && !execution->arrival() && !host.observed.owner
+                        && host.observed.state.velocity == Vec3{}
+                        && host.observed.state.support == beforeStop.state.support
+                        && host.observed.state.position
+                               == beforeStop.state.position + portVelocity * .5
+                        && host.observed.time == beforeStop.time + step
+                        && execution->regionalResidentBytes() == 0
+                        && memory.live + outgoingBytes + incomingBytes <= beforeReceipt,
+                    "observed brake settles the old authority and releases both windows");
+            execution.reset();
+            require(memory.live == 0, "no PMR allocation survives interrupted execution");
+            return metrics;
+        }
+        require(execution->acknowledge(receipt).event == ExecutionEvent::began
+                    && host.observed.owner == owner && host.observed.time == elapsed
+                    && host.observed.state.velocity == portVelocity
+                    && execution->regionalResidentBytes() == incomingBytes
+                    && memory.live + outgoingBytes <= beforeReceipt,
+                "applied transfer returns the old native window without advancing the clock");
+        phases = incomingPhases;
+    }
+    const auto arrival = execution->arrival();
+    require(arrival && arrival->state == host.observed.state && arrival->time == host.observed.time
+                && !host.observed.owner && host.observed.state.position.x == origin(count).x + 2
+                && atlas.loads == 2 * count && execution->regionalResidentBytes() == 0,
+            "all regions loaded on demand and final arrival releases the last leases");
+    execution.reset();
+    require(memory.live == 0, "all PMR allocations returned after execution");
+    metrics.peak = memory.peak;
+    metrics.work = work.used();
+    std::printf("native-moving domain=%s windows=%llu work=%llu peak=%zu joint=%zu phases=%zu\n",
+                domain == Domain::ground ? "ground" : "volume",
+                static_cast<unsigned long long>(count),
+                static_cast<unsigned long long>(metrics.work),
+                metrics.peak,
+                metrics.jointResidence,
+                metrics.phases);
+    return metrics;
+}
+
+void moving(Domain domain) {
+    const auto shortRoute = movingRoute(domain, 4), longRoute = movingRoute(domain, 12);
+    require(shortRoute.peak == longRoute.peak
+                && shortRoute.jointResidence == longRoute.jointResidence
+                && longRoute.phases == 3 * shortRoute.phases,
+            "two native windows bound the PMR peak independently of route length");
+}
+
+void curvedCollision() {
+    for (const auto domain : {Domain::ground, Domain::volume}) {
+        PhysicalWorld world(domain);
+        TrackingResource memory;
+        WorkBudget work(credits);
+        auto a = anchor(domain, false);
+        a.position = atlasOrigin + Vec3{8, a.position.y, 6};
+        auto b = a;
+        const auto motion = model(domain);
+        const MovementChecks checks{4096, 1e-7, 1e-7};
+        require(prepareMovement(*motion, {a, b, body, duration}, world, checks, work, memory)
+                    .candidate.has_value(),
+                "endpoint chord is clear");
+        a.velocity.z = -8;
+        b.velocity.z = 8;
+        const MovementRequest request{a, b, body, duration};
+        require(integrate(request, step).position.z < atlasOrigin.z + wallTop,
+                "same endpoints but the integrated curve enters the wall");
+        const auto blocked = prepareMovement(*motion, request, world, checks, work, memory);
+        require(blocked.status == MovementStatus::refused
+                    && blocked.refusal == MovementRefusal::collision && !blocked.candidate
+                    && memory.live == 0,
+                "whole-curve validation rejects the hidden contact");
+    }
+}
+
 void coverage() {
     for (const auto domain : {Domain::ground, Domain::volume}) {
         Atlas atlas(domain);
@@ -517,6 +873,15 @@ int main(int argc, char** argv) {
             coverage();
         else if (category == "resources")
             resources();
+        else if (category == "moving-ground")
+            moving(Domain::ground);
+        else if (category == "moving-volume")
+            moving(Domain::volume);
+        else if (category == "moving-revoked") {
+            movingRoute(Domain::ground, 2, true);
+            movingRoute(Domain::volume, 2, true);
+        } else if (category == "curved-collision")
+            curvedCollision();
         else
             return 2;
     } catch (const std::exception& error) {

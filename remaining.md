@@ -291,7 +291,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   maintient le pic PMR sur 4 et 12 fenêtres Ground ou Volume. Le
   [relais en mouvement](docs/kernel.md#moving-regional-handoff) conserve
   le propriétaire dans le corpus analytique avec repli hôte et quota
-  cumulé. La qualification du relais natif et le raffinement global restent ouverts.
+  cumulé. Les [relais natifs](docs/kernel.md#native-moving-regional-handoff)
+  exécutent les détours courbes Ground et Volume sous la même autorité,
+  mesurent un pic stable sur 4 et 12 fenêtres et vérifient le freinage
+  après révocation du permis. Le choix et le raffinement globaux des
+  ports restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

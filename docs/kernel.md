@@ -6561,7 +6561,7 @@ analytiques et le RSS sont hors mesure. Le travail et le nombre de phases
 triplent sur ce corpus à fenêtre constante. Le chargement représente
 83,7 % des crédits Ground. Chaque provider conserve sa propre résolution
 et ses propres transitions. Le passage suivant à vitesse non nulle sous
-la même autorité reste à qualifier.
+la même autorité est qualifié dans [D91](#native-moving-regional-handoff).
 
 La capture CPU Ground sous WSL Debug contient 202 échantillons à 199 Hz,
 sans perte signalée. `prepareMovement` apparaît dans 62,4 % du poids des
@@ -6625,9 +6625,63 @@ Le corpus analytique traverse trois fenêtres à vitesse 1 sous le même
 propriétaire, avec deux transferts et une arrivée à l'instant 6. Les
 révisions périmées avant et après la frontière, le refus hôte, les reçus
 inconnus et les deux quotas sont exercés. La rotation des régions natives
-au repos reste vérifiée par D89. Le relais natif en mouvement et la
-composition avec une politique de suivi restent à qualifier.
+au repos reste vérifiée par D89, et celle en mouvement par
+[D91](#native-moving-regional-handoff). La composition avec une politique
+de suivi reste à qualifier.
 
 Les 43 tests ciblés et les consommateurs des SDK passent sur Windows et
 Linux. Quinze cas passent sous ASan/UBSan. Formatage et nommage vérifiés.
+Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="native-moving-regional-handoff"></a>
+
+## Relais natif à vitesse non nulle — T19c/D91
+
+Les régions Ground et Volume du banc D89 sont chargées à la demande,
+avec un obstacle par tuile et des ancres d'entrée à vitesse longitudinale
+1. Chaque fenêtre contient plusieurs phases de détour et un port. La
+trajectoire exécutée comporte au moins une phase courbe par fenêtre.
+L'hôte intègre les cubiques en base Hermite et renvoie les états obtenus.
+Les vérifications portent sur la vitesse au port, la monotonie des
+numéros de commande, le maintien du propriétaire et l'horloge globale.
+
+Le monde d'essai dilate les parois du rayon du corps puis subdivise les
+intervalles dont l'enveloppe ne prouve pas le dégagement. Pour K bandes
+par intervalle et une profondeur D, le pire cas est O(K × 2^D) en travail
+et O(D) en pile, hors coût de l'oracle de bornes. Le banc utilise D = 8
+et charge le travail à la préparation. Une ambiguïté à cette profondeur
+est un refus. Un cas négatif garde les deux extrémités hors du mur et y
+fait entrer la courbe en changeant leurs vitesses. Une corde ou un relevé
+aux seules extrémités laisserait passer ce contact. La résolution de
+toutes les intersections cubiques aurait ajouté un oracle spécifique.
+[LaValle, §5.3.4](https://lavalle.pl/planning/ch5.pdf),
+[Kielas-Jensen et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC8915131/),
+[Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf).
+
+L'hôte vérifie au préalable que la branche de freinage est libre dans
+la tuile partagée. Il révoque le permis après le passage du port puis
+refuse atomiquement la transition, sans changer l'état observé. Le même
+propriétaire applique une unité de freinage avec réaction au sol ou
+poussée de maintien en vol. Le corps parcourt encore 0,5 unité et
+s'immobilise. Le reçu libère les deux fenêtres sans publier d'arrivée.
+Le guide courant est rendu à la destruction de l'exécution.
+
+| Domaine | Fenêtres | Distance longitudinale | Phases | Crédits cumulés | Pic PMR total (o) | Résidence régionale cumulée maximale (o) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 4 | 64 | 12 | 2 833 433 | 93 888 | 48 800 |
+| Ground | 12 | 192 | 36 | 8 500 361 | 93 888 | 48 800 |
+| Volume | 4 | 64 | 24 | 127 143 | 12 136 | 2 272 |
+| Volume | 12 | 192 | 72 | 381 455 | 12 136 | 2 272 |
+
+Le pic PMR inclut le chargement et la préparation sous leurs quotas
+respectifs. La résidence régionale compte uniquement les deux fenêtres
+adoptées. Les contrôles et données analytiques hors PMR sont exclus.
+Le banc qualifie le relais et sa mémoire sur une suite de ports fournie
+par l'hôte, avec corps fixe et parois statiques. Le choix global des
+ports, la combinaison avec une politique de suivi et les permis Studio
+gardent des validations séparées.
+
+Les compteurs sont identiques sous Windows et Linux. Les 18 tests ciblés
+passent sur les deux OS, dont les quatre nouvelles catégories. Ces quatre
+cas passent également sous ASan/UBSan. Formatage et nommage vérifiés.
 Voir les [commandes](../tools/test/DEVELOPMENT.md).

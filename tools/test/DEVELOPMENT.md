@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T19c/D91 couvre les fenêtres natives relayées à vitesse non nulle.
+Cibler `^rgn[.](native-regional-|regional-movement-|joined-movement-(regional|rotated)$)`
+sous Windows et Linux. Rejouer `moving-ground`, `moving-volume`,
+`moving-revoked` et `curved-collision` dans `rgn.native-regional-sanitized`.
+Les cas de 4 et 12 fenêtres écrivent le travail, le pic PMR total et la
+résidence régionale cumulée sur stdout. Les binaires réutilisent les arbres
+configurés existants.
+
 T19c/D90 couvre le relais régional en mouvement sous la même autorité.
 Cibler `^rgn[.](kernel-build-contract$|regional-movement-|native-regional-|joined-movement-|execution-|sequence-|navigation-following-|navigation-(journeys|snapshot-admission|session-native|session-authority)$|coordination-(receipts|permit-receipt)$)`
 sous Windows et Linux. Rejouer les huit catégories régionales dans
