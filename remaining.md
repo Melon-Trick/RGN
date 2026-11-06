@@ -260,6 +260,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24q](docs/kernel.md#steering-terminal-speed-limit) ajoute un
   plafond terminal par intention, avec contrôle du domaine atteignable,
   de l'évitement et de l'état terminal résolu par l'hôte.
+  [T24r](docs/kernel.md#vertical-steering) compose montée, descente,
+  altitude et profondeur avec un datum et un axe hôte, en conservant
+  la translation tangentielle et les contrôles physiques.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

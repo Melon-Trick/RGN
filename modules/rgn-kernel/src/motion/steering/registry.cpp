@@ -296,12 +296,14 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             const auto& c = *composition;
             const auto bases = unsigned(bool(c.linear)) + bool(c.radial) + bool(c.drive);
             require(bases <= 1, SteeringStatus::invalidInput);
-            const auto count = bases + bool(c.tangential) + bool(c.facing) + bool(c.normal);
+            require(!(c.normal && c.normalVelocity), SteeringStatus::incompatibleAxis);
+            const auto hasNormal = c.normal || c.normalVelocity;
+            const auto count = bases + bool(c.tangential) + bool(c.facing) + hasNormal;
             require(count > 0, SteeringStatus::invalidInput);
             require(count <= settings.maximumTerms, SteeringStatus::termLimit);
             if (c.terminalSpeedLimit) {
                 require(nonnegative(*c.terminalSpeedLimit), SteeringStatus::invalidInput);
-                require(bases || c.tangential || c.normal, SteeringStatus::incompatibleAxis);
+                require(bases || c.tangential || hasNormal, SteeringStatus::incompatibleAxis);
                 require(work.consume(1), SteeringStatus::workLimit);
                 result.terminalSpeedLimit = std::min(*c.terminalSpeedLimit, settings.maximumSpeed);
             }
@@ -310,13 +312,17 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             std::optional<SteeringInput> direct;
             std::optional<SteeringPlaneTarget> planeTarget;
             std::optional<SteeringInput> normal;
+            std::optional<Vec3> normalAxis;
+            const auto requireTargetEpoch = [&](const SteeringEpoch& targetEpoch) {
+                require(epoch && targetEpoch.frame.identity && targetEpoch.frame.revision
+                            && std::isfinite(targetEpoch.time),
+                        SteeringStatus::invalidInput);
+                require(targetEpoch.frame == epoch->frame, SteeringStatus::incompatibleFrame);
+                require(targetEpoch.time == epoch->time, SteeringStatus::staleTarget);
+            };
             if (c.drive) {
                 const auto& setpoint = *c.drive;
-                require(epoch && setpoint.epoch.frame.identity && setpoint.epoch.frame.revision
-                            && std::isfinite(setpoint.epoch.time),
-                        SteeringStatus::invalidInput);
-                require(setpoint.epoch.frame == epoch->frame, SteeringStatus::incompatibleFrame);
-                require(setpoint.epoch.time == epoch->time, SteeringStatus::staleTarget);
+                requireTargetEpoch(setpoint.epoch);
                 direct.emplace(inputFor({}));
                 direct->drive = &setpoint.target;
             }
@@ -351,17 +357,21 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             }
             if (c.normal) {
                 const auto& plane = c.normal->target;
-                const auto axis = plane.normal.unit();
-                require(epoch && plane.epoch.frame.identity && plane.epoch.frame.revision
-                            && std::isfinite(plane.epoch.time) && plane.origin.finite()
-                            && std::isfinite(plane.signedDistance) && axis,
+                normalAxis = plane.normal.unit();
+                require(plane.origin.finite() && std::isfinite(plane.signedDistance) && normalAxis,
                         SteeringStatus::invalidInput);
-                require(plane.epoch.frame == epoch->frame, SteeringStatus::incompatibleFrame);
-                require(plane.epoch.time == epoch->time, SteeringStatus::staleTarget);
-                planeTarget =
-                    SteeringPlaneTarget{plane.origin, *axis, plane.signedDistance, plane.epoch};
+                requireTargetEpoch(plane.epoch);
+                planeTarget = SteeringPlaneTarget{
+                    plane.origin, *normalAxis, plane.signedDistance, plane.epoch};
                 normal.emplace(inputFor({plane.origin}));
                 normal->plane = &*planeTarget;
+            } else if (c.normalVelocity) {
+                require(work.consume(1), SteeringStatus::workLimit);
+                const auto& velocity = *c.normalVelocity;
+                normalAxis = velocity.normal.unit();
+                require(normalAxis && std::isfinite(velocity.signedSpeed),
+                        SteeringStatus::invalidInput);
+                requireTargetEpoch(velocity.epoch);
             }
             const auto* base = c.linear   ? &validate(*c.linear, translation, SteeringAxis::linear)
                                : c.radial ? &validate(*c.radial, translation, SteeringAxis::radial)
@@ -379,9 +389,9 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 base ? std::optional{calculate(*base, direct ? *direct : translation)}
                      : std::nullopt;
             if (baseValue && baseValue->passiveTranslation) {
-                require(!tangent && !correction, SteeringStatus::incompatibleAxis);
+                require(!tangent && !hasNormal, SteeringStatus::incompatibleAxis);
                 result.passiveTranslation = true;
-            } else if (base || tangent || correction) {
+            } else if (base || tangent || hasNormal) {
                 // At most four typed lookups and fixed-dimensional vector arithmetic:
                 // O(K log R) lookup cost for K key characters/R strategies,
                 // O(1) composition scratch plus quota-bounded callback work.
@@ -393,11 +403,12 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                     preferred = c.target.motion ? c.target.motion->velocity : Vec3{};
                 if (tangent)
                     preferred = preferred + *calculate(*tangent, translation).velocity;
-                if (correction) {
-                    const auto axis = planeTarget->normal;
-                    const auto velocity = *calculate(*correction, *normal).velocity;
-                    preferred =
-                        (preferred - axis * dot(preferred, axis)) + axis * dot(velocity, axis);
+                if (normalAxis) {
+                    const auto axis = *normalAxis;
+                    const auto speed = c.normalVelocity
+                                           ? c.normalVelocity->signedSpeed
+                                           : dot(*calculate(*correction, *normal).velocity, axis);
+                    preferred = (preferred - axis * dot(preferred, axis)) + axis * speed;
                 }
                 require(work.consume(1), SteeringStatus::workLimit);
                 result.velocity =

@@ -145,6 +145,13 @@ struct SteeringPlaneRequest {
     std::string_view strategy;
     SteeringPlaneTarget target;
 };
+// World-space normal at the body's exact epoch. The signed speed along its
+// unit direction uses world length/time, including literal zero.
+struct SteeringNormalVelocityTarget {
+    Vec3 normal;
+    double signedSpeed;
+    SteeringEpoch epoch;
+};
 struct SteeringDirectionTarget {
     Vec3 direction;
     double speed;
@@ -191,6 +198,8 @@ struct SteeringComposition {
     // Optional terminal translation speed bound in world units. Must accompany
     // a translation axis. Zero is literal; the profile may tighten the bound.
     std::optional<double> terminalSpeedLimit{};
+    // Direct normal component in place of the plane correction.
+    std::optional<SteeringNormalVelocityTarget> normalVelocity{};
 };
 struct SteeringTerm {
     std::string_view strategy;

@@ -231,7 +231,8 @@ if(BUILD_TESTING)
             look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base
             plane-distance plane-composition plane-validity drive-input drive-composition drive-validity
             acceleration-input acceleration-composition acceleration-validity
-            brake-input brake-composition brake-validity coast-composition speed-limit-composition)
+            brake-input brake-composition brake-validity coast-composition speed-limit-composition
+            normal-velocity-composition normal-velocity-validity)
         add_test(NAME "rgn.steering-axes-${category}" COMMAND rgn.steering-axes-contracts "${category}")
         set_tests_properties("rgn.steering-axes-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -247,7 +248,8 @@ if(BUILD_TESTING)
             plane-realization plane-capability drive-realization drive-constraint
             acceleration-realization acceleration-constraint brake-realization brake-constraint
             coast-realization coast-contracts coast-coverage speed-limit-realization
-            speed-limit-passive speed-limit-avoidance speed-limit-refusals)
+            speed-limit-passive speed-limit-avoidance speed-limit-refusals
+            vertical-rate-realization vertical-datum-realization vertical-refusals)
         add_test(NAME "rgn.steering-execution-${category}" COMMAND rgn.steering-execution-contracts "${category}")
         set_tests_properties("rgn.steering-execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

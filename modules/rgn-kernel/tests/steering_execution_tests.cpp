@@ -985,6 +985,110 @@ void speedLimitRefusals() {
             "the stop is observed before authority is released");
 }
 
+void verticalRateRealization() {
+    for (const auto up : {Vec3{0, 1, 0}, Vec3{0, 0, -1}}) {
+        for (const auto sign : {-1., 1.}) {
+            Fixture f(false);
+            const Vec3 origin{4, 8, 12};
+            f.host.current.state.position = origin;
+            selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{3, 0, 0}});
+            f.composition.normalVelocity = SteeringNormalVelocityTarget{
+                up * 3, 4 * sign, {f.host.steeringFrame(), f.host.current.time}};
+            f.composition.facing = SteeringFacingRequest{steeringAlgorithms::faceTarget,
+                                                         &f.face,
+                                                         {},
+                                                         {},
+                                                         SteeringTarget{origin + Vec3{0, 8, 0}}};
+            f.composition.terminalSpeedLimit = 2.5;
+            const auto result = f.build();
+            require(
+                result.status == MovementStatus::ready
+                    && result.preference.velocity == (Vec3{1.5, 0, 0} + up * (2 * sign))
+                    && result.preference.angularVelocity && f.execution
+                    && f.host.current.state.position == origin,
+                "prepare ascent or descent with a tangent, independent facing and terminal cap");
+            f.tick(ExecutionEvent::began);
+            f.tick(ExecutionEvent::advanced);
+            f.tick(ExecutionEvent::completed);
+            const auto& observed = f.host.current;
+            require(
+                (observed.state.velocity - *result.preference.velocity).length() < 2 * Host::error
+                    && observed.state.velocity.length() <= 2.5
+                    && (observed.state.position - origin - observed.state.velocity * .25).length()
+                           < Host::error
+                    && pose(observed.state.hostState).angle == .5 && !observed.owner,
+                "the physical receipt confirms vertical and tangent progress plus rotation");
+        }
+    }
+}
+
+void verticalDatumRealization() {
+    for (const auto up : {Vec3{0, 1, 0}, Vec3{0, 0, -1}}) {
+        for (const auto sign : {-1., 1.}) {
+            Fixture f(false);
+            const Vec3 datum{4, 8, 12};
+            const auto normal = up * sign;
+            f.host.current.state.position = datum + normal * 2;
+            f.host.current.state.velocity = normal * .5;
+            const std::array expectedLevels{2.125, 2.09375, 2.0390625};
+            const std::array expectedRates{0., -.125, -.09375};
+            // Positive altitude uses up, positive depth uses down.
+            for (std::size_t phase = 0; phase < expectedLevels.size(); ++phase) {
+                selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{1, 0, 0}});
+                f.composition.normal = SteeringPlaneRequest{
+                    steeringAlgorithms::maintainPlane,
+                    {datum, normal * 3, 2, {f.host.steeringFrame(), f.host.current.time}}};
+                const auto result = f.build(.5, {grant.identity, phase + 1});
+                require(result.status == MovementStatus::ready
+                            && result.preference.velocity
+                                   == (Vec3{1, 0, 0} + normal * expectedRates[phase])
+                            && f.execution,
+                        "a signed level at the datum leaves the lateral motion available");
+                f.tick(ExecutionEvent::began);
+                f.tick(ExecutionEvent::advanced);
+                f.tick(ExecutionEvent::completed);
+                const auto& observed = f.host.current;
+                require(dot(observed.state.position - datum, normal) == expectedLevels[phase]
+                            && dot(observed.state.velocity, normal) == expectedRates[phase]
+                            && !observed.owner,
+                        "the observed drift is corrected relative to the host's datum");
+                f.execution.reset();
+            }
+            require(f.host.current.state.position.x == datum.x + 1.25,
+                    "level hold allows measured tangent motion through consecutive phases");
+        }
+    }
+}
+
+void verticalRefusals() {
+    Fixture ground;
+    ground.composition = {};
+    ground.composition.normalVelocity = SteeringNormalVelocityTarget{
+        {0, 1, 0}, 2, {ground.host.steeringFrame(), ground.host.current.time - .25}};
+    const auto before = ground.host.current;
+    auto result = ground.build();
+    require(result.status == MovementStatus::stale && ground.host.resolutions == 0
+                && !ground.execution,
+            "stale vertical observations are rejected before the host");
+    ground.composition.normalVelocity->epoch.time = before.time;
+    result = ground.build();
+    require(result.status == MovementStatus::refused && result.refusal == MovementRefusal::support
+                && ground.host.sweeps == 1 && !ground.execution
+                && ground.host.current.state == before.state
+                && ground.host.current.version == before.version && !ground.host.current.owner,
+            "normal velocity cannot leave a support that the host must preserve");
+    Fixture volume(false);
+    volume.composition = {};
+    volume.composition.normalVelocity = SteeringNormalVelocityTarget{
+        {0, 0, -1}, -2, {volume.host.steeringFrame(), volume.host.current.time}};
+    volume.host.unsupported = true;
+    result = volume.build();
+    require(result.status == MovementStatus::unsupported
+                && result.refusal == MovementRefusal::capability && volume.host.resolutions == 1
+                && !volume.execution && !volume.host.current.owner,
+            "the volume host must opt in to realizing the motion");
+}
+
 void driveRealization() {
     for (const auto ground : {true, false}) {
         Fixture f(ground);
@@ -2110,6 +2214,12 @@ int main(int argc, char** argv) {
             speedLimitAvoidance();
         else if (category == "speed-limit-refusals")
             speedLimitRefusals();
+        else if (category == "vertical-rate-realization")
+            verticalRateRealization();
+        else if (category == "vertical-datum-realization")
+            verticalDatumRealization();
+        else if (category == "vertical-refusals")
+            verticalRefusals();
         else if (category == "direct-avoidance-ground")
             directAvoidance(true);
         else if (category == "direct-avoidance-volume")

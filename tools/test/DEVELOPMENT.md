@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T24r reprend le filtre noyau de T24l et les neuf régressions CPU
+Studio de T24p. Sous ASan/UBSan, exécuter `normal-velocity-composition`
+et `normal-velocity-validity` dans `rgn.steering-axes-sanitized`, puis
+`vertical-rate-realization`, `vertical-datum-realization` et
+`vertical-refusals` dans `rgn.steering-execution-sanitized`.
+Contrôler le signe et le datum dans deux repères, la translation
+tangentielle, le cap, le plafond terminal et les refus hôtes.
+
 T24q utilise le filtre noyau de T24l et les neuf régressions CPU
 Studio de T24p. Sous ASan/UBSan, exécuter `speed-limit-composition`
 dans `rgn.steering-axes-sanitized`, puis `speed-limit-realization`,

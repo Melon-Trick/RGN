@@ -6771,6 +6771,67 @@ du plafond passent aussi sous ASan/UBSan. Le formatage
 et le nommage des neuf fichiers C++ touchés sont vérifiés.
 Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
 
+<a id="vertical-steering"></a>
+
+## Montée, descente, altitude et profondeur — T24r
+
+L'hôte fournit la verticale et le datum dans le repère du corps.
+Le registre normalise l'axe et vérifie l'epoch exact. La référence
+spatiale est fixe pendant la phase évaluée et se renouvelle entre
+les phases. Les consignes utilisent les unités du monde.
+
+| Intention | Composition |
+| --- | --- |
+| ASCEND | `normalVelocity` sur l'axe vers le haut, avec vitesse positive. |
+| DESCEND | `normalVelocity` sur le même axe, avec vitesse négative. Pour diminuer une profondeur mesurée vers le bas, la vitesse sur l'axe de profondeur est négative. |
+| MAINTAIN_ALTITUDE | `rgn.maintain-plane` avec le datum, la normale vers le haut et l'altitude signée. |
+| MAINTAIN_DEPTH | `rgn.maintain-plane` avec le datum, la normale vers le bas et la profondeur signée. |
+
+`SteeringNormalVelocityTarget` fournit la composante normale
+directement. Une valeur nulle demande de réduire cette composante
+vers zéro. Le plan et la vitesse directe partagent un seul axe,
+exclusif avec la translation passive. La composition garde la
+projection tangentielle de la préférence ou de la vitesse observée
+si l'axe normal est seul. Le cap angulaire reste indépendant.
+La régulation commune peut modifier les composantes sous les bornes
+de vitesse et d'accélération. Si un plafond terminal est demandé,
+l'admission vérifie l'état proposé dans la borne avant publication.
+
+Une vitesse de translation entière remplacerait aussi le tangent.
+Une distance fictive ferait dépendre la vitesse demandée du temps
+de réponse du maintien. Les conventions de repère et la distinction
+entre commande de vitesse, maintien d'un niveau et réalisation
+physique motivent les deux formes de consigne. L'hôte garde la
+validation des contacts, des capacités et du corps.
+[ROS REP 103, conventions de repère](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst) ·
+[PX4, mode altitude](https://docs.px4.io/main/en/flight_modes_mc/altitude) ·
+[ArduSub, modes de profondeur](https://ardupilot.org/sub/docs/modes.html)
+
+Le taux direct seul prend deux crédits pour la validation et
+la régulation. La composition emploie O(1) calcul et mémoire
+locale en dimension trois, sans allocation ni état retenu.
+Le coût des autres stratégies et des contrôles hôtes reste séparé.
+Les recettes qualifient un datum fourni et un axe arbitraire dans
+un repère courant. Les changements continus d'un datum mobile,
+le suivi de terrain et les capacités de vol ou de nage dépendent
+de leurs contrats hôtes.
+
+Le banc Volume exécute la montée et la descente autour d'une
+verticale +Y puis −Z, avec rotation et plafond terminal de
+2,5 unités/s. Pour le maintien d'un niveau à 2 unités du datum,
+une dérive initiale de 0,5 unité/s fait passer la coordonnée
+signée à 2,125, puis à 2,09375 et 2,0390625 après trois phases
+de 0,5 s. Le déplacement tangent atteint 1,25 unité. Une
+observation périmée est écartée avant la résolution. L'hôte
+refuse un départ hors support ou une capacité indisponible
+avant qu'une commande puisse être publiée.
+
+Les 99 tests ciblés du noyau et les neuf régressions CPU
+Studio passent sur Windows et Linux. Les cinq nouvelles
+catégories passent sous ASan/UBSan. Le formatage et le
+nommage des quatre fichiers C++ touchés sont vérifiés.
+Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

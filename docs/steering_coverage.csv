@@ -59,11 +59,11 @@ id,intent,family,placement,mechanism,limitations,proof
 57,VECTOR_FIELD,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",
 58,SURFACE_FLOW,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",
 59,CLIMB_DIRECTION,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",
-60,DESCEND,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
-61,ASCEND,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
-62,MAINTAIN_ALTITUDE,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
-63,MAINTAIN_DEPTH,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
-64,MAINTAIN_PLANE,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",
+60,DESCEND,Translation et régulation,composee,normalVelocity sur axe hôte et taux négatif,Taux préférentiel soumis à la régulation et aux capacités hôtes,docs/kernel.md#vertical-steering
+61,ASCEND,Translation et régulation,composee,normalVelocity sur axe hôte et taux positif,Taux préférentiel soumis à la régulation et aux capacités hôtes,docs/kernel.md#vertical-steering
+62,MAINTAIN_ALTITUDE,Translation et régulation,composee,rgn.maintain-plane avec datum et normale ascendante,Datum fixe pendant la phase et exprimé au même epoch que le corps,docs/kernel.md#vertical-steering
+63,MAINTAIN_DEPTH,Translation et régulation,composee,rgn.maintain-plane avec datum et normale descendante,Datum fixe pendant la phase et exprimé au même epoch que le corps,docs/kernel.md#vertical-steering
+64,MAINTAIN_PLANE,Translation et régulation,native,rgn.maintain-plane,Distance signée à un plan fixe sur une phase sous capacités hôtes,docs/kernel.md#steering-plane
 65,FOLLOW_SURFACE,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",
 66,TERRAIN_FOLLOW,"Chemins, régions, champs et exploration",differee,,"Suivi de géométrie/source, générateurs de cibles ou champs. RNG/trail/cursor possédés et bornés si nécessaires ; support/climb fournis par l’hôte.",
 67,HOVER,Translation et régulation,differee,,"Primitives de translation ou contraintes ; altitude/profondeur/plan exigent un repère hôte. LIMIT_SPEED est un opérateur, pas une tactique.",

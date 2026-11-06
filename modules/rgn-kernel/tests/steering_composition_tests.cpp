@@ -885,6 +885,73 @@ void speedLimitComposition() {
     rejected(f.compose(), SteeringStatus::incompatibleAxis);
 }
 
+void normalVelocityComposition() {
+    Fixture f;
+    selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{3, 8, 0}});
+    f.intent.target = {{3, 0, 0}};
+    f.intent.tangential = steeringAlgorithms::strafe;
+    f.intent.tangentNormal = Vec3{0, 1, 0};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    f.intent.normalVelocity = SteeringNormalVelocityTarget{{0, 3, 0}, 12, f.epoch};
+    f.settings.tangential = SteeringTangentialSettings{4};
+    rejected(f.compose(), SteeringStatus::termLimit);
+    f.settings.maximumTerms = 4;
+    f.settings.maximumSpeed = 20;
+    f.intent.terminalSpeedLimit = 6.5;
+    const auto combined = f.compose();
+    require(near(combined.velocity, {1.5, 6, -2}) && combined.terminalSpeedLimit == 6.5
+                && near(combined.angularVelocity, {0, quarterTurn / 2, 0}),
+            "replace the normal rate and keep the tangent and independent facing before the cap");
+    f.intent = {};
+    f.body.velocity = {2, 0, 0};
+    f.intent.normalVelocity = SteeringNormalVelocityTarget{{0, -3, -4}, -5, f.epoch};
+    require(
+        near(f.compose().velocity, {2, 3, 4}),
+        "reversing the axis and rate uses the same direction and preserves the observed tangent");
+    f.intent.normalVelocity->signedSpeed = 0;
+    f.body.velocity = {2, 3, 4};
+    f.settings.maximumAcceleration = 4;
+    require(near(f.compose().velocity, {2, 2.4, 3.2}),
+            "zero requests normal braking under the shared acceleration limit");
+}
+
+void normalVelocityValidity() {
+    Fixture f;
+    f.intent = {};
+    f.intent.normalVelocity = SteeringNormalVelocityTarget{{0, 1, 0}, 2, f.epoch};
+    auto& target = *f.intent.normalVelocity;
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, f.work, f.memory),
+             SteeringStatus::invalidInput);
+    target.normal = {};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    target.normal = {0, 1, 0};
+    target.signedSpeed = std::numeric_limits<double>::infinity();
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    target.signedSpeed = 2;
+    ++target.epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    target.epoch = f.epoch;
+    target.epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    target.epoch = f.epoch;
+    f.intent.normal =
+        SteeringPlaneRequest{steeringAlgorithms::maintainPlane, {{}, {0, 1, 0}, 2, f.epoch}};
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    f.intent.normal.reset();
+    f.intent.drive =
+        SteeringDriveRequest{steeringAlgorithms::coast, SteeringCoastTarget{}, f.epoch};
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    f.intent.drive.reset();
+    WorkBudget insufficient(1);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    const auto value = f.compose();
+    require(near(value.velocity, {0, 2, 0}) && value.statistics.work == 2
+                && value.statistics.peakBytes == 0,
+            "a direct normal rate needs two credits and no allocation");
+}
+
 void relativePoseValidity() {
     Fixture f;
     const SteeringFrameObservation reference{{}, {1, 0, 0}, {0, 0, 1}, {}, {}, f.epoch, {2, 1}};
@@ -977,6 +1044,10 @@ int main(int argc, char** argv) {
             coastComposition();
         else if (mode == "speed-limit-composition")
             speedLimitComposition();
+        else if (mode == "normal-velocity-composition")
+            normalVelocityComposition();
+        else if (mode == "normal-velocity-validity")
+            normalVelocityValidity();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);
