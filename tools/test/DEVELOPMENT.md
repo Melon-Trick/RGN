@@ -1,9 +1,10 @@
 # Validation pendant la conception de la refonte
 
-T21a/D104 couvre le modèle CPU du parcours Volume coordonné.
+T21a/D104–D105 couvre le modèle CPU du parcours Volume coordonné et
+la progression des recherches par tranche.
 Cibler `^rgn[.]studio-(coordinated-|volume-(journeys|edits)$|journey-(controls|clock)$|force-(stopping|mixed-interruption)$)`
-sous Windows et Linux. Rejouer `crossing`, `blocked`, `interruption` et
-`resources` dans `rgn.studio-coordinated-sanitized`.
+sous Windows et Linux. Rejouer `crossing`, `blocked`, `interruption`,
+`resources` et `planning` dans `rgn.studio-coordinated-sanitized`.
 Réutiliser les arbres Studio et vérifier le format et le nommage ciblé.
 
 T20f/D103 couvre les inscriptions simultanées et l'intersection des branches.

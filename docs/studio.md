@@ -1617,6 +1617,34 @@ les obstacles avant le départ. Voir la
 [portée des tests](../tools/test/DEVELOPMENT.md).
 
 Ce lot couvre deux agents Volume au repos entre les créneaux, avec
-la même durée de phase. La recherche est synchrone et bornée. Le
-raccord interactif, les éditions avec conservation des deux poses
-observées et la validation de la fenêtre Windows restent à réaliser.
+la même durée de phase. Le raccord interactif, les éditions avec
+conservation des deux poses observées et la validation de la fenêtre
+Windows restent à réaliser.
+
+<a id="coordinated-volume-planning"></a>
+
+### Progression des recherches — D105
+
+La préparation conserve successivement la requête du premier corps,
+celle du second, puis celle du calendrier. Un appel construit une
+requête ou avance celle qui est active. Le plafond d'expansions par
+appel et le crédit cumulatif viennent du profil Studio. Une seule
+frontière est résidente. L'ordonnancement ajoute **O(1)** en mémoire
+et en travail par appel, hors recherche, callbacks, copie et
+assemblage du résultat. Le plafond d'expansions laisse ces derniers
+soumis à leurs propres quotas et ne fixe aucune durée de frame.
+
+Cette décomposition s'appuie sur les requêtes par tranches de
+[Detour](https://recastnav.com/classdtNavMeshQuery.html), la boucle de
+messages [Win32](https://learn.microsoft.com/en-us/windows/win32/winmsg/using-messages-and-message-queues)
+et les tâches courtes de [Qt](https://doc.qt.io/qt-6/qtimer.html).
+Une boucle synchrone retarderait la lecture des entrées. Un worker
+impliquerait un snapshot possédé et un protocole d'annulation
+concurrent pour la scène. Le modèle reste sur le fil de son appelant.
+
+Le cas `planning` observe une expansion au plus par pas, les deux
+corps immobiles, l'annulation d'une route et d'un calendrier, puis
+l'invalidation d'une route ouverte par une nouvelle révision.
+Les cinq catégories coordonnées et six régressions passent sur
+Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
+Le format et le nommage des deux unités C++ modifiées passent.

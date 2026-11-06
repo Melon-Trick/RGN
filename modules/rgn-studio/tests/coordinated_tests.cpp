@@ -37,6 +37,16 @@ struct Scene {
                                         1e-6};
 };
 
+void prepare(CoordinatedJourney& journey) {
+    journey.plan();
+    for (unsigned i = 0; i < 1000; ++i) {
+        if (journey.report().phase != JourneyPhase::planning)
+            return;
+        journey.step();
+    }
+    throw std::runtime_error("coordinated planning did not terminate");
+}
+
 void run(CoordinatedJourney& journey) {
     for (unsigned i = 0; i < 1000; ++i) {
         const auto phase = journey.report().phase;
@@ -62,7 +72,7 @@ void crossing() {
         }
         CoordinatedJourney journey(scene.scene, scene.profile, scene.settings, scene.memory);
         const auto initial = journey.report();
-        journey.plan();
+        prepare(journey);
         const auto planned = journey.report();
         require(planned.phase == JourneyPhase::ready
                     && planned.calendar.status == SearchStatus::found
@@ -91,7 +101,7 @@ void blocked() {
     scene.settings.secondSpawn = scene.definition.goal;
     scene.settings.secondGoal = scene.definition.spawn;
     CoordinatedJourney journey(scene.scene, scene.profile, scene.settings, scene.memory);
-    journey.plan();
+    prepare(journey);
     const auto report = journey.report();
     require(report.phase == JourneyPhase::failed && report.calendar.status == SearchStatus::noPath
                 && report.routes[0].status == SearchStatus::found
@@ -104,7 +114,7 @@ void blocked() {
     scene.scene =
         PreviewScene(scene.definition, {scene.ground, scene.volume}, {1, 2}, scene.memory);
     CoordinatedJourney overlapping(scene.scene, scene.profile, scene.settings, scene.memory);
-    overlapping.plan();
+    prepare(overlapping);
     require(overlapping.report().phase == JourneyPhase::failed
                 && overlapping.report().physicalWork == 0,
             "overlapping bodies cannot report arrival on a zero-slot route");
@@ -113,7 +123,7 @@ void blocked() {
 void interruption() {
     Scene scene;
     CoordinatedJourney journey(scene.scene, scene.profile, scene.settings, scene.memory);
-    journey.plan();
+    prepare(journey);
     journey.step();
     journey.step();
     const auto moving = journey.report();
@@ -139,7 +149,7 @@ void resourcesAndRevision() {
         PreviewScene(scene.definition, {scene.ground, scene.volume}, {1, 1}, scene.memory);
     scene.settings.transactionBytes = 0;
     CoordinatedJourney shortScratch(scene.scene, scene.profile, scene.settings, scene.memory);
-    shortScratch.plan();
+    prepare(shortScratch);
     shortScratch.step();
     const auto refused = shortScratch.report();
     require(refused.phase == JourneyPhase::failed
@@ -148,7 +158,7 @@ void resourcesAndRevision() {
             "zero scratch refuses the group before either departure");
     scene.settings.transactionBytes = 128 * 1024;
     CoordinatedJourney stale(scene.scene, scene.profile, scene.settings, scene.memory);
-    stale.plan();
+    prepare(stale);
     require(stale.report().phase == JourneyPhase::ready, "a schedule awaits publication");
     scene.definition.obstacles.clear();
     scene.scene =
@@ -159,6 +169,79 @@ void resourcesAndRevision() {
                 && expired.execution.movement == MovementStatus::stale && expired.physicalWork == 0
                 && !expired.observations[0].owner && !expired.observations[1].owner,
             "a scene revision invalidates a copied schedule before effects");
+}
+
+void planningSlices() {
+    Scene scene;
+    scene.profile.searchExpansionsPerTick = 1;
+    CoordinatedJourney journey(scene.scene, scene.profile, scene.settings, scene.memory);
+    const auto start = journey.report();
+    const auto expansions = [](const CoordinatedJourneyReport& value) {
+        return value.routes[0].statistics.expansions + value.routes[1].statistics.expansions
+               + value.calendar.statistics.expansions;
+    };
+    journey.plan();
+    require(journey.report().phase == JourneyPhase::planning && expansions(journey.report()) == 0,
+            "starting a request leaves search and physics for subsequent frames");
+    bool calendarAdvanced = false;
+    for (unsigned i = 0; i < 1000 && journey.report().phase == JourneyPhase::planning; ++i) {
+        const auto before = journey.report();
+        journey.step();
+        const auto after = journey.report();
+        require(expansions(after) >= expansions(before)
+                    && expansions(after) - expansions(before) <= 1
+                    && after.planningWork >= before.planningWork && after.physicalWork == 0,
+                "one step consumes at most one expansion from the same attempt");
+        for (std::size_t member = 0; member < start.observations.size(); ++member)
+            require(after.observations[member].state == start.observations[member].state
+                        && after.observations[member].version == start.observations[member].version
+                        && !after.observations[member].owner,
+                    "planning cannot apply a host effect");
+        if (after.calendar.status == SearchStatus::inProgress
+            && after.calendar.statistics.expansions)
+            calendarAdvanced = true;
+    }
+    require(journey.report().phase == JourneyPhase::ready && calendarAdvanced,
+            "the window can observe calendar progress before a complete proposal");
+
+    CoordinatedJourney cancelled(scene.scene, scene.profile, scene.settings, scene.memory);
+    cancelled.plan();
+    for (unsigned i = 0; i < 1000 && cancelled.report().phase == JourneyPhase::planning
+                         && cancelled.report().calendar.statistics.expansions == 0;
+         ++i)
+        cancelled.step();
+    const auto before = cancelled.report();
+    require(before.phase == JourneyPhase::planning && before.calendar.statistics.expansions == 1,
+            "a live calendar exists before cancellation");
+    cancelled.interrupt();
+    cancelled.step();
+    const auto after = cancelled.report();
+    require(after.phase == JourneyPhase::stopped && after.calendar.status == SearchStatus::cancelled
+                && after.planningWork == before.planningWork && after.physicalWork == 0,
+            "cancelling a live query applies no effects and spends no additional work");
+
+    CoordinatedJourney cancelledRoute(scene.scene, scene.profile, scene.settings, scene.memory);
+    cancelledRoute.plan();
+    cancelledRoute.step();
+    cancelledRoute.interrupt();
+    require(cancelledRoute.report().phase == JourneyPhase::stopped
+                && cancelledRoute.report().routes[0].status == SearchStatus::cancelled,
+            "cancelling a route reports the terminal status of the active search");
+
+    CoordinatedJourney stale(scene.scene, scene.profile, scene.settings, scene.memory);
+    stale.plan();
+    stale.step();
+    require(stale.report().routes[0].status == SearchStatus::inProgress
+                && stale.report().phase == JourneyPhase::planning,
+            "first route is retained between steps");
+    scene.scene =
+        PreviewScene(scene.definition, {scene.ground, scene.volume}, {1, 2}, scene.memory);
+    stale.step();
+    require(stale.report().phase == JourneyPhase::failed
+                && stale.report().execution.movement == MovementStatus::stale
+                && stale.report().routes[0].status == SearchStatus::stale
+                && stale.report().physicalWork == 0,
+            "revision fences a live provider query before the next search slice");
 }
 }
 
@@ -173,6 +256,8 @@ int main(int argc, char** argv) {
             interruption();
         else if (mode == "resources")
             resourcesAndRevision();
+        else if (mode == "planning")
+            planningSlices();
         else
             return 2;
         return 0;

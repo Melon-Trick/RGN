@@ -34,7 +34,7 @@ public:
                        CoordinatedJourneySettings,
                        std::pmr::memory_resource&);
     ~CoordinatedJourney();
-    void plan();
+    void plan(); // Start planning. Each step advances at most one search slice.
     void step();
     void interrupt() noexcept;
     CoordinatedJourneyReport report() const noexcept;

@@ -122,6 +122,9 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     std::shared_ptr<const MovementModel> model;
     std::array<std::uint64_t, members> legs{};
     std::optional<CoordinationSchedule> schedule;
+    std::unique_ptr<NavigationPlan> routePlan;
+    std::unique_ptr<SearchQuery> calendarQuery;
+    std::size_t routeMember{};
     std::pmr::vector<SearchPathStep> path;
     std::pmr::vector<std::byte> scratch;
     std::array<std::optional<MovementExecution>, members> owners;
@@ -167,6 +170,10 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     bool coherent() {
         if (revision() == epoch)
             return true;
+        if (routePlan)
+            state.routes[routeMember].status = SearchStatus::stale;
+        if (calendarQuery)
+            state.calendar.status = SearchStatus::stale;
         fail(MovementStatus::stale);
         return false;
     }
@@ -174,6 +181,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         fail(ExecutionProblem{ExecutionIssue::movementFailure, status, reason});
     }
     void fail(ExecutionProblem problem) noexcept {
+        routePlan.reset();
+        calendarQuery.reset();
         state.phase = JourneyPhase::failed;
         state.execution = problem.issue == ExecutionIssue::none
                               ? ExecutionProblem{ExecutionIssue::invalidInput}
@@ -273,41 +282,57 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             return;
         }
         model = configuration.movements().front().entry->choice().model;
-        SearchRegistry registry;
-        for (std::size_t i = 0; i < members; ++i) {
+    }
+
+    void advanceRoute() {
+        const auto member = routeMember;
+        if (!routePlan) {
+            SearchRegistry registry;
             NavigationBuilder builder;
-            builder.body(hosts[i].snapshot().body, worlds[i])
+            builder.body(hosts[member].snapshot().body, worlds[member])
                 .configuration(configuration)
                 .search(registry)
                 .volume(*scene.volume().volume, settings.volume->variants, settings.volume->source);
-            auto built =
-                builder.build(hosts[i].snapshot().state, goals[i], {5, i + 1}, planning, memory);
+            auto built = builder.build(
+                hosts[member].snapshot().state, goals[member], {5, member + 1}, planning, memory);
             if (!built.plan) {
-                fail(MovementStatus::invalidInput);
+                fail(built.problem.movement != MovementStatus::ready ? built.problem.movement
+                     : planning.exhausted()                          ? MovementStatus::workLimit
+                                                                     : MovementStatus::invalidInput,
+                     built.problem.refusal);
                 return;
             }
-            auto report = built.plan->report();
-            while (report.phase == NavigationPhase::planning)
-                report = built.plan->advance(settings.searchExpansionsPerTick);
-            state.routes[i] = report.search;
-            routes[i] = built.plan->takeSequence();
-            if (!routes[i]) {
-                fail(report.problem.movement != MovementStatus::ready
-                         ? report.problem.movement
-                         : searchFailure(report.search.status),
-                     report.problem.refusal);
+            routePlan = std::move(built.plan);
+            state.routes[member] = routePlan->report().search;
+            return;
+        }
+        const auto report = routePlan->advance(settings.searchExpansionsPerTick);
+        state.routes[member] = report.search;
+        if (report.phase == NavigationPhase::planning)
+            return;
+        routes[member] = routePlan->takeSequence();
+        routePlan.reset();
+        if (!routes[member]) {
+            fail(report.problem.movement != MovementStatus::ready
+                     ? report.problem.movement
+                     : searchFailure(report.search.status),
+                 report.problem.refusal);
+            return;
+        }
+        legs[member] = routes[member]->phases().size();
+        for (const auto& phase : routes[member]->phases()) {
+            const auto& request = phase.candidate.request();
+            if (phase.model != model || request.duration != settings.volume->duration
+                || request.initial.velocity != Vec3{} || request.terminal.velocity != Vec3{}) {
+                fail(MovementStatus::unsupported, MovementRefusal::capability);
                 return;
-            }
-            legs[i] = routes[i]->phases().size();
-            for (const auto& phase : routes[i]->phases()) {
-                const auto& request = phase.candidate.request();
-                if (phase.model != model || request.duration != settings.volume->duration
-                    || request.initial.velocity != Vec3{} || request.terminal.velocity != Vec3{}) {
-                    fail(MovementStatus::unsupported, MovementRefusal::capability);
-                    return;
-                }
             }
         }
+        ++routeMember;
+    }
+
+    void buildCalendar() {
+        SearchRegistry registry;
         if (legs[0] == 0 && legs[1] == 0) {
             WorkContext context{planning, memory};
             const std::array<std::uint64_t, members> progress{};
@@ -339,9 +364,26 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             fail(MovementStatus::invalidSettings);
             return;
         }
-        do {
-            state.calendar = query.query->advance(settings.searchExpansionsPerTick);
-        } while (state.calendar.status == SearchStatus::inProgress);
+        calendarQuery = std::move(query.query);
+        state.calendar = calendarQuery->report();
+    }
+
+    void advancePlanning() {
+        // One configured search slice per frame. The active query's frontier
+        // persists without copying; only one frontier is retained at a time.
+        // Source callbacks and final path/sequence preparation still consume
+        // the shared work grant and are not bounded by the expansion count.
+        if (routeMember < members) {
+            advanceRoute();
+            return;
+        }
+        if (!calendarQuery) {
+            buildCalendar();
+            return;
+        }
+        state.calendar = calendarQuery->advance(settings.searchExpansionsPerTick);
+        if (state.calendar.status == SearchStatus::inProgress)
+            return;
         if (state.calendar.status != SearchStatus::found) {
             fail(searchFailure(state.calendar.status));
             return;
@@ -355,10 +397,11 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             fail(MovementStatus::memoryLimit);
             return;
         }
-        if (query.query->copyPath(path) != SearchCopyStatus::copied) {
+        if (calendarQuery->copyPath(path) != SearchCopyStatus::copied) {
             fail(planning.exhausted() ? MovementStatus::workLimit : MovementStatus::stale);
             return;
         }
+        calendarQuery.reset();
         scratch.resize(options.transactionBytes);
         if (scratch.capacity() > options.transactionBytes) {
             fail(MovementStatus::memoryLimit);
@@ -455,11 +498,15 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
     }
     void step() {
-        if (state.phase != JourneyPhase::ready && state.phase != JourneyPhase::executing
-            && state.phase != JourneyPhase::stopping)
+        if (state.phase != JourneyPhase::planning && state.phase != JourneyPhase::ready
+            && state.phase != JourneyPhase::executing && state.phase != JourneyPhase::stopping)
             return;
         if (!coherent())
             return;
+        if (state.phase == JourneyPhase::planning) {
+            advancePlanning();
+            return;
+        }
         if (state.phase == JourneyPhase::ready) {
             openSlot();
             return;
@@ -522,7 +569,19 @@ void CoordinatedJourney::step() {
     }
 }
 void CoordinatedJourney::interrupt() noexcept {
-    if (attempt_->state.phase == JourneyPhase::ready)
+    if (attempt_->state.phase == JourneyPhase::planning) {
+        if (attempt_->routePlan) {
+            attempt_->routePlan->cancel();
+            attempt_->state.routes[attempt_->routeMember].status = SearchStatus::cancelled;
+            attempt_->routePlan.reset();
+        }
+        if (attempt_->calendarQuery) {
+            attempt_->calendarQuery->cancel();
+            attempt_->state.calendar = attempt_->calendarQuery->report();
+            attempt_->calendarQuery.reset();
+        }
+        attempt_->state.phase = JourneyPhase::stopped;
+    } else if (attempt_->state.phase == JourneyPhase::ready)
         attempt_->state.phase = JourneyPhase::stopped;
     else if (attempt_->state.phase == JourneyPhase::executing) {
         for (auto& owner : attempt_->owners)

@@ -75,9 +75,34 @@ Quatre catégories et six régressions passent par OS sous Windows et
 Linux. Les quatre catégories passent aussi sous ASan/UBSan Linux.
 Le formateur épinglé et le nommage des trois unités C++ passent.
 
+### P02 — Recherche pilotée par la boucle de fenêtre
+
+Chaque pas prépare ou avance une seule requête à la fois, dans l'ordre
+des deux routes puis du calendrier. Il utilise le plafond d'expansions
+déjà configurable et le même crédit cumulatif. Les rapports restent
+lisibles entre les pas. La révision est vérifiée avant chaque pas et
+l'interruption abandonne la requête sans effet physique.
+
+Les requêtes par tranches de
+[Detour](https://recastnav.com/classdtNavMeshQuery.html) séparent
+initialisation, progression et résultat. La
+[boucle Win32](https://learn.microsoft.com/en-us/windows/win32/winmsg/using-messages-and-message-queues)
+doit continuer de traiter les entrées. Le
+[travail coopératif de Qt](https://doc.qt.io/qt-6/qtimer.html)
+illustre le retour à la boucle entre unités courtes. Studio réutilise
+son ordonnanceur de frames, avec une seule frontière de recherche
+résidente. Le parcours synchrone monopolisait la fenêtre. Un worker
+imposerait de posséder et synchroniser la scène empruntée. Le plafond
+d'expansions ne borne pas la durée d'un callback ni l'assemblage final.
+
+La [validation D105](docs/studio.md#coordinated-volume-planning) couvre
+cinq catégories coordonnées et six régressions par OS, les cinq cas
+sous ASan/UBSan Linux, le formatage et le nommage ciblé.
+
 ### Prochaine action
 
 Raccorder le modèle au contrôle de fenêtre existant. Exposer les deux
 observations, les routes, le créneau et ses reçus, puis traiter les
-éditions à la frontière libérée en conservant les deux poses. Borner
-les pas de recherche par frame et vérifier la scène sous Windows.
+éditions à la frontière libérée en conservant les deux poses et leur
+horloge. Piloter un pas de recherche par frame et vérifier la scène
+sous Windows.
