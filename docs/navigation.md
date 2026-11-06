@@ -387,6 +387,9 @@ avant la commande.
 Le [suivi orienté avec évitement](kernel.md#oriented-following-avoidance)
 réutilise ce raccord avec une attestation de sphère pour la phase
 et les preuves de voisinage et de permis existantes.
+[MOVE_TO_OFFSET](kernel.md#moving-frame-steering-target) transforme
+un point local de la pose hôte en cible instantanée. La régulation
+réutilise la vitesse de ce point et la préparation physique existante.
 
 ### Première tranche de préférences
 

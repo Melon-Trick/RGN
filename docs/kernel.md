@@ -6085,6 +6085,63 @@ des enveloppes conservatrices et des voisins couverts par
 le modèle du test. La génération de routes et l'interface
 Studio restent distinctes de cette preuve.
 
+<a id="moving-frame-steering-target"></a>
+
+## Cible de steering dans un repère mobile — T24d
+
+`resolveSteeringOffset` prend une pose hôte et un décalage
+local. La pose exprime l'origine, l'avant, une indication du
+haut et les vitesses du repère en coordonnées du monde.
+Les axes locaux sont X avant, Y gauche et Z haut. Le calcul
+normalise les directions, reconstruit un repère direct et
+refuse les directions qui ne définissent aucun axe transversal.
+Il transforme le décalage en bras r et retourne la position
+`p + r` et la vitesse `v + ω × r` au même instant et sous
+la même révision hôte. Pour une dimension fixe, le calcul
+est O(1), consomme un crédit et n'alloue aucun stockage.
+Un dépassement numérique donne `numericRange`.
+
+Le résultat possède l'observation et prête une vue aux
+stratégies existantes. La cible est déclarée instantanée.
+Une évaluation à un autre instant est refusée. Les
+stratégies de prédiction linéaire refusent un horizon
+positif pour cette cible. Elles conservent leur modèle
+linéaire pour les cibles qui le déclarent. La rotation
+future n'est pas déduite de la vitesse instantanée.
+Une prévision nécessite une nouvelle observation ou un
+modèle fourni par l'hôte.
+[Reynolds, offset pursuit](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
+[Lynch et Park, vitesses rigides](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
+[ROS REP 103, axes](https://www.ros.org/reps/rep-0103.html)
+
+La recette MOVE_TO_OFFSET réutilise `maintain-range` à
+distance voulue nulle. Le choix produit une vitesse
+préférée. Les hôtes de test au sol et en volume réalisent
+les forces correspondantes avec les contrôles de corps et
+les reçus existants. L'orientation relative du corps, la
+génération de route et la prévision de la pose hôte sont
+des capacités distinctes.
+
+Les 56 tests ciblés passent sous Windows et Linux. Les
+quatre catégories ajoutées passent aussi sous ASan/UBSan.
+Le formatage et le nommage des huit fichiers C++ modifiés
+sont vérifiés. Le
+corpus physique réévalue la cible pendant seize phases
+de 0,5 s et exerce une origine qui translate avec une
+rotation de 0,2 rad/s. Les écarts finaux concordent sur
+les deux plateformes.
+
+| Domaine | Écart de position | Écart de vitesse |
+|---|---:|---:|
+| Ground | 0,015704 | 0,002073 |
+| Volume | 0,015711 | 0,002121 |
+
+Les valeurs sont en unités de scène et unités de scène par
+seconde. Les tests observent l'arrivée dans le voisinage de
+la cible mobile et la libération d'autorité après chaque
+phase. Ils ne constituent pas une preuve de convergence pour
+des repères ou des corps arbitraires.
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

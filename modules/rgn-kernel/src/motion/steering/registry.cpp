@@ -207,7 +207,10 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                             && motion.frame.revision && motion.observation.identity
                             && motion.observation.revision && std::isfinite(motion.sampledAt)
                             && std::isfinite(motion.validUntil)
-                            && motion.validUntil >= motion.sampledAt,
+                            && motion.validUntil >= motion.sampledAt
+                            && (motion.timeModel == SteeringTargetTimeModel::linear
+                                || (motion.timeModel == SteeringTargetTimeModel::instantaneous
+                                    && motion.validUntil == motion.sampledAt)),
                         SteeringStatus::invalidInput);
                 require(motion.frame == epoch->frame, SteeringStatus::incompatibleFrame);
                 require(motion.sampledAt <= epoch->time && epoch->time <= motion.validUntil,

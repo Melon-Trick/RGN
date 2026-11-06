@@ -8,7 +8,12 @@ SteeringStatus validatePrediction(const SteeringInput& input,
                                   WorkContext& context) {
     if (!settings.prediction)
         return SteeringStatus::invalidSettings;
-    return validateMotion(input, settings, context);
+    const auto status = validateMotion(input, settings, context);
+    if (status == SteeringStatus::ready
+        && input.motion->timeModel == SteeringTargetTimeModel::instantaneous
+        && settings.prediction->maximumPredictionTime > 0)
+        return SteeringStatus::predictionHorizonExceeded;
+    return status;
 }
 SteeringVelocity
 pursue(const SteeringInput& input, const SteeringSettings& settings, WorkContext& context) {

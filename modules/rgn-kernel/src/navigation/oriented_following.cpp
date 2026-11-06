@@ -136,9 +136,7 @@ OrientedPreference OrientedFollowing::prefer(const MovementObservation& observat
     if (facingTarget_ == PathFacingTarget::independent) {
         if (!observed.facingTarget)
             return {MovementStatus::missingData, {}};
-        const auto& observedTarget = *observed.facingTarget;
-        facingTarget = SteeringTarget{observedTarget.position,
-                                      observedTarget.motion ? &*observedTarget.motion : nullptr};
+        facingTarget = observed.facingTarget->view();
     }
     const SteeringComposition composition{
         {observed.target, observed.targetMotion ? &*observed.targetMotion : nullptr},

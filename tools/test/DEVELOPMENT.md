@@ -299,6 +299,12 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24d couvre la [cible de steering dans un repère mobile](../../docs/kernel.md#moving-frame-steering-target).
+Cibler `^rgn[.](steering-(target|realization|range|axes)-|oriented-following-)`.
+Rejouer `offset-frame` et `offset-validity` dans
+`rgn.steering-target-sanitized`, puis `offset-ground` et
+`offset-volume` dans `rgn.steering-realization-sanitized`.
+
 T24c couvre le [suivi orienté avec évitement](../../docs/kernel.md#oriented-following-avoidance). Cibler
 `^rgn[.](oriented-following-|steering-execution-|path-following-|navigation-(following|avoidance)-|coordination-(crossing|geometry|receipts|epochs|resources|permit|permit-receipt|protected-stop)$)`.
 Rejouer les quatre cas `adaptive-avoidance-*` sous ASan/UBSan.

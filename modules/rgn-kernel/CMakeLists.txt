@@ -30,7 +30,7 @@ list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/configuration.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp src/navigation/coordination_replay.cpp src/navigation/coordination_permit.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp)
-list(APPEND kernelSources src/motion/steering/registry.cpp
+list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/target_frame.cpp
     src/motion/steering/algorithms/stop.cpp src/motion/steering/algorithms/seek.cpp src/motion/steering/algorithms/arrive.cpp
     src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
     src/motion/steering/algorithms/pursue.cpp src/motion/steering/algorithms/evade.cpp
@@ -234,7 +234,7 @@ if(BUILD_TESTING)
     add_executable(rgn.steering-realization-contracts tests/steering_realization_tests.cpp)
     target_link_libraries(rgn.steering-realization-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.steering-realization-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category realization composition refusals authority resources)
+    foreach(category realization composition refusals authority resources offset-ground offset-volume)
         add_test(NAME "rgn.steering-realization-${category}" COMMAND rgn.steering-realization-contracts "${category}")
         set_tests_properties("rgn.steering-realization-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -250,7 +250,7 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.oriented-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     target_link_libraries(rgn.steering-target-contracts PRIVATE RGN::Kernel)
-    foreach(category configuration geometry composition validity resources)
+    foreach(category configuration geometry composition validity resources offset-frame offset-validity)
         add_test(NAME "rgn.steering-target-${category}" COMMAND rgn.steering-target-contracts "${category}")
         set_tests_properties("rgn.steering-target-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

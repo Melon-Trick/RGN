@@ -37,10 +37,7 @@ struct PathSteeringAxes {
     std::optional<Vec3> tangentNormal, facingNormal, reversalAxis;
     PathFacingTarget facingTarget{PathFacingTarget::translation};
 };
-struct PathSteeringTargetObservation {
-    Vec3 position;
-    std::optional<SteeringTargetMotion> motion{};
-};
+using PathSteeringTargetObservation = SteeringTargetObservation;
 struct PathSteeringObservation {
     MovementBody body;
     SourceRevision source;

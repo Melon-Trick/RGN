@@ -58,17 +58,40 @@ struct SteeringEpoch {
     double time;
     friend bool operator==(const SteeringEpoch&, const SteeringEpoch&) = default;
 };
+enum class SteeringTargetTimeModel {
+    linear,
+    instantaneous
+};
 // Target position in the term is sampledAt, in this versioned coordinate frame.
 // validUntil bounds HOST permission to use this observation at the current time,
 // not a proof of constant velocity or prediction accuracy. Units match observed.
+// Instantaneous samples require equal timestamps and cannot be extrapolated by
+// the built-in prediction strategies.
 struct SteeringTargetMotion {
     Vec3 velocity;
     SourceRevision frame, observation;
     double sampledAt, validUntil;
+    SteeringTargetTimeModel timeModel{SteeringTargetTimeModel::linear};
 };
 struct SteeringTarget {
     Vec3 position;
     const SteeringTargetMotion* motion{};
+};
+struct SteeringTargetObservation {
+    Vec3 position;
+    std::optional<SteeringTargetMotion> motion{};
+
+    [[nodiscard]] SteeringTarget view() const& noexcept {
+        return {position, motion ? &*motion : nullptr};
+    }
+    SteeringTarget view() const&& = delete;
+};
+// Vectors are expressed in the epoch's world frame. Angular velocity uses
+// radians per host time unit. The local basis is forward, left, up.
+struct SteeringFrameObservation {
+    Vec3 origin, forward, upHint, linearVelocity, angularVelocity;
+    SteeringEpoch epoch;
+    SourceRevision revision;
 };
 struct SteeringFacingObservation {
     Vec3 forward, angularVelocity; // Direction and world-space radians/time.
@@ -142,6 +165,16 @@ enum class SteeringStatus {
     staleDisplacementPrediction,
     predictionHorizonExceeded
 };
+struct SteeringOffsetResult {
+    SteeringStatus status;
+    std::optional<SteeringTargetObservation> target;
+};
+// Resolve a point attached to the observed frame, at the exact expected
+// epoch. This gives instantaneous kinematics and does not predict the frame.
+[[nodiscard]] SteeringOffsetResult resolveSteeringOffset(const SteeringFrameObservation&,
+                                                         Vec3 localOffset,
+                                                         SteeringEpoch expected,
+                                                         WorkBudget&) noexcept;
 // Radial returns a world-space velocity (including target drift), tangential
 // a relative increment and angular a world-space preference in radians/time.
 // Linear and radial strategies also work in the weighted translation path.

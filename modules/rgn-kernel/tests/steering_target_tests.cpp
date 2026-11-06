@@ -137,6 +137,76 @@ void geometry() {
     f.settings.maximumSpeed = 0;
     require(*f.evaluate(work).velocity == Vec3{}, "zero speed requires no prediction division");
 }
+void offsetFrame() {
+    Fixture f;
+    SteeringFrameObservation frame{{10, 20, 30}, {0, 2, 0}, {0, 1, 3}, {}, {}, f.epoch, {42, 2}};
+    WorkBudget work(3);
+    const Vec3 local{2, 3, 4};
+    const auto fixed = resolveSteeringOffset(frame, local, f.epoch, work);
+    require(fixed.status == SteeringStatus::ready && fixed.target && fixed.target->motion
+                && near(fixed.target->position, {7, 22, 34})
+                && fixed.target->motion->velocity == Vec3{},
+            "fixed pose transforms forward, left and up offset components");
+    frame.linearVelocity = {1, 2, 3};
+    const auto translated = resolveSteeringOffset(frame, local, f.epoch, work);
+    require(translated.target && translated.target->motion
+                && translated.target->position == fixed.target->position
+                && translated.target->motion->velocity == frame.linearVelocity,
+            "translation changes only the point's instantaneous velocity");
+    frame.angularVelocity = {0, 0, 2};
+    const auto rotated = resolveSteeringOffset(frame, local, f.epoch, work);
+    require(rotated.target && rotated.target->motion
+                && rotated.target->position == fixed.target->position
+                && near(rotated.target->motion->velocity, {-3, -4, 3})
+                && rotated.target->motion->frame == f.epoch.frame
+                && rotated.target->motion->observation == frame.revision
+                && rotated.target->motion->sampledAt == f.epoch.time
+                && rotated.target->motion->validUntil == f.epoch.time
+                && rotated.target->motion->timeModel == SteeringTargetTimeModel::instantaneous,
+            "rotating frame contributes omega cross arm and preserves the sample identity");
+    require(work.used() == 3
+                && resolveSteeringOffset(frame, local, f.epoch, work).status
+                       == SteeringStatus::workLimit,
+            "each fixed-size transformation consumes one credit");
+}
+
+void offsetValidity() {
+    Fixture f;
+    SteeringFrameObservation frame{{}, {1, 0, 0}, {0, 0, 1}, {}, {0, 0, 2}, f.epoch, {42, 2}};
+    const Vec3 local{2, 3, 4};
+    WorkBudget work(1000);
+    const auto check = [&](SteeringEpoch expected, SteeringStatus status) {
+        const auto result = resolveSteeringOffset(frame, local, expected, work);
+        require(result.status == status && !result.target, "invalid frame yields no target");
+    };
+    check({{7, 2}, f.epoch.time}, SteeringStatus::incompatibleFrame);
+    check({f.epoch.frame, f.epoch.time + 1}, SteeringStatus::staleTarget);
+    const auto upHint = frame.upHint;
+    frame.upHint = frame.forward * -1;
+    check(f.epoch, SteeringStatus::invalidInput);
+    frame.upHint = upHint;
+    frame.angularVelocity.z = std::numeric_limits<double>::infinity();
+    check(f.epoch, SteeringStatus::invalidInput);
+    frame.angularVelocity.z = std::numeric_limits<double>::max();
+    check(f.epoch, SteeringStatus::numericRange);
+    frame.angularVelocity.z = 2;
+    auto resolved = resolveSteeringOffset(frame, local, f.epoch, work);
+    require(resolved.target && resolved.target->motion, "fresh instantaneous target");
+    const auto target = resolved.target->view();
+    f.terms[0] = {steeringAlgorithms::seek, target.position, 1, target.motion};
+    status(f.evaluate(work), SteeringStatus::ready);
+    ++f.epoch.time;
+    status(f.evaluate(work), SteeringStatus::staleTarget);
+    --f.epoch.time;
+    for (const auto key : {steeringAlgorithms::pursue, steeringAlgorithms::evade}) {
+        f.terms[0].strategy = key;
+        status(f.evaluate(work), SteeringStatus::predictionHorizonExceeded);
+    }
+    f.settings.prediction->maximumPredictionTime = 0;
+    status(f.evaluate(work), SteeringStatus::ready);
+    ++resolved.target->motion->validUntil;
+    status(f.evaluate(work), SteeringStatus::invalidInput);
+}
 void composition() {
     Fixture f;
     WorkBudget work(1000);
@@ -323,6 +393,10 @@ int main(int argc, char** argv) {
             validity();
         else if (name == "resources")
             resources();
+        else if (name == "offset-frame")
+            offsetFrame();
+        else if (name == "offset-validity")
+            offsetValidity();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

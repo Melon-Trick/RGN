@@ -216,13 +216,14 @@ struct Fixture {
         const std::array<SteeringTerm, 2> terms{
             {{strategy, beacon.position(sampled), 1, &motion},
              {steeringAlgorithms::matchVelocity, beacon.position(sampled), 1, &motion}}};
-        auto result = builder.steer(*registry,
-                                    std::span(terms).first(blend ? 2 : 1),
-                                    observed.state,
-                                    data.phase,
-                                    navigation,
-                                    memory,
-                                    SteeringEpoch{{320, 1}, observed.time});
+        return preference(
+            std::span(terms).first(blend ? 2 : 1), observed, {{320, 1}, observed.time});
+    }
+    Proposal preference(std::span<const SteeringTerm> terms,
+                        const MovementObservation& observed,
+                        SteeringEpoch epoch) {
+        auto result =
+            builder.steer(*registry, terms, observed.state, data.phase, navigation, memory, epoch);
         auto terminal = observed.state;
         if (result.velocity) {
             terminal.velocity = *result.velocity;
@@ -248,7 +249,9 @@ struct Fixture {
                 {p.initial, p.terminal, {1}}, world, nullptr, {330, ++phaseRevision}, work, memory);
     }
     void runPhase(bool blend = false, Trace* trace = nullptr) {
-        const auto p = preference(blend);
+        realize(preference(blend), trace, relative());
+    }
+    void realize(const Proposal& p, Trace* trace = nullptr, bool trackRange = false) {
         require(p.preference.velocity.has_value(), "fresh preference ready");
         auto prepared = prepare(p, navigation);
         require(bool(prepared.sequence), "whole-body phase prepared");
@@ -288,7 +291,7 @@ struct Fixture {
                     if (trace)
                         trace->row(
                             phaseRevision, after, beacon, static_cast<int>(next.command->kind()));
-                    if (relative()) {
+                    if (trackRange) {
                         const auto error = rangeError(after);
                         maximumRangeError = std::max(maximumRangeError, error);
                         sumRangeError += error;
@@ -380,6 +383,48 @@ struct Fixture {
                 largestAccelerationChange);
     }
 };
+
+void realizeOffset(bool ground) {
+    Fixture f(ground, steeringAlgorithms::maintainRange);
+    f.data.steering.range = SteeringRangeSettings{0, 0, 0, .75};
+    f.configuration = Fixture::config(f.data);
+    f.builder.configuration(f.configuration);
+    const auto start = f.host.snapshot();
+    const Vec3 offset{1, .25, ground ? 0. : .5};
+    const Vec3 drift{.2, ground ? 0. : .1, .05};
+    constexpr double yawRate = .2;
+    const auto targetAt = [&](const MovementObservation& observed) {
+        const double elapsed = observed.time - start.time;
+        const double yaw = yawRate * elapsed;
+        const SteeringFrameObservation frame{start.state.position + Vec3{2.5, 0, .5}
+                                                 + drift * elapsed,
+                                             {std::cos(yaw), 0, -std::sin(yaw)},
+                                             {0, 1, 0},
+                                             drift,
+                                             {0, yawRate, 0},
+                                             {{320, 1}, observed.time},
+                                             {321, ++f.observationRevision}};
+        return resolveSteeringOffset(frame, offset, frame.epoch, f.navigation);
+    };
+    for (std::uint64_t phase = 0; phase < f.data.phases; ++phase) {
+        const auto observed = f.host.snapshot();
+        const auto target = targetAt(observed);
+        require(target.status == SteeringStatus::ready && target.target,
+                "sample the offset before each physical phase");
+        const auto view = target.target->view();
+        const std::array terms{SteeringTerm{f.strategy, view.position, 1, view.motion}};
+        const auto proposed = f.preference(terms, observed, {{320, 1}, observed.time});
+        f.realize(proposed);
+    }
+    const auto observed = f.host.snapshot();
+    const auto target = targetAt(observed);
+    require(target.target && target.target->motion && f.host.physicsSteps > 0 && !observed.owner,
+            "observed motion and released authority after steering to the moving point");
+    const auto gap = (observed.state.position - target.target->position).length();
+    const auto speedError = (observed.state.velocity - target.target->motion->velocity).length();
+    require(gap < .2 && speedError < .2, "follow the current offset, not the frame origin");
+    std::printf("offset gap=%.6f speed_error=%.6f\n", gap, speedError);
+}
 void realization() {
     for (bool ground : {true, false})
         for (auto key : strategies) {
@@ -562,6 +607,10 @@ int main(int argc, char** argv) {
             authority();
         else if (name == "resources")
             resources();
+        else if (name == "offset-ground")
+            realizeOffset(true);
+        else if (name == "offset-volume")
+            realizeOffset(false);
         else
             return 2;
         std::printf("steering realization %s passed\n", argv[1]);

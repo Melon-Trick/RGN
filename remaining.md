@@ -193,8 +193,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [régulation relative T16f](docs/kernel.md#steering-relative-range) ajoute
   maintain-range/maintain-band et FOLLOW, avec douze parcours physiques à trois
   pas et limites de bande souple explicites. La [couverture par intention](docs/steering_coverage.csv)
-  distingue 13 préférences natives, 9 recettes composées, 28 responsabilités
-  hôtes et 76 capacités différées. [D66](docs/kernel.md#steering-multi-axis)
+  distingue 13 préférences natives, 10 recettes composées, 28 responsabilités
+  hôtes et 75 capacités différées. [D66](docs/kernel.md#steering-multi-axis)
   qualifie le calcul de STRAFE et FACE_TARGET avec la distance et les limites
   résolues par profil. [D67](docs/kernel.md#steering-oriented-execution)
   qualifie leur réalisation simultanée sur une phase locale au sol et en
@@ -222,6 +222,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   combine l'évitement avec ce suivi sous attestation de couverture du
   corps tournant et contrôle des permis. Le replanning de la cible de
   translation reste ouvert.
+  [T24d](docs/kernel.md#moving-frame-steering-target) qualifie MOVE_TO_OFFSET
+  sur une cible instantanée d'un repère mobile en Ground et Volume.
+  L'orientation relative et la prévision de la pose restent ouvertes.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.
