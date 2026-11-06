@@ -120,6 +120,18 @@ typedef struct RgnDeclaredPhase {
     double duration;
     uint64_t moveIndex;
 } RgnDeclaredPhase;
+typedef struct RgnSampledStep {
+    RgnState terminal;
+    RgnBounds sweep;
+} RgnSampledStep;
+typedef struct RgnSampledMove {
+    RgnRevision model;
+    RgnState initial;
+    uint64_t firstStep, stepCount, maximumBytes;
+    double cost;
+    int32_t priority;
+    uint32_t contact;
+} RgnSampledMove;
 typedef struct RgnPhase {
     RgnState initial, terminal;
     RgnRevision model;
@@ -187,6 +199,22 @@ RGN_JAVA_API RgnStatus rgnPrepareGroundSequence(const RgnGroundInput* input,
                                                 const RgnGroundHost* host,
                                                 RgnPlan** plan,
                                                 RgnPlanReport* report);
+// Sampled choices follow the ordinary moves in the phase index space. Their
+// intervals partition the borrowed steps array in order. Each step is one
+// tick in the sequence clock. inputBytes also bounds transfer, conversion
+// and the sum of the sampled choices' maximumBytes allowances.
+RGN_JAVA_API RgnStatus rgnPrepareGroundSequenceWithSamples(const RgnGroundInput* input,
+                                                           const RgnMove* moves,
+                                                           uint64_t moveCount,
+                                                           const RgnSampledMove* sampled,
+                                                           uint64_t sampledCount,
+                                                           const RgnSampledStep* steps,
+                                                           uint64_t stepCount,
+                                                           const RgnDeclaredPhase* phases,
+                                                           uint64_t phaseCount,
+                                                           const RgnGroundHost* host,
+                                                           RgnPlan** plan,
+                                                           RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanPhase(RgnPlan* plan, uint64_t index, RgnPhase* phase);
 RGN_JAVA_API RgnStatus rgnPlanDestroy(RgnPlan* plan);

@@ -14,6 +14,8 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Triangle;
 import rgn.GroundRequest.Vec3;
+import rgn.GroundSequenceRequest.SampledMove;
+import rgn.GroundSequenceRequest.SampledStep;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundInput;
@@ -21,6 +23,8 @@ import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnPlanReport;
 import rgn.internal.ffm.RgnRevision;
+import rgn.internal.ffm.RgnSampledMove;
+import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnTriangle;
 import rgn.internal.ffm.RgnVec3;
@@ -79,6 +83,27 @@ final class GroundWire {
         RgnDeclaredPhase.moveIndex(output, value.moveIndex());
     }
 
+    static void write(MemorySegment output, SampledMove value, long firstStep, long stepCount) {
+        write(RgnSampledMove.model(output), value.model());
+        write(RgnSampledMove.initial(output), value.initial());
+        RgnSampledMove.firstStep(output, firstStep);
+        RgnSampledMove.stepCount(output, stepCount);
+        RgnSampledMove.maximumBytes(output, value.maximumBytes());
+        RgnSampledMove.cost(output, value.cost());
+        RgnSampledMove.priority(output, value.priority());
+        RgnSampledMove.contact(output, value.contact().wire);
+    }
+
+    static void write(MemorySegment output, SampledStep value) {
+        write(RgnSampledStep.terminal(output), value.terminal());
+        write(RgnSampledStep.sweep(output), value.sweep());
+    }
+
+    private static void write(MemorySegment output, Bounds value) {
+        write(RgnBounds.minimum(output), value.minimum());
+        write(RgnBounds.maximum(output), value.maximum());
+    }
+
     static MemorySegment input(Arena arena, GroundSequenceRequest request) {
         var output = RgnGroundInput.allocate(arena);
         var settings = request.settings();
@@ -113,9 +138,7 @@ final class GroundWire {
         write(RgnGroundInput.request(output), request.request());
         write(RgnGroundInput.origin(output), mesh.origin());
         write(RgnGroundInput.gravity(output), request.gravity());
-        var bounds = RgnGroundInput.localBounds(output);
-        write(RgnBounds.minimum(bounds), mesh.localBounds().minimum());
-        write(RgnBounds.maximum(bounds), mesh.localBounds().maximum());
+        write(RgnGroundInput.localBounds(output), mesh.localBounds());
         write(RgnGroundInput.initial(output), request.start());
         write(RgnGroundInput.terminal(output), request.goal());
         RgnGroundInput.body(output, request.body());

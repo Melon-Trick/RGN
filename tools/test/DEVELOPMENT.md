@@ -452,6 +452,11 @@ cibler `^rgn[.]sampled-movement-` avec CTest. Vérifier la couverture
 du balayage, les refus d'état/source/collision, les intervalles
 d'avance et le quota des traces. Les suites `rgn.movement-`,
 `rgn.execution-` et `rgn.sequence-` couvrent les régressions directes.
+Pour T27c/P12, `:rgn-java:testNative` et `:rgn-java:testGroundJava`
+couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
+avec jextract local. Vérifier les limites avant d'indexer le tampon,
+le refus pour collision, la copie retenue après fermeture de l'arène
+et la réception observée sous la même autorité.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

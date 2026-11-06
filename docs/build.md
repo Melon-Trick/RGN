@@ -950,6 +950,37 @@ fenêtre et la réception, approche incluse. Le port est ensuite
 libéré et 24 ticks Paper au repos sont confirmés. Les contrats
 ciblés du client et de Paper passent sur Windows et Linux x64.
 
+<a id="ground-sampled-sequence"></a>
+
+### Traces hôtes dans le binding de séquence Ground
+
+`GroundPlanner.prepare` accepte des `SampledMove` en plus des
+mouvements cubiques. La phase désigne un index dans les choix cubiques
+suivis des choix échantillonnés. Une trace fournit son état initial,
+ses états de fin de tick, les enveloppes balayées et son quota.
+L'entrée C additive `rgnPrepareGroundSequenceWithSamples` reçoit des
+intervalles contigus dans un seul tampon. `inputBytes` borne la
+conversion, les données encodées et les plafonds de traces cumulés.
+Les propriétaires fixes de quotas sont bornés par le nombre de choix.
+
+Le modèle C++ copie les traces avant la fin de l'appel FFM. Le même
+validateur reçoit l'enveloppe de la phase. L'hôte certifie le corps,
+les contacts et les effets physiques. La même exécution valide une
+jonction cubique vers une phase discrète et compare les reçus aux
+états prévus. Une commande groupée demande que l'hôte surveille les
+ticks intermédiaires. La prédiction Minecraft et la visée issue du
+guide seront vérifiées sur un banc connecté.
+[Contrat du noyau](kernel.md#sampled-host-movement) ·
+[OpenJDK, génération jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Oracle, arènes FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[SEI CERT, bornes de tableaux](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/arrays-arr/arr30-c/)
+
+Les contrats C et Java passent sur Windows et Linux x64 avec jextract.
+Ils couvrent les intervalles invalides et les quotas, la collision sur
+l'enveloppe balayée, l'exécution groupée en C et le passage cubique vers
+une trace en Java. Dans les deux consommateurs, la modification du
+tampon d'entrée après préparation laisse les échantillons natifs valides.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

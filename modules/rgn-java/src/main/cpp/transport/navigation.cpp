@@ -351,17 +351,20 @@ RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatu
     return status;
 }
 MovementCreation rgn_java::makeModel(const RgnMove& item) noexcept {
-    if (item.metric >= metrics.size() || item.contact >= contacts.size()
-        || item.endpoints >= endpoints.size())
+    const auto contact = movementContact(item.contact);
+    if (item.metric >= metrics.size() || !contact || item.endpoints >= endpoints.size())
         return {MovementStatus::invalidInput, {}};
     return MovementBuilder()
         .kinematics({item.speed, item.acceleration, item.range, item.maximumDuration},
                     metrics[item.metric])
         .objective({item.costPerSecond, item.fixedCost, item.priority})
-        .contacts(contacts[item.contact], endpoints[item.endpoints])
+        .contacts(*contact, endpoints[item.endpoints])
         .velocityTransfer(std::nullopt)
         .controlAcceleration(std::nullopt)
         .build(revision(item.model));
+}
+std::optional<MovementContact> rgn_java::movementContact(uint32_t value) noexcept {
+    return value < contacts.size() ? std::optional{contacts[value]} : std::nullopt;
 }
 
 namespace {

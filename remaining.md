@@ -530,9 +530,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   dont le reçu reste inconnu. Le [saut sous consigne du banc](docs/build.md#minecraft-player-jump-observation)
   qualifie le regard avant l'appel, la réception et le repos sur
   Paper. Le [modèle de trace hôte](docs/kernel.md#sampled-host-movement)
-  raccorde les états discrets au builder et à l'autorité C++.
-  Son exposition au binding, la prédiction Minecraft et la visée
-  issue du guide restent ouvertes.
+  raccorde les états discrets au builder et à l'autorité C++. Le
+  [binding C et Java](docs/build.md#ground-sampled-sequence) prépare
+  et exécute des séquences mixtes sous la même autorité. La prédiction
+  Minecraft et la visée issue du guide restent ouvertes.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

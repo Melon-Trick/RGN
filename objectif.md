@@ -378,6 +378,33 @@ Le [modèle C++](docs/kernel.md#sampled-host-movement) passe les
 de couverture, refus, autorité et ressources. Le nommage des
 quatre unités modifiées passe dans la base de compilation Linux.
 
+### P12 — Transporter les traces dans la séquence Ground
+
+Ajouter une entrée C additive et exposer ses types par jextract.
+Les phases gardent leur index. Les mouvements cubiques précèdent
+les mouvements échantillonnés dans le même espace d'index. Chaque
+trace désigne un intervalle contigu non vide du tampon de ticks.
+Les intervalles couvrent ce tampon une seule fois, dans l'ordre.
+Le noyau possède la copie retenue avant la fermeture de l'arène
+Java. Le validateur et le handle d'exécution restent communs.
+
+Le plafond d'entrée couvre les enregistrements, la conversion et
+la somme des plafonds de traces. Les comptes sont bornés avant
+toute multiplication ou construction d'une vue. Les quotas de
+séquence, de validation et d'échantillonnage gardent leur rôle.
+La copie exclut les callbacks de prédiction par tick, et le contrat
+additif évite de changer les tailles des structures C existantes.
+Écarter une seconde séquence propriétaire et la réutilisation de
+champs cubiques dont les contraintes seraient ignorées.
+[OpenJDK, génération C portable par jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Oracle, durée de vie des arènes FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[SEI CERT, bornes de tableaux C](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/arrays-arr/arr30-c/)
+
+Les [contrats C et Java](docs/build.md#ground-sampled-sequence)
+passent sur Windows et Linux. Le cas mixte confirme le maintien
+de l'autorité à la jonction, la copie des données et la réception.
+Les refus couvrent les bornes, les quotas et la collision.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -395,8 +422,8 @@ quatre unités modifiées passe dans la base de compilation Linux.
 
 ### Prochaine action
 
-Exposer les traces discrètes au transport C et au binding
-Java généré, en gardant le même builder de séquence et le même
-handle d'exécution. Brancher ensuite les états prévus du client
-et les consignes de regard dérivées de ses appuis. Qualifier une
-réception sur l'appui choisi et un passage physiquement refusé.
+Décrire la physique discrète du joueur connecté à partir de
+l'impulsion, de la traînée et des contacts de son hôte. Comparer
+les ticks prévus aux observations Paper, puis utiliser la trace
+pour préparer le saut et la consigne de regard issue des appuis.
+Qualifier une réception sur l'appui choisi et un passage refusé.

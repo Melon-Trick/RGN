@@ -12,6 +12,7 @@ import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
+import rgn.GroundSequenceRequest.SampledMove;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnDeclaredPhase;
 import rgn.internal.ffm.RgnGroundHost;
@@ -20,6 +21,8 @@ import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnPlanReport;
+import rgn.internal.ffm.RgnSampledMove;
+import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnTriangle;
 import rgn.internal.ffm.RgnValidatePhase;
@@ -137,15 +140,19 @@ public final class GroundPlanner {
     /** Prepare a host-described sequence without running route search or sampling a mesh. */
     public Plan prepare(GroundSequenceRequest request, GroundHost host) {
         var moves = request.moves();
+        var sampled = request.sampledMoves();
         var phases = request.phases();
         int moveCount = moves.size();
+        int sampledCount = sampled.size();
         int phaseCount = phases.size();
         var limits = request.limits();
-        long wireBytes = RgnMove.sizeof() * moveCount + RgnDeclaredPhase.sizeof() * phaseCount;
-        if (wireBytes > limits.inputBytes() || moveCount > limits.movementChoices()
+        long wireBytes = RgnMove.sizeof() * moveCount + RgnDeclaredPhase.sizeof() * phaseCount
+            + RgnSampledMove.sizeof() * sampledCount;
+        if (wireBytes > limits.inputBytes() || (long) moveCount + sampledCount > limits.movementChoices()
             || phaseCount > limits.sequencePhases()) {
-            throw new PlanningException(new Report(Status.MEMORY_LIMIT, 0, 0, 0, 0), null);
+            throw inputLimit();
         }
+        long stepCount = sampledStepCount(sampled, limits.inputBytes() - wireBytes);
         return openNative(host, (call, callbacks, result, report) -> {
             var input = GroundWire.input(call, request);
             var phaseData = RgnDeclaredPhase.allocateArray(phaseCount, call);
@@ -154,9 +161,57 @@ public final class GroundPlanner {
                 GroundWire.write(RgnDeclaredPhase.asSlice(phaseData, index++), phase);
             }
             requireSize(index, phaseCount);
-            return RgnNative.rgnPrepareGroundSequence(input, moveData(call, moves, moveCount), moveCount,
-                phaseData, phaseCount, callbacks, result, report);
+            var encodedMoves = moveData(call, moves, moveCount);
+            if (sampledCount == 0) {
+                return RgnNative.rgnPrepareGroundSequence(input, encodedMoves, moveCount,
+                    phaseData, phaseCount, callbacks, result, report);
+            }
+            var sampledData = RgnSampledMove.allocateArray(sampledCount, call);
+            var stepData = RgnSampledStep.allocateArray(stepCount, call);
+            writeSampled(sampled, sampledData, sampledCount, stepData, stepCount);
+            return RgnNative.rgnPrepareGroundSequenceWithSamples(input, encodedMoves, moveCount,
+                sampledData, sampledCount, stepData, stepCount, phaseData, phaseCount, callbacks, result, report);
         });
+    }
+
+    private static PlanningException inputLimit() {
+        return new PlanningException(new Report(Status.MEMORY_LIMIT, 0, 0, 0, 0), null);
+    }
+
+    private static long sampledStepCount(List<SampledMove> sampled, long availableBytes) {
+        long count = 0;
+        for (var move : sampled) {
+            int steps = move.steps().size();
+            if (move.maximumBytes() > availableBytes) {
+                throw inputLimit();
+            }
+            availableBytes -= move.maximumBytes();
+            if (steps > availableBytes / RgnSampledStep.sizeof()) {
+                throw inputLimit();
+            }
+            availableBytes -= steps * RgnSampledStep.sizeof();
+            count += steps;
+        }
+        return count;
+    }
+
+    // S ticks and M models are copied in O(S+M) into two arena-owned buffers.
+    // O(1) local state. Native ownership starts with its separately bounded copy.
+    private static void writeSampled(List<SampledMove> sampled, MemorySegment models, int modelCount,
+                                     MemorySegment steps, long stepCount) {
+        long offset = 0;
+        int index = 0;
+        for (var move : sampled) {
+            long first = offset;
+            int count = move.steps().size();
+            for (var step : move.steps()) {
+                GroundWire.write(RgnSampledStep.asSlice(steps, offset++), step);
+            }
+            requireSize(offset - first, count);
+            GroundWire.write(RgnSampledMove.asSlice(models, index++), move, first, count);
+        }
+        requireSize(index, modelCount);
+        requireSize(offset, stepCount);
     }
 
     private static MemorySegment moveData(Arena call, List<Move> moves, int count) {
@@ -207,7 +262,7 @@ public final class GroundPlanner {
         }
     }
 
-    private static void requireSize(int actual, int expected) {
+    private static void requireSize(long actual, long expected) {
         if (actual != expected) {
             throw new IllegalArgumentException("Ground input lists changed during open");
         }

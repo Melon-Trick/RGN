@@ -1,9 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalLong;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
@@ -17,9 +19,13 @@ import rgn.GroundExecution.References;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.GroundSequenceRequest.SampledMove;
+import rgn.GroundSequenceRequest.SampledStep;
 
 final class GroundExecutionContract {
     private static final double STEP = .125;
@@ -32,6 +38,7 @@ final class GroundExecutionContract {
 
     static void run(GroundPlanner planner) {
         declaredSequence(planner);
+        sampledSequence(planner);
         arrival(planner, 8, null);
         arrival(planner, 3, null);
         alreadyThere(planner);
@@ -77,6 +84,97 @@ final class GroundExecutionContract {
             check(error.report().status() == Status.COLLISION, "declared body collision status");
         }
         System.out.println("PASS Java declared sequence, observed junction, and whole-body refusal");
+    }
+
+    private static void sampledSequence(GroundPlanner planner) {
+        var base = GroundContract.request(12, 1024, PLAN_WORK);
+        var junction = new State(new Vec3(3, .5, 0), REST, base.start().support(), 0);
+        var apex = new State(new Vec3(5, 1.5, 0), new Vec3(2, 1, 0), OptionalLong.empty(), 9);
+        var steps = List.of(new SampledStep(apex, new Bounds(junction.position(), new Vec3(5, 1.5, 0))),
+            new SampledStep(base.goal(), new Bounds(new Vec3(5, .5, 0), new Vec3(7, 1.5, 0))));
+        var buffered = new ArrayList<>(steps);
+        var host = new SampledHost(false);
+        try (var plan = planner.prepare(sampledRequest(base, junction, buffered, 8192), host)) {
+            check(plan.report().phases() == 2 && plan.report().duration() == 3 && plan.report().cost() == 3
+                && host.sampledChecks == 1, "mixed plan uses shared phase cost and validation");
+            buffered.clear();
+            var driver = new Driver(base);
+            var execution = plan.admit(EXECUTION);
+            for (var kind : List.of(CommandKind.BEGIN, CommandKind.ADVANCE, CommandKind.TRANSITION)) {
+                var command = execution.propose(driver.current, 1).command().orElseThrow();
+                check(command.kind() == kind, "mixed command order");
+                var result = execution.acknowledge(driver.apply(command, references(execution, command)));
+                check(result.authority() == Authority.OWNED, "junction preserves the same owner");
+            }
+            for (var observed : List.of(apex, base.goal())) {
+                var command = execution.propose(driver.current, 1).command().orElseThrow();
+                var end = references(execution, command).end();
+                check(end.position().equals(observed.position()) && end.velocity().equals(observed.velocity())
+                    && end.hostState() == observed.hostState(), "native trace survived closure of the input arena");
+                driver.current = new Observation(base.body(), base.world(), driver.current.version() + 1,
+                    driver.current.time() + 1, observed,
+                    command.finalAdvance() ? Optional.empty() : Optional.of(EXECUTION));
+                execution.acknowledge(new Receipt(command.execution(), command.sequence(), Disposition.APPLIED,
+                    Issue.NONE, Status.READY, Optional.of(driver.current)));
+            }
+            check(execution.report().arrival().orElseThrow().equals(driver.current) && host.sampledChecks == 2,
+                "same execution observes the landing after fresh validation at the junction");
+        }
+        var blocked = new SampledHost(true);
+        expectSampledFailure(planner, sampledRequest(base, junction, steps, 8192), blocked, Status.COLLISION);
+        check(blocked.sampledChecks == 1, "sampled enclosure reached the physical callback");
+        var limited = new SampledHost(false);
+        expectSampledFailure(planner, sampledRequest(base, junction, steps, 4096), limited, Status.MEMORY_LIMIT);
+        expectSampledFailure(planner, sampledRequest(base, junction, List.of(), 8192), limited, Status.INVALID);
+        check(limited.sampledChecks == 0, "invalid and over-budget traces were refused before callbacks");
+        System.out.println("PASS Java mixed sampled sequence, owned data, collision, and quotas");
+    }
+
+    private static GroundSequenceRequest sampledRequest(GroundRequest base, State junction,
+                                                         List<SampledStep> steps, long bytes) {
+        var sampled = new SampledMove(new Revision(7, 1), junction, steps, Contact.TAKEOFF_AND_LANDING, 2, 0, 4096);
+        return new GroundSequenceRequest(base.world(), base.request(), base.body(), base.gravity(),
+            base.start(), base.goal(), base.moves(), List.of(sampled),
+            List.of(new GroundSequenceRequest.Phase(0, junction, 1), new GroundSequenceRequest.Phase(1, base.goal(), 2)),
+            new GroundSequenceRequest.Settings(1e-6, 1e-6, 1e-6, 2),
+            new GroundSequenceRequest.Limits(PLAN_WORK, bytes, 2, 2, 1 << 18, 1 << 20, 1 << 20, 1 << 18));
+    }
+
+    private static void expectSampledFailure(GroundPlanner planner, GroundSequenceRequest request,
+                                             GroundHost host, Status expected) {
+        try (var plan = planner.prepare(request, host)) {
+            throw new AssertionError("Expected sampled refusal, got " + plan.report());
+        } catch (PlanningException error) {
+            check(error.report().status() == expected, "sampled status " + error.report());
+        }
+    }
+
+    private static final class SampledHost implements GroundHost {
+        private final boolean blocked;
+        private int sampledChecks;
+
+        private SampledHost(boolean blocked) {
+            this.blocked = blocked;
+        }
+
+        @Override
+        public Sample sample(int polygon, Vec3 point, long availableWork) {
+            throw new AssertionError("Declared plans do not sample a mesh");
+        }
+
+        @Override
+        public Validation validate(long body, GroundPlanner.Phase phase, Bounds bounds, long availableWork) {
+            check(body == 42 && availableWork > 0, "bounded physical validation");
+            if (phase.model().identity() == 7) {
+                ++sampledChecks;
+                check(phase.contact() == Contact.TAKEOFF_AND_LANDING
+                    && bounds.minimum().equals(new Vec3(3, .5, 0))
+                    && bounds.maximum().equals(new Vec3(7, 1.5, 0)), "complete sweep reaches host validation");
+                return new Validation(blocked ? Status.COLLISION : Status.READY, 1);
+            }
+            check(phase.contact() == Contact.CONTINUOUS_SUPPORT, "existing cubic phase still validates");
+            return new Validation(Status.READY, 1);
+        }
     }
 
     private static void alreadyThere(GroundPlanner planner) {

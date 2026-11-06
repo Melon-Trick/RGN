@@ -42,6 +42,7 @@ RgnState wire(const rgn::MovementState& value) noexcept;
 RgnPhase wire(const rgn::MovementCandidate& value) noexcept;
 RgnStatus wire(rgn::MovementStatus value) noexcept;
 rgn::MovementCreation makeModel(const RgnMove&) noexcept;
+std::optional<rgn::MovementContact> movementContact(uint32_t) noexcept;
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 } // namespace rgn_java
 
