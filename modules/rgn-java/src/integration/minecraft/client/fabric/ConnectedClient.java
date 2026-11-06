@@ -74,6 +74,8 @@ public final class ConnectedClient implements ClientModInitializer {
     private long sequence;
     private int steps;
     private boolean invalidated;
+    private double startX;
+    private double startZ;
 
     @Override
     public void onInitializeClient() {
@@ -159,7 +161,10 @@ public final class ConnectedClient implements ClientModInitializer {
         }
         if (!port.stage(new Intent(owner, tick, active.direction(), false))) {
             invalidate();
+            return;
         }
+        startX = attached.getX();
+        startZ = attached.getZ();
     }
 
     private void end(Minecraft client) {
@@ -174,7 +179,8 @@ public final class ConnectedClient implements ClientModInitializer {
         int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right());
         var velocity = attached.getDeltaMovement();
         ClientPlayNetworking.send(new Application(new Applied(owner, sequence, ++steps, tick, actions,
-            new Vec3(velocity.x, velocity.y, velocity.z))));
+            new Vec3(velocity.x, velocity.y, velocity.z),
+            new Vec3(attached.getX() - startX, 0, attached.getZ() - startZ))));
         if (steps == active.steps()) {
             active = null;
         }

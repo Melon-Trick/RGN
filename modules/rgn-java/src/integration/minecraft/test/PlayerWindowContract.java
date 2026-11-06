@@ -2,6 +2,7 @@
 package rgn.minecraft.probe;
 
 import java.util.Arrays;
+import java.util.OptionalDouble;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
 import rgn.minecraft.probe.PlayerWindow.Reading;
@@ -16,6 +17,8 @@ public final class PlayerWindowContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final Order ORDER = new Order(OWNER, 3, 3, new Vec3(1, 0, 0), -90);
     private static final int ACTIONS = PlayerWire.FORWARD;
+    private static final PlayerGroundMotion MOTION = new PlayerGroundMotion(0.91F, 0.0002, 1, 1e-9);
+    private static final OptionalDouble GRASS = OptionalDouble.of(0.6F);
 
     private PlayerWindowContract() {}
 
@@ -25,6 +28,7 @@ public final class PlayerWindowContract {
         identity();
         unresolved();
         revoked();
+        groundMotion();
     }
 
     private static void codec() {
@@ -37,8 +41,9 @@ public final class PlayerWindowContract {
         refuses(() -> new Revoke(new Revision(1, 0), ORDER.sequence()));
         refuses(() -> PlayerWire.order(Arrays.copyOf(PlayerWire.encode(ORDER), PlayerWire.ORDER_BYTES + 1)));
         refuses(() -> new Order(OWNER, 3, 1, new Vec3(Double.NaN, 0, 0), 0));
-        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS | PlayerWire.BACKWARD, ZERO));
-        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS, new Vec3(0, Double.NaN, 0)));
+        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS | PlayerWire.BACKWARD, ZERO, ZERO));
+        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS, new Vec3(0, Double.NaN, 0), ZERO));
+        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS, ZERO, new Vec3(0, 1, 0)));
         System.out.println("PASS fixed-width player probe wire and malformed records");
     }
 
@@ -46,13 +51,13 @@ public final class PlayerWindowContract {
         var window = window();
         window.accept(application(1, 41), ACTIONS, reading(11));
         window.accept(application(2, 42), ACTIONS,
-            new Reading(new Sample(11, new Vec3(0.5, 0, 0)), ZERO, true));
+            new Reading(new Sample(11, new Vec3(0.5, 0, 0)), ZERO, true, GRASS));
         require(window.observed() == null && !window.complete(), "application samples cannot finish a window");
         window.observe(new Sample(11, new Vec3(1, 0, 0)));
         window.observe(new Sample(12, new Vec3(2, 0, 0)));
         require(window.observations() == 1, "duplicate observation without a new application");
         window.accept(application(3, 43), ACTIONS,
-            new Reading(new Sample(13, new Vec3(1, 0, 0)), new Vec3(0.5, 0, 0), false));
+            new Reading(new Sample(13, new Vec3(1, 0, 0)), new Vec3(0.5, 0, 0), false, GRASS));
         window.observe(new Sample(13, new Vec3(3, 0, 0)));
         require(window.complete() && window.observations() == 2
             && window.previous().position().x() == 1 && window.observed().position().x() == 3,
@@ -63,6 +68,35 @@ public final class PlayerWindowContract {
             && motion.peakClientError() == 0.25 && motion.peakTickEndShift() == 2,
             "clock separation, raw velocity comparison, and support agreement");
         System.out.println("PASS held input and coalesced Paper observations");
+    }
+
+    private static void groundMotion() {
+        var before = reading(11);
+        var moved = new Reading(new Sample(11, new Vec3(0.2, 0, -0.1)), ZERO, true, GRASS);
+        var estimate = MOTION.estimate(before, moved).orElseThrow();
+        double retention = 0.91F * 0.6F;
+        require(estimate.velocity().equals(new Vec3(0.2 * retention, 0, -0.1 * retention))
+            && estimate.maximumError() == 0.0004 * retention + 1e-9,
+            "horizontal retention and packet uncertainty apply even when Paper ticks repeat");
+        require(MOTION.estimate(before, new Reading(moved.sample(), ZERO, true, OptionalDouble.empty())).isEmpty(),
+            "missing verified support refuses a velocity estimate");
+        require(MOTION.estimate(before, new Reading(moved.sample(), ZERO, true, OptionalDouble.of(0.98))).isEmpty(),
+            "a changed material cannot use a uniform friction estimate");
+        require(MOTION.estimate(before, new Reading(moved.sample(), ZERO, false, GRASS)).isEmpty(),
+            "contact disagreement leaves the velocity unknown");
+        require(MOTION.corroborated(before, moved, new Vec3(0.2, 0, -0.1))
+            && !MOTION.corroborated(before, moved, ZERO), "a position carried across ticks is ambiguous");
+        for (var position : new Vec3[]{new Vec3(0.0003, 0, 0), new Vec3(1, 0, 0), new Vec3(0.2, 0.01, 0)}) {
+            require(MOTION.estimate(before, new Reading(new Sample(12, position), ZERO, true, GRASS)).isEmpty(),
+                "packet-resolution, displacement and height guards");
+        }
+        var window = window();
+        window.accept(application(1, 41), ACTIONS, before);
+        window.accept(new Applied(OWNER, ORDER.sequence(), 2, 42, ACTIONS, ZERO, ZERO), ACTIONS, moved);
+        var motion = window.kinematics();
+        require(motion.estimates() == 0 && motion.ambiguousEstimates() == 1,
+            "an ambiguous pair does not become a velocity estimate");
+        System.out.println("PASS supported state reconstruction and unsupported velocity estimates");
     }
 
     private static void revoked() {
@@ -91,8 +125,8 @@ public final class PlayerWindowContract {
 
     private static void identity() {
         var window = window();
-        refuses(() -> window.accept(new Applied(new Revision(1, 3), 3, 1, 41, ACTIONS, ZERO), ACTIONS, reading(11)));
-        refuses(() -> window.accept(new Applied(OWNER, 4, 1, 41, ACTIONS, ZERO), ACTIONS, reading(11)));
+        refuses(() -> window.accept(new Applied(new Revision(1, 3), 3, 1, 41, ACTIONS, ZERO, ZERO), ACTIONS, reading(11)));
+        refuses(() -> window.accept(new Applied(OWNER, 4, 1, 41, ACTIONS, ZERO, ZERO), ACTIONS, reading(11)));
         refuses(() -> window.accept(application(1, 41), 0, reading(11)));
         window.accept(application(1, 41), ACTIONS, reading(11));
         refuses(() -> window.accept(application(1, 41), ACTIONS, reading(11)));
@@ -116,15 +150,16 @@ public final class PlayerWindowContract {
     }
 
     private static PlayerWindow window() {
-        return new PlayerWindow(ORDER, ACTIONS, new Sample(10, ZERO), 6);
+        return new PlayerWindow(ORDER, ACTIONS, new Sample(10, ZERO), 6, MOTION);
     }
 
     private static Applied application(int step, long tick) {
-        return new Applied(OWNER, ORDER.sequence(), step, tick, ACTIONS, new Vec3(0.25, 0, 0));
+        return new Applied(OWNER, ORDER.sequence(), step, tick, ACTIONS,
+            new Vec3(0.25, 0, 0), new Vec3(0.5, 0, 0));
     }
 
     private static Reading reading(long tick) {
-        return new Reading(new Sample(tick, ZERO), ZERO, true);
+        return new Reading(new Sample(tick, ZERO), ZERO, true, GRASS);
     }
 
     private static void refuses(Runnable action) {

@@ -7,8 +7,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 import rgn.GroundRequest.Revision;
@@ -41,7 +44,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private record Settings(String player, int startupTicks, int timeoutTicks,
                             int movementSteps, int stopSteps, int revokeSteps,
-                            double distance, double rest) {
+                            double distance, double rest, PlayerGroundMotion motion, int surfaceCells) {
         static Settings load() {
             var value = new Settings(System.getProperty("rgn.minecraft.player.name"),
                 Integer.getInteger("rgn.minecraft.player.startup", 0),
@@ -50,13 +53,19 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 Integer.getInteger("rgn.minecraft.player.stop", 0),
                 Integer.getInteger("rgn.minecraft.player.revoke", 0),
                 Double.parseDouble(System.getProperty("rgn.minecraft.player.distance")),
-                Double.parseDouble(System.getProperty("rgn.minecraft.player.rest")));
+                Double.parseDouble(System.getProperty("rgn.minecraft.player.rest")),
+                new PlayerGroundMotion(Float.parseFloat(System.getProperty("rgn.minecraft.player.drag")),
+                    Double.parseDouble(System.getProperty("rgn.minecraft.player.packet-distance")),
+                    Double.parseDouble(System.getProperty("rgn.minecraft.player.maximum-step")),
+                    Double.parseDouble(System.getProperty("rgn.minecraft.player.numeric-tolerance"))),
+                Integer.getInteger("rgn.minecraft.player.surface-cells", 0));
             require(value.player != null && value.player.matches("[A-Za-z0-9_]{1,16}")
                 && value.startupTicks > 0 && value.timeoutTicks > 0
                 && value.movementSteps >= 2 && value.movementSteps <= PlayerWire.MAXIMUM_STEPS
                 && value.stopSteps >= 2 && value.stopSteps <= PlayerWire.MAXIMUM_STEPS
                 && value.revokeSteps > value.movementSteps && value.revokeSteps <= PlayerWire.MAXIMUM_STEPS
                 && value.timeoutTicks > value.stopSteps
+                && value.surfaceCells > 0
                 && Double.isFinite(value.distance) && value.distance > 0
                 && Double.isFinite(value.rest) && value.rest >= 0, "invalid player probe settings");
             return value;
@@ -117,13 +126,28 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         var sample = observe(lastObservedTick + 1);
         var velocity = player.getVelocity();
         return new Reading(sample, new Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
-            player.isOnGround());
+            player.isOnGround(), PlayerGroundSurface.slipperiness(player, settings.motion.maximumStep(),
+                settings.surfaceCells));
     }
 
     @EventHandler
     public void quit(PlayerQuitEvent event) {
         if (!done && event.getPlayer().equals(player)) {
             fail(new IllegalStateException("Player disconnected with physical result unresolved"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void teleport(PlayerTeleportEvent event) {
+        if (!done && event.getPlayer().equals(player)) {
+            fail(new IllegalStateException("Player teleported during a physical observation"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void externalVelocity(PlayerVelocityEvent event) {
+        if (!done && event.getPlayer().equals(player)) {
+            fail(new IllegalStateException("Player received an external velocity during a physical observation"));
         }
     }
 
@@ -214,7 +238,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             default -> settings.movementSteps;
         };
         var order = new Order(owner, phase + 1, count, step.direction, step.yaw);
-        window = new PlayerWindow(order, step.actions, sample, settings.timeoutTicks);
+        window = new PlayerWindow(order, step.actions, sample, settings.timeoutTicks, settings.motion);
         player.sendPluginMessage(plugin, PlayerWire.ORDER_CHANNEL, PlayerWire.encode(order));
     }
 
@@ -239,9 +263,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     }
 
     private void advance(Step step, int observations, Sample before, Sample after) {
+        var motion = window.kinematics();
+        require(motion.outsideEstimateBound() == 0
+            && (step == Step.STOP || (motion.estimates() > 0 && motion.ambiguousEstimates() == 0)),
+            "Ground velocity estimates did not agree with client diagnostics: " + motion);
         plugin.getLogger().info("RGN_PLAYER_PASS " + step + " samples=" + observations
             + " dx=" + (after.position().x() - before.position().x())
-            + " dz=" + (after.position().z() - before.position().z()) + " " + window.kinematics());
+            + " dz=" + (after.position().z() - before.position().z()) + " " + motion);
         if (++phase == STEPS.length) {
             done = true;
             plugin.getLogger().info("RGN_PLAYER_DONE");

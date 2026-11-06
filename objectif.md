@@ -184,6 +184,43 @@ vitesse horizontale après le déplacement. Le reçu de mouvement
 devra distinguer le déplacement observé et la vitesse d'état
 à reconstruire sous les hypothèses du modèle d'hôte.
 
+### P06 — Reconstruire la vitesse de fin de tick au sol
+
+Dans le client 26.1.2, le déplacement horizontal précède
+l'amortissement par `0,91F × friction du bloc` dans
+`LivingEntity.travelInAir`. Paper fournit la friction réelle
+du support. Le banc multiplie le déplacement entre poses
+corrélées par ce facteur. La borne d'erreur reprend les deux
+incertitudes de position du protocole et une marge numérique
+du profil. La vitesse brute client sert de comparaison à
+chaque paire, avec la borne qui lui est propre. Écarter la
+vitesse brute Paper et un coefficient déduit des mesures.
+
+Le premier essai confirme les trois directions actives mais
+relève un écart de 0,00584 bloc par tick lors du retour au neutre.
+Le client fournit aussi son déplacement relatif horizontal sur
+l'intervalle d'application pour repérer un désaccord de datation.
+Une paire contradictoire reste ambiguë. La pose et l'estimation
+utilisent les positions Paper. Le retour au neutre conserve son
+contrat de repos indépendant des estimations pendant le freinage.
+[RFC 9293, ordre du flux TCP](https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2)
+
+L'estimation vise le modèle horizontal sur support uniforme
+du banc plat. La boîte du corps élargie couvre le pas maximal.
+Un support absent ou différent, une collision, une variation
+de hauteur ou un déplacement sous la résolution laisse la
+paire sans estimation. Le banc refuse les téléportations et
+les impulsions externes signalées par Paper. La géométrie
+est vérifiée sous quota sans chargement de chunk.
+[Mojang, client 26.1.2 vérifié](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[Paper, friction du support](https://jd.papermc.io/paper/26.1.2/org/bukkit/Material.html#getSlipperiness()) ·
+[Java, précision des opérations flottantes](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.17.1)
+
+Le [second essai](docs/build.md#minecraft-player-ground-state)
+valide 49 estimations et sépare une paire ambiguë pendant le
+freinage. L'écart maximal des estimations reste sous la borne.
+Le cas final continue de prouver le repos par l'observation Paper.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -201,8 +238,8 @@ devra distinguer le déplacement observé et la vitesse d'état
 
 ### Prochaine action
 
-Composer le trajet du joueur avec l'autorité native. Décrire
-la locomotion au sol avec les paramètres de l'hôte, puis
-vérifier la vitesse d'état et la confirmation d'une phase
-depuis les poses corrélées. Exercer l'arrêt avec les refus et
-issues inconnues, puis le regard avec un saut réalisable.
+Décrire la prédiction de la locomotion au sol avec les paramètres
+de l'hôte et raccorder les commandes et reçus à l'autorité native.
+Exercer une phase avec les poses et vitesses corrélées, puis l'arrêt
+avec les refus et issues inconnues. Exercer ensuite le regard
+avec un saut réalisable.

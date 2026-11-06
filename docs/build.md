@@ -767,6 +767,49 @@ client représente donc un autre instant que le déplacement mesuré.
 La prochaine étape doit interpréter les deux états dans un modèle
 d'hôte, avec les limites de la géométrie et des corrections.
 
+<a id="minecraft-player-ground-state"></a>
+
+### Vitesse horizontale reconstruite sur support uniforme
+
+Le modèle d'hôte applique au déplacement entre poses Paper la
+friction réelle du sol multipliée par l'amortissement `0,91F`
+du client 26.1.2. La multiplication des deux facteurs suit la
+précision `float` du client. La borne d'erreur est le facteur
+résultant multiplié par deux seuils d'envoi de position, avec
+la marge numérique configurée. Chaque estimation est comparée
+séparément à la vitesse horizontale brute du client.
+
+Le premier essai trouve un écart de 0,00584 bloc par tick au
+neutre. Le client transmet ensuite aussi son déplacement
+relatif horizontal pendant le tick appliqué. Le contrôle de
+concordance écarte les paires dont les deux intervalles diffèrent
+au-delà de la résolution cumulée des positions. Le calcul garde
+les positions Paper comme entrée et compte les paires ambiguës.
+Le repos observé reste une preuve séparée.
+
+Le banc vérifie une boîte élargie du pas maximal sous un plafond
+de 16 colonnes de sol, en chunks chargés. Il demande un support
+plat uniforme et un corps dégagé dans le monde plat. Le modèle
+renvoie une estimation absente si la géométrie manque, si la
+hauteur ou la friction change, ou si le déplacement est sous
+la résolution ou hors du pas admissible. Une téléportation ou
+une impulsion signalée par Paper termine le banc comme non résolu.
+La validation porte sur le déplacement horizontal du joueur sur
+le sol sec du banc et laisse l'arrêt à son propre contrat.
+[Mojang, client 26.1.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[Paper, friction](https://jd.papermc.io/paper/26.1.2/org/bukkit/Material.html#getSlipperiness()) ·
+[Java, multiplication flottante](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.17.1)
+
+Le second essai sous WSL valide les cinq phases. Il reconstruit
+49 vitesses sur 70 paires, dont deux pendant le retour au neutre.
+Une paire au neutre est ambiguë et 20 restent sans estimation.
+L'écart maximal avec la vitesse brute client est de `4,80e-16`
+bloc par tick client sur les paires retenues, pour une borne de
+`2,1840e-4`. Paper observe ensuite l'arrêt selon son propre
+contrat. Les tests de reconstruction et de refus passent sous
+Windows et Linux. Le modèle reste à raccorder à la préparation
+et aux reçus d'une phase native.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

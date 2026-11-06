@@ -27,7 +27,8 @@ from run import (BUILD, CLIENT_BUILD, FABRIC_API, PAPER_BYTES, PAPER_NAME, PAPER
 PREFIX = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] (RGN_PLAYER_.*)")
 PASS = re.compile(r"RGN_PLAYER_PASS (FORWARD|LATERAL|DIAGONAL|STOP|REVOKE) samples=\d+ dx=\S+ dz=\S+"
                   r" Kinematics\[pairs=\d+, samePaperTick=\d+, movingWithinTick=\d+, groundDisagreements=\d+,"
-                  r" peakPaperError=\S+, peakClientError=\S+, peakTickEndShift=\S+\]")
+                  r" peakPaperError=\S+, peakClientError=\S+, peakTickEndShift=\S+, estimates=\d+,"
+                  r" ambiguousEstimates=\d+, outsideEstimateBound=0, peakEstimateError=\S+, peakEstimateBound=\S+\]")
 READY = re.compile(r'\[\d{2}:\d{2}:\d{2} INFO\]: Done \([^()]+\)! For help, type "help"')
 EXPECTED = ("FORWARD", "LATERAL", "DIAGONAL", "STOP", "REVOKE", "DONE")
 TAIL_LINES = 70
@@ -135,6 +136,11 @@ def server_command(java, paper, runtime, server, plugin, port, settings):
             f"-Drgn.minecraft.player.revoke={settings['revocationMovementSteps']}",
             f"-Drgn.minecraft.player.distance={settings['minimumDistance']}",
             f"-Drgn.minecraft.player.rest={settings['restTolerance']}",
+            f"-Drgn.minecraft.player.drag={settings['postTravelHorizontalDrag']}",
+            f"-Drgn.minecraft.player.packet-distance={settings['positionPacketDistance']}",
+            f"-Drgn.minecraft.player.maximum-step={settings['maximumGroundStep']}",
+            f"-Drgn.minecraft.player.numeric-tolerance={settings['groundMotionNumericTolerance']}",
+            f"-Drgn.minecraft.player.surface-cells={settings['maximumGroundSurfaceCells']}",
             "-jar", paper, "nogui", "--noconsole"]
 
 

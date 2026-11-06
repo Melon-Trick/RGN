@@ -519,7 +519,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   confirme la libération du port et l'arrêt du joueur sur Paper. Les
   [mesures des deux horloges](docs/build.md#minecraft-player-kinematics)
   corrèlent les positions Paper aux applications clientes, même regroupées.
-  Restent les reçus d'exécution native et le regard pendant un saut.
+  Le [modèle de sol plat](docs/build.md#minecraft-player-ground-state)
+  reconstruit la vitesse horizontale des paires concordantes. Restent
+  la prédiction et les reçus d'exécution native, puis le regard pendant un saut.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

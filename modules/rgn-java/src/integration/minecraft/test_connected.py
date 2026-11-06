@@ -78,7 +78,8 @@ class ConnectedContract(unittest.TestCase):
 
         ready = [probe("CHANNELS_READY"), '[12:00:00 INFO]: Done (1s)! For help, type "help"']
         kinematics = ("Kinematics[pairs=1, samePaperTick=0, movingWithinTick=0, groundDisagreements=0,"
-                      " peakPaperError=1, peakClientError=0.5, peakTickEndShift=0]")
+                      " peakPaperError=1, peakClientError=0.5, peakTickEndShift=0, estimates=1,"
+                      " ambiguousEstimates=0, outsideEstimateBound=0, peakEstimateError=0, peakEstimateBound=0.001]")
         passes = [probe(f"PASS {case} samples=2 dx=1 dz=0 {kinematics}") for case in EXPECTED[:-1]]
         self.assertEqual(evidence([*ready, *passes, probe("DONE")]), (True, EXPECTED))
         self.assertFalse(evidence(ready[1:])[0])

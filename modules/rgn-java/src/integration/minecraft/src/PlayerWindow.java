@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
+import java.util.OptionalDouble;
 import rgn.GroundRequest.Vec3;
 import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Order;
@@ -19,7 +20,7 @@ final class PlayerWindow {
         }
     }
 
-    record Reading(Sample sample, Vec3 velocity, boolean clientGroundFlag) {
+    record Reading(Sample sample, Vec3 velocity, boolean clientGroundFlag, OptionalDouble slipperiness) {
         Reading {
             if (!Double.isFinite(velocity.x()) || !Double.isFinite(velocity.y())
                 || !Double.isFinite(velocity.z())) {
@@ -29,12 +30,15 @@ final class PlayerWindow {
     }
 
     record Kinematics(int pairs, int samePaperTick, int movingWithinTick, int groundDisagreements,
-                      double peakPaperError, double peakClientError, double peakTickEndShift) {}
+                      double peakPaperError, double peakClientError, double peakTickEndShift,
+                      int estimates, int ambiguousEstimates, int outsideEstimateBound,
+                      double peakEstimateError, double peakEstimateBound) {}
 
     private final Order order;
     private final int expectedActions;
     private final long deadline;
     private final Sample start;
+    private final PlayerGroundMotion groundMotion;
     private Applied latest;
     private Reading applicationReading;
     private Sample previous;
@@ -47,11 +51,17 @@ final class PlayerWindow {
     private double peakPaperError;
     private double peakClientError;
     private double peakTickEndShift;
+    private int estimates;
+    private int ambiguousEstimates;
+    private int outsideEstimateBound;
+    private double peakEstimateError;
+    private double peakEstimateBound;
 
-    PlayerWindow(Order order, int expectedActions, Sample start, int maximumTicks) {
+    PlayerWindow(Order order, int expectedActions, Sample start, int maximumTicks, PlayerGroundMotion groundMotion) {
         this.order = order;
         this.expectedActions = expectedActions;
         this.start = start;
+        this.groundMotion = groundMotion;
         deadline = Math.addExact(start.tick(), maximumTicks);
     }
 
@@ -91,6 +101,21 @@ final class PlayerWindow {
         }
         peakPaperError = Math.max(peakPaperError, error(dx, dz, reading.velocity()));
         peakClientError = Math.max(peakClientError, error(dx, dz, applied.velocity()));
+        var estimate = groundMotion.estimate(applicationReading, reading);
+        if (estimate.isPresent()) {
+            if (!groundMotion.corroborated(applicationReading, reading, applied.displacement())) {
+                ++ambiguousEstimates;
+                return;
+            }
+            var state = estimate.orElseThrow();
+            ++estimates;
+            double residual = error(state.velocity().x(), state.velocity().z(), applied.velocity());
+            if (residual > state.maximumError()) {
+                ++outsideEstimateBound;
+            }
+            peakEstimateError = Math.max(peakEstimateError, residual);
+            peakEstimateBound = Math.max(peakEstimateBound, state.maximumError());
+        }
     }
 
     private static double error(double dx, double dz, Vec3 velocity) {
@@ -134,6 +159,7 @@ final class PlayerWindow {
 
     Kinematics kinematics() {
         return new Kinematics(latest == null ? 0 : latest.step() - 1, samePaperTick, movingWithinTick,
-            groundDisagreements, peakPaperError, peakClientError, peakTickEndShift);
+            groundDisagreements, peakPaperError, peakClientError, peakTickEndShift,
+            estimates, ambiguousEstimates, outsideEstimateBound, peakEstimateError, peakEstimateBound);
     }
 }

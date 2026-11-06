@@ -9,7 +9,7 @@ import rgn.GroundRequest.Vec3;
 public final class PlayerWire {
     public static final String NAMESPACE = "rgn";
     public static final String ORDER_PATH = "player_order_v1";
-    public static final String APPLIED_PATH = "player_applied_v2";
+    public static final String APPLIED_PATH = "player_applied_v3";
     public static final String REVOKE_PATH = "player_revoke_v1";
     public static final String ORDER_CHANNEL = NAMESPACE + ":" + ORDER_PATH;
     public static final String APPLIED_CHANNEL = NAMESPACE + ":" + APPLIED_PATH;
@@ -19,7 +19,7 @@ public final class PlayerWire {
     public static final int LEFT = 4;
     public static final int RIGHT = 8;
     public static final int ORDER_BYTES = 56;
-    public static final int APPLIED_BYTES = 64;
+    public static final int APPLIED_BYTES = 80;
     public static final int REVOKE_BYTES = 24;
     public static final int MAXIMUM_STEPS = 128;
 
@@ -36,10 +36,12 @@ public final class PlayerWire {
     }
 
     /** An input application on the client. The server still has to observe the body. */
-    public record Applied(Revision owner, long sequence, int step, long tick, int actions, Vec3 velocity) {
+    public record Applied(Revision owner, long sequence, int step, long tick, int actions,
+                          Vec3 velocity, Vec3 displacement) {
         public Applied {
             header(owner, sequence, step);
-            if (tick <= 0 || !validActions(actions) || !finite(velocity)) {
+            if (tick <= 0 || !validActions(actions) || !finite(velocity) || !finite(displacement)
+                || displacement.y() != 0) {
                 throw new IllegalArgumentException("Invalid client application");
             }
         }
@@ -63,7 +65,8 @@ public final class PlayerWire {
     public static byte[] encode(Applied applied) {
         return writeHeader(APPLIED_BYTES, applied.owner(), applied.sequence(), applied.step())
             .putLong(applied.tick()).putInt(applied.actions()).putDouble(applied.velocity().x())
-            .putDouble(applied.velocity().y()).putDouble(applied.velocity().z()).array();
+            .putDouble(applied.velocity().y()).putDouble(applied.velocity().z())
+            .putDouble(applied.displacement().x()).putDouble(applied.displacement().z()).array();
     }
 
     public static byte[] encode(Revoke revoke) {
@@ -80,7 +83,8 @@ public final class PlayerWire {
     public static Applied applied(byte[] bytes) {
         var input = read(bytes, APPLIED_BYTES);
         return new Applied(readOwner(input), input.getLong(), input.getInt(), input.getLong(),
-            input.getInt(), new Vec3(input.getDouble(), input.getDouble(), input.getDouble()));
+            input.getInt(), new Vec3(input.getDouble(), input.getDouble(), input.getDouble()),
+            new Vec3(input.getDouble(), 0, input.getDouble()));
     }
 
     public static Revoke revoke(byte[] bytes) {

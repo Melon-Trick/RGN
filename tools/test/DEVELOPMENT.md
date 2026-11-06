@@ -429,6 +429,12 @@ Pour T27c/P05, les cinq lignes contiennent les mesures des
 [deux horloges](../../docs/build.md#minecraft-player-kinematics).
 Le contrat simule deux applications traitées au même tick Paper,
 avec déplacement, vitesses distinctes et désaccord de contact.
+Pour T27c/P06, le [modèle de support plat](../../docs/build.md#minecraft-player-ground-state)
+exerce le calcul horizontal et les refus pour support, changement de
+friction ou hauteur et pas hors limites. Le banc connecté exige au
+moins une estimation valide par phase active et vérifie sa borne
+à chaque paire concordante. Il compte les paires ambiguës au neutre
+et qualifie le repos avec les observations de fin de tick Paper.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec
