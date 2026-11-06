@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/coordinated_journey.h"
+#include "navigation/coordinated_control.h"
 #include <cstdio>
 #include <stdexcept>
 #include <string_view>
@@ -306,6 +307,56 @@ void planningSlices() {
                 && stale.report().physicalWork == 0,
             "revision fences a live provider query before the next search slice");
 }
+
+void windowControls() {
+    Scene scene;
+    auto authored = defaultCoordinatedPreview();
+    authored.origin = {100, 200, 300};
+    const SceneBuilders builders{scene.ground, scene.volume};
+    scene.scene = PreviewScene(authored, builders, {1, 1}, scene.memory);
+    const auto coordination = defaultCoordinationSettings();
+    CoordinatedControl control(scene.scene, builders, scene.profile, coordination, scene.memory);
+    const auto frame = scene.profile.physicalStep;
+    require(control.request(JourneyAction::planForward) && !control.request(JourneyAction::play),
+            "one inspector intent is queued per frame");
+    control.frame(0);
+    for (unsigned i = 0; i < 1000 && control.report().phase == JourneyPhase::planning; ++i)
+        control.frame(0);
+    require(
+        control.report().phase == JourneyPhase::ready && control.view().companion
+            && !control.view().prediction.empty() && !control.view().companionPrediction.empty()
+            && control.view().observation.state.position == authored.spawn + authored.origin
+            && control.view().companion->state.position
+                   == coordination.secondSpawn + authored.origin,
+        "the inspector borrows both proposed guides and both observed positions in display coordinates");
+    require(control.request(JourneyAction::step), "step is available for a prepared group");
+    control.frame(0);
+    require(control.report().phase == JourneyPhase::executing && !control.report().playing
+                && control.report().coordination->movingMember,
+            "a single inspector step opens a slot without enabling playback");
+    const auto paused = control.view().observation;
+    control.frame(frame);
+    require(control.view().observation.version == paused.version,
+            "a paused frame does not advance physical time or receipts");
+
+    authored.obstacles.clear();
+    require(control.requestEdit(authored, control.settings()),
+            "inspector can queue an edit in flight");
+    control.frame(frame);
+    require(control.editReport().phase == EditPhase::waitingForStop
+                && control.editReport().revision == SourceRevision{1, 1},
+            "the staged edit waits for physical release in the old scene");
+    for (unsigned i = 0; i < 1000 && control.report().pending; ++i)
+        control.frame(frame);
+    const auto edited = control.view();
+    require(control.editReport().phase == EditPhase::published
+                && control.editReport().revision == SourceRevision{1, 2}
+                && control.report().phase == JourneyPhase::idle && !edited.observation.owner
+                && !edited.companion->owner && edited.observation.time > paused.time
+                && edited.observation.time == edited.companion->time && edited.prediction.empty()
+                && edited.companionPrediction.empty(),
+            "publication preserves the stopped observations and clears both old guides");
+}
 }
 
 int main(int argc, char** argv) {
@@ -321,6 +372,8 @@ int main(int argc, char** argv) {
             resourcesAndRevision();
         else if (mode == "planning")
             planningSlices();
+        else if (mode == "controls")
+            windowControls();
         else
             return 2;
         return 0;

@@ -23,6 +23,8 @@ Commandes, corps réellement observé, interruption, maintien sous gravité,
 éditions et refus sont qualifiés dans l'hôte de développement décrit.
 Fenêtres Windows/D3D11 vérifiées ; modèles CPU Windows/Linux, sans qualification
 du desktop Linux ou de la physique Minecraft.
+La [scène coordonnée](docs/studio.md#coordinated-volume-desktop) montre deux
+corps Volume observés, leurs guides, les reçus et les éditions après arrêt commun.
 
 Le [catalogue immuable de mouvements](docs/kernel.md#movement-catalogue) possède
 les clés/durées et partage les modèles sous quotas. La [résolution des profils

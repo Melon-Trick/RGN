@@ -14,16 +14,11 @@ struct CoordinatedJourneySettings {
     double trackingError;
 };
 
-struct CoordinatedJourneyReport {
+struct CoordinatedJourneyReport : CoordinationInspection {
     JourneyPhase phase;
     std::array<MovementObservation, 2> observations;
-    std::array<SearchReport, 2> routes;
-    SearchReport calendar;
     ExecutionProblem execution;
-    std::size_t settledSlots;
     std::uint64_t planningWork, physicalWork;
-    std::optional<std::size_t> movingMember;
-    std::array<std::optional<ExecutionReceipt>, 2> receipts;
 };
 
 // Two persistent bodies in a closed development scene. An explicit plan owns
@@ -43,6 +38,8 @@ public:
     EditIssue replaceScene(PreviewScene&&, JourneySettings);
     const JourneySettings& settings() const noexcept;
     const NavigationConfiguration& configuration() const noexcept;
+    JourneyPhase phase() const noexcept;
+    std::array<MovementObservation, 2> observations() const noexcept;
     CoordinatedJourneyReport report() const noexcept;
     const MovementSequence* prepared(std::size_t member) const noexcept;
 

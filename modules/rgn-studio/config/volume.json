@@ -16,5 +16,28 @@
   "smoothingModels":["rgn.flight"],
   "followingModels":["rgn.flight"],
   "maximumSourceRetainedBytes":1048576,"maximumSourceScratchBytes":1048576,"maximumProposalsPerState":1024,
-  "variants":[{"velocity":[0,0,0],"hostState":0}]
+  "variants":[{"velocity":[0,0,0],"hostState":0}],
+  "coordination": {
+    "secondSpawn": [8, 4, 2],
+    "secondGoal": [8, 4, 14],
+    "obstacles": [[[10,10,10],[11,11,11]]],
+    "maximumSlots": 12,
+    "transactionBytes": 131072,
+    "neighborMembers": 2,
+    "neighborLeaves": 2,
+    "neighborBytes": 65536,
+    "horizon": 2,
+    "maximumSpeed": 100,
+    "bodyRadius": 1,
+    "margin": 0.04,
+    "up": [0,1,0],
+    "directionTolerance": 1e-10,
+    "timeTolerance": 1e-5,
+    "velocityTolerance": 1e-9,
+    "maximumPairs": 2,
+    "maximumMembers": 2,
+    "separationBytes": 65536,
+    "maximumSubdivision": 12,
+    "trackingError": 1e-6
+  }
 }

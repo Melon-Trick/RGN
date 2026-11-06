@@ -1617,8 +1617,7 @@ les obstacles avant le départ. Voir la
 [portée des tests](../tools/test/DEVELOPMENT.md).
 
 Ce lot couvre deux agents Volume au repos entre les créneaux, avec
-la même durée de phase. La qualification du raccord et de l'édition
-dans la fenêtre Windows reste à réaliser.
+la même durée de phase.
 
 <a id="coordinated-volume-planning"></a>
 
@@ -1677,3 +1676,58 @@ La couverture inclut un aller-retour, le refus d'un nouveau plan en
 vol, l'édition refusée pour le second corps ou manque de crédit,
 puis l'édition sûre et la reprise avec de nouvelles identités de
 commande. Le format et le nommage des unités modifiées passent.
+
+<a id="coordinated-volume-desktop"></a>
+
+### Parcours coordonné dans la fenêtre Windows — T21a/D107
+
+`--domain volume --coordination on` ouvre la scène coordonnée dans
+le même espace de travail que les parcours solo. Les corps vert et
+orange représentent les positions observées. Les lignes montrent
+les segments entre extrémités des phases préparées. L'inspecteur
+affiche le membre qui avance, le nombre de créneaux confirmés et
+les derniers reçus réellement lus par les propriétaires.
+
+La fenêtre accepte une commande en attente. Les deux contrôles
+partagent l'horloge à pas bornés. Une édition coordonnée déclenche
+l'arrêt du groupe, attend les deux libérations, puis construit et
+admet la scène candidate. L'utilisateur doit demander la reprise.
+Les segments des deux routes partagent le plafond du guide. Pour
+P phases préparées, leur construction coûte **O(P)** en travail et
+en mémoire, puis le rendu emprunte deux vues en **O(1)** avant de
+dessiner. Le plafonnement des sommets compte les deux corps et
+leurs guides. Le mode scénarisé demande ses actions via le même
+contrôle et signale un état terminal manquant.
+
+Le raccord suit la boucle de frame et le modèle d'état détenu par
+l'application. L'horloge charge le temps réellement observé et
+garde la limite de pas par frame.
+[Sokol](https://raw.githubusercontent.com/floooh/sokol/master/sokol_app.h) ·
+[Dear ImGui](https://github.com/ocornut/imgui/blob/master/docs/FAQ.md) ·
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html)
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume','--coordination','on'
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume','--coordination','on','--scenario','edit','--frames','440','--simulation-delta','0.05'
+```
+
+Les 13 tests ciblés Windows et Linux couvrent le croisement et
+l'aller-retour, le refus de calendrier, l'arrêt et l'édition, les
+quotas et révisions, ainsi que le pilotage de la recherche et des
+commandes. Les six cas coordonnés passent sous ASan/UBSan Linux.
+Sous Windows/D3D11, l'aller-retour ramène les deux corps à leur
+départ à 24 s simulées. L'édition en vol publie la révision 2 et
+les deux corps arrivent à 6 s simulées. L'interruption confirme un
+créneau à 2 s avec les deux autorités libérées. La capture d'un
+créneau actif montre les deux corps, les guides et les reçus.
+La régression graphique Volume solo arrive avec l'autorité libérée.
+Le formateur et le nommage des dix unités modifiées passent. Sokol
+utilise le périphérique D3D11 standard sur ce poste après le refus
+de la couche de débogage.
+
+La scène utilise deux hôtes de test Volume, des durées communes,
+des avances sérialisées et un profil partagé. Les points de
+l'agent orange viennent du catalogue de scène. La géométrie, le
+profil compatible et les objectifs du corps vert sont éditables
+dans l'inspecteur. Les agents externes, d'autres modèles de
+physique et le bureau Linux demandent leur propre qualification.

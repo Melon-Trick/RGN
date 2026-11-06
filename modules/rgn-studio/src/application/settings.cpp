@@ -13,7 +13,8 @@ bool Settings::valid() const noexcept {
            && (domain == SceneDomain::ground || domain == SceneDomain::volume
                || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0)
-           && (scenario != Scenario::resume || domain == SceneDomain::mixed)
+           && (!coordinated || (domain == SceneDomain::volume && following != true))
+           && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
            && (!simulationDelta
                || (scenario != Scenario::none && std::isfinite(*simulationDelta)
                    && *simulationDelta > 0));
@@ -68,6 +69,10 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             accepted = value == "on" || value == "off";
             if (accepted)
                 settings.following = value == "on";
+        } else if (option == "--coordination") {
+            accepted = value == "on" || value == "off";
+            if (accepted)
+                settings.coordinated = value == "on";
         } else if (option == "--domain") {
             accepted = true;
             if (value == "ground")
@@ -100,6 +105,9 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
         if (!accepted)
             return {.error = "Valeur invalide pour " + std::string(option)};
     }
+    if (settings.coordinated
+        && (settings.domain != SceneDomain::volume || settings.following == true))
+        return {.error = "La coordination Studio exige Volume et le suivi desactive"};
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
     return {.settings = std::move(settings)};

@@ -45,6 +45,21 @@ int main() {
     if (!accepts({"--domain", "ground"}) || !accepts({"--domain", "volume"})
         || !refuses({"--domain", "unknown"}))
         return 8;
+    const auto coordinated =
+        parseArguments(std::array{"--domain"sv, "volume"sv, "--coordination"sv, "on"sv});
+    if (!coordinated.settings || !coordinated.settings->coordinated
+        || !accepts({"--domain",
+                     "volume",
+                     "--coordination",
+                     "on",
+                     "--scenario",
+                     "resume",
+                     "--frames",
+                     "20"})
+        || !refuses({"--domain", "ground", "--coordination", "on"})
+        || !refuses({"--domain", "volume", "--coordination", "on", "--following", "on"})
+        || !refuses({"--domain", "volume", "--coordination", "true"}))
+        return 10;
     const std::array explicitArguments{"--width"sv,
                                        "900"sv,
                                        "--frames"sv,

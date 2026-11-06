@@ -296,8 +296,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [modèle Studio D104](docs/studio.md#coordinated-volume-model) qualifie
   deux corps dans le même Volume sous Windows et Linux. Le
   [raccord de la reprise et des éditions D106](docs/studio.md#coordinated-volume-edits)
-  conserve les deux hôtes et leur horloge. Le contrôle et la
-  validation dans la fenêtre Windows restent ouverts.
+  conserve les deux hôtes et leur horloge. La
+  [fenêtre coordonnée D107](docs/studio.md#coordinated-volume-desktop)
+  qualifie T21a sur deux agents Volume. Les agents externes et
+  la qualification d'autres hôtes restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

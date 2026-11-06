@@ -62,16 +62,18 @@ public:
         if (limits_.maximumVertices <= 0)
             throw std::length_error("Viewport vertex limit");
         const auto maximumVertices = static_cast<std::size_t>(limits_.maximumVertices);
-        if (parts.size() > maximumVertices / verticesPerBox)
+        const auto bodies = motion.companion ? 2u : 1u;
+        if (parts.size() > maximumVertices / verticesPerBox / bodies)
             throw std::length_error("Body vertex limit");
-        const auto bodyVertices = parts.size() * verticesPerBox;
+        const auto bodyVertices = parts.size() * verticesPerBox * bodies;
         if (triangles.size() > (maximumVertices - bodyVertices) / 3)
             throw std::length_error("Viewport vertex limit");
         std::size_t vertices = triangles.size() * 3 + bodyVertices;
-        if (motion.prediction.size()
-            > (static_cast<std::size_t>(limits_.maximumVertices) - vertices) / 2)
-            throw std::length_error("Prediction vertex limit");
-        vertices += motion.prediction.size() * 2;
+        for (const auto guide : {motion.prediction, motion.companionPrediction}) {
+            if (guide.size() > (maximumVertices - vertices) / 2)
+                throw std::length_error("Prediction vertex limit");
+            vertices += guide.size() * 2;
+        }
         if (ground) {
             if (mesh
                 && mesh->corners().size()
@@ -113,13 +115,20 @@ public:
             vertex(t.b);
             vertex(t.c);
         }
+        const auto drawBody = [&](const MovementObservation& body) {
+            for (const auto& part : parts)
+                forBoxTriangle(part, body.state.position, [&](const Triangle& t) {
+                    vertex(t.a);
+                    vertex(t.b);
+                    vertex(t.c);
+                });
+        };
         sgl_c3f(.2F, .8F, .4F);
-        for (const auto& part : parts)
-            forBoxTriangle(part, motion.observation.state.position, [&](const Triangle& t) {
-                vertex(t.a);
-                vertex(t.b);
-                vertex(t.c);
-            });
+        drawBody(motion.observation);
+        if (motion.companion) {
+            sgl_c3f(1.F, .55F, .16F);
+            drawBody(*motion.companion);
+        }
         sgl_end();
         if (!motion.prediction.empty()) {
             constexpr std::array<std::array<float, 3>, 5> colors{{{.3F, .9F, .5F},
@@ -131,6 +140,15 @@ public:
             for (const auto& segment : motion.prediction) {
                 const auto color = colors.at(segment.model);
                 sgl_c3f(color[0], color[1], color[2]);
+                vertex(segment.from);
+                vertex(segment.to);
+            }
+            sgl_end();
+        }
+        if (!motion.companionPrediction.empty()) {
+            sgl_begin_lines();
+            sgl_c3f(1.F, .65F, .25F);
+            for (const auto& segment : motion.companionPrediction) {
                 vertex(segment.from);
                 vertex(segment.to);
             }

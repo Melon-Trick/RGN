@@ -24,6 +24,17 @@ const char* commandName(MovementCommandKind kind) noexcept {
     }
     return "inconnue";
 }
+const char* receiptName(ExecutionReceiptStatus status) noexcept {
+    switch (status) {
+        case ExecutionReceiptStatus::applied:
+            return "applique";
+        case ExecutionReceiptStatus::declined:
+            return "refuse";
+        case ExecutionReceiptStatus::unknown:
+            return "inconnu";
+    }
+    return "inconnu";
+}
 bool vectorInput(const char* label, Vec3& value) {
     double components[]{value.x, value.y, value.z};
     ImGui::TextUnformatted(label);
@@ -124,14 +135,16 @@ ViewCommand Workspace::draw(const Frame& frame) {
         layoutInitialized_ = true;
     }
     ImGui::Begin("Espace de travail");
-    ImGui::TextUnformatted(mixed    ? "Ground et Volume | trajet physique mixte"
-                           : volume ? "Volume | espace libre 3D et obstacles"
-                                    : "Ground | geometrie physique et topologie");
+    const auto report = journey_.report();
+    const auto motion = journey_.view();
+    ImGui::TextUnformatted(report.coordination ? "Volume | parcours coordonne a deux corps"
+                           : mixed             ? "Ground et Volume | trajet physique mixte"
+                           : volume            ? "Volume | espace libre 3D et obstacles"
+                                               : "Ground | geometrie physique et topologie");
     ImGui::Checkbox(volume ? "Domaine connu" : "Contours Ground", &showGround_);
     ImGui::SameLine();
     if (ImGui::Button("Cadrer"))
         framed_ = false;
-    const auto report = journey_.report();
     ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
     if (ImGui::Button("Planifier"))
         journey_.request(JourneyAction::planForward);
@@ -163,8 +176,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         const auto matrices = camera_.matrices(aspect);
         if (!matrices)
             throw std::runtime_error("Invalid camera matrices");
-        const auto image =
-            renderer_->render(scene_, journey_.view(), *matrices, *size, showGround_);
+        const auto image = renderer_->render(scene_, motion, *matrices, *size, showGround_);
         const auto flip = renderer_->flipVertical();
         ImGui::Image(image,
                      ImVec2(static_cast<float>(size->width), static_cast<float>(size->height)),
@@ -174,74 +186,107 @@ ViewCommand Workspace::draw(const Frame& frame) {
     ImGui::End();
     ImGui::Begin("Inspection");
     ImGui::Text("Noyau %s", rgn::version::text);
-    const auto observed = journey_.view().observation;
+    const auto& observed = motion.observation;
     ImGui::TextWrapped(
-        "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
+        "%s",
+        report.coordination
+            ? "Corps vert et orange : positions observees. Lignes : routes proposees."
+            : "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
     ImGui::Text("Hitboxes : %zu", scene_.definition().body.parts().size());
     ImGui::TextUnformatted(journeyPhaseName(report.phase));
     ImGui::TextWrapped("Temps physique : %.3f s", observed.time);
-    ImGui::TextWrapped("Position : %.3f %.3f %.3f",
+    ImGui::TextWrapped("%s : %.3f %.3f %.3f",
+                       report.coordination ? "Vert" : "Position",
                        observed.state.position.x,
                        observed.state.position.y,
                        observed.state.position.z);
     ImGui::Text("Vitesse : %.3f", observed.state.velocity.length());
     ImGui::Text("Controle : %s", observed.owner ? "tenu" : "libre");
-    ImGui::Text("Action : %zu", report.action);
-    ImGui::Text("Modele : %.*s",
-                static_cast<int>(report.model.size()),
-                report.model.data() ? report.model.data() : "");
-    if (report.search.status == SearchStatus::found)
-        ImGui::TextWrapped(
-            "Recherche : cout %.6g, %zu etats", report.search.cost, report.search.pathSize);
-    if (report.proposal) {
-        const auto& proposal = *report.proposal;
-        ImGui::TextWrapped("Proposition : cout %.6g, %zu phases", proposal.cost, proposal.phases);
-        ImGui::TextWrapped("Revision : %llu:%llu",
-                           static_cast<unsigned long long>(proposal.revision.identity),
-                           static_cast<unsigned long long>(proposal.revision.revision));
-    }
-    if (report.smoothing) {
-        const auto& stage = *report.smoothing;
-        ImGui::TextWrapped("Lissage physique : %s (statut %d)",
-                           stage.committed ? "publie" : "refuse",
-                           static_cast<int>(stage.report.status));
-        ImGui::TextWrapped("Tentatives : %zu ; raccourcis : %zu%s",
-                           stage.report.statistics.attempts,
-                           stage.report.statistics.shortcuts,
-                           stage.report.statistics.attemptLimited ? " ; plafond atteint" : "");
-        ImGui::TextWrapped("Travail lissage : %llu", static_cast<unsigned long long>(stage.work));
-    } else
-        ImGui::TextWrapped("Lissage physique : %s",
-                           journey_.settings().smoothing.enabled ? "en attente" : "desactive");
-    if (report.following) {
-        const auto& stage = *report.following;
-        ImGui::TextWrapped("Suivi : %s ; preparation %d",
-                           stage.committed ? "admis" : "refuse",
-                           static_cast<int>(stage.problem.movement));
-    } else
-        ImGui::TextWrapped("Suivi : %s",
-                           journey_.settings().following.enabled ? "en attente" : "desactive");
-    if (report.policy) {
-        const auto& policy = *report.policy;
-        ImGui::TextWrapped("Derniere preparation : phase %zu, cible %s, statut %d",
-                           policy.phase + 1,
-                           policy.targetChanged ? "modifiee" : "conservee",
-                           static_cast<int>(policy.status));
-    }
-    if (report.command) {
-        const auto& command = *report.command;
-        ImGui::TextWrapped("Derniere commande : %s, %llu, phase %zu",
-                           commandName(command.kind),
-                           static_cast<unsigned long long>(command.sequence),
-                           command.phase + 1);
-        if (command.kind == MovementCommandKind::interrupt)
+    if (const auto& coordination = report.coordination; coordination && motion.companion) {
+        const auto& other = *motion.companion;
+        ImGui::TextWrapped("Orange : %.3f %.3f %.3f | vitesse %.3f | %s",
+                           other.state.position.x,
+                           other.state.position.y,
+                           other.state.position.z,
+                           other.state.velocity.length(),
+                           other.owner ? "tenu" : "libre");
+        ImGui::Text("Creneaux confirmes : %zu", coordination->settledSlots);
+        if (coordination->movingMember)
+            ImGui::Text("Avance : %s", *coordination->movingMember ? "orange" : "vert");
+        if (coordination->calendar.status == SearchStatus::noPath)
+            ImGui::TextWrapped("Aucun calendrier compatible avec ces routes.");
+        for (std::size_t i = 0; i < coordination->routes.size(); ++i) {
+            const auto& route = coordination->routes[i];
+            const auto color = i ? "Orange" : "Vert";
+            if (route.status == SearchStatus::found)
+                ImGui::TextWrapped("%s | route proposee : %zu etats", color, route.pathSize);
+            if (const auto& receipt = coordination->receipts[i])
+                ImGui::TextWrapped("%s | recu %llu/%llu : %s",
+                                   color,
+                                   static_cast<unsigned long long>(receipt->execution.revision),
+                                   static_cast<unsigned long long>(receipt->sequence),
+                                   receiptName(receipt->status));
+        }
+    } else {
+        ImGui::Text("Action : %zu", report.action);
+        ImGui::Text("Modele : %.*s",
+                    static_cast<int>(report.model.size()),
+                    report.model.data() ? report.model.data() : "");
+        if (report.search.status == SearchStatus::found)
             ImGui::TextWrapped(
-                "L'hote realise l'arret ; sa progression vient de l'observation physique.");
-        else
-            ImGui::TextWrapped("Sa vitesse terminale preparee : %.4g %.4g %.4g",
-                               command.terminalVelocity.x,
-                               command.terminalVelocity.y,
-                               command.terminalVelocity.z);
+                "Recherche : cout %.6g, %zu etats", report.search.cost, report.search.pathSize);
+        if (report.proposal) {
+            const auto& proposal = *report.proposal;
+            ImGui::TextWrapped(
+                "Proposition : cout %.6g, %zu phases", proposal.cost, proposal.phases);
+            ImGui::TextWrapped("Revision : %llu:%llu",
+                               static_cast<unsigned long long>(proposal.revision.identity),
+                               static_cast<unsigned long long>(proposal.revision.revision));
+        }
+        if (report.smoothing) {
+            const auto& stage = *report.smoothing;
+            ImGui::TextWrapped("Lissage physique : %s (statut %d)",
+                               stage.committed ? "publie" : "refuse",
+                               static_cast<int>(stage.report.status));
+            ImGui::TextWrapped("Tentatives : %zu ; raccourcis : %zu%s",
+                               stage.report.statistics.attempts,
+                               stage.report.statistics.shortcuts,
+                               stage.report.statistics.attemptLimited ? " ; plafond atteint" : "");
+            ImGui::TextWrapped("Travail lissage : %llu",
+                               static_cast<unsigned long long>(stage.work));
+        } else
+            ImGui::TextWrapped("Lissage physique : %s",
+                               journey_.settings().smoothing.enabled ? "en attente" : "desactive");
+        if (report.following) {
+            const auto& stage = *report.following;
+            ImGui::TextWrapped("Suivi : %s ; preparation %d",
+                               stage.committed ? "admis" : "refuse",
+                               static_cast<int>(stage.problem.movement));
+        } else
+            ImGui::TextWrapped("Suivi : %s",
+                               journey_.settings().following.enabled ? "en attente" : "desactive");
+        if (report.policy) {
+            const auto& policy = *report.policy;
+            ImGui::TextWrapped("Derniere preparation : phase %zu, cible %s, statut %d",
+                               policy.phase + 1,
+                               policy.targetChanged ? "modifiee" : "conservee",
+                               static_cast<int>(policy.status));
+        }
+        if (report.command) {
+            const auto& command = *report.command;
+            ImGui::TextWrapped("Derniere commande : %s, %llu, phase %zu",
+                               commandName(command.kind),
+                               static_cast<unsigned long long>(command.sequence),
+                               command.phase + 1);
+            if (command.kind == MovementCommandKind::interrupt)
+                ImGui::TextWrapped(
+                    "L'hote realise l'arret ; sa progression vient de l'observation physique.");
+            else
+                ImGui::TextWrapped("Sa vitesse terminale preparee : %.4g %.4g %.4g",
+                                   command.terminalVelocity.x,
+                                   command.terminalVelocity.y,
+                                   command.terminalVelocity.z);
+        }
     }
     const auto& profile = journey_.configuration();
     if (ImGui::TreeNode("Profil effectif")) {
@@ -287,9 +332,13 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
     if (ImGui::TreeNode("Editer scene / profil")) {
         ImGui::TextWrapped(
-            "Brouillon de developpement. Appliquer construit sous quotas, attend l'arret puis admet le corps actuel. Planifier reste explicite.");
+            "%s",
+            report.coordination
+                ? "Appliquer attend l'arret commun, construit sous quotas et admet les deux corps. Planifier reste explicite."
+                : "Appliquer construit sous quotas, attend l'arret puis admet le corps actuel. Planifier reste explicite.");
         ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
-        vectorInput("Depart", draft_.spawn);
+        vectorInput(report.coordination ? "Destination retour du corps vert" : "Depart",
+                    draft_.spawn);
         vectorInput("Destination", draft_.goal);
         if (!volume)
             boxesInput("Plateformes coplanaires", draft_.platforms, invalidBox_);
@@ -316,61 +365,65 @@ ViewCommand Workspace::draw(const Frame& frame) {
                             draftSettings_.generationDistances[2],
                             draftSettings_.dash.limits.maximumRange);
         }
-        ImGui::BeginDisabled(mixed);
-        ImGui::Checkbox("Lissage physique", &draftSettings_.smoothing.enabled);
-        countInput("Tentatives de raccourci", draftSettings_.smoothing.settings.maximumAttempts);
-        countInput("Portee en phases", draftSettings_.smoothing.settings.maximumSpan);
-        ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
-        auto& following = draftSettings_.following;
-        ImGui::TextUnformatted("Preference");
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ImGui::BeginCombo("##following-preference", following.settings.strategy.c_str())) {
-            for (const auto key :
-                 {steeringAlgorithms::stop, steeringAlgorithms::seek, steeringAlgorithms::arrive})
-                if (ImGui::Selectable(key.data(), following.settings.strategy == key))
-                    following.settings.strategy = key;
-            ImGui::EndCombo();
-        }
-        scalarInput("Vitesse preferee maximale", following.steering.maximumSpeed);
-        ImGui::EndDisabled();
-        scalarInput("Acceleration preferee maximale", following.steering.maximumAcceleration);
-        scalarInput("Rayon d'arrivee", following.steering.arrivalRadius);
-        scalarInput("Rayon de ralentissement", following.steering.slowingRadius);
-        scalarInput("Distance d'anticipation", following.settings.lookAheadDistance);
-        scalarInput("Cout maximal par phase", following.settings.maximumPhaseCost);
-        for (auto& weight : following.weights) {
-            ImGui::PushID(&weight);
-            scalarInput("Poids candidat", weight);
-            ImGui::PopID();
-        }
-        ImGui::TextWrapped(
-            "Poids decroissants : 1 suit la preference, 0 conserve la vitesse du guide.");
-        for (const auto& movement : journey_.configuration().movements()) {
-            const auto key = movement.entry->key();
-            auto found = std::find(following.models.begin(), following.models.end(), key);
-            bool allowed = found != following.models.end();
-            ImGui::PushID(key.data(), key.data() + key.size());
-            ImGui::TextUnformatted(key.data(), key.data() + key.size());
-            if (ImGui::Checkbox("Autoriser au suivi", &allowed)) {
-                if (allowed)
-                    following.models.emplace_back(key);
-                else
-                    following.models.erase(found);
+        if (!report.coordination) {
+            ImGui::BeginDisabled(mixed);
+            ImGui::Checkbox("Lissage physique", &draftSettings_.smoothing.enabled);
+            countInput("Tentatives de raccourci",
+                       draftSettings_.smoothing.settings.maximumAttempts);
+            countInput("Portee en phases", draftSettings_.smoothing.settings.maximumSpan);
+            ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
+            auto& following = draftSettings_.following;
+            ImGui::TextUnformatted("Preference");
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ImGui::BeginCombo("##following-preference", following.settings.strategy.c_str())) {
+                for (const auto key : {steeringAlgorithms::stop,
+                                       steeringAlgorithms::seek,
+                                       steeringAlgorithms::arrive})
+                    if (ImGui::Selectable(key.data(), following.settings.strategy == key))
+                        following.settings.strategy = key;
+                ImGui::EndCombo();
             }
-            ImGui::PopID();
+            scalarInput("Vitesse preferee maximale", following.steering.maximumSpeed);
+            ImGui::EndDisabled();
+            scalarInput("Acceleration preferee maximale", following.steering.maximumAcceleration);
+            scalarInput("Rayon d'arrivee", following.steering.arrivalRadius);
+            scalarInput("Rayon de ralentissement", following.steering.slowingRadius);
+            scalarInput("Distance d'anticipation", following.settings.lookAheadDistance);
+            scalarInput("Cout maximal par phase", following.settings.maximumPhaseCost);
+            for (auto& weight : following.weights) {
+                ImGui::PushID(&weight);
+                scalarInput("Poids candidat", weight);
+                ImGui::PopID();
+            }
+            ImGui::TextWrapped(
+                "Poids decroissants : 1 suit la preference, 0 conserve la vitesse du guide.");
+            for (const auto& movement : journey_.configuration().movements()) {
+                const auto key = movement.entry->key();
+                auto found = std::find(following.models.begin(), following.models.end(), key);
+                bool allowed = found != following.models.end();
+                ImGui::PushID(key.data(), key.data() + key.size());
+                ImGui::TextUnformatted(key.data(), key.data() + key.size());
+                if (ImGui::Checkbox("Autoriser au suivi", &allowed)) {
+                    if (allowed)
+                        following.models.emplace_back(key);
+                    else
+                        following.models.erase(found);
+                }
+                ImGui::PopID();
+            }
+            if (ImGui::TreeNode("Quotas du suivi")) {
+                countInput("Phases anticipees", following.settings.maximumLookAheadPhases);
+                countInput("Candidats maximaux", following.settings.maximumCandidates);
+                countInput("Octets temporaires de suivi", following.settings.maximumScratchBytes);
+                countInput("Octets retenus de policy", following.maximumPolicyBytes);
+                countInput("Candidats de resolution",
+                           draftSettings_.profile.maximumFollowingCandidates);
+                countInput("Octets de resolution", draftSettings_.profile.maximumFollowingBytes);
+                ImGui::TreePop();
+            }
+            ImGui::TextWrapped(
+                "Applique au prochain plan apres publication de l'edition. Les mouvements autorises viennent du profil hote.");
         }
-        if (ImGui::TreeNode("Quotas du suivi")) {
-            countInput("Phases anticipees", following.settings.maximumLookAheadPhases);
-            countInput("Candidats maximaux", following.settings.maximumCandidates);
-            countInput("Octets temporaires de suivi", following.settings.maximumScratchBytes);
-            countInput("Octets retenus de policy", following.maximumPolicyBytes);
-            countInput("Candidats de resolution",
-                       draftSettings_.profile.maximumFollowingCandidates);
-            countInput("Octets de resolution", draftSettings_.profile.maximumFollowingBytes);
-            ImGui::TreePop();
-        }
-        ImGui::TextWrapped(
-            "Applique au prochain plan apres publication de l'edition. Les mouvements autorises viennent du profil hote.");
         if (invalidBox_)
             ImGui::TextWrapped(
                 "Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");

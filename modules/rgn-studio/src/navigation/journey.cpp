@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "journey.h"
+#include "frame_clock.h"
 #include "simulation/movement_descriptions.h"
 #include <rgn/planning/joined_movement.h>
 #include <algorithm>
@@ -363,11 +364,7 @@ bool SceneJourney::requestEdit(const PreviewDefinition& definition,
     // Bound the retained draft BEFORE copying external vectors. For B boxes,
     // O(B) copy/O(B) payload; later scene construction separately caps triangles,
     // Ground and retained capacities. Caller storage/allocator metadata excluded.
-    const auto bodyBytes = definition.body.retainedBytes();
-    const auto limit = definition.maximumGeometryBytes;
-    const auto boxes = (limit - std::min(limit, bodyBytes)) / sizeof(Aabb);
-    if (bodyBytes > limit || definition.platforms.size() > boxes
-        || definition.obstacles.size() > boxes - definition.platforms.size()) {
+    if (!fitsSceneGeometry(definition)) {
         editPhase_ = EditPhase::refused;
         editIssue_ = EditIssue::geometryLimit;
         return false;
@@ -971,21 +968,14 @@ void SceneJourney::frame(double elapsed) {
     }
     if (!running())
         return;
-    if (!std::isfinite(elapsed) || elapsed < 0
-        || !std::isfinite(accumulated_ + elapsed * settings_.playbackRate)) {
+    if (!advanceFrameClock(
+            elapsed,
+            settings_,
+            accumulated_,
+            [&] { return running(); },
+            [&] { return host_.snapshot().time; },
+            [&] { step(); }))
         fail("Invalid simulation clock");
-        return;
-    }
-    accumulated_ += elapsed * settings_.playbackRate;
-    for (std::size_t i = 0;
-         i < settings_.maximumStepsPerFrame && running() && accumulated_ >= settings_.physicalStep;
-         ++i) {
-        const auto before = host_.snapshot().time;
-        step();
-        // Charge only actual physical elapsed time (last intervals may be short).
-        // A configured step cap bounds frame work; remaining backlog stays visible.
-        accumulated_ = std::max(0., accumulated_ - (host_.snapshot().time - before));
-    }
 }
 bool SceneJourney::request(JourneyAction action) noexcept {
     if (action == JourneyAction::none || queued_ != JourneyAction::none || requestedEdit_

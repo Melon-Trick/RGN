@@ -5,6 +5,15 @@
 #include <string>
 
 namespace rgn::studio {
+bool fitsSceneGeometry(const PreviewDefinition& definition) noexcept {
+    const auto bodyBytes = definition.body.retainedBytes();
+    const auto limit = definition.maximumGeometryBytes;
+    if (bodyBytes > limit)
+        return false;
+    const auto boxes = (limit - bodyBytes) / sizeof(Aabb);
+    return definition.platforms.size() <= boxes
+           && definition.obstacles.size() <= boxes - definition.platforms.size();
+}
 namespace {
 // Closed box solids in LOCAL coordinates. O(B) classification, O(1) temporary
 // and borrowed storage for B boxes, plus work/allocator callbacks. No triangle

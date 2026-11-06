@@ -755,14 +755,22 @@ const JourneySettings& CoordinatedJourney::settings() const noexcept {
 const NavigationConfiguration& CoordinatedJourney::configuration() const noexcept {
     return host_->configuration;
 }
+JourneyPhase CoordinatedJourney::phase() const noexcept {
+    if (attempt_)
+        return attempt_->state.phase;
+    return startProblem_.issue == ExecutionIssue::none ? JourneyPhase::idle : JourneyPhase::failed;
+}
+std::array<MovementObservation, 2> CoordinatedJourney::observations() const noexcept {
+    return host_->observed();
+}
 CoordinatedJourneyReport CoordinatedJourney::report() const noexcept {
     auto result = attempt_ ? attempt_->state : CoordinatedJourneyReport{};
-    result.observations = host_->observed();
+    result.observations = observations();
+    result.phase = phase();
     if (attempt_) {
         result.planningWork = attempt_->planning.used();
         result.physicalWork = attempt_->physical.used();
-    } else if (startProblem_.issue != ExecutionIssue::none) {
-        result.phase = JourneyPhase::failed;
+    } else {
         result.execution = startProblem_;
     }
     return result;

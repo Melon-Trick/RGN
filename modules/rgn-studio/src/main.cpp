@@ -4,10 +4,26 @@
 #include "graphics/window.h"
 #include "scene/preview.h"
 #include "application/scenario.h"
+#include "application/coordinated_scenario.h"
 #include <cstdio>
 #include <exception>
 #include <utility>
 #include <vector>
+
+namespace {
+template <class Driver>
+int showStudio(const rgn::studio::Settings& settings,
+               const rgn::studio::PreviewScene& scene,
+               rgn::studio::JourneyControl& journey,
+               Driver& driver) {
+    rgn::studio::Workspace workspace(settings, scene, journey);
+    return rgn::studio::runDesktop(
+        settings,
+        workspace,
+        [&](double elapsed) { driver.advance(elapsed); },
+        [&] { driver.summary(); });
+}
+}
 
 int main(int argc, char* argv[]) {
     try {
@@ -18,7 +34,7 @@ int main(int argc, char* argv[]) {
         auto parsed = rgn::studio::parseArguments(arguments);
         if (parsed.help) {
             std::puts(
-                "RGN Studio [--domain ground|volume|mixed] [--following on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume] [--simulation-delta seconds]");
+                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off] [--following on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume] [--simulation-delta seconds]");
             return 0;
         }
         if (!parsed.settings) {
@@ -29,29 +45,36 @@ int main(int argc, char* argv[]) {
         rgn::SparseVolumeBuilder volumeBuilder;
         const auto volume = parsed.settings->domain == rgn::studio::SceneDomain::volume;
         const auto mixed = parsed.settings->domain == rgn::studio::SceneDomain::mixed;
-        rgn::studio::PreviewScene scene(mixed    ? rgn::studio::defaultMixedPreview()
+        const rgn::studio::SceneBuilders builders{builder, volumeBuilder};
+        auto& memory = *std::pmr::new_delete_resource();
+        rgn::studio::PreviewScene scene(parsed.settings->coordinated
+                                            ? rgn::studio::defaultCoordinatedPreview()
+                                        : mixed  ? rgn::studio::defaultMixedPreview()
                                         : volume ? rgn::studio::defaultVolumePreview()
                                                  : rgn::studio::defaultPreview(),
-                                        {builder, volumeBuilder},
+                                        builders,
                                         {1, 1},
-                                        *std::pmr::new_delete_resource());
+                                        memory);
         auto journeySettings = mixed    ? rgn::studio::defaultMixedJourneySettings()
                                : volume ? rgn::studio::defaultVolumeJourneySettings()
                                         : rgn::studio::defaultJourneySettings();
         if (parsed.settings->following)
             journeySettings.following.enabled = *parsed.settings->following;
-        rgn::studio::SceneJourney journey(scene,
-                                          {builder, volumeBuilder},
-                                          std::move(journeySettings),
-                                          {1},
-                                          *std::pmr::new_delete_resource());
-        rgn::studio::Workspace workspace(*parsed.settings, scene, journey);
+        if (parsed.settings->coordinated) {
+            journeySettings.smoothing.enabled = false;
+            journeySettings.following.enabled = false;
+            rgn::studio::CoordinatedControl journey(scene,
+                                                    builders,
+                                                    std::move(journeySettings),
+                                                    rgn::studio::defaultCoordinationSettings(),
+                                                    memory);
+            rgn::studio::CoordinatedScenarioDriver driver(*parsed.settings, scene, journey);
+            const auto result = showStudio(*parsed.settings, scene, journey, driver);
+            return result ? result : driver.finished() ? 0 : 1;
+        }
+        rgn::studio::SceneJourney journey(scene, builders, std::move(journeySettings), {1}, memory);
         rgn::studio::ScenarioDriver driver(*parsed.settings, scene, journey);
-        const auto result = rgn::studio::runDesktop(
-            *parsed.settings,
-            workspace,
-            [&](double elapsed) { driver.advance(elapsed); },
-            [&] { driver.summary(); });
+        const auto result = showStudio(*parsed.settings, scene, journey, driver);
         return result ? result : journey.phase() == rgn::studio::JourneyPhase::failed ? 1 : 0;
     } catch (const std::exception& exception) {
         std::fprintf(stderr, "%s\n", exception.what());

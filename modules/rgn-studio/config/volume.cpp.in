@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "navigation/journey.h"
+#include "navigation/coordinated_control.h"
 #include "simulation/movement_descriptions.h"
 #include <array>
 #include <stdexcept>
@@ -25,5 +25,23 @@ JourneySettings defaultVolumeJourneySettings(){
         {@speed@,@acceleration@,@range@,@maximumDuration@},{@costRate@,@fixedCost@,@priority@},@controlAcceleration@),
         @duration@,{@maximumSourceRetainedBytes@,@maximumSourceScratchBytes@,@maximumProposalsPerState@},{@variants@},@volumeGenerationDistance@};
     return value;
+}
+PreviewDefinition defaultCoordinatedPreview() {
+    auto value = defaultVolumePreview();
+    value.obstacles = {@coordinationObstacles@};
+    return value;
+}
+CoordinatedJourneySettings defaultCoordinationSettings() {
+    return {@coordination_secondSpawn@,
+            @coordination_secondGoal@,
+            @coordination_maximumSlots@,
+            @coordination_transactionBytes@,
+            {@coordination_neighborMembers@,@coordination_neighborLeaves@,@coordination_neighborBytes@},
+            {@coordination_horizon@,@coordination_maximumSpeed@,@coordination_bodyRadius@,
+             @coordination_margin@,@coordination_up@,@coordination_directionTolerance@,
+             @coordination_timeTolerance@,@coordination_velocityTolerance@},
+            {@coordination_maximumPairs@,@coordination_maximumMembers@,
+             @coordination_separationBytes@,@coordination_maximumSubdivision@},
+            @coordination_trackingError@};
 }
 } // namespace rgn::studio

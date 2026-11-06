@@ -37,6 +37,7 @@ struct Settings {
     std::optional<double> simulationDelta;
     // Presence overrides the journey's compiled configuration; false is explicit.
     std::optional<bool> following;
+    bool coordinated{};
     [[nodiscard]] bool valid() const noexcept;
 };
 struct ParsedSettings {

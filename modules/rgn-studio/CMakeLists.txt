@@ -16,7 +16,7 @@ include(config/journey.cmake)
 include(config/preview.cmake)
 set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp
     src/graphics/viewport_limits.cpp src/scene/preview.cpp src/navigation/journey.cpp
-    src/navigation/coordinated_journey.cpp
+    src/navigation/coordinated_journey.cpp src/navigation/coordinated_control.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/generated/defaults.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/preview.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/journey.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/volume.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/mixed.cpp")
@@ -87,7 +87,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.studio-following PRIVATE rgn_studio_model)
     add_executable(rgn.studio-coordinated tests/coordinated_tests.cpp)
     target_link_libraries(rgn.studio-coordinated PRIVATE rgn_studio_model)
-    foreach(category crossing blocked interruption resources planning)
+    foreach(category crossing blocked interruption resources planning controls)
         add_test(NAME "rgn.studio-coordinated-${category}" COMMAND rgn.studio-coordinated "${category}")
         set_tests_properties("rgn.studio-coordinated-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

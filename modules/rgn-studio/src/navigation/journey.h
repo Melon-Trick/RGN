@@ -89,6 +89,8 @@ struct JourneyView {
     MovementObservation observation;
     // Prepared guide only; following may change realized velocities/curves.
     std::span<const PredictionSegment> prediction;
+    std::optional<MovementObservation> companion{};
+    std::span<const PredictionSegment> companionPrediction{};
 };
 enum class JourneyAction {
     none,
@@ -135,6 +137,13 @@ struct JourneyCommand {
     std::size_t phase;
     Vec3 initialVelocity, terminalVelocity; // physical frame; no applied-effect claim
 };
+struct CoordinationInspection {
+    std::array<SearchReport, 2> routes;
+    SearchReport calendar;
+    std::size_t settledSlots{};
+    std::optional<std::size_t> movingMember;
+    std::array<std::optional<ExecutionReceipt>, 2> receipts;
+};
 struct JourneyReport {
     JourneyPhase phase;
     bool playing, pending;
@@ -153,6 +162,7 @@ struct JourneyReport {
     std::optional<NavigationAdmission> following;
     std::optional<MovementPhasePolicyReport> policy;
     std::optional<JourneyCommand> command;
+    std::optional<CoordinationInspection> coordination{};
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.

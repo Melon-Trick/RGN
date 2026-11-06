@@ -36,6 +36,8 @@ struct PreviewDefinition {
 PreviewDefinition defaultPreview();
 PreviewDefinition defaultVolumePreview();
 PreviewDefinition defaultMixedPreview();
+// Bound the retained draft before copying its geometry.
+bool fitsSceneGeometry(const PreviewDefinition&) noexcept;
 // Development scene; geometry is owned once, never per render frame/agent.
 // Geometry cap covers vector payload, excluding allocator metadata/control.
 class PreviewScene {

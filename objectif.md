@@ -130,9 +130,36 @@ l'aller-retour, l'édition admise ou refusée et la reprise depuis
 la frontière observée. Cinq catégories coordonnées et six
 régressions passent par OS, les cinq cas sous ASan/UBSan Linux.
 
-### Prochaine action
+### P04 — Raccord à l'inspecteur et au rendu
 
-Raccorder le modèle au contrôle de fenêtre existant. Exposer les deux
-observations, les routes, le créneau et ses reçus. Relier les éditions
-de l'inspecteur à l'arrêt commun puis à l'admission D106. Piloter un
-pas de recherche par frame et vérifier la scène sous Windows.
+Le contrôle coordonné compose le même `Workspace` et la même horloge
+de frame que les parcours solo. L'option explicite sélectionne la
+scène Volume coordonnée et son profil de démonstration configuré. Le
+contrôle accepte un seul intent en attente et avance la recherche ou
+la physique depuis la boucle de fenêtre. Une édition attend l'arrêt
+dans le monde précédent, puis appelle l'admission D106.
+
+La fenêtre dessine deux corps observés et deux guides préparés de
+couleurs distinctes. L'inspecteur affiche les créneaux confirmés, le
+membre actif et les reçus lus. Le rendu emprunte les guides bornés
+par un plafond commun. Le scénario automatique utilise ces mêmes
+commandes et doit atteindre l'état terminal demandé.
+
+Sokol confie le rendu à la callback de frame, Dear ImGui
+laisse l'application posséder ses données et PhysX sépare cadence
+de simulation et collecte des résultats. Studio conserve ces
+frontières dans son fil propriétaire. Un second écran dupliquerait
+la vue, les contrôles et l'édition. Une animation d'après le calendrier
+masquerait un refus physique. Les guides sont des segments entre
+extrémités préparées. Les reçus et poses restent issus du simulateur.
+[Sokol](https://raw.githubusercontent.com/floooh/sokol/master/sokol_app.h) ·
+[Dear ImGui](https://github.com/ocornut/imgui/blob/master/docs/FAQ.md) ·
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html)
+
+### Validation de T21a
+
+Le [raccord D107](docs/studio.md#coordinated-volume-desktop) passe
+les 13 tests ciblés par OS et les six cas coordonnés sous ASan/UBSan
+Linux. L'aller-retour, l'édition, l'arrêt et la régression Volume
+solo sont observés dans la fenêtre Windows. Les résultats et
+limites sont documentés avant l'ouverture de la prochaine tâche.
