@@ -5,56 +5,55 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25o — Avance sur cible accélérée
+## Tâche courante — T25p — Rendez-vous avec une cible mobile
 
 ### Contexte et exigences
 
 U02, U03, U04, U06, U07 et U19 demandent
-LEAD_TARGET avec une prévision bornée de position
-et de mouvement. PURSUE utilise la vitesse
-observée. INTERCEPT propose une rencontre dans une
-enveloppe de vitesse avec cible linéaire.
-Le nouveau mode doit intégrer une accélération
-fournie explicitement par l'hôte et garder
-l'admission physique commune.
+RENDEZVOUS. INTERCEPT propose une rencontre de
+positions. LEAD_TARGET fournit la position et la
+vitesse prévues sur une fenêtre bornée. Le
+rendez-vous doit aussi réduire l'écart de
+vitesse pour poursuivre ensemble sous la même
+autorité et les limites hôtes.
 
-### P01 — Distinguer extrapolation et estimation
+### P01 — Séparer cible terminale et correction relative
 
-Comparer la prévision linéaire, le modèle à
-accélération constante sur une fenêtre déclarée
-et un filtre dynamique qui estime l'accélération.
-Une mesure peut être renouvelée par l'hôte sans
-état caché dans le registre. Évaluer la durée
-d'avance explicite, la validité de l'observation,
-la limite de l'accélération et la position
-résolue sans ajouter d'autorité.
+Comparer l'arrivée au point prévu, la régulation
+dans le repère de la cible avec sa vitesse en
+avance, et un plan complet sous contraintes
+d'accélération. Un point seul peut être atteint
+avec une vitesse incompatible. Un plan complet
+dépend du modèle de locomotion et de l'admission
+hôte. Évaluer une consigne de convergence vers
+l'état prévu qui réutilise les observations, les
+limites de vitesse et le balayage.
 
-Reynolds recalcule la poursuite à partir de la
-cible prévue. Kalman distingue l'état observé
-de sa propagation dans un modèle dynamique.
-Singer étudie la durée et la corrélation des
-manœuvres de cibles. Ces résultats motivent une
-fenêtre bornée et une accélération déclarée par
-l'hôte. Leurs garanties n'étendent pas le contrat
-de prévision aux manœuvres imprévues.
+Kunwar et Benhabib définissent le rendez-vous par
+la concordance de position et de vitesse.
+Reynolds distingue l'arrivée et l'alignement de
+vitesse dans les préférences de steering.
+LaValle décrit la planification dans l'espace
+des positions et vitesses avec contraintes
+d'accélération. Les hypothèses de ces modèles
+délimitent ce que le banc peut qualifier.
+[Kunwar et Benhabib, Rendezvous Guidance](https://doi.org/10.1109/TSMCB.2006.877792) ·
 [Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
-[Kalman, Linear Filtering and Prediction](https://people.duke.edu/~hpgavin/SystemID/References/Kalman-JBE-1960.pdf) ·
-[Singer, Maneuvering Target Tracking](https://doi.org/10.1109/TAES.1970.310128)
+[LaValle, Planning Under Differential Constraints](https://lavalle.pl/planning/ch14.pdf)
 
 ### Critères de fin
 
-1. Définir les données, unités, horizons,
-   limites et erreurs de la prévision.
-2. Qualifier accélération nulle, transversale
-   et opposée, avec limites numériques.
-3. Qualifier une trajectoire admise sur support
-   et en volume vers la cible prévue.
-4. Vérifier expiration, refus physique et repli,
-   puis actualiser le catalogue. Le rendez-vous
-   reste une tâche distincte.
+1. Définir l'état prévu, les deux écarts et les
+   limites de convergence avec unités explicites.
+2. Qualifier la réduction d'écart et l'alignement
+   de vitesse, y compris à position coïncidente.
+3. Observer un rapprochement puis un déplacement
+   commun en Ground et Volume sous admission hôte.
+4. Vérifier limites de capacité, expiration et
+   repli, puis actualiser le catalogue.
 
 ### Prochaine action
 
-Auditer les données des cibles et le réglage
-de prédiction du profil. Comparer une extension
-de l'observation au point prédit explicite.
+Auditer la régulation de distance, le suivi
+de vitesse et la prévision accélérée. Définir
+la composition et son périmètre physique.
