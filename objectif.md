@@ -5,53 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24r — Composer les consignes d'altitude et de profondeur
+## Tâche courante — T24s — Tenir une position 3D sous gravité
 
 ### Contexte et exigences
 
-U03, U04, U06 et U19 demandent des mouvements composables, avec un repère
-et une physique déclarés par l'hôte. Le catalogue distingue ASCEND,
-DESCEND, MAINTAIN_ALTITUDE et MAINTAIN_DEPTH. La correction de distance
-à un plan et la consigne de direction sont déjà disponibles. Il reste
-à vérifier leur composition pour commander la verticale tout en
-conservant une intention tangentielle et les limites existantes. Le
+U03, U04, U06 et U19 demandent des intentions composables et des
+mouvements exécutables par l'hôte. HOVER vise une position 3D
+approximativement constante. Le [maintien par forces](docs/studio.md#free-control-native)
+peut compenser la gravité à l'arrêt. Il reste à qualifier une
+intention de position continue qui corrige un écart observé et
+conserve l'autorité de mouvement. Le
 [banc Paper](docs/build.md#minecraft-ground-pending) attend l'acceptation
 de l'EULA.
 
-### P01 — Auditer la référence et la composition
+### P01 — Auditer la référence de position et sa réalisation
 
-Distinguer une distance signée à partir d'un datum et une vitesse le
-long d'un axe fourni par l'hôte. Comparer la composition via le plan
-existant, une consigne normale explicite et une direction de translation
-qui remplacerait la vitesse entière. Vérifier les conventions opposées
-pour altitude et profondeur, la fraîcheur de la référence et la place
-du plafond terminal. Une verticale mondiale implicite empêcherait les
-repères translatés ou retournés. Un modèle physique de vol ou de nage
-spécialisé sortirait de la frontière des mouvements hôtes.
+Comparer ARRIVE, une régulation de distance à zéro autour d'un
+point hôte et une consigne STOP. Déterminer comment fournir une
+référence stable et révisable, une tolérance de position et un
+rythme d'observation avec les propriétaires actuels. Vérifier la
+réaction à un écart initial, à une vitesse résiduelle et à un
+changement de révision. Un maintien de vitesse n'efface pas un
+écart de position. Une boucle de forces dupliquée imposerait un
+modèle de vol au noyau.
 
-ROS REP 103 documente les conventions où la coordonnée verticale croît
-dans des directions opposées. PX4 sépare le maintien d'altitude des
-consignes actives de montée et de descente. ArduSub distingue un
-maintien de profondeur dépendant de son capteur d'un suivi du fond.
-Ces choix motivent un repère explicite et une consigne typée. Leurs
-contrôleurs physiques restent spécifiques à leurs véhicules.
-[ROS REP 103, conventions de repère](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst) ·
-[PX4, mode altitude](https://docs.px4.io/main/en/flight_modes_mc/altitude) ·
-[ArduSub, modes de profondeur](https://ardupilot.org/sub/docs/modes.html)
+PX4 et ArduPilot documentent le maintien de position avec une
+estimation valide et des commandes d'orientation séparées.
+Reynolds distingue l'arrivée vers un objectif et la réalisation
+par le modèle de locomotion. Leurs véhicules et lois de commande
+ont leurs propres hypothèses. Vérifier le comportement mesuré
+sur les mouvements et la gravité du banc RGN.
+[PX4, mode Hold](https://docs.px4.io/main/en/flight_modes_mc/hold) ·
+[ArduPilot, mode Loiter](https://ardupilot.org/copter/docs/loiter-mode.html) ·
+[Reynolds, Arrival](https://www.red3d.com/cwr/steer/gdc99/)
 
 ### Critères de fin
 
-1. Définir le datum, le sens signé et la validité de la référence.
-2. Composer une demande verticale avec une intention tangentielle,
-   l'orientation et le plafond terminal dans les propriétaires existants.
-3. Observer le mouvement sur l'hôte de test en volume, y compris
-   dans un autre repère, et qualifier les refus sur support ou capacité
-   incompatible.
-4. Mettre à jour le catalogue et documenter les limites avec les
-   régressions des consommateurs directs.
+1. Définir le point de maintien, son repère et les tolérances
+   avec les primitives existantes ou une extension motivée.
+2. Observer le maintien et la correction d'un écart en volume
+   sous gravité dans l'hôte de forces de développement.
+3. Qualifier les refus avant effet sur capacité, couverture
+   ou observation périmée, et vérifier les reçus de l'autorité.
+4. Documenter les résultats et limites, actualiser le catalogue
+   et rejouer les régressions ciblées.
 
 ### Prochaine action
 
-Examiner l'axe normal du registre et la préparation hôte. Déterminer
-les formes de consignes réutilisables et la part qui demande un
-nouveau calcul ou seulement une composition.
+Examiner les modèles de force et les compositions de cible
+disponibles. Séparer la compensation d'une force externe du
+contrôle de position et relever les chemins déjà utilisables.
