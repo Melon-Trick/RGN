@@ -3,6 +3,7 @@ package rgn.minecraft.probe;
 
 import java.util.logging.Level;
 import com.destroystokyo.paper.event.server.ServerTickEndEvent;
+import io.papermc.paper.event.packet.ClientTickEndEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -82,6 +83,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private Revision owner;
     private PlayerWindow window;
     private PlayerStop stop;
+    private NativePlayerPhase nativePhase;
     private int phase;
     private boolean done;
 
@@ -115,19 +117,38 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             var input = player.getCurrentInput();
             int actions = PlayerWire.actions(input.isForward(), input.isBackward(),
                 input.isLeft(), input.isRight());
-            window.accept(PlayerWire.applied(message), actions, readApplication());
+            var application = PlayerWire.applied(message);
+            var reading = readApplication(lastObservedTick + 1);
+            window.accept(application, actions, reading);
+            if (nativePhase != null) {
+                if (nativePhase.advancing()) {
+                    var revoke = nativePhase.advance(application, reading);
+                    stop = new PlayerStop(reading.sample(), revoke, settings.timeoutTicks, settings.stopSteps,
+                        settings.motion.packetDistance());
+                    player.sendPluginMessage(plugin, PlayerWire.REVOKE_CHANNEL, PlayerWire.encode(revoke));
+                } else {
+                    nativePhase.observeArming(reading);
+                }
+            }
         } catch (RuntimeException error) {
             fail(error);
         }
     }
 
     @SuppressWarnings("deprecation") // The vanilla flag is compared against geometry for diagnosis.
-    private Reading readApplication() {
-        var sample = observe(lastObservedTick + 1);
+    private Reading readApplication(long tick) {
+        var sample = observe(tick);
         var velocity = player.getVelocity();
         return new Reading(sample, new Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
             player.isOnGround(), PlayerGroundSurface.slipperiness(player, settings.motion.maximumStep(),
                 settings.surfaceCells));
+    }
+
+    @EventHandler
+    public void clientTick(ClientTickEndEvent event) {
+        if (!done && nativePhase != null && stop != null && stop.released() && event.getPlayer().equals(player)) {
+            nativePhase.clientTick(neutral());
+        }
     }
 
     @EventHandler
@@ -173,15 +194,24 @@ final class PlayerProbe implements Listener, PluginMessageListener {
                 player = candidate;
                 world = player.getWorld();
                 owner = new Revision(player.getEntityId(), Math.max(1, tick));
+                if (Boolean.getBoolean("rgn.minecraft.player.native-phase")) {
+                    nativePhase = new NativePlayerPhase(player, readApplication(tick), owner, settings.motion,
+                        new PlayerGroundMotion.Drive(
+                            Float.parseFloat(System.getProperty("rgn.minecraft.player.ground-acceleration")),
+                            Float.parseFloat(System.getProperty("rgn.minecraft.player.input-scale")),
+                            Double.parseDouble(System.getProperty("rgn.minecraft.player.dead-zone"))),
+                        Double.parseDouble(System.getProperty("rgn.minecraft.player.acceleration-limit")),
+                        settings.stopSteps);
+                }
             }
             var sample = observe(tick);
+            if (nativePhase != null) {
+                observeNative(sample);
+                return;
+            }
             if (stop != null) {
                 require(!window.allApplied(), "movement order ran to completion after revocation");
-                var input = player.getCurrentInput();
-                boolean neutral = PlayerWire.actions(input.isForward(), input.isBackward(),
-                    input.isLeft(), input.isRight()) == 0 && !input.isJump()
-                    && !input.isSneak() && !input.isSprint();
-                if (stop.observe(sample, neutral)) {
+                if (stop.observe(sample, neutral())) {
                     advance(STEPS[phase], stop.quietTicks(), stop.start(), sample);
                 }
                 return;
@@ -212,6 +242,38 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         }
     }
 
+    private void observeNative(Sample sample) {
+        if (stop != null) {
+            nativePhase.observeBrake(sample);
+            if (sample.tick() > stop.start().tick() && stop.observe(sample, neutral()) && nativePhase.resting()) {
+                var result = nativePhase.complete(sample);
+                plugin.getLogger().info("RGN_PLAYER_NATIVE_PHASE work=" + result.work() + " dx="
+                    + result.dx() + " vx=" + result.velocity() + " brakeDx="
+                    + (sample.position().x() - stop.start().position().x()) + " quiet=" + stop.quietTicks());
+                done = true;
+                plugin.getLogger().info("RGN_PLAYER_DONE");
+                Bukkit.shutdown();
+            }
+            return;
+        }
+        if (window == null) {
+            send(nativePhase.begin(), 0, sample);
+            return;
+        }
+        require(!window.expired(sample.tick()), "Native command lost its physical observation");
+        window.observe(sample);
+        if (window.complete()) {
+            require(window.observations() >= 2 && neutral(), "Native admission needs observed rest");
+            send(nativePhase.drive(window.latestReading(), sample), PlayerWire.FORWARD, sample);
+        }
+    }
+
+    private boolean neutral() {
+        var input = player.getCurrentInput();
+        return PlayerWire.actions(input.isForward(), input.isBackward(), input.isLeft(), input.isRight()) == 0
+            && !input.isJump() && !input.isSneak() && !input.isSprint();
+    }
+
     private Sample observe(long tick) {
         require(Bukkit.getOnlinePlayers().size() == 1 && player.isOnline() && player.isValid()
             && world.equals(player.getWorld()) && supported(player),
@@ -237,8 +299,11 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             case REVOKE -> settings.revokeSteps;
             default -> settings.movementSteps;
         };
-        var order = new Order(owner, phase + 1, count, step.direction, step.yaw);
-        window = new PlayerWindow(order, step.actions, sample, settings.timeoutTicks, settings.motion);
+        send(new Order(owner, phase + 1, count, step.direction, step.yaw), step.actions, sample);
+    }
+
+    private void send(Order order, int actions, Sample sample) {
+        window = new PlayerWindow(order, actions, sample, settings.timeoutTicks, settings.motion);
         player.sendPluginMessage(plugin, PlayerWire.ORDER_CHANNEL, PlayerWire.encode(order));
     }
 
@@ -279,6 +344,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
 
     private void fail(RuntimeException error) {
         done = true;
+        if (nativePhase != null) {
+            try {
+                nativePhase.unresolved();
+            } catch (RuntimeException failure) {
+                error.addSuppressed(failure);
+            }
+        }
         plugin.getLogger().log(Level.SEVERE, "RGN_PLAYER_UNRESOLVED", error);
         Bukkit.shutdown();
     }

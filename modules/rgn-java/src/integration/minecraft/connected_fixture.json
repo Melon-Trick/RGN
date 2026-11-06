@@ -14,6 +14,16 @@
   "maximumGroundStep": 0.5,
   "groundMotionNumericTolerance": 0.000000001,
   "maximumGroundSurfaceCells": 16,
+  "nativePhase": {
+    "ground-acceleration": 0.21600002,
+    "input-scale": 0.98,
+    "dead-zone": 0.003,
+    "acceleration-limit": 1.0,
+    "gravity": 0.08,
+    "phase-work": 4096,
+    "phase-bytes": 4096,
+    "maximum-phase-cells": 256
+  },
   "serverStartupSeconds": 90,
   "clientRunSeconds": 155,
   "cacheBytes": 67108864,

@@ -31,6 +31,8 @@ PASS = re.compile(r"RGN_PLAYER_PASS (FORWARD|LATERAL|DIAGONAL|STOP|REVOKE) sampl
                   r" ambiguousEstimates=\d+, outsideEstimateBound=0, peakEstimateError=\S+, peakEstimateBound=\S+\]")
 READY = re.compile(r'\[\d{2}:\d{2}:\d{2} INFO\]: Done \([^()]+\)! For help, type "help"')
 EXPECTED = ("FORWARD", "LATERAL", "DIAGONAL", "STOP", "REVOKE", "DONE")
+NATIVE_EXPECTED = ("NATIVE_PHASE", "DONE")
+NATIVE_PASS = re.compile(r"RGN_PLAYER_NATIVE_PHASE work=\d+ dx=\S+ vx=\S+ brakeDx=\S+ quiet=\d+")
 TAIL_LINES = 70
 
 
@@ -60,6 +62,8 @@ class Output:
                 continue
             if level == "INFO" and message == "RGN_PLAYER_DONE":
                 self.events.append("DONE")
+            elif level == "INFO" and NATIVE_PASS.fullmatch(message):
+                self.events.append("NATIVE_PHASE")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -114,7 +118,7 @@ def check_scratch(root, limit):
         raise RuntimeError("Insufficient free space for the connected probe")
 
 
-def server_command(java, paper, runtime, server, plugin, port, settings):
+def server_command(java, paper, runtime, server, plugin, native, port, settings, native_phase):
     eula = BUILD / "server/eula.txt"
     if eula.resolve() != eula or not eula.is_file() or "eula=true" not in eula.read_text().splitlines():
         raise RuntimeError(f"Explicit acceptance required in {eula}")
@@ -126,7 +130,10 @@ def server_command(java, paper, runtime, server, plugin, port, settings):
     plugins = server / "plugins"
     plugins.mkdir()
     shutil.copyfile(plugin, plugins / plugin.name)
-    return [java, "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
+    native_args = ["--enable-native-access=ALL-UNNAMED", "-Drgn.minecraft.player.native-phase=true",
+                   f"-Drgn.minecraft.native={native}",
+                   *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["nativePhase"].items())]
+    return [java, *(native_args if native_phase else ()), "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
             f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true", "-Drgn.minecraft.player.probe=true",
             f"-Drgn.minecraft.player.name={settings['player']}",
             f"-Drgn.minecraft.player.startup={settings['startupTicks']}",
@@ -172,10 +179,10 @@ def client_command(java, client, assets, asset_index, libraries, mod, native, po
             "--width", "640", "--height", "480", "--quickPlayMultiplayer", f"127.0.0.1:{port}"]
 
 
-def qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings):
+def qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings, native_phase):
     port = listening_port()
     server, client = scratch / "server", scratch / "client"
-    paper_command = server_command(java, paper, runtime, server, plugin, port, settings)
+    paper_command = server_command(java, paper, runtime, server, plugin, native, port, settings, native_phase)
     minecraft_command = client_command(java, client, assets, index, libraries, mod, native, port, settings)
     with started(paper_command, server, paper=True) as (server_process, server_output):
         startup = time.monotonic() + settings["serverStartupSeconds"]
@@ -189,7 +196,8 @@ def qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, asset
                 check_scratch(scratch, settings["scratchBytes"])
                 time.sleep(1)
             server_output.reader.join(timeout=2)
-            if server_process.poll() != 0 or tuple(server_output.events) != EXPECTED:
+            expected = NATIVE_EXPECTED if native_phase else EXPECTED
+            if server_process.poll() != 0 or tuple(server_output.events) != expected:
                 raise RuntimeError("Connected player probe did not produce the expected observations\nPaper:\n"
                                    + "\n".join(server_output.tail) + "\nClient:\n" + "\n".join(client_output.tail))
 
@@ -200,6 +208,7 @@ def main():
     parser.add_argument("--library-root", type=Path, action="append", default=[])
     parser.add_argument("--asset-root", type=Path, action="append", default=[])
     parser.add_argument("--fetch", action="store_true", help="fetch verified missing artifacts into the bounded cache")
+    parser.add_argument("--native-phase", action="store_true", help="exercise a native move and interrupt")
     args = parser.parse_args()
     if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64") or not shutil.which("xvfb-run"):
         parser.error("The graphical probe requires Linux x64 and Xvfb")
@@ -228,7 +237,8 @@ def main():
             libraries, assets, index = client_runtime(scratch, cache, library_roots, args.asset_root)
             check_scratch(scratch, settings["scratchBytes"])
             print(f"Client runtime verified with {len(libraries)} JARs and {cache.used} cached bytes", flush=True)
-            qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings)
+            qualify(java, paper, runtime, scratch, plugin, mod, native, libraries, assets, index, settings,
+                    args.native_phase)
 
 
 if __name__ == "__main__":

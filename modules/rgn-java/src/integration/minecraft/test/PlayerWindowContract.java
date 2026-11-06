@@ -71,6 +71,9 @@ public final class PlayerWindowContract {
     }
 
     private static void groundMotion() {
+        var drive = new PlayerGroundMotion.Drive(0.21600002F, 0.98F, 0.003);
+        require(Math.abs(drive.acceleration(0.1F, 0.6F) - 0.098) < 1e-7,
+            "host attribute and ground friction determine the acceleration");
         var before = reading(11);
         var moved = new Reading(new Sample(11, new Vec3(0.2, 0, -0.1)), ZERO, true, GRASS);
         var estimate = MOTION.estimate(before, moved).orElseThrow();

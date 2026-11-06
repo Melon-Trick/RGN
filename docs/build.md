@@ -844,7 +844,46 @@ Le cas C exerce la préparation sans callback de projection.
 Une collision, un index invalide et les quotas empêchent la
 publication du plan. Les tests Linux ciblés réutilisent le
 package noyau existant. Le nommage et le formatage du transport
-passent. Le joueur connecté reste à raccorder à cette API.
+passent.
+
+<a id="minecraft-player-native-phase"></a>
+
+### Premier pas du joueur sous autorité native
+
+`connected.py --native-phase` relie le joueur Fabric à un plan
+déclaré. Le serveur capture le sol et la hitbox dans une fenêtre
+bornée, lit l'attribut de vitesse et calcule deux états successifs
+avec les paramètres du client 26.1.2. L'admission native précède
+la commande neutre qui installe le port client. Paper observe
+la même pose sur toute cette fenêtre. Les états prévus décrivent
+le mouvement au sol en axe X. La préparation vérifie le volume
+de référence et le banc vérifie aussi le volume de freinage avant
+de permettre le premier pas.
+
+L'autorité émet l'avance pour un tick, puis attend le message du
+port et la pose Paper corrélée. La vitesse du reçu est reconstruite
+avec la friction et la position. Après le reçu accepté, le banc
+demande l'interruption à la même autorité. Le port revient à
+l'entrée manuelle et confirme sa libération. Le serveur exige
+des ticks vanilla au neutre et des positions stables en fin de tick.
+La vitesse résiduelle est alors sous le seuil d'arrêt du modèle.
+L'arrivée finale de la séquence de deux ticks reste hors de cet
+essai qui interrompt après le premier pas.
+[Mojang, version 26.1.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[Paper, fin du tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[LaValle, actions et état dynamique](https://lavalle.pl/planning/ch14.pdf) ·
+[RFC 5531, issue des appels distants](https://www.rfc-editor.org/rfc/rfc5531.html#section-5)
+
+Le banc connecté sous WSL a confirmé l'admission, le pas et
+l'interruption. Paper a mesuré **0,0980000 bloc** pendant le pas.
+La vitesse reconstruite du reçu vaut **0,0535080 bloc par tick**.
+Le freinage a encore parcouru **0,1121400 bloc**, puis 24 ticks
+Paper stables et au moins 24 ticks client au neutre ont permis
+de libérer l'autorité. La préparation et l'exécution cumulent
+47 crédits natifs. Les lectures du monde par le banc et le
+transport Fabric sont hors de ce compteur. Les scénarios
+d'issue inconnue avec un client connecté et le regard avant
+le saut restent ouverts.
 
 ## Validation T03 — cinq catégories
 

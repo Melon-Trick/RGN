@@ -51,4 +51,5 @@ final class PlayerStop {
 
     Sample start() { return start; }
     int quietTicks() { return quietTicks; }
+    boolean released() { return released; }
 }

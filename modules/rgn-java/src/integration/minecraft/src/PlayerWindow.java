@@ -155,6 +155,7 @@ final class PlayerWindow {
     Sample start() { return start; }
     Sample previous() { return previous; }
     Sample observed() { return observed; }
+    Reading latestReading() { return applicationReading; }
     int observations() { return observations; }
 
     Kinematics kinematics() {

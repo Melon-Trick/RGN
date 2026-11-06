@@ -8,6 +8,20 @@ import rgn.minecraft.probe.PlayerWindow.Reading;
 /** Horizontal state reconstruction for the pinned host on verified flat ground. */
 record PlayerGroundMotion(float drag, double packetDistance, double maximumStep, double numericTolerance) {
     record Estimate(Vec3 velocity, double maximumError) {}
+    record Drive(float groundAcceleration, float inputScale, double deadZone) {
+        Drive {
+            if (!Float.isFinite(groundAcceleration) || groundAcceleration <= 0
+                || !Float.isFinite(inputScale) || inputScale <= 0 || inputScale > 1
+                || !Double.isFinite(deadZone) || deadZone <= 0) {
+                throw new IllegalArgumentException("Invalid pinned ground drive profile");
+            }
+        }
+
+        double acceleration(float movementSpeed, float slipperiness) {
+            return (movementSpeed * (groundAcceleration / (slipperiness * slipperiness * slipperiness)))
+                * (double) inputScale;
+        }
+    }
 
     PlayerGroundMotion {
         if (!(drag > 0 && drag <= 1) || !Double.isFinite(packetDistance) || packetDistance <= 0
@@ -30,7 +44,7 @@ record PlayerGroundMotion(float drag, double packetDistance, double maximumStep,
         double dz = after.z() - before.z();
         double displacement = Math.hypot(dx, dz);
         double positionError = 2 * packetDistance;
-        float retention = drag * (float) current.slipperiness().getAsDouble();
+        float retention = retention((float) current.slipperiness().getAsDouble());
         if (before.y() != after.y() || !(retention > 0 && retention <= 1)
             || displacement <= positionError || displacement + positionError > maximumStep) {
             return Optional.empty();
@@ -39,10 +53,18 @@ record PlayerGroundMotion(float drag, double packetDistance, double maximumStep,
             positionError * retention + numericTolerance));
     }
 
+    float retention(float slipperiness) {
+        return drag * slipperiness;
+    }
+
+    double positionUncertainty() {
+        return 2 * packetDistance + numericTolerance;
+    }
+
     boolean corroborated(Reading previous, Reading current, Vec3 clientDisplacement) {
         var before = previous.sample().position();
         var after = current.sample().position();
         return Math.hypot(after.x() - before.x() - clientDisplacement.x(),
-            after.z() - before.z() - clientDisplacement.z()) <= 2 * packetDistance + numericTolerance;
+            after.z() - before.z() - clientDisplacement.z()) <= positionUncertainty();
     }
 }

@@ -250,6 +250,41 @@ Java confirme deux durées distinctes, une vitesse de jonction non
 nulle et une arrivée observée sous la même autorité. Le raccord du
 joueur connecté reste ouvert.
 
+### P08 — Relier une phase native au joueur connecté
+
+Le banc prévoit deux ticks sur sol plat avec l'attribut de
+locomotion du joueur et la friction vérifiée. Les états
+intermédiaires du noyau délimitent les positions et vitesses
+de fin de tick. Le validateur Ground couvre le corps et
+l'hôte borne également le volume où le joueur peut freiner.
+Le second tick donne une suite admissible au guide. Le banc
+interrompt après le premier tick confirmé et garde la même
+autorité jusqu'au reçu d'arrêt.
+
+Le client acquiert le port sur une commande neutre pendant
+que Paper confirme la pose de départ. L'horloge de mouvement
+commence après cette admission. Le reçu d'avance utilise la
+pose Paper au traitement du message et une vitesse reconstruite.
+La commande d'interruption vise ensuite le même port. L'arrêt
+exige sa libération, les positions stables et les ticks client
+vanilla au neutre. La borne de décroissance du modèle doit
+passer sous le seuil où le client annule sa vitesse horizontale.
+Un résultat manquant reste inconnu pour la commande native.
+
+Écarter une confirmation à la seule application du clavier,
+le freinage par écriture serveur et le calcul de vitesse à
+partir des intervalles Paper. Le client 26.1.2 fournit le calcul
+de l'accélération, l'amortissement et le seuil horizontal.
+[Mojang, version du client](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[Paper, tick client reçu](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[LaValle, actions et état dynamique](https://lavalle.pl/planning/ch14.pdf) ·
+[RFC 5531, issue des appels distants](https://www.rfc-editor.org/rfc/rfc5531.html#section-5)
+
+Le [banc connecté](docs/build.md#minecraft-player-native-phase)
+confirme le pas et l'interruption dans le noyau. Paper observe
+le déplacement, le freinage et l'arrêt avant la libération
+de l'autorité. Cette preuve porte sur un tick au sol plat.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -267,9 +302,7 @@ joueur connecté reste ouvert.
 
 ### Prochaine action
 
-Construire les états prévus par tick avec les paramètres de
-locomotion réels de l'hôte. Préparer la séquence déclarée et
-relier l'admission, les commandes et les reçus aux observations
-Paper corrélées. Exercer une phase puis l'arrêt, avec les refus
-et issues inconnues. Exercer ensuite le regard avec un saut
-réalisable.
+Exercer un refus avant publication et une issue inconnue sur
+le trajet sous autorité native. Étendre ensuite le banc à un
+saut réalisable avec regard anticipé et vérifier l'appel et
+la réception observés dans Paper.

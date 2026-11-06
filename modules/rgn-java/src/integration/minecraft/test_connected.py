@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from client_runtime import Artifact, BlobCache, MOJANG, linux_library, relative_path
-from connected import EXPECTED, Output, check_scratch
+from connected import EXPECTED, NATIVE_EXPECTED, Output, check_scratch
 
 
 class Response(BytesIO):
@@ -86,6 +86,9 @@ class ConnectedContract(unittest.TestCase):
         self.assertNotEqual(evidence([*ready, passes[0], probe("UNRESOLVED"), probe("DONE")])[1],
                             EXPECTED)
         self.assertNotEqual(evidence([*ready, *passes, passes[-1], probe("DONE")])[1], EXPECTED)
+        native = probe("NATIVE_PHASE work=18 dx=0.1 vx=0.05 brakeDx=0.1 quiet=24")
+        self.assertEqual(evidence([*ready, native, probe("DONE")]), (True, NATIVE_EXPECTED))
+        self.assertNotEqual(evidence([*ready, probe("DONE")])[1], NATIVE_EXPECTED)
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):
