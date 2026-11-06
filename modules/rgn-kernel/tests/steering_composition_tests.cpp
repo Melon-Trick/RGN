@@ -1045,6 +1045,73 @@ void angularRateTarget() {
     f.intent.facing->strategy = steeringAlgorithms::faceVelocity;
     rejected(f.compose(.5), SteeringStatus::incompatibleAxis);
 }
+
+void facingRecipes() {
+    Fixture f;
+    f.settings.arrivalRadius = .5;
+    f.settings.slowingRadius = 2;
+    f.settings.flee = FleeSettings{3};
+    f.motion.velocity = {};
+    f.intent = {};
+    f.intent.target = {{1, 0, 0}, &f.motion};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    f.intent.linear = steeringAlgorithms::arrive;
+    auto result = f.compose();
+    require(near(result.velocity, {10. / 3, 0, 0})
+                && near(result.angularVelocity, {0, quarterTurn / 2, 0}),
+            "approach slows radially while the body turns toward the same sample");
+    f.intent.target.position.x = f.settings.arrivalRadius;
+    require(near(f.compose().velocity, {}), "approach stops inside its configured radius");
+
+    f.intent.linear = steeringAlgorithms::flee;
+    result = f.compose();
+    require(near(result.velocity, {-10, 0, 0})
+                && near(result.angularVelocity, {0, quarterTurn / 2, 0}),
+            "retreat reverses the radial preference without reversing the look target");
+    f.intent.target.position.x = f.settings.flee->safeDistance;
+    result = f.compose();
+    require(near(result.velocity, {}) && near(result.angularVelocity, {0, quarterTurn / 2, 0}),
+            "retreat stops at the configured range while facing continues");
+
+    f.intent.linear.reset();
+    f.intent.drive = SteeringDriveRequest{
+        steeringAlgorithms::moveDirection, SteeringDirectionTarget{{0, 1, 0}, 2}, f.epoch};
+    result = f.compose();
+    require(near(result.velocity, {0, 2, 0})
+                && near(result.angularVelocity, {0, quarterTurn / 2, 0}),
+            "keep-facing leaves the requested direction independent of the gaze");
+    f.intent.drive->target = SteeringDirectionTarget{f.facing.forward * -1, 2};
+    result = f.compose();
+    require(near(result.velocity, {0, 0, -2})
+                && near(result.angularVelocity, {0, quarterTurn / 2, 0}),
+            "backpedal uses the body heading rather than the radial retreat direction");
+}
+
+void facingRecipeValidity() {
+    Fixture f;
+    f.intent = {};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    f.intent.drive = SteeringDriveRequest{steeringAlgorithms::moveDirection,
+                                          SteeringDirectionTarget{f.facing.forward * -1, 2},
+                                          f.epoch};
+    f.intent.facing->target = SteeringTarget{{1, 0, 0}, &f.motion};
+    f.motion.sampledAt = 0;
+    f.motion.validUntil = 1;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.motion.validUntil = f.epoch.time;
+    ++f.motion.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+
+    f.intent.facing->target = SteeringTarget{f.body.position};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.facing->target->position = {0, 1, 0};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.facing->target->position = {1, 0, 0};
+    f.intent.drive->epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1076,6 +1143,10 @@ int main(int argc, char** argv) {
             attitudeTargets();
         else if (mode == "angular-rate-target")
             angularRateTarget();
+        else if (mode == "facing-recipes")
+            facingRecipes();
+        else if (mode == "facing-recipe-validity")
+            facingRecipeValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T25i reconstruit `rgn.steering-axes-contracts` et
+`rgn.steering-execution-contracts`. Filtre noyau
+`^rgn[.](steering-axes-(axes|composition|linear-base|validity|facing-.*|drive-composition|drive-validity)$|steering-execution-(facing-.*|drive-(realization|constraint)|attitude-.*|continuation-.*|sweep|authority)$)`.
+Sous ASan/UBSan, exécuter `facing-recipes` et
+`facing-recipe-validity` dans `rgn.steering-axes-sanitized`,
+puis `facing-radial-motion`, `facing-independent-motion` et
+`facing-motion-refusals` dans `rgn.steering-execution-sanitized`.
+
 T25h reconstruit `rgn.steering-axes-contracts` et
 `rgn.steering-execution-contracts`. Filtre noyau
 `^rgn[.](steering-axes-(axes|composition|attitude-targets|angular-rate-target|relative-pose.*|velocity-.*|look-ahead-.*)$|steering-execution-(attitude-.*|relative-pose-.*|guided-.*|continuation-.*|ground|volume|sweep|authority)$)`.

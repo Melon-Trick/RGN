@@ -263,6 +263,7 @@ if(BUILD_TESTING)
     foreach(category axes composition configuration validity resources velocity-heading velocity-validity
             look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base
             attitude-targets angular-rate-target
+            facing-recipes facing-recipe-validity
             plane-distance plane-composition plane-validity drive-input drive-composition drive-validity
             acceleration-input acceleration-composition acceleration-validity
             brake-input brake-composition brake-validity coast-composition speed-limit-composition
@@ -276,6 +277,7 @@ if(BUILD_TESTING)
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals
             attitude-align attitude-match attitude-refusals
+            facing-radial-motion facing-independent-motion facing-motion-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground

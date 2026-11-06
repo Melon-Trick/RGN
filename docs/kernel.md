@@ -7718,6 +7718,86 @@ formatage, le nommage C++ et les références du
 catalogue de couverture ont été vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="facing-while-moving"></a>
+
+## Garder une cible en vue en se déplaçant — T25i
+
+Les quatre recettes assemblent `FACE_TARGET` et une
+préférence de translation dans `SteeringComposition`.
+Le même builder prépare les phases initiales et leurs
+continuations sous l'autorité de mouvement existante.
+
+| Intention | Translation | Orientation |
+| --- | --- | --- |
+| `KEEP_FACING` | Consigne indépendante, par exemple `MOVE_DIRECTION` ou `MOVE_VELOCITY` | `FACE_TARGET` avec une cible de regard distincte si nécessaire |
+| `BACKPEDAL` | `MOVE_DIRECTION` avec l'opposé du cap observé et une vitesse de recul fournie par l'appelant | `FACE_TARGET` avec la cible de regard |
+| `APPROACH_FACING` | `ARRIVE` vers la cible, selon les rayons d'arrivée et de ralentissement du profil | `FACE_TARGET` avec la même cible |
+| `RETREAT_FACING` | `FLEE` à l'opposé de la cible tant que la distance de retrait du profil est supérieure à l'écart | `FACE_TARGET` avec la même cible |
+
+Pour reculer, `facing` est l'observation du corps et
+`target` l'échantillon de la cible, tous deux renouvelés
+à la frontière entre phases. Les emprunts durent le temps
+de la préparation. Le plan optionnel restreint le cap
+au plan choisi pour la locomotion hôte.
+
+```cpp
+rgn::SteeringComposition request{};
+request.facing = rgn::SteeringFacingRequest{
+    rgn::steeringAlgorithms::faceTarget, &facing, planeNormal};
+request.facing->target = target.view();
+request.drive = rgn::SteeringDriveRequest{
+    rgn::steeringAlgorithms::moveDirection,
+    rgn::SteeringDirectionTarget{facing.forward * -1, reverseSpeed},
+    facing.epoch};
+```
+
+Pour les recettes radiales, renseigner `request.target`
+avec `target.view()`, `request.linear` avec la stratégie
+choisie et laisser `facing.target` vide pour réutiliser cet
+échantillon. L'approche et le retrait utilisent la position
+de la cible au début de la phase. Un échantillon mobile est
+pris en compte selon son modèle temporel et sa validité.
+Ces deux recettes ne compensent pas sa vitesse. Pour le
+recul, l'arrière est celui du corps au début de la phase.
+Le résultat conserve les limites de vitesse et d'accélération
+du profil. La capacité de reculer, le support et le balayage
+restent vérifiés par la locomotion hôte.
+
+Reynolds sépare la préférence de steering de la locomotion.
+LaValle montre comment l'autorisation d'une vitesse signée
+change les configurations atteignables. Grasso et ses
+coauteurs mesurent des différences entre marche avant et
+arrière. Ces résultats motivent le cap de regard indépendant
+et la consigne de recul dans l'axe du corps. Aligner sur la
+vitesse ferait tourner le corps dans le sens du déplacement.
+Un retrait radial peut partir dans une autre direction que
+l'arrière du corps. Les trois stratégies existantes de
+translation et la même stratégie de regard couvrent ces
+cas sans nouvelle inscription au registre.
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[LaValle, Differential Models](https://lavalle.pl/planning/ch13.pdf) ·
+[Grasso et al., Forward and Backward Locomotion](https://pubmed.ncbi.nlm.nih.gov/9772246/)
+
+Le banc analytique Ground et Volume mesure un écart de
+6 unités ramené à 4 en approche et porté à 8 en retrait.
+Dans chaque domaine, une phase latérale tourne vers la
+cible, puis le même propriétaire exécute le recul à
+2 unités par unité de temps et atteint 0,75 radian.
+Une cible expirée empêche la phase suivante et déclenche
+le repli admis, dont le reçu confirme l'arrêt linéaire
+et angulaire. Une cible coïncidente ou alignée avec la
+normale au plan de regard rend le cap indéfini. Le banc refuse un
+hôte sans marche arrière et un balayage obstrué.
+Le regard est une préférence recalculée à la frontière.
+La visibilité sur toute la phase demanderait une preuve
+de ligne de vue. Le banc observe le cap et le mouvement
+du corps sur les cas décrits.
+Les cinq nouvelles catégories et 18 régressions passent
+sous Windows et Linux. Les cinq nouvelles catégories
+passent également sous ASan et UBSan. Le formatage et
+le nommage des deux unités de test ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

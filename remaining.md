@@ -311,6 +311,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25h](docs/kernel.md#angular-steering) qualifie l'attitude fixe,
   le suivi d'une rotation observée et le taux seul, en lacet sur
   support et en roulis en volume sous la même autorité.
+  [T25i](docs/kernel.md#facing-while-moving) qualifie l'approche,
+  le retrait, le recul et la translation indépendante avec regard
+  sur support et en volume, jusqu'au repli après expiration.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

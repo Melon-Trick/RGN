@@ -190,6 +190,8 @@ public:
             return {MovementStatus::unsupported, MovementRefusal::capability, {}};
         auto terminal = in.observation.state;
         terminal.velocity = in.velocity.value_or(terminal.velocity) + terminalVelocityBias;
+        if (reverseForbidden && dot(terminal.velocity, rotated(forward, axis, initial.angle)) < 0)
+            return {MovementStatus::unsupported, MovementRefusal::capability, {}};
         terminal.position =
             terminal.position
             + (in.observation.state.velocity + terminal.velocity) * (in.duration / 2);
@@ -454,7 +456,7 @@ public:
     double wall{100};
     Vec3 terminalVelocityBias{};
     bool unsupported{}, endpointsOnly{}, memoryFailure{}, mutateRevision{}, deviate{},
-        neutralGuide{};
+        neutralGuide{}, reverseForbidden{};
     unsigned resolutions{}, sweeps{}, ordinaryChecks{};
     std::optional<double> coastDamping;
     unsigned passiveChecks{}, passiveTicks{};
@@ -486,7 +488,8 @@ struct Fixture {
                    SteeringRangeSettings range = {4, 6, 8, 1},
                    double angularResponse = .75,
                    std::optional<AvoidancePhaseSettings> avoidance = {},
-                   double linearAcceleration = 16) {
+                   double linearAcceleration = 16,
+                   std::optional<FleeSettings> flee = {}) {
         NavigationSettings settings{
             "rgn.astar",
             {1, 1, 1},
@@ -501,7 +504,7 @@ struct Fixture {
                              1,
                              3,
                              0,
-                             {},
+                             flee,
                              {},
                              range,
                              SteeringTangentialSettings{1},
@@ -1623,25 +1626,23 @@ void selectAngular(Fixture& f, std::string_view strategy) {
     f.composition = {};
     f.composition.facing = SteeringFacingRequest{strategy, &f.face};
 }
-void advanceAngularPhase(Fixture& f) {
+void advanceLocalPhase(Fixture& f) {
     auto boundary = *f.host.authorizedBoundary;
     ++boundary.revision;
     f.host.authorizedBoundary = boundary;
     const auto next = continueLocal(f, f.host.current, nullptr, boundary);
     require(next.preparation.status == MovementStatus::ready && next.proposal.command
                 && next.proposal.command->execution() == grant,
-            "a new angular observation retains the physical authority");
+            "a fresh phase retains the physical authority");
     f.settle(*next.proposal.command, ExecutionEvent::began);
     f.tick(ExecutionEvent::advanced);
     f.tick(ExecutionEvent::advanced);
 }
-void settleAngularStop(Fixture& f) {
+void confirmAngularStop(Fixture& f) {
     const auto before = f.host.current;
     const auto angular = pose(before.state.hostState);
-    require(before.owner == grant && angular.speed > 0
-                && f.execution->requestInterruption().event
-                       == ExecutionEvent::interruptionRequested,
-            "brake from a verified boundary with nonzero angular speed");
+    require(before.owner == grant && angular.speed > 0,
+            "brake from an owned boundary with nonzero angular speed");
     f.tick(ExecutionEvent::interrupted);
     const auto after = f.host.current;
     const auto stopped = pose(after.state.hostState);
@@ -1649,6 +1650,11 @@ void settleAngularStop(Fixture& f) {
                 && stopped.angle == angular.angle + angular.speed * (Host::stopDuration / 2)
                 && after.state.velocity == Vec3{},
             "the receipt confirms finite angular deceleration and a settled body");
+}
+void settleAngularStop(Fixture& f) {
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "request the verified boundary fallback");
+    confirmAngularStop(f);
 }
 void alignAttitudeMotion() {
     for (const bool ground : {true, false}) {
@@ -1666,7 +1672,7 @@ void alignAttitudeMotion() {
         desired = desiredAttitude(f, target, 0);
         selectAngular(f, steeringAlgorithms::alignOrientation);
         f.composition.facing->attitudeTarget = &desired;
-        advanceAngularPhase(f);
+        advanceLocalPhase(f);
         require(pose(f.host.current.state.hostState).angle == .34375f
                     && f.host.current.state.position == Vec3{},
                 "a fresh attitude reduces the remaining error without translation");
@@ -1694,7 +1700,7 @@ void matchAttitudeMotion() {
         desired = desiredAttitude(f, .375, .25);
         selectAngular(f, steeringAlgorithms::matchAttitude);
         f.composition.facing->attitudeTarget = &desired;
-        advanceAngularPhase(f);
+        advanceLocalPhase(f);
         require(pose(f.host.current.state.hostState).angle == .421875f,
                 "follow the freshly observed rotating attitude");
         selectAngular(f, steeringAlgorithms::matchAngularVelocity);
@@ -1702,7 +1708,7 @@ void matchAttitudeMotion() {
         f.composition.facing->angularVelocityTarget = &rate;
         f.composition.drive = SteeringDriveRequest{
             steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{0, 0, .5}}, f.face.epoch};
-        advanceAngularPhase(f);
+        advanceLocalPhase(f);
         const auto observed = pose(f.host.current.state.hostState);
         require(observed.angle == .59375f && observed.speed == .25f
                     && f.host.current.state.position.z == .125,
@@ -1740,6 +1746,143 @@ void attitudeRefusals() {
                 && collision.refusal == MovementRefusal::collision && !volume.execution
                 && volume.host.sweeps == 1 && !volume.host.current.owner,
             "clear endpoints do not admit a colliding intermediate orientation");
+}
+
+void lookAt(Fixture& f, SteeringTarget target) {
+    observeFacing(f);
+    f.composition = {};
+    f.composition.target = target;
+    f.composition.facing = SteeringFacingRequest{
+        steeringAlgorithms::faceTarget,
+        &f.face,
+        f.host.current.state.support ? std::optional{f.host.axis} : std::nullopt};
+}
+
+void facingRadialMotion() {
+    for (const bool ground : {true, false}) {
+        for (const bool retreat : {false, true}) {
+            Fixture f(ground);
+            f.configure(4096, 1, {4, 6, 8, 1}, 1, {}, 16, FleeSettings{9});
+            const auto initialAngle = ground ? 0. : .5;
+            f.host.current.state.hostState = token(initialAngle, 0);
+            const auto heading = rotated(forward, f.host.axis, initialAngle);
+            const auto target = heading * 6;
+            const SteeringTargetMotion sample{{},
+                                              f.host.steeringFrame(),
+                                              {8, 1},
+                                              f.host.current.time,
+                                              f.host.current.time,
+                                              SteeringTargetTimeModel::instantaneous};
+            lookAt(f, {target, &sample});
+            f.composition.linear = retreat ? steeringAlgorithms::flee : steeringAlgorithms::arrive;
+            require(f.build().status == MovementStatus::ready && f.host.sweeps == 1,
+                    "radial translation and gaze share one admitted phase");
+            f.tick(ExecutionEvent::began);
+            f.tick(ExecutionEvent::advanced);
+            f.tick(ExecutionEvent::completed);
+            const auto& final = f.host.current;
+            const auto gap = (target - final.state.position).length();
+            require(std::abs(gap - (retreat ? 8. : 4.)) < Host::error
+                        && std::abs(pose(final.state.hostState).angle - initialAngle) < Host::error
+                        && bool(final.state.support) == ground && !final.owner
+                        && (ground
+                            || (retreat ? final.state.position.y < 0 : final.state.position.y > 0)),
+                    "the physical body changes range in the requested direction while facing");
+            std::printf("%s facing %s gap=%.6f\n",
+                        ground ? "ground" : "volume",
+                        retreat ? "retreat" : "approach",
+                        gap);
+        }
+    }
+}
+
+void facingIndependentMotion() {
+    for (const bool ground : {true, false}) {
+        Fixture f(ground);
+        f.configure(4096, 1, {4, 6, 8, 1}, 1);
+        f.host.fallbackAngularAcceleration = 8;
+        const auto side = cross(f.host.axis, forward);
+        SteeringTargetObservation target{
+            side * 12 + forward * 2,
+            SteeringTargetMotion{{},
+                                 f.host.steeringFrame(),
+                                 {8, 1},
+                                 f.host.current.time,
+                                 f.host.current.time,
+                                 SteeringTargetTimeModel::instantaneous}};
+        lookAt(f, target.view());
+        f.composition.drive = SteeringDriveRequest{
+            steeringAlgorithms::moveDirection, SteeringDirectionTarget{side * -1, 2}, f.face.epoch};
+        retainLocalPhase(f);
+        const auto first = f.host.current;
+        require(first.state.position == side * -.5 && pose(first.state.hostState).angle == .25f,
+                "the body moves sideways while turning its gaze toward the target");
+
+        target.position = target.position + side;
+        ++target.motion->observation.revision;
+        target.motion->sampledAt = target.motion->validUntil = first.time;
+        lookAt(f, target.view());
+        const auto back = f.face.forward * -1;
+        f.composition.drive = SteeringDriveRequest{
+            steeringAlgorithms::moveDirection, SteeringDirectionTarget{back, 2}, f.face.epoch};
+        advanceLocalPhase(f);
+        const auto second = f.host.current;
+        const auto angle = pose(second.state.hostState).angle;
+        require(angle == .75f && (second.state.velocity - back * 2).length() < Host::error
+                    && dot(second.state.position - first.state.position, back) > 0
+                    && dot(target.position - second.state.position,
+                           rotated(forward, f.host.axis, angle))
+                           > 0,
+                "the body backs along the fresh heading and keeps the target ahead");
+
+        lookAt(f, target.view());
+        f.composition.drive = SteeringDriveRequest{steeringAlgorithms::moveDirection,
+                                                   SteeringDirectionTarget{f.face.forward * -1, 2},
+                                                   f.face.epoch};
+        const auto resolutions = f.host.resolutions;
+        const auto stale = continueLocal(f, second);
+        require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                    && f.host.resolutions == resolutions && f.host.current.owner == grant
+                    && f.host.current.version == second.version
+                    && stale.proposal.update.report.phase == ExecutionPhase::needsInterruption,
+                "an expired gaze sample blocks the next phase and preserves the owner");
+        confirmAngularStop(f);
+        require((f.host.current.state.position - second.state.position - back * .5).length()
+                    < Host::error,
+                "the same authority settles reverse translation as well as rotation");
+        std::printf("%s backpedal angle=%.6f rear_speed=%.6f\n",
+                    ground ? "ground" : "volume",
+                    double(angle),
+                    dot(second.state.velocity, back));
+    }
+}
+
+void facingMotionRefusals() {
+    Fixture forwardOnly;
+    forwardOnly.host.reverseForbidden = true;
+    lookAt(forwardOnly, {{0, 0, 4}});
+    forwardOnly.composition.drive =
+        SteeringDriveRequest{steeringAlgorithms::moveDirection,
+                             SteeringDirectionTarget{forwardOnly.face.forward * -1, 2},
+                             forwardOnly.face.epoch};
+    const auto reverse = forwardOnly.build();
+    require(reverse.status == MovementStatus::unsupported
+                && reverse.refusal == MovementRefusal::capability && !forwardOnly.execution
+                && !forwardOnly.host.current.owner && forwardOnly.host.resolutions == 1
+                && forwardOnly.host.sweeps == 0,
+            "look and reverse preferences do not grant rear locomotion to a forward-only host");
+
+    Fixture blocked;
+    blocked.host.wall = .25;
+    lookAt(blocked, {{0, 0, 4}});
+    blocked.composition.drive = SteeringDriveRequest{steeringAlgorithms::moveDirection,
+                                                     SteeringDirectionTarget{{1, 0, 0}, 2},
+                                                     blocked.face.epoch};
+    const auto collision = blocked.build();
+    require(collision.status == MovementStatus::refused
+                && collision.refusal == MovementRefusal::collision && !blocked.execution
+                && !blocked.host.current.owner && blocked.host.sweeps == 1,
+            "a separate gaze target never exempts lateral movement from the sweep");
 }
 
 void driveContinuation(bool ground) {
@@ -2429,6 +2572,12 @@ int main(int argc, char** argv) {
             matchAttitudeMotion();
         else if (category == "attitude-refusals")
             attitudeRefusals();
+        else if (category == "facing-radial-motion")
+            facingRadialMotion();
+        else if (category == "facing-independent-motion")
+            facingIndependentMotion();
+        else if (category == "facing-motion-refusals")
+            facingMotionRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")
