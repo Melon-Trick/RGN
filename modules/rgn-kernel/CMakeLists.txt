@@ -39,6 +39,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/flee.cpp src/motion/steering/algorithms/match_velocity.cpp
     src/motion/steering/algorithms/pursue.cpp src/motion/steering/algorithms/evade.cpp
     src/motion/steering/algorithms/intercept.cpp src/motion/steering/algorithms/lead_target.cpp
+    src/motion/steering/algorithms/rendezvous.cpp
     src/motion/steering/algorithms/maintain_range.cpp src/motion/steering/algorithms/maintain_band.cpp
     src/motion/steering/algorithms/orbit.cpp src/motion/steering/algorithms/elliptic_orbit.cpp
     src/motion/steering/algorithms/strafe.cpp src/motion/steering/algorithms/face_target.cpp
@@ -271,6 +272,7 @@ if(BUILD_TESTING)
             moving-orbit-geometry moving-orbit-validity
             interception-geometry interception-validity
             lead-geometry lead-validity
+            rendezvous-geometry rendezvous-validity
             plane-distance plane-composition plane-validity drive-input drive-composition drive-validity
             acceleration-input acceleration-composition acceleration-validity
             brake-input brake-composition brake-validity coast-composition speed-limit-composition
@@ -290,6 +292,7 @@ if(BUILD_TESTING)
             moving-orbit-ground moving-orbit-volume moving-orbit-refusals
             interception-ground interception-volume interception-refusals
             lead-ground lead-volume lead-refusals
+            rendezvous-ground rendezvous-volume rendezvous-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground

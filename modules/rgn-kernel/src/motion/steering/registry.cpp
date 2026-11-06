@@ -78,7 +78,9 @@ bool validSteeringSettings(const SteeringSettings& v) noexcept {
                || (std::isfinite(v.facing->responseTime) && v.facing->responseTime > 0
                    && nonnegative(v.facing->maximumAngularSpeed)
                    && nonnegative(v.facing->maximumAngularAcceleration)))
-           && (!v.plane || (std::isfinite(v.plane->responseTime) && v.plane->responseTime > 0));
+           && (!v.plane || (std::isfinite(v.plane->responseTime) && v.plane->responseTime > 0))
+           && (!v.rendezvousResponseTime
+               || (std::isfinite(*v.rendezvousResponseTime) && *v.rendezvousResponseTime > 0));
 }
 SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::stop), steering_detail::stop);
@@ -99,6 +101,9 @@ SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::leadTarget),
         steering_detail::leadTarget,
         steering_detail::validateLeadTarget);
+    add(std::string(steeringAlgorithms::rendezvous),
+        steering_detail::rendezvous,
+        steering_detail::validateRendezvous);
     add(std::string(steeringAlgorithms::evade),
         steering_detail::evade,
         steering_detail::validateEvasion);

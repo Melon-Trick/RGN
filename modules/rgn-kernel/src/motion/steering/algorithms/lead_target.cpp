@@ -4,7 +4,7 @@
 #include <cmath>
 
 namespace rgn {
-namespace {
+namespace steering_detail {
 SteeringLeadResult propagateLead(SteeringTarget target,
                                  SteeringEpoch epoch,
                                  const SteeringLeadPrediction& lead,
@@ -65,8 +65,9 @@ SteeringLeadResult predictSteeringLead(SteeringTarget target,
     if (!target.motion)
         return {SteeringStatus::missingTargetMotion, {}};
     const auto status = steering_detail::targetObservationStatus(target.motion, epoch);
-    return status == SteeringStatus::ready ? propagateLead(target, epoch, lead, settings)
-                                           : SteeringLeadResult{status, {}};
+    return status == SteeringStatus::ready
+               ? steering_detail::propagateLead(target, epoch, lead, settings)
+               : SteeringLeadResult{status, {}};
 }
 
 namespace steering_detail {

@@ -1553,6 +1553,63 @@ void leadValidity() {
     require(result.status == SteeringStatus::incompatibleFrame && !result.prediction,
             "the direct query shares the registry's frame checks");
 }
+
+void rendezvousGeometry() {
+    Fixture f;
+    f.intent = {};
+    f.intent.linear = steeringAlgorithms::rendezvous;
+    f.settings.rendezvousResponseTime = 1;
+    f.motion.velocity = {2, 0, 0};
+    f.intent.target = {{}, &f.motion};
+    require(near(f.compose().velocity, {2, 0, 0}), "coincident positions still match velocity");
+    f.body.velocity = f.motion.velocity;
+    f.intent.lead = SteeringLeadPrediction{{}, .5, 3};
+    f.settings.prediction = SteeringPredictionSettings{1, 4};
+    require(near(f.compose().velocity, f.body.velocity), "co-motion has no pursuit bias");
+    f.intent.target.position = {1, 0, 0};
+    f.body.velocity = {4, 0, 0};
+    require(near(f.compose().velocity, {2, 0, 0}), "body motion closes the projected gap");
+    f.intent.lead->acceleration = {0, 4, 0};
+    require(near(f.compose().velocity, {2, 2.5, 0}),
+            "accelerated target contributes both terminal velocity and predicted displacement");
+    f.settings.maximumAcceleration = 1;
+    const auto bounded = f.compose();
+    require(bounded.velocity
+                && std::abs((*bounded.velocity - f.body.velocity).length() - .25) < 1e-11,
+            "the preference cannot bypass the profile acceleration limit");
+}
+
+void rendezvousValidity() {
+    Fixture f;
+    f.intent = {};
+    f.intent.linear = steeringAlgorithms::rendezvous;
+    f.intent.target = {{1, 0, 0}, &f.motion};
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.rendezvousResponseTime = 0;
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.rendezvousResponseTime = .125;
+    rejected(f.compose(), SteeringStatus::incompatibleInterval);
+    f.settings.rendezvousResponseTime = .5;
+    f.intent.target.motion = nullptr;
+    rejected(f.compose(), SteeringStatus::missingTargetMotion);
+    f.intent.target.motion = &f.motion;
+    f.intent.lead = SteeringLeadPrediction{{}, .5, 3};
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.prediction = SteeringPredictionSettings{2, 4};
+    rejected(f.compose(), SteeringStatus::predictionHorizonExceeded);
+    f.intent.lead->anticipation = .25;
+    f.intent.lead->modelUntil = 2.125;
+    rejected(f.compose(), SteeringStatus::predictionHorizonExceeded);
+    f.epoch.time = 2.25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.intent.lead.reset();
+    f.intent.terminalSpeedLimit = .25;
+    const auto capped = f.compose();
+    require(capped.velocity && std::abs(capped.velocity->length() - .25) < 1e-11,
+            "a request may cap the rendezvous below the target speed");
+    ++f.epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1612,6 +1669,10 @@ int main(int argc, char** argv) {
             leadGeometry();
         else if (mode == "lead-validity")
             leadValidity();
+        else if (mode == "rendezvous-geometry")
+            rendezvousGeometry();
+        else if (mode == "rendezvous-validity")
+            rendezvousValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

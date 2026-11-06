@@ -8301,6 +8301,82 @@ UBSan. Le formatage, le nommage des unités
 modifiées et le catalogue ont été vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="moving-target-rendezvous"></a>
+
+## Rendez-vous avec une cible mobile — T25p
+
+`rgn.rendezvous` compose une préférence de translation pour
+réduire les écarts de position et de vitesse. À l'epoch courant,
+la cible fournit une position et une vitesse observées. Une
+avance facultative réutilise `SteeringLeadPrediction` et ses
+bornes de durée et d'accélération. Le corps est extrapolé à
+vitesse constante sur cette même durée `a`. Sans avance, la
+position de référence est ramenée à l'epoch courant selon le
+modèle de l'observation et sa fenêtre de validité.
+
+```text
+écart projeté = position cible prévue − position du corps − a × vitesse du corps
+vitesse préférée = vitesse cible prévue + écart projeté / temps de réponse
+```
+
+Les positions et l'écart sont en unités de longueur du monde,
+les vitesses en longueur par unité de temps. Le profil fournit
+`rendezvousResponseTime` dans la même unité que `a` et que le pas
+`h`. Le temps de réponse `T` doit être positif, avec `h < 2T` et
+`a < T`. Pour une cible à vitesse constante et une rampe de
+vitesse linéaire sans saturation, ces conditions suffisent à
+stabiliser l'évolution discrète à pas fixe. Par axe, si `e` et
+`u` sont les écarts courants de position et de vitesse, la
+rampe donne `u' = −(e + a × u) / T` et
+`e' = e + h × (u + u') / 2`. Les conditions imposées placent les
+deux racines de cette récurrence dans le disque unité.
+
+La préférence est O(1) en temps et en mémoire locale, sans
+allocation ni historique. Le registre régule la vitesse et
+l'accélération. L'autorité existante contrôle ensuite le
+balayage et les contraintes de locomotion avant publication.
+Une saturation, un changement de cible ou une locomotion
+non linéaire sortent du modèle de convergence. Une cible
+physiquement occupée peut être refusée par le balayage. Le
+rendez-vous vise un point de référence et sa vitesse, sans
+déclarer une arrivée ni prendre possession du mouvement cible.
+
+Kunwar et Benhabib associent le rendez-vous à la concordance
+de position et de vitesse. Reynolds sépare la préférence de
+steering de la locomotion. LaValle décrit le coût de la
+planification dans un espace qui inclut les vitesses et les
+limites d'accélération. Poursuivre uniquement le point prévu
+laisse libre la vitesse d'approche. Une trajectoire de rendez-vous
+complète dépendrait du modèle hôte. La régulation relative est
+une préférence locale réévaluée aux frontières admises.
+[Kunwar et Benhabib, Rendezvous Guidance](https://doi.org/10.1109/TSMCB.2006.877792) ·
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[LaValle, Planning Under Differential Constraints](https://lavalle.pl/planning/ch14.pdf)
+
+Les deux bancs exécutent treize phases de 0,5 unité de temps
+avec le même propriétaire. La cible se déplace à vitesse
+constante en Ground. En Volume, elle accélère pendant la
+première phase avant de continuer à vitesse constante.
+L'avance vaut 0,25 unité de temps et le temps de réponse vaut 1.
+
+| Domaine | Écart final de position | Écart final de vitesse | Dérive maximale sur les trois dernières phases |
+|---|---:|---:|---:|
+| Ground | 0,000641 | 0,000854 | 0,002563 |
+| Volume | 0,000658 | 0,000877 | 0,002632 |
+
+La dérive est la norme de la différence entre les déplacements
+du corps et de la cible pendant une phase. Un mur fait refuser
+la proposition avant publication. Une observation expirée fait
+refuser la continuation, puis le reçu confirme l'arrêt avec
+le repli déjà admis. Le banc vérifie aussi l'arrêt volontaire
+après les phases de déplacement commun.
+Les cinq nouvelles catégories et 43 régressions ciblées
+passent sous Windows et Linux. Les cinq nouveaux cas passent
+sous ASan/UBSan. Le formatage est conforme et clang-tidy ne
+signale aucun diagnostic sur les cinq unités et trois en-têtes
+modifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

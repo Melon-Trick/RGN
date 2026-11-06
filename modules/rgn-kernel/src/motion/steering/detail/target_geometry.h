@@ -8,6 +8,11 @@ struct TargetOffset {
     Vec3 offset;
     double distance;
 };
+// The caller has validated the observation, epoch and acceleration limit.
+SteeringLeadResult propagateLead(SteeringTarget,
+                                 SteeringEpoch,
+                                 const SteeringLeadPrediction&,
+                                 const SteeringPredictionSettings&) noexcept;
 inline bool validTargetPredictionSettings(const SteeringPredictionSettings& settings) noexcept {
     const auto nonnegative = [](double value) { return std::isfinite(value) && value >= 0; };
     return nonnegative(settings.maximumPredictionTime)

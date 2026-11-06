@@ -35,6 +35,8 @@ SteeringStatus validateMotion(const SteeringInput&, const SteeringSettings&, Wor
 SteeringStatus validatePrediction(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateInterception(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateLeadTarget(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity rendezvous(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringStatus validateRendezvous(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateEvasion(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateRange(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateOrbit(const SteeringInput&, const SteeringSettings&, WorkContext&);

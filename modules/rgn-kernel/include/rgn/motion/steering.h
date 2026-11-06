@@ -14,6 +14,7 @@ inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-
                                   pursue = "rgn.pursue", evade = "rgn.evade";
 inline constexpr std::string_view intercept = "rgn.intercept";
 inline constexpr std::string_view leadTarget = "rgn.lead-target";
+inline constexpr std::string_view rendezvous = "rgn.rendezvous";
 inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
@@ -74,6 +75,9 @@ struct SteeringSettings {
     std::optional<SteeringTangentialSettings> tangential{};
     std::optional<SteeringFacingSettings> facing{};
     std::optional<SteeringPlaneSettings> plane{};
+    // Positive host time, greater than half the evaluation interval and
+    // strictly greater than the optional rendezvous anticipation.
+    std::optional<double> rendezvousResponseTime{};
 };
 bool validSteeringSettings(const SteeringSettings&) noexcept;
 struct SteeringEpoch {
@@ -245,6 +249,7 @@ struct SteeringComposition {
     // target is left empty and the plane normal and ellipse direction are
     // local (forward, left, up). Borrowed for this evaluation only.
     const SteeringFrameObservation* orbitFrame{};
+    // Rendezvous without a lead matches the moving point at the current epoch.
     std::optional<SteeringLeadPrediction> lead{};
 };
 struct SteeringTerm {
@@ -291,7 +296,7 @@ enum class SteeringStatus {
     missingTargetMotion,
     staleTarget,
     incompatibleFrame,
-    incompatibleInterval, // Range/band/plane response is too short for this interval.
+    incompatibleInterval, // The strategy's response time is too short for this interval.
     undefinedDirection,
     missingPlane,
     missingFacingObservation,

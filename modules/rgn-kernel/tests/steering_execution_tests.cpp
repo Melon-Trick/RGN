@@ -500,7 +500,8 @@ struct Fixture {
                    std::optional<AvoidancePhaseSettings> avoidance = {},
                    double linearAcceleration = 16,
                    std::optional<FleeSettings> flee = {},
-                   std::optional<SteeringPredictionSettings> prediction = {}) {
+                   std::optional<SteeringPredictionSettings> prediction = {},
+                   std::optional<double> rendezvousResponse = {}) {
         NavigationSettings settings{
             "rgn.astar",
             {1, 1, 1},
@@ -520,7 +521,8 @@ struct Fixture {
                              range,
                              SteeringTangentialSettings{1},
                              SteeringFacingSettings{angularResponse, angularSpeed, 8},
-                             SteeringPlaneSettings{1}},
+                             SteeringPlaneSettings{1},
+                             rendezvousResponse},
             {},
             {}};
         settings.steeringAvoidance = avoidance;
@@ -2458,6 +2460,93 @@ void leadRefusals() {
     checkBoundaryStop(expired);
 }
 
+void configureRendezvous(Fixture& f) {
+    f.composition = {};
+    f.composition.linear = steeringAlgorithms::rendezvous;
+    f.configure(4096, 2, {4, 6, 8, 1}, .75, {}, 16, {}, SteeringPredictionSettings{2, 8}, 1);
+}
+
+void rendezvousMotion(bool ground) {
+    Fixture f(ground);
+    configureRendezvous(f);
+    const auto axis = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
+    const auto start = f.host.current.time;
+    const auto velocity = axis * 2;
+    const auto origin = f.host.current.state.position + axis * 3;
+    const auto acceleration = ground ? Vec3{} : axis;
+    const auto initialVelocity = velocity - acceleration * .5;
+    SteeringTargetMotion motion{initialVelocity, f.host.steeringFrame(), {8, 1}, start, start + .5};
+    f.composition.target = {origin, &motion};
+    f.composition.lead = SteeringLeadPrediction{acceleration, .25, start + .5};
+    auto target = origin + initialVelocity * .5 + acceleration * .125;
+    retainLocalPhase(f);
+    const auto initialGap = (target - f.host.current.state.position).length();
+    const auto initialRateGap = (velocity - f.host.current.state.velocity).length();
+    require(initialGap < 3 && f.host.sweeps > 0, "the first admitted phase closes the gap");
+
+    constexpr unsigned continuationPhases = 12;
+    double maximumCoMotionError = 0;
+    for (unsigned phase = 0; phase < continuationPhases; ++phase) {
+        const auto before = f.host.current;
+        const auto now = before.time;
+        motion = {velocity, f.host.steeringFrame(), {8, phase + 2}, now, now + .5};
+        f.composition.target.position = target;
+        f.composition.lead = SteeringLeadPrediction{{}, .25, now + .5};
+        advanceLocalPhase(f);
+        target = target + velocity * .5;
+        const auto& after = f.host.current;
+        require(after.owner == grant && after.time == now + .5
+                    && bool(after.state.support) == ground,
+                "each new observation preserves one owner and the domain constraints");
+        if (phase >= continuationPhases - 3) {
+            const auto drift = after.state.position - before.state.position - velocity * .5;
+            maximumCoMotionError = std::max(maximumCoMotionError, drift.length());
+        }
+    }
+    const auto positionGap = (target - f.host.current.state.position).length();
+    const auto velocityGap = (velocity - f.host.current.state.velocity).length();
+    require(positionGap < initialGap / 100 && velocityGap < initialRateGap / 100
+                && positionGap < .005 && velocityGap < .005 && maximumCoMotionError < .01,
+            "position and velocity converge, then the observed body moves with the reference");
+    std::printf("%s rendezvous position_gap=%.6f velocity_gap=%.6f co_motion_error=%.6f\n",
+                ground ? "ground" : "volume",
+                positionGap,
+                velocityGap,
+                maximumCoMotionError);
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "the same owner can brake after co-motion");
+    checkBoundaryStop(f);
+}
+
+void rendezvousRefusals() {
+    Fixture blocked;
+    configureRendezvous(blocked);
+    blocked.host.wall = .125;
+    const auto start = blocked.host.current.time;
+    const SteeringTargetMotion target{
+        {2, 0, 0}, blocked.host.steeringFrame(), {8, 1}, start, start + 1};
+    blocked.composition.target = {{3, 0, 0}, &target};
+    const auto collision = blocked.build();
+    require(collision.status == MovementStatus::refused
+                && collision.refusal == MovementRefusal::collision && blocked.host.sweeps == 1
+                && !blocked.execution && !blocked.host.current.owner,
+            "a rendezvous cannot authorize passage through an obstacle");
+
+    Fixture expired(false);
+    configureRendezvous(expired);
+    const auto now = expired.host.current.time;
+    const SteeringTargetMotion moving{
+        {0, 2, 0}, expired.host.steeringFrame(), {8, 1}, now, now + .25};
+    expired.composition.target = {{0, 3, 0}, &moving};
+    retainLocalPhase(expired);
+    const auto resolutions = expired.host.resolutions;
+    const auto stale = continueLocal(expired, expired.host.current);
+    require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                && expired.host.resolutions == resolutions,
+            "an expired reference cannot authorize another rendezvous phase");
+    checkBoundaryStop(expired);
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -3135,6 +3224,12 @@ int main(int argc, char** argv) {
             leadMotion(false);
         else if (category == "lead-refusals")
             leadRefusals();
+        else if (category == "rendezvous-ground")
+            rendezvousMotion(true);
+        else if (category == "rendezvous-volume")
+            rendezvousMotion(false);
+        else if (category == "rendezvous-refusals")
+            rendezvousRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")

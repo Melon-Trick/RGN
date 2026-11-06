@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T25p reconstruit `rgn.steering-axes-contracts`,
+`rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
+`rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.
+Filtre noyau
+`^rgn[.](steering-axes-(axes|composition|linear-base|validity|resources|relative-pose.*|look-ahead-.*|interception-.*|lead-.*|rendezvous-.*)$|steering-range-.*|steering-target-(configuration|geometry|validity|offset-.*)$|steering-realization-(realization|refusals|offset-.*)$|steering-execution-(rendezvous-.*|lead-.*|interception-.*|relative-pose-.*|continuation-.*|sweep|authority)$)`.
+Sous ASan/UBSan, exécuter `rendezvous-geometry` et
+`rendezvous-validity` dans `rgn.steering-axes-sanitized`, puis
+`rendezvous-ground`, `rendezvous-volume` et `rendezvous-refusals`
+dans `rgn.steering-execution-sanitized`.
+
 T25o reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts`, `rgn.steering-target-contracts`,
 `rgn.steering-realization-contracts` et `rgn.steering-execution-contracts`.
