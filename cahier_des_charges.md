@@ -143,6 +143,24 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   parcours, corriger l'API qui impose des modèles nommés du banc au kernel et
   matérialiser les builders et contrats de composition. Un service absent ne
   doit pas apparaître disponible par une option de builder factice.
+- **U23 — Pilotage d'un joueur et anticipation du regard.** L'utilisateur
+  distingue une locomotion qui avance dans son axe d'un joueur contrôlé
+  par clavier et caméra. L'adaptateur joueur doit traduire le vecteur de
+  déplacement en commandes directionnelles selon la vue et les touches
+  configurées, dont ZQSD. Le regard anticipe les passages importants selon
+  leur difficulté. Un saut complexe privilégie les repères utiles à
+  l'appel ou à la réception. Les déplacements simples laissent davantage
+  de liberté au regard. Garder la locomotion et la caméra composables
+  et vérifier le mouvement effectivement réalisé.
+- **U24 — Smoothing composable et extensible.** Un profil doit pouvoir
+  chaîner des algorithmes de smoothing dans un ordre explicite, chacun
+  étant utilisable seul ou dans une composition compatible. Catmull–Rom
+  et la descente de gradient font partie du catalogue demandé. Les
+  familles pertinentes pour la navigation sont sélectionnables selon
+  le domaine, les capacités et les ressources. Les extensions utilisent
+  le même contrat que les algorithmes natifs. Préserver les jonctions,
+  événements et contraintes du corps, puis qualifier les passes seules
+  et les compositions qui publient un mouvement.
 
 ### Portée du brainstorm conservée
 

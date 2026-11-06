@@ -341,6 +341,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.
+  U24 demande une chaîne configurable et des passes utilisables seules.
+  Étendre le registre actuel de shortcuts avec un contrat de proposition
+  compatible avec Catmull–Rom et la descente de gradient. Qualifier les
+  étapes, leur composition, leurs quotas et la publication physique.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.
@@ -491,6 +495,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie l'arrivée, le refus sur mur et l'arrêt sous Windows x64.
   Les autres mouvements, domaines, gabarits en serveur et scénarios
   multi-agent restent à qualifier.
+  [U23](docs/navigation.md#player-input-and-gaze) demande un adaptateur
+  joueur distinct avec commandes directionnelles
+  relatives à la caméra, regard anticipé selon la difficulté et observation
+  du résultat. Qualifier notamment les diagonales, le déplacement pendant
+  un regard latéral et l'approche d'un saut exigeant.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

@@ -376,6 +376,7 @@ la direction est nulle. L'admission continue reste celle de D68.
 prévu du corps dans le même repère et à partir du même instant.
 Le profil borne son horizon et la phase préparée reste soumise
 au contrôle du corps entier.
+
 [ORBIT_WHILE_FACING](kernel.md#independent-facing-orbit) sépare la
 cible de regard du centre de l'orbite dans le même instantané hôte.
 Le choix est résolu par profil. Les axes et l'admission orientée
@@ -409,6 +410,42 @@ observée, de la durée de la phase et du profil effectif.
 [L'enchaînement local](kernel.md#local-steering-continuation) réutilise
 la préparation depuis une frontière confirmée et garde le même
 propriétaire. L'hôte fournit le permis et le repli physique.
+
+<a id="player-input-and-gaze"></a>
+
+### Commandes joueur et regard anticipé — U23
+
+L'utilisateur distingue le mob à locomotion avant et le joueur
+au clavier. Pour un adaptateur joueur, la proposition est de
+projeter la consigne de déplacement sur les axes avant et droite
+du plan de contrôle de l'hôte, orientés par le yaw de la vue
+effectivement appliquée. L'adaptateur sélectionne des actions
+directionnelles avec les touches configurées. Le regard reste
+une consigne distincte. Recalculer les actions quand la vue change
+évite de transformer une rotation de caméra en changement de route
+involontaire. Les diagonales, la quantification et la locomotion
+réelle restent à vérifier par l'adaptateur.
+
+Un profil peut donner la priorité aux repères d'appel et de
+réception quand les marges géométriques ou temporelles deviennent
+faibles. Sur un passage simple, le regard peut suivre un autre
+intérêt. Les études de locomotion motivent cette anticipation
+visuelle et la modulation par le terrain. Les seuils et les
+transitions doivent être qualifiés pour le jeu. Verrouiller le
+regard sur la vitesse en permanence supprimerait cette liberté.
+Le simple `LOOK_AHEAD` du noyau fournit déjà une primitive de
+direction, avec un rôle distinct de la politique de caméra.
+[Microsoft, commandes move-look](https://learn.microsoft.com/en-us/windows/uwp/gaming/tutorial--adding-move-look-controls-to-your-directx-game) ·
+[Matthis, Yates et Hayhoe, regard et placement du pied](https://pmc.ncbi.nlm.nih.gov/articles/PMC5937949/) ·
+[Patla et Vickers, anticipation du placement du pied](https://doi.org/10.1007/s00221-002-1246-y)
+
+Le banc Paper Ground observe et commande un ArmorStand. Pour un
+joueur Minecraft, Paper expose l'observation des entrées reçues
+et les associations de touches existent côté client. La qualification
+des commandes joueur demande donc un adaptateur avec autorité sur
+les entrées du client et des reçus de mouvement observé.
+[Paper, PlayerInputEvent](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html) ·
+[Fabric, associations de touches](https://docs.fabricmc.net/develop/key-mappings)
 
 ### Première tranche de préférences
 
