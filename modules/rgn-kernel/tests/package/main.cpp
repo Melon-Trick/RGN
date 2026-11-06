@@ -15,6 +15,7 @@
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/regional_route.h>
 #include <rgn/planning/coordination_schedule.h>
+#include <rgn/navigation/coordination_permit.h>
 #include <rgn/navigation/coordination_replay.h>
 #include <rgn/navigation/regional_route.h>
 #include <rgn/planning/ground_search.h>
@@ -679,6 +680,10 @@ int main() {
         || !axes.angularVelocity || axes.angularVelocity->y <= 0
         || axes.configuration != rgn::SourceRevision{65, 1})
         return 109;
+    rgn::CoordinationPermitRegistration permit(301);
+    if (permit.state() != rgn::CoordinationPermitState::idle
+        || permit.revoke({301, 1}) != rgn::MovementStatus::stale || permit.protectedUntil())
+        return 110;
     auto smoothingValues = navigationOptions;
     smoothingValues.smoothing = rgn::SmoothingSettings{
         std::string(rgn::smoothingAlgorithms::greedyShortcut), 4, 4, 1, 0, 8192, 8192};

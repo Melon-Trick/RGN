@@ -282,9 +282,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifiée pour les routes déclarées et les créneaux sérialisés.
   Le [freinage D99](docs/kernel.md#coordination-group-braking) vérifie la
   bascule anticipée de tout le groupe, son maintien et les reçus à une
-  frontière commune sur l'hôte synchronisé. Les fenêtres de bascule,
-  les branches mixtes, la révocation générale et les autres hôtes
-  restent ouverts.
+  frontière commune sur l'hôte synchronisé. Le
+  [retrait D100](docs/kernel.md#coordination-permit-revocation) ferme une
+  offre et conserve la protection déjà engagée jusqu'à son endpoint
+  observé. Les fenêtres de bascule, les branches mixtes, le retrait
+  entre plusieurs inscriptions et les autres hôtes restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

@@ -440,6 +440,11 @@ public:
         if (held || (state_.active->coordination() && state_.elapsed < duration)) {
             const auto interval = held ? std::min(step, *held - state_.clock) : step;
             if (interval > 0) {
+                checkPhysical(scene_.revision() == state_.active->candidate().sourceRevision()
+                                  && state_.active->model()->revision()
+                                         == state_.active->candidate().modelRevision(),
+                              {ExecutionIssue::movementFailure, MovementStatus::stale},
+                              "protected interruption source changed");
                 const auto* branch = held ? coordination_->contingency(snapshot()) : nullptr;
                 if (!continueContingency(branch, held.value_or(state_.clock), interval, context)
                     && state_.elapsed < duration)
@@ -931,6 +936,10 @@ private:
             return declined(c, {ExecutionIssue::staleObservation});
         if (protection())
             return declined(c, {ExecutionIssue::movementFailure, MovementStatus::stale});
+        if (state_.version == std::numeric_limits<std::uint64_t>::max())
+            return declined(c, {ExecutionIssue::movementFailure, MovementStatus::numericRange});
+        // Admission may commit peer protection. Everything below a successful
+        // admission publishes the command and receipt without fallible checks.
         if (coordination_) {
             const auto admitted = coordination_->admit(c, snapshot(), context);
             if (admitted.issue != ExecutionIssue::none)

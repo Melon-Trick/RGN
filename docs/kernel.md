@@ -7170,3 +7170,52 @@ Les 27 tests natifs et quatre tests Studio passent sur chaque OS,
 avec les consommateurs installés. Sept catégories passent sous
 ASan/UBSan. Format et nommage ciblé vérifiés.
 Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
+<a id="coordination-permit-revocation"></a>
+
+## Retrait d'un permis de coordination — T20c/D100
+
+`CoordinationPermitRegistration` est une inscription tenue par la politique
+de permis de l'hôte. Elle lie une révision à la source, au corps, à
+l'observation et à l'échéance. L'hôte vérifie toujours les engagements de
+ses pairs et les contraintes physiques. Il engage l'inscription comme
+dernière garde avant le premier effet. L'inscription ne retient aucune
+liste de pairs. L'offre, la vérification du lien et le retrait coûtent
+O(1) en travail et en mémoire par inscription,
+hors preuve des pairs, validation physique et transport du reçu.
+
+Retirer une offre la ferme avant effet. Retirer un permis déjà engagé
+ferme l'inscription aux nouveaux départs et conserve sa protection.
+Une révision déjà publiée ne peut pas être réémise. Le registre libère
+la dépendance sur une observation postérieure de l'exécution liée,
+dans la source prévue et à l'échéance commune. La position, la
+vitesse, le support et l'état opaque doivent correspondre à
+l'endpoint, avec les tolérances explicites de l'hôte pour la
+position et la vitesse. Un écart laisse la protection en place.
+
+Le reçu original reste chez le destinataire. Si sa livraison est
+inconnue, le propriétaire du mouvement attend sa réconciliation.
+L'hôte peut déjà avoir vérifié la fin physique et libéré la
+dépendance. Le rejeu du même identifiant renvoie le résultat original
+selon le protocole D61. Une révision physique périme une continuation
+protégée et ne règle pas, à elle seule, la dépendance. Une politique
+qui libérerait dès le retrait pourrait laisser un pair quitter son
+occupation promise trop tôt.
+[Hönig et al.](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf),
+[Kondo et al.](https://arxiv.org/abs/2303.06222),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+Le pilote D61 consomme cette inscription sur l'hôte de forces
+synchronisé. Les décisions et preuves entre plusieurs inscriptions,
+la reprise après perte de couverture physique et les autres
+destinataires restent à qualifier.
+
+Les cinq catégories vérifient le retrait avant effet, le retrait en
+phase engagée, les reçus de départ et de fin perdus, une révision
+physique et le manque de crédits. L'inscription occupe 104 octets
+sur les deux OS. Le départ observé du banc consomme sept crédits dans
+l'hôte. Avec six, il refuse avant de lier la protection et restitue
+son scratch. Les 19 tests natifs, deux tests Studio et le consommateur
+du SDK installé passent sur Windows et Linux. Sept catégories passent
+sous ASan/UBSan. Formatage et nommage ciblé vérifiés.
+Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/coordination_permit.h>
 #include <rgn/navigation/coordination_replay.h>
 #include <rgn/motion/coordination.h>
 #include <rgn/planning/coordination_schedule.h>
@@ -1085,6 +1086,7 @@ void avoidanceResources() {
 class PairCoordination final : public ForceCoordination {
 public:
     void bind(const ForceHost& host, const MovementExecution& execution) {
+        require(!registration_.protectedUntil(), "the protected peer cannot be replaced");
         leaderHost_ = &host;
         leader_ = &execution;
     }
@@ -1094,6 +1096,16 @@ public:
                                      SourceRevision population,
                                      const MovementContingency* contingency) {
         const auto& peer = engagement.observation();
+        const MovementPhasePermit permit{{84, population.revision},
+                                         population,
+                                         crowdFrame,
+                                         follower.body,
+                                         follower.version,
+                                         follower.time,
+                                         2,
+                                         peers_};
+        require(registration_.offer(permit, follower) == MovementStatus::ready,
+                "offer needs a fresh permit revision and an available registration");
         peers_[0] = {peer.body,
                      *peer.owner,
                      peer.version,
@@ -1101,19 +1113,25 @@ public:
                      1e-6,
                      contingency ? std::optional(contingency->description().revision)
                                  : std::nullopt};
-        offer_ = MovementPhasePermit{{84, population.revision},
-                                     population,
-                                     crowdFrame,
-                                     follower.body,
-                                     follower.version,
-                                     follower.time,
-                                     2,
-                                     peers_};
+        offer_ = permit;
         return *offer_;
     }
 
+    MovementStatus revoke(SourceRevision permit) noexcept {
+        const auto status = registration_.revoke(permit);
+        if (status == MovementStatus::ready
+            && registration_.state() == CoordinationPermitState::idle)
+            offer_.reset();
+        return status;
+    }
+
+    CoordinationPermitState permitState() const noexcept {
+        return registration_.state();
+    }
+
     void stopPlan(std::optional<ForceStop> stop) {
-        require(!active_, "the scheduler cannot replace a protected contingency");
+        require(!registration_.protectedUntil(),
+                "the scheduler cannot replace a protected contingency");
         stop_ = std::move(stop);
     }
 
@@ -1129,11 +1147,7 @@ public:
         if (!work.work.consume(1))
             return {ExecutionIssue::movementFailure, MovementStatus::workLimit};
         const auto current = leader_->engagement();
-        if (active_ || !offer_ || command.coordination() != offer_->revision
-            || observation.body.value != offer_->body.value
-            || observation.version != offer_->observationVersion
-            || observation.time != offer_->sampledAt
-            || command.candidate().request().duration != offer_->duration || !current
+        if (!offer_ || command.coordination() != offer_->revision || !current
             || leaderHost_->snapshot().version != peers_[0].observationVersion
             || leaderHost_->snapshot().time != observation.time
             || current->observation().owner != peers_[0].execution
@@ -1141,11 +1155,11 @@ public:
             || (peers_[0].contingency
                 && (!stop_ || stop_->description().revision != peers_[0].contingency)))
             return stalePermit();
-        active_ = Active{offer_->revision,
-                         observation.body,
-                         current->observation().source,
-                         observation.time + offer_->duration,
-                         peers_[0].contingency.has_value()};
+        const auto committed = registration_.commit(command, observation, work.work);
+        if (committed != MovementStatus::ready)
+            return {ExecutionIssue::movementFailure, committed};
+        protectedSource_ = current->observation().source;
+        protectedContingency_ = peers_[0].contingency.has_value();
         offer_.reset();
         return {};
     }
@@ -1154,47 +1168,38 @@ public:
                              const MovementObservation& observation,
                              double next,
                              WorkContext& work) override {
-        if (!active_)
+        const auto until = registration_.protectedUntil();
+        if (!until)
             return command.coordination() ? stalePermit() : ExecutionProblem{};
         if (!work.work.consume(1))
             return {ExecutionIssue::movementFailure, MovementStatus::workLimit};
-        if (observation.body.value != active_->dependent.value)
-            return next <= active_->until ? ExecutionProblem{} : stalePermit();
         const auto peer = leaderHost_->snapshot();
-        if (command.coordination() != active_->permit || next > active_->until || next != peer.time
-            || peer.source != active_->source)
+        if (next > *until || peer.source != protectedSource_)
+            return stalePermit();
+        if (observation.body.value == peer.body.value)
+            return observation.source == protectedSource_ ? ExecutionProblem{} : stalePermit();
+        if (!registration_.matches(command, observation) || next != peer.time)
             return stalePermit();
         return {};
     }
 
     std::optional<double>
     protectUntil(const MovementObservation& observation) const noexcept override {
-        if (active_ && observation.body.value == leaderHost_->snapshot().body.value)
-            return active_->until;
+        if (leaderHost_ && observation.body.value == leaderHost_->snapshot().body.value)
+            return registration_.protectedUntil();
         return {};
     }
 
     const ForceStop* contingency(const MovementObservation& observation) const noexcept override {
-        return protectUntil(observation) && active_->contingency ? &*stop_ : nullptr;
+        return protectUntil(observation) && protectedContingency_ ? &*stop_ : nullptr;
     }
 
     void completed(const MovementCommand& command,
                    const MovementObservation& observation) noexcept override {
-        if (active_ && command.coordination() == active_->permit
-            && observation.body.value == active_->dependent.value
-            && observation.time == active_->until)
-            active_.reset();
+        registration_.complete(command, observation, 1e-6, 1e-6);
     }
 
 private:
-    struct Active {
-        SourceRevision permit;
-        MovementBody dependent;
-        SourceRevision source;
-        double until;
-        bool contingency;
-    };
-
     static ExecutionProblem stalePermit() {
         return {ExecutionIssue::movementFailure, MovementStatus::stale};
     }
@@ -1203,7 +1208,9 @@ private:
     const MovementExecution* leader_{};
     std::array<MovementPhasePeer, 1> peers_{};
     std::optional<MovementPhasePermit> offer_;
-    std::optional<Active> active_;
+    CoordinationPermitRegistration registration_{84};
+    SourceRevision protectedSource_{};
+    bool protectedContingency_{};
     std::optional<ForceStop> stop_;
 };
 
@@ -1564,7 +1571,7 @@ void coordinationPermitReceipt() {
             "the active phase retains the permit after correct reconciliation");
 }
 
-void coordinationProtectedStop() {
+void coordinationProtectedStop(bool revoke = false) {
     for (const bool ground : {true, false}) {
         Crossing crossing(ground, 4, 1);
         crossing.begin();
@@ -1580,6 +1587,13 @@ void coordinationProtectedStop() {
             crossing.applyFollower(*b.command);
         }
         require(crossing.host.snapshot().state.velocity.length() > 0, "peer is already moving");
+        if (revoke) {
+            require(crossing.coordination.revoke(*begin.command->coordination())
+                            == MovementStatus::ready
+                        && crossing.coordination.permitState() == CoordinationPermitState::retiring
+                        && crossing.coordination.protectUntil(crossing.host.snapshot()) == 2,
+                    "retiring the permit preserves protection for the moving peer");
+        }
         crossing.leader->requestInterruption();
         const auto stop = crossing.leader->propose(crossing.host.snapshot(), .125);
         require(stop.command && stop.command->kind() == MovementCommandKind::interrupt,
@@ -1614,7 +1628,9 @@ void coordinationProtectedStop() {
             require(a.time == dependent.time, "both observed times agree after the scheduled step");
             minimum = std::min(minimum, (a.state.position - dependent.state.position).length());
         }
-        require(follower.report().phase == ExecutionPhase::completed && minimum > .65,
+        require(follower.report().phase == ExecutionPhase::completed && minimum > .65
+                    && crossing.coordination.permitState() == CoordinationPermitState::idle
+                    && !crossing.coordination.protectUntil(crossing.host.snapshot()),
                 "protected dependent completes with physical separation");
         const auto before = crossing.host.snapshot();
         for (unsigned i = 0; i < 8 && crossing.host.stopping(); ++i)
@@ -1629,6 +1645,188 @@ void coordinationProtectedStop() {
         require(crossing.leader->report().phase == ExecutionPhase::interrupted,
                 "physical stop is reconciled by the same owner");
     }
+}
+
+void coordinationRevokeOffer() {
+    Crossing crossing(true, 4, 1);
+    crossing.begin();
+    auto& follower = crossing.follower;
+    const auto engagement = *crossing.leader->engagement();
+    const auto offered = crossing.proposeWith(engagement, 1);
+    require(offered.command && offered.command->coordination(), "an offered departure is pending");
+    const auto& command = *offered.command;
+    const auto permit = *command.coordination();
+    const auto before = follower.host.snapshot();
+    require(crossing.coordination.revoke({permit.identity, permit.revision + 1})
+                    == MovementStatus::stale
+                && crossing.coordination.permitState() == CoordinationPermitState::offered,
+            "a different revision cannot retire the live offer");
+    require(crossing.coordination.revoke(permit) == MovementStatus::ready
+                && crossing.coordination.revoke(permit) == MovementStatus::ready
+                && crossing.coordination.permitState() == CoordinationPermitState::idle
+                && !crossing.coordination.protectUntil(crossing.host.snapshot()),
+            "repeated removal of an unapplied offer leaves no protection");
+    const auto declined = follower.host.submit(command, follower.actual);
+    require(declined.status == ExecutionReceiptStatus::declined
+                && declined.problem.movement == MovementStatus::stale
+                && follower.host.appliedCommands == 0
+                && follower.host.snapshot().version == before.version
+                && follower.host.snapshot().state == before.state
+                && !follower.host.snapshot().owner,
+            "revoked departure is refused without changing the observed body");
+    follower.acknowledge(
+        {command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}});
+    require(!follower.propose().command
+                && follower.report().phase == ExecutionPhase::awaitingReceipt,
+            "a lost refusal remains unresolved until the original result is read");
+    follower.acknowledge(
+        follower.host.reconcile(command.execution(), command.sequence(), follower.actual));
+    require(follower.report().authority == ExecutionAuthority::notOwned
+                && follower.report().problem.movement == MovementStatus::stale,
+            "the original no-effect receipt resolves the pending command");
+    bool reused = true;
+    try {
+        crossing.coordination.offer(
+            before, engagement, {permit.identity, permit.revision}, nullptr);
+    } catch (const std::runtime_error&) {
+        reused = false;
+    }
+    require(!reused, "a retired permit identity cannot be issued again");
+    const auto& next = crossing.coordination.offer(
+        before, engagement, {permit.identity, permit.revision + 1}, nullptr);
+    require(next.revision.revision > permit.revision
+                && crossing.coordination.revoke(permit) == MovementStatus::stale
+                && crossing.coordination.permitState() == CoordinationPermitState::offered,
+            "a fresh offer cannot be closed by a delayed revocation of its predecessor");
+}
+
+void coordinationRevokeReceipts() {
+    Crossing crossing(false, 4, 1);
+    crossing.begin();
+    auto& follower = crossing.follower;
+    const auto begin = crossing.proposeWith(*crossing.leader->engagement(), 1);
+    require(begin.command && begin.command->coordination(), "pending coordinated departure");
+    const auto& command = *begin.command;
+    const auto permit = *command.coordination();
+    const auto applied = follower.host.submit(command, follower.actual);
+    require(applied.status == ExecutionReceiptStatus::applied, "host applied the departure");
+    follower.acknowledge(
+        {command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}});
+    require(crossing.coordination.revoke(permit) == MovementStatus::ready
+                && crossing.coordination.revoke(permit) == MovementStatus::ready
+                && crossing.coordination.permitState() == CoordinationPermitState::retiring
+                && !follower.propose().command
+                && crossing.coordination.protectUntil(crossing.host.snapshot()) == 2,
+            "a lost applied receipt retains the protection during revocation");
+    auto falseBoundary = follower.host.snapshot();
+    falseBoundary.time = 2;
+    crossing.coordination.completed(command, falseBoundary);
+    require(crossing.coordination.permitState() == CoordinationPermitState::retiring,
+            "the clock alone cannot settle the protected phase at a wrong pose");
+    const auto replay = follower.host.submit(command, follower.actual);
+    require(replay.status == ExecutionReceiptStatus::applied && replay.coordination == permit
+                && follower.host.appliedCommands == 1,
+            "replaying the original identifier returns its applied receipt after revocation");
+    follower.acknowledge(replay);
+    for (unsigned i = 0; i < 16; ++i) {
+        const auto a = crossing.leader->propose(crossing.host.snapshot(), .125);
+        const auto b = follower.propose();
+        require(a.command && b.command && b.command->coordination() == permit,
+                "both physically scheduled advances remain possible");
+        crossing.applyLeader(*a.command);
+        if (i + 1 < 16) {
+            crossing.applyFollower(*b.command);
+            continue;
+        }
+        const auto terminal = follower.host.submit(*b.command, follower.actual);
+        require(terminal.status == ExecutionReceiptStatus::applied && terminal.observation
+                    && !terminal.observation->owner && terminal.observation->time == 2,
+                "the host observed the terminal boundary");
+        follower.acknowledge(
+            {terminal.execution, terminal.sequence, ExecutionReceiptStatus::unknown, {}, {}});
+        require(follower.report().phase == ExecutionPhase::awaitingReceipt
+                    && !follower.propose().command
+                    && crossing.coordination.permitState() == CoordinationPermitState::idle
+                    && !crossing.coordination.protectUntil(crossing.host.snapshot()),
+                "physical release settles protection while the owner's transport remains pending");
+        follower.acknowledge(
+            follower.host.reconcile(terminal.execution, terminal.sequence, follower.actual));
+    }
+    require(follower.report().phase == ExecutionPhase::completed && follower.host.physicsSteps == 16
+                && follower.host.appliedCommands == 17,
+            "the dependent observes its arrival without a repeated effect");
+}
+
+void coordinationRevokeEpochs() {
+    Crossing crossing(true, 4, 1);
+    crossing.begin();
+    const auto begin = crossing.proposeWith(*crossing.leader->engagement(), 1);
+    require(begin.command && begin.command->coordination(), "pending coordinated departure");
+    crossing.applyFollower(*begin.command);
+    require(crossing.coordination.revoke(*begin.command->coordination()) == MovementStatus::ready,
+            "policy can retire the applied permit before a physical edit");
+    const auto a = crossing.leader->propose(crossing.host.snapshot(), .125);
+    const auto b = crossing.follower.propose();
+    require(a.command && b.command, "synchronized physical prefix");
+    crossing.applyLeader(*a.command);
+    crossing.applyFollower(*b.command);
+    crossing.leader->requestInterruption();
+    const auto stop = crossing.leader->propose(crossing.host.snapshot(), .125);
+    require(stop.command.has_value(), "the existing leader owns interruption");
+    crossing.leader->acknowledge(crossing.host.submit(*stop.command, crossing.actual));
+    const auto before = crossing.host.snapshot();
+    crossing.leaderWorld.physics.version = {before.source.identity, before.source.revision + 1};
+    bool stale = false;
+    try {
+        crossing.host.safetyTick(.125, crossing.actual);
+    } catch (const std::runtime_error&) {
+        stale = crossing.host.physicsProblem().movement == MovementStatus::stale;
+    }
+    const auto pending = crossing.host.reconcile(
+        stop.command->execution(), stop.command->sequence(), crossing.actual);
+    require(stale && pending.status == ExecutionReceiptStatus::unknown
+                && crossing.host.snapshot().state == before.state
+                && crossing.host.snapshot().version == before.version
+                && crossing.host.snapshot().time == before.time
+                && crossing.coordination.permitState() == CoordinationPermitState::retiring,
+            "a physical revision blocks unsafe continuation without silently freeing protection");
+}
+
+void coordinationRevokeResources() {
+    Crossing reference(true, 4, 1);
+    reference.begin();
+    const auto offered = reference.proposeWith(*reference.leader->engagement(), 1);
+    require(offered.command.has_value(), "measure an actual coordinated begin");
+    const auto workBefore = reference.follower.physics.used();
+    reference.applyFollower(*offered.command);
+    const auto exact = reference.follower.physics.used() - workBefore;
+    require(exact > 1, "the admission budget includes physical preparation");
+
+    Crossing crossing(true, 4, 1);
+    crossing.begin();
+    auto& follower = crossing.follower;
+    const auto attempt = crossing.proposeWith(*crossing.leader->engagement(), 1);
+    require(attempt.command && attempt.command->coordination(), "budgeted coordinated begin");
+    const auto before = follower.host.snapshot();
+    const auto live = follower.memory.tracked.live;
+    WorkBudget shortWork(exact - 1);
+    WorkContext shortGrant{shortWork, follower.memory};
+    const auto declined = follower.host.submit(*attempt.command, shortGrant);
+    require(declined.status == ExecutionReceiptStatus::declined
+                && declined.problem.movement == MovementStatus::workLimit && shortWork.exhausted()
+                && follower.host.appliedCommands == 0
+                && follower.host.snapshot().version == before.version
+                && follower.memory.tracked.live == live
+                && crossing.coordination.permitState() == CoordinationPermitState::offered
+                && !crossing.coordination.protectUntil(crossing.host.snapshot()),
+            "the last admission credit is required before binding protection or effects");
+    require(crossing.coordination.revoke(*attempt.command->coordination()) == MovementStatus::ready
+                && crossing.coordination.permitState() == CoordinationPermitState::idle
+                && follower.memory.tracked.live == live,
+            "revocation of a quota-refused offer retains no scratch");
+    std::printf("permit registration bytes=%zu admission_work=%llu\n",
+                sizeof(CoordinationPermitRegistration),
+                static_cast<unsigned long long>(exact));
 }
 
 void contingencyGeometry() {
@@ -2737,6 +2935,16 @@ int main(int argc, char** argv) {
             coordinationPermitReceipt();
         else if (c == "coordination-protected-stop")
             coordinationProtectedStop();
+        else if (c == "coordination-revoke-offer")
+            coordinationRevokeOffer();
+        else if (c == "coordination-revoke-active")
+            coordinationProtectedStop(true);
+        else if (c == "coordination-revoke-receipts")
+            coordinationRevokeReceipts();
+        else if (c == "coordination-revoke-epochs")
+            coordinationRevokeEpochs();
+        else if (c == "coordination-revoke-resources")
+            coordinationRevokeResources();
         else if (c == "contingency-geometry")
             contingencyGeometry();
         else if (c == "contingency-execution")
