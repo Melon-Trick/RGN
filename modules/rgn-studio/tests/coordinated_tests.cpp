@@ -37,8 +37,8 @@ struct Scene {
                                         1e-6};
 };
 
-void prepare(CoordinatedJourney& journey) {
-    journey.plan();
+void prepare(CoordinatedJourney& journey, bool reverse = false) {
+    require(journey.plan(reverse), "an explicit plan request starts at a released boundary");
     for (unsigned i = 0; i < 1000; ++i) {
         if (journey.report().phase != JourneyPhase::planning)
             return;
@@ -93,6 +93,24 @@ void crossing() {
                            < 1e-6
                     && !arrived.observations[0].owner && !arrived.observations[1].owner,
                 "every slot settles before the physical arrivals");
+        if (!alternate) {
+            prepare(journey, true);
+            require(journey.report().phase == JourneyPhase::ready
+                        && journey.report().observations[0].time == arrived.observations[0].time
+                        && journey.prepared(0)->request().initial == arrived.observations[0].state,
+                    "reverse plan starts from the actual arrival at the current clock");
+            run(journey);
+            const auto returned = journey.report();
+            require(
+                returned.phase == JourneyPhase::arrived
+                    && returned.observations[0].time > arrived.observations[0].time
+                    && (returned.observations[0].state.position - scene.definition.spawn).length()
+                           < 1e-6
+                    && (returned.observations[1].state.position - scene.settings.secondSpawn)
+                               .length()
+                           < 1e-6,
+                "a round trip settles without resetting either body or clock");
+        }
     }
 }
 
@@ -128,8 +146,17 @@ void interruption() {
     journey.step();
     const auto moving = journey.report();
     require(moving.phase == JourneyPhase::executing && moving.observations[0].owner
-                && moving.observations[1].owner,
+                && moving.observations[1].owner && moving.movingMember && moving.receipts[0]
+                && moving.receipts[1]
+                && moving.receipts[0]->status == ExecutionReceiptStatus::applied
+                && moving.receipts[1]->status == ExecutionReceiptStatus::applied,
             "first slot physically starts with a motion and hold");
+    const SceneBuilders builders{scene.ground, scene.volume};
+    PreviewScene safeEdit(scene.definition, builders, {1, 2}, scene.memory);
+    require(!journey.plan()
+                && journey.replaceScene(std::move(safeEdit), scene.profile) == EditIssue::bodyState
+                && scene.scene.revision() == SourceRevision{1, 1},
+            "a live group cannot be replaced by another plan or scene");
     journey.interrupt();
     run(journey);
     const auto stopped = journey.report();
@@ -140,6 +167,42 @@ void interruption() {
             && stopped.observations[1].state.velocity == Vec3{}
             && stopped.observations[0].time > moving.observations[0].time,
         "interruption settles at the observed common boundary and leaves later slots unapplied");
+
+    auto obstructed = scene.definition;
+    const auto position = stopped.observations[1].state.position;
+    const Vec3 half{.25, .25, .25};
+    obstructed.obstacles.push_back(*Aabb::fromCorners(position - half, position + half));
+    PreviewScene unsafeEdit(std::move(obstructed), builders, {1, 2}, scene.memory);
+    require(journey.replaceScene(std::move(unsafeEdit), scene.profile) == EditIssue::collision
+                && scene.scene.revision() == SourceRevision{1, 1}
+                && journey.report().settledSlots == stopped.settledSlots,
+            "a collision with the second observed body refuses the whole edit");
+    auto noWork = scene.profile;
+    noWork.physicalWork = 0;
+    require(journey.replaceScene(std::move(safeEdit), noWork) == EditIssue::workLimit
+                && scene.scene.revision() == SourceRevision{1, 1},
+            "the edit cannot publish with an exhausted admission grant");
+    require(journey.replaceScene(std::move(safeEdit), scene.profile) == EditIssue::none,
+            "the safe scene publishes once the group is released");
+    const auto edited = journey.report();
+    require(edited.phase == JourneyPhase::idle && !journey.prepared(0) && !journey.prepared(1),
+            "scene publication retires every old proposal");
+    for (std::size_t i = 0; i < edited.observations.size(); ++i) {
+        const auto& before = stopped.observations[i];
+        const auto& after = edited.observations[i];
+        require(after.body.value == before.body.value && after.state == before.state
+                    && after.time == before.time && after.version == before.version + 1
+                    && after.source == SourceRevision{1, 2},
+                "both original hosts publish the new revision without a teleport or clock reset");
+    }
+    prepare(journey);
+    run(journey);
+    const auto resumed = journey.report();
+    require(
+        resumed.phase == JourneyPhase::arrived
+            && resumed.observations[0].time > stopped.observations[0].time && resumed.receipts[0]
+            && resumed.receipts[0]->execution.revision > stopped.receipts[0]->execution.revision,
+        "an explicit replan after the edit resumes the same hosts with fresh command identities");
 }
 
 void resourcesAndRevision() {

@@ -99,10 +99,40 @@ La [validation D105](docs/studio.md#coordinated-volume-planning) couvre
 cinq catégories coordonnées et six régressions par OS, les cinq cas
 sous ASan/UBSan Linux, le formatage et le nommage ciblé.
 
+### P03 — Deux hôtes persistants et édition commune
+
+Les deux hôtes et leurs mondes gardent des adresses stables. Une
+demande explicite retire le précédent plan libéré, ouvre ses propres
+crédits et prépare les routes depuis les positions observées et leur
+horloge commune. Les identités d'exécution progressent même entre
+deux plans. Les reçus exposés viennent du groupe physique.
+
+Une édition candidate change la scène et le profil ensemble après
+libération des deux hôtes. Le monde candidat vérifie les deux poses
+observées et leurs parties au repos. Une collision, une couverture
+indécidable ou un quota épuisé conserve la scène précédente. Après
+admission, la publication retire les emprunts périmés et avance les
+deux versions d'observation en conservant corps, position et heure.
+
+[Box2D](https://box2d.org/documentation/md_simulation.html) sépare
+l'identité du corps et les événements du pas de simulation.
+[MoveIt](https://moveit.picknik.ai/main/doc/examples/planning_scene/planning_scene_tutorial.html)
+permet d'évaluer l'état contre une scène de collision. La
+[simulation PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html)
+distingue avancement et récupération des résultats. Studio adapte
+ces frontières à son fil propriétaire. Recréer les hôtes effacerait
+l'horloge et l'identité des reçus. Modifier la scène en place avant
+validation exposerait les deux corps à une géométrie non admise. Le
+contrôle d'édition couvre des boîtes d'orientation fixe au repos.
+
+La [validation D106](docs/studio.md#coordinated-volume-edits) ajoute
+l'aller-retour, l'édition admise ou refusée et la reprise depuis
+la frontière observée. Cinq catégories coordonnées et six
+régressions passent par OS, les cinq cas sous ASan/UBSan Linux.
+
 ### Prochaine action
 
 Raccorder le modèle au contrôle de fenêtre existant. Exposer les deux
-observations, les routes, le créneau et ses reçus, puis traiter les
-éditions à la frontière libérée en conservant les deux poses et leur
-horloge. Piloter un pas de recherche par frame et vérifier la scène
-sous Windows.
+observations, les routes, le créneau et ses reçus. Relier les éditions
+de l'inspecteur à l'arrêt commun puis à l'admission D106. Piloter un
+pas de recherche par frame et vérifier la scène sous Windows.

@@ -105,18 +105,68 @@ private:
 };
 }
 
-struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
-    const PreviewScene& scene;
-    const SourceRevision epoch;
+struct CoordinatedJourney::Host {
+    PreviewScene& scene;
     JourneySettings settings;
-    CoordinatedJourneySettings options;
+    const CoordinatedJourneySettings options;
     std::pmr::memory_resource& memory;
     NavigationConfiguration configuration;
-    WorkBudget planning, physical;
     std::array<SceneWorld, members> worlds;
     ForceGroup group;
     std::array<ForceHost, members> hosts;
     std::array<ForceHost*, members> bound{&hosts[0], &hosts[1]};
+    const bool boundGroup;
+    std::uint64_t requests{}, executions{}, snapshots{};
+
+    static std::array<SceneWorld, members> makeWorlds(const PreviewScene& scene,
+                                                      const JourneySettings& settings) {
+        return {SceneJourney::world(scene, settings, {1}, true),
+                SceneJourney::world(scene, settings, {2}, true)};
+    }
+    Host(PreviewScene& scene,
+         JourneySettings settings,
+         CoordinatedJourneySettings options,
+         std::pmr::memory_resource& memory)
+        : scene(scene), settings(std::move(settings)), options(options), memory(memory),
+          configuration(SceneJourney::profile(this->settings, scene.revision(), memory)),
+          worlds(makeWorlds(scene, this->settings)), group(options.separation),
+          hosts{ForceHost(worlds[0],
+                          worlds[0],
+                          {1},
+                          {scene.definition().spawn, {}, {}, 0},
+                          this->settings.physics,
+                          nullptr,
+                          &group),
+                ForceHost(worlds[1],
+                          worlds[1],
+                          {2},
+                          {options.secondSpawn, {}, {}, 0},
+                          this->settings.physics,
+                          nullptr,
+                          &group)},
+          boundGroup(group.bind(bound)) {}
+
+    std::array<MovementObservation, members> observed() const noexcept {
+        return {hosts[0].snapshot(), hosts[1].snapshot()};
+    }
+    bool released() const noexcept {
+        return hosts[0].canPublishScene() && hosts[1].canPublishScene();
+    }
+    bool compatible(const PreviewScene& source, const JourneySettings& profile) const noexcept {
+        return source.definition().domain == SceneDomain::volume && source.volume().volume
+               && profile.volume && !profile.smoothing.enabled && !profile.following.enabled
+               && profile.volume->duration <= options.population.horizon && boundGroup;
+    }
+};
+
+struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
+    Host& host;
+    const PreviewScene& scene;
+    const SourceRevision epoch;
+    const JourneySettings& settings;
+    const CoordinatedJourneySettings& options;
+    std::pmr::memory_resource& memory;
+    WorkBudget planning, physical;
     std::array<MovementState, members> goals;
     std::array<std::unique_ptr<MovementSequence>, members> routes;
     std::shared_ptr<const MovementModel> model;
@@ -129,35 +179,16 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     std::pmr::vector<std::byte> scratch;
     std::array<std::optional<MovementExecution>, members> owners;
     CoordinatedJourneyReport state{};
-    std::uint64_t snapshots{};
     double elapsed{};
     bool stopping{};
 
-    Attempt(const PreviewScene& scene,
-            JourneySettings settings,
-            CoordinatedJourneySettings options,
-            std::pmr::memory_resource& memory)
-        : scene(scene), epoch(scene.revision()), settings(std::move(settings)), options(options),
-          memory(memory), configuration(SceneJourney::profile(this->settings, epoch, memory)),
-          planning(this->settings.navigationWork), physical(this->settings.physicalWork),
-          worlds{SceneJourney::world(scene, this->settings, {1}, true),
-                 SceneJourney::world(scene, this->settings, {2}, true)},
-          group(options.separation), hosts{ForceHost(worlds[0],
-                                                     worlds[0],
-                                                     {1},
-                                                     {scene.definition().spawn, {}, {}, 0},
-                                                     this->settings.physics,
-                                                     nullptr,
-                                                     &group),
-                                           ForceHost(worlds[1],
-                                                     worlds[1],
-                                                     {2},
-                                                     {options.secondSpawn, {}, {}, 0},
-                                                     this->settings.physics,
-                                                     nullptr,
-                                                     &group)},
-          goals{MovementState{scene.definition().goal, {}, {}, 0},
-                MovementState{options.secondGoal, {}, {}, 0}},
+    Attempt(Host& host, bool reverse)
+        : host(host), scene(host.scene), epoch(scene.revision()), settings(host.settings),
+          options(host.options), memory(host.memory), planning(settings.navigationWork),
+          physical(settings.physicalWork),
+          goals{MovementState{
+                    reverse ? scene.definition().spawn : scene.definition().goal, {}, {}, 0},
+                MovementState{reverse ? options.secondSpawn : options.secondGoal, {}, {}, 0}},
           path(&memory), scratch(&memory) {}
 
     SourceRevision revision() const noexcept override {
@@ -189,23 +220,21 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                               : problem;
     }
 
-    std::array<MovementObservation, members> observed() const noexcept {
-        return {hosts[0].snapshot(), hosts[1].snapshot()};
-    }
     MovementState at(std::size_t member, std::size_t progress) const noexcept {
         return progress ? routes[member]->phases()[progress - 1].candidate.request().terminal
                         : routes[member]->request().initial;
     }
     AvoidancePopulationBuild population(const std::array<MovementObservation, members>& before,
                                         WorkContext& context) {
-        if (snapshots == std::numeric_limits<std::uint64_t>::max())
+        if (host.snapshots == std::numeric_limits<std::uint64_t>::max())
             return {NeighborStatus::numericRange, {}};
         std::array<std::optional<Aabb>, members> envelopes;
         for (std::size_t i = 0; i < members; ++i) {
             const auto center =
                 Aabb::fromCorners(before[i].state.position, before[i].state.position);
             const auto envelope =
-                center ? outerBodyBox(*center, worlds[i].physics.shape.envelope()) : std::nullopt;
+                center ? outerBodyBox(*center, host.worlds[i].physics.shape.envelope())
+                       : std::nullopt;
             if (!envelope)
                 return {NeighborStatus::numericRange, {}};
             envelopes[i] = envelope;
@@ -218,7 +247,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         constexpr auto limit = std::numeric_limits<double>::max();
         const auto complete = Aabb::fromCorners({-limit, -limit, -limit}, {limit, limit, limit});
         const auto built = NeighborPopulationBuilder().observations(inputs).build(
-            {{3, ++snapshots}, {4, 1}, before[0].time, before[0].time, complete},
+            {{3, ++host.snapshots}, {4, 1}, before[0].time, before[0].time, complete},
             options.neighbors,
             context.work,
             context.memory);
@@ -230,15 +259,16 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                                 const MovementState& from,
                                 const MovementState& to,
                                 WorkContext& context) {
-        return prepareMovement(*model,
-                               {from, to, hosts[member].snapshot().body, settings.volume->duration},
-                               worlds[member],
-                               settings.checks,
-                               context.work,
-                               context.memory);
+        return prepareMovement(
+            *model,
+            {from, to, host.hosts[member].snapshot().body, settings.volume->duration},
+            host.worlds[member],
+            settings.checks,
+            context.work,
+            context.memory);
     }
     CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
-        auto before = observed();
+        auto before = host.observed();
         std::array<std::optional<MovementCandidate>, members> candidates;
         for (std::size_t i = 0; i < members; ++i) {
             before[i].time = slot.begin;
@@ -274,14 +304,11 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         if (state.phase != JourneyPhase::idle || !coherent())
             return;
         state.phase = JourneyPhase::planning;
-        if (scene.definition().domain != SceneDomain::volume || !scene.volume().volume
-            || !settings.volume || settings.smoothing.enabled || settings.following.enabled
-            || !settings.searchExpansionsPerTick || configuration.movements().size() != 1
-            || options.population.horizon < settings.volume->duration || !group.bind(bound)) {
+        if (!host.compatible(scene, settings) || host.configuration.movements().size() != 1) {
             fail(MovementStatus::invalidSettings);
             return;
         }
-        model = configuration.movements().front().entry->choice().model;
+        model = host.configuration.movements().front().entry->choice().model;
     }
 
     void advanceRoute() {
@@ -289,12 +316,13 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         if (!routePlan) {
             SearchRegistry registry;
             NavigationBuilder builder;
-            builder.body(hosts[member].snapshot().body, worlds[member])
-                .configuration(configuration)
+            const auto observed = host.hosts[member].snapshot();
+            builder.body(observed.body, host.worlds[member])
+                .configuration(host.configuration)
                 .search(registry)
                 .volume(*scene.volume().volume, settings.volume->variants, settings.volume->source);
             auto built = builder.build(
-                hosts[member].snapshot().state, goals[member], {5, member + 1}, planning, memory);
+                observed.state, goals[member], {5 + member, host.requests}, planning, memory);
             if (!built.plan) {
                 fail(built.problem.movement != MovementStatus::ready ? built.problem.movement
                      : planning.exhausted()                          ? MovementStatus::workLimit
@@ -333,10 +361,12 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
 
     void buildCalendar() {
         SearchRegistry registry;
+        const auto startTime = host.hosts[0].snapshot().time;
         if (legs[0] == 0 && legs[1] == 0) {
             WorkContext context{planning, memory};
             const std::array<std::uint64_t, members> progress{};
-            const auto hold = check({0, 0, settings.volume->duration, progress, {}}, context);
+            const auto hold =
+                check({0, startTime, startTime + settings.volume->duration, progress, {}}, context);
             if (!hold.admissible) {
                 fail(hold.status == SearchSourceStatus::workLimit ? MovementStatus::workLimit
                                                                   : MovementStatus::refused);
@@ -345,12 +375,12 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
         auto built = CoordinationSchedule::build(*this,
                                                  legs,
-                                                 {0,
+                                                 {startTime,
                                                   settings.volume->duration,
                                                   settings.execution.timeTolerance,
                                                   members,
                                                   options.maximumSlots},
-                                                 {6, 1},
+                                                 {9, host.requests},
                                                  planning);
         if (!built.schedule) {
             fail(planning.exhausted() ? MovementStatus::workLimit
@@ -421,7 +451,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
         const std::array entries{ForceGroupCommand{*commands[0], 0, options.trackingError},
                                  ForceGroupCommand{*commands[1], 1, options.trackingError}};
-        const auto result = group.apply(entries, scratch, physical, snapshot, interval);
+        const auto result = host.group.apply(entries, scratch, physical, snapshot, interval);
         if (result.issue != ExecutionIssue::none) {
             fail(result);
             return false;
@@ -430,8 +460,9 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         WorkContext receipts{reserved, memory};
         std::optional<ExecutionProblem> failed;
         for (std::size_t i = 0; i < members; ++i) {
-            const auto result =
-                hosts[i].reconcile(commands[i]->execution(), commands[i]->sequence(), receipts);
+            const auto result = host.hosts[i].reconcile(
+                commands[i]->execution(), commands[i]->sequence(), receipts);
+            state.receipts[i] = result;
             const auto acknowledged = owners[i]->acknowledge(result);
             if (acknowledged.report.phase == ExecutionPhase::failed)
                 failed = acknowledged.report.problem;
@@ -452,13 +483,18 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                                                                   : MovementStatus::stale);
             return;
         }
-        const auto before = observed();
+        const auto before = host.observed();
         WorkContext context{physical, memory};
         const auto snapshot = population(before, context);
         if (!snapshot.population) {
             fail(populationStatus(snapshot.status));
             return;
         }
+        if (host.executions == std::numeric_limits<std::uint64_t>::max()) {
+            fail(MovementStatus::numericRange);
+            return;
+        }
+        const auto execution = ++host.executions;
         std::array<std::optional<MovementCommand>, members> commands;
         for (std::size_t i = 0; i < members; ++i) {
             const auto start = at(i, progress[i]);
@@ -480,9 +516,9 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             }
             owners[i].emplace(model,
                               *prepared.candidate,
-                              worlds[i],
+                              host.worlds[i],
                               settings.execution,
-                              SourceRevision{7 + i, state.settledSlots + 1},
+                              SourceRevision{7 + i, execution},
                               physical,
                               memory);
             const auto proposal = owners[i]->propose(before[i], settings.physicalStep);
@@ -494,6 +530,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
         if (publish(commands, &*snapshot.population, {})) {
             elapsed = 0;
+            state.movingMember = selected.slot->movingMember;
             state.phase = JourneyPhase::executing;
         }
     }
@@ -518,7 +555,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             if (stopping && owners[i]->pending())
                 commands[i] = owners[i]->pending();
             else {
-                const auto proposed = owners[i]->propose(hosts[i].snapshot(), increment);
+                const auto proposed = owners[i]->propose(host.hosts[i].snapshot(), increment);
                 if (!proposed.command) {
                     fail(proposed.update.report.problem);
                     return;
@@ -538,28 +575,51 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 return;
             }
         ++state.settledSlots;
+        state.movingMember.reset();
         state.phase = stopping                                ? JourneyPhase::stopped
                       : state.settledSlots + 1 == path.size() ? JourneyPhase::arrived
                                                               : JourneyPhase::ready;
     }
 };
 
-CoordinatedJourney::CoordinatedJourney(const PreviewScene& scene,
+CoordinatedJourney::CoordinatedJourney(PreviewScene& scene,
                                        JourneySettings settings,
                                        CoordinatedJourneySettings options,
                                        std::pmr::memory_resource& memory)
-    : attempt_(std::make_unique<Attempt>(scene, std::move(settings), options, memory)) {}
+    : host_(std::make_unique<Host>(scene, std::move(settings), options, memory)) {}
 CoordinatedJourney::~CoordinatedJourney() = default;
-void CoordinatedJourney::plan() {
-    try {
-        attempt_->plan();
-    } catch (const std::bad_alloc&) {
-        attempt_->fail(MovementStatus::allocationFailure);
-    } catch (...) {
-        attempt_->fail(MovementStatus::callbackFailure);
+bool CoordinatedJourney::plan(bool reverse) {
+    if (!released() || (attempt_ && attempt_->state.phase == JourneyPhase::planning))
+        return false;
+    if (host_->worlds[0].revision() != host_->scene.revision()
+        || host_->requests == std::numeric_limits<std::uint64_t>::max()) {
+        const auto status = host_->worlds[0].revision() != host_->scene.revision()
+                                ? MovementStatus::stale
+                                : MovementStatus::numericRange;
+        startProblem_ = {ExecutionIssue::movementFailure, status};
+        attempt_.reset();
+        return false;
     }
+    // A new explicit request retires the previous proposal before allocating its
+    // workspace. Hosts and observations are kept, including monotonic versions.
+    attempt_.reset();
+    startProblem_ = {};
+    try {
+        attempt_ = std::make_unique<Attempt>(*host_, reverse);
+        ++host_->requests;
+        attempt_->plan();
+        return true;
+    } catch (const std::bad_alloc&) {
+        startProblem_ = {ExecutionIssue::movementFailure, MovementStatus::allocationFailure};
+    } catch (...) {
+        startProblem_ = {ExecutionIssue::movementFailure, MovementStatus::callbackFailure};
+    }
+    attempt_.reset();
+    return false;
 }
 void CoordinatedJourney::step() {
+    if (!attempt_)
+        return;
     try {
         attempt_->step();
     } catch (const std::bad_alloc&) {
@@ -569,6 +629,8 @@ void CoordinatedJourney::step() {
     }
 }
 void CoordinatedJourney::interrupt() noexcept {
+    if (!attempt_)
+        return;
     if (attempt_->state.phase == JourneyPhase::planning) {
         if (attempt_->routePlan) {
             attempt_->routePlan->cancel();
@@ -590,14 +652,122 @@ void CoordinatedJourney::interrupt() noexcept {
         attempt_->state.phase = JourneyPhase::stopping;
     }
 }
+bool CoordinatedJourney::released() const noexcept {
+    return host_->released();
+}
+EditIssue CoordinatedJourney::replaceScene(PreviewScene&& candidate, JourneySettings settings) {
+    const auto current = host_->scene.revision();
+    if (current.revision == std::numeric_limits<std::uint64_t>::max())
+        return EditIssue::revisionExhausted;
+    if (candidate.revision() != SourceRevision{current.identity, current.revision + 1}
+        || host_->worlds[0].revision() != current)
+        return EditIssue::buildOrDefinition;
+    if (!released())
+        return EditIssue::bodyState;
+    if (!host_->compatible(candidate, settings)
+        || candidate.definition().origin != host_->scene.definition().origin)
+        return EditIssue::settings;
+    try {
+        auto profile = SceneJourney::profile(settings, candidate.revision(), host_->memory);
+        if (profile.movements().size() != 1)
+            return EditIssue::settings;
+        auto worlds = Host::makeWorlds(candidate, settings);
+        const auto observations = host_->observed();
+        if (observations[0].time != observations[1].time)
+            return EditIssue::bodyState;
+        WorkBudget work(settings.physicalWork);
+        WorkContext context{work, host_->memory};
+        for (std::size_t i = 0; i < members; ++i) {
+            const auto& body = observations[i];
+            if (body.state.hostState != 0 || body.state.support)
+                return EditIssue::bodyState;
+            const ForceMotion still{body.state.position, {}, {}, {}};
+            ForceTrajectory pose(still, 0, 0);
+            const auto checked = worlds[i].validateActual(body.body, pose, context);
+            if (checked.status == MovementStatus::workLimit)
+                return EditIssue::workLimit;
+            if (checked.status == MovementStatus::refused
+                && checked.refusal == MovementRefusal::collision)
+                return EditIssue::collision;
+            if (checked.status != MovementStatus::ready
+                || checked.coverage != MovementCoverage::wholeMovement
+                || checked.source != candidate.revision())
+                return EditIssue::bodyState;
+        }
+
+        // Fixed-orientation rest poses. Compare the actual part pairs so empty
+        // space in a compound is preserved. For P parts per body, O(P²) work
+        // capped by the edit grant and O(1) scratch. Bounds are outward rounded;
+        // overlap without an interior witness is refused as unresolved coverage.
+        const auto first =
+            Aabb::fromCorners(observations[0].state.position, observations[0].state.position);
+        const auto second =
+            Aabb::fromCorners(observations[1].state.position, observations[1].state.position);
+        if (!first || !second)
+            return EditIssue::bodyState;
+        const auto parts = candidate.definition().body.parts();
+        for (const auto& part : parts) {
+            const auto a = outerBodyBox(*first, part);
+            if (!a)
+                return EditIssue::bodyState;
+            for (const auto& other : parts) {
+                if (!work.consume(1))
+                    return EditIssue::workLimit;
+                const auto b = outerBodyBox(*second, other);
+                if (!b)
+                    return EditIssue::bodyState;
+                if (!a->overlaps(*b))
+                    continue;
+                const auto innerA = innerBodyBox(*first, part);
+                const auto innerB = innerBodyBox(*second, other);
+                return innerA && innerB && innerA->overlaps(*innerB) ? EditIssue::collision
+                                                                     : EditIssue::bodyState;
+            }
+        }
+
+        // One owner-thread publication. Retire borrowers before freeing the
+        // old geometry. Payload moves are O(1), aside from old destruction.
+        // The candidate is independently bounded; both scenes coexist until commit.
+        static_assert(std::is_nothrow_move_assignable_v<PreviewScene>);
+        static_assert(std::is_nothrow_move_assignable_v<SceneWorld>);
+        static_assert(std::is_nothrow_move_assignable_v<JourneySettings>);
+        static_assert(std::is_nothrow_move_assignable_v<NavigationConfiguration>);
+        attempt_.reset();
+        host_->scene = std::move(candidate);
+        host_->settings = std::move(settings);
+        host_->configuration = std::move(profile);
+        for (std::size_t i = 0; i < members; ++i) {
+            worlds[i].physics.sceneObstacles = host_->scene.definition().obstacles;
+            host_->worlds[i] = std::move(worlds[i]);
+            host_->hosts[i].publishedScene({}, host_->settings.physics);
+        }
+        startProblem_ = {};
+        return EditIssue::none;
+    } catch (const std::bad_alloc&) {
+        return EditIssue::allocation;
+    } catch (const std::exception&) {
+        return EditIssue::settings;
+    }
+}
+const JourneySettings& CoordinatedJourney::settings() const noexcept {
+    return host_->settings;
+}
+const NavigationConfiguration& CoordinatedJourney::configuration() const noexcept {
+    return host_->configuration;
+}
 CoordinatedJourneyReport CoordinatedJourney::report() const noexcept {
-    auto result = attempt_->state;
-    result.observations = attempt_->observed();
-    result.planningWork = attempt_->planning.used();
-    result.physicalWork = attempt_->physical.used();
+    auto result = attempt_ ? attempt_->state : CoordinatedJourneyReport{};
+    result.observations = host_->observed();
+    if (attempt_) {
+        result.planningWork = attempt_->planning.used();
+        result.physicalWork = attempt_->physical.used();
+    } else if (startProblem_.issue != ExecutionIssue::none) {
+        result.phase = JourneyPhase::failed;
+        result.execution = startProblem_;
+    }
     return result;
 }
 const MovementSequence* CoordinatedJourney::prepared(std::size_t member) const noexcept {
-    return member < members ? attempt_->routes[member].get() : nullptr;
+    return attempt_ && member < members ? attempt_->routes[member].get() : nullptr;
 }
 } // namespace rgn::studio

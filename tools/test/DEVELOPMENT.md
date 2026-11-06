@@ -1,7 +1,10 @@
 # Validation pendant la conception de la refonte
 
-T21a/D104–D105 couvre le modèle CPU du parcours Volume coordonné et
-la progression des recherches par tranche.
+T21a/D104–D106 couvre le modèle CPU du parcours Volume coordonné,
+la progression des recherches par tranche et la publication d'une
+nouvelle scène depuis les poses observées. `crossing` couvre aussi
+l'aller-retour. `interruption` couvre le refus en vol, le refus
+d'une édition dangereuse, la publication au repos et la reprise.
 Cibler `^rgn[.]studio-(coordinated-|volume-(journeys|edits)$|journey-(controls|clock)$|force-(stopping|mixed-interruption)$)`
 sous Windows et Linux. Rejouer `crossing`, `blocked`, `interruption`,
 `resources` et `planning` dans `rgn.studio-coordinated-sanitized`.

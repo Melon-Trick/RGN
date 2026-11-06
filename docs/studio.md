@@ -1617,9 +1617,8 @@ les obstacles avant le départ. Voir la
 [portée des tests](../tools/test/DEVELOPMENT.md).
 
 Ce lot couvre deux agents Volume au repos entre les créneaux, avec
-la même durée de phase. Le raccord interactif, les éditions avec
-conservation des deux poses observées et la validation de la fenêtre
-Windows restent à réaliser.
+la même durée de phase. La qualification du raccord et de l'édition
+dans la fenêtre Windows reste à réaliser.
 
 <a id="coordinated-volume-planning"></a>
 
@@ -1648,3 +1647,33 @@ l'invalidation d'une route ouverte par une nouvelle révision.
 Les cinq catégories coordonnées et six régressions passent sur
 Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
 Le format et le nommage des deux unités C++ modifiées passent.
+
+<a id="coordinated-volume-edits"></a>
+
+### Reprise et publication de scène — D106
+
+Les deux hôtes physiques vivent avec la scène. Un plan explicite
+après libération reprend leurs états observés et cale le premier
+créneau sur leur horloge. Les identités d'exécution ne sont pas
+réutilisées au plan suivant. Le rapport expose les reçus effectivement
+lus et le membre qui avance dans le créneau en cours.
+
+L'édition vérifie chaque corps dans la scène candidate, puis compare
+les parties des deux corps à orientation fixe. Les bornes arrondies
+vers l'extérieur permettent de prouver une séparation. Une collision
+confirmée ou une couverture indécidable refuse toute publication.
+Pour P parties par corps, le contrôle mutuel est en **O(P²)** travail
+sous quota et **O(1)** espace temporaire, hors construction de scène et
+validation du décor. Les requêtes sont retirées avant le remplacement
+des données empruntées. Une publication conserve les poses, les
+identités et l'horloge et avance les deux versions d'observation.
+Voir [Box2D](https://box2d.org/documentation/md_simulation.html),
+[MoveIt](https://moveit.picknik.ai/main/doc/examples/planning_scene/planning_scene_tutorial.html)
+et [PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html).
+
+Les cinq catégories coordonnées et six régressions passent sur
+Windows et Linux, avec les cinq catégories sous ASan/UBSan Linux.
+La couverture inclut un aller-retour, le refus d'un nouveau plan en
+vol, l'édition refusée pour le second corps ou manque de crédit,
+puis l'édition sûre et la reprise avec de nouvelles identités de
+commande. Le format et le nommage des unités modifiées passent.

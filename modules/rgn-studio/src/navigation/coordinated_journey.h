@@ -22,26 +22,35 @@ struct CoordinatedJourneyReport {
     ExecutionProblem execution;
     std::size_t settledSlots;
     std::uint64_t planningWork, physicalWork;
+    std::optional<std::size_t> movingMember;
+    std::array<std::optional<ExecutionReceipt>, 2> receipts;
 };
 
-// One explicit attempt in a closed development scene. The owner keeps the
-// scene and its immutable geometry alive. A revision fences further effects.
-// The model neither drives a window nor owns a scheduler thread.
+// Two persistent bodies in a closed development scene. An explicit plan owns
+// its own grants and borrows the published geometry. The scene outlives the
+// journey; replaceScene is its owner-thread publication boundary.
 class CoordinatedJourney {
 public:
-    CoordinatedJourney(const PreviewScene&,
+    CoordinatedJourney(PreviewScene&,
                        JourneySettings,
                        CoordinatedJourneySettings,
                        std::pmr::memory_resource&);
     ~CoordinatedJourney();
-    void plan(); // Start planning. Each step advances at most one search slice.
+    bool plan(bool reverse = false); // Start from the observed poses and shared clock.
     void step();
     void interrupt() noexcept;
+    bool released() const noexcept;
+    EditIssue replaceScene(PreviewScene&&, JourneySettings);
+    const JourneySettings& settings() const noexcept;
+    const NavigationConfiguration& configuration() const noexcept;
     CoordinatedJourneyReport report() const noexcept;
     const MovementSequence* prepared(std::size_t member) const noexcept;
 
 private:
+    struct Host;
     struct Attempt;
+    std::unique_ptr<Host> host_;
     std::unique_ptr<Attempt> attempt_;
+    ExecutionProblem startProblem_;
 };
 } // namespace rgn::studio
