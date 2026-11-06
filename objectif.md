@@ -5,56 +5,63 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T27e — Réception à une hauteur différente sur Paper
+## Tâche courante — T28a — Rejoindre le guide depuis une pose déviée
 
 ### Contexte et exigences
 
-U03 et U19–U23 demandent de composer les mouvements décrits par
-l'hôte avec la géométrie et le corps, puis d'observer leurs effets
-sous l'autorité existante. Le [franchissement Paper T27d](docs/build.md#minecraft-player-native-gap)
-a qualifié deux appuis distincts de même hauteur. Il a aussi
-qualifié le refus d'un obstacle et d'une réception hors de portée.
-Le modèle coplanaire et son enveloppe agrégée ne distinguent pas
-encore un bord montant, une réception plus basse et un choc de
-côté. Qualifier ces situations sur des blocs pleins avant d'étendre
-les matières et les formes.
+Le cahier des charges demande de choisir entre continuer, réparer,
+replanifier, attendre ou refuser quand le corps observé dévie.
+Le [suivi natif](docs/kernel.md#owner-following) adapte ses phases
+depuis des observations admises. L'[exécution](docs/kernel.md#observed-execution)
+interrompt sur un écart hors contrat et la [session à départ mobile](docs/kernel.md#mobile-navigation)
+sait réparer depuis un départ résolu. Le raccord explicite
+`RESUME_PATH` reste différé. L'utilisateur a demandé ce qui
+arrive après une petite ou une grande déviation, y compris sur
+une route longue. Qualifier d'abord la reprise locale Ground et
+Volume avec les propriétaires existants.
 
-### P01 — Vérifier les contacts et les collisions à l'échelle du tick
+### P01 — Décider depuis la faisabilité et la progression observée
 
-Prendre l'ordre de déplacement et de résolution du client 26.1.2
-comme contrat hôte à vérifier dans le binaire épinglé. Capturer
-les formes de collision dans une zone bornée sur plusieurs niveaux.
-Déterminer l'appui et la hauteur à partir de la position et du
-gabarit réellement obtenus après la résolution. La preuve doit
-couvrir le déplacement à l'intérieur du tick, y compris contre
-la face d'une plateforme. Garder la trace échantillonnée, le
-quota et l'autorité native existants.
+Sur une frontière d'exécution où la modification est autorisée,
+examiner un nombre borné de points en aval dans le guide résident.
+Préparer la jonction depuis l'état complet observé avec le corps,
+les modèles du profil et le monde courant. Vérifier le volume
+balayé, la continuité d'état, les transitions obligatoires et le
+suffixe qui sera conservé. Publier seulement une jonction admise
+sous la même autorité et son grant. Un point proche qui se trouve
+derrière un mur ou de l'autre côté d'un changement d'appui peut
+être irréalisable. Une distance mondiale seule ne classe donc
+pas l'écart.
 
-Une interpolation entre hauteurs inventerait un contact. Un test
-des deux extrémités pourrait manquer un choc de côté. Une seule
-boîte couvrant tout le saut peut inclure une face que le corps
-évite effectivement. Évaluer d'abord des enveloppes locales
-calées sur les sous-déplacements du client. Refuser explicitement
-les états et les résolutions qui sortent du modèle vérifié.
-[Paper, formes de collision](https://jd.papermc.io/paper/26.1.2/org/bukkit/block/Block.html#getCollisionShape()) ·
-[Mojang, version cliente épinglée](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
-[LaValle, propagation sous contraintes](https://lavalle.pl/planning/ch14.pdf) ·
-[Box2D, collisions entre pas de simulation](https://box2d.org/documentation/md_simulation.html)
+Si le raccord manque de couverture ou de preuve, conserver le
+mouvement déjà autorisé tant que sa branche sûre reste valide.
+Sinon appliquer le repli physique de l'hôte. La session pourra
+replanifier depuis la pose confirmée à la libération, avec ses
+limites et son solveur existants. Une commande en vol ou de
+résultat inconnu conserve la propriété jusqu'à résolution.
+Éviter le repositionnement, le retour forcé au dernier waypoint
+et la reconstruction du guide mondial à chaque écart.
+[Detour, limites des corrections locales](https://recastnav.com/classdtPathCorridor.html) ·
+[Coulter, suivi et visée en avant](https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm) ·
+[Koenig et Likhachev, réparation depuis un départ mobile](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf) ·
+[OMPL, validité de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
 
 ### Critères de fin
 
-1. Reproduire hors serveur la résolution vérifiée sur les
-   plateformes plus haute et plus basse, avec un gabarit réel.
-2. Vérifier le balayage complet et le refus d'une face rencontrée
-   pendant le saut. Rejouer le contrat coplanaire.
-3. Observer sur le joueur Paper le départ, le regard, la réception
-   à l'autre hauteur et le repos confirmé par le noyau.
-4. Vérifier un refus avant ordre en cas de portée insuffisante ou
-   de collision. Distinguer données absentes et contact impossible.
+1. Qualifier en Ground et Volume un raccord depuis un écart
+   latéral qui conserve la progression et l'identité d'exécution.
+2. Refuser le raccord au travers d'un obstacle ou qui saute une
+   transition obligatoire. Observer le repli ou le statut de
+   replanification depuis l'état physique.
+3. Vérifier les révisions périmées, les quotas et les reçus inconnus
+   sans publier de nouvelle commande sur l'autorité engagée.
+4. Exercer un guide lissé ou régional sans conserver davantage
+   que la fenêtre de reprise configurée. Mesurer les coûts et
+   documenter les cas restant au-delà de cette tranche.
 
 ### Prochaine action
 
-Inspecter le déplacement de l'entité et l'ordre des axes dans le
-client épinglé. Établir les tests de résolution avec des formes
-pleines sur deux niveaux, puis raccorder le résultat à la capture
-Paper et au validateur de trace existant.
+Auditer le curseur et les politiques déjà partagés par le suivi
+Ground et Volume. Identifier la frontière où la préparation peut
+lier un raccord à l'état observé sans remplacer la phase engagée.
+Établir les tests de franchissement et de refus sur cette frontière.
