@@ -5,55 +5,54 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24b — Suivi d'un guide avec regard indépendant
+## Tâche courante — T24c — Évitement pendant le suivi orienté
 
 ### Contexte et exigences
 
-U04–U06 et U19 demandent des modes configurables et composables.
-`FOLLOW_WHILE_FACING` du [catalogue](docs/steering_coverage.csv)
-demande de suivre un chemin en orientant le corps vers une cible
-distincte. Le [suivi de chemin](docs/kernel.md#path-following-native)
-choisit une vitesse linéaire et prépare une continuation sous
-quotas. Le [suivi orienté](docs/kernel.md#independent-facing-orbit)
-sait viser une cible indépendante, avec sa propre composition
-radiale et tangentielle. Il ne consomme pas la sélection du suivi
-de chemin. Le [banc Paper](docs/build.md#minecraft-ground-pending)
+U02, U04–U06 et U19 demandent un steering composable pour plusieurs
+agents. Le [suivi adaptatif orienté](docs/kernel.md#adaptive-independent-facing)
+compose la vitesse et le regard pour un corps. Le suivi adaptatif
+avec évitement vérifie séparément ses instantanés, les permis et
+les trajectoires voisines. Un profil ne peut pas sélectionner les
+deux aujourd'hui. Le [banc Paper](docs/build.md#minecraft-ground-pending)
 reste en attente de l'acceptation de l'EULA.
 
-### P01 — Identifier le point de composition commun
+### P01 — Auditer l'intersection des preuves avant la commande
 
-Examiner le builder de suivi, la sélection des vitesses et la
-validation des jonctions. Partager la sélection linéaire et le
-calcul de cap pour préparer un seul mouvement du corps. Exercer la
-composition depuis les profils et les owners existants. Les
-vitesses et le cap restent des préférences avant résolution par
-l'hôte. La pose finale du guide et les événements de jonction
-conservent leur sens.
+Comparer la projection de vitesse, le balayage orienté, la marge
+utilisée pour représenter un corps tournant et l'admission des
+trajectoires voisines. Une vitesse candidate doit satisfaire les
+contraintes applicables, et le mouvement réalisé doit préserver
+les garanties de couverture. Distinguer les voisins coopératifs,
+indépendants et les engagements déjà publiés. Un modèle incapable
+de prouver son mouvement dans la couverture disponible doit rendre
+un refus explicite avec le budget et l'autorité existants.
 
-Une deuxième politique d'exécution risquerait de publier une pose
-avec une vitesse calculée pour un autre mouvement. Une rotation
-appliquée après le suivi contournerait le balayage du corps entier.
-Le choix de composition doit préserver les quotas et les cas déjà
-validés du suivi adaptatif et du suivi orienté. Documenter le point
-de raccord, ses alternatives et ses limites avant l'implémentation.
-[Reynolds, composition du suivi et locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
-[Khatib, formulation de tâche en position et orientation](https://khatib.stanford.edu/publications/pdfs/Khatib_1987_RA.pdf) ·
-[LaValle, validation des segments dans l'espace des configurations](https://lavalle.pl/planning/ch5.pdf)
+Un deuxième owner exposerait des mouvements incompatibles. Une
+projection ORCA seule ne vérifie ni le balayage d'une rotation ni
+le comportement d'un voisin non coopératif. Une intersection de
+préférences sans preuve de trajectoire ne suffit pas. Documenter
+le point de composition et les hypothèses du corps avant
+d'autoriser la combinaison par profil.
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
+[van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[LaValle, espace des configurations et validation des segments](https://lavalle.pl/planning/ch5.pdf)
 
 ### Critères de fin
 
-1. Un profil active la composition et choisit une cible angulaire.
-2. Le corps suit le guide dans Ground et Volume et le cap suit la
-   seconde cible sous les limites configurées.
-3. Cible invalide, capacité absente ou collision refusent avant
-   l'effet, sous la même autorité jusqu'à l'arrêt observé.
-4. Qualifier l'arrivée et les jonctions, les quotas, puis les
-   régressions directes du suivi adaptatif et orienté.
-5. Documenter la preuve et actualiser le catalogue uniquement pour
-   les combinaisons éprouvées.
+1. Identifier et documenter les combinaisons de corps, capacités
+   hôtes, voisins et permis prises en charge.
+2. Composer la sélection de vitesse et le regard sous les quotas
+   existants et vérifier le corps et les voisins avant l'effet.
+3. Exercer un trajet orienté qui respecte une contrainte de
+   voisinage et un refus de couverture ou de permis.
+4. Vérifier l'autorité après refus et les régressions du suivi
+   orienté, de l'évitement et de la coordination directement touchées.
+5. Documenter la qualification et ses limites. Actualiser le
+   catalogue seulement pour les intentions effectivement couvertes.
 
 ### Prochaine action
 
-Auditer le choix de vitesse et la préparation du mouvement de
-jonction. Localiser l'étape qui peut recevoir la préférence
-angulaire avant d'interroger l'hôte et contrôler la continuation.
+Tracer les garanties de `PhaseWorld`, de `verifyAvoidancePhase`
+et du permis. Vérifier ce que leurs enveloppes supposent de la
+forme orientée avant de modifier la sélection.
