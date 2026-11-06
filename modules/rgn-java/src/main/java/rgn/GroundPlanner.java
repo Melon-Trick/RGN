@@ -64,7 +64,8 @@ public final class GroundPlanner {
         ABSENT(RgnNative.rgnAbsent()),
         COLLISION(RgnNative.rgnCollision()),
         MISSING_DATA(RgnNative.rgnMissingData()),
-        NUMERIC_RANGE(RgnNative.rgnNumericRange());
+        NUMERIC_RANGE(RgnNative.rgnNumericRange()),
+        AUTHORITY_UNRESOLVED(RgnNative.rgnAuthorityUnresolved());
 
         private static final Status[] WIRE = new Status[values().length];
         final int wire;
@@ -173,6 +174,7 @@ public final class GroundPlanner {
         private final MemorySegment phaseBuffer;
         private final Thread owner = Thread.currentThread();
         private Report report;
+        private Arena executionArena;
         private boolean busy;
 
         private Plan(MemorySegment handle, Arena lifetime, HostCallbacks callbacks,
@@ -192,12 +194,14 @@ public final class GroundPlanner {
 
         public Report advance(long maximumExpansions) {
             requireOpen();
+            if (executionArena != null) {
+                throw new IllegalStateException("Ground plan has transferred to execution");
+            }
             if (maximumExpansions < 0) {
                 throw new IllegalArgumentException("Negative expansion limit");
             }
-            busy = true;
+            enterNative();
             try {
-                callbacks.failure = null;
                 var code = Status.fromWire(RgnNative.rgnPlanAdvance(handle, maximumExpansions,
                     reportBuffer));
                 report = readReport(code, reportBuffer);
@@ -206,7 +210,30 @@ public final class GroundPlanner {
                 }
                 return report;
             } finally {
-                busy = false;
+                leaveNative();
+            }
+        }
+
+        /** Transfer this prepared plan to its single execution authority. */
+        public GroundExecution admit(Revision execution) {
+            requireOpen();
+            Objects.requireNonNull(execution);
+            if (report.status() != Status.READY || executionArena != null) {
+                throw new IllegalStateException("A prepared, untransferred Ground plan is required");
+            }
+            enterNative();
+            Arena buffers = null;
+            try {
+                buffers = Arena.ofConfined();
+                var result = new GroundExecution(this, handle, buffers);
+                result.admit(execution);
+                executionArena = buffers;
+                return result;
+            } finally {
+                if (buffers != null && executionArena == null) {
+                    buffers.close();
+                }
+                leaveNative();
             }
         }
 
@@ -234,6 +261,9 @@ public final class GroundPlanner {
             if (code != Status.READY) {
                 throw new PlanningException(new Report(code, 0, 0, 0, 0), null);
             }
+            if (executionArena != null) {
+                executionArena.close();
+            }
             lifetime.close();
         }
 
@@ -243,11 +273,25 @@ public final class GroundPlanner {
             }
         }
 
-        private void requireOpen() {
+        void requireOpen() {
             requireOwner();
             if (!lifetime.scope().isAlive() || busy) {
                 throw new IllegalStateException("Ground plan is closed or inside a callback");
             }
+        }
+
+        void enterNative() {
+            requireOpen();
+            callbacks.failure = null;
+            busy = true;
+        }
+
+        void leaveNative() {
+            busy = false;
+        }
+
+        Throwable callbackFailure() {
+            return callbacks.failure;
         }
     }
 

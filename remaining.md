@@ -79,9 +79,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   durées de vie, callbacks et garanties de parité.
   Le [banc T22a](docs/build.md#java-binding-probe) compare les trois transports
   sur Windows/Linux x64. La [préparation Ground T22b/P02](docs/build.md#java-ground-preparation)
-  est accessible depuis le JAR Java 25. L'exécution du premier parcours, la
-  distribution, la parité des autres capacités du kernel et le raccord
-  Minecraft restent à faire.
+  et l'[exécution T22b/P03](docs/build.md#java-ground-execution) passent depuis
+  le JAR Java 25 sur les deux plateformes. La distribution, la parité des autres
+  capacités du kernel et le raccord Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

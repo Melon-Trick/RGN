@@ -53,6 +53,12 @@ public final class GroundContract {
         try (var plan = planner.open(request(12, 1024, 4_000_000), tall)) {
             finish(plan, Status.NO_PATH);
             require(tall.validations > 0 && plan.phase(0).isEmpty(), "whole-body refusal");
+            try {
+                plan.admit(new Revision(5, 1));
+                throw new AssertionError("Refused plan was admitted");
+            } catch (IllegalStateException expected) {
+                require(plan.report().status() == Status.NO_PATH, "refusal retained");
+            }
         }
         var slow = new Host(.5);
         try (var plan = planner.open(request(0, 1024, 4_000_000), slow)) {
@@ -88,6 +94,10 @@ public final class GroundContract {
             }
         }
         System.out.println("PASS Java Ground parity, physics, quotas, callbacks, ownership");
+        GroundExecutionContract.run(planner);
+        if (args.length == 2 && args[1].equals("measure")) {
+            GroundExecutionContract.measure(planner);
+        }
     }
 
     private static Report finish(Plan plan, Status expected) {
@@ -109,7 +119,11 @@ public final class GroundContract {
         }
     }
 
-    private static GroundRequest request(double speed, long inputBytes, long work) {
+    static GroundRequest request(double speed, long inputBytes, long work) {
+        return request(speed, inputBytes, work, 8);
+    }
+
+    static GroundRequest request(double speed, long inputBytes, long work, double generationDistance) {
         var a = new Vec3(0, 0, -3);
         var b = new Vec3(0, 0, 3);
         var c = new Vec3(8, 0, 3);
@@ -117,7 +131,7 @@ public final class GroundContract {
         var mesh = new Mesh(List.of(new Triangle(a, b, c), new Triangle(a, c, d)), ZERO,
             Up.POSITIVE_Y, new Bounds(new Vec3(-1, -1, -4), new Vec3(9, 4, 4)),
             .25, .125, 1, .125, .25, 1e-5, 45, 1.3F, 12, 0, 0, 6);
-        var move = new Move(new Revision(3, 1), speed, 32, 8, 2, 8, 2, 1, 0, 0,
+        var move = new Move(new Revision(3, 1), speed, 32, 8, 2, generationDistance, 2, 1, 0, 0,
             Metric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         var settings = new Settings(Strategy.A_STAR, 1, 1, 1e-6, 1e-6, 1e-6, .125);
         var limits = new Limits(work, inputBytes, 1 << 24, 1 << 22, 1 << 20, 1024, 1 << 22,
@@ -136,14 +150,14 @@ public final class GroundContract {
         }
     }
 
-    private static final class Host implements GroundHost {
+    static final class Host implements GroundHost {
         private final double bodyTop;
         private int samples;
         private int validations;
         private Status sampleStatus = Status.READY;
         private Runnable onValidate = () -> {};
 
-        private Host(double bodyTop) {
+        Host(double bodyTop) {
             this.bodyTop = bodyTop;
         }
 

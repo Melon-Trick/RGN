@@ -1,0 +1,53 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include "navigation.h"
+#include <rgn/navigation/navigation.h>
+#include <thread>
+
+namespace rgn_java {
+class HostWorld final : public rgn::GroundStateSampler, public rgn::MovementWorld {
+public:
+    HostWorld(RgnGroundHost host, const RgnGroundInput& input) noexcept;
+    rgn::SourceRevision revision() const noexcept override;
+    rgn::Vec3 gravity() const noexcept override;
+    rgn::SearchSourceStatus sample(const rgn::GroundMesh&,
+                                   uint32_t,
+                                   rgn::Vec3,
+                                   rgn::GroundStateSink&,
+                                   rgn::WorkContext&) override;
+    rgn::MovementBodyCheck
+    validate(const rgn::MovementCandidate&, rgn::MovementTrajectory&, rgn::WorkContext&) override;
+
+private:
+    RgnGroundHost host_;
+    rgn::SourceRevision revision_;
+    rgn::Vec3 gravity_;
+};
+
+class CallGuard {
+public:
+    CallGuard() noexcept;
+    ~CallGuard();
+    static bool busy() noexcept;
+};
+
+RgnStatus access(const RgnPlan* plan) noexcept;
+rgn::SourceRevision revision(RgnRevision value) noexcept;
+bool valid(RgnState value) noexcept;
+rgn::MovementState state(RgnState value) noexcept;
+RgnVec3 wire(rgn::Vec3 value) noexcept;
+RgnState wire(const rgn::MovementState& value) noexcept;
+RgnPhase wire(const rgn::MovementCandidate& value) noexcept;
+RgnStatus wire(rgn::MovementStatus value) noexcept;
+} // namespace rgn_java
+
+struct RgnPlan {
+    RgnPlan(RgnGroundHost host, const RgnGroundInput& input);
+
+    const std::thread::id owner = std::this_thread::get_id();
+    rgn_java::HostWorld world;
+    rgn::WorkBudget work;
+    std::unique_ptr<rgn::GroundMesh> mesh;
+    std::unique_ptr<rgn::NavigationPlan> plan;
+    std::optional<rgn::MovementExecution> execution;
+};

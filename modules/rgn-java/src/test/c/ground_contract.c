@@ -109,6 +109,51 @@ static RgnStatus validate(void* user,
     return rgnReady;
 }
 
+static int observeArrival(RgnPlan* plan, RgnGroundInput input) {
+    const RgnRevision grant = {5, 1};
+    RgnExecutionReport report;
+    RgnObservation observed = {
+        .source = input.world, .state = input.initial, .body = input.body, .version = 1};
+    if (rgnExecutionAdmit(plan, &grant, &report) != rgnReady || report.phase != rgnExecReady)
+        return 0;
+    for (unsigned step = 0; step < 32 && report.phase != rgnExecCompleted; ++step) {
+        RgnExecutionCommand command;
+        if (rgnExecutionPropose(plan, &observed, .125, &command, &report) != rgnReady
+            || !command.sequence || report.authority != rgnAuthorityUnknown
+            || rgnPlanDestroy(plan) != rgnAuthorityUnresolved)
+            return 0;
+        observed.owner = grant;
+        observed.hasOwner = 1;
+        if (command.kind == rgnCommandAdvance) {
+            RgnExecutionSamples references;
+            if (rgnExecutionSample(plan, command.sequence, &observed.source, 16, &references)
+                    != rgnReady
+                || !references.work)
+                return 0;
+            const double dt = command.end - command.begin;
+            const double a = references.begin.acceleration.x, b = references.end.acceleration.x;
+            observed.state.position.x += observed.state.velocity.x * dt + (2 * a + b) * dt * dt / 6;
+            observed.state.velocity.x += (a + b) * dt / 2;
+            observed.time += dt;
+            if (command.phaseFinal && command.releasesAtPhaseEnd)
+                observed.hasOwner = 0;
+        } else if (command.kind != rgnCommandBegin) {
+            return 0;
+        }
+        ++observed.version;
+        const RgnExecutionReceipt receipt = {.observation = observed,
+                                             .execution = grant,
+                                             .sequence = command.sequence,
+                                             .disposition = rgnReceiptApplied,
+                                             .hasObservation = 1};
+        if (rgnExecutionAcknowledge(plan, &receipt, &report) != rgnReady)
+            return 0;
+    }
+    return report.phase == rgnExecCompleted && report.authority == rgnAuthorityFree
+           && report.hasArrival && report.arrival.state.position.x == 7
+           && report.arrival.state.velocity.x == 0 && report.arrival.time == 2;
+}
+
 static int exercise(Host* world, RgnGroundInput input, RgnMove move, RgnStatus expected) {
     const RgnGroundHost host = {sample, validate, world};
     RgnPlan* plan = NULL;
@@ -122,7 +167,7 @@ static int exercise(Host* world, RgnGroundInput input, RgnMove move, RgnStatus e
         RgnPhase phase;
         valid = plan && report.phases == 1 && report.cost == 2 && report.duration == 2
                 && rgnPlanPhase(plan, 0, &phase) == rgnReady && phase.terminal.position.x == 7
-                && rgnPlanPhase(plan, 1, &phase) == rgnAbsent;
+                && rgnPlanPhase(plan, 1, &phase) == rgnAbsent && observeArrival(plan, input);
     }
     if (plan && rgnPlanDestroy(plan) != rgnReady)
         valid = 0;

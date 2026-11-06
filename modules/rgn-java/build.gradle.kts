@@ -43,10 +43,14 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
-        for (name in listOf("rgnAbiVersion", "rgnGroundPlan", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
+        for (name in listOf("rgnAbiVersion", "rgnGroundPlan", "rgnPlanAdvance", "rgnPlanPhase",
+            "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
+            "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
-            "RgnMove", "RgnGroundInput", "RgnPhase", "RgnPlanReport", "RgnGroundHost")) {
+            "RgnMove", "RgnGroundInput", "RgnPhase", "RgnPlanReport", "RgnGroundHost",
+            "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
+            "RgnReferenceSample", "RgnExecutionSamples")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
         for (name in listOf("RgnGroundSample", "RgnValidatePhase"))
@@ -54,9 +58,18 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         for (name in listOf("Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
             "WrongThread", "Reentrant", "Refused", "Absent", "Collision", "MissingData",
-            "NumericRange", "PositiveX", "PositiveY", "PositiveZ", "NegativeX", "NegativeY",
+            "NumericRange", "AuthorityUnresolved", "PositiveX", "PositiveY", "PositiveZ", "NegativeX", "NegativeY",
             "NegativeZ", "AStar", "Dijkstra", "Spatial", "GravityPlane", "ContinuousSupport",
-            "EndpointSupport", "TakeoffAndLanding", "SupportAny", "SupportRequired", "SupportForbidden"))
+            "EndpointSupport", "TakeoffAndLanding", "SupportAny", "SupportRequired", "SupportForbidden",
+            "ExecReady", "ExecActive", "ExecAwaitingReceipt", "ExecNeedsInterruption", "ExecCompleted",
+            "ExecInterrupted", "ExecFailed", "AuthorityFree", "AuthorityOwned", "AuthorityUnknown",
+            "CommandBegin", "CommandAdvance", "CommandInterrupt", "CommandTransition",
+            "ReceiptApplied", "ReceiptDeclined", "ReceiptUnknown", "IssueNone", "IssueInvalidSettings",
+            "IssueInvalidInput", "IssueStaleObservation", "IssueDeviation", "IssueOwnership",
+            "IssueOutcomeUnknown", "IssueInvalidReceipt", "IssueMovementFailure", "IssueDeclined",
+            "EventNone", "EventCommandReady", "EventAwaitingReceipt", "EventBegan", "EventAdvanced",
+            "EventCompleted", "EventInterruptionRequested", "EventInterrupted", "EventDeclined",
+            "EventFailed", "EventIgnored"))
             arguments.addAll(listOf("--include-constant", "rgn$name"))
         arguments.add(header.asFile.absolutePath)
         commandLine(arguments)
@@ -67,12 +80,12 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 sourceSets.test {
-    java.exclude("rgn/GroundContract.java")
+    java.exclude("rgn/GroundContract.java", "rgn/GroundExecutionContract.java")
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
 }
 val groundContract = sourceSets.create("groundContract") {
     java.srcDir("src/test/java")
-    java.include("rgn/GroundContract.java")
+    java.include("rgn/GroundContract.java", "rgn/GroundExecutionContract.java")
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/groundContract/$platform"))
     compileClasspath += sourceSets.main.get().output
 }
@@ -98,6 +111,9 @@ val testGroundJava = tasks.register<JavaExec>("testGroundJava") {
         val library = root.resolve(name).takeIf { it.isFile } ?: root.resolve("$configuration/$name")
         require(library.isFile) { "Native library not found: $library" }
         args(library.absolutePath)
+        if (providers.gradleProperty("rgn.measureGround").orNull == "true") {
+            args("measure")
+        }
     }
 }
 tasks.named("check") { dependsOn(testGroundJava) }

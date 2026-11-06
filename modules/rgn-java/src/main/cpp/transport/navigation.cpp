@@ -1,13 +1,12 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "navigation.h"
+#include "plan.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <algorithm>
 #include <array>
-#include <thread>
 #include <vector>
 
-namespace {
+namespace rgn_java {
 using namespace rgn;
 static_assert(sizeof(std::size_t) == sizeof(uint64_t));
 
@@ -219,135 +218,121 @@ RgnStatus wire(const NavigationReport& report) noexcept {
     }
 }
 
-class HostWorld final : public GroundStateSampler, public MovementWorld {
-public:
-    HostWorld(RgnGroundHost host, const RgnGroundInput& input) noexcept
-        : host_(host), revision_(::revision(input.world)), gravity_(vector(input.gravity)) {}
-    SourceRevision revision() const noexcept override {
-        return revision_;
-    }
-    Vec3 gravity() const noexcept override {
-        return gravity_;
-    }
-    SearchSourceStatus sample(const GroundMesh& mesh,
-                              uint32_t polygon,
-                              Vec3 local,
-                              GroundStateSink& sink,
-                              WorkContext& context) override {
-        using enum SearchSourceStatus;
-        const auto world = mesh.frame().toWorld(local);
-        if (!world)
-            return numericRange;
-        if (!context.work.consume(1))
+HostWorld::HostWorld(RgnGroundHost host, const RgnGroundInput& input) noexcept
+    : host_(host), revision_(rgn_java::revision(input.world)), gravity_(vector(input.gravity)) {}
+SourceRevision HostWorld::revision() const noexcept {
+    return revision_;
+}
+Vec3 HostWorld::gravity() const noexcept {
+    return gravity_;
+}
+SearchSourceStatus HostWorld::sample(const GroundMesh& mesh,
+                                     uint32_t polygon,
+                                     Vec3 local,
+                                     GroundStateSink& sink,
+                                     WorkContext& context) {
+    using enum SearchSourceStatus;
+    const auto world = mesh.frame().toWorld(local);
+    if (!world)
+        return numericRange;
+    if (!context.work.consume(1))
+        return workLimit;
+    const auto point = wire(*world);
+    RgnState output{};
+    uint64_t work{};
+    const auto status = host_.sample(
+        host_.user, polygon, &point, &output, context.work.limit() - context.work.used(), &work);
+    if (!context.work.consume(work))
+        return workLimit;
+    switch (status) {
+        case rgnReady:
+            return valid(output) && sink.offer(state(output)) ? ready : invalid;
+        case rgnAbsent:
+            return ready;
+        case rgnUnsupported:
+            return unsupported;
+        case rgnStale:
+            return stale;
+        case rgnMissingData:
+            return missingData;
+        case rgnWorkLimit:
             return workLimit;
-        const auto point = wire(*world);
-        RgnState output{};
-        uint64_t work{};
-        const auto status = host_.sample(host_.user,
-                                         polygon,
-                                         &point,
-                                         &output,
-                                         context.work.limit() - context.work.used(),
-                                         &work);
-        if (!context.work.consume(work))
-            return workLimit;
-        switch (status) {
-            case rgnReady:
-                return valid(output) && sink.offer(state(output)) ? ready : invalid;
-            case rgnAbsent:
-                return ready;
-            case rgnUnsupported:
-                return unsupported;
-            case rgnStale:
-                return stale;
-            case rgnMissingData:
-                return missingData;
-            case rgnWorkLimit:
-                return workLimit;
-            default:
-                return callbackFailure;
-        }
+        default:
+            return callbackFailure;
     }
-    MovementBodyCheck validate(const MovementCandidate& candidate,
-                               MovementTrajectory& trajectory,
-                               WorkContext& context) override {
-        using enum MovementStatus;
-        const auto result = [&](MovementStatus status, MovementRefusal refusal = {}) {
-            return MovementBodyCheck{status, refusal, MovementCoverage::wholeMovement, revision_};
-        };
-        if (!context.work.consume(1))
+}
+MovementBodyCheck HostWorld::validate(const MovementCandidate& candidate,
+                                      MovementTrajectory& trajectory,
+                                      WorkContext& context) {
+    using enum MovementStatus;
+    const auto result = [&](MovementStatus status, MovementRefusal refusal = {}) {
+        return MovementBodyCheck{status, refusal, MovementCoverage::wholeMovement, revision_};
+    };
+    if (!context.work.consume(1))
+        return result(workLimit);
+    const auto enclosure = trajectory.bounds(0, trajectory.duration());
+    if (enclosure.status != ready || !enclosure.bounds)
+        return result(enclosure.status == ready ? invalidInput : enclosure.status);
+    const auto phase = wire(candidate);
+    const RgnBounds bounds{wire(enclosure.bounds->minimum()), wire(enclosure.bounds->maximum())};
+    uint64_t work{};
+    const auto status = host_.validate(host_.user,
+                                       candidate.request().body.value,
+                                       &phase,
+                                       &bounds,
+                                       context.work.limit() - context.work.used(),
+                                       &work);
+    if (!context.work.consume(work))
+        return result(workLimit);
+    switch (status) {
+        case rgnReady:
+            return result(ready);
+        case rgnCollision:
+            return result(refused, MovementRefusal::collision);
+        case rgnRefused:
+            return result(refused, MovementRefusal::capability);
+        case rgnUnsupported:
+            return result(unsupported);
+        case rgnStale:
+            return result(stale);
+        case rgnMissingData:
+            return result(missingData);
+        case rgnWorkLimit:
             return result(workLimit);
-        const auto enclosure = trajectory.bounds(0, trajectory.duration());
-        if (enclosure.status != ready || !enclosure.bounds)
-            return result(enclosure.status == ready ? invalidInput : enclosure.status);
-        const auto phase = wire(candidate);
-        const RgnBounds bounds{wire(enclosure.bounds->minimum()),
-                               wire(enclosure.bounds->maximum())};
-        uint64_t work{};
-        const auto status = host_.validate(host_.user,
-                                           candidate.request().body.value,
-                                           &phase,
-                                           &bounds,
-                                           context.work.limit() - context.work.used(),
-                                           &work);
-        if (!context.work.consume(work))
-            return result(workLimit);
-        switch (status) {
-            case rgnReady:
-                return result(ready);
-            case rgnCollision:
-                return result(refused, MovementRefusal::collision);
-            case rgnRefused:
-                return result(refused, MovementRefusal::capability);
-            case rgnUnsupported:
-                return result(unsupported);
-            case rgnStale:
-                return result(stale);
-            case rgnMissingData:
-                return result(missingData);
-            case rgnWorkLimit:
-                return result(workLimit);
-            default:
-                return result(callbackFailure);
-        }
+        default:
+            return result(callbackFailure);
     }
-
-private:
-    RgnGroundHost host_;
-    SourceRevision revision_;
-    Vec3 gravity_;
-};
-
-thread_local bool active{};
-struct CallGuard {
-    CallGuard() noexcept {
-        active = true;
-    }
-    ~CallGuard() {
-        active = false;
-    }
-};
-} // namespace
-
-struct RgnPlan {
-    RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
-        : world(host, input), work(input.work) {}
-
-    const std::thread::id owner = std::this_thread::get_id();
-    HostWorld world;
-    rgn::WorkBudget work;
-    std::unique_ptr<rgn::GroundMesh> mesh;
-    std::unique_ptr<rgn::NavigationPlan> plan;
-};
+}
 
 namespace {
-RgnStatus access(RgnPlan* plan) noexcept {
-    if (active)
+thread_local bool active{};
+}
+CallGuard::CallGuard() noexcept {
+    active = true;
+}
+CallGuard::~CallGuard() {
+    active = false;
+}
+bool CallGuard::busy() noexcept {
+    return active;
+}
+
+RgnStatus access(const RgnPlan* plan) noexcept {
+    if (CallGuard::busy())
         return rgnReentrant;
     if (!plan)
         return rgnInvalid;
     return plan->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
 }
+} // namespace rgn_java
+
+using namespace rgn;
+using namespace rgn_java;
+
+RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
+    : world(host, input), work(input.work) {}
+
+namespace {
 RgnStatus report(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
     out = {plan.work.used(), 0, 0, 0, status, 0};
     if (const auto* sequence = plan.plan ? plan.plan->prepared() : nullptr) {
@@ -466,7 +451,7 @@ RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                         const RgnGroundHost* host,
                         RgnPlan** handle,
                         RgnPlanReport* output) {
-    if (active)
+    if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
         return rgnInvalid;
@@ -500,8 +485,10 @@ RgnStatus rgnGroundPlan(const RgnGroundInput* input,
 }
 RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* output) {
     const auto status = access(plan);
-    if (status != rgnReady || !output)
-        return status == rgnReady ? rgnInvalid : status;
+    if (status != rgnReady)
+        return status;
+    if (!output || plan->execution)
+        return rgnInvalid;
     const CallGuard call;
     try {
         return report(*output, *plan, wire(plan->plan->advance(expansions)));
@@ -525,6 +512,8 @@ RgnStatus rgnPlanDestroy(RgnPlan* plan) {
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
+    if (plan->execution && plan->execution->report().authority != ExecutionAuthority::notOwned)
+        return rgnAuthorityUnresolved;
     const CallGuard call;
     delete plan;
     return rgnReady;

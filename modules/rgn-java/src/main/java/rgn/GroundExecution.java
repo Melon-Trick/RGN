@@ -1,0 +1,273 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.Optional;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.internal.ffm.RgnExecutionCommand;
+import rgn.internal.ffm.RgnExecutionReceipt;
+import rgn.internal.ffm.RgnExecutionReport;
+import rgn.internal.ffm.RgnExecutionSamples;
+import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnObservation;
+import rgn.internal.ffm.RgnRevision;
+
+/** The plan's single authority. Commands describe effects for the host to apply. */
+public final class GroundExecution {
+    public enum Phase implements WireValue {
+        READY(RgnNative.rgnExecReady()),
+        ACTIVE(RgnNative.rgnExecActive()),
+        AWAITING_RECEIPT(RgnNative.rgnExecAwaitingReceipt()),
+        NEEDS_INTERRUPTION(RgnNative.rgnExecNeedsInterruption()),
+        COMPLETED(RgnNative.rgnExecCompleted()),
+        INTERRUPTED(RgnNative.rgnExecInterrupted()),
+        FAILED(RgnNative.rgnExecFailed());
+
+        private final int wire;
+
+        Phase(int wire) {
+            this.wire = wire;
+        }
+
+        @Override
+        public int wire() {
+            return wire;
+        }
+    }
+
+    public enum Authority implements WireValue {
+        FREE(RgnNative.rgnAuthorityFree()),
+        OWNED(RgnNative.rgnAuthorityOwned()),
+        UNKNOWN(RgnNative.rgnAuthorityUnknown());
+
+        private final int wire;
+
+        Authority(int wire) {
+            this.wire = wire;
+        }
+
+        @Override
+        public int wire() {
+            return wire;
+        }
+    }
+
+    public enum CommandKind implements WireValue {
+        BEGIN(RgnNative.rgnCommandBegin()),
+        ADVANCE(RgnNative.rgnCommandAdvance()),
+        INTERRUPT(RgnNative.rgnCommandInterrupt()),
+        TRANSITION(RgnNative.rgnCommandTransition());
+
+        private final int wire;
+
+        CommandKind(int wire) {
+            this.wire = wire;
+        }
+
+        @Override
+        public int wire() {
+            return wire;
+        }
+    }
+
+    public enum Disposition implements WireValue {
+        APPLIED(RgnNative.rgnReceiptApplied()),
+        DECLINED(RgnNative.rgnReceiptDeclined()),
+        UNKNOWN(RgnNative.rgnReceiptUnknown());
+
+        private final int wire;
+
+        Disposition(int wire) {
+            this.wire = wire;
+        }
+
+        @Override
+        public int wire() {
+            return wire;
+        }
+    }
+
+    public enum Issue implements WireValue {
+        NONE(RgnNative.rgnIssueNone()),
+        INVALID_SETTINGS(RgnNative.rgnIssueInvalidSettings()),
+        INVALID_INPUT(RgnNative.rgnIssueInvalidInput()),
+        STALE_OBSERVATION(RgnNative.rgnIssueStaleObservation()),
+        DEVIATION(RgnNative.rgnIssueDeviation()),
+        OWNERSHIP(RgnNative.rgnIssueOwnership()),
+        OUTCOME_UNKNOWN(RgnNative.rgnIssueOutcomeUnknown()),
+        INVALID_RECEIPT(RgnNative.rgnIssueInvalidReceipt()),
+        MOVEMENT_FAILURE(RgnNative.rgnIssueMovementFailure()),
+        DECLINED(RgnNative.rgnIssueDeclined());
+
+        private final int wire;
+
+        Issue(int wire) {
+            this.wire = wire;
+        }
+
+        @Override
+        public int wire() {
+            return wire;
+        }
+    }
+
+    public enum Event implements WireValue {
+        NONE(RgnNative.rgnEventNone()),
+        COMMAND_READY(RgnNative.rgnEventCommandReady()),
+        AWAITING_RECEIPT(RgnNative.rgnEventAwaitingReceipt()),
+        BEGAN(RgnNative.rgnEventBegan()),
+        ADVANCED(RgnNative.rgnEventAdvanced()),
+        COMPLETED(RgnNative.rgnEventCompleted()),
+        INTERRUPTION_REQUESTED(RgnNative.rgnEventInterruptionRequested()),
+        INTERRUPTED(RgnNative.rgnEventInterrupted()),
+        DECLINED(RgnNative.rgnEventDeclined()),
+        FAILED(RgnNative.rgnEventFailed()),
+        IGNORED(RgnNative.rgnEventIgnored());
+
+        private final int wire;
+
+        Event(int wire) {
+            this.wire = wire;
+        }
+
+        @Override
+        public int wire() {
+            return wire;
+        }
+    }
+
+    interface WireValue {
+        int wire();
+    }
+
+    public record Observation(long body, Revision source, long version, double time,
+                              State state, Optional<Revision> owner) {}
+    public record Command(Revision execution, long sequence, CommandKind kind,
+                          Observation before, GroundPlanner.Phase phase, double begin, double end,
+                          boolean phaseFinal, boolean releasesAtPhaseEnd) {
+        public boolean finalAdvance() {
+            return phaseFinal && releasesAtPhaseEnd;
+        }
+    }
+    public record Receipt(Revision execution, long sequence, Disposition disposition,
+                          Issue issue, Status movement, Optional<Observation> observation) {}
+    public record Report(Event event, Phase phase, Authority authority, Issue issue,
+                         Status movement, long work, long movementIndex, long pendingSequence,
+                         double elapsed, double movementElapsed, boolean interruptionRequested,
+                         Optional<Observation> arrival) {}
+    public record Proposal(Report report, Optional<Command> command) {}
+    public record Reference(Vec3 position, Vec3 velocity, Vec3 acceleration, long hostState) {}
+    public record References(Reference begin, Reference end) {}
+    public record SampleResult(Status status, long work, Optional<References> references) {}
+
+    public static final class ExecutionException extends IllegalStateException {
+        private final Status status;
+
+        private ExecutionException(Status status, Throwable cause) {
+            super("Ground execution: " + status, cause);
+            this.status = status;
+        }
+
+        public Status status() {
+            return status;
+        }
+    }
+
+    private final Plan plan;
+    private final MemorySegment handle;
+    private final MemorySegment revision;
+    private final MemorySegment observation;
+    private final MemorySegment receipt;
+    private final MemorySegment command;
+    private final MemorySegment output;
+    private final MemorySegment samples;
+    private Report report;
+
+    GroundExecution(Plan plan, MemorySegment handle, Arena lifetime) {
+        this.plan = plan;
+        this.handle = handle;
+        revision = RgnRevision.allocate(lifetime);
+        observation = RgnObservation.allocate(lifetime);
+        receipt = RgnExecutionReceipt.allocate(lifetime);
+        command = RgnExecutionCommand.allocate(lifetime);
+        output = RgnExecutionReport.allocate(lifetime);
+        samples = RgnExecutionSamples.allocate(lifetime);
+    }
+
+    void admit(Revision identity) {
+        GroundWire.write(revision, identity);
+        finish(RgnNative.rgnExecutionAdmit(handle, revision, output));
+    }
+
+    public Report report() {
+        plan.requireOpen();
+        return report;
+    }
+
+    public Proposal propose(Observation current, double step) {
+        plan.enterNative();
+        try {
+            ExecutionWire.write(observation, current);
+            var update = finish(RgnNative.rgnExecutionPropose(handle, observation, step, command, output));
+            var issued = RgnExecutionCommand.sequence(command) == 0 ? Optional.<Command>empty()
+                : Optional.of(ExecutionWire.command(command));
+            return new Proposal(update, issued);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** The host supplies the actual observed outcome, including an explicit unknown outcome. */
+    public Report acknowledge(Receipt result) {
+        plan.enterNative();
+        try {
+            ExecutionWire.write(receipt, result);
+            return finish(RgnNative.rgnExecutionAcknowledge(handle, receipt, output));
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    public Report requestInterruption() {
+        plan.enterNative();
+        try {
+            return finish(RgnNative.rgnExecutionInterrupt(handle, output));
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** Read a pending advance's references under a separate, explicit host grant. */
+    public SampleResult samplePending(long sequence, Revision currentSource, long maximumWork) {
+        if (maximumWork < 0) {
+            throw new IllegalArgumentException("Negative host work grant");
+        }
+        plan.enterNative();
+        try {
+            GroundWire.write(revision, currentSource);
+            RgnExecutionSamples.work(samples, 0);
+            var status = Status.fromWire(RgnNative.rgnExecutionSample(handle, sequence, revision,
+                maximumWork, samples));
+            return ExecutionWire.samples(samples, status);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    private Report finish(int code) {
+        var status = Status.fromWire(code);
+        if (status != Status.READY) {
+            throw new ExecutionException(status, plan.callbackFailure());
+        }
+        report = ExecutionWire.report(output);
+        if (plan.callbackFailure() != null) {
+            throw new ExecutionException(Status.CALLBACK_FAILURE, plan.callbackFailure());
+        }
+        return report;
+    }
+}

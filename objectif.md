@@ -79,6 +79,37 @@ du lot d'exécution de T22b.
 [Dépendances Gradle](https://docs.gradle.org/current/userguide/declaring_dependencies_between_subprojects.html) ·
 [ABI Windows x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
 
+### P03 — Publication et règlement de la commande physique
+
+Transférer la séquence préparée une seule fois dans `MovementExecution`,
+sur la même poignée et avec le même crédit de navigation. Ajouter à l'ABI
+v1 des fonctions et enregistrements propres à l'exécution. Le plan conserve
+son dernier rapport de préparation. L'hôte transmet une observation complète
+avec l'identité du corps, la révision de la scène physique courante, le
+propriétaire, la version de l'observation et l'horloge. Il vérifie ces
+données au moment d'appliquer une commande. La révision du snapshot Ground
+reste fixe. Le moteur refuse la réutilisation du plan sous une autre révision.
+
+Un seul numéro de séquence attend son reçu. La proposition, l'application
+et le résultat observé restent trois opérations. L'hôte résout un résultat
+inconnu avec le même numéro et sans réappliquer la commande. Une fermeture
+rend un refus tant que l'autorité est possédée ou inconnue. Une demande
+d'arrêt est séparée du reçu confirmant que le corps est au repos.
+La lecture des références aux deux bornes d'un pas utilise un crédit
+explicite d'hôte, indépendant du crédit de navigation. Ces références
+servent au pilotage et le reçu transmet l'observation de la physique.
+
+Une avance avec application implicite empêcherait de distinguer une perte
+de reçu d'un refus sans effet. Recalculer les références du modèle dans
+le binding dupliquerait le noyau. Les sources ci-dessous motivent la
+séparation des effets et des résultats, la confirmation d'un arrêt, la
+prudence sur une reprise après résultat inconnu et les buffers confinés.
+Le lot garde les mouvements déclaratifs du lot P02.
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
+[ROS 2 Actions](https://design.ros2.org/articles/actions.html) ·
+[RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) ·
+[Linker FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+
 ### Critères de fin
 
 1. Consommateur du produit Java construit avec sa bibliothèque native
@@ -94,7 +125,7 @@ du lot d'exécution de T22b.
    de ce parcours. Le raccord Minecraft et les autres familles restent
    au backlog global.
 
-### Prochaine action
+### Validation de T22b
 
 La [préparation P02](docs/build.md#java-ground-preparation) passe
 dans le consommateur C et depuis le JAR sur Windows et Linux x64.
@@ -102,8 +133,12 @@ Les variantes de corps et de vitesse changent le résultat de la
 recherche. Les quotas, la cause des exceptions, les données
 périmées et le thread propriétaire sont vérifiés.
 
-Raccorder le plan préparé à `MovementExecution`. Définir la
-publication de la commande et du reçu avec les identités, la
-révision physique courante, l'observation et l'horloge. Vérifier
-arrivée, interruption et résultat inconnu sans libérer une
-autorité non résolue. Mesurer ensuite les traversées du parcours.
+L'[exécution P03](docs/build.md#java-ground-execution) passe dans
+le consommateur C et le JAR sur Windows et Linux x64. Le parcours
+confirme l'arrivée à 2 s, la jonction sous le même propriétaire,
+le freinage, le refus d'une révision périmée et le règlement d'un
+reçu inconnu. Les appels sont mesurés sur 64 trajets par plateforme.
+
+### Prochaine action
+
+Archiver T22b et ouvrir la qualification du premier hôte Minecraft.

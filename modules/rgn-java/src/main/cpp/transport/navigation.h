@@ -36,7 +36,8 @@ enum {
     rgnAbsent = 14,
     rgnCollision = 15,
     rgnMissingData = 16,
-    rgnNumericRange = 17
+    rgnNumericRange = 17,
+    rgnAuthorityUnresolved = 18
 };
 enum {
     rgnPositiveX = 0,
@@ -158,6 +159,120 @@ RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
 RGN_JAVA_API RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanPhase(RgnPlan* plan, uint64_t index, RgnPhase* phase);
 RGN_JAVA_API RgnStatus rgnPlanDestroy(RgnPlan* plan);
+
+enum {
+    rgnExecReady = 0,
+    rgnExecActive = 1,
+    rgnExecAwaitingReceipt = 2,
+    rgnExecNeedsInterruption = 3,
+    rgnExecCompleted = 4,
+    rgnExecInterrupted = 5,
+    rgnExecFailed = 6
+};
+enum {
+    rgnAuthorityFree = 0,
+    rgnAuthorityOwned = 1,
+    rgnAuthorityUnknown = 2
+};
+enum {
+    rgnCommandBegin = 0,
+    rgnCommandAdvance = 1,
+    rgnCommandInterrupt = 2,
+    rgnCommandTransition = 3
+};
+enum {
+    rgnReceiptApplied = 0,
+    rgnReceiptDeclined = 1,
+    rgnReceiptUnknown = 2
+};
+enum {
+    rgnIssueNone = 0,
+    rgnIssueInvalidSettings = 1,
+    rgnIssueInvalidInput = 2,
+    rgnIssueStaleObservation = 3,
+    rgnIssueDeviation = 4,
+    rgnIssueOwnership = 5,
+    rgnIssueOutcomeUnknown = 6,
+    rgnIssueInvalidReceipt = 7,
+    rgnIssueMovementFailure = 8,
+    rgnIssueDeclined = 9
+};
+enum {
+    rgnEventNone = 0,
+    rgnEventCommandReady = 1,
+    rgnEventAwaitingReceipt = 2,
+    rgnEventBegan = 3,
+    rgnEventAdvanced = 4,
+    rgnEventCompleted = 5,
+    rgnEventInterruptionRequested = 6,
+    rgnEventInterrupted = 7,
+    rgnEventDeclined = 8,
+    rgnEventFailed = 9,
+    rgnEventIgnored = 10
+};
+
+typedef struct RgnObservation {
+    RgnRevision source, owner;
+    RgnState state;
+    uint64_t body, version;
+    double time;
+    uint32_t hasOwner, reserved;
+} RgnObservation;
+typedef struct RgnExecutionCommand {
+    RgnObservation before;
+    RgnPhase phase;
+    RgnRevision execution;
+    uint64_t sequence;
+    double begin, end;
+    uint32_t kind, phaseFinal, releasesAtPhaseEnd, reserved;
+} RgnExecutionCommand;
+typedef struct RgnExecutionReceipt {
+    RgnObservation observation;
+    RgnRevision execution;
+    uint64_t sequence;
+    uint32_t disposition, hasObservation, issue;
+    RgnStatus movement;
+} RgnExecutionReceipt;
+typedef struct RgnExecutionReport {
+    RgnObservation arrival;
+    uint64_t work, movementIndex, pendingSequence;
+    double elapsed, movementElapsed;
+    uint32_t event, phase, authority, issue;
+    RgnStatus movement;
+    uint32_t interruptionRequested, hasArrival, reserved;
+} RgnExecutionReport;
+typedef struct RgnReferenceSample {
+    RgnVec3 position, velocity, acceleration;
+    uint64_t hostState;
+} RgnReferenceSample;
+typedef struct RgnExecutionSamples {
+    RgnReferenceSample begin, end;
+    uint64_t work;
+} RgnExecutionSamples;
+
+// One transfer. A plan with owned or unknown execution authority cannot be
+// destroyed. Once transferred, planning advance and phase inspection are closed.
+RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,
+                                         const RgnRevision* execution,
+                                         RgnExecutionReport* report);
+// sequence == 0 means no NEW command was issued. Waiting never republishes a
+// pending command. The host applies it at most once and submits actual receipts.
+RGN_JAVA_API RgnStatus rgnExecutionPropose(RgnPlan* plan,
+                                           const RgnObservation* observation,
+                                           double step,
+                                           RgnExecutionCommand* command,
+                                           RgnExecutionReport* report);
+RGN_JAVA_API RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
+                                               const RgnExecutionReceipt* receipt,
+                                               RgnExecutionReport* report);
+RGN_JAVA_API RgnStatus rgnExecutionInterrupt(RgnPlan* plan, RgnExecutionReport* report);
+// References for the pending advance only. Charges the explicit host grant,
+// with the configured sampling byte ceiling. No effect or receipt is produced.
+RGN_JAVA_API RgnStatus rgnExecutionSample(RgnPlan* plan,
+                                          uint64_t sequence,
+                                          const RgnRevision* currentSource,
+                                          uint64_t maximumWork,
+                                          RgnExecutionSamples* samples);
 
 #ifdef __cplusplus
 }

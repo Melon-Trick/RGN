@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
+JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec
+jextract local. Vérifier arrivée observée, jonction, arrêt, reçu
+inconnu et révision périmée. `-Prgn.measureGround=true` mesure
+les appels du trajet simple après échauffement. Cibler aussi le
+format et le nommage du transport C.
+
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et
 `:rgn-java:testGroundJava` sous Windows et Linux x64, avec

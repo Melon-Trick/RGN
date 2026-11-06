@@ -234,8 +234,7 @@ WSL, fournir un cache de projet distinct via `--project-cache-dir`.
 Les tests Java démarrent depuis le JAR et chargent la bibliothèque
 native construite par le sous-projet. La CI de fondation utilise
 `:check` à la racine. Les tâches Java s'activent avec l'outil local
-et le chemin de projet explicite. L'exécution avec commandes,
-observations et reçus reste dans T22b.
+et le chemin de projet explicite.
 
 Le même corpus passe sur Windows x64 et Linux x64 sous WSL.
 Le corps court trouve une phase de 2 s et de coût 2 pour 253 953
@@ -246,6 +245,70 @@ vérifient aussi les refus de quotas et de données périmées, la cause
 de l'exception hôte, la réentrance et le thread propriétaire.
 Le formateur épinglé et le nommage des deux unités natives passent.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="java-ground-execution"></a>
+
+## Exécution Ground observée depuis Java — T22b/P03
+
+`Plan.admit` transfère une fois le plan préparé à
+`MovementExecution` sur la même poignée. Le crédit de navigation
+est cumulé depuis la préparation. Le rapport de préparation reste
+consultable. Les opérations de l'autorité utilisent des buffers
+FFM confinés au thread du plan et gardent les callbacks hôtes
+vivants jusqu'au règlement et à la fermeture.
+
+L'hôte transmet une observation complète à `propose`. La commande
+éventuelle porte l'identité d'exécution, le numéro de séquence et
+l'état observé avant l'effet. L'hôte vérifie la révision, l'identité,
+la version et l'autorité dans sa transaction physique. Il applique
+la commande au plus une fois et publie le résultat réellement
+observé dans `acknowledge`. Le noyau garde une seule commande en
+attente. Un reçu inconnu ou incohérent conserve cette attente. Le
+reçu résolu porte le même numéro. La fermeture refuse tant que
+l'autorité est possédée ou inconnue.
+
+`samplePending` fournit les références aux deux extrémités d'un
+pas en attente, sous la révision déclarée et un crédit hôte
+explicite. Ces références permettent de piloter le corps.
+La demande d'arrêt peut précéder la confirmation. L'hôte vérifie
+et réalise le freinage dans son monde courant puis renvoie un
+reçu au repos, avec l'autorité libérée. La révision peut changer
+entre la dernière commande de mouvement et le freinage.
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
+[ROS 2 Actions](https://design.ros2.org/articles/actions.html) ·
+[RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) ·
+[Linker FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+
+Le corps du banc intègre une accélération linéaire sur chaque
+pas et produit ses propres observations. Le profil du test garde
+un contact horizontal et des phases cubiques sans impulsion.
+La configuration hôte, la collision en production et les
+conditions d'application d'un autre modèle restent propres à
+l'intégration qui fournit les effets.
+
+`:rgn-java:check` passe sous Windows x64 et Linux x64 sous WSL.
+Le consommateur C et celui du JAR observent la même arrivée à
+`x=7`, au repos, après 2 s. Le JAR vérifie aussi la jonction sous
+le même propriétaire, le cas où l'agent est déjà arrivé, le
+freinage après un changement de révision et le reçu inconnu
+résolu sans second effet. Les refus couvrent la révision périmée
+avant proposition et le changement de monde avant l'application.
+Le format épinglé et le nommage des trois unités natives passent.
+
+Le banc optionnel `-Prgn.measureGround=true` effectue 24 trajets
+d'échauffement et mesure 64 arrivées sur le trajet simple. Moyennes
+en µs par appel, sur Ryzen 7 7735HS avec le SDK Debug existant.
+
+| Plateforme | Proposition (1 088 appels) | Références (1 024 appels) | Reçu (1 088 appels) |
+|---|---:|---:|---:|
+| Windows, OpenJDK 25.0.1 | 8,592 | 3,828 | 6,697 |
+| Linux WSL, OpenJDK 25.0.4.1 | 9,849 | 4,331 | 7,161 |
+
+Chaque mesure inclut l'appel FFM, la conversion des données et
+le traitement natif correspondant. La préparation du plan, la
+physique de l'hôte et le démarrage du processus sont hors mesure.
+Le banc décrit ce trajet à un corps et ses limites.
+[Portée et reproduction](../tools/test/DEVELOPMENT.md)
 
 ## Validation T03 — cinq catégories
 

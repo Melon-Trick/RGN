@@ -160,8 +160,9 @@ de framework ou de générateur sélectionné par défaut. Chaque choix techniqu
 nécessite trois sources solides et une discussion de ses limites.
 Le [banc Java](docs/build.md#java-binding-probe) compare FFM généré,
 FFM manuel et JNI sur une préparation physique du kernel.
-Le [premier consommateur Java](docs/build.md#java-ground-preparation)
-prépare un trajet Ground avec le corps et le monde fournis par l'hôte.
+Le [premier trajet Ground en Java](docs/build.md#java-ground-execution)
+utilise le corps et le monde fournis par l'hôte jusqu'à l'arrivée
+ou l'arrêt observé.
 
 Les [règles de travail et conventions](AGENTS.md) sont regroupées en un seul fichier.
 L’objectif Codex suit [la tâche courante](objectif.md) ; les réalisations sont

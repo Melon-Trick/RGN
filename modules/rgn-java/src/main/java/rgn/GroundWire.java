@@ -38,6 +38,10 @@ final class GroundWire {
         RgnRevision.revision(output, value.revision());
     }
 
+    static Revision revision(MemorySegment value) {
+        return new Revision(RgnRevision.identity(value), RgnRevision.revision(value));
+    }
+
     static void write(MemorySegment output, State value) {
         write(RgnState.position(output), value.position());
         write(RgnState.velocity(output), value.velocity());
@@ -150,9 +154,8 @@ final class GroundWire {
     }
 
     static Phase phase(MemorySegment value) {
-        var model = RgnPhase.model(value);
         return new Phase(state(RgnPhase.initial(value)), state(RgnPhase.terminal(value)),
-            new Revision(RgnRevision.identity(model), RgnRevision.revision(model)),
+            revision(RgnPhase.model(value)),
             RgnPhase.duration(value), RgnPhase.cost(value), contact(RgnPhase.contact(value)));
     }
 
