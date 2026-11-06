@@ -5,55 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25p — Rendez-vous avec une cible mobile
+## Tâche courante — T25q — Maintien d'un décalage sur cible mobile
 
 ### Contexte et exigences
 
 U02, U03, U04, U06, U07 et U19 demandent
-RENDEZVOUS. INTERCEPT propose une rencontre de
-positions. LEAD_TARGET fournit la position et la
-vitesse prévues sur une fenêtre bornée. Le
-rendez-vous doit aussi réduire l'écart de
-vitesse pour poursuivre ensemble sous la même
-autorité et les limites hôtes.
+FOLLOW_OFFSET. T24d transforme un décalage
+local en cible instantanée, avec la vitesse
+tangentielle induite par la rotation. T25p
+régule position et vitesse. Le maintien doit
+être vérifié pendant plusieurs observations
+sous une autorité continue.
 
-### P01 — Séparer cible terminale et correction relative
+### P01 — Composer les services existants
 
-Comparer l'arrivée au point prévu, la régulation
-dans le repère de la cible avec sa vitesse en
-avance, et un plan complet sous contraintes
-d'accélération. Un point seul peut être atteint
-avec une vitesse incompatible. Un plan complet
-dépend du modèle de locomotion et de l'admission
-hôte. Évaluer une consigne de convergence vers
-l'état prévu qui réutilise les observations, les
-limites de vitesse et le balayage.
+Réutiliser `resolveSteeringOffset` pour la cible
+et une stratégie de convergence relative pour
+le suivi. Comparer à un offset dans les axes du
+monde, qui ne tourne pas avec la cible, et à un
+contrôleur dédié, qui dupliquerait la régulation.
+L'orientation du suiveur reste un axe indépendant.
+Un point instantané doit être actualisé à chaque
+frontière. Une prédiction de la rotation demanderait
+un modèle hôte et une qualification séparée.
 
-Kunwar et Benhabib définissent le rendez-vous par
-la concordance de position et de vitesse.
-Reynolds distingue l'arrivée et l'alignement de
-vitesse dans les préférences de steering.
-LaValle décrit la planification dans l'espace
-des positions et vitesses avec contraintes
-d'accélération. Les hypothèses de ces modèles
-délimitent ce que le banc peut qualifier.
-[Kunwar et Benhabib, Rendezvous Guidance](https://doi.org/10.1109/TSMCB.2006.877792) ·
+Reynolds décrit la construction d'un point
+décalé dans la poursuite. Lynch et Park
+distinguent la pose et la vitesse rigide selon
+le repère. Desai, Ostrowski et Kumar décrivent
+des positions relatives au leader sous
+contraintes de locomotion. Ces modèles motivent
+un point et une vitesse observés avec une
+admission indépendante de la consigne.
 [Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
-[LaValle, Planning Under Differential Constraints](https://lavalle.pl/planning/ch14.pdf)
+[Lynch et Park, Modern Robotics](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
+[Desai, Ostrowski et Kumar, Formation Control](https://doi.org/10.1109/70.976023)
 
 ### Critères de fin
 
-1. Définir l'état prévu, les deux écarts et les
-   limites de convergence avec unités explicites.
-2. Qualifier la réduction d'écart et l'alignement
-   de vitesse, y compris à position coïncidente.
-3. Observer un rapprochement puis un déplacement
-   commun en Ground et Volume sous admission hôte.
-4. Vérifier limites de capacité, expiration et
-   repli, puis actualiser le catalogue.
+1. Identifier la composition publique minimale,
+   ses unités et ses limites.
+2. Qualifier le suivi d'un décalage configuré
+   sur un repère en translation et rotation,
+   en Ground et en Volume, sous la même autorité.
+3. Vérifier les refus de repère, d'expiration ou
+   de trajectoire et le repli déjà admis.
+4. Actualiser le catalogue sans dupliquer les
+   stratégies de cible et de correction.
 
 ### Prochaine action
 
-Auditer la régulation de distance, le suivi
-de vitesse et la prévision accélérée. Définir
-la composition et son périmètre physique.
+Auditer MOVE_TO_OFFSET et les tests de pose
+relative. Exercer le maintien continu avec la
+cible d'offset et les contrôles existants.
