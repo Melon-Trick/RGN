@@ -6274,3 +6274,70 @@ deux consommateurs des SDK installés vérifient la valeur publique de
 rotation et les IDs composés. Format et nommage sont vérifiés sur les
 quatre unités et les deux headers publics concernés. Voir la
 [portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="long-distance-baseline"></a>
+
+## Référence de longue distance sous quotas — T19a/D85
+
+Le builder natif recherche puis prépare un déplacement à travers un couloir
+de 12 unités de large, avec une porte tous les 16 et une ouverture alternée.
+Ground rasterise le support avec un pas de 0,5. Volume garde une cellule
+minimale de 2 et augmente la profondeur de l'octree avec la longueur. La
+demi-largeur du corps vaut 0,25, la portée locale 12 et la durée d'une phase
+2 dans ce corpus. Le modèle part et arrive au repos. Le monde contrôle le
+balayage de la boîte dans chaque phase. Un oracle indépendant vérifie le
+côté et le dégagement à chaque porte, la continuité et la longueur du détour.
+
+| Provider | Portée | Distance préparée | Phases | États vus | Crédits de recherche | Pic requête (o) | Recherche et préparation (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 64 | 68,460 | 7 | 225 | 312 969 | 47 480 | 126,5 |
+| Ground | 128 | 137,446 | 13 | 453 | 864 223 | 86 616 | 258,9 |
+| Ground | 256 | 275,418 | 25 | 909 | 2 590 539 | 164 888 | 571,4 |
+| Ground | 512 | 551,363 | 49 | 1 821 | 8 538 403 | 322 328 | 1 286,7 |
+| Volume | 64 | 94,828 | 25 | 66 | 61 682 | 11 712 | 13,2 |
+| Volume | 128 | 190,828 | 49 | 130 | 136 314 | 22 848 | 28,8 |
+| Volume | 256 | 382,828 | 97 | 258 | 294 970 | 45 120 | 61,6 |
+| Volume | 512 | 766,828 | 193 | 514 | 630 506 | 89 664 | 131,2 |
+
+Médianes de trois passages séquentiels, GCC 13.3 Debug sous Linux/WSL,
+Ryzen 7 7735HS. Les compteurs sont identiques entre répétitions. Les
+deux providers proposent des graphes et des résolutions différents.
+Les temps et la croissance se lisent par provider. Les octets sont
+les demandes PMR, avec ressources distinctes pour géométrie et requête.
+Le RSS, les entrées du monde et le scratch de l'oracle ne figurent pas
+dans le pic de requête. À 512, Ground garde 34 240 octets de géométrie
+après un pic de 878 764, et Volume garde 24 360 après un pic de 37 136.
+Les médianes de construction/génération sont respectivement 40,8/1,36 ms
+et 5,14/0,030 ms. La séquence finale occupe 14 504 et 57 128 octets.
+
+Les captures optées `perf cpu-clock:u` à 199 Hz comptent 896 échantillons
+Ground et 241 Volume, sans échantillon perdu. Les piles de Ground incluent
+l'expansion de la source dans 82,6 % du poids et `prepareMovement` dans
+67,6 %, avec recouvrement. Volume inclut les visites de l'octree dans 71,8 %
+du poids. À 512, Ground effectue 137 757 contrôles du corps (322 808 crédits
+comptés par l'hôte). Avec N états et une seule option, le balayage des
+destinations charge déjà `2*N-1` crédits par expansion avant ces contrôles.
+Le filtrage spatial réduit ce travail de parcours. Le profil montre aussi
+le poids du modèle physique parmi les propositions restantes.
+
+Le graphe monolithique reste la référence de parité et conserve le chemin
+entier. Des tuiles bornent la construction locale, avec identification et
+couverture explicites des raccords. Une abstraction hiérarchique borne le
+détail à raffiner mais la sélection des ports peut modifier le chemin et
+son coût. Un arbre de géométrie creuse réduit la résidence du monde sans
+borner celle du chemin préparé. La prochaine tranche vise d'abord les
+propositions Ground, avec une cible de deux fois moins de crédits de
+recherche à 512 et la même validation physique. Le chargement à la demande,
+le raffinement et l'exécution d'un trajet de cette longueur restent ouverts.
+[Detour, maillage tuilé](https://recastnav.com/DetourNavMesh_8h_source.html),
+[Botea, Müller et Schaeffer, HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near-optimal-hierarchical-path-finding-HPA.pdf),
+[Museth, VDB](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf).
+
+Les quatre catégories vérifient Ground, Volume, la couverture et les
+ressources. Une porte fermée donne `noPath`, une couverture Volume manquante
+donne `missingData`, et les quotas de travail et de mémoire ont chacun leur
+refus. Les quatre catégories et six régressions passent sous Windows et
+Linux. Les quatre catégories passent sous ASan/UBSan Linux. Formatage et
+nommage de l'unité contrôlés. Le pilote opté inclut 512 et écrit sur stdout.
+CSV, piles et FlameGraphs occupent ensemble moins de 1 Mio dans l'arbre
+de validation existant. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).

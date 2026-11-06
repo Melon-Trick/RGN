@@ -279,6 +279,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   anticipé de groupe et les autres hôtes restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
+  La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure
+  des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
+  recherche, de construction et de validation. L'index local Ground, le
+  chargement à la demande et le raffinement par étapes restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

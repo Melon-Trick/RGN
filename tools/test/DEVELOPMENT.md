@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T19a/D85 couvre le banc de longue distance à portes alternées.
+Cibler `^rgn[.](long-distance-|ground-levels-(frame|relief)$|volume-movement-(routes|validity)$|navigation-(journeys|snapshot-admission)$)`
+sur Windows et Linux. Rejouer `ground`, `volume`, `coverage` et `resources`
+dans `rgn.long-distance-sanitized`. Le pilote `rgn.long-distance-contracts
+profile <ground|volume> <2..5>` ajoute le cas 512 et écrit ses compteurs et
+timings sur stdout. Les cartes sont générées en mémoire. Les captures optées
+de référence résident dans `build/gradle/validation/long-distance-baseline`.
+
 T18h/D84 couvre la reprise Studio à partir d'un maintien observé en vol.
 Cibler `^rgn[.]studio-(resume-|mixed-|settings$|force-mixed-|journey-(journeys|controls)$|volume-(journeys|interruption)$|edit-publication$)`
 sur Windows et Linux. Rejouer `resume-flight`, `resume-entry`,
