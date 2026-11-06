@@ -103,6 +103,18 @@ Le focus et la présence du joueur font partie de la validité
 de la commande. Lire le vecteur de vue du jeu évite une
 conversion de convention de lacet dans l'adaptateur.
 
+Le mod Fabric et le plugin Paper du banc compilent pour
+26.1.2. Les messages bornés portent la révision d'autorité,
+l'ordre et le numéro d'application. La fenêtre serveur garde
+la dernière application et deux positions, et accepte le
+regroupement de plusieurs applications sous un tick Paper.
+Le compteur de fin de tick donne l'époque d'observation.
+Le protocole ne contient aucune position provenant du mod.
+Les cas sans client et la perte d'observation restent
+distingués d'un déplacement qualifié. Les adaptateurs sont
+compilés en mode opt-in avec des JAR Fabric locaux vérifiés.
+[Protocole du banc](docs/build.md#minecraft-player-transport)
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -120,7 +132,7 @@ conversion de convention de lacet dans l'adaptateur.
 
 ### Prochaine action
 
-Installer le port dans une session cliente locale, puis
-relier une séquence d'actions à une observation serveur
-distincte. Qualifier une action maintenue et la révocation
-avant de composer le trajet du joueur.
+Préparer le lanceur client Fabric et exécuter la séquence
+avant, latérale, diagonale et arrêt avec le serveur local.
+Mesurer l'effet de la perte de focus ou de canal. Composer
+ensuite le trajet du joueur avec l'autorité native.

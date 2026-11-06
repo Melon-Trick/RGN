@@ -1,0 +1,103 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.minecraft.transport;
+
+import java.nio.ByteBuffer;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Vec3;
+
+/** Fixed-width messages for the opt-in local player probe. */
+public final class PlayerWire {
+    public static final String NAMESPACE = "rgn";
+    public static final String ORDER_PATH = "player_order_v1";
+    public static final String APPLIED_PATH = "player_applied_v1";
+    public static final String ORDER_CHANNEL = NAMESPACE + ":" + ORDER_PATH;
+    public static final String APPLIED_CHANNEL = NAMESPACE + ":" + APPLIED_PATH;
+    public static final int FORWARD = 1;
+    public static final int BACKWARD = 2;
+    public static final int LEFT = 4;
+    public static final int RIGHT = 8;
+    public static final int ORDER_BYTES = 56;
+    public static final int APPLIED_BYTES = 40;
+    public static final int MAXIMUM_STEPS = 128;
+
+    private PlayerWire() {}
+
+    public record Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw) {
+        public Order {
+            header(owner, sequence, steps);
+            if (direction == null || !Double.isFinite(direction.x()) || direction.y() != 0
+                || !Double.isFinite(direction.z()) || !Float.isFinite(yaw)) {
+                throw new IllegalArgumentException("Invalid planar order");
+            }
+        }
+    }
+
+    /** An input application on the client. The server still has to observe the body. */
+    public record Applied(Revision owner, long sequence, int step, long tick, int actions) {
+        public Applied {
+            header(owner, sequence, step);
+            if (tick <= 0 || !validActions(actions)) {
+                throw new IllegalArgumentException("Invalid client application");
+            }
+        }
+    }
+
+    public static byte[] encode(Order order) {
+        var direction = order.direction();
+        return writeHeader(ORDER_BYTES, order.owner(), order.sequence(), order.steps())
+            .putDouble(direction.x()).putDouble(direction.y()).putDouble(direction.z())
+            .putFloat(order.yaw()).array();
+    }
+
+    public static byte[] encode(Applied applied) {
+        return writeHeader(APPLIED_BYTES, applied.owner(), applied.sequence(), applied.step())
+            .putLong(applied.tick()).putInt(applied.actions()).array();
+    }
+
+    public static Order order(byte[] bytes) {
+        var input = read(bytes, ORDER_BYTES);
+        return new Order(readOwner(input), input.getLong(), input.getInt(),
+            new Vec3(input.getDouble(), input.getDouble(), input.getDouble()), input.getFloat());
+    }
+
+    public static Applied applied(byte[] bytes) {
+        var input = read(bytes, APPLIED_BYTES);
+        return new Applied(readOwner(input), input.getLong(), input.getInt(), input.getLong(),
+            input.getInt());
+    }
+
+    public static int actions(boolean forward, boolean backward, boolean left, boolean right) {
+        return (forward ? FORWARD : 0) | (backward ? BACKWARD : 0)
+            | (left ? LEFT : 0) | (right ? RIGHT : 0);
+    }
+
+    private static boolean validActions(int actions) {
+        int longitudinal = FORWARD | BACKWARD;
+        int lateral = LEFT | RIGHT;
+        return (actions & ~(longitudinal | lateral)) == 0
+            && (actions & longitudinal) != longitudinal && (actions & lateral) != lateral;
+    }
+
+    private static void header(Revision owner, long sequence, int step) {
+        if (owner == null || owner.identity() == 0 || owner.revision() == 0 || sequence <= 0
+            || step <= 0 || step > MAXIMUM_STEPS) {
+            throw new IllegalArgumentException("Invalid input message header");
+        }
+    }
+
+    private static ByteBuffer writeHeader(int length, Revision owner, long sequence, int step) {
+        return ByteBuffer.allocate(length).putLong(owner.identity()).putLong(owner.revision())
+            .putLong(sequence).putInt(step);
+    }
+
+    private static ByteBuffer read(byte[] bytes, int expectedLength) {
+        if (bytes.length != expectedLength) {
+            throw new IllegalArgumentException("Invalid input message length");
+        }
+        return ByteBuffer.wrap(bytes);
+    }
+
+    private static Revision readOwner(ByteBuffer input) {
+        return new Revision(input.getLong(), input.getLong());
+    }
+}

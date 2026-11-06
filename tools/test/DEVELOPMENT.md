@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T27c/P03 ajoute `--build-player-adapters` au contrat du banc Minecraft
+avec Fabric Loader et Fabric API locaux vérifiés. Rejouer
+`--check-client-input --check-contract --build-player-adapters`
+sous Windows et Linux et le contrat de console avec `unittest discover`
+sur `test_runner.py`. Le mode `--run-server` rejoue le serveur Ground
+déjà qualifié dans son périmètre, après l'acceptation requise.
+
 T27c/P02 cible le contrat C et le JAR Java Ground avec jextract local,
 puis `run.py --check-client-input --check-contract` sur le client Mojang
 épinglé et le cache Paperclip existant. Rejouer

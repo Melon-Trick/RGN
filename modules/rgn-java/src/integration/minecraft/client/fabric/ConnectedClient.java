@@ -1,0 +1,202 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.minecraft.client;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.file.Path;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Vec3;
+import rgn.PlanarControls;
+import rgn.PlanarControls.Settings;
+import rgn.minecraft.client.PlayerInputPort.Intent;
+import rgn.minecraft.client.PlayerInputPort.View;
+import rgn.minecraft.transport.PlayerWire;
+import rgn.minecraft.transport.PlayerWire.Applied;
+import rgn.minecraft.transport.PlayerWire.Order;
+
+/** Opt-in loopback fixture. LocalPlayer retains ownership of simulation and packet emission. */
+public final class ConnectedClient implements ClientModInitializer {
+    private record Incoming(Order order) implements CustomPacketPayload {
+        static final Type<Incoming> TYPE =
+            new Type<>(Identifier.fromNamespaceAndPath(PlayerWire.NAMESPACE, PlayerWire.ORDER_PATH));
+        static final StreamCodec<RegistryFriendlyByteBuf, Incoming> CODEC = StreamCodec.of(
+            (buffer, value) -> buffer.writeBytes(PlayerWire.encode(value.order)),
+            buffer -> new Incoming(PlayerWire.order(read(buffer, PlayerWire.ORDER_BYTES))));
+
+        @Override
+        public Type<Incoming> type() { return TYPE; }
+    }
+
+    private record Application(Applied applied) implements CustomPacketPayload {
+        static final Type<Application> TYPE =
+            new Type<>(Identifier.fromNamespaceAndPath(PlayerWire.NAMESPACE, PlayerWire.APPLIED_PATH));
+        static final StreamCodec<RegistryFriendlyByteBuf, Application> CODEC = StreamCodec.of(
+            (buffer, value) -> buffer.writeBytes(PlayerWire.encode(value.applied)),
+            buffer -> new Application(PlayerWire.applied(read(buffer, PlayerWire.APPLIED_BYTES))));
+
+        @Override
+        public Type<Application> type() { return TYPE; }
+    }
+
+    private int serverPort;
+    private PlanarControls controls;
+    private Settings settings;
+    private LocalPlayer attached;
+    private ClientInput manual;
+    private PlayerInputPort port;
+    private Revision owner;
+    private Order active;
+    private long tick;
+    private long sequence;
+    private int steps;
+    private boolean invalidated;
+
+    @Override
+    public void onInitializeClient() {
+        var nativePath = System.getProperty("rgn.minecraft.player.native");
+        if (nativePath == null) {
+            return;
+        }
+        serverPort = Integer.getInteger("rgn.minecraft.player.server-port", 0);
+        if (serverPort <= 0 || serverPort > 65535) {
+            throw new IllegalArgumentException("The local fixture port is required");
+        }
+        settings = new Settings(new Vec3(0, 1, 0),
+            Double.parseDouble(System.getProperty("rgn.minecraft.player.planar")),
+            Double.parseDouble(System.getProperty("rgn.minecraft.player.tie")), true);
+        try {
+            controls = PlanarControls.load(Path.of(nativePath));
+        } catch (IOException error) {
+            throw new IllegalStateException("Cannot load the local fixture controller", error);
+        }
+        PayloadTypeRegistry.clientboundPlay().register(Incoming.TYPE, Incoming.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(Application.TYPE, Application.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(Incoming.TYPE,
+            (payload, context) -> receive(context.client(), payload.order));
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
+            detach();
+            invalidated = false;
+            sequence = 0;
+        });
+        ClientTickEvents.START_CLIENT_TICK.register(this::start);
+        ClientTickEvents.END_CLIENT_TICK.register(this::end);
+    }
+
+    private void receive(Minecraft client, Order order) {
+        if (!local(client) || invalidated) {
+            return;
+        }
+        if (active != null || order.sequence() != sequence + 1
+            || (owner != null && !owner.equals(order.owner()))) {
+            invalidate();
+            return;
+        }
+        active = order;
+        sequence = order.sequence();
+        steps = 0;
+    }
+
+    private void start(Minecraft client) {
+        ++tick;
+        if (attached != null && (!eligible(client) || client.player != attached || attached.input != port)) {
+            invalidate();
+        }
+        if (active == null || !eligible(client)) {
+            return;
+        }
+        if (port == null) {
+            attached = client.player;
+            manual = attached.input;
+            owner = active.owner();
+            port = new PlayerInputPort(manual, controls, settings, () -> view(client));
+            if (!port.acquire(owner)) {
+                invalidate();
+                return;
+            }
+            attached.input = port;
+        }
+        if (steps == 0) {
+            attached.setYRot(active.yaw());
+            attached.setXRot(0);
+        }
+        if (!port.stage(new Intent(owner, tick, active.direction(), false))) {
+            invalidate();
+        }
+    }
+
+    private void end(Minecraft client) {
+        if (active == null || port == null || port.appliedTick() != tick) {
+            return;
+        }
+        if (!eligible(client) || client.player != attached || attached.input != port
+            || !ClientPlayNetworking.canSend(Application.TYPE)) {
+            invalidate();
+            return;
+        }
+        var input = port.keyPresses;
+        int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right());
+        ClientPlayNetworking.send(new Application(new Applied(owner, sequence, ++steps, tick, actions)));
+        if (steps == active.steps()) {
+            active = null;
+        }
+    }
+
+    private View view(Minecraft client) {
+        if (!eligible(client) || client.player != attached) {
+            return null;
+        }
+        var forward = attached.getViewVector(1);
+        return new View(owner, tick, new Vec3(forward.x, forward.y, forward.z));
+    }
+
+    private boolean eligible(Minecraft client) {
+        return local(client) && client.player != null && client.screen == null && client.isWindowActive();
+    }
+
+    private boolean local(Minecraft client) {
+        var connection = client.getConnection();
+        return connection != null && connection.getConnection().getRemoteAddress()
+            instanceof InetSocketAddress address && address.getPort() == serverPort
+            && address.getAddress() != null && address.getAddress().isLoopbackAddress();
+    }
+
+    private void invalidate() {
+        detach();
+        invalidated = true;
+    }
+
+    private void detach() {
+        if (port != null) {
+            port.release(owner);
+            if (attached.input == port) {
+                attached.input = manual;
+            }
+        }
+        attached = null;
+        manual = null;
+        port = null;
+        owner = null;
+        active = null;
+    }
+
+    private static byte[] read(RegistryFriendlyByteBuf buffer, int length) {
+        if (buffer.readableBytes() != length) {
+            throw new IllegalArgumentException("Invalid fixture payload length");
+        }
+        var bytes = new byte[length];
+        buffer.readBytes(bytes);
+        return bytes;
+    }
+}

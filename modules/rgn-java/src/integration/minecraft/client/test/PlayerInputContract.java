@@ -51,7 +51,8 @@ public final class PlayerInputContract {
     private void directions() {
         require(input.acquire(GRANT), "acquire");
         drive(1, EAST, EAST, false);
-        require(input.keyPresses.forward() && input.hasForwardImpulse(), "forward action");
+        require(input.keyPresses.forward() && input.hasForwardImpulse() && input.appliedTick() == 1,
+            "forward action has the consumed client tick");
         drive(2, EAST, SOUTH, false);
         require(input.keyPresses.left() && !input.keyPresses.forward()
             && input.getMoveVector().x == 1, "lateral action after a view change");
@@ -66,7 +67,7 @@ public final class PlayerInputContract {
         drive(1, EAST, EAST, false);
         require(!input.stage(new Intent(GRANT, 1, EAST, false)), "consumed command cannot replay");
         input.tick();
-        require(neutral(), "action is not held over repeated callbacks");
+        require(neutral() && input.appliedTick() == 0, "a repeated callback cannot report an application");
         view = new View(GRANT, 3, EAST);
         require(input.stage(new Intent(GRANT, 2, EAST, true))
             && !input.stage(new Intent(GRANT, 3, EAST, false)), "one pending slot");
@@ -101,7 +102,7 @@ public final class PlayerInputContract {
         input.tick();
         require(neutral(), "view under a different owner cannot apply input");
         drive(3, ZERO, EAST, false);
-        require(neutral(), "zero intent stays neutral");
+        require(neutral() && input.appliedTick() == 3, "a valid stop applies neutral for its tick");
     }
 
     private void drive(long tick, Vec3 direction, Vec3 forward, boolean jump) {

@@ -67,6 +67,10 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             throw new IllegalStateException("This plugin belongs to the isolated RGN test server");
         }
         try {
+            if (Boolean.getBoolean("rgn.minecraft.player.probe")) {
+                new PlayerProbe(this);
+                return;
+            }
             planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
             getServer().getPluginManager().registerEvents(this, this);
         } catch (Exception | LinkageError error) {

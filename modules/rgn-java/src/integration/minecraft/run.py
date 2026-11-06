@@ -20,6 +20,12 @@ CLIENT_BUILD = ROOT / "build/gradle/validation/minecraft-player"
 CLIENT_NAME = "minecraft-26.1.2-client.jar"
 CLIENT_BYTES = 38113927
 CLIENT_SHA256 = "b1b3158572666445eff01e82fad8c7de2e4953db6d354f311730d77a8359d0b0"
+FABRIC_LOADER = ("fabric-loader-0.20.1.jar", 1988880,
+                 "d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad")
+FABRIC_API = ("fabric-api-0.155.3+26.1.2.jar", 2521340,
+              "7fe7bea3dbb7b2e9ff998ab583130cd62fab22ab8a5229656ff14b2e648c91dd")
+FABRIC_COMPILE_MODULES = ("fabric-api-base-", "fabric-lifecycle-events-v1-",
+                          "fabric-networking-api-v1-")
 PAPER_NAME = "paper-26.1.2-74.jar"
 PAPER_SHA256 = "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7"
 PAPER_BYTES = 52893229
@@ -128,7 +134,7 @@ def artifact_paths():
     return jar, native
 
 
-def check_client_input(java, javac, paper, rgn_jar, native):
+def client_libraries(paper, rgn_jar):
     client = CLIENT_BUILD / CLIENT_NAME
     if (CLIENT_BUILD.resolve() != CLIENT_BUILD or client.resolve() != client
             or not client.is_file() or client.stat().st_size != CLIENT_BYTES
@@ -139,7 +145,11 @@ def check_client_input(java, javac, paper, rgn_jar, native):
     # Reuse libraries from the verified Paper fixture without putting its
     # server classes on the classpath. Only the exact client supplies game types.
     libraries = [path for path in entries if path.is_relative_to(runtime / "libraries")]
-    classpath = os.pathsep.join(map(str, (client, rgn_jar, *libraries)))
+    return (client, rgn_jar, *libraries)
+
+
+def check_client_input(java, javac, paper, rgn_jar, native):
+    classpath = os.pathsep.join(map(str, client_libraries(paper, rgn_jar)))
     sources = SOURCE / "client"
     with TemporaryDirectory(dir=CLIENT_BUILD, prefix="contract-") as directory:
         classes = Path(directory).resolve()
@@ -154,6 +164,72 @@ def check_client_input(java, javac, paper, rgn_jar, native):
                             os.pathsep.join((str(classes), classpath)),
                             "rgn.minecraft.client.PlayerInputContract", native, category],
                            cwd=classes, env=java_environment(), check=True, timeout=30)
+
+
+def fabric_artifact(spec):
+    name, size, expected = spec
+    path = CLIENT_BUILD / "fabric" / name
+    if (path.resolve() != path or not path.is_file() or path.stat().st_size != size
+            or digest(path) != expected):
+        raise RuntimeError(f"Verified Fabric dependency required: {path}")
+    return path
+
+
+def fabric_compile_libraries(directory, api):
+    with ZipFile(api) as bundle:
+        for prefix in FABRIC_COMPILE_MODULES:
+            matches = [item for item in bundle.infolist()
+                       if item.filename.startswith("META-INF/jars/" + prefix)
+                       and item.filename.endswith(".jar")]
+            if len(matches) != 1 or matches[0].file_size > FABRIC_API[1]:
+                raise RuntimeError(f"Unexpected Fabric module: {prefix}")
+            path = directory / Path(matches[0].filename).name
+            path.write_bytes(bundle.read(matches[0]))
+            yield path
+
+
+def embed_rgn(output, rgn_jar):
+    with ZipFile(rgn_jar) as rgn:
+        for entry in rgn.infolist():
+            if entry.filename.endswith(".class") or entry.filename == "META-INF/LICENSE":
+                output.writestr(entry.filename, rgn.read(entry))
+
+
+def embed_classes(output, classes):
+    for file in sorted(classes.rglob("*.class")):
+        output.write(file, file.relative_to(classes).as_posix())
+
+
+def build_connected_client(javac, paper, rgn_jar):
+    libraries = client_libraries(paper, rgn_jar)
+    loader, api = (fabric_artifact(spec) for spec in (FABRIC_LOADER, FABRIC_API))
+    platform = CLIENT_BUILD / ("windows-x64" if os.name == "nt" else "linux-x64")
+    if platform.resolve() != platform:
+        raise RuntimeError("Client output must remain in the fixture build")
+    platform.mkdir(exist_ok=True)
+    sources = SOURCE / "client"
+    output = platform / "rgn-minecraft-player-client.jar"
+    if output.resolve() != output:
+        raise RuntimeError("Unexpected client JAR output")
+    with TemporaryDirectory(dir=platform, prefix="compile-") as directory:
+        scratch = Path(directory).resolve()
+        if scratch.parent != platform:
+            raise RuntimeError("Client compiler scratch outside the fixture build")
+        classes = scratch / "classes"
+        dependencies = (*libraries, loader, *fabric_compile_libraries(scratch, api))
+        classpath = os.pathsep.join(map(str, dependencies))
+        subprocess.run([javac, "--release", "25", "-cp", classpath, "-d", classes,
+                        *sorted((sources / "src").glob("*.java")),
+                        *sorted((sources / "fabric").glob("*.java")),
+                        *sorted((SOURCE / "shared").glob("*.java"))],
+                       cwd=scratch, env=java_environment(), check=True, timeout=60)
+        candidate = scratch / output.name
+        with ZipFile(candidate, "w", ZIP_DEFLATED) as mod:
+            embed_rgn(mod, rgn_jar)
+            embed_classes(mod, classes)
+            mod.write(sources / "fabric.mod.json", "fabric.mod.json")
+        candidate.replace(output)
+    return output
 
 
 def compile_libraries(paper):
@@ -200,15 +276,13 @@ def compile_probe(javac, paper, rgn_jar):
         if classes.parent != platform:
             raise RuntimeError("Compiler output outside the owned build")
         subprocess.run([javac, "--release", "25", "-cp", os.pathsep.join(map(str, (rgn_jar, *libraries))),
-                        "-d", classes, *sorted((SOURCE / "src").glob("*.java"))],
+                        "-d", classes, *sorted((SOURCE / "src").glob("*.java")),
+                        *sorted((SOURCE / "shared").glob("*.java"))],
                        check=True, timeout=60)
         candidate = classes / output.name
-        with ZipFile(candidate, "w", ZIP_DEFLATED) as plugin, ZipFile(rgn_jar) as rgn:
-            for entry in rgn.infolist():
-                if entry.filename.endswith(".class") or entry.filename == "META-INF/LICENSE":
-                    plugin.writestr(entry.filename, rgn.read(entry))
-            for file in sorted(classes.rglob("*.class")):
-                plugin.write(file, file.relative_to(classes).as_posix())
+        with ZipFile(candidate, "w", ZIP_DEFLATED) as plugin:
+            embed_rgn(plugin, rgn_jar)
+            embed_classes(plugin, classes)
             plugin.write(SOURCE / "plugin.yml", "plugin.yml")
         candidate.replace(output)
     return output, libraries
@@ -225,6 +299,8 @@ def check_contract(java, javac, plugin, dependencies, native):
         subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp",
                         str(classes) + os.pathsep + classpath,
                         "rgn.minecraft.probe.TerrainContract", native], check=True, timeout=60)
+        subprocess.run([java, "-cp", str(classes) + os.pathsep + classpath,
+                        "rgn.minecraft.probe.PlayerWindowContract"], check=True, timeout=30)
 
 
 def run_server(java, paper, native, plugin):
@@ -284,7 +360,7 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins, runti
     shutil.copyfile(plugin, plugins / plugin.name)
     command = [java, "--enable-native-access=ALL-UNNAMED", "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false",
                f"-Duser.home={server}", f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true",
-               f"-Drgn.minecraft.native={native}", "-jar", paper, "nogui"]
+               f"-Drgn.minecraft.native={native}", "-jar", paper, "nogui", "--noconsole"]
     # Keep one extra slot so even an arbitrarily long stream of duplicate
     # events cannot be mistaken for exactly one complete four-event run.
     observed = deque(maxlen=len(SERVER_EVENTS) + 1)
@@ -317,6 +393,7 @@ def main():
     parser.add_argument("--prepare-runtime", action="store_true")
     parser.add_argument("--check-contract", action="store_true")
     parser.add_argument("--check-client-input", action="store_true")
+    parser.add_argument("--build-player-adapters", action="store_true")
     parser.add_argument("--run-server", action="store_true")
     args = parser.parse_args()
     tools = args.jdk.resolve(strict=True) / "bin"
@@ -329,17 +406,21 @@ def main():
     java, javac = (tools / (name + suffix) for name in ("java", "javac"))
     if args.prepare_runtime:
         prepare_runtime(java, paper)
-        if not args.check_contract and not args.run_server and not args.check_client_input:
+        if not (args.check_contract or args.run_server or args.check_client_input
+                or args.build_player_adapters):
             return
     rgn_jar, native = artifact_paths()
     if not rgn_jar.is_file() or not native.is_file():
         parser.error("Build :rgn-java:assemble for this platform first")
     if args.check_client_input:
         check_client_input(java, javac, paper, rgn_jar, native)
-        if not args.check_contract and not args.run_server:
+        if not (args.check_contract or args.run_server or args.build_player_adapters):
             return
     plugin, dependencies = compile_probe(javac, paper, rgn_jar)
     print(f"Built {plugin}", flush=True)
+    if args.build_player_adapters:
+        mod = build_connected_client(javac, paper, rgn_jar)
+        print(f"Built {mod}", flush=True)
     if args.check_contract:
         check_contract(java, javac, plugin, dependencies, native)
     if args.run_server:

@@ -23,6 +23,7 @@ final class PlayerInputPort extends ClientInput {
     private Revision owner;
     private Intent pending;
     private long consumedTick;
+    private long appliedTick;
 
     PlayerInputPort(ClientInput manual, PlanarControls controls, Settings settings, Supplier<View> observe) {
         this.manual = manual;
@@ -51,12 +52,16 @@ final class PlayerInputPort extends ClientInput {
         if (owner != null && owner.equals(grant)) {
             owner = null;
             pending = null;
+            appliedTick = 0;
             neutral();
         }
     }
 
+    long appliedTick() { return appliedTick; }
+
     @Override
     public void tick() {
+        appliedTick = 0;
         if (owner == null) {
             manual.tick();
             keyPresses = manual.keyPresses;
@@ -83,6 +88,7 @@ final class PlayerInputPort extends ClientInput {
         keyPresses = new Input(longitudinal > 0, longitudinal < 0, lateral < 0, lateral > 0,
             intent.jump(), false, false);
         moveVector = new Vec2(-lateral, longitudinal).normalized();
+        appliedTick = consumedTick;
     }
 
     private void neutral() {

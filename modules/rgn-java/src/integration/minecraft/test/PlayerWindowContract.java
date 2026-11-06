@@ -1,0 +1,101 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.minecraft.probe;
+
+import java.util.Arrays;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Vec3;
+import rgn.minecraft.probe.PlayerWindow.Sample;
+import rgn.minecraft.transport.PlayerWire;
+import rgn.minecraft.transport.PlayerWire.Applied;
+import rgn.minecraft.transport.PlayerWire.Order;
+
+public final class PlayerWindowContract {
+    private static final Revision OWNER = new Revision(1, 2);
+    private static final Vec3 ZERO = new Vec3(0, 0, 0);
+    private static final Order ORDER = new Order(OWNER, 3, 3, new Vec3(1, 0, 0), -90);
+    private static final int ACTIONS = PlayerWire.FORWARD;
+
+    private PlayerWindowContract() {}
+
+    public static void main(String[] args) {
+        codec();
+        heldInput();
+        identity();
+        unresolved();
+    }
+
+    private static void codec() {
+        var first = application(1, 41);
+        require(PlayerWire.order(PlayerWire.encode(ORDER)).equals(ORDER), "order round trip");
+        require(PlayerWire.applied(PlayerWire.encode(first)).equals(first), "application round trip");
+        refuses(() -> PlayerWire.order(Arrays.copyOf(PlayerWire.encode(ORDER), PlayerWire.ORDER_BYTES + 1)));
+        refuses(() -> new Order(OWNER, 3, 1, new Vec3(Double.NaN, 0, 0), 0));
+        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS | PlayerWire.BACKWARD));
+        System.out.println("PASS fixed-width player probe wire and malformed records");
+    }
+
+    private static void heldInput() {
+        var window = window();
+        window.accept(application(1, 41), ACTIONS, 11);
+        window.accept(application(2, 42), ACTIONS, 11);
+        require(window.observed() == null && !window.complete(), "two inputs alone are not physical evidence");
+        window.observe(new Sample(11, new Vec3(1, 0, 0)));
+        window.observe(new Sample(12, new Vec3(2, 0, 0)));
+        require(window.observations() == 1, "duplicate observation without a new application");
+        window.accept(application(3, 43), ACTIONS, 13);
+        window.observe(new Sample(13, new Vec3(3, 0, 0)));
+        require(window.complete() && window.observations() == 2
+            && window.previous().position().x() == 1 && window.observed().position().x() == 3,
+            "constant input, independent position measurements, and coalesced Paper ticks");
+        System.out.println("PASS held input and coalesced Paper observations");
+    }
+
+    private static void identity() {
+        var window = window();
+        refuses(() -> window.accept(new Applied(new Revision(1, 3), 3, 1, 41, ACTIONS), ACTIONS, 11));
+        refuses(() -> window.accept(new Applied(OWNER, 4, 1, 41, ACTIONS), ACTIONS, 11));
+        refuses(() -> window.accept(application(1, 41), 0, 11));
+        window.accept(application(1, 41), ACTIONS, 11);
+        refuses(() -> window.accept(application(1, 41), ACTIONS, 11));
+        refuses(() -> window.accept(application(3, 42), ACTIONS, 12));
+        refuses(() -> window.accept(application(2, 43), ACTIONS, 12));
+        window.accept(application(2, 42), ACTIONS, 12);
+        refuses(() -> window.observe(new Sample(11, ZERO)));
+        require(window.observed() == null, "sample from before the latest application cannot prove an effect");
+        System.out.println("PASS ownership, order, replay and causal Paper sample checks");
+    }
+
+    private static void unresolved() {
+        var window = window();
+        window.accept(application(1, 41), ACTIONS, 11);
+        window.observe(new Sample(11, new Vec3(1, 0, 0)));
+        window.observe(new Sample(12, new Vec3(2, 0, 0)));
+        require(window.expired(17) && !window.complete() && window.observed().position().x() == 1,
+            "lost application cannot consume later movement as proof");
+        refuses(() -> window.accept(application(2, 42), ACTIONS, 17));
+        System.out.println("PASS observation loss remains unresolved after timeout");
+    }
+
+    private static PlayerWindow window() {
+        return new PlayerWindow(ORDER, ACTIONS, new Sample(10, ZERO), 6);
+    }
+
+    private static Applied application(int step, long tick) {
+        return new Applied(OWNER, ORDER.sequence(), step, tick, ACTIONS);
+    }
+
+    private static void refuses(Runnable action) {
+        try {
+            action.run();
+        } catch (IllegalArgumentException | IllegalStateException expected) {
+            return;
+        }
+        throw new AssertionError("Invalid record or transition was accepted");
+    }
+
+    private static void require(boolean value, String message) {
+        if (!value) {
+            throw new AssertionError(message);
+        }
+    }
+}

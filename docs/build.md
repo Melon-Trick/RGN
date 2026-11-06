@@ -584,6 +584,58 @@ quand la même touche reste active plusieurs ticks.
 [Paper, dernière entrée reçue](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Player.html#getCurrentInput()) ·
 [Paper, événement d'entrée](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html)
 
+<a id="minecraft-player-transport"></a>
+
+### Adaptateurs du banc connecté — T27c/P03
+
+Le mod de test installe le port sur le joueur local de la
+connexion en boucle locale explicitement configurée. Il lit
+la vue effective au tick client. Le résultat d'application
+contient la révision d'autorité, la séquence, le pas, le tick
+client et les actions. Le message ne transporte aucune position.
+Le mod rend l'entrée manuelle à la déconnexion et lors de la
+perte des conditions d'autorité. Si un autre contrôleur a
+remplacé le port, il conserve sa place.
+[Fabric, cycle des événements](https://docs.fabricmc.net/26.1.2/develop/events) ·
+[Fabric, paquets](https://docs.fabricmc.net/26.1.2/develop/networking) ·
+[Mojang, client 26.1.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2)
+
+Paper vérifie les entrées reçues au moment de la confirmation
+cliente, puis enregistre séparément la position de fin de tick.
+Le numéro de ce tick fixe l'époque serveur. Il accepte que
+plusieurs applications arrivent avant la même observation,
+avec un seul échantillon physique pour ce tick. La fenêtre
+retient le dernier pas confirmé et deux positions. Un délai
+dépassé, une connexion perdue ou un ordre incohérent laisse
+l'issue non résolue. Le banc contrôle le support dans la
+géométrie serveur du sol plat.
+[Paper, messages de plugin](https://docs.papermc.io/paper/dev/plugin-messaging/) ·
+[Paper, dernière entrée](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Player.html#getCurrentInput()) ·
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html)
+
+Placer les deux JAR Fabric dans
+`build/gradle/validation/minecraft-player/fabric`. Le runner
+vérifie leur taille et leur SHA-256 et compile contre le JAR
+Mojang décrit ci-dessus. Les JAR d'adaptateurs restent sous
+`build/gradle/validation` et sont destinés au banc.
+[Fabric Loader 0.20.1](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar) ·
+[Fabric API 0.155.3 pour 26.1.2](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.155.3%2B26.1.2/fabric-api-0.155.3%2B26.1.2.jar)
+
+```text
+python -B modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --check-client-input --check-contract --build-player-adapters
+```
+
+Les quatre cas de protocole et les quatre cas du port client
+passent sur Windows et Linux. Le serveur Paper sous Windows
+charge les canaux du nouveau mode et clôt le cas sans client
+comme non résolu. Le banc Ground observe à nouveau son
+arrivée, son obstruction et son arrêt. Son lanceur utilise
+`--noconsole` pour conserver les lignes de résultats dans un
+processus sans entrée interactive. Le trajet connecté, le
+freinage après révocation et l'intégration de cette mesure dans
+les reçus du noyau restent à qualifier.
+[Paper, options de lancement](https://docs.papermc.io/paper/reference/cli-arguments/)
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest
