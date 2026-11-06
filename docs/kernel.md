@@ -6341,3 +6341,75 @@ Linux. Les quatre catégories passent sous ASan/UBSan Linux. Formatage et
 nommage de l'unité contrôlés. Le pilote opté inclut 512 et écrit sur stdout.
 CSV, piles et FlameGraphs occupent ensemble moins de 1 Mio dans l'arbre
 de validation existant. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="ground-proposal-index"></a>
+
+## Index spatial des propositions Ground — T19b/D86
+
+La source construit un arbre de boîtes englobantes sur des blocs de huit
+IDs consécutifs. La génération par polygone donne des groupes spatialement
+proches. Les ancres restent à leurs positions et dans l'ordre hôte. L'arbre
+implicite traverse les blocs dans l'ordre canonique dans les deux sens, sans
+table d'arêtes ni permutation. Le calcul de distance d'origine vérifie les
+états des blocs restants et chaque durée conserve sa portée déclarée.
+Les variantes de vitesse, support et posture restent des états distincts.
+
+Pour N états et L feuilles, la construction facture O(N+L) visites et
+retient exactement 2L−1 boîtes sous le quota de la source. La requête
+consomme un crédit par boîte visitée et par état examiné, plus les choix
+auxquels l'état peut prétendre. Elle n'alloue aucune mémoire d'index et
+utilise une pile O(log L). Pour V boîtes visitées, S états examinés,
+R états dans la portée maximale et C choix, le travail hors modèle et
+validation vaut O(V+S+R*C). Un ordre dispersé ou une portée couvrant le
+monde peut conduire au pire cas O(N+N*C). La feuille est un format interne.
+
+Un bloc écarté a une séparation par axe dont la moitié dépasse encore
+la portée maximale. Cette marge arithmétique garde les tests près de la
+frontière dans la norme d'origine. Si l'étendue peut faire déborder la
+distance entre deux états, la source conserve le parcours linéaire pour
+renvoyer `numericRange` dans l'ordre attendu. Aucune borne du nouvel index
+ne vaut validation d'une trajectoire. Les quotas peuvent interrompre la
+construction ou la traversée, et les révisions sont contrôlées avant et
+après les rappels de proposition.
+
+Un tri par axe ou le BVH des voisins obligerait à retrouver l'ordre des
+IDs. Une grille fixe demanderait une résolution et une conversion en
+cellules. L'index réutilise les boîtes et les ressources du noyau. Il ne
+partage pas le contrat des observations, spécifique au voisinage.
+[Bentley](https://cs.wmich.edu/gupta/teaching/cs6310/lectureNotes_cs6310/kdtree-bentley.pdf),
+[Samet](https://cs.umd.edu/~hjs/pubs/SameCSUR84-ocr.pdf),
+[Guttman](https://www.cs.princeton.edu/courses/archive/fall08/cos597B/papers/rtrees.pdf),
+[norme libstdc++](https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-13.3.0/libstdc++-v3/include/c_global/cmath).
+
+| Portée Ground | Crédits D85 → D86 | Pic requête D85 → D86 (o) | Recherche et préparation D85 → D86 (ms) |
+| ---: | ---: | ---: | ---: |
+| 64 | 312 969 → 276 405 | 47 480 → 50 216 | 126,5 → 123,6 |
+| 128 | 864 223 → 605 485 | 86 616 → 92 040 | 258,9 → 254,0 |
+| 256 | 2 590 539 → 1 266 190 | 164 888 → 175 784 | 571,4 → 564,1 |
+| 512 | 8 538 403 → 2 591 958 | 322 328 → 344 168 | 1 286,7 → 1 062,9 |
+
+À 512, la recherche utilise 69,6 % de crédits en moins. Les 455 boîtes
+ajoutent 21 840 octets à la source en une allocation, environ 12 octets
+par état et 6,8 % du pic de requête. La génération passe de 8 397 à 10 445
+crédits. Les 1 821 états vus et les 137 757 contrôles physiques restent
+identiques. À toutes les portées, les longueurs, phases et compteurs
+physiques correspondent à D85. Les compteurs Volume restent identiques.
+
+Les temps sont des médianes de trois répétitions, dans le même arbre
+GCC Debug sous WSL. La médiane Ground à 512 baisse de 17,4 %. Celle de
+Volume, témoin inchangé, varie de 131,2 à 122,7 ms. Les deux captures
+optées reprennent `cpu-clock:u` à 199 Hz et des piles DWARF de 4 Kio.
+Elles totalisent 826 échantillons Ground et 259 Volume, sans perte
+signalée. `prepareMovement` est présent dans 75,4 % du poids Ground
+contre 67,6 % en D85. Cette part inclut les appels sous la traversée
+de l'index et renseigne sur le coût restant du contrôle physique.
+Les CSV, piles et SVG optés occupent ensemble moins de 1,4 Mio.
+
+**Validation.** L'oracle exhaustif compare en ordre les propositions
+et `describe` dans les deux sens, avec variantes colocalisées et portées
+limites. Les autres cas vérifient le débordement, le quota, l'arrêt et
+les révisions. Les quatre catégories et 22 régressions passent sous
+Windows et Linux. Sept exécutions ciblées passent sous ASan/UBSan.
+Formatage et nommage sont vérifiés. Le banc utilise un monde déjà fourni
+et prépare encore tout le chemin. Le chargement régional et le
+raffinement restent à qualifier. Voir les [commandes](../tools/test/DEVELOPMENT.md).

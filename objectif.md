@@ -52,8 +52,49 @@ des trajets partiels relèvent de tranches ultérieures.
   traitement des recouvrements. La source Ground est immuable.
   [Guttman](https://www.cs.princeton.edu/courses/archive/fall08/cos597B/papers/rtrees.pdf).
 
-### Prochaine action
+### P01 — Bornes hiérarchiques dans l'ordre canonique
 
-Auditer la génération des états, les conditions numériques de l'ancienne
-énumération et le BVH existant. Écrire l'oracle de parité et arrêter le
-contrat de filtrage sous quotas avant de modifier la source Ground.
+Les ancres gardent l'ordre hôte. Le maillage produit ensuite des blocs
+contigus de points et de variantes par polygone. L'index groupe les IDs
+consécutifs en petites feuilles et agrège leurs boîtes. Parcourir les
+feuilles de gauche à droite conserve les IDs et l'ordre sans tri, tableau
+de candidats ni arêtes retenues. Une génération spatialement dispersée
+peut empêcher l'élagage. Le pire cas reste linéaire en nombre d'états
+avant les choix. La taille de feuille fixe le format interne de l'index.
+
+Un tri par axe à la Bentley réclamerait une permutation et un mécanisme
+de restitution de l'ordre. Un quadrillage à la Samet introduirait une
+résolution de cellule et des cas de précision en coordonnées étendues.
+Les bornes englobantes de Guttman donnent la logique de filtrage sans
+avoir besoin de mises à jour ni de recouvrement entre ensembles d'IDs.
+Le BVH du voisinage confirme l'intérêt des bornes. Son partitionnement
+médian réordonne les objets et son API de snapshot valide des règles
+propres aux acteurs. On réutilise `Aabb` et les quotas communs.
+
+Le filtrage utilise une séparation par axe nettement supérieure à la
+portée maximale. Il n'effectue aucune décision de faisabilité à la
+frontière. La norme existante décide toujours la portée de chaque état
+et option. Si l'étendue globale ne permet pas d'exclure un débordement de
+la norme par une borne simple, conserver le balayage en ordre afin de
+préserver `numericRange`, même pour une destination trop éloignée.
+Les visites et la construction sont facturées aux quotas existants.
+[Norme utilisée par libstdc++](https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-13.3.0/libstdc++-v3/include/c_global/cmath).
+
+### P02 — Garder le filtrage mesuré et ouvrir la résidence régionale
+
+Le parcours indexé atteint 2 591 958 crédits à 512 pour une cible de
+4 269 201, avec les mêmes 137 757 contrôles. L'index ajoute une allocation
+de 21 840 octets à cette portée. Le temps de recherche/préparation passe
+de 1 286,7 à 1 062,9 ms en Debug WSL. Le coût physique reste dominant.
+Conserver cette implémentation et qualifier ensuite la résidence d'une
+fenêtre régionale. Une seconde optimisation locale ne libérerait pas
+les données d'un trajet en cours. Detour, HPA* et VDB, comparés en
+[D85](docs/kernel.md#long-distance-baseline), encadrent cette séparation.
+
+### Validation et prochaine action
+
+La [preuve D86](docs/kernel.md#ground-proposal-index) conserve les mesures,
+la comparaison à D85 et la portée des vérifications. Les 26 tests ciblés
+passent sous Windows et Linux. Sept cas passent sous ASan/UBSan.
+Nommage et formatage sont vérifiés. Les deux captures optées sont générées.
+Ouvrir T19c pour préparer un passage régional à la fois.

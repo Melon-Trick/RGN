@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T19b/D86 indexe les propositions Ground. Cibler
+`^rgn[.](ground-proposal-|ground-levels-|long-distance-|movement-graph-(ground|repair|resources|validity)$|navigation-session-(native|native-dstar|native-original|mobile-native|mobile-original)$|joined-movement-(journey|rotated)$|navigation-(journeys|repaired-preparation)$)`.
+Sous Linux, rejouer `parity`, `boundaries`, `resources` et `revisions` avec
+`rgn.ground-proposal-sanitized`, `ground` avec `rgn.long-distance-sanitized`
+et `ground`/`repair` avec `rgn.movement-graph-sanitized`. Comparer les compteurs
+du pilote D85 par provider et par portée, avec trois répétitions par timing.
+Les captures optées D86 résident dans `build/gradle/validation/long-distance-index`.
+
 T19a/D85 couvre le banc de longue distance à portes alternées.
 Cibler `^rgn[.](long-distance-|ground-levels-(frame|relief)$|volume-movement-(routes|validity)$|navigation-(journeys|snapshot-admission)$)`
 sur Windows et Linux. Rejouer `ground`, `volume`, `coverage` et `resources`
