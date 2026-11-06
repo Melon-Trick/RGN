@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T25a reconstruit `rgn.steering-target-contracts`,
+`rgn.steering-execution-contracts` et `rgn.studio-force`.
+Filtres noyau
+`^rgn[.](steering-target-(queue-|formation-|flock-|composition$)|steering-execution-(speed-limit-|continuation-))`
+et Studio `^rgn[.]studio-force-(queue-|formation-|local-|flock-)`.
+Sous ASan/UBSan, exécuter `queue-order` et `queue-braking`
+dans `rgn.steering-target-sanitized`, puis `queue-motion`
+et `queue-blocked` dans `rgn.studio-force-sanitized`.
+
 T24z reconstruit `rgn.steering-target-contracts`,
 `rgn.steering-axes-contracts`, `rgn.steering-execution-contracts`
 et `rgn.studio-force`. Filtres noyau

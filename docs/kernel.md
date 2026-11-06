@@ -7192,6 +7192,68 @@ catégories passent sous ASan/UBSan. Le formatage et le
 nommage ont été vérifiés sur les fichiers touchés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="local-queue"></a>
+
+## Suivi longitudinal d'une file locale — T25a
+
+`evaluateQueue` lit le rang de l'agent et celui de son
+prédécesseur dans un ordre que l'hôte publie. La tête
+conserve son guidage. L'ordre et la population sont
+révisés et l'observation courante est vérifiée. Les
+indices sont uniques par contrat de publication. Les
+autres corps ne changent pas le prédécesseur et restent
+considérés par l'évitement.
+
+L'axe local est fourni par l'hôte. La distance signée
+entre les enveloppes projetées prend la face arrière
+du prédécesseur et la face avant du suiveur. Les
+différences se calculent avant la projection avec un
+arrondi conservatif. Le temps de suivi accroît l'écart
+préféré avec la vitesse avant du suiveur. La consigne
+ajoute à la vitesse avant du prédécesseur une
+correction proportionnelle à l'erreur d'écart.
+
+Le résultat donne MOVE_VELOCITY et une limite de vitesse
+terminale. Cette limite est le minimum entre la vitesse
+de croisière et la borne de freinage uniforme déduite
+de l'écart disponible, après soustraction de l'écart
+minimal. La consigne reste dans le sens de la file.
+Le profil, ORCA et l'hôte vérifient la phase entière
+et son repli. L'ordre sur un tronçon courbe dépend
+du guidage hôte. Le résolveur exige des vitesses
+observées et un axe applicable à la paire.
+
+Suivre le voisin le plus proche changerait de cible
+en croisant une autre file. Réserver des créneaux
+introduirait une coordination et une preuve d'admission
+distinctes. Le temps de suivi, l'amortissement et
+l'interaction par prédécesseur s'appuient sur les
+références suivantes. La loi retenue combine une
+correction linéaire et une borne de freinage.
+[Reynolds, Leader Following](https://www.red3d.com/cwr/steer/LeaderFollow.html) ·
+[Treiber et al., suivi longitudinal](https://arxiv.org/abs/cond-mat/0002177) ·
+[Seyfried et al., déplacement en file](https://arxiv.org/abs/physics/0506170)
+
+La tête consomme un crédit et un suiveur deux, en
+O(1) travail et mémoire locale. Aucune allocation ni
+copie de l'ordre. L'hôte peut partager le même ordre
+et snapshot entre agents. La préparation physique
+et la publication du snapshot ont leurs propres coûts.
+
+Les bancs Ground et Volume appliquent un freinage,
+une attente et une reprise sous la même autorité.
+Le prédécesseur passe d'une immobilité à une translation
+continue, puis le suiveur repart quand l'écart s'ouvre.
+Trois décisions utilisent six crédits et le parcours,
+arrêt final compris, utilise quatorze pas physiques.
+Un obstacle refuse l'approche avant le premier pas.
+
+Les quatre nouvelles catégories et les vingt-quatre
+régressions ciblées passent sous Windows et Linux.
+Les quatre nouvelles catégories passent sous ASan/UBSan.
+Le formatage et le nommage des fichiers touchés sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

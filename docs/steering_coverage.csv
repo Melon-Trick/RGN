@@ -40,7 +40,7 @@ id,intent,family,placement,mechanism,limitations,proof
 38,COHERE,Voisinage et coordination,composee,Déplacement moyen vers les membres puis MOVE_VELOCITY,"Rayon public et snapshot physique partagé",docs/kernel.md#local-flock
 39,ALIGN,Voisinage et coordination,composee,Moyenne des vitesses linéaires observées puis MOVE_VELOCITY,"Les observations de position seule ne donnent aucune vitesse",docs/kernel.md#local-flock
 40,FLOCK,Voisinage et coordination,composee,"Moyenne pondérée de SEPARATE, COHERE et ALIGN","Phases physiques Ground et Volume avec évitement du voisinage entier",docs/kernel.md#local-flock
-41,QUEUE,Voisinage et coordination,differee,,"Primitives de voisinage puis compositions/coordination : agents observés, index partagé, règles de passage/formations/réservations. FLOCK réutilise séparation/cohésion/alignement.",
+41,QUEUE,Voisinage et coordination,composee,Prédécesseur révisé puis MOVE_VELOCITY avec limite terminale,"Écart entre enveloppes projetées, attente et reprise physiques en Ground et Volume",docs/kernel.md#local-queue
 42,SLOT_FOLLOW,Voisinage et coordination,composee,Affectation révisée puis MAINTAIN_RANGE,"Vérification du corps et du repère, réaffectation au prochain mouvement admis",docs/kernel.md#formation-reference
 43,FORMATION_CENTER,Voisinage et coordination,composee,Centre cinématique de la liste déclarée puis MAINTAIN_RANGE,"Snapshot partagé, vitesses connues et quotas explicites",docs/kernel.md#formation-reference
 44,FORMATION_SLOT,Voisinage et coordination,composee,Décalage cinématique dans le repère puis MAINTAIN_RANGE,"Translation et rotation du repère, approche physique Ground et Volume",docs/kernel.md#formation-reference

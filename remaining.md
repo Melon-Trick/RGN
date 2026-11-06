@@ -287,6 +287,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24z](docs/kernel.md#formation-reference) résout le centre et les
   emplacements d'une formation révisée. Le suivi physique qualifie
   la réaffectation et le refus d'approche en Ground et Volume.
+  [T25a](docs/kernel.md#local-queue) compose le suivi du prédécesseur,
+  l'écart entre gabarits et la limite terminale. Les reçus qualifient
+  le freinage, l'attente et la reprise sur support et en volume.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

@@ -7,6 +7,7 @@
 #include <rgn/movement/movement_builder.h>
 #include <rgn/motion/flock.h>
 #include <rgn/motion/formation.h>
+#include <rgn/motion/queue.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <charconv>
@@ -207,6 +208,7 @@ struct LocalSetup {
     std::optional<MovementAnchorBoundary> anchorBoundary{};
     std::optional<FleeSettings> flee{};
     double peerDistance{6};
+    const ForceTraceGuard* traceGuard{};
 };
 
 struct LocalFixture {
@@ -218,6 +220,7 @@ struct LocalFixture {
                 ground ? std::vector<Platform>{{-12, edge, -12, 12}} : std::vector<Platform>{},
                 setup.anchorBoundary),
           neighbor(scene.physics.shape, localNeighbor(ground, until, setup.peerDistance)),
+          traceGuard(setup.traceGuard ? *setup.traceGuard : neighbor),
           host(scene,
                scene,
                {1},
@@ -230,7 +233,7 @@ struct LocalFixture {
                         ground ? ForceConstraint::support : ForceConstraint::freeSpace),
                nullptr,
                nullptr,
-               &neighbor,
+               &traceGuard,
                ForceLocalSettings{frame, 124, 1}),
           world(host),
           model(MovementBuilder(ground ? demonstration::walking({4, 10, 6, 2}, {1, 0, 0})
@@ -263,7 +266,7 @@ struct LocalFixture {
     }
     AvoidancePopulationBuild population() {
         WorkContext scratch{navigation, memory};
-        return neighbor.sample(host.snapshot(), scratch);
+        return traceGuard.sample(host.snapshot(), scratch);
     }
     SteeringExecutionBuild prepare(const AvoidancePhaseInput& input) {
         return builder.buildSteeringExecution(execution,
@@ -350,6 +353,7 @@ struct LocalFixture {
     Memory memory;
     SceneWorld scene;
     LinearNeighbor neighbor;
+    const ForceTraceGuard& traceGuard;
     ForceHost host;
     ForceSteeringWorld world;
     std::shared_ptr<const MovementModel> model;
@@ -1072,6 +1076,147 @@ void formationBlocked() {
                     && result.refusal == MovementRefusal::collision && !f.execution
                     && f.host.physicsSteps == 0 && f.host.snapshot().state == before.state,
                 "obstacle rejects the proposed approach before any actuation");
+    }
+}
+
+// One continuous test trajectory. The displacement promise covers both
+// segments, and each segment publishes its own population identity.
+class QueuePeer final : public ForceTraceGuard {
+public:
+    explicit QueuePeer(bool ground)
+        : ForceTraceGuard(externalSettings().trace, 0, externalSettings().holdDuration),
+          stopped_(shape_, segment(ground, false)), moving_(shape_, segment(ground, true)) {}
+    bool observationsAvailable(double time) const noexcept override {
+        return active(time).observationsAvailable(time);
+    }
+    std::optional<SourceRevision> boundsRevision() const noexcept override {
+        return stopped_.boundsRevision();
+    }
+
+private:
+    static LinearNeighborSettings segment(bool ground, bool moving) {
+        auto settings = localNeighbor(ground, {}, moving ? 4.25 : 4.5);
+        settings.velocity = moving ? Vec3{.5, 0, 0} : Vec3{};
+        if (moving)
+            ++settings.populationIdentity;
+        return settings;
+    }
+    const LinearNeighbor& active(double time) const noexcept {
+        return time < .5 ? stopped_ : moving_;
+    }
+    AvoidancePopulationBuild population(const MovementObservation& self,
+                                        WorkContext& context) const override {
+        return active(self.time).sample(self, context);
+    }
+    BodyBoxes shape_{Vec3{.2, .2, .2}};
+    LinearNeighbor stopped_, moving_;
+};
+
+void queueMotion() {
+    for (const bool ground : {true, false}) {
+        QueuePeer peer(ground);
+        LocalSetup setup;
+        setup.velocity = {.5, 0, 0};
+        setup.traceGuard = &peer;
+        LocalFixture f(ground, {}, 12, setup);
+        const std::array<std::size_t, 2> order{1, 0};
+        constexpr SourceRevision revision{141, 1};
+        const QueueSettings settings{4.125, .25, 2, 1.5, 4};
+        std::uint64_t targetWork{};
+        for (unsigned phase = 0; phase < 3; ++phase) {
+            const auto before = f.host.snapshot();
+            const auto sample = f.population();
+            require(sample.population.has_value(), "same queue and avoidance snapshot");
+            const auto& population = *sample.population;
+            const auto& source = *population.source();
+            const QueueObservation observed{
+                before, 1, revision, {LocalFixture::frame, before.time}, {1, 0, 0}};
+            const auto used = f.navigation.used();
+            const auto chosen = evaluateQueue(source,
+                                              {revision, source.description().revision, order},
+                                              observed,
+                                              settings,
+                                              f.navigation);
+            targetWork += f.navigation.used() - used;
+            require(chosen.preference && chosen.preference->predecessor.value == 2
+                        && (phase < 2 ? chosen.preference->terminalSpeedLimit == 0
+                                      : chosen.preference->terminalSpeedLimit > 0),
+                    "stop before moving again when the observed gap opens");
+            f.intent = {};
+            f.intent.drive = chosen.preference->drive;
+            f.intent.terminalSpeedLimit = chosen.preference->terminalSpeedLimit;
+            const AvoidancePhaseInput avoidance{population, 0, {}, nullptr, true, f.plane};
+            if (phase == 0) {
+                require(f.prepare(avoidance).status == MovementStatus::ready && f.execution,
+                        "admit the queue's initial braking phase");
+                f.tick(ExecutionEvent::began);
+            } else {
+                const auto continuation =
+                    f.builder.continueSteeringExecution(*f.execution,
+                                                        f.world,
+                                                        f.model,
+                                                        f.registry,
+                                                        f.intent,
+                                                        before,
+                                                        .5,
+                                                        &avoidance,
+                                                        f.world.boundaryPermit());
+                require(continuation.preparation.status == MovementStatus::ready
+                            && continuation.proposal.command
+                            && continuation.proposal.command->execution() == LocalFixture::grant,
+                        "queue holds and restarts under the same authority");
+                f.settle(*continuation.proposal.command, ExecutionEvent::began);
+            }
+            f.advancePhase(true);
+            const auto after = f.host.snapshot();
+            require(bool(after.state.support) == ground && after.owner == LocalFixture::grant
+                        && (phase < 2 ? after.state.velocity == Vec3{}
+                                      : after.state.velocity.x > 0
+                                            && after.state.position.x > before.state.position.x),
+                    "physical observation confirms braking, waiting and restart");
+        }
+        const auto end = settleSpatialStop(f);
+        require(!end.owner && end.state.velocity == Vec3{} && targetWork == 6,
+                "same authority settles the queue's stop");
+        std::printf("queue %s target_work=%llu steps=%llu\n",
+                    ground ? "ground" : "volume",
+                    static_cast<unsigned long long>(targetWork),
+                    static_cast<unsigned long long>(f.host.physicsSteps));
+    }
+}
+
+void queueBlocked() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground);
+        const auto before = f.host.snapshot();
+        const auto origin = before.state.position;
+        f.scene.physics.obstacles = {
+            *Aabb::fromCorners(origin + Vec3{.35, -.3, -.3}, origin + Vec3{.5, .3, .3})};
+        const auto sample = f.population();
+        require(sample.population.has_value(), "queue obstruction fixture");
+        const auto& population = *sample.population;
+        const auto& source = *population.source();
+        const std::array<std::size_t, 2> order{1, 0};
+        const QueueOrder queue{{141, 1}, source.description().revision, order};
+        QueueObservation observed{
+            before, 1, {141, 2}, {LocalFixture::frame, before.time}, {1, 0, 0}};
+        const QueueSettings settings{1, .25, 2, 1.5, 4};
+        const auto stale = evaluateQueue(source, queue, observed, settings, f.navigation);
+        require(stale.status == SteeringStatus::staleTarget && !stale.preference,
+                "stale order cannot prepare a physical phase");
+        observed.order = queue.revision;
+        const auto chosen = evaluateQueue(source, queue, observed, settings, f.navigation);
+        require(chosen.preference.has_value(),
+                "valid queue preference is independent of obstacles");
+        f.intent = {};
+        f.intent.drive = chosen.preference->drive;
+        f.intent.terminalSpeedLimit = chosen.preference->terminalSpeedLimit;
+        const AvoidancePhaseInput avoidance{population, 0, {}, nullptr, true, f.plane};
+        const auto result = f.prepare(avoidance);
+        require(result.status == MovementStatus::refused
+                    && result.refusal == MovementRefusal::collision && !f.execution
+                    && f.host.physicsSteps == 0 && f.host.snapshot().state == before.state,
+                "the obstacle rejects the queue approach before actuation");
     }
 }
 
@@ -2148,6 +2293,10 @@ int main(int argc, char** argv) {
             formationMotion();
         else if (category == "formation-blocked")
             formationBlocked();
+        else if (category == "queue-motion")
+            queueMotion();
+        else if (category == "queue-blocked")
+            queueBlocked();
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

@@ -10,8 +10,8 @@ SteeringOffsetResult resolveFormationSlot(const SteeringFrameObservation& frame,
     if (!work.consume(1))
         return {SteeringStatus::workLimit, {}};
     if (!steering_detail::validFormationEpoch(expected)
-        || !steering_detail::validFormationRevision(slotFormation)
-        || !steering_detail::validFormationRevision(frame.revision))
+        || !steering_detail::validSteeringRevision(slotFormation)
+        || !steering_detail::validSteeringRevision(frame.revision))
         return {SteeringStatus::invalidInput, {}};
     if (slotFormation != expected.formation || frame.revision != expected.formation)
         return {SteeringStatus::staleTarget, {}};

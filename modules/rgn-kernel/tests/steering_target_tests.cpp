@@ -3,6 +3,7 @@
 #include <rgn/motion/avoidance.h>
 #include <rgn/motion/flock.h>
 #include <rgn/motion/formation.h>
+#include <rgn/motion/queue.h>
 #include "support/tracking_resource.h"
 #include <array>
 #include <cmath>
@@ -782,6 +783,99 @@ void formationRevisions() {
             "only a current snapshot, frame and assignment resolve the body slot");
     std::printf("formation assignment work=%llu\n", static_cast<unsigned long long>(work.used()));
 }
+void queueOrder() {
+    NeighborhoodFixture f;
+    const std::array actors{f.actor(1, {}, {1, 0, 0}),
+                            f.actor(2, {2, 0, 0}, {.5, 0, 0}),
+                            f.actor(3, {1, 0, 0}),
+                            f.actor(4, {4, 0, 0}, {1, 0, 0})};
+    const auto snapshot = f.make(actors);
+    const auto& source = *snapshot.source();
+    const auto population = source.description().revision;
+    const std::array<std::size_t, 3> first{3, 1, 0};
+    const std::array<std::size_t, 2> second{3, 0}, duplicate{0, 0};
+    const QueueOrder initial{{140, 1}, population, first};
+    const QueueOrder changed{{140, 2}, population, second};
+    QueueObservation observed{actors[0].observation, 2, initial.revision, {f.frame, 2}, {2, 0, 0}};
+    const QueueSettings settings{.5, .5, 2, 3, 2};
+    WorkBudget work(5);
+    const auto following = evaluateQueue(source, initial, observed, settings, work);
+    const QueueObservation head{
+        actors[3].observation, 0, initial.revision, observed.epoch, observed.forward};
+    const auto leading = evaluateQueue(source, initial, head, settings, work);
+    require(
+        following.status == SteeringStatus::ready && following.preference
+            && following.preference->predecessor.value == 2
+            && std::abs(following.preference->gap - 1.75) < 1e-12
+            && near(std::get<SteeringVelocityTarget>(following.preference->drive.target).velocity,
+                    {.875, 0, 0})
+            && leading.status == SteeringStatus::ready && !leading.preference,
+        "follow the order, ignore a closer outsider and preserve head guidance");
+    observed.order = changed.revision;
+    observed.rank = 1;
+    const auto revised = evaluateQueue(source, changed, observed, settings, work);
+    require(revised.preference && revised.preference->predecessor.value == 4
+                && near(std::get<SteeringVelocityTarget>(revised.preference->drive.target).velocity,
+                        {2.375, 0, 0})
+                && work.used() == 5,
+            "fresh rank follows the new predecessor using constant work");
+    WorkBudget shortWork(1);
+    const auto limited = evaluateQueue(source, changed, observed, settings, shortWork);
+    const auto stale = evaluateQueue(source, initial, observed, settings, f.work);
+    auto newerSelf = observed.self;
+    ++newerSelf.version;
+    const auto staleSelf =
+        evaluateQueue(source,
+                      changed,
+                      {newerSelf, observed.rank, observed.order, observed.epoch, observed.forward},
+                      settings,
+                      f.work);
+    const auto repeated =
+        evaluateQueue(source, {observed.order, population, duplicate}, observed, settings, f.work);
+    observed.forward = {-1, 0, 0};
+    const auto reversed = evaluateQueue(source, changed, observed, settings, f.work);
+    require(limited.status == SteeringStatus::workLimit && !limited.preference
+                && stale.status == SteeringStatus::staleTarget && !stale.preference
+                && staleSelf.status == SteeringStatus::staleTarget && !staleSelf.preference
+                && repeated.status == SteeringStatus::invalidInput && !repeated.preference
+                && reversed.status == SteeringStatus::invalidInput && !reversed.preference,
+            "reject short work, old order, duplicate link and inconsistent direction");
+}
+
+void queueBraking() {
+    NeighborhoodFixture f;
+    const auto self = f.actor(1, {1024, 0, 0}, {.5, 0, 0});
+    const auto stopped = f.actor(2, {1025.25, 0, 0});
+    auto moving = f.actor(2, {1025.625, 0, 0}, {.5, 0, 0});
+    moving.envelope = *Aabb::fromCorners({1025.375, -.125, -.125}, {1025.75, .125, .125});
+    const QueueSettings settings{1, 0, 2, 3, .125};
+    const std::array<std::size_t, 2> order{1, 0};
+    const QueueObservation observed{self.observation, 1, {140, 1}, {f.frame, 2}, {1, 0, 0}};
+    const auto sample = [&](NeighborObservation leader) {
+        const std::array actors{self, leader};
+        const auto snapshot = f.make(actors, {2048, 8, 8});
+        const auto& source = *snapshot.source();
+        return evaluateQueue(source,
+                             {observed.order, source.description().revision, order},
+                             observed,
+                             settings,
+                             f.work);
+    };
+    const auto stop = sample(stopped);
+    const auto resume = sample(moving);
+    require(stop.preference && stop.preference->gap <= 1 && stop.preference->terminalSpeedLimit == 0
+                && std::get<SteeringVelocityTarget>(stop.preference->drive.target).velocity
+                       == Vec3{}
+                && resume.preference && std::abs(resume.preference->gap - 1.25) < 1e-12
+                && std::abs(resume.preference->terminalSpeedLimit - .25) < 1e-12
+                && near(std::get<SteeringVelocityTarget>(resume.preference->drive.target).velocity,
+                        {.25, 0, 0}),
+            "gap uses hull faces, stops at minimum and caps restart with braking distance");
+    moving.knowledge = NeighborKnowledge::positionOnly;
+    const auto unknown = sample(moving);
+    require(unknown.status == SteeringStatus::missingTargetMotion && !unknown.preference,
+            "missing leader velocity is explicit");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -820,6 +914,10 @@ int main(int argc, char** argv) {
             formationSlots();
         else if (name == "formation-revisions")
             formationRevisions();
+        else if (name == "queue-order")
+            queueOrder();
+        else if (name == "queue-braking")
+            queueBraking();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

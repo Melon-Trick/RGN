@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../detail/flock_sample.h"
+#include "../detail/steering_snapshot.h"
 #include "../detail/vector_mean.h"
 #include <rgn/motion/avoidance.h>
 #include <rgn/support/interval_arithmetic.h>
@@ -15,11 +16,6 @@ bool nonnegative(double value) noexcept {
 bool valid(const FlockInfluence& influence) noexcept {
     return nonnegative(influence.radius) && nonnegative(influence.weight)
            && (influence.weight == 0 || influence.radius > 0);
-}
-bool sameObservation(const MovementObservation& left, const MovementObservation& right) noexcept {
-    return left.body.value == right.body.value && left.source == right.source
-           && left.version == right.version && left.time == right.time && left.state == right.state
-           && left.owner == right.owner;
 }
 std::optional<Aabb> queryEnvelope(Vec3 position, double radius, double hull) noexcept {
     using namespace interval_detail;
@@ -84,7 +80,7 @@ FlockResult evaluateFlock(const AvoidancePopulation& population,
         return fail(NeighborStatus::incompatibleFrame);
     const auto actors = source->observations();
     if (membership.population != description.revision
-        || !sameObservation(actors[selfIndex].observation, observation))
+        || !steering_detail::sameSteeringObservation(actors[selfIndex].observation, observation))
         return fail(NeighborStatus::stale);
     const auto group = membership.groups[selfIndex];
     if (group == 0)
