@@ -45,26 +45,23 @@ bool Camera::frame(const Aabb& box, double aspect) noexcept {
     distance_ = distance;
     return true;
 }
-std::optional<CameraMatrices> Camera::matrices(double aspect) const noexcept {
-    if (!settings_.valid() || !std::isfinite(aspect) || aspect <= 0 || !std::isfinite(distance_)
-        || distance_ <= 0 || !target_.finite())
+namespace {
+std::optional<CameraMatrices> makeMatrices(
+    const CameraSettings& settings, double aspect, Vec3 origin, Vec3 eye, Vec3 direction) noexcept {
+    if (!settings.valid() || !std::isfinite(aspect) || aspect <= 0 || !origin.finite())
         return {};
     // O(1) arithmetic/storage, no allocations. Translation uses a local eye,
     // never subtraction of two float world positions. Matrix conversion can
     // still lose local precision; this is not a long-distance navigation proof.
-    const auto eye = Vec3{std::cos(settings_.yaw) * std::cos(settings_.pitch),
-                          std::sin(settings_.pitch),
-                          std::sin(settings_.yaw) * std::cos(settings_.pitch)}
-                     * distance_;
-    const auto forward = (eye * -1).unit();
+    const auto forward = direction.unit();
     if (!forward)
         return {};
     const auto right = cross(*forward, Vec3{0, 1, 0}).unit();
     if (!right)
         return {};
     const auto up = cross(*right, *forward);
-    const auto t = 1 / std::tan(settings_.fieldOfView / 2), n = settings_.nearPlane,
-               f = settings_.farPlane;
+    const auto t = 1 / std::tan(settings.fieldOfView / 2), n = settings.nearPlane,
+               f = settings.farPlane;
     const std::array<double, 16> view{right->x,
                                       up.x,
                                       -forward->x,
@@ -97,7 +94,7 @@ std::optional<CameraMatrices> Camera::matrices(double aspect) const noexcept {
                                             0,
                                             -2 * f * n / (f - n),
                                             0};
-    CameraMatrices result{{}, {}, target_};
+    CameraMatrices result{{}, {}, origin};
     for (std::size_t i = 0; i < view.size(); ++i) {
         if (!std::isfinite(view[i]) || !std::isfinite(projection[i])
             || std::abs(view[i]) > std::numeric_limits<float>::max()
@@ -107,5 +104,20 @@ std::optional<CameraMatrices> Camera::matrices(double aspect) const noexcept {
         result.projection[i] = static_cast<float>(projection[i]);
     }
     return result;
+}
+} // namespace
+
+std::optional<CameraMatrices> Camera::matrices(double aspect) const noexcept {
+    if (!std::isfinite(distance_) || distance_ <= 0)
+        return {};
+    const auto eye = Vec3{std::cos(settings_.yaw) * std::cos(settings_.pitch),
+                          std::sin(settings_.pitch),
+                          std::sin(settings_.yaw) * std::cos(settings_.pitch)}
+                     * distance_;
+    return makeMatrices(settings_, aspect, target_, eye, eye * -1);
+}
+std::optional<CameraMatrices>
+Camera::playerMatrices(double aspect, Vec3 eye, Vec3 forward) const noexcept {
+    return makeMatrices(settings_, aspect, eye, {}, forward);
 }
 } // namespace rgn::studio

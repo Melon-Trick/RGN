@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/journey.h"
+#include "presentation/camera.h"
+#include <numbers>
 #include <cstdio>
 #include <set>
 #include <stdexcept>
@@ -763,6 +765,125 @@ void editResources() {
                 && held.physicalUsed() == scarce.physicalWork,
             "candidate settings cannot renew old stop grant or fake release/publication");
 }
+void gazeAngles() {
+    constexpr auto pi = std::numbers::pi;
+    const GazeSettings settings{1, 1, .25, .75, 2, 1, 1, 4};
+    const GazeAngles current{pi - .1, 0}, free{-pi + .2, .4};
+    const auto bounded = advanceGaze(current, free, {}, {}, settings, .1);
+    require(std::abs(std::remainder(bounded.yaw - current.yaw, 2 * pi) - .2) < 1e-12
+                && bounded.pitch == .1,
+            "free look follows shortest yaw across wrap under both rate limits");
+    const auto settled = advanceGaze(bounded, free, {}, {}, settings, 1);
+    require(settled.yaw == free.yaw && settled.pitch == free.pitch,
+            "easy passage preserves a lateral interest");
+    const auto above =
+        advanceGaze(settled, free, {}, GazeCue{{0, 1, 0}, GazeLandmark::reception, 1}, settings, 2);
+    require(above.yaw == settled.yaw && above.pitch == settings.maximumPitch,
+            "vertical target preserves azimuth and respects the pitch limit");
+    const auto frozen = advanceGaze(settled, free, {}, {}, settings, 0);
+    require(frozen.yaw == settled.yaw && frozen.pitch == settled.pitch,
+            "zero frame time does not rotate the view");
+    const Vec3 eye{1e12, 8, -1e12};
+    Camera camera({0, 0, 1, .1, 100, 1});
+    const auto view = camera.playerMatrices(1, eye, gazeDirection(above));
+    require(view && view->origin == eye && view->view[12] == 0 && view->view[13] == 0
+                && view->view[14] == 0 && !camera.playerMatrices(1, eye, {0, 1, 0}),
+            "player camera uses the observed eye as local origin with a valid basis");
+}
+
+void gazeJourneys() {
+    for (const bool mixed : {false, true}) {
+        auto geometry = scene(mixed ? defaultMixedPreview() : defaultPreview());
+        auto config = mixed ? defaultMixedJourneySettings() : defaultJourneySettings();
+        config.gaze->horizon = .75;
+        SceneJourney journey(
+            geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+        require(journey.plan(), "start authored passage");
+        ready(journey);
+        bool free = false, takeoff = false, airborne = false, reception = false, aimed = false;
+        GazeAngles angles{std::numbers::pi, 0};
+        for (unsigned tick = 0; tick < 4096 && journey.phase() != JourneyPhase::arrived; ++tick) {
+            const auto state = journey.view();
+            require(!state.gazeUnavailable, "complete cue track available");
+            const auto eye = state.observation.state.position + Vec3{0, config.gaze->eyeHeight, 0};
+            angles = advanceGaze(
+                angles, {std::numbers::pi, 0}, eye, state.gaze, *config.gaze, config.physicalStep);
+            if (!state.gaze)
+                free = true;
+            else if (state.gaze->landmark == GazeLandmark::departure) {
+                require(state.observation.state.support && state.gaze->timeRemaining > 0
+                            && state.gaze->timeRemaining <= config.gaze->horizon,
+                        "approach cue comes from supported takeoff within the horizon");
+                takeoff = true;
+                if (const auto direction = (state.gaze->point - eye).unit())
+                    aimed |= dot(gazeDirection(angles), *direction) > .8;
+            } else {
+                require(takeoff && state.gaze->timeRemaining > 0,
+                        "reception cue follows takeoff ahead of observed landing");
+                reception = true;
+            }
+            if (!state.observation.state.support)
+                airborne = true;
+            journey.step();
+            require(journey.phase() != JourneyPhase::failed, "physical route remains executable");
+        }
+        const auto done = journey.view();
+        require(free && takeoff && aimed && airborne && reception
+                    && journey.phase() == JourneyPhase::arrived && !done.gaze
+                    && done.observation.state.support && !done.observation.owner,
+                "camera anticipates takeoff and landing, and arrival is observed independently");
+    }
+}
+
+void gazeLifecycle() {
+    auto geometry = scene();
+    auto config = defaultJourneySettings();
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "start route before interruption");
+    ready(journey);
+    for (unsigned tick = 0;
+         tick < 1024 && !(journey.view().gaze && journey.view().observation.owner);
+         ++tick)
+        journey.step();
+    require(journey.view().gaze.has_value() && journey.view().observation.owner,
+            "old cue exists under the running route");
+    journey.interrupt();
+    require(!journey.view().gaze, "interrupt immediately retires the gaze cue");
+    finish(journey);
+    require(journey.phase() == JourneyPhase::stopped && !journey.view().observation.owner,
+            "observed stop permits an edited profile");
+    auto changed = config;
+    changed.gaze->minimumPassageSpan = 1000;
+    require(journey.requestEdit(geometry.definition(), changed), "stage a relaxed gaze profile");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::published && journey.plan(),
+            "edited source is published before replanning");
+    ready(journey);
+    for (unsigned tick = 0; tick < 4096 && journey.phase() != JourneyPhase::arrived; ++tick) {
+        require(!journey.view().gaze && !journey.view().gazeUnavailable,
+                "new source never reuses the retired hard passage cues");
+        journey.step();
+        require(journey.phase() != JourneyPhase::failed, "edited plan stays physically valid");
+    }
+    require(journey.phase() == JourneyPhase::arrived, "edited route reaches its goal");
+}
+
+void gazeLimits() {
+    auto geometry = scene(defaultMixedPreview());
+    auto config = defaultMixedJourneySettings();
+    config.gaze->maximumPassages = 1;
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "prepare a route with more than one demanding passage");
+    ready(journey);
+    require(journey.view().gazeUnavailable && !journey.view().gaze,
+            "cue capacity failure is explicit and publishes no partial track");
+    finish(journey);
+    require(journey.phase() == JourneyPhase::arrived && !journey.view().observation.owner,
+            "presentation quota cannot take over physical execution");
+}
+
 void mixedJourneys() {
     const auto definition = defaultMixedPreview();
     auto geometry = scene(definition);
@@ -1162,6 +1283,14 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "compound-body")
             compoundBody();
+        else if (category == "gaze-angles")
+            gazeAngles();
+        else if (category == "gaze-journeys")
+            gazeJourneys();
+        else if (category == "gaze-lifecycle")
+            gazeLifecycle();
+        else if (category == "gaze-limits")
+            gazeLimits();
         else if (category == "mixed-journeys")
             mixedJourneys();
         else if (category == "mixed-refusals")

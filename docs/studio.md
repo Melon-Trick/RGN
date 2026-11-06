@@ -1581,6 +1581,56 @@ Le banc est un test du modèle Studio. La politique de regard et le
 pilotage d'un client Minecraft restent ouverts.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="anticipatory-player-gaze"></a>
+
+## Regard anticipé sur les passages exigeants — T27b
+
+Le profil hôte choisit les passages selon la longueur entre les
+extrémités et la sémantique de contact de chaque phase préparée.
+Les repères proviennent de ses extrémités sur support, après le
+lissage. Le plan porte sa révision de monde et le propriétaire
+doit correspondre à l'exécution affichée. Un changement de guide,
+une interruption ou une arrivée retire le repère actif.
+Les transitions de caméra dépendent ainsi du temps vers le passage
+et du contact attendu. Une direction calée en permanence sur le
+déplacement supprimerait le regard libre.
+[Matthis et al., adaptation au terrain](https://pmc.ncbi.nlm.nih.gov/articles/PMC5937949/) ·
+[Patla et Vickers, appuis imposés](https://pubmed.ncbi.nlm.nih.gov/12478404/) ·
+[Diaz et al., approche d'un obstacle](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0192044)
+
+Le bloc `gaze` de `config/journey.json` règle la distance minimale
+du passage, l'horizon d'approche et l'avance de la réception en
+secondes. Il fixe la hauteur d'œil en unités de scène, les vitesses
+de rotation en radians par seconde, l'élévation maximale en radians
+et le nombre maximal de passages. Le catalogue examine le guide
+borné à sa préparation, puis le repère se sélectionne sans
+allocation par recherche binaire. Un dépassement affiche
+« Repères du regard indisponibles » et laisse la caméra au regard
+libre. Le trajet physique garde ses propres quotas et reçus.
+
+La case **Vue joueur** et `--player-view on` utilisent la position
+observée avec la hauteur d'œil configurée. Le panneau **Caméra**
+règle la direction libre. Hors passage exigeant, les angles
+reviennent vers cette direction selon les mêmes limites de
+rotation. En vue subjective, le rendu omet la hitbox du corps
+piloté pour dégager le champ visuel.
+
+Les quatre cas dédiés et huit régressions passent sur Windows et
+Linux. Les quatre cas passent sous ASan/UBSan Linux. Le parcours
+Ground saute et se réceptionne avec un seul propriétaire. Le
+parcours mixte aborde le départ et la réception sur ses jonctions
+sol–vol. Les essais couvrent aussi le passage de la coupure
+angulaire, les observations de fin, l'interruption et le quota.
+Les captures Linux sous Xvfb montrent le regard libre à 0,800 s,
+puis la réception à 2,300 s avec 1,200 s avant le contact prévu.
+Le formatage et le nommage des unités et en-têtes touchés passent.
+Le banc exerce la caméra de Studio avec la locomotion existante.
+La réalisation d'un saut par les touches du client Minecraft reste
+à qualifier. Les limites angulaires peuvent retarder l'orientation
+si le temps disponible est court. Le regard est une consigne
+de présentation et ne constitue pas une preuve d'admission.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="mixed-force-host"></a>
 
 ## Hôte physique de Studio pour contacts mixtes — T18g/D82

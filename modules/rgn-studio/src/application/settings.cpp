@@ -99,6 +99,10 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             accepted = value == "on" || value == "off";
             if (accepted)
                 settings.following = value == "on";
+        } else if (option == "--player-view") {
+            accepted = value == "on" || value == "off";
+            if (accepted)
+                settings.playerView = value == "on";
         } else if (option == "--coordination") {
             accepted = value == "on" || value == "off";
             if (accepted)

@@ -89,6 +89,10 @@ int main() {
         || !refuses({"--local-steering", "retarget", "--following", "on"})
         || !refuses({"--local-steering", "retarget", "--scenario", "forward", "--frames", "12"}))
         return 12;
+    const auto playerView = parseArguments(std::array{"--player-view"sv, "on"sv});
+    if (inherited.settings->playerView || !playerView.settings || !playerView.settings->playerView
+        || !refuses({"--player-view", "yes"}))
+        return 2;
     const std::array explicitArguments{"--width"sv,
                                        "900"sv,
                                        "--frames"sv,

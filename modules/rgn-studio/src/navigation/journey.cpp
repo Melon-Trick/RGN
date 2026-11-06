@@ -43,6 +43,8 @@ bool validStages(const JourneySettings& settings) noexcept {
     const auto& following = settings.following;
     if (settings.mixed && (!settings.volume || smoothing.enabled || following.enabled))
         return false;
+    if (settings.gaze && !settings.gaze->valid())
+        return false;
     const std::array ranges{settings.walk.limits.maximumRange,
                             settings.jump.limits.maximumRange,
                             settings.dash.limits.maximumRange};
@@ -279,7 +281,8 @@ SceneJourney::SceneJourney(PreviewScene& scene,
             settings_.physics,
             nullptr,
             nullptr,
-            neighbor_ ? &*neighbor_ : nullptr) {
+            neighbor_ ? &*neighbor_ : nullptr),
+      gaze_(memory) {
     if (neighbor_ && (!settings_.volume || settings_.mixed || settings_.following.enabled))
         throw std::invalid_argument(
             "External neighbor requires a Volume profile with rest endpoints");
@@ -301,11 +304,23 @@ JourneyView SceneJourney::view() const noexcept {
     auto external = lastNeighbor_;
     if (external)
         external->state.position = external->state.position + origin;
+    std::optional<GazeCue> cue;
+    if (settings_.gaze && execution_
+        && ((phase_ == JourneyPhase::ready && !observation.owner)
+            || (phase_ == JourneyPhase::executing
+                && observation.owner == SourceRevision{attempt_, 1}))) {
+        cue = gaze_.select(observation.source, execution_->report().elapsed, *settings_.gaze);
+        if (cue)
+            cue->point = cue->point + origin;
+    }
     return {observation,
             prediction_,
             external,
             {},
-            neighbor_ ? neighbor_->parts() : std::span<const Aabb>{}};
+            neighbor_ ? neighbor_->parts() : std::span<const Aabb>{},
+            {},
+            cue,
+            gazeUnavailable_};
 }
 namespace {
 // One exact world state alongside the supported graph. Native IDs and edges
@@ -373,6 +388,8 @@ void SceneJourney::retireRoute() noexcept {
     execution_.reset();
     retirePlanner();
     prediction_.clear();
+    gaze_.reset();
+    gazeUnavailable_ = false;
     proposal_.reset();
     smoothing_.reset();
     following_.reset();
@@ -808,6 +825,8 @@ void SceneJourney::found() {
             JourneyProposal{sequence->revision(), sequence->phases().size(), sequence->cost()};
     }
     const auto phases = sequence->phases();
+    if (settings_.gaze)
+        gazeUnavailable_ = !gaze_.prepare(*sequence, *settings_.gaze);
     const auto maximumSegments = settings_.maximumPreviewBytes / sizeof(PredictionSegment);
     if (phases.size() > maximumSegments / settings_.previewSamplesPerAction)
         throw std::length_error("Prediction output byte limit");

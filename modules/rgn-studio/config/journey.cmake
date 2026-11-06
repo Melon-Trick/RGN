@@ -88,4 +88,8 @@ endif()
 if(NOT strategy MATCHES "^[a-zA-Z0-9_.-]+$")
     message(FATAL_ERROR "Invalid strategy token in the owned Studio journey format")
 endif()
+foreach(field minimumPassageSpan horizon receptionLead eyeHeight maximumYawRate maximumPitchRate
+              maximumPitch maximumPassages)
+    string(JSON gaze_${field} GET "${journeySettings}" gaze ${field})
+endforeach()
 configure_file(config/journey.cpp.in generated/journey.cpp @ONLY)

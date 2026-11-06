@@ -30,7 +30,8 @@ public:
     Workspace(const Settings& settings, const PreviewScene& scene, JourneyControl& journey)
         : settings_(settings), scene_(scene), camera_(settings.camera), journey_(journey),
           draft_(scene.definition()), draftSettings_(journey.settings()),
-          draftRevision_(scene.revision()) {}
+          draftRevision_(scene.revision()), freeLook_{settings.camera.yaw, settings.camera.pitch},
+          playerLook_(freeLook_), playerView_(settings.playerView) {}
     void initializeGraphics() override;
     void releaseGraphics() noexcept override;
     ViewCommand draw(const Frame& frame) override;
@@ -47,5 +48,7 @@ private:
     JourneySettings draftSettings_;
     SourceRevision draftRevision_;
     bool invalidBox_{};
+    GazeAngles freeLook_, playerLook_;
+    bool playerView_{};
 };
 } // namespace rgn::studio

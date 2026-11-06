@@ -52,18 +52,19 @@ public:
                          const JourneyView& motion,
                          const CameraMatrices& camera,
                          ViewportSize size,
-                         bool ground) override {
+                         ViewportDisplay display) override {
         if (!admitViewport(size.width, size.height, limits_))
             throw std::length_error("Viewport target limit");
         const auto triangles = scene.triangles();
         const auto* mesh = scene.ground().mesh.get();
-        const auto parts = scene.definition().body.parts();
+        const auto bodyParts = scene.definition().body.parts();
+        const auto parts = display.observedBody ? bodyParts : std::span<const Aabb>{};
         constexpr std::size_t verticesPerBox = 36; // Twelve triangles.
         if (limits_.maximumVertices <= 0)
             throw std::length_error("Viewport vertex limit");
         const auto maximumVertices = static_cast<std::size_t>(limits_.maximumVertices);
         const auto companionParts = !motion.companion               ? std::span<const Aabb>{}
-                                    : motion.companionParts.empty() ? parts
+                                    : motion.companionParts.empty() ? bodyParts
                                                                     : motion.companionParts;
         const auto maximumParts = maximumVertices / verticesPerBox;
         if (parts.size() > maximumParts || companionParts.size() > maximumParts - parts.size())
@@ -83,7 +84,7 @@ public:
                 throw std::length_error("Target marker vertex limit");
             vertices += markerVertices;
         }
-        if (ground) {
+        if (display.ground) {
             if (mesh
                 && mesh->corners().size()
                        > (std::numeric_limits<std::size_t>::max() - vertices) / 2)
@@ -173,7 +174,7 @@ public:
             }
             sgl_end();
         }
-        if (ground) {
+        if (display.ground) {
             sgl_begin_lines();
             sgl_c3f(.25F, .75F, 1.F);
             if (mesh)

@@ -34,7 +34,7 @@ function(configureLocalSteering)
     configure_file(config/local_steering.cpp.in generated/local_steering.cpp @ONLY)
 endfunction()
 configureLocalSteering()
-set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp
+set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp src/presentation/player_gaze.cpp
     src/graphics/viewport_limits.cpp src/scene/preview.cpp src/navigation/journey.cpp
     src/simulation/player_input.cpp src/simulation/force_player_input.cpp
     src/navigation/local_steering.cpp
@@ -164,6 +164,10 @@ if(BUILD_TESTING)
     foreach(category journeys refusals publication)
         add_test(NAME "rgn.studio-mixed-${category}" COMMAND rgn.studio-journey "mixed-${category}")
         set_tests_properties("rgn.studio-mixed-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
+    endforeach()
+    foreach(category angles journeys lifecycle limits)
+        add_test(NAME "rgn.studio-gaze-${category}" COMMAND rgn.studio-journey "gaze-${category}")
+        set_tests_properties("rgn.studio-gaze-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()
     foreach(category flight entry refusals publication)
         add_test(NAME "rgn.studio-resume-${category}" COMMAND rgn.studio-journey "resume-${category}")

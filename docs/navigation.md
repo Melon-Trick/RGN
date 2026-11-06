@@ -436,6 +436,9 @@ transitions doivent être qualifiés pour le jeu. Verrouiller le
 regard sur la vitesse en permanence supprimerait cette liberté.
 Le simple `LOOK_AHEAD` du noyau fournit déjà une primitive de
 direction, avec un rôle distinct de la politique de caméra.
+[Studio T27b](studio.md#anticipatory-player-gaze) exerce l'appel et
+la réception sur les jonctions du guide préparé, avec une consigne
+angulaire séparée des commandes physiques.
 [Microsoft, commandes move-look](https://learn.microsoft.com/en-us/windows/uwp/gaming/tutorial--adding-move-look-controls-to-your-directx-game) ·
 [Matthis, Yates et Hayhoe, regard et placement du pied](https://pmc.ncbi.nlm.nih.gov/articles/PMC5937949/) ·
 [Patla et Vickers, anticipation du placement du pied](https://doi.org/10.1007/s00221-002-1246-y)

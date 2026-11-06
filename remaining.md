@@ -507,9 +507,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec
-  reçus observés sur support. Restent le regard anticipé selon la
-  difficulté, l'approche d'un saut exigeant et la qualification
-  des entrées et du mouvement sur un client Minecraft.
+  reçus observés sur support. [T27b](docs/studio.md#anticipatory-player-gaze)
+  qualifie le regard anticipé avec un saut Ground et un parcours
+  mixte en Studio. Restent la composition avec les entrées et la
+  qualification du mouvement sur un client Minecraft.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

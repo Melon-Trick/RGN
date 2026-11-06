@@ -22,6 +22,8 @@ public:
     bool frame(const Aabb&, double aspect) noexcept;
     bool setAngles(double yaw, double pitch) noexcept;
     std::optional<CameraMatrices> matrices(double aspect) const noexcept;
+    std::optional<CameraMatrices>
+    playerMatrices(double aspect, Vec3 eye, Vec3 forward) const noexcept;
     const CameraSettings& settings() const noexcept {
         return settings_;
     }

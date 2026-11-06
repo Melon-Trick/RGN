@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "simulation/linear_neighbor.h"
+#include "presentation/player_gaze.h"
 #include "scene/preview.h"
 #include "simulation/scene_world.h"
 #include <rgn/movement/movement_builder.h>
@@ -69,6 +70,7 @@ struct JourneySettings {
     // nullopt inherits maximumRange; explicit zero forbids nonzero transitions.
     std::array<std::optional<double>, 3> generationDistances;
     std::optional<MixedJourneySettings> mixed{};
+    std::optional<GazeSettings> gaze{};
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
@@ -106,6 +108,8 @@ struct JourneyView {
     std::span<const PredictionSegment> companionPrediction{};
     std::span<const Aabb> companionParts{};
     std::optional<SteeringTargetView> steeringTarget{};
+    std::optional<GazeCue> gaze{};
+    bool gazeUnavailable{};
 };
 enum class JourneyAction {
     none,
@@ -321,6 +325,7 @@ private:
     std::unique_ptr<MixedSource> mixedSource_;
     std::unique_ptr<NavigationPlan> plan_;
     std::vector<PredictionSegment> prediction_;
+    GazeTrack gaze_;
     std::optional<MovementExecution> execution_;
     NavigationReport navigationReport_{};
     ExecutionProblem executionProblem_{};
@@ -331,6 +336,7 @@ private:
     std::optional<JourneyCommand> command_;
     JourneyPhase phase_{JourneyPhase::idle};
     bool playing_{}, simulationRunning_{};
+    bool gazeUnavailable_{};
     double accumulated_{};
     std::uint64_t attempt_{};
     std::size_t next_{};

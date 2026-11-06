@@ -26,6 +26,8 @@ JourneySettings defaultJourneySettings(){
             {"@following_strategy@",@following_lookAheadDistance@,@following_maximumPhaseCost@,@following_maximumLookAheadPhases@,
                 @following_maximumModels@,@following_maximumFixedJunctions@,@following_maximumCandidates@,@following_maximumKeyBytes@,@following_maximumScratchBytes@},
             {@following_weights@},@following_maximumPolicyBytes@,{@following_models@}},
-        {@walkGenerationDistance@,@jumpGenerationDistance@,@dashGenerationDistance@}};
+        {@walkGenerationDistance@,@jumpGenerationDistance@,@dashGenerationDistance@}, {},
+        GazeSettings{@gaze_minimumPassageSpan@,@gaze_horizon@,@gaze_receptionLead@,@gaze_eyeHeight@,
+            @gaze_maximumYawRate@,@gaze_maximumPitchRate@,@gaze_maximumPitch@,@gaze_maximumPassages@}};
 }
 } // namespace rgn::studio

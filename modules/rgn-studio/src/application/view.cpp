@@ -6,6 +6,7 @@
 #include <rgn/version.h>
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 
@@ -267,6 +268,11 @@ ViewCommand Workspace::draw(const Frame& frame) {
     ImGui::SameLine();
     if (ImGui::Button("Cadrer"))
         framed_ = false;
+    const auto& gazeSettings = journey_.settings().gaze;
+    if (gazeSettings) {
+        ImGui::SameLine();
+        ImGui::Checkbox("Vue joueur", &playerView_);
+    }
     if (report.localSteering) {
         ImGui::TextUnformatted("Scenario automatique");
     } else {
@@ -287,6 +293,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
             journey_.request(JourneyAction::interrupt);
         ImGui::EndDisabled();
     }
+    const auto playerPerspective = playerView_ && gazeSettings.has_value();
     const auto available = ImGui::GetContentRegionAvail();
     if (available.x >= 1 && available.y >= 1) {
         const auto size = admitViewport(
@@ -294,15 +301,29 @@ ViewCommand Workspace::draw(const Frame& frame) {
         if (!size)
             throw std::length_error("Viewport attachment budget/dimension exceeded");
         const auto aspect = static_cast<double>(size->width) / size->height;
-        if (!framed_) {
-            if (!camera_.frame(scene_.bounds(), aspect))
-                throw std::runtime_error("Scene outside configured camera frustum");
-            framed_ = true;
+        std::optional<CameraMatrices> matrices;
+        if (playerPerspective) {
+            const auto eye =
+                motion.observation.state.position + Vec3{0, gazeSettings->eyeHeight, 0};
+            playerLook_ = advanceGaze(playerLook_,
+                                      freeLook_,
+                                      eye,
+                                      motion.gaze,
+                                      *gazeSettings,
+                                      settings_.simulationDelta.value_or(frame.elapsedSeconds));
+            matrices = camera_.playerMatrices(aspect, eye, gazeDirection(playerLook_));
+        } else {
+            if (!framed_) {
+                if (!camera_.frame(scene_.bounds(), aspect))
+                    throw std::runtime_error("Scene outside configured camera frustum");
+                framed_ = true;
+            }
+            matrices = camera_.matrices(aspect);
         }
-        const auto matrices = camera_.matrices(aspect);
         if (!matrices)
             throw std::runtime_error("Invalid camera matrices");
-        const auto image = renderer_->render(scene_, motion, *matrices, *size, showGround_);
+        const auto image =
+            renderer_->render(scene_, motion, *matrices, *size, {showGround_, !playerPerspective});
         const auto flip = renderer_->flipVertical();
         ImGui::Image(image,
                      ImVec2(static_cast<float>(size->width), static_cast<float>(size->height)),
@@ -321,6 +342,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
             ? "Vert : corps observe. Orange : dernier echantillon du voisin. Croix : cible."
         : report.external
             ? "Vert : corps pilote. Orange : dernier echantillon du voisin independant."
+        : playerPerspective
+            ? "Vue depuis le corps observe. Lignes colorees : guide de reference prepare, avant suivi."
             : "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
     ImGui::Text("Hitboxes : %zu", scene_.definition().body.parts().size());
     ImGui::TextWrapped("%s", journeyPhaseName(report.phase));
@@ -332,6 +355,20 @@ ViewCommand Workspace::draw(const Frame& frame) {
                        observed.state.position.z);
     ImGui::Text("Vitesse : %.3f", observed.state.velocity.length());
     ImGui::Text("Controle : %s", observed.owner ? "tenu" : "libre");
+    if (gazeSettings) {
+        if (motion.gazeUnavailable)
+            ImGui::TextUnformatted("Reperes du regard indisponibles");
+        else if (motion.gaze) {
+            const auto cue = *motion.gaze;
+            ImGui::TextWrapped("Regard %s dans %.3f s : %.3f %.3f %.3f",
+                               cue.landmark == GazeLandmark::departure ? "appel" : "reception",
+                               cue.timeRemaining,
+                               cue.point.x,
+                               cue.point.y,
+                               cue.point.z);
+        } else if (playerView_)
+            ImGui::TextUnformatted("Regard libre");
+    }
     if (const auto& local = report.localSteering; local && motion.steeringTarget) {
         const auto target = motion.steeringTarget->position;
         ImGui::TextWrapped("Cible %s : %.3f %.3f %.3f",
@@ -612,6 +649,13 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::Text("Distance : %.3f", camera_.distance());
         ImGui::Text("FOV : %.3f", settings_.camera.fieldOfView);
         ImGui::Text("Plans : %.3f / %.3f", settings_.camera.nearPlane, settings_.camera.farPlane);
+        if (gazeSettings) {
+            auto angles = freeLook_;
+            const auto freeYaw = ImGui::InputDouble("Azimut du regard libre", &angles.yaw);
+            const auto freePitch = ImGui::InputDouble("Elevation du regard libre", &angles.pitch);
+            if ((freeYaw || freePitch) && std::isfinite(angles.yaw) && std::isfinite(angles.pitch))
+                freeLook_ = angles;
+        }
         ImGui::TreePop();
     }
     ImGui::Separator();

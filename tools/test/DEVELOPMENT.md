@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T27b reconstruit `rgn.studio-journey`, `rgn.studio-preview`,
+`rgn.studio-settings` et `rgn.studio` sous Windows et Linux. Filtre
+`^rgn[.]studio-(gaze-|mixed-(journeys|publication)$|journey-(journeys|controls)$|preview-(camera|precision)$|settings$|help$)`.
+Sous ASan/UBSan, lancer `gaze-angles`, `gaze-journeys`,
+`gaze-lifecycle` et `gaze-limits` dans `rgn.studio-journey-sanitized`.
+Pour l'inspection visuelle Linux, utiliser `--domain ground --scenario forward
+--player-view on --yaw 3.141592653589793 --pitch 0 --simulation-delta 0.05
+--width 1200 --height 850` sous Xvfb, avec 40 puis 70 images et une
+capture bornée par exécution.
+
 T27a reconstruit `rgn.studio-player-input`, `rgn.studio-force`,
 `rgn.studio-journey` et `rgn.studio-coordinated` sous Windows et Linux.
 Filtre
