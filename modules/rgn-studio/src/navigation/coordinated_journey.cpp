@@ -120,8 +120,8 @@ struct CoordinatedJourney::Host {
 
     static std::array<SceneWorld, members> makeWorlds(const PreviewScene& scene,
                                                       const JourneySettings& settings) {
-        return {SceneJourney::world(scene, settings, {1}, true),
-                SceneJourney::world(scene, settings, {2}, true)};
+        return {makeSceneWorld(scene, settings, {1}, true),
+                makeSceneWorld(scene, settings, {2}, true)};
     }
     Host(PreviewScene& scene,
          JourneySettings settings,

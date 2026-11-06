@@ -74,6 +74,21 @@ int main() {
         || !refuses({"--domain", "volume", "--neighbor", "conflict", "--coordination", "on"})
         || !refuses({"--domain", "volume", "--neighbor", "passage", "--following", "on"}))
         return 11;
+    if (!accepts({"--domain", "ground", "--local-steering", "retarget"})
+        || !accepts({"--domain",
+                     "volume",
+                     "--local-steering",
+                     "signal-loss",
+                     "--simulation-delta",
+                     "0.125"})
+        || !accepts({"--domain", "volume", "--local-steering", "revoked", "--frames", "12"})
+        || !refuses({"--local-steering", "unknown"})
+        || !refuses({"--domain", "mixed", "--local-steering", "retarget"})
+        || !refuses({"--domain", "volume", "--local-steering", "retarget", "--coordination", "on"})
+        || !refuses({"--domain", "volume", "--local-steering", "retarget", "--neighbor", "passage"})
+        || !refuses({"--local-steering", "retarget", "--following", "on"})
+        || !refuses({"--local-steering", "retarget", "--scenario", "forward", "--frames", "12"}))
+        return 12;
     const std::array explicitArguments{"--width"sv,
                                        "900"sv,
                                        "--frames"sv,

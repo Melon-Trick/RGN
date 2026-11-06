@@ -138,30 +138,36 @@ ViewCommand Workspace::draw(const Frame& frame) {
     const auto report = journey_.report();
     const auto motion = journey_.view();
     ImGui::TextUnformatted(report.coordination ? "Volume | parcours coordonne a deux corps"
-                           : report.external   ? "Volume | voisin independant"
-                           : mixed             ? "Ground et Volume | trajet physique mixte"
-                           : volume            ? "Volume | espace libre 3D et obstacles"
-                                               : "Ground | geometrie physique et topologie");
+                           : report.localSteering
+                               ? (volume ? "Volume | steering local" : "Ground | steering local")
+                           : report.external ? "Volume | voisin independant"
+                           : mixed           ? "Ground et Volume | trajet physique mixte"
+                           : volume          ? "Volume | espace libre 3D et obstacles"
+                                             : "Ground | geometrie physique et topologie");
     ImGui::Checkbox(volume ? "Domaine connu" : "Contours Ground", &showGround_);
     ImGui::SameLine();
     if (ImGui::Button("Cadrer"))
         framed_ = false;
-    ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
-    if (ImGui::Button("Planifier"))
-        journey_.request(JourneyAction::planForward);
-    ImGui::SameLine();
-    if (ImGui::Button("Retour"))
-        journey_.request(JourneyAction::planReverse);
-    ImGui::SameLine();
-    if (ImGui::Button(report.playing ? "Pause" : "Executer"))
-        journey_.request(report.playing ? JourneyAction::pause : JourneyAction::play);
-    ImGui::SameLine();
-    if (ImGui::Button("Pas"))
-        journey_.request(JourneyAction::step);
-    ImGui::SameLine();
-    if (ImGui::Button("Interrompre"))
-        journey_.request(JourneyAction::interrupt);
-    ImGui::EndDisabled();
+    if (report.localSteering) {
+        ImGui::TextUnformatted("Scenario automatique");
+    } else {
+        ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
+        if (ImGui::Button("Planifier"))
+            journey_.request(JourneyAction::planForward);
+        ImGui::SameLine();
+        if (ImGui::Button("Retour"))
+            journey_.request(JourneyAction::planReverse);
+        ImGui::SameLine();
+        if (ImGui::Button(report.playing ? "Pause" : "Executer"))
+            journey_.request(report.playing ? JourneyAction::pause : JourneyAction::play);
+        ImGui::SameLine();
+        if (ImGui::Button("Pas"))
+            journey_.request(JourneyAction::step);
+        ImGui::SameLine();
+        if (ImGui::Button("Interrompre"))
+            journey_.request(JourneyAction::interrupt);
+        ImGui::EndDisabled();
+    }
     const auto available = ImGui::GetContentRegionAvail();
     if (available.x >= 1 && available.y >= 1) {
         const auto size = admitViewport(
@@ -192,11 +198,13 @@ ViewCommand Workspace::draw(const Frame& frame) {
         "%s",
         report.coordination
             ? "Corps vert et orange : positions observees. Lignes : routes proposees."
+        : report.localSteering
+            ? "Vert : corps observe. Orange : dernier echantillon du voisin. Croix : cible."
         : report.external
             ? "Vert : corps pilote. Orange : dernier echantillon du voisin independant."
             : "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
     ImGui::Text("Hitboxes : %zu", scene_.definition().body.parts().size());
-    ImGui::TextUnformatted(journeyPhaseName(report.phase));
+    ImGui::TextWrapped("%s", journeyPhaseName(report.phase));
     ImGui::TextWrapped("Temps physique : %.3f s", observed.time);
     ImGui::TextWrapped("%s : %.3f %.3f %.3f",
                        report.coordination ? "Vert" : "Position",
@@ -205,8 +213,20 @@ ViewCommand Workspace::draw(const Frame& frame) {
                        observed.state.position.z);
     ImGui::Text("Vitesse : %.3f", observed.state.velocity.length());
     ImGui::Text("Controle : %s", observed.owner ? "tenu" : "libre");
+    if (const auto& local = report.localSteering; local && motion.steeringTarget) {
+        const auto target = motion.steeringTarget->position;
+        ImGui::TextWrapped("Cible %s : %.3f %.3f %.3f",
+                           local->targetChanged ? "modifiee" : "initiale",
+                           target.x,
+                           target.y,
+                           target.z);
+        if (local->boundary && local->boundary->owner)
+            ImGui::TextWrapped("Controle a la jonction : %llu/%llu",
+                               static_cast<unsigned long long>(local->boundary->owner->identity),
+                               static_cast<unsigned long long>(local->boundary->owner->revision));
+    }
     if (const auto& external = report.external) {
-        ImGui::Text("Capteur : %s", external->sampled ? "actuel" : "perime ou absent");
+        ImGui::TextWrapped("Capteur : %s", external->sampled ? "actuel" : "perime ou absent");
         ImGui::Text("Borne : %s", external->boundsValid ? "valide" : "revoquee");
         if (const auto& peer = motion.companion)
             ImGui::TextWrapped("Orange : %.3f %.3f %.3f a %.3f s",
@@ -249,7 +269,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                    static_cast<unsigned long long>(receipt->sequence),
                                    receiptName(receipt->status));
         }
-    } else {
+    } else if (!report.localSteering) {
         ImGui::Text("Action : %zu", report.action);
         ImGui::Text("Modele : %.*s",
                     static_cast<int>(report.model.size()),
@@ -337,8 +357,9 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::Text("Cause : %d / mouvement %d",
                     static_cast<int>(report.execution.issue),
                     static_cast<int>(report.execution.movement));
-    ImGui::TextWrapped(
-        "Pause gele le monde de test. Interrompre attend un freinage ou un atterrissage.");
+    if (!report.localSteering)
+        ImGui::TextWrapped(
+            "Pause gele le monde de test. Interrompre attend un freinage ou un atterrissage.");
     ImGui::Separator();
     ImGui::TextWrapped("%s",
                        volume

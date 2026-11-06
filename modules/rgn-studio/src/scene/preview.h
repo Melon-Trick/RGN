@@ -17,6 +17,12 @@ enum class ExternalNeighborScene {
     conflict,
     signalLoss
 };
+enum class LocalSteeringScene {
+    none,
+    retarget,
+    signalLoss,
+    revoked
+};
 struct VolumeConfiguration {
     VolumeSettings settings;
     VolumeBuildLimits limits;

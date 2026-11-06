@@ -80,10 +80,10 @@ MovementState supported(const simulation::SceneWorld& world, Vec3 position) {
     return {position, {}, support, 0};
 }
 }
-simulation::SceneWorld SceneJourney::world(const PreviewScene& scene,
-                                           const JourneySettings& settings,
-                                           MovementBody body,
-                                           bool borrowVolumeGeometry) {
+simulation::SceneWorld makeSceneWorld(const PreviewScene& scene,
+                                      const JourneySettings& settings,
+                                      MovementBody body,
+                                      bool borrowVolumeGeometry) {
     const auto& d = scene.definition();
     const auto free = d.domain == SceneDomain::volume;
     const auto mixed = d.domain == SceneDomain::mixed;
@@ -264,7 +264,7 @@ SceneJourney::SceneJourney(PreviewScene& scene,
     : scene_(scene), builders_(builders), settings_(std::move(settings)), body_(body),
       memory_(memory), configured_(profile(settings_, scene.revision(), memory)),
       steering_(settings_.following.enabled ? std::make_shared<SteeringRegistry>() : nullptr),
-      world_(world(scene, settings_, body)),
+      world_(makeSceneWorld(scene, settings_, body)),
       neighbor_(neighbor ? std::optional<simulation::LinearNeighbor>(
                                std::in_place, world_.physics.shape, std::move(*neighbor))
                          : std::nullopt),
@@ -440,7 +440,7 @@ void SceneJourney::stageEdit() {
         if (candidate.revision() != revision)
             throw std::invalid_argument("Builder returned another revision");
         editIssue_ = EditIssue::bodyState;
-        auto physical = world(candidate, request.settings, body_);
+        auto physical = makeSceneWorld(candidate, request.settings, body_);
         if ((!request.settings.volume || request.settings.mixed)
             && physical.plane() != world_.plane())
             throw std::invalid_argument(
@@ -1069,6 +1069,8 @@ const char* journeyPhaseName(JourneyPhase phase) noexcept {
             return "Interrompu";
         case JourneyPhase::failed:
             return "Refus / erreur";
+        case JourneyPhase::completed:
+            return "Phases locales confirmees";
     }
     return "Inconnu";
 }

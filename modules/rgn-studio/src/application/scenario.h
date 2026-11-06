@@ -143,6 +143,9 @@ public:
             case JourneyPhase::failed:
                 phase = "failed";
                 break;
+            case JourneyPhase::completed:
+                phase = "completed";
+                break;
         }
         std::printf(scenario_format::summary,
                     phase,

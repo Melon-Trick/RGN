@@ -77,6 +77,12 @@ public:
                 throw std::length_error("Prediction vertex limit");
             vertices += guide.size() * 2;
         }
+        constexpr std::size_t markerVertices = 6; // One line along each axis.
+        if (motion.steeringTarget) {
+            if (markerVertices > maximumVertices - vertices)
+                throw std::length_error("Target marker vertex limit");
+            vertices += markerVertices;
+        }
         if (ground) {
             if (mesh
                 && mesh->corners().size()
@@ -154,6 +160,16 @@ public:
             for (const auto& segment : motion.companionPrediction) {
                 vertex(segment.from);
                 vertex(segment.to);
+            }
+            sgl_end();
+        }
+        if (const auto& target = motion.steeringTarget) {
+            const auto radius = target->markerRadius;
+            sgl_begin_lines();
+            sgl_c3f(.9F, .5F, 1.F);
+            for (const Vec3 axis : {Vec3{radius, 0, 0}, Vec3{0, radius, 0}, Vec3{0, 0, radius}}) {
+                vertex(target->position - axis);
+                vertex(target->position + axis);
             }
             sgl_end();
         }

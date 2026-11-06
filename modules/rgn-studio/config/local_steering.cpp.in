@@ -1,0 +1,52 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation/local_steering.h"
+#include <stdexcept>
+
+namespace rgn::studio {
+namespace {
+Aabb configuredBox(Vec3 low, Vec3 high) {
+    const auto box = Aabb::fromCorners(low, high);
+    if (!box)
+        throw std::invalid_argument("Invalid local steering box");
+    return *box;
+}
+}
+PreviewDefinition localSteeringPreview(SceneDomain domain) {
+    const auto ground = domain == SceneDomain::ground;
+    auto scene = ground ? defaultPreview() : defaultVolumePreview();
+    scene.origin = {};
+    scene.body = simulation::BodyBoxes(Vec3@localHalf@);
+    scene.spawn = ground ? Vec3@local_ground_spawn@ : Vec3@local_volume_spawn@;
+    scene.goal = ground ? Vec3@local_ground_target@ : Vec3@local_volume_target@;
+    scene.localBounds = ground ? @local_ground_bounds@ : @local_volume_bounds@;
+    scene.platforms = ground ? std::vector<Aabb>{@localPlatform@} : std::vector<Aabb>{};
+    scene.obstacles.clear();
+    return scene;
+}
+LocalSteeringSettings localSteeringSettings(SceneDomain domain, LocalSteeringScene scenario) {
+    const auto ground = domain == SceneDomain::ground;
+    auto journey = ground ? defaultJourneySettings() : defaultVolumeJourneySettings();
+    journey.smoothing.enabled = false;
+    journey.following.enabled = false;
+    journey.physicalStep = @local_physicalStep@;
+    journey.execution.maximumStep = journey.physicalStep;
+    journey.physics.brakingAcceleration = @local_brakingAcceleration@;
+    auto steering = journey.following.steering;
+    steering.maximumSpeed = @local_maximumSpeed@;
+    steering.maximumAcceleration = @local_maximumAcceleration@;
+    auto neighbor = defaultExternalNeighbor(ExternalNeighborScene::passage);
+    neighbor.initial = ground ? Vec3@local_ground_peer@ : Vec3@local_volume_peer@;
+    neighbor.velocity = @localVelocity@;
+    neighbor.population.maximumActorSpeed = @local_actorSpeedBound@;
+    neighbor.population.horizon = @local_populationHorizon@;
+    if (scenario != LocalSteeringScene::retarget)
+        neighbor.observationsUntil = @local_peerCutoff@;
+    return {std::move(journey),
+            std::move(neighbor),
+            steering,
+            ground ? Vec3@local_ground_retargetOffset@ : Vec3@local_volume_retargetOffset@,
+            @local_phaseDuration@,
+            @local_maximumBrakeDuration@,
+            @local_markerRadius@};
+}
+}

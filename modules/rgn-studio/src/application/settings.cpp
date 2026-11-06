@@ -6,6 +6,19 @@
 
 namespace rgn::studio {
 namespace {
+bool validLocalSteering(const Settings& settings) noexcept {
+    switch (settings.localSteering) {
+        case LocalSteeringScene::none:
+            return true;
+        case LocalSteeringScene::retarget:
+        case LocalSteeringScene::signalLoss:
+        case LocalSteeringScene::revoked:
+            return settings.domain != SceneDomain::mixed && !settings.coordinated
+                   && settings.neighbor == ExternalNeighborScene::none
+                   && settings.scenario == Scenario::none && settings.following != true;
+    }
+    return false;
+}
 bool validNeighbor(const Settings& settings) noexcept {
     switch (settings.neighbor) {
         case ExternalNeighborScene::none:
@@ -30,11 +43,11 @@ bool Settings::valid() const noexcept {
                || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0)
            && (!coordinated || (domain == SceneDomain::volume && following != true))
-           && validNeighbor(*this)
+           && validNeighbor(*this) && validLocalSteering(*this)
            && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
            && (!simulationDelta
-               || (scenario != Scenario::none && std::isfinite(*simulationDelta)
-                   && *simulationDelta > 0));
+               || ((scenario != Scenario::none || localSteering != LocalSteeringScene::none)
+                   && std::isfinite(*simulationDelta) && *simulationDelta > 0));
 }
 namespace {
 template <class T>
@@ -90,6 +103,16 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             accepted = value == "on" || value == "off";
             if (accepted)
                 settings.coordinated = value == "on";
+        } else if (option == "--local-steering") {
+            accepted = true;
+            if (value == "retarget")
+                settings.localSteering = LocalSteeringScene::retarget;
+            else if (value == "signal-loss")
+                settings.localSteering = LocalSteeringScene::signalLoss;
+            else if (value == "revoked")
+                settings.localSteering = LocalSteeringScene::revoked;
+            else
+                accepted = false;
         } else if (option == "--neighbor") {
             accepted = true;
             if (value == "passage")
@@ -138,6 +161,9 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
     if (!validNeighbor(settings))
         return {.error =
                     "Le voisin externe exige Volume seul et un scenario forward ou interactif"};
+    if (!validLocalSteering(settings))
+        return {.error =
+                    "Le steering local exige Ground ou Volume seul, sans suivi ni autre scenario"};
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
     return {.settings = std::move(settings)};

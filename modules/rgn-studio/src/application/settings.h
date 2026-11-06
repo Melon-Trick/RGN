@@ -39,6 +39,7 @@ struct Settings {
     std::optional<bool> following;
     bool coordinated{};
     ExternalNeighborScene neighbor{ExternalNeighborScene::none};
+    LocalSteeringScene localSteering{LocalSteeringScene::none};
     [[nodiscard]] bool valid() const noexcept;
 };
 struct ParsedSettings {

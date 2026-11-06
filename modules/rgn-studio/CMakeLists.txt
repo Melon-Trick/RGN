@@ -14,12 +14,34 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_
 configure_file(config/defaults.cpp.in generated/defaults.cpp @ONLY)
 include(config/journey.cmake)
 include(config/preview.cmake)
+function(configureLocalSteering)
+    set(path "${CMAKE_CURRENT_SOURCE_DIR}/config/local_steering.json")
+    file(READ "${path}" previewSettings)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+    previewVector(localHalf bodyHalf)
+    previewVector(localVelocity peerVelocity)
+    previewBox(localPlatform ground platform)
+    foreach(domain ground volume)
+        foreach(field spawn target retargetOffset peer)
+            previewVector(local_${domain}_${field} ${domain} ${field})
+        endforeach()
+        previewBox(local_${domain}_bounds ${domain} bounds)
+    endforeach()
+    foreach(field peerCutoff actorSpeedBound populationHorizon physicalStep phaseDuration
+        maximumBrakeDuration brakingAcceleration maximumSpeed maximumAcceleration markerRadius)
+        string(JSON local_${field} GET "${previewSettings}" ${field})
+    endforeach()
+    configure_file(config/local_steering.cpp.in generated/local_steering.cpp @ONLY)
+endfunction()
+configureLocalSteering()
 set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp
     src/graphics/viewport_limits.cpp src/scene/preview.cpp src/navigation/journey.cpp
+    src/navigation/local_steering.cpp
     src/navigation/coordinated_journey.cpp src/navigation/coordinated_control.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/generated/defaults.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/preview.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/journey.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/volume.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/generated/mixed.cpp")
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/mixed.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/local_steering.cpp")
 add_library(rgn_studio_model STATIC ${studioModelSources})
 target_include_directories(rgn_studio_model PUBLIC src)
 target_link_libraries(rgn_studio_model PUBLIC RGN::Kernel)
@@ -106,6 +128,12 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.studio-force tests/force_tests.cpp)
     target_link_libraries(rgn.studio-force PRIVATE rgn_studio_model)
+    add_executable(rgn.studio-local-steering tests/local_steering_tests.cpp)
+    target_link_libraries(rgn.studio-local-steering PRIVATE rgn_studio_model)
+    foreach(category ground volume signal-loss revoked)
+        add_test(NAME "rgn.studio-local-steering-${category}" COMMAND rgn.studio-local-steering "${category}")
+        set_tests_properties("rgn.studio-local-steering-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
+    endforeach()
     foreach(category stopping maintenance capabilities validity resources compound-body mixed-journey mixed-interruption mixed-refusals
                      external-motion external-stopping external-limits external-fallback
                      local-ground local-volume local-fallback local-revoked local-brake-refusal)
@@ -153,7 +181,7 @@ if(BUILD_TESTING)
         target_include_directories(rgn_studio_model_sanitized PUBLIC src)
         target_link_libraries(rgn_studio_model_sanitized PUBLIC RGN::Kernel)
         target_compile_options(rgn_studio_model_sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-        foreach(suite force journey volume smoothing following coordinated)
+        foreach(suite force journey volume smoothing following coordinated local_steering)
             add_executable(rgn.studio-${suite}-sanitized EXCLUDE_FROM_ALL "tests/${suite}_tests.cpp")
             target_link_libraries(rgn.studio-${suite}-sanitized PRIVATE rgn_studio_model_sanitized)
             target_compile_options(rgn.studio-${suite}-sanitized PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

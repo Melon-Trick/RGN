@@ -74,6 +74,10 @@ JourneySettings defaultVolumeJourneySettings();
 JourneySettings defaultMixedJourneySettings();
 JourneySettings defaultExternalJourneySettings();
 simulation::LinearNeighborSettings defaultExternalNeighbor(ExternalNeighborScene);
+simulation::SceneWorld makeSceneWorld(const PreviewScene&,
+                                      const JourneySettings&,
+                                      MovementBody,
+                                      bool borrowVolumeGeometry = false);
 enum class JourneyPhase {
     idle,
     planning,
@@ -82,11 +86,16 @@ enum class JourneyPhase {
     stopping,
     arrived,
     stopped,
-    failed
+    failed,
+    completed // Bounded local phases, without a destination-arrival claim.
 };
 struct PredictionSegment {
     Vec3 from, to;
     std::size_t model;
+};
+struct SteeringTargetView {
+    Vec3 position;
+    double markerRadius;
 };
 struct JourneyView {
     MovementObservation observation;
@@ -95,6 +104,7 @@ struct JourneyView {
     std::optional<MovementObservation> companion{};
     std::span<const PredictionSegment> companionPrediction{};
     std::span<const Aabb> companionParts{};
+    std::optional<SteeringTargetView> steeringTarget{};
 };
 enum class JourneyAction {
     none,
@@ -152,6 +162,10 @@ struct ExternalInspection {
     bool sampled, boundsValid;
     std::optional<ExecutionReceipt> receipt;
 };
+struct LocalSteeringInspection {
+    bool targetChanged, proofRevoked;
+    std::optional<MovementObservation> boundary;
+};
 struct JourneyReport {
     JourneyPhase phase;
     bool playing, pending;
@@ -172,6 +186,7 @@ struct JourneyReport {
     std::optional<JourneyCommand> command;
     std::optional<CoordinationInspection> coordination{};
     std::optional<ExternalInspection> external{};
+    std::optional<LocalSteeringInspection> localSteering{};
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.
@@ -269,10 +284,6 @@ private:
     bool running() const noexcept {
         return playing_ || (simulationRunning_ && airborneIdle());
     }
-    static simulation::SceneWorld world(const PreviewScene&,
-                                        const JourneySettings&,
-                                        MovementBody,
-                                        bool borrowVolumeGeometry = false);
     static NavigationConfiguration
     profile(const JourneySettings&, SourceRevision, std::pmr::memory_resource&);
     struct EditRequest {

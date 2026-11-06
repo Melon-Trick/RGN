@@ -1,5 +1,27 @@
 # Validation pendant la conception de la refonte
 
+T24k cible [le steering local desktop](../../docs/studio.md#local-steering-desktop).
+Construire `rgn.studio`, `rgn.studio-local-steering`, `rgn.studio-settings`,
+ainsi que les exécutables `force`, `journey`, `volume`, `coordinated` et
+`preview` dans les caches Studio existants. Filtre CTest ciblé :
+
+```text
+^rgn[.]studio-(settings|help|local-steering-.*|force-local-.*|journey-(journeys|clock)|mixed-journeys|edit-publication|coordinated-(crossing|controls)|volume-(journeys|external-.*)|preview-(geometry|camera|resources))$
+```
+
+Sous Linux, l'exécutable `rgn.studio-local_steering-sanitized` accepte
+`ground`, `volume`, `signal-loss` et `revoked`.
+
+Dans chaque build desktop, choisir `--local-steering retarget` pour
+Ground et Volume, puis `signal-loss` et `revoked`. Pour reproduire
+la fin automatiquement, utiliser `--frames 12 --simulation-delta 0.125`.
+La capture est optée, avec `--width 900 --height 650 --capture <sortie.ppm>
+--capture-bytes 2400000` dans un dossier de validation explicite.
+Contrôler le résumé du reçu et l'image finale. Sous Linux, reprendre
+l'affichage Xvfb/Mesa documenté dans T23b. Surveiller la différence
+entre reçu inconnu et arrêt réglé. La régression graphique directe
+utilise `journey_desktop.py --domain volume --case forward`.
+
 T23b cible [le desktop Linux](../../docs/studio.md#desktop-linux-t23b) sous
 Xvfb/Mesa. Exercer le lanceur, `desktop_smoke.py`, puis les cinq
 cas sélectionnés de `journey_desktop.py` avec captures inspectées.

@@ -238,7 +238,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sous la même autorité dans l'hôte d'essai, avec repli physique et
   règlement par reçus. [T24j](docs/studio.md#local-force-steering)
   raccorde les phases de translation et leur repli au banc de forces
-  de Studio. L'exposition du parcours dans la fenêtre reste ouverte.
+  de Studio. [T24k](docs/studio.md#local-steering-desktop) expose les
+  observations et la cible dans la fenêtre, avec freinage et révocation
+  distingués. Les rotations et contacts mixtes locaux restent ouverts.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

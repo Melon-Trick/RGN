@@ -1888,8 +1888,65 @@ Le formatage et le nommage des huit fichiers C++ modifiés
 sont vérifiés. La [portée de développement](../tools/test/DEVELOPMENT.md)
 décrit la reproduction.
 
-Le contrôle graphique de ce parcours, les rotations et les
-contacts mixtes du steering local restent à qualifier.
+Le [contrôle graphique](#local-steering-desktop) réutilise cet hôte.
+Les rotations et les contacts mixtes du steering local restent à qualifier.
+
+<a id="local-steering-desktop"></a>
+
+### Steering local dans la fenêtre — T24k
+
+Le scénario Studio réutilise l'horloge, la fenêtre et le rendu des
+parcours existants. Il pilote le même hôte de forces en Ground ou
+Volume. Le corps vert suit l'observation de l'hôte. Le corps orange
+montre le dernier échantillon disponible de l'acteur indépendant.
+La croix violette matérialise la cible. L'inspecteur distingue
+les deux phases confirmées d'une arrivée à la cible.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--local-steering','retarget'
+```
+
+Sous Linux, utiliser `bash modules/rgn-studio/run.sh --domain volume
+--local-steering retarget`. Les deux lanceurs acceptent `ground`
+et `volume`, avec `retarget`, `signal-loss` ou `revoked`.
+`retarget` change la cible à la frontière confirmée sous le même
+propriétaire. `signal-loss` conserve le dernier échantillon et
+règle l'arrêt après freinage. `revoked` maintient l'observation
+à la frontière avec un reçu inconnu et le motif de révocation.
+La configuration de développement est dans
+[`local_steering.json`](../modules/rgn-studio/config/local_steering.json).
+L'ajout du marqueur coûte six sommets dans le quota de rendu.
+Le scénario place le voisin hors du virage pour rendre la
+réponse à la nouvelle cible visible. Les bornes de déplacement,
+le contrôle continu et la validation du corps s'appliquent.
+Les cas d'interception du [banc physique](#external-force-admission)
+gardent leur couverture distincte.
+
+Sur les deux backends, la jonction est confirmée à 0,5 s avec
+le propriétaire `31/1`. À 1 s, Ground observe
+`(0.750000, 0, 0.375000)` et Volume
+`(0.750000, 5.265165, 0.265165)`, avec le contrôle libéré.
+En perte de signal au sol, l'échantillon reste daté de 0,25 s.
+Le corps freine sur 0,281250 unité et s'arrête à 0,875 s.
+En révocation en volume, le temps reste à 0,5 s, le propriétaire
+est encore `31/1` et le reçu est inconnu.
+
+Les 24 tests ciblés passent sous Windows et Linux. Les quatre
+catégories du contrôle passent aussi sous ASan/UBSan Linux.
+Windows/D3D11 et Linux/X11 sous Xvfb/Mesa ont exécuté quatre
+scènes graphiques chacun, un refus de capture hors quota et
+la régression du trajet Volume autour de l'obstacle. Les
+dix images à 900 × 650 montrent le rendu et les reçus attendus.
+Le pilote Windows utilise le repli sans couche de débogage.
+Le formatage et le nommage des sources C++ modifiées sont
+vérifiés. La base Linux couvre 48 fichiers Studio sur 49.
+`force_permit_coordination.h` est hors couverture et hors lot.
+[Portée et reproduction](../tools/test/DEVELOPMENT.md)
+
+Le scénario est borné à deux phases de translation ou au freinage.
+Le corps finit la seconde phase avec la vitesse observée par l'hôte.
+Le déplacement après cette frontière, le steering en rotation et
+la physique Minecraft restent à qualifier.
 
 <a id="external-nominal-fallback"></a>
 

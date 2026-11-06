@@ -28,6 +28,9 @@ La [scène coordonnée](docs/studio.md#coordinated-volume-desktop) montre deux
 corps Volume observés, leurs guides, les reçus et les éditions après arrêt commun.
 La [scène avec voisin indépendant](docs/studio.md#external-volume-desktop)
 montre le passage, le refus avant effet et l'arrêt après perte du capteur.
+Le [steering local dans Studio](docs/studio.md#local-steering-desktop)
+montre un changement de cible au sol ou en volume, le freinage après
+perte du signal et le reçu en attente si sa preuve est révoquée.
 
 Le [catalogue immuable de mouvements](docs/kernel.md#movement-catalogue) possède
 les clés/durées et partage les modèles sous quotas. La [résolution des profils
