@@ -210,6 +210,22 @@ public:
     MovementObservation observe(MovementBody, WorkContext&) override {
         return current;
     }
+    MovementStatus validateSteeringBoundary(const SteeringLocomotionInput& in,
+                                            const MovementCandidate& candidate,
+                                            SourceRevision boundary,
+                                            WorkContext& work) override {
+        if (!work.work.consume(1))
+            return MovementStatus::workLimit;
+        if (!authorizedBoundary)
+            return MovementStatus::unsupported;
+        if (boundary != authorizedBoundary)
+            return MovementStatus::stale;
+        const auto& request = candidate.request();
+        return request.terminal.velocity.length() <= in.limits.maximumAcceleration * stopDuration
+                       && fallbackClear(request.terminal, request.duration)
+                   ? MovementStatus::ready
+                   : MovementStatus::refused;
+    }
     ExecutionReceipt submit(const MovementCommand& command, WorkContext& work) override {
         if (lastReceipt && command.execution() == lastReceipt->execution
             && command.sequence() == lastReceipt->sequence)
@@ -222,6 +238,18 @@ public:
             || command.candidate().modelRevision() != command.model()->revision()
             || command.before().owner != current.owner)
             return receipt;
+        const bool enters = command.kind() == MovementCommandKind::begin
+                            || command.kind() == MovementCommandKind::transition;
+        if (enters) {
+            if (command.steeringBoundary()
+                && (command.steeringBoundary() != authorizedBoundary
+                    || !fallbackClear(r.terminal, r.duration)))
+                return receipt;
+            if (activeBoundary && !atBoundary)
+                return receipt;
+        } else if (command.steeringBoundary() != activeBoundary) {
+            return receipt;
+        }
         if (command.kind() == MovementCommandKind::begin) {
             require(!current.owner && current.state == r.initial, "begin binds the physical state");
             if (command.coordination()
@@ -233,8 +261,11 @@ public:
             require(current.owner == command.execution(),
                     "only the existing owner drives the body");
             if (command.coordination()
-                && (!permit || command.kind() != MovementCommandKind::advance
-                    || !permit->matches(command, current)))
+                && (!permit
+                    || (command.kind() == MovementCommandKind::transition
+                            ? permit->commit(command, current, work.work) != MovementStatus::ready
+                            : command.kind() != MovementCommandKind::advance
+                                  || !permit->matches(command, current))))
                 return receipt;
             if (command.kind() == MovementCommandKind::transition)
                 require(current.state == r.initial, "transition starts from the observed pose");
@@ -257,19 +288,38 @@ public:
                 current.time += dt;
             }
             if (command.kind() == MovementCommandKind::interrupt) {
+                if (activeBoundary) {
+                    if (!atBoundary || !fallbackClear(current.state, 0))
+                        return receipt;
+                    // The fixture uses a verified constant deceleration to
+                    // rest from the actual boundary state. No pose snap.
+                    current.state.position =
+                        current.state.position + current.state.velocity * (stopDuration / 2);
+                    current.time += stopDuration;
+                }
                 current.state.velocity = {};
                 current.state.hostState = token(pose(current.state.hostState).angle, 0);
             }
-            if (command.final() && command.coordination())
+            if (command.phaseFinal() && command.coordination())
                 require(permit->complete(command, current, error, error),
                         "finish the registered permit at the checked pose");
             if (command.final() || command.kind() == MovementCommandKind::interrupt)
                 current.owner.reset();
         }
+        if (enters) {
+            activeBoundary = command.steeringBoundary();
+            atBoundary = false;
+        } else if (command.phaseFinal() && activeBoundary) {
+            atBoundary = true;
+        } else if (command.kind() == MovementCommandKind::interrupt) {
+            activeBoundary.reset();
+            atBoundary = false;
+        }
         ++current.version;
         receipt.status = ExecutionReceiptStatus::applied;
         receipt.observation = current;
         receipt.coordination = command.coordination();
+        receipt.steeringBoundary = command.steeringBoundary();
         lastReceipt = receipt;
         return receipt;
     }
@@ -281,8 +331,22 @@ public:
     MovementBodyCheck checked(MovementStatus status, MovementRefusal reason) const {
         return {status, reason, MovementCoverage::wholeMovement, source};
     }
+    bool fallbackClear(const MovementState& start, double beforeStop) const {
+        const auto end = start.position + start.velocity * (stopDuration / 2);
+        const auto side = cross(axis, arm);
+        // Constant-deceleration translation is monotone along a segment.
+        // A unit arm stays inside its unit sphere with zero angular speed.
+        // Optional external actor has the fixture's speed bound throughout.
+        return end.finite() && start.velocity.length() <= 8 && pose(start.hostState).speed == 0
+               && (!start.support || start.velocity.y == 0)
+               && std::max(dot(start.position, side), dot(end, side)) + 1 < wall
+               && (!boundaryActor
+                   || (*boundaryActor - start.position).length()
+                          > 2 + 8 * (beforeStop + stopDuration) + (end - start.position).length());
+    }
 
     static constexpr double error = 1e-10;
+    static constexpr double stopDuration = .5;
     SourceRevision source{1, 1};
     Vec3 axis, arm;
     MovementObservation current;
@@ -293,6 +357,9 @@ public:
     unsigned resolutions{}, sweeps{}, ordinaryChecks{};
     std::optional<ExecutionReceipt> lastReceipt;
     CoordinationPermitRegistration* permit{};
+    std::optional<SourceRevision> authorizedBoundary, activeBoundary;
+    std::optional<Vec3> boundaryActor;
+    bool atBoundary{};
 };
 
 struct Fixture {
@@ -348,7 +415,8 @@ struct Fixture {
     }
     SteeringExecutionBuild build(double duration = .5,
                                  SourceRevision id = grant,
-                                 const AvoidancePhaseInput* avoidance = nullptr) {
+                                 const AvoidancePhaseInput* avoidance = nullptr,
+                                 std::optional<SourceRevision> boundary = {}) {
         return builder.buildSteeringExecution(execution,
                                               host,
                                               model,
@@ -359,14 +427,17 @@ struct Fixture {
                                               id,
                                               work,
                                               memory,
-                                              avoidance);
+                                              avoidance,
+                                              boundary);
     }
     ExecutionUpdate tick(ExecutionEvent expected) {
         const auto proposal = execution->propose(host.current, .25);
         require(proposal.command.has_value(), "owner publishes a command");
-        const auto receipt = host.submit(*proposal.command, physical);
-        require(host.submit(*proposal.command, physical).observation->version
-                    == receipt.observation->version,
+        return settle(*proposal.command, expected);
+    }
+    ExecutionUpdate settle(const MovementCommand& command, ExecutionEvent expected) {
+        const auto receipt = host.submit(command, physical);
+        require(host.submit(command, physical).observation->version == receipt.observation->version,
                 "duplicate has no new effect");
         const auto result = execution->acknowledge(receipt);
         require(result.event == expected, "expected execution update");
@@ -713,11 +784,210 @@ void reachableEndpoint() {
             "the host cannot change a zero-acceleration endpoint within a generic tolerance");
 }
 
-void directAvoidancePermit() {
+constexpr SourceRevision boundaryPermit{40, 1};
+constexpr Vec3 boundaryPeer{20, 0, 0};
+
+void retainLocalPhase(Fixture& f, const AvoidancePhaseInput* input = nullptr) {
+    f.host.authorizedBoundary = boundaryPermit;
+    require(f.build(.5, grant, input, boundaryPermit).status == MovementStatus::ready,
+            "prepare a retained phase with a checked host fallback");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    const auto boundary = f.tick(ExecutionEvent::advanced);
+    require(boundary.report.authority == ExecutionAuthority::owned && boundary.report.elapsed == .5
+                && f.host.atBoundary && f.host.current.owner == grant && !f.execution->arrival()
+                && !f.execution->engagement(),
+            "the confirmed endpoint retains authority without claiming an active trajectory");
+    const auto before = f.work.used();
+    const auto waiting = f.execution->propose(f.host.current, .25);
+    require(!waiting.command && waiting.update.event == ExecutionEvent::none
+                && f.work.used() == before,
+            "an idle boundary cannot silently replay or extend the phase");
+}
+
+SteeringExecutionContinuation continueLocal(Fixture& f,
+                                            const MovementObservation& observation,
+                                            const AvoidancePhaseInput* input = nullptr,
+                                            std::optional<SourceRevision> boundary = {}) {
+    return f.builder.continueSteeringExecution(
+        *f.execution, f.host, f.model, f.registry, f.composition, observation, .5, input, boundary);
+}
+
+void driveContinuation(bool ground) {
+    Fixture f(ground);
+    seekDirect(f);
+    f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f));
+    f.host.boundaryActor = boundaryPeer;
+    const auto firstPopulation =
+        localPopulation(f, externalAt(f, boundaryPeer), NeighborKnowledge::positionOnly, 32);
+    const AvoidancePhaseInput first{firstPopulation, 0, {}, nullptr, true};
+    retainLocalPhase(f, &first);
+    const auto confirmed = f.host.current;
+    const auto firstSequence = f.host.lastReceipt->sequence;
+    const auto before = f.work.used();
+    const Vec3 lateral = ground ? Vec3{0, 0, 1} : Vec3{0, 1, 0};
+    seekDirect(f, lateral);
+    const auto population =
+        localPopulation(f, externalAt(f, boundaryPeer), NeighborKnowledge::positionOnly, 32);
+    const AvoidancePhaseInput second{population, 0, {}, nullptr, true};
+    const auto next = continueLocal(f, confirmed, &second);
+    require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                && next.proposal.command->kind() == MovementCommandKind::transition
+                && next.proposal.command->execution() == grant
+                && next.proposal.command->sequence() == firstSequence + 1
+                && next.proposal.command->before().state == confirmed.state
+                && next.proposal.command->candidate().request().initial == confirmed.state
+                && f.work.used() > before && f.host.current.version == confirmed.version,
+            "fresh target and population prepare without effects under the original grant");
+    f.settle(*next.proposal.command, ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    const auto done = f.tick(ExecutionEvent::completed);
+    const auto& final = f.host.current;
+    require(!final.owner && final.time == confirmed.time + .5 && done.report.elapsed == 1
+                && done.report.movementIndex == 1 && bool(final.state.support) == ground
+                && dot(final.state.position - confirmed.state.position, lateral) > 0
+                && f.execution->arrival(),
+            "the second phase changes direction and settles under the same grant");
+    std::printf("local continuation phases=2 elapsed=%.3f lateral=%.6f\n",
+                done.report.elapsed,
+                dot(final.state.position - confirmed.state.position, lateral));
+}
+
+void checkBoundaryStop(Fixture& f) {
+    const auto start = f.host.current;
+    require(start.owner == grant && start.state.velocity.length() > 0 && !f.execution->arrival(),
+            "a failed continuation leaves the moving body under the original owner");
+    f.tick(ExecutionEvent::interrupted);
+    const auto& final = f.host.current;
+    require(!final.owner && final.state.velocity == Vec3{}
+                && final.time == start.time + Host::stopDuration
+                && (final.state.position - start.state.position).length() > 0,
+            "stopping is a physical fallback confirmed by the interruption receipt");
+}
+
+void continuationRefusals() {
+    Fixture lost;
+    seekDirect(lost);
+    lost.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(lost));
+    lost.host.boundaryActor = boundaryPeer;
+    const auto population =
+        localPopulation(lost, externalAt(lost, boundaryPeer), NeighborKnowledge::positionOnly, 32);
+    const AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+    retainLocalPhase(lost, &input);
+    const auto stale = continueLocal(lost, lost.host.current, &input);
+    require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command,
+            "an old population cannot authorize the next phase");
+    checkBoundaryStop(lost);
+
+    Fixture missing;
+    seekDirect(missing);
+    missing.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(missing));
+    missing.host.boundaryActor = boundaryPeer;
+    const auto observed = localPopulation(
+        missing, externalAt(missing, boundaryPeer), NeighborKnowledge::positionOnly, 32);
+    const AvoidancePhaseInput observedInput{observed, 0, {}, nullptr, true};
+    retainLocalPhase(missing, &observedInput);
+    const auto absent = continueLocal(missing, missing.host.current);
+    require(absent.preparation.status == MovementStatus::missingData && !absent.proposal.command,
+            "loss of neighbor observations cannot fall back to an unprotected continuation");
+    checkBoundaryStop(missing);
+
+    Fixture changed;
+    seekDirect(changed);
+    retainLocalPhase(changed);
+    auto observation = changed.host.current;
+    ++observation.version;
+    const auto incompatible = continueLocal(changed, observation);
+    require(!incompatible.proposal.command
+                && incompatible.proposal.update.report.problem.issue
+                       == ExecutionIssue::staleObservation,
+            "the last physically confirmed body version is the only continuation boundary");
+    checkBoundaryStop(changed);
+
+    Fixture exhausted;
+    seekDirect(exhausted);
+    retainLocalPhase(exhausted);
+    require(exhausted.work.consume(exhausted.work.limit() - exhausted.work.used()),
+            "consume the remaining navigation grant");
+    const auto noWork = continueLocal(exhausted, exhausted.host.current);
+    require(noWork.preparation.status == MovementStatus::workLimit && !noWork.proposal.command,
+            "the next phase has no fresh navigation budget");
+    checkBoundaryStop(exhausted);
+}
+
+void continuationReceipts() {
+    Fixture f;
+    seekDirect(f);
+    retainLocalPhase(f);
+    const SourceRevision nextBoundary{boundaryPermit.identity, boundaryPermit.revision + 1};
+    f.host.authorizedBoundary = nextBoundary;
+    const auto continuation = continueLocal(f, f.host.current, nullptr, nextBoundary);
+    require(continuation.proposal.command.has_value(), "prepare a second retained phase");
+    const auto& command = *continuation.proposal.command;
+    const auto unknown = f.execution->acknowledge(
+        {grant, command.sequence(), ExecutionReceiptStatus::unknown, {}, {}});
+    const auto spent = f.work.used();
+    const auto waiting = continueLocal(f, f.host.current);
+    require(unknown.report.authority == ExecutionAuthority::unknown && !waiting.proposal.command
+                && waiting.proposal.update.event == ExecutionEvent::awaitingReceipt
+                && f.work.used() == spent,
+            "an unknown transition receipt blocks new preparation and effects");
+    auto incomplete = f.host.submit(command, f.physical);
+    require(incomplete.status == ExecutionReceiptStatus::applied, "the host applies once");
+    incomplete.steeringBoundary.reset();
+    require(f.execution->acknowledge(incomplete).event == ExecutionEvent::awaitingReceipt,
+            "the applied receipt must echo the new boundary proof");
+    const auto receipt = f.host.reconcile(grant, command.sequence(), f.physical);
+    require(f.execution->acknowledge(receipt).event == ExecutionEvent::began
+                && f.execution->report().movementIndex == 1,
+            "reconciliation settles the same command and its next permit");
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::advanced);
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "the host can explicitly finish with the checked fallback");
+    checkBoundaryStop(f);
+}
+
+void continuationPermits() {
+    Fixture unsupported;
+    seekDirect(unsupported);
+    require(unsupported.build(.5, grant, nullptr, boundaryPermit).status
+                    == MovementStatus::unsupported
+                && !unsupported.execution && !unsupported.host.current.owner,
+            "a host without a checked fallback cannot retain control");
+
+    Fixture replay;
+    seekDirect(replay);
+    retainLocalPhase(replay);
+    const auto stale = continueLocal(replay, replay.host.current, nullptr, boundaryPermit);
+    require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command,
+            "the previous boundary permit cannot authorize the next boundary");
+    checkBoundaryStop(replay);
+
+    Fixture revoked;
+    seekDirect(revoked);
+    retainLocalPhase(revoked);
+    const SourceRevision nextBoundary{boundaryPermit.identity, boundaryPermit.revision + 1};
+    revoked.host.authorizedBoundary = nextBoundary;
+    const auto next = continueLocal(revoked, revoked.host.current, nullptr, nextBoundary);
+    require(next.proposal.command.has_value(), "a valid permit prepares the transition");
+    revoked.host.authorizedBoundary.reset();
+    const auto before = revoked.host.current.version;
+    revoked.settle(*next.proposal.command, ExecutionEvent::declined);
+    require(revoked.host.current.version == before && revoked.host.activeBoundary == boundaryPermit,
+            "revocation declines before effects and preserves the previous fallback");
+    checkBoundaryStop(revoked);
+}
+
+void directAvoidancePermit(bool retainBoundary = false) {
     Fixture f, peer;
     seekDirect(f);
     f.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(f));
-    peer.host.current = externalAt(f, {6, 0, 0});
+    peer.host.current = externalAt(f, retainBoundary ? boundaryPeer : Vec3{6, 0, 0});
+    const auto boundary = retainBoundary ? std::optional{boundaryPermit} : std::nullopt;
+    f.host.authorizedBoundary = boundary;
+    if (retainBoundary)
+        f.host.boundaryActor = boundaryPeer;
     peer.host.neutralGuide = true;
     const auto& start = peer.host.current.state;
     const auto hold = prepareMovement(*peer.model,
@@ -740,7 +1010,7 @@ void directAvoidancePermit() {
     const auto engagement = peer.execution->engagement();
     require(engagement.has_value(), "the peer's hold has an applied receipt");
     const auto population =
-        localPopulation(f, peer.host.current, NeighborKnowledge::linearVelocity);
+        localPopulation(f, peer.host.current, NeighborKnowledge::linearVelocity, 32);
     const std::array commitments{AvoidanceCommitment{1, *engagement, 0}};
     const std::array peers{MovementPhasePeer{peer.host.current.body,
                                              peerGrant,
@@ -763,7 +1033,7 @@ void directAvoidancePermit() {
     CoordinationPermitRegistration registration(permit.revision.identity);
     f.host.permit = &registration;
     require(registration.offer(permit, self) == MovementStatus::ready
-                && f.build(.5, grant, &input).status == MovementStatus::ready,
+                && f.build(.5, grant, &input, boundary).status == MovementStatus::ready,
             "admit the phase with the registered peer proof");
     f.tick(ExecutionEvent::began);
     require(registration.state() == CoordinationPermitState::committed
@@ -772,10 +1042,15 @@ void directAvoidancePermit() {
     peer.tick(ExecutionEvent::advanced);
     f.tick(ExecutionEvent::advanced);
     peer.tick(ExecutionEvent::completed);
-    f.tick(ExecutionEvent::completed);
+    f.tick(retainBoundary ? ExecutionEvent::advanced : ExecutionEvent::completed);
     require(registration.state() == CoordinationPermitState::idle
-                && f.host.lastReceipt->coordination == permit.revision && !f.host.current.owner,
+                && f.host.lastReceipt->coordination == permit.revision
+                && f.host.current.owner == (retainBoundary ? std::optional{grant} : std::nullopt),
             "the protected local phase settles before releasing its permit");
+    if (retainBoundary) {
+        f.execution->requestInterruption();
+        checkBoundaryStop(f);
+    }
 }
 
 void directAvoidanceConfiguration() {
@@ -1239,7 +1514,18 @@ int main(int argc, char** argv) {
             reachableAvoidance(false);
         else if (category == "reachable-endpoint")
             reachableEndpoint();
-        else
+        else if (category == "continuation-ground")
+            driveContinuation(true);
+        else if (category == "continuation-volume")
+            driveContinuation(false);
+        else if (category == "continuation-refusals")
+            continuationRefusals();
+        else if (category == "continuation-receipts")
+            continuationReceipts();
+        else if (category == "continuation-permits") {
+            continuationPermits();
+            directAvoidancePermit(true);
+        } else
             require(false, "unknown contract category");
         return 0;
     } catch (const std::exception& error) {

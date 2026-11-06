@@ -234,7 +234,8 @@ if(BUILD_TESTING)
             relative-pose-ground relative-pose-volume relative-pose-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
-            reachable-ground reachable-volume reachable-endpoint)
+            reachable-ground reachable-volume reachable-endpoint continuation-ground
+            continuation-volume continuation-refusals continuation-receipts continuation-permits)
         add_test(NAME "rgn.steering-execution-${category}" COMMAND rgn.steering-execution-contracts "${category}")
         set_tests_properties("rgn.steering-execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

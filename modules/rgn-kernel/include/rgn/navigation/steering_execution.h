@@ -33,6 +33,16 @@ public:
                                                const MovementCandidate&,
                                                MovementTrajectory&,
                                                WorkContext&) = 0;
+    // Validate the host permit for retaining control at this exact candidate's
+    // endpoint, including a physically checked, time-bounded fallback. The
+    // normal phase checks certify only the phase. The command target enforces
+    // the permit atomically and owns the fallback through settlement.
+    virtual MovementStatus validateSteeringBoundary(const SteeringLocomotionInput&,
+                                                    const MovementCandidate&,
+                                                    SourceRevision,
+                                                    WorkContext&) {
+        return MovementStatus::unsupported;
+    }
 };
 // Evidence to check a phase target against the observed body and typed world.
 // The policy resolves the endpoint, then passes the inputs the host needs to

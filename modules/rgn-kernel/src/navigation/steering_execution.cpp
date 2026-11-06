@@ -5,6 +5,7 @@
 #include "steering_status.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace rgn {
 namespace {
@@ -28,24 +29,159 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     SourceRevision execution,
     WorkBudget& work,
     std::pmr::memory_resource& memory,
-    const AvoidancePhaseInput* avoidanceInput) const {
+    const AvoidancePhaseInput* avoidanceInput,
+    std::optional<SourceRevision> boundary) const {
     if (busy_) {
         fault_ = true;
         return {MovementStatus::invalidInput};
     }
-    SteeringExecutionBuild result;
-    if (!configuration_ || !configuration_->values().steering || !body_ || world_ != &locomotion)
-        return result;
-    const auto observation = observed;
-    auto model = requestedModel;
-    if (output || !model || model.use_count() == 0 || !execution.identity || !execution.revision
-        || observation.body.value != body_->value || observation.owner
-        || !std::isfinite(observation.time) || !std::isfinite(duration) || duration <= 0)
+    if (output || !execution.identity || !execution.revision || observed.owner)
         return {MovementStatus::invalidInput};
-
     busy_ = true;
     fault_ = false;
     Leave leave{busy_};
+    const auto observation = observed;
+    PreparedSteeringPhase prepared{requestedModel};
+    const auto result = prepareSteeringPhase(prepared,
+                                             locomotion,
+                                             registry,
+                                             composition,
+                                             observation,
+                                             duration,
+                                             work,
+                                             memory,
+                                             avoidanceInput,
+                                             boundary);
+    if (output)
+        return {MovementStatus::invalidInput};
+    if (result.status == MovementStatus::ready) {
+        output.emplace(std::move(prepared.model),
+                       *prepared.candidate,
+                       locomotion,
+                       configuration_->values().execution,
+                       execution,
+                       work,
+                       memory,
+                       observation);
+        output->coordination_ = prepared.coordination;
+        output->steeringBoundary_ = boundary;
+        output->steeringConfiguration_ = configuration_->provenance().effective;
+    }
+    return result;
+}
+
+SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
+    MovementExecution& owner,
+    SteeringMovementWorld& locomotion,
+    const std::shared_ptr<const MovementModel>& requestedModel,
+    const SteeringRegistry& registry,
+    const SteeringComposition& composition,
+    const MovementObservation& observed,
+    double duration,
+    const AvoidancePhaseInput* avoidanceInput,
+    std::optional<SourceRevision> boundary) const {
+    if (busy_) {
+        fault_ = true;
+        return {{MovementStatus::invalidInput}, {owner.update(ExecutionEvent::none), {}}};
+    }
+    if (owner.busy_)
+        return {{MovementStatus::invalidInput}, {owner.fail({ExecutionIssue::invalidInput}), {}}};
+    if (owner.pending_)
+        return {{MovementStatus::invalidInput},
+                {owner.update(ExecutionEvent::awaitingReceipt), {}}};
+    if (owner.movements_ || !owner.steeringBoundary_ || !owner.phaseFinished_ || !owner.observed_
+        || owner.phase_ != ExecutionPhase::active || owner.authority_ != ExecutionAuthority::owned
+        || owner.interruptRequested_ || &owner.world_ != &locomotion)
+        return {{MovementStatus::invalidInput}, {owner.update(ExecutionEvent::none), {}}};
+
+    owner.busy_ = true;
+    MovementExecution::Leave settle{owner};
+    busy_ = true;
+    fault_ = false;
+    Leave leave{busy_};
+    const auto reject = [&](MovementStatus status, ExecutionIssue issue) {
+        return SteeringExecutionContinuation{{status}, {owner.fail({issue, status}), {}}};
+    };
+    const auto observation = observed;
+    const auto& confirmed = *owner.observed_;
+    if (observation.body.value != confirmed.body.value || observation.source != confirmed.source
+        || observation.version != confirmed.version || observation.time != confirmed.time
+        || observation.owner != confirmed.owner || observation.state != confirmed.state)
+        return reject(MovementStatus::stale, ExecutionIssue::staleObservation);
+    if (!configuration_ || configuration_->provenance().effective != owner.steeringConfiguration_
+        || (boundary && boundary->identity == owner.steeringBoundary_->identity
+            && boundary->revision <= owner.steeringBoundary_->revision))
+        return reject(MovementStatus::stale, ExecutionIssue::movementFailure);
+    if (const auto problem = owner.coherent(); problem.issue != ExecutionIssue::none)
+        return {{problem.movement == MovementStatus::ready ? MovementStatus::invalidInput
+                                                           : problem.movement},
+                {owner.fail(problem), {}}};
+
+    PreparedSteeringPhase prepared{requestedModel};
+    auto result = prepareSteeringPhase(prepared,
+                                       locomotion,
+                                       registry,
+                                       composition,
+                                       observation,
+                                       duration,
+                                       owner.work_,
+                                       owner.upstream_,
+                                       avoidanceInput,
+                                       boundary);
+    if (owner.problem_.issue != ExecutionIssue::none || owner.interruptRequested_) {
+        if (result.status == MovementStatus::ready)
+            result.status = MovementStatus::invalidInput;
+        result.avoidedVelocity.reset();
+        return {result, {owner.update(ExecutionEvent::failed), {}}};
+    }
+    if (result.status != MovementStatus::ready)
+        return {result,
+                {owner.fail({ExecutionIssue::movementFailure, result.status, result.refusal}), {}}};
+    if (const auto problem = owner.coherent(); problem.issue != ExecutionIssue::none)
+        return {{problem.movement == MovementStatus::ready ? MovementStatus::invalidInput
+                                                           : problem.movement},
+                {owner.fail(problem), {}}};
+    if (prepared.model->revision() != prepared.candidate->modelRevision()
+        || locomotion.revision() != prepared.candidate->sourceRevision())
+        return reject(MovementStatus::stale, ExecutionIssue::movementFailure);
+    if (fault_ || owner.problem_.issue != ExecutionIssue::none || owner.interruptRequested_)
+        return reject(MovementStatus::invalidInput, ExecutionIssue::invalidInput);
+    const auto begin = owner.phaseBegin_ + owner.elapsed_;
+    const auto end = begin + duration;
+    if (owner.movementIndex_ == std::numeric_limits<std::size_t>::max() || !std::isfinite(end)
+        || begin <= owner.phaseBegin_ || end <= begin)
+        return reject(MovementStatus::numericRange, ExecutionIssue::movementFailure);
+    // One candidate in the existing pending slot, O(1) retained metadata
+    // and no guide copy or new owner. Preparation/model costs are separate.
+    auto proposal = owner.issue(MovementCommandKind::transition,
+                                observation,
+                                0,
+                                std::move(prepared.model),
+                                *prepared.candidate,
+                                prepared.coordination,
+                                boundary);
+    return {result, std::move(proposal)};
+}
+
+SteeringExecutionBuild
+NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
+                                        SteeringMovementWorld& locomotion,
+                                        const SteeringRegistry& registry,
+                                        const SteeringComposition& composition,
+                                        const MovementObservation& observation,
+                                        double duration,
+                                        WorkBudget& work,
+                                        std::pmr::memory_resource& memory,
+                                        const AvoidancePhaseInput* avoidanceInput,
+                                        std::optional<SourceRevision> boundary) const {
+    SteeringExecutionBuild result;
+    if (!configuration_ || !configuration_->values().steering || !body_ || world_ != &locomotion)
+        return result;
+    auto& model = output.model;
+    if (!model || model.use_count() == 0 || observation.body.value != body_->value
+        || !std::isfinite(observation.time) || !std::isfinite(duration) || duration <= 0
+        || (boundary && (!boundary->identity || !boundary->revision)))
+        return {MovementStatus::invalidInput};
     const auto& config = *configuration_;
     const auto& values = config.values();
     const auto endTime = observation.time + duration;
@@ -95,7 +231,7 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
         return result;
     }
     const auto health = [&] {
-        if (fault_ || output)
+        if (fault_)
             return MovementStatus::invalidInput;
         if (work.exhausted())
             return MovementStatus::workLimit;
@@ -231,7 +367,7 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     }
 
     navigation_detail::SteeringWorldView checked(
-        locomotion, input, avoidance ? &*avoidance : nullptr);
+        locomotion, input, avoidance ? &*avoidance : nullptr, boundary);
     const auto prepared =
         prepareMovement(*model,
                         {observation.state, *endpoint.state, observation.body, duration},
@@ -248,18 +384,11 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     result.status = prepared.status;
     result.refusal = prepared.refusal;
     if (result.status == MovementStatus::ready) {
-        output.emplace(std::move(model),
-                       *prepared.candidate,
-                       locomotion,
-                       values.execution,
-                       execution,
-                       work,
-                       memory,
-                       observation);
+        output.candidate = prepared.candidate;
         if (avoidance) {
             result.avoidedVelocity = input.velocity;
             if (avoidanceInput->permit)
-                output->coordination_ = avoidanceInput->permit->revision;
+                output.coordination = avoidanceInput->permit->revision;
         }
     }
     return result;

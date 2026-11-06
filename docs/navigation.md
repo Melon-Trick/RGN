@@ -406,6 +406,9 @@ communes aux sélections planaire et spatiale.
 La [sélection sous limite d'accélération](kernel.md#reachable-avoidance)
 intersecte aussi la boule de variation calculée à partir de la vitesse
 observée, de la durée de la phase et du profil effectif.
+[L'enchaînement local](kernel.md#local-steering-continuation) réutilise
+la préparation depuis une frontière confirmée et garde le même
+propriétaire. L'hôte fournit le permis et le repli physique.
 
 ### Première tranche de préférences
 

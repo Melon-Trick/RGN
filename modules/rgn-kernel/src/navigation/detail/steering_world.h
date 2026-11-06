@@ -10,8 +10,9 @@ class SteeringWorldView final : public MovementWorld {
 public:
     SteeringWorldView(SteeringMovementWorld& world,
                       const SteeringLocomotionInput& input,
-                      const PhaseAvoidance* avoidance = nullptr)
-        : world_(world), input_(input), avoidance_(avoidance) {}
+                      const PhaseAvoidance* avoidance = nullptr,
+                      std::optional<SourceRevision> boundary = {})
+        : world_(world), input_(input), avoidance_(avoidance), boundary_(boundary) {}
     SourceRevision revision() const noexcept override {
         return world_.revision();
     }
@@ -21,24 +22,38 @@ public:
     MovementBodyCheck validate(const MovementCandidate& candidate,
                                MovementTrajectory& trajectory,
                                WorkContext& context) override {
-        const auto checked = world_.validateSteering(input_, candidate, trajectory, context);
+        auto checked = world_.validateSteering(input_, candidate, trajectory, context);
         if (static_cast<unsigned>(checked.status)
                 > static_cast<unsigned>(MovementStatus::phaseLimit)
             || static_cast<unsigned>(checked.refusal)
                    > static_cast<unsigned>(MovementRefusal::endpoint))
             return {MovementStatus::invalidInput, MovementRefusal::none, {}, revision()};
-        if (!avoidance_ || checked.status != MovementStatus::ready
-            || checked.refusal != MovementRefusal::none
-            || checked.coverage != MovementCoverage::wholeMovement
-            || checked.source != candidate.sourceRevision() || checked.source != revision()
-            || context.work.exhausted())
-            return checked;
-        return avoidance_->verify(candidate, trajectory, context);
+        const auto valid = [&] {
+            return checked.status == MovementStatus::ready
+                   && checked.refusal == MovementRefusal::none
+                   && checked.coverage == MovementCoverage::wholeMovement
+                   && checked.source == candidate.sourceRevision() && checked.source == revision()
+                   && !context.work.exhausted();
+        };
+        if (avoidance_ && valid())
+            checked = avoidance_->verify(candidate, trajectory, context);
+        if (boundary_ && valid()) {
+            if (!context.work.consume(1))
+                return {MovementStatus::workLimit, MovementRefusal::none, {}, checked.source};
+            auto status = world_.validateSteeringBoundary(input_, candidate, *boundary_, context);
+            if (static_cast<unsigned>(status) > static_cast<unsigned>(MovementStatus::phaseLimit))
+                status = MovementStatus::invalidInput;
+            checked.status = status;
+            if (status == MovementStatus::unsupported)
+                checked.refusal = MovementRefusal::capability;
+        }
+        return checked;
     }
 
 private:
     SteeringMovementWorld& world_;
     const SteeringLocomotionInput& input_;
     const PhaseAvoidance* avoidance_;
+    std::optional<SourceRevision> boundary_;
 };
 } // namespace rgn::navigation_detail

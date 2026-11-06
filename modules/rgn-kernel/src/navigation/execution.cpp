@@ -136,7 +136,7 @@ std::optional<MovementEngagement> MovementExecution::engagement() const noexcept
         || authority_ != ExecutionAuthority::owned || interruptRequested_
         || problem_.issue != ExecutionIssue::none || !observed_ || observed_->owner != execution_
         || !candidate_ || !model_ || elapsed_ >= candidate_->request().duration
-        || observed_->time != startTime_ + phaseBegin_ + elapsed_
+        || observed_->time != startTime_ + (movements_ ? phaseBegin_ : 0) + elapsed_
         || coherent().issue != ExecutionIssue::none)
         return {};
     return MovementEngagement{*observed_, sequence_, elapsed_, *candidate_, model_};
@@ -457,7 +457,7 @@ ExecutionProblem MovementExecution::compare(const MovementObservation& observati
         return problem;
     if (observation.source != candidate_->sourceRevision())
         return movement(MovementStatus::stale);
-    const auto time = startTime_ + phaseBegin_ + elapsed;
+    const auto time = startTime_ + (movements_ ? phaseBegin_ : 0) + elapsed;
     if (!std::isfinite(time))
         return movement(MovementStatus::numericRange);
     if (std::abs(observation.time - time) > settings_.timeTolerance)
@@ -491,14 +491,15 @@ ExecutionProblem MovementExecution::compare(const MovementObservation& observati
 }
 ExecutionProposal
 MovementExecution::issue(MovementCommandKind kind, const MovementObservation& before, double end) {
-    return issue(kind, before, end, model_, *candidate_, coordination_);
+    return issue(kind, before, end, model_, *candidate_, coordination_, steeringBoundary_);
 }
 ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                            const MovementObservation& before,
                                            double end,
                                            std::shared_ptr<const MovementModel> model,
                                            MovementCandidate candidate,
-                                           std::optional<SourceRevision> coordination) {
+                                           std::optional<SourceRevision> coordination,
+                                           std::optional<SourceRevision> steeringBoundary) {
     const auto index = movementIndex_ + (kind == MovementCommandKind::transition ? 1 : 0);
     const bool transfer = successor_ && kind == MovementCommandKind::transition
                           && index == movements_->phases().size();
@@ -526,8 +527,8 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
     }
     if (sequence_ == std::numeric_limits<std::uint64_t>::max())
         return {fail(movement(MovementStatus::numericRange)), {}};
-    const bool release =
-        transfer ? successor_->sequence->phases().size() == 1 : last && !successor_;
+    const bool release = transfer ? successor_->sequence->phases().size() == 1
+                                  : last && !successor_ && !steeringBoundary;
     pending_ = MovementCommand(execution_,
                                ++sequence_,
                                kind,
@@ -539,7 +540,8 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                release,
                                coordination,
                                regionalRevision,
-                               continuation);
+                               continuation,
+                               steeringBoundary);
     authority_ = ExecutionAuthority::unknown;
     phase_ = ExecutionPhase::awaitingReceipt;
     if (kind == MovementCommandKind::interrupt)
@@ -618,6 +620,8 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
     const auto source = movements_ ? movements_->sourceRevision() : candidate_->sourceRevision();
     if (observation.source != source)
         return {fail(movement(MovementStatus::stale)), {}};
+    if (!movements_ && phaseFinished_)
+        return {update(ExecutionEvent::none), {}};
     if (!work_.consume(1))
         return {fail(movement(MovementStatus::workLimit)), {}};
     if (phase_ == ExecutionPhase::ready) {
@@ -718,7 +722,8 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
         || (receipt.status == ExecutionReceiptStatus::applied
             && (receipt.coordination != pending_->coordination()
                 || receipt.regionalRevision != pending_->regionalRevision()
-                || receipt.regionalContinuation != pending_->regionalContinuation()))
+                || receipt.regionalContinuation != pending_->regionalContinuation()
+                || receipt.steeringBoundary != pending_->steeringBoundary()))
         || !receipt.observation || !finite(*receipt.observation)
         || receipt.observation->body.value != candidate_->request().body.value
         || receipt.observation->version < pending_->before().version
@@ -746,7 +751,12 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     if (command.kind() == MovementCommandKind::transition) {
         // Applied transition changes the active primitive even if a later check
         // reports a problem: interruption must address the motion now in effect.
-        if (command.regionalContinuation()) {
+        if (!movements_) {
+            ++movementIndex_;
+            phaseBegin_ += elapsed_;
+            startTime_ = command.before().time;
+            steeringBoundary_ = command.steeringBoundary();
+        } else if (command.regionalContinuation()) {
             guideBegin_ += movements_->duration();
             movementIndex_ = 0;
             movements_ = std::move(successor_->sequence);
@@ -754,7 +764,8 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
             successor_.reset();
         } else
             ++movementIndex_;
-        phaseBegin_ = guideBegin_ + movements_->phases()[movementIndex_].begin;
+        if (movements_)
+            phaseBegin_ = guideBegin_ + movements_->phases()[movementIndex_].begin;
         model_ = command.model();
         candidate_ = command.candidate();
         elapsed_ = 0;
@@ -775,6 +786,7 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
             return fail({ExecutionIssue::invalidReceipt});
         phase_ = ExecutionPhase::interrupted;
         coordination_.reset();
+        steeringBoundary_.reset();
         return update(ExecutionEvent::interrupted);
     }
     const auto expectedOwner = command.final() ? std::optional<SourceRevision>{}
@@ -792,9 +804,12 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     if (command.final()) {
         phase_ = ExecutionPhase::completed;
         coordination_.reset();
+        steeringBoundary_.reset();
         return update(ExecutionEvent::completed);
     }
     phaseFinished_ = command.phaseFinal();
+    if (phaseFinished_ && !movements_)
+        coordination_.reset();
     phase_ = interruptRequested_ ? ExecutionPhase::needsInterruption : ExecutionPhase::active;
     return update(command.kind() == MovementCommandKind::begin
                           || command.kind() == MovementCommandKind::transition

@@ -170,6 +170,9 @@ public:
     std::optional<SourceRevision> regionalContinuation() const noexcept {
         return regionalContinuation_;
     }
+    std::optional<SourceRevision> steeringBoundary() const noexcept {
+        return steeringBoundary_;
+    }
     bool phaseFinal() const noexcept {
         return kind_ == MovementCommandKind::advance && end_ == candidate_.request().duration;
     }
@@ -193,11 +196,12 @@ private:
                     bool release,
                     std::optional<SourceRevision> coordination,
                     std::optional<SourceRevision> regionalRevision,
-                    std::optional<SourceRevision> regionalContinuation)
+                    std::optional<SourceRevision> regionalContinuation,
+                    std::optional<SourceRevision> steeringBoundary)
         : execution_(execution), sequence_(sequence), kind_(kind), before_(before),
           candidate_(candidate), model_(std::move(model)), begin_(begin), end_(end),
           release_(release), coordination_(coordination), regionalRevision_(regionalRevision),
-          regionalContinuation_(regionalContinuation) {}
+          regionalContinuation_(regionalContinuation), steeringBoundary_(steeringBoundary) {}
     SourceRevision execution_;
     std::uint64_t sequence_;
     MovementCommandKind kind_;
@@ -209,6 +213,7 @@ private:
     std::optional<SourceRevision> coordination_;
     std::optional<SourceRevision> regionalRevision_;
     std::optional<SourceRevision> regionalContinuation_;
+    std::optional<SourceRevision> steeringBoundary_;
 };
 enum class ExecutionReceiptStatus {
     applied,
@@ -227,6 +232,8 @@ struct ExecutionReceipt {
     std::optional<SourceRevision> regionalRevision{};
     // Applied frontier/transition commands echo the atomically checked permit.
     std::optional<SourceRevision> regionalContinuation{};
+    // Echo only after applying the local boundary permit in the host transaction.
+    std::optional<SourceRevision> steeringBoundary{};
 };
 struct ExecutionProposal {
     ExecutionUpdate update;
@@ -272,6 +279,13 @@ struct MovementExecutionSettings {
 // the fallback available until the new movement or interruption is applied.
 // A successor can be staged after begin. The actual final advance determines
 // whether the grant releases. Unsupported hosts decline before effects.
+// A steeringBoundary permit protects a local phase's retained endpoint.
+// Check it before effects, including when entering a new local phase. Keep
+// the outgoing fallback valid until the transition or stop actually settles.
+// If no transition arrives before the host's deadline, the host owns the
+// safe fallback and its physical outcome. A missing command is not a stop.
+// At phaseFinal, settle the current coordination permit even when final()
+// is false. The local boundary and the neighbor commitments are independent.
 class MovementCommandTarget {
 public:
     virtual ~MovementCommandTarget() = default;
@@ -372,7 +386,8 @@ private:
                             double end,
                             std::shared_ptr<const MovementModel>,
                             MovementCandidate,
-                            std::optional<SourceRevision>);
+                            std::optional<SourceRevision>,
+                            std::optional<SourceRevision> steeringBoundary = {});
     std::shared_ptr<const MovementModel> model_;
     std::optional<MovementCandidate> candidate_;
     std::unique_ptr<MovementSequence> movements_;
@@ -399,6 +414,8 @@ private:
     SourceRevision policyRevision_{};
     std::optional<MovementPhasePolicyReport> policyReport_;
     std::optional<SourceRevision> coordination_;
+    std::optional<SourceRevision> steeringBoundary_;
+    SourceRevision steeringConfiguration_{};
     std::optional<RegionalMovementWindow> regional_;
     struct RegionalSuccessor {
         RegionalMovementWindow window;

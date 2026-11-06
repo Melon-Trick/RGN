@@ -234,6 +234,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24h](docs/kernel.md#reachable-avoidance) qualifie la sélection sous
   une borne de variation de vitesse en plan et en volume, avec contrôle
   de l'extrémité résolue, survitesse et budget.
+  [T24i](docs/kernel.md#local-steering-continuation) qualifie l'enchaînement
+  sous la même autorité dans l'hôte d'essai, avec repli physique et
+  règlement par reçus. L'intégration de cette capacité dans Studio reste ouverte.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

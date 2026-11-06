@@ -254,6 +254,10 @@ struct NavigationSessionBuild {
     std::unique_ptr<NavigationSession> session;
     IncrementalCreationStatus strategy{IncrementalCreationStatus::ready};
 };
+struct SteeringExecutionContinuation {
+    SteeringExecutionBuild preparation;
+    ExecutionProposal proposal;
+};
 // Setup spans/config/registries are borrowed through build. Owned overloads pin
 // their inputs in the result; borrowed overloads retain their old lifetime rules.
 // A static plan's transferred execution still borrows world/work/PMR: retain that
@@ -293,19 +297,36 @@ public:
     // configured). Installs the existing owner in an EMPTY slot only on success.
     // The host retains world/program data, budget and upstream through execution.
     // Local avoidance requires the configured section and the matching input.
-    // With a permit, the host maintains and applies it through physical settlement.
-    // No submission, guide edits, replacement of an active owner or fallback.
-    SteeringExecutionBuild buildSteeringExecution(std::optional<MovementExecution>&,
-                                                  SteeringMovementWorld&,
-                                                  const std::shared_ptr<const MovementModel>&,
-                                                  const SteeringRegistry&,
-                                                  const SteeringComposition&,
-                                                  const MovementObservation&,
-                                                  double duration,
-                                                  SourceRevision execution,
-                                                  WorkBudget&,
-                                                  std::pmr::memory_resource&,
-                                                  const AvoidancePhaseInput* = nullptr) const;
+    // An optional boundary permit retains the authority at the endpoint.
+    // The host verifies and maintains the bounded fallback through settlement.
+    // No submission, guide edits or replacement of an active owner.
+    SteeringExecutionBuild
+    buildSteeringExecution(std::optional<MovementExecution>&,
+                           SteeringMovementWorld&,
+                           const std::shared_ptr<const MovementModel>&,
+                           const SteeringRegistry&,
+                           const SteeringComposition&,
+                           const MovementObservation&,
+                           double duration,
+                           SourceRevision execution,
+                           WorkBudget&,
+                           std::pmr::memory_resource&,
+                           const AvoidancePhaseInput* = nullptr,
+                           std::optional<SourceRevision> boundary = {}) const;
+    // At a confirmed retained endpoint, prepare and propose exactly one
+    // transition under the same configuration, work grant and authority.
+    // No input is retained. Without a next boundary permit, the new phase
+    // releases normally. Failed preparation leaves interruption to the host.
+    SteeringExecutionContinuation
+    continueSteeringExecution(MovementExecution&,
+                              SteeringMovementWorld&,
+                              const std::shared_ptr<const MovementModel>&,
+                              const SteeringRegistry&,
+                              const SteeringComposition&,
+                              const MovementObservation&,
+                              double duration,
+                              const AvoidancePhaseInput* = nullptr,
+                              std::optional<SourceRevision> boundary = {}) const;
     // Explicit proposal transformation before admission. Requires current body/
     // world and configured smoothing. No mutation of input/search or authority.
     SmoothingPreparation smooth(const SmoothingRegistry&,
@@ -368,6 +389,21 @@ public:
                                         std::pmr::memory_resource&) const;
 
 private:
+    struct PreparedSteeringPhase {
+        std::shared_ptr<const MovementModel> model;
+        std::optional<MovementCandidate> candidate{};
+        std::optional<SourceRevision> coordination{};
+    };
+    SteeringExecutionBuild prepareSteeringPhase(PreparedSteeringPhase&,
+                                                SteeringMovementWorld&,
+                                                const SteeringRegistry&,
+                                                const SteeringComposition&,
+                                                const MovementObservation&,
+                                                double,
+                                                WorkBudget&,
+                                                std::pmr::memory_resource&,
+                                                const AvoidancePhaseInput*,
+                                                std::optional<SourceRevision>) const;
     NavigationBuild buildStatic(MovementState initial,
                                 MovementState terminal,
                                 SourceRevision,

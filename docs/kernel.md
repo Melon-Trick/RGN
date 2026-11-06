@@ -6368,6 +6368,68 @@ voisinage. La borne ne prouve pas qu'une phase est
 réalisable ni que l'agent pourra poursuivre au-delà de
 l'horizon admis.
 
+<a id="local-steering-continuation"></a>
+
+## Enchaînement local sous une même autorité — T24i
+
+Le builder utilise la même préparation pour une phase locale
+isolée et une transition. Une phase peut retenir le corps
+à son extrémité si l'hôte fournit un permis de frontière.
+`SteeringMovementWorld::validateSteeringBoundary` vérifie
+le permis, le candidat exact et le repli physique borné.
+Le contrôle de voisinage de la phase couvre sa trajectoire.
+L'hôte vérifie séparément le repli et le maintient jusqu'à
+la prochaine phase ou au règlement de l'interruption.
+Sans autorisation hôte, le builder refuse la rétention.
+
+Le reçu de la dernière avance confirme la frontière. Son
+observation exacte, avec état, support, instant, version et
+propriétaire, sert à préparer la transition. Celle-ci utilise
+la configuration effective et le budget cumulé de l'exécution.
+Un nouveau permis ne peut pas recycler la même révision.
+Le voisinage et le permis de coordination sont réévalués
+depuis les entrées de cette phase. Le permis de coordination
+qui arrive à son terme est clôturé même si l'autorité locale
+continue. Une nouvelle phase sans permis de frontière
+rend le corps après son dernier reçu.
+
+Une transition garde une seule commande en attente sous le
+même identifiant d'exécution. Le travail de préparation et le
+stockage du modèle sont ceux de la phase locale. Le noyau
+garde O(1) métadonnées et au plus un candidat en attente,
+hors modèle et coûts de l'hôte. Les cibles et snapshots restent
+empruntés pendant la préparation. Le temps écoulé global
+et le temps local sont distingués.
+
+Une observation périmée, un refus de préparation ou un budget
+épuisé à la frontière laisse l'autorité en place et ouvre
+l'interruption. Le reçu inconnu bloque toute nouvelle commande
+jusqu'au règlement de la commande en cours. Le destinataire
+revalide le permis dans la transaction physique. Si la transition
+est refusée, le repli sortant reste sous protection. Un hôte
+doit respecter sa propre échéance et appliquer le repli en
+cas d'absence de commande. Le reçu physique confirme
+l'interruption. Relâcher le corps puis le reprendre
+créerait une frontière d'autorité. Un guide fictif ajouterait
+des contraintes de points et une seconde description du mouvement.
+[Fox, Burgard et Thrun, horizon et arrêt](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[Mayne et al., réobservation et faisabilité](https://experts.illinois.edu/en/publications/constrained-model-predictive-control-stability-and-optimality/) ·
+[LaValle, planification sous contraintes](https://lavalle.pl/planning/ch14.pdf)
+
+Les 83 tests ciblés passent sous Windows et Linux, dont les
+cinq nouveaux cas aussi exécutés sous ASan/UBSan. Le formatage
+et le nommage des sept fichiers C++ modifiés sont vérifiés. Au sol et en
+volume, les deux phases durent ensemble 1 s et la seconde
+ajoute 1,230824 unité de scène de déplacement latéral.
+Le corpus vérifie le refus d'un snapshot ancien ou manquant,
+l'observation du corps incohérente, le budget épuisé, le permis
+révoqué avant effet et le règlement d'un reçu inconnu. L'hôte
+d'essai matérialise le repli par un freinage de 0,5 s qui
+avance réellement le corps avant de confirmer l'arrêt. Il
+vérifie aussi la clôture du permis de voisinage à la frontière
+où le corps conserve son propriétaire. L'intégration avec
+l'hôte de forces de Studio reste à qualifier.
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

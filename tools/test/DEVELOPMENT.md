@@ -299,6 +299,12 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24i couvre l'[enchaînement de phases locales](../../docs/kernel.md#local-steering-continuation).
+Cibler `^rgn[.](steering-execution-|execution-|oriented-following-|coordination-permits-|navigation-(avoidance|following)-|joined-movement-regional|regional-movement-(handoff|rolling))`.
+Rejouer les cinq catégories `continuation-*` dans
+`rgn.steering-execution-sanitized`. Vérifier la direction après
+transition, le même propriétaire et la clôture de chaque permis.
+
 T24h couvre l'[évitement sous limite d'accélération](../../docs/kernel.md#reachable-avoidance).
 Cibler `^rgn[.](velocity-projection-|orca-|steering-execution-|oriented-following-|path-following-|navigation-(following|avoidance)-)`.
 Rejouer `reachable-geometry` et `reachable-refusals` dans
