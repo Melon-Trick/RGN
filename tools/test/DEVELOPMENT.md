@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T25k reconstruit `rgn.steering-axes-contracts`,
+`rgn.steering-range-contracts` et `rgn.steering-execution-contracts`.
+La fixture analytique change dans le dernier exécutable.
+Filtre noyau
+`^rgn[.](steering-axes-(axes|composition|linear-base|validity|resources|orbit-.*|spiral-.*)$|steering-range-.*|steering-execution-.*)$`.
+Sous ASan/UBSan, exécuter `spiral-schedule` et
+`spiral-validity` dans `rgn.steering-axes-sanitized`,
+puis `spiral-ground`, `spiral-volume` et `spiral-refusals`
+dans `rgn.steering-execution-sanitized`.
+
 T25j reconstruit `rgn.steering-axes-contracts`,
 `rgn.steering-range-contracts` et `rgn.steering-execution-contracts`.
 Filtre noyau

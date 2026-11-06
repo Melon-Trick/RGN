@@ -265,7 +265,7 @@ if(BUILD_TESTING)
             look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base
             attitude-targets angular-rate-target
             facing-recipes facing-recipe-validity
-            orbit-geometry orbit-validity
+            orbit-geometry orbit-validity spiral-schedule spiral-validity
             plane-distance plane-composition plane-validity drive-input drive-composition drive-validity
             acceleration-input acceleration-composition acceleration-validity
             brake-input brake-composition brake-validity coast-composition speed-limit-composition
@@ -280,7 +280,7 @@ if(BUILD_TESTING)
             relative-pose-ground relative-pose-volume relative-pose-refusals
             attitude-align attitude-match attitude-refusals
             facing-radial-motion facing-independent-motion facing-motion-refusals
-            orbit-ground orbit-volume orbit-refusals
+            orbit-ground orbit-volume orbit-refusals spiral-ground spiral-volume spiral-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground

@@ -349,6 +349,10 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 translation.linearPlaneNormal = c.linearPlaneNormal->unit();
                 require(translation.linearPlaneNormal.has_value(), SteeringStatus::invalidInput);
             }
+            if (c.radiusProgram) {
+                require(c.linear.has_value(), SteeringStatus::incompatibleAxis);
+                translation.radiusProgram = &*c.radiusProgram;
+            }
             if (c.facing) {
                 require(settings.facing.has_value(), SteeringStatus::invalidSettings);
                 const auto* facing = c.facing->observed;

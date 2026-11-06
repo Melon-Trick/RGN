@@ -72,17 +72,27 @@ public:
     bounds(const MovementCandidate& c, double a, double b, WorkContext& work) const override {
         const auto first = sample(c, a, work).sample;
         const auto last = sample(c, b, work).sample;
-        // This fixture supports monotone reference translations only.
-        if (first.velocity.x * last.velocity.x < 0 || first.velocity.y * last.velocity.y < 0
-            || first.velocity.z * last.velocity.z < 0)
-            return {MovementStatus::unsupported, {}};
+        // O(1) time and local storage. A monotone coordinate is bounded by
+        // its endpoints. For a reversal of a quadratic coordinate, include
+        // its middle Bezier control point to bound the whole phase. The
+        // derived exponential-drag model uses only the monotone case.
+        const auto control = first.position + first.velocity * ((b - a) / 2);
+        const auto interior =
+            [](double start, double controlPoint, double startSpeed, double endSpeed) {
+                const auto reverses =
+                    (startSpeed < 0 && endSpeed > 0) || (startSpeed > 0 && endSpeed < 0);
+                return reverses ? controlPoint : start;
+            };
+        const Vec3 middle{interior(first.position.x, control.x, first.velocity.x, last.velocity.x),
+                          interior(first.position.y, control.y, first.velocity.y, last.velocity.y),
+                          interior(first.position.z, control.z, first.velocity.z, last.velocity.z)};
         return {MovementStatus::ready,
-                Aabb::fromCorners({std::min(first.position.x, last.position.x),
-                                   std::min(first.position.y, last.position.y),
-                                   std::min(first.position.z, last.position.z)},
-                                  {std::max(first.position.x, last.position.x),
-                                   std::max(first.position.y, last.position.y),
-                                   std::max(first.position.z, last.position.z)})};
+                Aabb::fromCorners({std::min({first.position.x, middle.x, last.position.x}),
+                                   std::min({first.position.y, middle.y, last.position.y}),
+                                   std::min({first.position.z, middle.z, last.position.z})},
+                                  {std::max({first.position.x, middle.x, last.position.x}),
+                                   std::max({first.position.y, middle.y, last.position.y}),
+                                   std::max({first.position.z, middle.z, last.position.z})})};
     }
     SourceRevision source{2, 1};
 };
@@ -2038,6 +2048,101 @@ void orbitRefusals() {
             "a valid orbit preference does not admit a blocked physical phase");
 }
 
+void spiralMotion(bool ground) {
+    Fixture f(ground);
+    const auto normal = ground ? Vec3{0, 1, 0} : Vec3{0, .6, .8};
+    const Vec3 initialAxis{1, 0, 0};
+    const auto tangent = cross(normal, initialAxis * -1);
+    const auto initialRadius = ground ? 5. : 4.;
+    const auto finalRadius = ground ? 4. : 5.;
+    const auto begin = f.host.current.time;
+    const auto end = begin + 2.25;
+    f.host.current.state.position = initialAxis * initialRadius;
+    selectOrbit(f, normal);
+    f.composition.radiusProgram =
+        SteeringRadiusProgram{{f.host.steeringFrame(), begin}, end, initialRadius, finalRadius};
+
+    auto previousRadius = initialRadius;
+    double angle = 0;
+    double angleAtLimit = 0;
+    double radiusAtLimit = 0;
+    double maximumError = 0;
+    for (int phase = 0; phase < 10; ++phase) {
+        if (phase == 0)
+            retainLocalPhase(f);
+        else
+            advanceLocalPhase(f);
+        const auto& observed = f.host.current;
+        const auto& position = observed.state.position;
+        const auto radius = position.length();
+        const auto nextAngle = std::atan2(dot(position, tangent), dot(position, initialAxis));
+        const auto progress = std::min((observed.time - begin) / (end - begin), 1.);
+        const auto target = std::lerp(initialRadius, finalRadius, progress);
+        maximumError = std::max(maximumError, std::abs(radius - target));
+        require(nextAngle > angle && std::abs(dot(position, normal)) < Host::error
+                    && bool(observed.state.support) == ground && observed.owner == grant,
+                "the observed body keeps advancing in its orbital plane under one owner");
+        if (phase < 5)
+            require(ground ? radius < previousRadius : radius > previousRadius,
+                    "the observed radius progresses in the selected direction through the limit");
+        if (phase == 4) {
+            require(observed.time == begin + 2.5 && observed.time > end,
+                    "a phase crosses the radius bound without a new publication boundary");
+            radiusAtLimit = radius;
+            angleAtLimit = nextAngle;
+        }
+        previousRadius = radius;
+        angle = nextAngle;
+    }
+    require(maximumError < .25 && std::abs(previousRadius - finalRadius) < .25
+                && angle - angleAtLimit > .45,
+            "the body continues circling within the measured radius band after the limit");
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "the same authority can brake after the radius program ends");
+    checkBoundaryStop(f);
+    std::printf("%s spiral radius_at_limit=%.6f final_radius=%.6f angle=%.6f max_error=%.6f\n",
+                ground ? "ground" : "volume",
+                radiusAtLimit,
+                previousRadius,
+                angle,
+                maximumError);
+}
+
+void spiralRefusals() {
+    Fixture blocked;
+    blocked.host.current.state.position = {0, 0, -4};
+    blocked.host.wall = .125;
+    selectOrbit(blocked, {0, 1, 0});
+    const SteeringEpoch blockedEpoch{blocked.host.steeringFrame(), blocked.host.current.time};
+    blocked.composition.radiusProgram =
+        SteeringRadiusProgram{blockedEpoch, blockedEpoch.time + 2, 4, 5};
+    const auto collision = blocked.build();
+    require(collision.status == MovementStatus::refused
+                && collision.refusal == MovementRefusal::collision && blocked.host.sweeps == 1
+                && !blocked.execution && !blocked.host.current.owner,
+            "an active radius program cannot publish a blocked trajectory");
+
+    Fixture lost(false);
+    lost.host.current.state.position = {5, 0, 0};
+    const auto initialTime = lost.host.current.time;
+    const SteeringTargetMotion center{{},
+                                      lost.host.steeringFrame(),
+                                      {8, 1},
+                                      initialTime,
+                                      initialTime,
+                                      SteeringTargetTimeModel::instantaneous};
+    selectOrbit(lost, {0, 1, 0}, {{}, &center});
+    lost.composition.radiusProgram =
+        SteeringRadiusProgram{{center.frame, initialTime}, initialTime + 2, 5, 4};
+    retainLocalPhase(lost);
+    const auto resolutions = lost.host.resolutions;
+    const auto expired = continueLocal(lost, lost.host.current);
+    require(expired.preparation.status == MovementStatus::stale && !expired.proposal.command
+                && lost.host.resolutions == resolutions,
+            "a running radius program cannot replace a fresh center observation");
+    checkBoundaryStop(lost);
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -2685,6 +2790,12 @@ int main(int argc, char** argv) {
             orbitMotion(false);
         else if (category == "orbit-refusals")
             orbitRefusals();
+        else if (category == "spiral-ground")
+            spiralMotion(true);
+        else if (category == "spiral-volume")
+            spiralMotion(false);
+        else if (category == "spiral-refusals")
+            spiralRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")

@@ -1192,6 +1192,77 @@ void orbitValidity() {
     f.body.position = {maximum, maximum, 0};
     rejected(f.compose(), SteeringStatus::numericRange);
 }
+
+void spiralSchedule() {
+    Fixture f;
+    selectOrbit(f);
+    f.intent.radiusProgram = SteeringRadiusProgram{f.epoch, 4, 4, 6};
+    f.body.position = {4, 0, 0};
+    require(near(f.compose(.5).velocity, {1, 0, 3}), "expansion adds outward velocity on radius");
+
+    f.epoch.time = 2.75;
+    f.body.position.x = 5;
+    require(near(f.compose(.5).velocity, {.875, 0, 3}),
+            "the current radius feedback corrects an outward lead");
+    f.epoch.time = 3.75;
+    f.body.position.x = 5.75;
+    require(near(f.compose(.5).velocity, {.5, 0, 3}) && near(f.compose(.25).velocity, {1, 0, 3}),
+            "the mean radial speed integrates only the active fraction of the phase");
+    f.epoch.time = 4;
+    f.body.position.x = 6;
+    require(near(f.compose(.25).velocity, {0, 0, 3}),
+            "the terminal radius holds with no expansion");
+    f.epoch.time = 8;
+    f.body.position.x = 6.5;
+    require(near(f.compose().velocity, {-.25, 0, 3}), "feedback stays active at the limit");
+
+    f.epoch.time = 3.75;
+    f.intent.radiusProgram->initialRadius = 6;
+    f.intent.radiusProgram->finalRadius = 4;
+    f.body.position.x = 4.25;
+    require(near(f.compose(.5).velocity, {-.5, 0, 3}),
+            "the same schedule contracts without reversing the tangent");
+
+    f.epoch.time = 0;
+    f.intent.radiusProgram =
+        SteeringRadiusProgram{f.epoch, std::numeric_limits<double>::denorm_min(), 4, 6};
+    f.body.position.x = 4;
+    require(near(f.compose(.5).velocity, {4, 0, 3}),
+            "a representable mean survives an overflowing instantaneous rate");
+}
+
+void spiralValidity() {
+    Fixture f;
+    selectOrbit(f);
+    f.intent.radiusProgram = SteeringRadiusProgram{f.epoch, 4, 4, 6};
+    f.epoch.time = 1;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.epoch.time = 2;
+    ++f.intent.radiusProgram->begin.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    f.intent.radiusProgram->begin = f.epoch;
+    f.intent.radiusProgram->endTime = f.epoch.time;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.radiusProgram->endTime = 4;
+    f.intent.radiusProgram->finalRadius = 9;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.radiusProgram->finalRadius = 0;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.radiusProgram->finalRadius = std::numeric_limits<double>::quiet_NaN();
+    rejected(f.compose(), SteeringStatus::invalidInput);
+
+    constexpr auto maximum = std::numeric_limits<double>::max();
+    f.intent.radiusProgram->begin.time = -maximum;
+    f.intent.radiusProgram->endTime = maximum;
+    f.intent.radiusProgram->finalRadius = 6;
+    rejected(f.compose(), SteeringStatus::numericRange);
+    f.intent.radiusProgram->begin.time = f.epoch.time;
+    f.intent.radiusProgram->endTime = 4;
+    f.intent.linear.reset();
+    f.intent.linearPlaneNormal.reset();
+    f.intent.radial = steeringAlgorithms::maintainRange;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1231,6 +1302,10 @@ int main(int argc, char** argv) {
             orbitGeometry();
         else if (mode == "orbit-validity")
             orbitValidity();
+        else if (mode == "spiral-schedule")
+            spiralSchedule();
+        else if (mode == "spiral-validity")
+            spiralValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

@@ -76,6 +76,14 @@ struct SteeringEpoch {
     double time;
     friend bool operator==(const SteeringEpoch&, const SteeringEpoch&) = default;
 };
+// Linear radius schedule in the world's length/time units. Both radii must be
+// positive and inside the profile range. From endTime onward the final radius
+// is held. The interval is expressed in begin.frame; samples before begin fail.
+struct SteeringRadiusProgram {
+    SteeringEpoch begin;
+    double endTime;
+    double initialRadius, finalRadius;
+};
 enum class SteeringTargetTimeModel {
     linear,
     instantaneous
@@ -213,6 +221,8 @@ struct SteeringComposition {
     // through target, range.preferredDistance (>0), the signed tangential speed
     // (positive along normal cross inward), and the two profile response times.
     std::optional<Vec3> linearPlaneNormal{};
+    // Orbit overrides range.preferredDistance with this optional schedule.
+    std::optional<SteeringRadiusProgram> radiusProgram{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -239,6 +249,7 @@ struct SteeringInput {
     const SteeringAngularVelocityTarget* angularVelocityTarget{};
     // Normalized by the registry and scoped to the linear composition axis.
     std::optional<Vec3> linearPlaneNormal{};
+    const SteeringRadiusProgram* radiusProgram{}; // Borrowed during the callback.
 };
 enum class SteeringStatus {
     ready,

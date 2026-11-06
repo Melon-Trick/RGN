@@ -7885,6 +7885,80 @@ UBSan. Le formatage, le nommage des unités modifiées
 et les références du catalogue ont été vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="variable-radius-orbit"></a>
+
+## Orbites à rayon évolutif — T25k
+
+`SPIRAL_IN` et `SPIRAL_OUT` sélectionnent `rgn.orbit`
+avec un `SteeringRadiusProgram` dans la composition.
+Le programme fixe le repère et l'instant initial, l'instant
+final, ainsi que deux rayons en unités de longueur hôte.
+Les rayons sont positifs et compris entre les distances
+minimale et maximale du profil. L'intervalle temporel
+est fini et strictement positif. Le rayon diminue si le
+rayon final est inférieur au rayon initial, et augmente
+dans l'autre sens. Le signe de la tangente reste indépendant.
+
+```cpp
+request.radiusProgram = rgn::SteeringRadiusProgram{
+    begin, endTime, initialRadius, finalRadius};
+```
+
+Le registre transmet le programme à l'évaluation linéaire
+de l'orbite. Le noyau refuse une date antérieure au début,
+un repère incompatible ou un programme invalide.
+Le centre continue de respecter ses propres règles
+d'observation et de validité. La stratégie lit le rayon
+interpolé à l'instant du corps et corrige l'écart observé.
+Elle ajoute la vitesse d'évolution radiale moyenne sur
+la phase, pondérée par le temps restant avant la borne.
+À la borne et au-delà, le rayon de consigne devient le
+rayon final et sa vitesse d'évolution est nulle. La
+tangente et la correction restent actives.
+
+Gonçalves et ses coauteurs séparent convergence,
+circulation et anticipation du mouvement de la courbe.
+Frew et Lawrence étudient des courbes dont la taille
+évolue. Kapitanyuk et ses coauteurs décrivent le suivi
+d'un chemin mobile sous des contraintes de locomotion.
+Un guide polaire dépendrait d'une phase angulaire et de
+son origine. Une liste de rayons fournis par phase
+dépendrait de la cadence. Le programme retenu suit
+le temps du monde. Il préserve la variation intégrée
+de la consigne même quand une phase traverse la borne.
+Les limites de vitesse et d'accélération, la courbure et
+la réponse de l'hôte déterminent le rayon réalisé.
+La consigne prend O(1) temps et mémoire locale par
+évaluation, hors régulation et contrôles physiques,
+sans historique ni allocation.
+[Frew et Lawrence, Tracking Dynamic Star Curves](https://doi.org/10.2514/1.G002134) ·
+[Gonçalves et al., Navigation Along Time-Varying Curves](https://www.cpdee.ufmg.br/~gpereira/papers/tro2010.pdf) ·
+[Kapitanyuk et al., Moving Path Following](https://doi.org/10.1016/j.ifacol.2017.08.1340)
+
+Le banc analytique suit une contraction de 5 à 4 sur
+support et une expansion de 4 à 5 sur un plan incliné
+en Volume. Chaque programme dure 2,25 unités de temps.
+La cinquième phase de 0,5 unité franchit sa fin.
+Le corps poursuit sa rotation pendant cinq autres
+phases sous la même autorité. Le rayon observé après
+la dernière phase vaut 4,206814 sur support et 5,208625
+en Volume. L'écart maximal observé aux frontières vaut
+respectivement 0,206814 et 0,238028. Le reçu confirme
+ensuite le freinage.
+
+Les essais refusent la collision avant publication et
+une continuation dont l'observation du centre a expiré.
+Dans le second cas, l'autorité existante règle le repli.
+La qualification couvre des arcs finis et un programme
+linéaire. Le rayon réalisé peut dépasser le rayon de
+consigne sous l'effet du mouvement physique.
+Les cinq nouvelles catégories et 69 régressions
+ciblées passent sous Windows et Linux. Les cinq
+nouvelles catégories passent également sous ASan
+et UBSan. Le formatage, le nommage des unités
+modifiées et le catalogue ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

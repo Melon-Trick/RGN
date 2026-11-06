@@ -317,6 +317,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25j](docs/kernel.md#circular-orbit) qualifie le rayon projeté et
   la progression autour d'un point fixe en Ground et d'une cible
   mobile sur un plan incliné en Volume, avec refus et repli observés.
+  [T25k](docs/kernel.md#variable-radius-orbit) qualifie la contraction
+  et l'expansion datées du rayon, le passage à la borne en cours de
+  phase et la poursuite sous la même autorité.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.
