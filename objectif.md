@@ -5,84 +5,55 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24w — Enchaîner des points de patrouille observés
+## Tâche courante — T24x — Générer des cibles bornées pour explorer
 
 ### Contexte et exigences
 
-U03, U04, U06 et U19 demandent des intentions composables et
-des déplacements réalisables par l'hôte. PATROL parcourt une
-liste ordonnée et PING_PONG inverse l'ordre aux extrémités.
-Les primitives d'approche, le suivi et l'autorité disposent
-déjà de leurs propres reçus. Il reste à définir quand le
-séquenceur peut sélectionner le point suivant. Le
-[banc Paper](docs/build.md#minecraft-ground-pending) attend
-l'acceptation de l'EULA.
+U03, U04, U06, U07 et U19 demandent des comportements
+composables, sobres et configurables. WANDER demande une
+dérive fluide, ROAM y ajoute une limite régionale et
+RANDOM_POINT choisit une destination accessible. Le noyau
+dispose déjà du suivi, de la sélection dans une région, du
+contrôle de confinement et de l'autorité par reçus. Le banc
+Paper attend toujours l'acceptation de l'EULA.
 
-### P01 — Auditer le curseur et la confirmation d'arrivée
+### P01 — Séparer la variation de cap, le choix du point et la preuve physique
 
-Comparer un curseur borné par agent, un itinéraire déroulé
-en mémoire et un choix du point le plus proche à chaque pas.
-Distinguer l'index du point courant de la progression d'une
-phase physique. Examiner les listes vides, le point unique,
-les doublons, le sens aux extrémités, les révisions et les
-reçus retardés. Un point inaccessible doit garder un état
-explicite. Un changement de cible ne donne aucune autorité
-de mouvement par lui-même.
+Auditer un état aléatoire borné par agent, injecté ou initialisé
+avec une graine explicite. Le comparer à un tirage partagé
+et à un renouvellement indépendant du cap à chaque pas.
+Distinguer une direction dont la variation est limitée
+(WANDER), une exploration confinée (ROAM) et la sélection
+d'une destination sur une liste ou une région hôte
+(RANDOM_POINT). Un quota borné doit pouvoir s'épuiser sans
+publier de destination. Déterminer comment conserver l'état
+en attente de l'admission ou d'un reçu et éviter de faire
+passer une cible tirée pour une route réalisable.
 
-Nav2 séquence des points via son action de navigation et
-distingue les échecs. ArduPilot expose la répétition d'une
-mission et une condition d'arrivée. Godot distingue la
-boucle ordonnée du retour en sens inverse aux extrémités.
-Ces mécanismes motivent un curseur distinct des commandes
-physiques. L'animation ne qualifie aucun déplacement physique.
-[Nav2, Waypoint Follower](https://github.com/ros-navigation/navigation2/blob/main/nav2_waypoint_follower/README.md) ·
-[ArduPilot, Mission Commands](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html) ·
-[Godot, LoopMode](https://docs.godotengine.org/en/stable/classes/class_animation.html)
-
-### P02 — Associer une cible à une exécution existante
-
-Le curseur emprunte une liste immuable que plusieurs agents
-peuvent partager. Il garde seulement l'index, le sens et le
-permis du tronçon attendu. Le déroulage multiplierait la
-mémoire et le choix par proximité permettrait de sauter un
-point après un refus. Le modèle retenu transpose l'ordre de
-Nav2, la condition d'arrivée d'ArduPilot et les deux sens
-de Godot sans leur déléguer la physique.
-
-L'hôte associe une exécution encore prête. Le curseur avance
-après son arrivée observée, autorité libérée, corps et monde
-conformes, et dans les tolérances publiques de position et
-de vitesse. Une arrivée inconnue attend. Un tronçon terminé
-en échec ou hors tolérance rend le même point disponible
-pour une nouvelle tentative explicite. Une liste révisée
-impose un nouveau curseur après règlement de l'ancienne
-exécution. Un point unique se stabilise, et deux positions
-identiques restent deux indices.
-
-La mémoire et le travail du curseur restent O(1) par appel,
-hors liste partagée, recherche et exécution. Les essais
-couvrent les ordres, les révisions et reçus, puis les trajets
-natifs Ground et Volume.
+Reynolds retient une direction et la fait varier de façon
+corrélée. Lemire sépare la génération de mots du tirage
+d'index dans un intervalle, avec un rejet pour éviter le
+biais. OMPL sépare l'échantillonnage d'une région but et la
+recherche qui l'atteint. Ces références éclairent des
+mécanismes différents. La locomotion et le confinement
+restent soumis aux validations du monde hôte.
+[Reynolds, Wander](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Lemire, tirage entier borné](https://arxiv.org/abs/1805.10941) ·
+[OMPL, GoalSpace](https://ompl.kavrakilab.org/classompl_1_1base_1_1GoalSpace.html)
 
 ### Critères de fin
 
-1. Définir une liste révisée et une progression bornée
-   pour la boucle et l'aller-retour.
-2. Qualifier les limites de liste, les changements de sens
-   et la progression seulement après confirmation d'arrivée.
-3. Observer l'enchaînement sur support et en volume sous
-   les propriétaires existants, avec un refus sans saut implicite.
-4. Documenter les garanties et limites, actualiser le
-   catalogue et rejouer les régressions ciblées.
-
-### Validation
-
-Les quatre catégories et les sept régressions passent
-sur Windows et Linux, avec les quatre catégories sous
-ASan/UBSan. Le format, le nommage et le catalogue sont
-vérifiés. Le [résultat](docs/kernel.md#waypoint-cursor)
-décrit le raccord par Plan et les limites d'intégration.
+1. Définir les données et quotas publics, la reproductibilité
+   promise, les limites et l'état de progression.
+2. Qualifier la variation continue, les régions contraintes,
+   le choix de destinations et les refus sans effet implicite.
+3. Réaliser les propositions sur support et en volume avec
+   les validations physiques et propriétaires existants.
+4. Mesurer le travail et la mémoire, rejouer les régressions
+   ciblées et documenter la couverture du catalogue.
 
 ### Prochaine action
 
-Commiter la qualification et passer à l'exploration bornée.
+Examiner les points d'extension du suivi, le résolveur de
+région et le contrôle de confinement avant de choisir le
+contrat de génération.
