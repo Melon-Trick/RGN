@@ -287,7 +287,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   charge deux sources et prépare un passage physique sous quota. Le
   [raccord à l'exécution](docs/kernel.md#regional-movement-execution)
   libère les régions après reçu résolu et mesure une résidence stable sur
-  les fenêtres d'essai. La rotation de fournisseurs natifs, la continuité
+  les fenêtres d'essai. La [rotation native au repos](docs/kernel.md#native-regional-rolling)
+  maintient le pic PMR sur 4 et 12 fenêtres Ground ou Volume. La continuité
   entre fenêtres en mouvement et le raffinement global restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.

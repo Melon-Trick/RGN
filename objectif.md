@@ -129,12 +129,46 @@ le même pic PMR pour 4 et 12 fenêtres successives au repos. Les 36 tests
 ciblés et les SDK installés passent sur les deux OS. Dix cas passent
 sous ASan/UBSan. La rotation des providers natifs reste à qualifier.
 
+### P03 — Rotation native avec un relais maintenu
+
+Le banc construit deux régions locales à la demande, maillages Recast ou
+octrees creux, sous la ressource de la fenêtre. Chaque tuile a un obstacle
+qui impose un détour avant le port. Les ancres sont immuables sous la
+révision locale et les positions sont translatées vers le repère physique.
+Le parcours vérifie le franchissement à partir de positions intégrées et
+la restitution des octets entre fenêtres. Entre deux passages, l'hôte
+maintient un arrêt sous gravité, par réaction du support ou contre-poussée
+dans le cas Volume. La prochaine admission reçoit un nouveau relevé de
+l'état ainsi maintenu.
+
+Un cache de tuiles aurait mesuré une résidence externe au quota. Une
+surface sans obstacle permettrait de tester seulement les ancres. Le banc
+compare deux longueurs avec une taille de région et une résolution fixes.
+Il sépare les crédits de chargement et le pic de l'ensemble, en excluant
+les contrôles hors PMR. Detour motive les coordonnées et IDs locaux,
+HPA* l'observation par port et VDB la résolution locale constante. Ces
+sources ne garantissent pas le maintien ou la sécurité du passage.
+
+### Validation de P03
+
+Le [lot D89](docs/kernel.md#native-regional-rolling) charge les fournisseurs
+natifs, exécute les détours et franchit les ports après observation.
+Les pics restent à 68 600 octets pour Ground et 9 224 pour Volume
+sur 4 comme sur 12 fenêtres. Les 15 tests ciblés passent sur les deux OS.
+Les quatre nouveaux cas passent sous ASan/UBSan. Le réglage de conversion
+des points intermédiaires reste propre au corpus, et les ancres sont
+comparées exactement.
+
 ### Prochaine action
 
-Construire plusieurs fenêtres à partir de maillages Ground et d'octrees
-Volume chargés sous quota à chaque passage. Mesurer la résidence en
-augmentant le nombre de régions, avec le même modèle de relais observé.
-Qualifier un état maintenu par l'hôte, puis étudier le transfert sous la
-même autorité à vitesse non nulle. Garder les preuves de couverture et
-de refus à la frontière et ne pas assimiler le pic synthétique à celui
-des fournisseurs natifs.
+Étudier le relais à vitesse non nulle sous le propriétaire physique
+existant. Comparer une séquence composée à l'avance et l'admission
+d'une seule fenêtre suivante pendant le mouvement. Définir le contrat
+de vitesse et de repli avant le franchissement, puis qualifier le
+transfert sur reçu appliqué, la révision devenue périmée et le budget
+commun aux fenêtres simultanées. Un reçu inconnu doit conserver les
+données des deux phases concernées. Les travaux sur les vitesses
+admissibles, les états sans issue et les résultats incertains guident
+ces contrôles. [Pham et Pham](https://arxiv.org/abs/1707.07239),
+[Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).

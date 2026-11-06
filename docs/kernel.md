@@ -6514,3 +6514,68 @@ Les 36 tests ciblés et les consommateurs des SDK passent sous Windows
 et Linux. Dix scénarios passent sous ASan/UBSan. Le formatage et le
 nommage des unités et headers modifiés sont vérifiés. Voir les
 [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="native-regional-rolling"></a>
+
+## Rotation de fenêtres natives au repos — T19c/D89
+
+Le fournisseur d'essai construit à la demande deux tuiles de 16 unités
+dans la ressource de chaque fenêtre. Ground rasterise le support à un
+pas de 0,5. Volume construit un octree de profondeur 3 et conserve
+des cellules minimales de 2 unités. Chaque tuile porte un obstacle
+sur toute la hauteur. La recherche doit le contourner avant le port
+qui relie l'extrémité locale à l'entrée de la tuile suivante.
+Les points intermédiaires autorisent une erreur de conversion de
+`1e-10` unité dans le repère translaté. Les ancres et l'état d'arrivée
+font l'objet d'une égalité exacte.
+
+Un cache global aurait exclu la construction native du pic mesuré.
+Le banc utilise des entrées locales analytiques et garde la résolution
+constante quand la longueur augmente. La séparation des coordonnées
+locales, de la sélection du port et de la géométrie creuse suit les
+principes de Detour, HPA* et VDB. Les données de tuiles sont reconstruites
+sous leur révision fixe et seuls les IDs d'ancres déclarés sont utilisés.
+[Detour](https://recastnav.com/DetourNavMesh_8h_source.html),
+[Botea, Müller et Schaeffer, HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near-optimal-hierarchical-path-finding-HPA.pdf),
+[Museth, VDB](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf).
+
+L'hôte de test intègre indépendamment la trajectoire cubique et mesure
+la position au franchissement de chaque plan d'obstacle. La publication
+contrôle la révision du port et le propriétaire physique. Au reçu final,
+les octets PMR des deux régions sont rendus avant la destruction de
+l'exécution. Le relais avance l'horloge sous gravité avec une réaction
+du sol ou une poussée de maintien. Le passage suivant part du relevé
+physique frais. Ce maintien suppose une masse unitaire et une poussée
+verticale disponible dans le monde analytique d'essai.
+
+| Domaine | Fenêtres | Distance longitudinale | Phases | Crédits cumulés | Crédits de chargement | Pic total (o) | Pic de chargement (o) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 4 | 64 | 12 | 2 828 432 | 2 366 508 | 68 600 | 68 600 |
+| Ground | 12 | 192 | 36 | 8 485 296 | 7 099 524 | 68 600 | 68 600 |
+| Volume | 4 | 64 | 24 | 127 064 | 4 356 | 9 224 | 1 528 |
+| Volume | 12 | 192 | 72 | 381 192 | 13 068 | 9 224 | 1 528 |
+
+Les pics comptent les octets demandés à la ressource PMR commune. Les
+contrôles alloués hors PMR, les modèles partagés, les données de scène
+analytiques et le RSS sont hors mesure. Le travail et le nombre de phases
+triplent sur ce corpus à fenêtre constante. Le chargement représente
+83,7 % des crédits Ground. Chaque provider conserve sa propre résolution
+et ses propres transitions. Le passage suivant à vitesse non nulle sous
+la même autorité reste à qualifier.
+
+La capture CPU Ground sous WSL Debug contient 202 échantillons à 199 Hz,
+sans perte signalée. `prepareMovement` apparaît dans 62,4 % du poids des
+piles et `RecastGroundBuilder::build` dans 4,0 %. Les piles DWARF bornées
+à 4 Kio peuvent omettre des ancêtres. Les crédits décrivent le budget
+de travail. Le poids des piles donne une indication du coût CPU dans
+ce banc, où la préparation physique apparaît fréquemment. La capture
+optée conserve 315 975 octets dans l'arbre de validation existant.
+
+Les cas négatifs distinguent la région absente, la révision périmée,
+le port fermé, le passage physiquement bloqué et les quotas. Les
+refus rendent les allocations avant le prochain passage.
+
+Les compteurs correspondent sur Windows et Linux. Les quatre catégories
+et onze régressions directes passent sur les deux OS. Les quatre catégories
+passent aussi sous ASan/UBSan. Formatage et nommage vérifiés. Voir les
+[commandes](../tools/test/DEVELOPMENT.md).

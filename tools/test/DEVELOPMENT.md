@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T19c/D89 couvre la rotation de fenêtres à partir de fournisseurs natifs.
+Cibler `^rgn[.](native-regional-|regional-movement-|joined-movement-(regional|rotated)$|long-distance-)`
+sous Windows et Linux. Rejouer `ground`, `volume`, `coverage` et `resources`
+avec `rgn.native-regional-sanitized`. Les cas `ground` et `volume` écrivent
+les crédits, les phases et les pics PMR sur stdout. Les tailles des régions
+et leurs résolutions restent fixes entre les deux longueurs. La capture
+CPU Ground optée est dans `build/gradle/validation/native-regional-rolling`.
+
 T19c/D88 couvre le transfert régional, les reçus et le renouvellement de la
 fenêtre au repos. Cibler
 `^rgn[.](kernel-build-contract$|regional-movement-|joined-movement-|execution-|sequence-|navigation-following-|navigation-(journeys|snapshot-admission|session-native|session-authority)$|coordination-(receipts|permit-receipt)$)`
