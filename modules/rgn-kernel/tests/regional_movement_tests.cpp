@@ -3,7 +3,9 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/regional_movement.h>
 #include "support/tracking_resource.h"
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
@@ -58,7 +60,7 @@ struct Region final : MovementSource {
 };
 
 struct Provider final : RegionalMovementProvider {
-    std::array<Region*, 2> live{};
+    std::array<Region*, 4> live{};
     std::size_t loads{};
     bool missingSecond{}, invalidateFirst{}, badBounds{}, scratch{}, resting{};
 
@@ -67,14 +69,15 @@ struct Provider final : RegionalMovementProvider {
         ++loads;
         if (!work.consume(1))
             return {Status::workLimit, {}};
-        const auto index = (revision.identity - firstRegion.identity) % live.size();
+        const auto index = (revision.identity - firstRegion.identity) % 2;
         const bool second = index == 1;
         if (second && missingSecond)
             return {Status::missingData, {}};
         if (second && invalidateFirst && live[0])
             ++live[0]->version.revision;
-        auto& slot = live[index];
-        require(!slot, "test provider does not retain previous region");
+        const auto spare = std::ranges::find(live, nullptr);
+        require(spare != live.end(), "at most four live region objects");
+        auto& slot = live[index] ? *spare : live[index];
         const double origin = 6 + 2 * static_cast<double>(revision.identity);
         const Vec3 local{.5, .5, .5};
         auto region = std::allocate_shared<Region>(
@@ -168,13 +171,29 @@ NavigationBuild plan(RegionalMovementWindow window,
         .buildRegional(std::move(window), work, memory);
 }
 
+struct HostPermit {
+    SourceRevision identity, from, to;
+    MovementState frontier;
+};
 struct Host {
     MovementObservation observed;
     SourceRevision currentWindow;
+    std::optional<HostPermit> permit;
+    bool armed{};
 
     ExecutionReceipt apply(const MovementCommand& command) {
+        const auto token = command.regionalContinuation();
+        const bool transfer = token && command.kind() == MovementCommandKind::transition;
+        if (token
+            && (!permit || token != permit->identity || currentWindow != permit->from
+                || (transfer && !armed)))
+            return {command.execution(),
+                    command.sequence(),
+                    ExecutionReceiptStatus::declined,
+                    {ExecutionIssue::movementFailure, MovementStatus::unsupported},
+                    observed};
         if (command.kind() != MovementCommandKind::interrupt
-            && command.regionalRevision() != currentWindow)
+            && command.regionalRevision() != (transfer ? permit->to : currentWindow))
             return {command.execution(),
                     command.sequence(),
                     ExecutionReceiptStatus::declined,
@@ -184,18 +203,43 @@ struct Host {
                     && command.before().body.value == body.value,
                 "host binds the atomic check to the observation and body");
         const auto& movement = command.candidate().request();
-        if (command.kind() == MovementCommandKind::begin) {
+        if (transfer) {
+            require(observed.owner == command.execution() && observed.state == permit->frontier
+                        && movement.initial == observed.state,
+                    "permit admits the exact moving frontier");
+            currentWindow = permit->to;
+            armed = false;
+        } else if (command.kind() == MovementCommandKind::begin) {
             require(!observed.owner && observed.state == movement.initial, "fresh physical grant");
             observed.owner = command.execution();
         } else if (command.kind() == MovementCommandKind::interrupt) {
             require(observed.owner == command.execution() && !command.regionalRevision(),
                     "stop uses the current physical grant regardless of region revision");
+            if (armed) {
+                require(observed.state == permit->frontier,
+                        "braking starts at the confirmed moving frontier");
+                // Unit-duration constant deceleration along the corridor.
+                // The preflight reserves this half-unit inside the shared tile.
+                observed.state.position = observed.state.position + observed.state.velocity * .5;
+                observed.time += 1;
+                armed = false;
+            }
             observed.state.velocity = {};
             observed.owner.reset();
         } else {
             require(command.kind() == MovementCommandKind::advance
                         && observed.owner == command.execution(),
                     "same physical grant");
+            if (token) {
+                const auto stop = movement.terminal.position + movement.terminal.velocity * .5;
+                const auto tileEnd = std::floor(movement.terminal.position.x) + 1;
+                require(command.phaseFinal() && !command.final()
+                            && movement.terminal == permit->frontier
+                            && movement.terminal.velocity == Vec3{1, 0, 0} && stop.x <= tileEnd
+                            && movement.terminal.support,
+                        "host verifies a supported braking branch before crossing the frontier");
+                armed = true;
+            }
             // Independent cubic integration in the fixed clock of the fixture.
             const auto u = command.end() / movement.duration;
             const auto u2 = u * u, u3 = u2 * u;
@@ -221,7 +265,8 @@ struct Host {
                 {},
                 observed,
                 {},
-                command.regionalRevision()};
+                command.regionalRevision(),
+                token};
     }
 };
 
@@ -484,6 +529,203 @@ void rolling() {
     require(longRoute.peak == shortRoute.peak && longRoute.work == 3 * shortRoute.work,
             "fixed window caps query residency as total route length grows");
 }
+
+struct HandoffFixture {
+    Provider provider;
+    TrackingResource memory;
+    WorkBudget work{credits};
+    World world;
+
+    RegionalMovementRequest input(std::uint64_t index) const {
+        auto value = request();
+        value.initial.region.identity += index;
+        value.terminal.region.identity += index;
+        value.revision.revision += index;
+        return value;
+    }
+    NavigationBuild prepare(std::uint64_t index, std::size_t cap = bytes) {
+        auto window = RegionalMovementWindow::build(provider, input(index), cap, work, memory);
+        require(window.status == Status::ready && window.window, "moving window loaded");
+        auto result = plan(std::move(*window.window), world, work, memory);
+        require(result.plan && result.plan->advance(32).phase == NavigationPhase::ready,
+                "moving window prepared");
+        return result;
+    }
+    Host host(const NavigationPlan& start) const {
+        return {{body, world.revision(), 1, 0, start.prepared()->request().initial, {}},
+                windowRevision};
+    }
+    std::ptrdiff_t residentRegions() const {
+        return std::ranges::count_if(provider.live, [](auto* region) { return region != nullptr; });
+    }
+};
+
+MovementCommand command(MovementExecution& execution, const Host& host, MovementCommandKind kind) {
+    auto next = execution.propose(host.observed, 1);
+    require(next.command && next.command->kind() == kind, "expected physical command issued");
+    return *next.command;
+}
+
+void handoff() {
+    HandoffFixture fixture;
+    auto first = fixture.prepare(0);
+    auto host = fixture.host(*first.plan);
+    auto execution = first.plan->execution({16, 1});
+    require(bool(execution), "initial owner installed");
+    const auto resident = execution->regionalResidentBytes();
+    auto begin = command(*execution, host, MovementCommandKind::begin);
+    execution->acknowledge(host.apply(begin));
+    auto lastSequence = begin.sequence();
+    for (std::uint64_t index = 0; index < 3; ++index) {
+        const auto issue = [&](MovementCommandKind kind) {
+            auto result = command(*execution, host, kind);
+            require(result.execution() == begin.execution() && result.sequence() == ++lastSequence,
+                    "single owner and strictly ordered commands across windows");
+            return result;
+        };
+        auto middle = issue(MovementCommandKind::advance);
+        execution->acknowledge(host.apply(middle));
+        if (index < 2) {
+            auto next =
+                fixture.prepare(index + 1, 2 * resident - execution->regionalResidentBytes());
+            const SourceRevision permit{17, index + 1};
+            host.permit = HostPermit{permit,
+                                     fixture.input(index).revision,
+                                     fixture.input(index + 1).revision,
+                                     next.plan->prepared()->request().initial};
+            require(
+                next.plan->stageRegional(*execution, permit, 2 * resident) == MovementStatus::ready
+                    && !next.plan->prepared() && execution->regionalResidentBytes() == 2 * resident
+                    && fixture.residentRegions() == 4,
+                "only the next prepared window is staged");
+        }
+        const auto last = issue(MovementCommandKind::advance);
+        require(last.phaseFinal() && last.final() == (index == 2),
+                "moving frontier keeps the grant");
+        const auto lastReceipt = host.apply(last);
+        if (index == 0) {
+            auto unresolved = lastReceipt;
+            unresolved.status = ExecutionReceiptStatus::unknown;
+            require(execution->acknowledge(unresolved).event == ExecutionEvent::awaitingReceipt
+                        && !execution->propose(host.observed, 1).command
+                        && fixture.residentRegions() == 4,
+                    "unknown frontier cannot issue the transfer or retire either window");
+        }
+        execution->acknowledge(lastReceipt);
+        if (index == 2)
+            break;
+        require(host.observed.owner == begin.execution()
+                    && host.observed.state.velocity == Vec3{1, 0, 0}
+                    && execution->regionalResidentBytes() == 2 * resident,
+                "nonzero observed velocity preserved at the old frontier");
+        const auto transition = issue(MovementCommandKind::transition);
+        const auto receipt = host.apply(transition);
+        auto unknown = receipt;
+        unknown.status = ExecutionReceiptStatus::unknown;
+        require(execution->acknowledge(unknown).event == ExecutionEvent::awaitingReceipt
+                    && fixture.residentRegions() == 4 && !execution->arrival(),
+                "unresolved transition retains both windows");
+        auto incomplete = receipt;
+        incomplete.regionalContinuation.reset();
+        require(execution->acknowledge(incomplete).event == ExecutionEvent::awaitingReceipt
+                    && execution->regionalResidentBytes() == 2 * resident,
+                "missing applied permit echo cannot retire the old window");
+        require(execution->acknowledge(receipt).event == ExecutionEvent::began
+                    && fixture.residentRegions() == 2
+                    && execution->regionalResidentBytes() == resident
+                    && execution->report().elapsed == 2 * static_cast<double>(index + 1),
+                "applied transfer retires the previous window and keeps global time");
+    }
+    const auto arrival = execution->arrival();
+    require(arrival && arrival->state.position.x == 16.5 && arrival->state.velocity == Vec3{1, 0, 0}
+                && arrival->time == 6 && !arrival->owner && fixture.residentRegions() == 0,
+            "three windows executed without stopping or renewing authority");
+}
+
+void handoffRefusals() {
+    for (const bool crossFirst : {false, true}) {
+        HandoffFixture fixture;
+        auto first = fixture.prepare(0);
+        auto host = fixture.host(*first.plan);
+        auto execution = first.plan->execution({16, 1});
+        require(bool(execution), "initial owner for refusal case");
+        const auto resident = execution->regionalResidentBytes();
+        auto next = fixture.prepare(1, resident);
+        host.permit = HostPermit{{17, 1},
+                                 windowRevision,
+                                 fixture.input(1).revision,
+                                 next.plan->prepared()->request().initial};
+        require(next.plan->stageRegional(*execution, host.permit->identity, 2 * resident)
+                    == MovementStatus::ready,
+                "continuation staged before epoch change");
+        execution->acknowledge(host.apply(command(*execution, host, MovementCommandKind::begin)));
+        execution->acknowledge(host.apply(command(*execution, host, MovementCommandKind::advance)));
+        if (crossFirst)
+            execution->acknowledge(
+                host.apply(command(*execution, host, MovementCommandKind::advance)));
+        ++fixture.provider.live[3]->version.revision;
+        require(!execution->propose(host.observed, 1).command
+                    && execution->report().phase == ExecutionPhase::needsInterruption
+                    && execution->report().problem.movement == MovementStatus::stale
+                    && fixture.residentRegions() == 4,
+                "stale next window cannot enter the host");
+        auto stop = command(*execution, host, MovementCommandKind::interrupt);
+        require(execution->acknowledge(host.apply(stop)).event == ExecutionEvent::interrupted
+                    && !execution->arrival() && !host.observed.owner
+                    && host.observed.state.velocity == Vec3{} && fixture.residentRegions() == 0,
+                "same owner settles interruption before freeing both windows");
+        if (crossFirst)
+            require(host.observed.state.position.x == 13 && host.observed.time == 3,
+                    "reserved branch physically brakes from the observed moving frontier");
+    }
+    HandoffFixture fixture;
+    auto first = fixture.prepare(0);
+    auto host = fixture.host(*first.plan);
+    auto execution = first.plan->execution({16, 1});
+    require(bool(execution), "initial owner for missing host permit");
+    const auto resident = execution->regionalResidentBytes();
+    auto next = fixture.prepare(1, resident);
+    require(next.plan->stageRegional(*execution, {17, 1}, 2 * resident) == MovementStatus::ready,
+            "host will decide whether the supplied permit is backed by its physics");
+    execution->acknowledge(host.apply(command(*execution, host, MovementCommandKind::begin)));
+    execution->acknowledge(host.apply(command(*execution, host, MovementCommandKind::advance)));
+    const auto before = host.observed;
+    const auto frontier = command(*execution, host, MovementCommandKind::advance);
+    require(execution->acknowledge(host.apply(frontier)).event == ExecutionEvent::declined
+                && host.observed.state == before.state && host.observed.time == before.time
+                && host.observed.owner == before.owner && fixture.residentRegions() == 4,
+            "unverified host permit refuses the frontier before any effect");
+    auto stop = command(*execution, host, MovementCommandKind::interrupt);
+    require(execution->acknowledge(host.apply(stop)).event == ExecutionEvent::interrupted
+                && fixture.residentRegions() == 0,
+            "refused frontier reconciles through the old owner");
+}
+
+void handoffBudget() {
+    HandoffFixture fixture;
+    auto first = fixture.prepare(0);
+    auto execution = first.plan->execution({16, 1});
+    require(bool(execution), "active window retained under its original grant");
+    const auto resident = execution->regionalResidentBytes();
+    auto limited = RegionalMovementWindow::build(
+        fixture.provider, fixture.input(1), resident - 1, fixture.work, fixture.memory);
+    require(limited.status == Status::memoryLimit && !limited.window
+                && fixture.residentRegions() == 2,
+            "load with remaining bytes fails without touching active regions");
+    auto wrong = fixture.prepare(2, resident);
+    require(wrong.plan->stageRegional(*execution, {17, 1}, 2 * resident)
+                    == MovementStatus::invalidInput
+                && wrong.plan->prepared(),
+            "different canonical boundary is refused atomically");
+    wrong.plan.reset();
+    auto next = fixture.prepare(1, resident);
+    require(next.plan->stageRegional(*execution, {17, 1}, 2 * resident - 1)
+                    == MovementStatus::memoryLimit
+                && next.plan->prepared() && execution->regionalResidentBytes() == resident,
+            "aggregate admission cap preserves both input owners on refusal");
+    require(next.plan->stageRegional(*execution, {17, 1}, 2 * resident) == MovementStatus::ready,
+            "exact aggregate allowance admits the successor");
+}
 }
 
 int main(int argc, char** argv) {
@@ -501,6 +743,12 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "rolling")
             rolling();
+        else if (category == "handoff")
+            handoff();
+        else if (category == "handoff-refusals")
+            handoffRefusals();
+        else if (category == "handoff-budget")
+            handoffBudget();
         else
             return 2;
     } catch (const std::exception& error) {

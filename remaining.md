@@ -288,8 +288,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [raccord à l'exécution](docs/kernel.md#regional-movement-execution)
   libère les régions après reçu résolu et mesure une résidence stable sur
   les fenêtres d'essai. La [rotation native au repos](docs/kernel.md#native-regional-rolling)
-  maintient le pic PMR sur 4 et 12 fenêtres Ground ou Volume. La continuité
-  entre fenêtres en mouvement et le raffinement global restent ouverts.
+  maintient le pic PMR sur 4 et 12 fenêtres Ground ou Volume. Le
+  [relais en mouvement](docs/kernel.md#moving-regional-handoff) conserve
+  le propriétaire dans le corpus analytique avec repli hôte et quota
+  cumulé. La qualification du relais natif et le raffinement global restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

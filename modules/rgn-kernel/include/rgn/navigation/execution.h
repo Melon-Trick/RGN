@@ -131,6 +131,7 @@ enum class MovementCommandKind {
     transition
 };
 class MovementExecution;
+class NavigationPlan;
 // Immutable, bounded value. The host may retain a copy while applying/reconciling
 // this command, keeping its model alive. Referenced host program data and source
 // still have explicit lifetimes. No per-command virtual object/heap allocation.
@@ -166,6 +167,9 @@ public:
     std::optional<SourceRevision> regionalRevision() const noexcept {
         return regionalRevision_;
     }
+    std::optional<SourceRevision> regionalContinuation() const noexcept {
+        return regionalContinuation_;
+    }
     bool phaseFinal() const noexcept {
         return kind_ == MovementCommandKind::advance && end_ == candidate_.request().duration;
     }
@@ -188,10 +192,12 @@ private:
                     double end,
                     bool release,
                     std::optional<SourceRevision> coordination,
-                    std::optional<SourceRevision> regionalRevision)
+                    std::optional<SourceRevision> regionalRevision,
+                    std::optional<SourceRevision> regionalContinuation)
         : execution_(execution), sequence_(sequence), kind_(kind), before_(before),
           candidate_(candidate), model_(std::move(model)), begin_(begin), end_(end),
-          release_(release), coordination_(coordination), regionalRevision_(regionalRevision) {}
+          release_(release), coordination_(coordination), regionalRevision_(regionalRevision),
+          regionalContinuation_(regionalContinuation) {}
     SourceRevision execution_;
     std::uint64_t sequence_;
     MovementCommandKind kind_;
@@ -202,6 +208,7 @@ private:
     bool release_;
     std::optional<SourceRevision> coordination_;
     std::optional<SourceRevision> regionalRevision_;
+    std::optional<SourceRevision> regionalContinuation_;
 };
 enum class ExecutionReceiptStatus {
     applied,
@@ -218,6 +225,8 @@ struct ExecutionReceipt {
     std::optional<SourceRevision> coordination{};
     // Applied regional motion echoes the revision atomically checked by the host.
     std::optional<SourceRevision> regionalRevision{};
+    // Applied frontier/transition commands echo the atomically checked permit.
+    std::optional<SourceRevision> regionalContinuation{};
 };
 struct ExecutionProposal {
     ExecutionUpdate update;
@@ -257,6 +266,12 @@ struct MovementExecutionSettings {
 // Regional motion also requires the current window revision in that transaction.
 // Decline before effects if the host cannot check it. Interrupt has no regional
 // revision requirement and still uses the current physical stop contract.
+// A regionalContinuation permit binds both window revisions, the full frontier
+// state, this body/grant and a physically admissible fallback from the frontier.
+// Atomically check that permit before effects, echo it when applied, and keep
+// the fallback available until the new movement or interruption is applied.
+// A successor can be staged after begin. The actual final advance determines
+// whether the grant releases. Unsupported hosts decline before effects.
 class MovementCommandTarget {
 public:
     virtual ~MovementCommandTarget() = default;
@@ -307,6 +322,9 @@ public:
     // zero-phase admission. The next passage still needs a fresh observation.
     std::optional<MovementObservation> arrival() const noexcept;
     std::optional<MovementEngagement> engagement() const noexcept;
+    // Combined PMR residence of current and staged windows. Use the remaining
+    // allowance when loading a successor. Guides and scratch have own quotas.
+    std::size_t regionalResidentBytes() const noexcept;
     // A fresh avoidance input can be supplied at a phase boundary. The same
     // borrow reaches target selection and validation. Active commands do not
     // retain it or change their admitted trajectory.
@@ -323,6 +341,7 @@ public:
     }
 
 private:
+    friend class NavigationPlan;
     struct Leave {
         MovementExecution& owner;
         ~Leave();
@@ -330,6 +349,13 @@ private:
     bool validSettings() const noexcept;
     ExecutionProblem coherent() const noexcept;
     ExecutionProblem admit();
+    ExecutionProblem validateSequence(const MovementSequence&, const RegionalMovementWindow*);
+    MovementStatus stageRegional(std::unique_ptr<MovementSequence>&,
+                                 std::optional<RegionalMovementWindow>&,
+                                 const MovementWorld&,
+                                 SourceRevision permit,
+                                 std::size_t maximumRegionalBytes);
+    ExecutionProposal proposeRegionalTransition(const MovementObservation&);
     MovementPreparation preparePhase(std::size_t,
                                      const MovementObservation&,
                                      const AvoidancePhaseInput*,
@@ -373,5 +399,12 @@ private:
     std::optional<MovementPhasePolicyReport> policyReport_;
     std::optional<SourceRevision> coordination_;
     std::optional<RegionalMovementWindow> regional_;
+    struct RegionalSuccessor {
+        RegionalMovementWindow window;
+        std::unique_ptr<MovementSequence> sequence;
+        SourceRevision permit;
+    };
+    std::optional<RegionalSuccessor> successor_;
+    double guideBegin_{};
 };
 } // namespace rgn

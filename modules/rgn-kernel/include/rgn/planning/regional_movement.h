@@ -8,6 +8,7 @@ namespace rgn {
 struct RegionalMovementAnchor {
     SourceRevision region;
     SearchState local;
+    friend bool operator==(const RegionalMovementAnchor&, const RegionalMovementAnchor&) = default;
 };
 struct RegionalMovementPort {
     // Local IDs in the initial and terminal region respectively.
@@ -50,6 +51,7 @@ public:
 struct RegionalMovementEndpoints {
     SearchState initial, terminal; // Composed IDs are local to this window revision.
     MovementSequenceRequest request;
+    RegionalMovementAnchor initialAnchor, terminalAnchor;
 };
 struct RegionalMovementStatistics {
     std::uint64_t work{};
@@ -71,6 +73,7 @@ public:
     const RegionalMovementEndpoints& endpoints() const noexcept;
     SourceRevision revision() const noexcept;
     bool current() const noexcept;
+    std::size_t residentBytes() const noexcept;
 
     static RegionalMovementBuild build(RegionalMovementProvider&,
                                        const RegionalMovementRequest&,

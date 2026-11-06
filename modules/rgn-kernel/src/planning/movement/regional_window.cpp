@@ -67,6 +67,9 @@ SourceRevision RegionalMovementWindow::revision() const noexcept {
 bool RegionalMovementWindow::current() const noexcept {
     return storage_ && storage_->joined->revision() == storage_->revision;
 }
+std::size_t RegionalMovementWindow::residentBytes() const noexcept {
+    return storage_ ? storage_->memory.resident() : 0;
+}
 
 RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& provider,
                                                     const RegionalMovementRequest& request,
@@ -134,7 +137,9 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
         storage->endpoints = {
             initial,
             terminal,
-            {state(initial, left.bounds), state(terminal, right.bounds), request.body}};
+            {state(initial, left.bounds), state(terminal, right.bounds), request.body},
+            request.initial,
+            request.terminal};
         if (request.port) {
             (void)state(links.front().from, left.bounds);
             (void)state(links.front().target, right.bounds);

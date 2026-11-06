@@ -114,6 +114,13 @@ public:
     // deliberately nonmovable; never overwrite an existing authority, even
     // an unstarted/terminal one. No allocation, actuation or implicit retirement.
     virtual bool execution(std::optional<MovementExecution>&, SourceRevision) = 0;
+    // Stages at most one regional successor on the same execution. The host
+    // owns the physical permit and its fallback. Refusal keeps the plan unless
+    // its window is stale. Apply the aggregate PMR cap also when loading. The
+    // current execution keeps its physical settings and cumulative work grant.
+    virtual MovementStatus stageRegional(MovementExecution&, SourceRevision, std::size_t) {
+        return MovementStatus::unsupported;
+    }
     // Explicit followed transfer of the LAST proposal, into an empty slot.
     // Preparation uses its supplied grant; execution retains the original one.
     // Input spans borrow through the call; policy owns its selection and
@@ -122,6 +129,14 @@ public:
                                        SourceRevision,
                                        NavigationFollowingInput,
                                        WorkBudget& preparationWork) = 0;
+
+protected:
+    static MovementStatus stageRegionalExecution(MovementExecution&,
+                                                 std::unique_ptr<MovementSequence>&,
+                                                 std::optional<RegionalMovementWindow>&,
+                                                 const MovementWorld&,
+                                                 SourceRevision,
+                                                 std::size_t);
 };
 struct NavigationBuild {
     NavigationProblem problem;

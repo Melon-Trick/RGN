@@ -6579,3 +6579,55 @@ Les compteurs correspondent sur Windows et Linux. Les quatre catégories
 et onze régressions directes passent sur les deux OS. Les quatre catégories
 passent aussi sous ASan/UBSan. Formatage et nommage vérifiés. Voir les
 [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="moving-regional-handoff"></a>
+
+## Relais régional en mouvement — T19c/D90
+
+`NavigationPlan::stageRegional` cède le guide prêt et sa fenêtre au seul
+créneau suivant de `MovementExecution`, avant l'avance finale. La région
+commune, son ancre, le corps et l'état
+physique complet coïncident. Le mouvement conserve les réglages et crédits
+du propriétaire actif. L'admission vérifie la chronologie et les modèles.
+Le chargement peut utiliser la différence entre le plafond régional et
+les octets exposés par l'exécution. L'admission contrôle la somme des
+deux résidences. Les deux guides préparés et leurs scratch gardent les
+quotas de leurs propriétaires.
+
+À la dernière avance, la commande garde le propriétaire et porte un
+permis de continuation. Ce permis hôte couvre les révisions des deux
+fenêtres, le corps, l'état de frontière et le repli physiquement admissible.
+L'hôte le contrôle avant effet. Il le confirme dans le reçu appliqué et
+garde le repli disponible tant que le mouvement suivant ou l'arrêt
+n'est pas confirmé. Une suite périmée avant l'avance finale interdit
+le franchissement. Une suite périmée après l'avance engage l'interruption
+depuis l'état réellement atteint, sous le même propriétaire.
+
+Le premier mouvement suivant est préparé à nouveau depuis l'observation
+exacte. La transition garde l'identifiant de contrôle et la chronologie
+des commandes. Son reçu appliqué fait basculer le guide actif et retire
+l'ancienne fenêtre. Un reçu inconnu ou dépourvu de confirmation du
+permis conserve les deux fenêtres. Le temps d'exécution reste global et
+l'indice de phase repart au début du guide adopté.
+
+La vérification initiale coûte O(P) pour P phases du guide suivant. Les
+gardes de révision, la somme des octets et l'échange des propriétaires
+coûtent O(1), hors préparation physique et réclamation des ressources.
+Il n'y a ni graphe fusionné ni copie du trajet. La composition intégrale
+aurait conservé le détail de toutes les régions. Les vitesses admissibles,
+les états sans issue et les résultats incertains motivent respectivement
+la cohérence physique, la réserve de repli et la rétention sur reçu inconnu.
+[Pham et Pham](https://arxiv.org/abs/1707.07239),
+[Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+Le corpus analytique traverse trois fenêtres à vitesse 1 sous le même
+propriétaire, avec deux transferts et une arrivée à l'instant 6. Les
+révisions périmées avant et après la frontière, le refus hôte, les reçus
+inconnus et les deux quotas sont exercés. La rotation des régions natives
+au repos reste vérifiée par D89. Le relais natif en mouvement et la
+composition avec une politique de suivi restent à qualifier.
+
+Les 43 tests ciblés et les consommateurs des SDK passent sur Windows et
+Linux. Quinze cas passent sous ASan/UBSan. Formatage et nommage vérifiés.
+Voir les [commandes](../tools/test/DEVELOPMENT.md).

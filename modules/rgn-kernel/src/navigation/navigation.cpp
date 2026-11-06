@@ -334,6 +334,28 @@ public:
                             std::exchange(regional_, std::nullopt));
         return true;
     }
+    MovementStatus stageRegional(MovementExecution& destination,
+                                 SourceRevision permit,
+                                 std::size_t maximumRegionalBytes) override {
+        if (busy_) {
+            fault_ = true;
+            return MovementStatus::refused;
+        }
+        if (report_.phase != NavigationPhase::ready || !sequence_)
+            return MovementStatus::refused;
+        if (!regional_ || navigation_detail::requiresFollowingPolicy(configuration_.values()))
+            return MovementStatus::unsupported;
+        busy_ = true;
+        Leave leave{busy_};
+        if (!admitRegion())
+            return report_.problem.issue == NavigationIssue::stale ? MovementStatus::stale
+                                                                   : MovementStatus::refused;
+        const auto status = stageRegionalExecution(
+            destination, sequence_, regional_, world_, permit, maximumRegionalBytes);
+        if (status == MovementStatus::ready && (cancelled_ || fault_))
+            destination.requestInterruption();
+        return status;
+    }
     NavigationAdmission follow(std::optional<MovementExecution>& destination,
                                SourceRevision identity,
                                NavigationFollowingInput input,
@@ -475,6 +497,14 @@ public:
     bool busy_{}, fault_{}, cancelled_{};
 };
 } // namespace
+MovementStatus NavigationPlan::stageRegionalExecution(MovementExecution& destination,
+                                                      std::unique_ptr<MovementSequence>& sequence,
+                                                      std::optional<RegionalMovementWindow>& window,
+                                                      const MovementWorld& world,
+                                                      SourceRevision permit,
+                                                      std::size_t maximumRegionalBytes) {
+    return destination.stageRegional(sequence, window, world, permit, maximumRegionalBytes);
+}
 NavigationBuilder& NavigationBuilder::body(MovementBody body, MovementWorld& world) noexcept {
     if (!configuring())
         return *this;

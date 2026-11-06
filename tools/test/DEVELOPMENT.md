@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T19c/D90 couvre le relais régional en mouvement sous la même autorité.
+Cibler `^rgn[.](kernel-build-contract$|regional-movement-|native-regional-|joined-movement-|execution-|sequence-|navigation-following-|navigation-(journeys|snapshot-admission|session-native|session-authority)$|coordination-(receipts|permit-receipt)$)`
+sous Windows et Linux. Rejouer les huit catégories régionales dans
+`rgn.regional-movement-sanitized`, `ground` et `volume` dans
+`rgn.native-regional-sanitized`, `regional` dans
+`rgn.joined-movement-sanitized` et `protocol`/`interruptions` dans
+les binaires instrumentés d'exécution et de séquence. Réutiliser les SDK
+installés et leurs consommateurs.
+
 T19c/D89 couvre la rotation de fenêtres à partir de fournisseurs natifs.
 Cibler `^rgn[.](native-regional-|regional-movement-|joined-movement-(regional|rotated)$|long-distance-)`
 sous Windows et Linux. Rejouer `ground`, `volume`, `coverage` et `resources`

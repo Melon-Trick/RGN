@@ -158,9 +158,11 @@ MovementExecution::MovementExecution(std::unique_ptr<MovementSequence> movements
 MovementExecution::Leave::~Leave() {
     // Release only after the outer callback stack has unwound. A pending
     // command may already have effects and still requires reconciliation.
-    if (owner.regional_ && terminal(owner.phase_) && !owner.pending_
-        && owner.authority_ == ExecutionAuthority::notOwned)
+    if (terminal(owner.phase_) && !owner.pending_
+        && owner.authority_ == ExecutionAuthority::notOwned) {
+        owner.successor_.reset();
         owner.regional_.reset();
+    }
     owner.busy_ = false;
 }
 ExecutionReport MovementExecution::report() const noexcept {
@@ -180,6 +182,10 @@ std::optional<MovementObservation> MovementExecution::arrival() const noexcept {
     return phase_ == ExecutionPhase::completed && authority_ == ExecutionAuthority::notOwned
                ? observed_
                : std::nullopt;
+}
+std::size_t MovementExecution::regionalResidentBytes() const noexcept {
+    return (regional_ ? regional_->residentBytes() : 0)
+           + (successor_ ? successor_->window.residentBytes() : 0);
 }
 std::optional<MovementEngagement> MovementExecution::engagement() const noexcept {
     if (busy_ || pending_ || phase_ != ExecutionPhase::active || phaseFinished_
@@ -236,16 +242,24 @@ ExecutionProblem MovementExecution::coherent() const noexcept {
 ExecutionProblem MovementExecution::admit() {
     if (admissionChecked_ || !movements_)
         return {};
-    if (regional_) {
-        const auto& endpoints = regional_->endpoints().request;
-        const auto& guide = movements_->request();
+    if (const auto problem = validateSequence(*movements_, regional_ ? &*regional_ : nullptr);
+        problem.issue != ExecutionIssue::none)
+        return problem;
+    admissionChecked_ = true;
+    return coherent();
+}
+ExecutionProblem MovementExecution::validateSequence(const MovementSequence& sequence,
+                                                     const RegionalMovementWindow* window) {
+    const auto& guide = sequence.request();
+    if (window) {
+        const auto& endpoints = window->endpoints().request;
         if (guide.initial != endpoints.initial || guide.terminal != endpoints.terminal
             || guide.body.value != endpoints.body.value)
             return {ExecutionIssue::invalidInput};
     }
-    const auto phases = movements_->phases();
+    const auto phases = sequence.phases();
     double begin = 0;
-    auto initial = movements_->request().initial;
+    auto initial = guide.initial;
     // P phases: one O(P) admission scan, O(1) extra storage. Later ticks inspect
     // only active/query/world epochs, and the next model before its admission.
     // No O(P) rescan/list copy per tick or per-phase controller/heap.
@@ -254,22 +268,66 @@ ExecutionProblem MovementExecution::admit() {
         if (!work_.consume(1))
             return movement(MovementStatus::workLimit);
         const auto& request = phase.candidate.request();
-        if (!phase.model || request.initial != initial
-            || request.body.value != movements_->request().body.value || phase.begin != begin
-            || !std::isfinite(request.duration) || request.duration <= 0
+        if (!phase.model || request.initial != initial || request.body.value != guide.body.value
+            || phase.begin != begin || !std::isfinite(request.duration) || request.duration <= 0
             || !std::isfinite(phase.end) || phase.end <= begin
             || phase.end != begin + request.duration)
             return {ExecutionIssue::invalidInput};
         if (phase.model->revision() != phase.candidate.modelRevision()
-            || phase.candidate.sourceRevision() != movements_->sourceRevision())
+            || phase.candidate.sourceRevision() != sequence.sourceRevision())
             return movement(MovementStatus::stale);
         initial = request.terminal;
         begin = phase.end;
     }
-    if (initial != movements_->request().terminal || begin != movements_->duration())
+    if (initial != guide.terminal || begin != sequence.duration())
         return {ExecutionIssue::invalidInput};
-    admissionChecked_ = true;
-    return coherent();
+    return {};
+}
+MovementStatus MovementExecution::stageRegional(std::unique_ptr<MovementSequence>& sequence,
+                                                std::optional<RegionalMovementWindow>& window,
+                                                const MovementWorld& world,
+                                                SourceRevision permit,
+                                                std::size_t maximumRegionalBytes) {
+    if (busy_ || pending_ || successor_ || interruptRequested_
+        || (phase_ != ExecutionPhase::ready && phase_ != ExecutionPhase::active))
+        return MovementStatus::refused;
+    if (!regional_ || !movements_ || policy_ || queries_ || !junctionChecks_ || !sequence || !window
+        || sequence->queryRevision())
+        return MovementStatus::unsupported;
+    if (&world != &world_ || !permit.identity || !permit.revision || sequence->phases().empty()
+        || movements_->phases().empty() || window->revision() == regional_->revision())
+        return MovementStatus::invalidInput;
+    const auto boundary = guideBegin_ + movements_->duration();
+    if (!std::isfinite(boundary + sequence->duration())
+        || boundary <= guideBegin_ + movements_->phases().back().begin
+        || boundary + sequence->phases().front().end <= boundary)
+        return MovementStatus::numericRange;
+    busy_ = true;
+    Leave leave{*this};
+    if (!work_.consume(1))
+        return MovementStatus::workLimit;
+    const auto currentBytes = regional_->residentBytes();
+    if (currentBytes > maximumRegionalBytes
+        || window->residentBytes() > maximumRegionalBytes - currentBytes)
+        return MovementStatus::memoryLimit;
+    if (!window->current() || sequence->sourceRevision() != world_.revision()
+        || coherent().issue != ExecutionIssue::none)
+        return MovementStatus::stale;
+    if (regional_->endpoints().terminalAnchor != window->endpoints().initialAnchor
+        || movements_->request().terminal != sequence->request().initial
+        || movements_->request().body.value != sequence->request().body.value)
+        return MovementStatus::invalidInput;
+    if (const auto problem = validateSequence(*sequence, &*window);
+        problem.issue != ExecutionIssue::none)
+        return problem.movement == MovementStatus::ready ? MovementStatus::invalidInput
+                                                         : problem.movement;
+    if (!window->current() || coherent().issue != ExecutionIssue::none)
+        return MovementStatus::stale;
+    if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
+        return MovementStatus::refused;
+    successor_.emplace(RegionalSuccessor{std::move(*window), std::move(sequence), permit});
+    window.reset();
+    return MovementStatus::ready;
 }
 MovementPreparation MovementExecution::preparePhase(std::size_t index,
                                                     const MovementObservation& observation,
@@ -493,16 +551,35 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                            std::shared_ptr<const MovementModel> model,
                                            MovementCandidate candidate,
                                            std::optional<SourceRevision> coordination) {
-    std::optional<SourceRevision> regionalRevision;
+    const auto index = movementIndex_ + (kind == MovementCommandKind::transition ? 1 : 0);
+    const bool transfer = successor_ && kind == MovementCommandKind::transition
+                          && index == movements_->phases().size();
+    const bool last = !movements_ || index + 1 == movements_->phases().size();
+    const bool frontier = successor_ && last && kind == MovementCommandKind::advance
+                          && end == candidate.request().duration;
+    std::optional<SourceRevision> regionalRevision, continuation;
     if (regional_ && kind != MovementCommandKind::interrupt) {
         if (!regional_->current())
             return {fail(movement(MovementStatus::stale)), {}};
         regionalRevision = regional_->revision();
     }
+    if (transfer || frontier) {
+        const auto& first = successor_->sequence->phases().front();
+        if (!successor_->window.current()
+            || first.model->revision() != first.candidate.modelRevision())
+            return {fail(movement(MovementStatus::stale)), {}};
+        const auto boundaryTime = startTime_ + (guideBegin_ + movements_->duration());
+        const auto firstEndTime = boundaryTime + first.end;
+        if (!std::isfinite(firstEndTime) || firstEndTime <= boundaryTime)
+            return {fail(movement(MovementStatus::numericRange)), {}};
+        continuation = successor_->permit;
+        if (transfer)
+            regionalRevision = successor_->window.revision();
+    }
     if (sequence_ == std::numeric_limits<std::uint64_t>::max())
         return {fail(movement(MovementStatus::numericRange)), {}};
-    const auto index = movementIndex_ + (kind == MovementCommandKind::transition ? 1 : 0);
-    const bool release = !movements_ || index + 1 == movements_->phases().size();
+    const bool release =
+        transfer ? successor_->sequence->phases().size() == 1 : last && !successor_;
     pending_ = MovementCommand(execution_,
                                ++sequence_,
                                kind,
@@ -513,12 +590,47 @@ ExecutionProposal MovementExecution::issue(MovementCommandKind kind,
                                end,
                                release,
                                coordination,
-                               regionalRevision);
+                               regionalRevision,
+                               continuation);
     authority_ = ExecutionAuthority::unknown;
     phase_ = ExecutionPhase::awaitingReceipt;
     if (kind == MovementCommandKind::interrupt)
         interruptIssued_ = true;
     return {update(ExecutionEvent::commandReady), pending_};
+}
+ExecutionProposal
+MovementExecution::proposeRegionalTransition(const MovementObservation& observation) {
+    const auto& sequence = *successor_->sequence;
+    if (!successor_->window.current() || sequence.sourceRevision() != world_.revision())
+        return {fail(movement(MovementStatus::stale)), {}};
+    if (observation.state != sequence.request().initial)
+        return {fail({ExecutionIssue::deviation}), {}};
+    const auto& first = sequence.phases().front();
+    const auto boundary = guideBegin_ + movements_->duration();
+    if (!std::isfinite(boundary + sequence.duration()) || boundary <= phaseBegin_
+        || boundary + first.end <= boundary)
+        return {fail(movement(MovementStatus::numericRange)), {}};
+    if (first.model->revision() != first.candidate.modelRevision())
+        return {fail(movement(MovementStatus::stale)), {}};
+    // The frontier matches the full canonical state. Revalidate from the
+    // latest observation under the same bounded physical checks and work.
+    auto request = first.candidate.request();
+    request.initial = observation.state;
+    const auto prepared =
+        prepareMovement(*first.model, request, world_, *junctionChecks_, work_, upstream_);
+    peakPreparationBytes_ = std::max(peakPreparationBytes_, prepared.statistics.peakBytes);
+    if (prepared.status != MovementStatus::ready)
+        return {fail({ExecutionIssue::movementFailure, prepared.status, prepared.refusal}), {}};
+    if (const auto problem = coherent(); problem.issue != ExecutionIssue::none)
+        return {fail(problem), {}};
+    if (!prepared.candidate
+        || prepared.candidate->modelRevision() != first.candidate.modelRevision())
+        return {fail(movement(MovementStatus::stale)), {}};
+    if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
+        return {update(ExecutionEvent::failed), {}};
+    observed_ = observation;
+    return issue(
+        MovementCommandKind::transition, observation, 0, first.model, *prepared.candidate, {});
 }
 ExecutionProposal MovementExecution::propose(const MovementObservation& observation,
                                              double requestedStep,
@@ -603,6 +715,8 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
     if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
         return {update(ExecutionEvent::failed), {}};
     if (phaseFinished_) {
+        if (successor_ && movementIndex_ + 1 == movements_->phases().size())
+            return proposeRegionalTransition(observation);
         const auto& next = movements_->phases()[movementIndex_ + 1];
         if (next.model->revision() != next.candidate.modelRevision())
             return {fail(movement(MovementStatus::stale)), {}};
@@ -655,7 +769,8 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
          && receipt.status != ExecutionReceiptStatus::declined)
         || (receipt.status == ExecutionReceiptStatus::applied
             && (receipt.coordination != pending_->coordination()
-                || receipt.regionalRevision != pending_->regionalRevision()))
+                || receipt.regionalRevision != pending_->regionalRevision()
+                || receipt.regionalContinuation != pending_->regionalContinuation()))
         || !receipt.observation || !finite(*receipt.observation)
         || receipt.observation->body.value != candidate_->request().body.value
         || receipt.observation->version < pending_->before().version
@@ -683,8 +798,15 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
     if (command.kind() == MovementCommandKind::transition) {
         // Applied transition changes the active primitive even if a later check
         // reports a problem: interruption must address the motion now in effect.
-        ++movementIndex_;
-        phaseBegin_ = movements_->phases()[movementIndex_].begin;
+        if (command.regionalContinuation()) {
+            guideBegin_ += movements_->duration();
+            movementIndex_ = 0;
+            movements_ = std::move(successor_->sequence);
+            regional_ = std::move(successor_->window);
+            successor_.reset();
+        } else
+            ++movementIndex_;
+        phaseBegin_ = guideBegin_ + movements_->phases()[movementIndex_].begin;
         model_ = command.model();
         candidate_ = command.candidate();
         elapsed_ = 0;

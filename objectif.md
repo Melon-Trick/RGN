@@ -159,16 +159,50 @@ Les quatre nouveaux cas passent sous ASan/UBSan. Le réglage de conversion
 des points intermédiaires reste propre au corpus, et les ancres sont
 comparées exactement.
 
-### Prochaine action
+### P04 — Fenêtre suivante sous le même contrôle physique
 
-Étudier le relais à vitesse non nulle sous le propriétaire physique
-existant. Comparer une séquence composée à l'avance et l'admission
-d'une seule fenêtre suivante pendant le mouvement. Définir le contrat
-de vitesse et de repli avant le franchissement, puis qualifier le
-transfert sur reçu appliqué, la révision devenue périmée et le budget
-commun aux fenêtres simultanées. Un reçu inconnu doit conserver les
-données des deux phases concernées. Les travaux sur les vitesses
-admissibles, les états sans issue et les résultats incertains guident
-ces contrôles. [Pham et Pham](https://arxiv.org/abs/1707.07239),
+Le plan régional prêt peut céder une seule fenêtre suivante à
+`MovementExecution` avant la dernière avance de la fenêtre active.
+Le corps, l'ancre de la région commune et l'état complet à la frontière
+doivent coïncider. Le premier mouvement de la suite est préparé de
+nouveau depuis l'observation exacte, sans modifier sa vitesse. La
+commande finale garde l'autorité et la transition suivante reprend
+le protocole existant. Un permis hôte couvre le raccord et un repli
+physique depuis sa frontière, sous les révisions annoncées. Il est
+contrôlé avec la commande et confirmé dans les reçus appliqués.
+
+Un seul créneau de préparation borne la résidence. Le chargement peut
+utiliser le reste du plafond PMR régional. L'adoption vérifie à nouveau
+la somme des deux résidences, tandis que les séquences et leur scratch
+gardent leurs quotas propres. Si la suite devient périmée, le noyau
+demande l'interruption sous le même propriétaire. Un reçu inconnu
+conserve les deux fenêtres. L'ancienne est rendue quand la transition
+appliquée établit le nouveau mouvement. Le premier contrat couvre les
+plans régionaux sans politique de suivi ou requêtes d'extrémité.
+
+Composer tout le trajet aurait retenu tous les détails. Libérer puis
+reprendre le propriétaire à vitesse non nulle aurait laissé un intervalle
+sans contrôle. Les vitesses admissibles motivent la correspondance d'état.
+Le repli reste du ressort de l'hôte et doit être admissible physiquement.
+L'incertitude de résultat motive la conservation des deux fenêtres.
+[Pham et Pham](https://arxiv.org/abs/1707.07239),
 [Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf),
 [RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+### Validation de P04
+
+Le [lot D90](docs/kernel.md#moving-regional-handoff) enchaîne trois
+fenêtres dans le banc analytique, sous le même propriétaire et à vitesse
+non nulle. Il couvre les reçus inconnus, les permis incomplets, les
+révisions avant et après le franchissement, le repli et le quota cumulé.
+Les 43 tests ciblés et les consommateurs SDK passent sur les deux OS.
+Quinze cas passent sous ASan/UBSan.
+
+### Prochaine action
+
+Qualifier le même relais avec des guides multi-phases produits à la
+demande par Ground et Volume. Contrôler la trajectoire complète lorsque
+les vitesses d'extrémité courbent le mouvement, le maintien de l'autorité
+au port et la durée globale après plusieurs transferts. Mesurer la
+résidence native avec deux fenêtres simultanées et vérifier le repli
+physique d'un port devenu indisponible.
