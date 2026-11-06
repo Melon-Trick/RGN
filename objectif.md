@@ -5,58 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25f — Suivre des champs partagés
+## Tâche courante — T25g — Suivre les surfaces et le relief
 
 ### Contexte et exigences
 
-U02, U03, U04, U06, U07, U08 et U19 demandent
-un guidage réutilisable pour plusieurs agents, sous
-quota et indépendant de leur locomotion. FLOW_FIELD
-suit un champ commun vers une destination.
-VECTOR_FIELD suit un champ défini par l'hôte.
-SURFACE_FLOW suit la composante tangentielle sur
-un support observé. Les commandes restent soumises
-à l'admission physique et aux reçus existants.
+U03, U04, U06, U19, U20 et U21 demandent des
+préférences compatibles avec les contacts et les
+mouvements décrits par l'hôte. FOLLOW_SURFACE
+régule une distance signée à une surface.
+TERRAIN_FOLLOW conserve une garde relative au
+relief selon un axe déclaré. CLIMB_DIRECTION guide
+la progression sur un support déclaré grimpable.
+Le noyau dispose de champs tangents, de régulation
+sur plan, de contacts et de mouvements déclarés.
 
-### P01 — Séparer calcul du champ, échantillonnage et mouvement
+### P01 — Séparer géométrie, préférence et preuve de contact
 
-Comparer la recherche individuelle, un champ vers
-une destination construit une fois sur une source
-physique révisée, et une source analytique hôte.
-Auditer la réutilisation du graphe et des coûts de
-recherche pour un champ partagé. Distinguer la
-mémoire commune de celle de chaque agent, les
-données manquantes et la valeur nulle explicite.
-Définir le repère, l'instant, la révision et la
-relation avec l'observation de support.
+Comparer le plan tangent local, la mesure du terrain
+dans un axe déclaré et une requête hôte d'anticipation.
+Identifier les observations à dater, les transitions de
+support et le traitement des surfaces ambiguës ou
+absentes. Distinguer la direction de progression des
+capacités de contact et de freinage réellement
+validées par le modèle de mouvement.
 
-Reynolds présente le suivi d'un champ comme une
-préférence locale. Continuum Crowds calcule un
-potentiel partagé à partir d'un modèle continu.
-Emerson sépare l'intégration des coûts et la
-consommation de champs par tuiles. Ces approches
-motivent la comparaison et leurs hypothèses de
-densité, de grille et de locomotion doivent rester
-distinctes du contrat physique du noyau.
-[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
-[Treuille et al., Continuum Crowds](https://grail.cs.washington.edu/projects/crowd-flows/78-treuille.pdf) ·
-[Emerson, Crowd Pathfinding and Steering Using Flow Field Tiles](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter23_Crowd_Pathfinding_and_Steering_Using_Flow_Field_Tiles.pdf)
+Detour borne les requêtes locales sur le navmesh.
+Miki et ses coauteurs distinguent l'observation à
+distance de la perception au contact. Bretl montre
+pourquoi le mouvement sur une paroi dépend des
+contacts et de l'équilibre. Ces références motivent
+des contrats distincts pour la géométrie et le
+mouvement. Le noyau garde les modèles hôtes et
+les contrôles de trajectoire.
+[Recast Navigation, dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Miki et al., Perceptive Locomotion](https://doi.org/10.1126/scirobotics.abk2822) ·
+[Bretl, Free-Climbing Robot](https://ai.stanford.edu/~latombe/papers/ijrr-bretl-06/paper.pdf)
 
 ### Critères de fin
 
-1. Définir et qualifier le champ partagé vers une
-   destination et le champ hôte avec un contrat
-   commun de consommation datée et des quotas.
-2. Qualifier le suivi en volume et la projection
-   tangentielle sur un support, avec conservation
-   des contraintes de mouvement.
-3. Vérifier le partage entre agents compatibles,
-   les valeurs nulles et les refus de couverture
-   ou de révision incohérente.
-4. Documenter les mesures et actualiser le catalogue.
+1. Définir les données de surface, de garde, de
+   projection et de contact sous révision et quota.
+2. Qualifier le maintien de la distance et de la
+   garde sur des géométries non horizontales.
+3. Qualifier une direction de progression sur un
+   support grimpable fourni par l'hôte et le refus
+   sans capacité, sans support ou sans observation.
+4. Vérifier le passage entre observations et le repli
+   sous la même autorité, puis actualiser le catalogue.
 
 ### Prochaine action
 
-Auditer les sources de graphe, le noyau Dijkstra
-et les préférences de direction et de vitesse pour
-choisir la représentation du champ et son raccord.
+Auditer SURFACE_FLOW, la correction de plan et les
+modèles de contact pour retenir une composition qui
+sépare la consigne de la preuve physique.
