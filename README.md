@@ -25,6 +25,8 @@ Fenêtres Windows/D3D11 vérifiées ; modèles CPU Windows/Linux, sans qualifica
 du desktop Linux ou de la physique Minecraft.
 La [scène coordonnée](docs/studio.md#coordinated-volume-desktop) montre deux
 corps Volume observés, leurs guides, les reçus et les éditions après arrêt commun.
+La [scène avec voisin indépendant](docs/studio.md#external-volume-desktop)
+montre le passage, le refus avant effet et l'arrêt après perte du capteur.
 
 Le [catalogue immuable de mouvements](docs/kernel.md#movement-catalogue) possède
 les clés/durées et partage les modèles sous quotas. La [résolution des profils

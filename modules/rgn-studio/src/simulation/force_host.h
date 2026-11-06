@@ -302,6 +302,9 @@ public:
     ExecutionProblem physicsProblem() const noexcept {
         return state_.lastPhysicsProblem;
     }
+    const std::optional<ExecutionReceipt>& latestReceipt() const noexcept {
+        return state_.receipt;
+    }
     std::optional<ForceStop> prepareStop(const MovementEngagement& engagement,
                                          SourceRevision revision,
                                          double switchOffset,

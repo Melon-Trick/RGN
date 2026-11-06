@@ -259,11 +259,15 @@ SceneJourney::SceneJourney(PreviewScene& scene,
                            SceneBuilders builders,
                            JourneySettings settings,
                            MovementBody body,
-                           std::pmr::memory_resource& memory)
+                           std::pmr::memory_resource& memory,
+                           std::optional<simulation::LinearNeighborSettings> neighbor)
     : scene_(scene), builders_(builders), settings_(std::move(settings)), body_(body),
       memory_(memory), configured_(profile(settings_, scene.revision(), memory)),
       steering_(settings_.following.enabled ? std::make_shared<SteeringRegistry>() : nullptr),
       world_(world(scene, settings_, body)),
+      neighbor_(neighbor ? std::optional<simulation::LinearNeighbor>(
+                               std::in_place, world_.physics.shape, std::move(*neighbor))
+                         : std::nullopt),
       host_(world_,
             world_,
             body,
@@ -272,7 +276,37 @@ SceneJourney::SceneJourney(PreviewScene& scene,
                           + (scene.definition().domain == SceneDomain::volume
                                  ? Vec3{}
                                  : scene.definition().origin)),
-            settings_.physics) {}
+            settings_.physics,
+            nullptr,
+            nullptr,
+            neighbor_ ? &*neighbor_ : nullptr) {
+    if (neighbor_ && (!settings_.volume || settings_.mixed || settings_.following.enabled))
+        throw std::invalid_argument(
+            "External neighbor requires a Volume profile with rest endpoints");
+    refreshNeighbor();
+}
+
+void SceneJourney::refreshNeighbor() noexcept {
+    if (!neighbor_)
+        return;
+    const auto time = host_.snapshot().time;
+    if (neighbor_->observationsAvailable(time) && neighbor_->boundsRevision())
+        lastNeighbor_ = neighbor_->observe(time);
+}
+
+JourneyView SceneJourney::view() const noexcept {
+    auto observation = host_.snapshot();
+    const auto origin = displayOrigin();
+    observation.state.position = observation.state.position + origin;
+    auto external = lastNeighbor_;
+    if (external)
+        external->state.position = external->state.position + origin;
+    return {observation,
+            prediction_,
+            external,
+            {},
+            neighbor_ ? neighbor_->parts() : std::span<const Aabb>{}};
+}
 namespace {
 // One exact world state alongside the supported graph. Native IDs and edges
 // are unchanged. Only JoinedMovementSource supplies its declared outgoing
@@ -347,6 +381,8 @@ void SceneJourney::retireRoute() noexcept {
 }
 bool SceneJourney::requestEdit(const PreviewDefinition& definition,
                                const JourneySettings& settings) {
+    if (neighbor_)
+        return false;
     if (queued_ != JourneyAction::none || requestedEdit_ || pendingEdit_)
         return false;
     if (!validStages(settings) || definition.domain != scene_.definition().domain
@@ -907,8 +943,11 @@ void SceneJourney::step() {
         if (pendingEdit_ && !host_.snapshot().owner)
             publishEdit();
     } catch (const std::exception& e) {
+        if (neighbor_ && host_.physicsProblem().issue != ExecutionIssue::none)
+            executionProblem_ = host_.physicsProblem();
         fail(e.what());
     }
+    refreshNeighbor();
 }
 void SceneJourney::play() noexcept {
     if (phase_ == JourneyPhase::ready || phase_ == JourneyPhase::executing
@@ -985,6 +1024,12 @@ bool SceneJourney::request(JourneyAction action) noexcept {
     return true;
 }
 JourneyReport SceneJourney::report() const noexcept {
+    const auto external = neighbor_
+                              ? std::optional(ExternalInspection{
+                                    lastNeighbor_ && lastNeighbor_->time == host_.snapshot().time,
+                                    neighbor_->boundsRevision().has_value(),
+                                    command_ ? host_.latestReceipt() : std::nullopt})
+                              : std::nullopt;
     return {phase_,
             running(),
             queued_ != JourneyAction::none || bool(requestedEdit_) || bool(pendingEdit_),
@@ -1002,7 +1047,9 @@ JourneyReport SceneJourney::report() const noexcept {
             smoothing_,
             following_,
             policy_,
-            command_};
+            command_,
+            {},
+            external};
 }
 const char* journeyPhaseName(JourneyPhase phase) noexcept {
     switch (phase) {

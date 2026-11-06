@@ -38,6 +38,7 @@ struct Settings {
     // Presence overrides the journey's compiled configuration; false is explicit.
     std::optional<bool> following;
     bool coordinated{};
+    ExternalNeighborScene neighbor{ExternalNeighborScene::none};
     [[nodiscard]] bool valid() const noexcept;
 };
 struct ParsedSettings {

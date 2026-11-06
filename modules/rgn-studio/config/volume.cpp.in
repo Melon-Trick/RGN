@@ -44,4 +44,44 @@ CoordinatedJourneySettings defaultCoordinationSettings() {
              @coordination_separationBytes@,@coordination_maximumSubdivision@},
             @coordination_trackingError@};
 }
+PreviewDefinition defaultExternalPreview(ExternalNeighborScene mode) {
+    auto value = defaultVolumePreview();
+    if (mode != ExternalNeighborScene::passage)
+        value.obstacles.clear();
+    return value;
+}
+JourneySettings defaultExternalJourneySettings() {
+    auto value = defaultVolumeJourneySettings();
+    value.smoothing.enabled = false;
+    value.following.enabled = false;
+    value.physicalStep = @external_physicalStep@;
+    value.execution.maximumStep = @external_physicalStep@;
+    return value;
+}
+simulation::LinearNeighborSettings defaultExternalNeighbor(ExternalNeighborScene mode) {
+    Vec3 initial;
+    std::optional<double> cutoff;
+    switch (mode) {
+        case ExternalNeighborScene::passage:
+            initial = Vec3@external_passage@;
+            break;
+        case ExternalNeighborScene::conflict:
+            initial = Vec3@external_conflict@;
+            break;
+        case ExternalNeighborScene::signalLoss:
+            initial = Vec3@external_signalLoss@;
+            cutoff = @external_observationsUntil@;
+            break;
+        case ExternalNeighborScene::none:
+            throw std::invalid_argument("External neighbor fixture must be selected");
+    }
+    return {{2}, {21, 1}, 22, initial, @external_velocity@,
+            simulation::BodyBoxes(Vec3@external_half@), @external_coverage@, cutoff,
+            {@external_maximumActors@,@external_maximumLeafActors@,@external_maximumRetainedBytes@},
+            {@external_horizon@,@external_maximumSpeed@,@external_maximumRadius@,@external_margin@,
+             @external_up@,@external_directionTolerance@,@external_timeTolerance@,@external_velocityTolerance@},
+            {{23, 1}, @external_trackingError@, @external_maximumNeighbors@,
+             @external_maximumScratchBytes@, @external_maximumSubdivision@},
+            @external_holdDuration@};
+}
 } // namespace rgn::studio

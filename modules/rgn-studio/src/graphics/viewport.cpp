@@ -62,10 +62,13 @@ public:
         if (limits_.maximumVertices <= 0)
             throw std::length_error("Viewport vertex limit");
         const auto maximumVertices = static_cast<std::size_t>(limits_.maximumVertices);
-        const auto bodies = motion.companion ? 2u : 1u;
-        if (parts.size() > maximumVertices / verticesPerBox / bodies)
+        const auto companionParts = !motion.companion               ? std::span<const Aabb>{}
+                                    : motion.companionParts.empty() ? parts
+                                                                    : motion.companionParts;
+        const auto maximumParts = maximumVertices / verticesPerBox;
+        if (parts.size() > maximumParts || companionParts.size() > maximumParts - parts.size())
             throw std::length_error("Body vertex limit");
-        const auto bodyVertices = parts.size() * verticesPerBox * bodies;
+        const auto bodyVertices = (parts.size() + companionParts.size()) * verticesPerBox;
         if (triangles.size() > (maximumVertices - bodyVertices) / 3)
             throw std::length_error("Viewport vertex limit");
         std::size_t vertices = triangles.size() * 3 + bodyVertices;
@@ -115,8 +118,8 @@ public:
             vertex(t.b);
             vertex(t.c);
         }
-        const auto drawBody = [&](const MovementObservation& body) {
-            for (const auto& part : parts)
+        const auto drawBody = [&](const MovementObservation& body, std::span<const Aabb> shape) {
+            for (const auto& part : shape)
                 forBoxTriangle(part, body.state.position, [&](const Triangle& t) {
                     vertex(t.a);
                     vertex(t.b);
@@ -124,10 +127,10 @@ public:
                 });
         };
         sgl_c3f(.2F, .8F, .4F);
-        drawBody(motion.observation);
+        drawBody(motion.observation, parts);
         if (motion.companion) {
             sgl_c3f(1.F, .55F, .16F);
-            drawBody(*motion.companion);
+            drawBody(*motion.companion, companionParts);
         }
         sgl_end();
         if (!motion.prediction.empty()) {

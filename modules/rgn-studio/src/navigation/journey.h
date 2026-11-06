@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include "simulation/linear_neighbor.h"
 #include "scene/preview.h"
 #include "simulation/scene_world.h"
 #include <rgn/movement/movement_builder.h>
@@ -71,6 +72,8 @@ struct JourneySettings {
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
 JourneySettings defaultMixedJourneySettings();
+JourneySettings defaultExternalJourneySettings();
+simulation::LinearNeighborSettings defaultExternalNeighbor(ExternalNeighborScene);
 enum class JourneyPhase {
     idle,
     planning,
@@ -91,6 +94,7 @@ struct JourneyView {
     std::span<const PredictionSegment> prediction;
     std::optional<MovementObservation> companion{};
     std::span<const PredictionSegment> companionPrediction{};
+    std::span<const Aabb> companionParts{};
 };
 enum class JourneyAction {
     none,
@@ -144,6 +148,10 @@ struct CoordinationInspection {
     std::optional<std::size_t> movingMember;
     std::array<std::optional<ExecutionReceipt>, 2> receipts;
 };
+struct ExternalInspection {
+    bool sampled, boundsValid;
+    std::optional<ExecutionReceipt> receipt;
+};
 struct JourneyReport {
     JourneyPhase phase;
     bool playing, pending;
@@ -163,6 +171,7 @@ struct JourneyReport {
     std::optional<MovementPhasePolicyReport> policy;
     std::optional<JourneyCommand> command;
     std::optional<CoordinationInspection> coordination{};
+    std::optional<ExternalInspection> external{};
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.
@@ -181,8 +190,12 @@ public:
 // the shared development host alone owns physical effects. No GPU or IO.
 class SceneJourney final : public JourneyControl {
 public:
-    SceneJourney(
-        PreviewScene&, SceneBuilders, JourneySettings, MovementBody, std::pmr::memory_resource&);
+    SceneJourney(PreviewScene&,
+                 SceneBuilders,
+                 JourneySettings,
+                 MovementBody,
+                 std::pmr::memory_resource&,
+                 std::optional<simulation::LinearNeighborSettings> neighbor = {});
     ~SceneJourney();
     bool plan(bool reverse = false);
     void play() noexcept;
@@ -193,11 +206,7 @@ public:
     void interrupt() noexcept;
     void step();
     void frame(double elapsedSeconds);
-    JourneyView view() const noexcept override {
-        auto observation = host_.snapshot();
-        observation.state.position = observation.state.position + displayOrigin();
-        return {observation, prediction_};
-    }
+    JourneyView view() const noexcept override;
     bool request(JourneyAction) noexcept override;
     JourneyReport report() const noexcept override;
     bool requestEdit(const PreviewDefinition&, const JourneySettings&) override;
@@ -248,7 +257,7 @@ private:
                                                                  : Vec3{};
     }
     bool airborneIdle() const noexcept {
-        if (!settings_.volume || !physical_)
+        if (!settings_.volume || !physical_ || neighbor_)
             return false;
         const bool settled = phase_ == JourneyPhase::arrived || phase_ == JourneyPhase::stopped;
         if (!settings_.mixed)
@@ -280,6 +289,7 @@ private:
     void advance();
     void found();
     void synchronize();
+    void refreshNeighbor() noexcept;
     std::size_t allowedModels(std::span<const std::string>,
                               std::span<std::shared_ptr<const MovementModel>>) const;
     void fail(const char*);
@@ -292,6 +302,8 @@ private:
     NavigationConfiguration configured_;
     std::shared_ptr<const SteeringRegistry> steering_;
     simulation::SceneWorld world_;
+    std::optional<simulation::LinearNeighbor> neighbor_;
+    std::optional<MovementObservation> lastNeighbor_;
     simulation::ForceHost host_;
     std::optional<WorkBudget> navigation_, physical_;
     std::unique_ptr<MixedSource> mixedSource_;

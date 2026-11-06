@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T21b/D111 exerce le voisin indépendant dans le parcours Volume.
+Cibler `^rgn[.]studio-(volume-(external-|journeys$|edits$)|force-external-|settings$|coordinated-crossing$)`
+sous Windows et Linux. Rejouer `external-passage`, `external-conflict`
+et `external-loss` dans `rgn.studio-volume-sanitized`. Vérifier les
+trois scènes dans la fenêtre Windows avec `--domain volume --neighbor`,
+`--scenario forward` et des pas de simulation de 0,125 s.
+
 T21b/D109–D110 raccorde la preuve au départ, aux pas et à l'arrêt
 du simulateur avec un voisin indépendant. Cibler
 `^rgn[.]studio-(force-(external-|stopping$|maintenance$|capabilities$|validity$|resources$|mixed-interruption$)|coordinated-(crossing|interruption)$|volume-journeys$)`

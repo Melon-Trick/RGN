@@ -303,9 +303,12 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
   exerce le détour, le freinage et le refus avant effet dans le banc
-  Studio. Le parcours interactif et la qualification d'autres hôtes
-  restent ouverts. Le [repli D110](docs/studio.md#external-nominal-fallback)
+  Studio. Le [repli D110](docs/studio.md#external-nominal-fallback)
   rejoint le point d'arrêt déjà prouvé si la borne reste valide.
+  La [fenêtre Volume D111](docs/studio.md#external-volume-desktop)
+  qualifie T21b sur trois scènes de passage, de conflit et de perte
+  d'observation. La replanification autour d'un voisin et la
+  qualification d'autres hôtes restent ouvertes.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

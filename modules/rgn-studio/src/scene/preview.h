@@ -11,6 +11,12 @@ enum class SceneDomain {
     volume,
     mixed
 };
+enum class ExternalNeighborScene {
+    none,
+    passage,
+    conflict,
+    signalLoss
+};
 struct VolumeConfiguration {
     VolumeSettings settings;
     VolumeBuildLimits limits;
@@ -36,6 +42,7 @@ struct PreviewDefinition {
 PreviewDefinition defaultPreview();
 PreviewDefinition defaultVolumePreview();
 PreviewDefinition defaultMixedPreview();
+PreviewDefinition defaultExternalPreview(ExternalNeighborScene);
 // Bound the retained draft before copying its geometry.
 bool fitsSceneGeometry(const PreviewDefinition&) noexcept;
 // Development scene; geometry is owned once, never per render frame/agent.

@@ -60,6 +60,20 @@ int main() {
         || !refuses({"--domain", "volume", "--coordination", "on", "--following", "on"})
         || !refuses({"--domain", "volume", "--coordination", "true"}))
         return 10;
+    if (!accepts({"--domain", "volume", "--neighbor", "passage"})
+        || !accepts({"--domain",
+                     "volume",
+                     "--neighbor",
+                     "signal-loss",
+                     "--scenario",
+                     "forward",
+                     "--frames",
+                     "30"})
+        || !refuses({"--domain", "volume", "--neighbor", "unknown"})
+        || !refuses({"--domain", "ground", "--neighbor", "conflict"})
+        || !refuses({"--domain", "volume", "--neighbor", "conflict", "--coordination", "on"})
+        || !refuses({"--domain", "volume", "--neighbor", "passage", "--following", "on"}))
+        return 11;
     const std::array explicitArguments{"--width"sv,
                                        "900"sv,
                                        "--frames"sv,

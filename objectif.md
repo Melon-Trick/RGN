@@ -151,9 +151,43 @@ confirme le repli à 2 s, le refus sur révocation ou perturbation,
 et le refus d'un pas temporel inexact. Quatre cas externes et neuf
 régressions passent par OS, les quatre cas sous ASan/UBSan Linux.
 
+### P04 — Voisin indépendant dans le parcours Volume et la fenêtre
+
+Le parcours Volume conserve son provider, sa recherche et son
+autorité. Trois scènes configurées exercent un passage, un
+conflit et une perte d'observation. Le profil prépare des phases
+au repos et utilise des pas binaires représentables pour D110.
+L'hôte vérifie les trajectoires du provider et décide de leurs
+effets. Un trajet refusé reste une proposition visible.
+
+Le voisin garde ses propres hitboxes. La fenêtre montre son
+dernier échantillon daté, la validité de la borne et le dernier
+reçu du corps piloté. Quand le capteur cesse de publier, son
+affichage conserve ce dernier échantillon. Le scénario de test
+exige le reçu et l'état terminal correspondant à la scène.
+
+PhysX motive la séparation entre effets et résultats lus,
+Dear ImGui l'affichage de données possédées par l'application,
+et ROS ExactTime le rapprochement par horodatage. Une fenêtre
+ou un solveur dédié dupliquerait ces responsabilités.
+L'éditeur reste réservé aux scènes ordinaires et coordonnées
+afin que les trois scènes externes gardent leurs garanties
+de couverture configurées.
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
+[Dear ImGui](https://github.com/ocornut/imgui/blob/master/docs/FAQ.md) ·
+[ROS message_filters](https://docs.ros.org/en/rolling/p/message_filters/doc/index.html)
+
+### Validation de T21b
+
+La [qualification D111](docs/studio.md#external-volume-desktop)
+confirme en fenêtre Windows/D3D11 le passage à 22 s, le conflit
+refusé avant effet à 0 s et le repli à 2 s après perte du capteur.
+Les trois cas libèrent l'autorité. Les captures du passage et du
+repli ont été inspectées. Onze tests ciblés passent par OS,
+dont les trois cas externes aussi sous ASan/UBSan Linux. Le
+format et le nommage ciblé passent.
+
 ### Prochaine action
 
-Intégrer le voisin au parcours Volume existant et au rendu.
-Exposer l'état des observations, la dernière décision physique
-et l'autorité. Qualifier dans la fenêtre Windows un passage,
-un refus et le repli D110 avec des pas représentables.
+Archiver cette tranche qualifiée, puis remplacer le contexte
+courant par la prochaine tâche du backlog.

@@ -42,6 +42,9 @@ public:
     void revokeBounds() noexcept {
         boundsRevoked_ = true;
     }
+    std::span<const Aabb> parts() const noexcept {
+        return settings_.shape.parts();
+    }
 
     std::optional<MovementObservation> observe(double time) const noexcept {
         if (!std::isfinite(time) || time < 0)

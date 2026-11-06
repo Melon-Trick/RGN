@@ -1,4 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "application/scenario.h"
 #include "navigation/journey.h"
 #include <algorithm>
 #include <charconv>
@@ -477,6 +478,48 @@ void resources() {
                 "holding tick refuses explicitly without renewing its exhausted physical grant");
     }
 }
+void externalScenario(ExternalNeighborScene mode) {
+    Memory memory;
+    const SceneBuilders builders{builder, volumeBuilder};
+    const auto definition = defaultExternalPreview(mode);
+    PreviewScene scene(definition, builders, {1, 1}, memory);
+    const auto settings = defaultExternalJourneySettings();
+    SceneJourney journey(scene, builders, settings, {1}, memory, defaultExternalNeighbor(mode));
+    auto app = defaultSettings();
+    app.domain = SceneDomain::volume;
+    app.neighbor = mode;
+    app.scenario = Scenario::forward;
+    app.maximumFrames = 512;
+    ScenarioDriver driver(app, scene, journey);
+    const auto initial = journey.view();
+    require(initial.companion && !initial.companion->owner && initial.companionParts.size() == 1,
+            "the external body has its own observed geometry and no owner");
+    require(!driver.finished(), "a scripted fixture requires a terminal outcome");
+    for (std::uint64_t i = 0;
+         i < app.maximumFrames && !driver.finished() && journey.phase() != JourneyPhase::failed;
+         ++i)
+        driver.advance(settings.physicalStep);
+    if (!driver.finished())
+        driver.summary();
+    require(driver.finished(), "guarded Volume fixture reaches its exact expected outcome");
+    const auto end = journey.view();
+    require(end.companion.has_value(), "the last real neighbor sample is inspectable");
+    if (mode == ExternalNeighborScene::passage)
+        require((end.observation.state.position - definition.goal).length() < 1e-6
+                    && end.companion->time == end.observation.time
+                    && end.companion->state.position != initial.companion->state.position,
+                "the independent neighbor actually moves while the provider route is executed");
+    if (mode == ExternalNeighborScene::signalLoss)
+        require(end.companion->time == initial.companion->time
+                    && end.companion->state == initial.companion->state
+                    && end.observation.time > end.companion->time,
+                "the inspector does not synthesize a new sample after signal loss");
+    if (mode == ExternalNeighborScene::conflict)
+        require(end.observation.version == initial.observation.version
+                    && end.observation.state == initial.observation.state,
+                "the refused first movement leaves the initial observation intact");
+}
+
 void profile(unsigned count) {
     require(count > 0, "positive profile count");
     std::uint64_t navigation{}, physics{}, ticks{};
@@ -549,6 +592,12 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "compound-body")
             compoundBody();
+        else if (category == "external-passage")
+            externalScenario(ExternalNeighborScene::passage);
+        else if (category == "external-conflict")
+            externalScenario(ExternalNeighborScene::conflict);
+        else if (category == "external-loss")
+            externalScenario(ExternalNeighborScene::signalLoss);
         else
             throw std::runtime_error("Unknown Volume category");
         std::printf("studio Volume %s: passed\n", argv[1]);

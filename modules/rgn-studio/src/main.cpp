@@ -34,7 +34,7 @@ int main(int argc, char* argv[]) {
         auto parsed = rgn::studio::parseArguments(arguments);
         if (parsed.help) {
             std::puts(
-                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off] [--following on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume] [--simulation-delta seconds]");
+                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off] [--neighbor passage|conflict|signal-loss] [--following on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume] [--simulation-delta seconds]");
             return 0;
         }
         if (!parsed.settings) {
@@ -45,9 +45,12 @@ int main(int argc, char* argv[]) {
         rgn::SparseVolumeBuilder volumeBuilder;
         const auto volume = parsed.settings->domain == rgn::studio::SceneDomain::volume;
         const auto mixed = parsed.settings->domain == rgn::studio::SceneDomain::mixed;
+        const auto neighbor = parsed.settings->neighbor;
+        const bool external = neighbor != rgn::studio::ExternalNeighborScene::none;
         const rgn::studio::SceneBuilders builders{builder, volumeBuilder};
         auto& memory = *std::pmr::new_delete_resource();
-        rgn::studio::PreviewScene scene(parsed.settings->coordinated
+        rgn::studio::PreviewScene scene(external ? rgn::studio::defaultExternalPreview(neighbor)
+                                        : parsed.settings->coordinated
                                             ? rgn::studio::defaultCoordinatedPreview()
                                         : mixed  ? rgn::studio::defaultMixedPreview()
                                         : volume ? rgn::studio::defaultVolumePreview()
@@ -55,7 +58,8 @@ int main(int argc, char* argv[]) {
                                         builders,
                                         {1, 1},
                                         memory);
-        auto journeySettings = mixed    ? rgn::studio::defaultMixedJourneySettings()
+        auto journeySettings = external ? rgn::studio::defaultExternalJourneySettings()
+                               : mixed  ? rgn::studio::defaultMixedJourneySettings()
                                : volume ? rgn::studio::defaultVolumeJourneySettings()
                                         : rgn::studio::defaultJourneySettings();
         if (parsed.settings->following)
@@ -72,10 +76,17 @@ int main(int argc, char* argv[]) {
             const auto result = showStudio(*parsed.settings, scene, journey, driver);
             return result ? result : driver.finished() ? 0 : 1;
         }
-        rgn::studio::SceneJourney journey(scene, builders, std::move(journeySettings), {1}, memory);
+        rgn::studio::SceneJourney journey(
+            scene,
+            builders,
+            std::move(journeySettings),
+            {1},
+            memory,
+            external ? std::optional(rgn::studio::defaultExternalNeighbor(neighbor))
+                     : std::nullopt);
         rgn::studio::ScenarioDriver driver(*parsed.settings, scene, journey);
         const auto result = showStudio(*parsed.settings, scene, journey, driver);
-        return result ? result : journey.phase() == rgn::studio::JourneyPhase::failed ? 1 : 0;
+        return result ? result : driver.finished() ? 0 : 1;
     } catch (const std::exception& exception) {
         std::fprintf(stderr, "%s\n", exception.what());
         return 1;

@@ -5,6 +5,22 @@
 #include <utility>
 
 namespace rgn::studio {
+namespace {
+bool validNeighbor(const Settings& settings) noexcept {
+    switch (settings.neighbor) {
+        case ExternalNeighborScene::none:
+            return true;
+        case ExternalNeighborScene::passage:
+        case ExternalNeighborScene::conflict:
+        case ExternalNeighborScene::signalLoss:
+            return settings.domain == SceneDomain::volume && !settings.coordinated
+                   && settings.following != true
+                   && (settings.scenario == Scenario::none
+                       || settings.scenario == Scenario::forward);
+    }
+    return false;
+}
+}
 bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
            && std::isfinite(inspectorShare) && inspectorShare > 0 && inspectorShare < 1
@@ -14,6 +30,7 @@ bool Settings::valid() const noexcept {
                || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0)
            && (!coordinated || (domain == SceneDomain::volume && following != true))
+           && validNeighbor(*this)
            && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
            && (!simulationDelta
                || (scenario != Scenario::none && std::isfinite(*simulationDelta)
@@ -73,6 +90,16 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             accepted = value == "on" || value == "off";
             if (accepted)
                 settings.coordinated = value == "on";
+        } else if (option == "--neighbor") {
+            accepted = true;
+            if (value == "passage")
+                settings.neighbor = ExternalNeighborScene::passage;
+            else if (value == "conflict")
+                settings.neighbor = ExternalNeighborScene::conflict;
+            else if (value == "signal-loss")
+                settings.neighbor = ExternalNeighborScene::signalLoss;
+            else
+                accepted = false;
         } else if (option == "--domain") {
             accepted = true;
             if (value == "ground")
@@ -108,6 +135,9 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
     if (settings.coordinated
         && (settings.domain != SceneDomain::volume || settings.following == true))
         return {.error = "La coordination Studio exige Volume et le suivi desactive"};
+    if (!validNeighbor(settings))
+        return {.error =
+                    "Le voisin externe exige Volume seul et un scenario forward ou interactif"};
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
     return {.settings = std::move(settings)};

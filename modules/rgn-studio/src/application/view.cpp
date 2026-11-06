@@ -138,6 +138,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
     const auto report = journey_.report();
     const auto motion = journey_.view();
     ImGui::TextUnformatted(report.coordination ? "Volume | parcours coordonne a deux corps"
+                           : report.external   ? "Volume | voisin independant"
                            : mixed             ? "Ground et Volume | trajet physique mixte"
                            : volume            ? "Volume | espace libre 3D et obstacles"
                                                : "Ground | geometrie physique et topologie");
@@ -191,6 +192,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
         "%s",
         report.coordination
             ? "Corps vert et orange : positions observees. Lignes : routes proposees."
+        : report.external
+            ? "Vert : corps pilote. Orange : dernier echantillon du voisin independant."
             : "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
     ImGui::Text("Hitboxes : %zu", scene_.definition().body.parts().size());
     ImGui::TextUnformatted(journeyPhaseName(report.phase));
@@ -202,6 +205,25 @@ ViewCommand Workspace::draw(const Frame& frame) {
                        observed.state.position.z);
     ImGui::Text("Vitesse : %.3f", observed.state.velocity.length());
     ImGui::Text("Controle : %s", observed.owner ? "tenu" : "libre");
+    if (const auto& external = report.external) {
+        ImGui::Text("Capteur : %s", external->sampled ? "actuel" : "perime ou absent");
+        ImGui::Text("Borne : %s", external->boundsValid ? "valide" : "revoquee");
+        if (const auto& peer = motion.companion)
+            ImGui::TextWrapped("Orange : %.3f %.3f %.3f a %.3f s",
+                               peer->state.position.x,
+                               peer->state.position.y,
+                               peer->state.position.z,
+                               peer->time);
+        if (const auto& receipt = external->receipt) {
+            ImGui::TextWrapped("Recu physique %llu : %s",
+                               static_cast<unsigned long long>(receipt->sequence),
+                               receiptName(receipt->status));
+            if (receipt->problem.movement != MovementStatus::ready)
+                ImGui::Text("Motif physique : %u / %u",
+                            static_cast<unsigned>(receipt->problem.movement),
+                            static_cast<unsigned>(receipt->problem.refusal));
+        }
+    }
     if (const auto& coordination = report.coordination; coordination && motion.companion) {
         const auto& other = *motion.companion;
         ImGui::TextWrapped("Orange : %.3f %.3f %.3f | vitesse %.3f | %s",
@@ -330,7 +352,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::TextWrapped("%s", editIssueName(edit.issue));
     if (settings_.scenario == Scenario::edit)
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-    if (ImGui::TreeNode("Editer scene / profil")) {
+    if (!report.external && ImGui::TreeNode("Editer scene / profil")) {
         ImGui::TextWrapped(
             "%s",
             report.coordination

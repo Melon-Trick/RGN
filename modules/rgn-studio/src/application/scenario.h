@@ -84,6 +84,34 @@ public:
         }
         journey_.frame(settings_.simulationDelta.value_or(elapsed));
     }
+    bool finished() const noexcept {
+        const auto phase = journey_.phase();
+        if (settings_.scenario == Scenario::none
+            || settings_.neighbor == ExternalNeighborScene::none)
+            return phase != JourneyPhase::failed;
+        const auto report = journey_.report();
+        const auto view = journey_.view();
+        if (!report.external || !report.external->receipt || view.observation.owner
+            || view.observation.state.velocity != Vec3{})
+            return false;
+        const auto& receipt = *report.external->receipt;
+        switch (settings_.neighbor) {
+            case ExternalNeighborScene::passage:
+                return phase == JourneyPhase::arrived && report.external->sampled
+                       && receipt.status == ExecutionReceiptStatus::applied;
+            case ExternalNeighborScene::conflict:
+                return phase == JourneyPhase::failed && view.observation.time == 0
+                       && receipt.status == ExecutionReceiptStatus::declined
+                       && receipt.problem.refusal == MovementRefusal::coverage;
+            case ExternalNeighborScene::signalLoss:
+                return phase == JourneyPhase::stopped && !report.external->sampled
+                       && report.external->boundsValid && view.observation.time > 0
+                       && receipt.status == ExecutionReceiptStatus::applied;
+            case ExternalNeighborScene::none:
+                return false;
+        }
+        return false;
+    }
     void summary() const {
         if (settings_.scenario == Scenario::none)
             return;
@@ -129,6 +157,20 @@ public:
                     observation.state.velocity.y,
                     observation.state.velocity.z);
         const auto prepared = journey_.report();
+        if (const auto& external = prepared.external) {
+            const auto peer = journey_.view().companion;
+            std::printf(
+                "RGN Neighbor: completed=%s sampled=%s bounds=%s sample_time=%.17g peer_z=%.17g receipt=%u refusal=%u\n",
+                finished() ? "yes" : "no",
+                external->sampled ? "yes" : "no",
+                external->boundsValid ? "yes" : "no",
+                peer ? peer->time : -1,
+                peer ? peer->state.position.z : 0,
+                static_cast<unsigned>(external->receipt ? external->receipt->status
+                                                        : ExecutionReceiptStatus::unknown),
+                static_cast<unsigned>(external->receipt ? external->receipt->problem.refusal
+                                                        : MovementRefusal::none));
+        }
         if (prepared.phase == JourneyPhase::failed)
             std::printf(scenario_format::failureSummary,
                         static_cast<int>(prepared.problem.size()),

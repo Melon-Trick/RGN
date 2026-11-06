@@ -1808,3 +1808,42 @@ sur Windows et Linux. Les quatre cas passent aussi sous
 ASan/UBSan Linux. Le format et le nommage ciblé passent.
 La fenêtre et le raccord au propriétaire de parcours restent
 à qualifier.
+
+<a id="external-volume-desktop"></a>
+
+### Voisin indépendant dans la fenêtre Volume — T21b/D111
+
+Les trois scènes passent par le parcours Volume, le simulateur et
+l'autorité existants. Le voisin suit sa propre loi à la même horloge
+physique. L'inspecteur distingue le corps piloté, le dernier
+échantillon daté du voisin, la validité de la borne de déplacement
+et le reçu de commande. Le rendu dessine les formes du voisin à
+la dernière position observée. La scène fixe la couverture de son
+capteur et utilise des phases au repos avec un pas binaire de 0,125 s.
+
+Les garanties du banc supposent une population connue. La recherche
+prépare son détour autour de la géométrie statique. Le voisin
+intervient à l'admission physique de la trajectoire. La replanification
+autour d'un voisin et la physique Minecraft restent à qualifier.
+[PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
+[Dear ImGui](https://github.com/ocornut/imgui/blob/master/docs/FAQ.md) ·
+[ROS message_filters](https://docs.ros.org/en/rolling/p/message_filters/doc/index.html)
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume','--neighbor','passage'
+```
+
+Les variantes `conflict` et `signal-loss` s'ouvrent avec la même
+commande. En fenêtre Windows/D3D11, le passage atteint la destination
+à 22 s simulées. Le conflit publie un refus de couverture à 0 s,
+avant le premier effet. Après perte d'observation, le corps termine
+le repli vérifié à 2 s, au repos, avec son reçu d'arrêt. Les trois
+cas terminent avec l'autorité libérée. Les captures du passage et du
+repli montrent le reçu et l'horodatage, figé à 0 s pour la perte de
+signal. Le pilote D3D11 standard a pris le relais de la couche de
+débogage sur ce poste.
+
+Les trois catégories et huit régressions CPU directes passent sur
+Windows et Linux. Les trois catégories passent sous ASan/UBSan
+Linux. Le format C++ et le nommage ciblé passent.
+[Portée des tests](../tools/test/DEVELOPMENT.md)
