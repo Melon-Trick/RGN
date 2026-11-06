@@ -5,53 +5,60 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25d — Suivre une voie et son couloir
+## Tâche courante — T25e — Dépasser et s'insérer dans un flux
 
 ### Contexte et exigences
 
-U02, U03, U04, U06, U07 et U19 demandent un
-guidage longitudinal et transversal compatible
-avec les mouvements physiques. LANE_FOLLOW suit
-le sens d'une voie. LANE_CENTER corrige l'écart
-à son centre. CORRIDOR_FOLLOW conserve le guidage
-dans une succession de sections admissibles.
-Le noyau dispose de repères datés, de limites
-latérales et du suivi de chemins. Le banc Paper
-attend toujours l'acceptation de l'EULA.
+U02, U03, U04, U06, U07 et U19 demandent des
+préférences multi-agent composables sous contrôle
+physique. OVERTAKE concerne le dépassement d'un
+agent plus lent. MERGE concerne l'insertion dans un
+flux existant et l'ajustement de vitesse. Le noyau
+dispose d'observations du voisinage, de QUEUE,
+des côtés de passage, de guides de voie datés et
+d'une autorité qui contrôle les commandes et les
+reçus.
 
-### P01 — Relier le guide longitudinal à la correction de voie
+### P01 — Distinguer l'intérêt d'une manœuvre et sa faisabilité
 
-Comparer le suivi du prochain point brut, la visée
-anticipée d'un guide et la correction transversale
-dans une section datée. Identifier le propriétaire
-des sections et des transitions. Examiner les
-virages, la fin de voie, les limites physiques du
-couloir et la mise à jour du guide. Préserver les
-garanties existantes des phases et des reçus.
+Comparer la préférence réactive fondée sur le seul
+prédécesseur, le calcul d'une ouverture entre corps
+observés et une admission par permis dans un
+créneau explicite. Identifier l'information nécessaire
+sur le corps à dépasser, les voisins en tête et en
+queue de l'ouverture, le repère et les capacités de
+freinage. Conserver les contrôles ordinaires de
+couverture, de mouvement et de repli.
 
-Coulter décrit le rôle de l'anticipation sur un
-chemin. Stanley distingue le cap et l'écart
-transversal. Detour conserve un couloir et
-réinterroge ses coins lors du déplacement.
-Ces mécanismes motivent l'audit du guide. Les
-contrôles de corps et de mouvement restent ceux
-du noyau RGN et de l'hôte.
-[Coulter, Pure Pursuit](https://www.ri.cmu.edu/publication_view.html?pub_id=278) ·
-[Thrun et al., Stanley](https://ai.stanford.edu/~gabeh/papers/thrun.stanley05.pdf) ·
-[Recast Navigation, dtPathCorridor](https://recastnav.com/classdtPathCorridor.html)
+MOBIL sépare l'intérêt d'un changement de voie de
+son effet sur le freinage des voisins. Milanés et
+Shladover mesurent l'effet d'une insertion dans un
+flux de véhicules à vitesses réglées. L'expérience
+FHWA compare les insertions avec ou sans assistance
+de vitesse. Ces travaux orientent les conditions
+d'observation et les cas à éprouver. Leurs modèles
+routiers ont des hypothèses propres et les corps RGN
+gardent leurs contrats hôtes.
+[Kesting et al., MOBIL](https://www.mtreiber.de/publications/MOBIL_TRB.pdf) ·
+[Milanés et Shladover, Handling Cut-In Vehicles](https://doi.org/10.1080/15472450.2015.1016023) ·
+[FHWA, Merging Behavior](https://www.fhwa.dot.gov/publications/research/safety/16057/index.cfm)
 
 ### Critères de fin
 
-1. Définir les sections, les cibles longitudinales
-   et les corrections latérales avec révisions et
-   quotas publics.
-2. Qualifier suivi, recentrage, changement de section
-   et refus d'un guide incohérent ou bloqué.
-3. Observer les phases Ground et Volume via le
-   guidage, l'évitement et les reçus existants.
-4. Documenter les mesures et actualiser le catalogue.
+1. Documenter le contrat de proposition, les limites,
+   la relation entre ouverture et observation, et le
+   passage à l'admission physique.
+2. Qualifier le dépassement d'un corps plus lent et
+   la réinsertion après dégagement du corps entier.
+3. Qualifier l'ajustement à un flux puis une insertion,
+   ainsi que le refus d'une ouverture insuffisante
+   ou périmée.
+4. Vérifier sur support et en volume le contrôle du
+   corps, la conservation de l'autorité et le repli.
+5. Documenter les mesures et actualiser le catalogue.
 
 ### Prochaine action
 
-Auditer le suivi des chemins, les repères de voie
-et les vérifications de trajectoire en couloir.
+Auditer QUEUE, PASS_LEFT/PASS_RIGHT, les observations
+de population et les permis pour choisir les primitives
+partagées de l'approche et du retour dans la voie.
