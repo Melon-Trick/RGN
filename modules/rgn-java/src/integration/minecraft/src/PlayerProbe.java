@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
+import java.util.OptionalDouble;
 import java.util.logging.Level;
 import com.destroystokyo.paper.event.server.ServerTickEndEvent;
 import io.papermc.paper.event.packet.ClientTickEndEvent;
@@ -81,6 +82,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private final JavaPlugin plugin;
     private final Settings settings;
     private final NativeCase nativeCase;
+    private final PlayerJump.Settings jumpSettings;
     private long startTick = -1;
     private long lastObservedTick;
     private Player player;
@@ -88,6 +90,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
     private Revision owner;
     private PlayerWindow window;
     private PlayerStop stop;
+    private PlayerJump jump;
     private NativePlayerPhase nativePhase;
     private Sample blockedAt;
     private int blockedClientTicks;
@@ -101,6 +104,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         settings = Settings.load();
         var selectedCase = System.getProperty("rgn.minecraft.player.native-case");
         nativeCase = selectedCase == null ? null : NativeCase.valueOf(selectedCase);
+        jumpSettings = Boolean.getBoolean("rgn.minecraft.player.jump") ? PlayerJump.Settings.load(settings.distance) : null;
+        require(nativeCase == null || jumpSettings == null, "Conflicting player probe cases");
         var messenger = plugin.getServer().getMessenger();
         messenger.registerOutgoingPluginChannel(plugin, PlayerWire.ORDER_CHANNEL);
         messenger.registerOutgoingPluginChannel(plugin, PlayerWire.REVOKE_CHANNEL);
@@ -125,13 +130,13 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             require(PlayerWire.APPLIED_CHANNEL.equals(channel), "unexpected player channel");
             var input = player.getCurrentInput();
             int actions = PlayerWire.actions(input.isForward(), input.isBackward(),
-                input.isLeft(), input.isRight());
+                input.isLeft(), input.isRight(), input.isJump());
             var application = PlayerWire.applied(message);
             var reading = readApplication(lastObservedTick + 1);
             window.accept(application, actions, reading);
             if (nativePhase != null) {
                 if (nativePhase.advancing()) {
-                    startNativeBrake(reading.sample(), nativePhase.advance(application, reading));
+                    releaseForStop(reading.sample(), nativePhase.advance(application, reading));
                 } else {
                     nativePhase.observeArming(reading);
                 }
@@ -146,7 +151,8 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         var sample = observe(tick);
         var velocity = player.getVelocity();
         return new Reading(sample, new Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
-            player.isOnGround(), PlayerGroundSurface.slipperiness(player, settings.motion.maximumStep(),
+            player.isOnGround(), jump != null ? OptionalDouble.empty()
+                : PlayerGroundSurface.slipperiness(player, settings.motion.maximumStep(),
                 settings.surfaceCells));
     }
 
@@ -155,7 +161,14 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         if (done || !event.getPlayer().equals(player)) {
             return;
         }
-        if (blockedAt != null && blockedClientTicks < settings.stopSteps && neutral()) {
+        if (jump != null) {
+            try {
+                var location = player.getLocation();
+                jump.observe(observe(lastObservedTick + 1), supported(player), location.getYaw(), location.getPitch());
+            } catch (RuntimeException error) {
+                fail(error);
+            }
+        } else if (blockedAt != null && blockedClientTicks < settings.stopSteps && neutral()) {
             ++blockedClientTicks;
         } else if (nativePhase != null && stop != null && stop.released()) {
             nativePhase.clientTick(neutral());
@@ -216,6 +229,10 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             }
             if (nativePhase != null) {
                 observeNative(sample);
+                return;
+            }
+            if (jumpSettings != null) {
+                observeJump(sample);
                 return;
             }
             if (stop != null) {
@@ -291,7 +308,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         }
     }
 
-    private void startNativeBrake(Sample sample, Revoke revoke) {
+    private void releaseForStop(Sample sample, Revoke revoke) {
         stop = new PlayerStop(sample, revoke, settings.timeoutTicks, settings.stopSteps,
             settings.motion.packetDistance());
         player.sendPluginMessage(plugin, PlayerWire.REVOKE_CHANNEL, PlayerWire.encode(revoke));
@@ -310,7 +327,7 @@ final class PlayerProbe implements Listener, PluginMessageListener {
             return;
         }
         if (nativeCase == NativeCase.LOST && window.expired(sample.tick()) && nativePhase.advancing()) {
-            startNativeBrake(sample, nativePhase.loseAdvance(sample));
+            releaseForStop(sample, nativePhase.loseAdvance(sample));
             return;
         }
         require(!window.expired(sample.tick()), "Native command lost its physical observation");
@@ -335,16 +352,40 @@ final class PlayerProbe implements Listener, PluginMessageListener {
         finishProbe();
     }
 
+    private void observeJump(Sample sample) {
+        if (jump == null) {
+            require(supported(player) && neutral(), "Jump fixture requires an observed departure support");
+            jump = new PlayerJump(sample, jumpSettings);
+            send(jump.order(owner), PlayerWire.FORWARD, sample);
+            return;
+        }
+        if (stop != null) {
+            if (stop.observe(sample, neutral())) {
+                require(supported(player), "Player did not stop on the landing support");
+                plugin.getLogger().info("RGN_PLAYER_JUMP lookTicks=" + jump.lookTicks()
+                    + " airTicks=" + jump.airTicks() + " rise=" + jump.rise()
+                    + " dx=" + jump.landingTravel() + " quiet=" + stop.quietTicks());
+                finishProbe();
+            }
+            return;
+        }
+        require(!window.expired(sample.tick()), "Jump application or landing was not observed");
+        window.observe(sample);
+        if (window.complete() && jump.landed()) {
+            releaseForStop(sample, new Revoke(owner, 1));
+        }
+    }
+
     private boolean neutral() {
         var input = player.getCurrentInput();
-        return PlayerWire.actions(input.isForward(), input.isBackward(), input.isLeft(), input.isRight()) == 0
-            && !input.isJump() && !input.isSneak() && !input.isSprint();
+        return PlayerWire.actions(input.isForward(), input.isBackward(), input.isLeft(), input.isRight(), input.isJump()) == 0
+            && !input.isSneak() && !input.isSprint();
     }
 
     private Sample observe(long tick) {
         require(Bukkit.getOnlinePlayers().size() == 1 && player.isOnline() && player.isValid()
-            && world.equals(player.getWorld()) && supported(player),
-            "player lost its ground observation");
+            && world.equals(player.getWorld()) && !player.isFlying() && !player.isInsideVehicle()
+            && (jump != null || supported(player)), "Player lost its physical observation");
         var location = player.getLocation();
         return new Sample(tick, new Vec3(location.getX(), location.getY(), location.getZ()));
     }

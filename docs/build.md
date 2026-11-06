@@ -917,6 +917,39 @@ un déplacement observé de 0,210140 bloc. La révocation du port
 et 24 ticks Paper au repos sont confirmés. Le lanceur a vérifié
 les deux marqueurs terminaux et les deux fins de scénario.
 
+<a id="minecraft-player-jump-observation"></a>
+
+### Appel, regard et réception du joueur connecté
+
+`connected.py --jump` ajoute une fenêtre de contrôle sur le sol
+plat de la fixture. L'ordre versionné transmet le cap, l'inclinaison
+de caméra et le numéro du seul tick qui appuie sur saut. Le port
+applique les actions du joueur dans le client Fabric. La confirmation
+transporte les trois composantes du déplacement à des fins de diagnostic.
+Paper vérifie la concordance des actions vanilla et du numéro de pas.
+Il lit le cap, l'inclinaison et le support sur les marqueurs de fin
+des ticks client, y compris lorsque plusieurs arrivent dans un tick
+serveur. Il exige le regard avant l'appel, une montée, un retour au
+support et un arrêt après libération du port. Aucun échantillon en vol
+ne passe par la reconstruction de vitesse sur sol plat.
+
+Les angles de cette scène sont fournis dans `connected_fixture.json`.
+L'essai sépare l'observation du corps de la génération du guide et
+du choix dynamique des repères. La qualification d'un saut préparé
+et admis par le noyau reste une étape distincte.
+[Paper, fin du tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[Fabric, transport et application cliente](https://docs.fabricmc.net/26.1.2/develop/networking) ·
+[LaValle, actions et contraintes dynamiques](https://lavalle.pl/planning/ch14.pdf) ·
+[Matthis et al., regard et choix des appuis](https://pmc.ncbi.nlm.nih.gov/articles/PMC5937949/)
+
+Le client Fabric 26.1.2 sous Xvfb et Paper 26.1.2 sous WSL
+confirment 6 ticks client orientés sur support avant l'appel,
+11 ticks client hors support et une hauteur maximale de 1,252203
+bloc. Paper mesure 2,900641 blocs en X entre le départ de la
+fenêtre et la réception, approche incluse. Le port est ensuite
+libéré et 24 ticks Paper au repos sont confirmés. Les contrats
+ciblés du client et de Paper passent sur Windows et Linux x64.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.minecraft.probe;
 
+import static rgn.minecraft.transport.PlayerWire.JUMP;
+
 import java.util.OptionalDouble;
 import rgn.GroundRequest.Vec3;
 import rgn.minecraft.transport.PlayerWire.Applied;
@@ -68,15 +70,17 @@ final class PlayerWindow {
     void accept(Applied applied, int paperActions, Reading reading) {
         long serverTick = reading.sample().tick();
         int nextStep = latest == null ? 1 : latest.step() + 1;
+        int expected = expectedActions | (order.jumpsAt(nextStep) ? JUMP : 0);
         if (serverTick <= start.tick() || serverTick > deadline
             || !order.owner().equals(applied.owner()) || order.sequence() != applied.sequence()
             || applied.step() != nextStep || nextStep > order.steps()
             || (latest != null && (applied.tick() - 1 != latest.tick()
                 || serverTick < applicationReading.sample().tick()))
-            || applied.actions() != expectedActions || paperActions != expectedActions) {
+            || applied.actions() != expected || paperActions != expected
+            || (order.jumpStep() == 0 && applied.displacement().y() != 0)) {
             throw new IllegalStateException("Input application does not match the active order");
         }
-        if (latest != null) {
+        if (latest != null && order.jumpStep() == 0) {
             compareApplication(applied, reading);
         }
         if (!reading.clientGroundFlag()) {

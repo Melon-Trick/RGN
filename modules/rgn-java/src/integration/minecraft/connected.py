@@ -35,8 +35,10 @@ NATIVE_EXPECTED = ("NATIVE_PHASE", "DONE")
 NATIVE_PASS = re.compile(r"RGN_PLAYER_NATIVE_PHASE work=\d+ dx=\S+ vx=\S+ brakeDx=\S+ quiet=\d+")
 BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_BLOCKED clientTicks=\d+ serverTicks=\d+")
 LOST_PASS = re.compile(r"RGN_PLAYER_NATIVE_LOST sequence=\d+ dx=\S+ quiet=\d+")
+JUMP_PASS = re.compile(r"RGN_PLAYER_JUMP lookTicks=\d+ airTicks=\d+ rise=\S+ dx=\S+ quiet=\d+")
 SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
-             "blocked": ("NATIVE_BLOCKED", "DONE"), "lost": ("NATIVE_LOST", "DONE")}
+             "blocked": ("NATIVE_BLOCKED", "DONE"), "lost": ("NATIVE_LOST", "DONE"),
+             "jump": ("JUMP", "DONE")}
 TAIL_LINES = 70
 
 
@@ -72,6 +74,8 @@ class Output:
                 self.events.append("NATIVE_BLOCKED")
             elif level == "INFO" and LOST_PASS.fullmatch(message):
                 self.events.append("NATIVE_LOST")
+            elif level == "INFO" and JUMP_PASS.fullmatch(message):
+                self.events.append("JUMP")
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -141,7 +145,10 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
     native_args = ["--enable-native-access=ALL-UNNAMED", f"-Drgn.minecraft.player.native-case={scenario.upper()}",
                    f"-Drgn.minecraft.native={native}",
                    *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["nativePhase"].items())]
-    return [java, *(native_args if scenario != "transport" else ()), "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
+    jump_args = ["-Drgn.minecraft.player.jump=true",
+                 *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["jump"].items())]
+    case_args = {"transport": (), "jump": jump_args}.get(scenario, native_args)
+    return [java, *case_args, "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false", f"-Duser.home={server}",
             f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true", "-Drgn.minecraft.player.probe=true",
             f"-Drgn.minecraft.player.name={settings['player']}",
             f"-Drgn.minecraft.player.startup={settings['startupTicks']}",
@@ -220,6 +227,7 @@ def main():
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--native-phase", action="store_true", help="exercise a native move and interrupt")
     scope.add_argument("--native-faults", action="store_true", help="exercise native obstruction and missing receipt")
+    scope.add_argument("--jump", action="store_true", help="observe a camera cue, takeoff and landing on Paper")
     args = parser.parse_args()
     if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64") or not shutil.which("xvfb-run"):
         parser.error("The graphical probe requires Linux x64 and Xvfb")
@@ -248,7 +256,12 @@ def main():
             libraries, assets, index = client_runtime(scratch, cache, library_roots, args.asset_root)
             check_scratch(scratch, settings["scratchBytes"])
             print(f"Client runtime verified with {len(libraries)} JARs and {cache.used} cached bytes", flush=True)
-            scenarios = ("blocked", "lost") if args.native_faults else ("phase",) if args.native_phase else ("transport",)
+            if args.native_faults:
+                scenarios = ("blocked", "lost")
+            elif args.native_phase:
+                scenarios = ("phase",)
+            else:
+                scenarios = ("jump",) if args.jump else ("transport",)
             for scenario in scenarios:
                 with TemporaryDirectory(prefix="case-", dir=scratch) as case:
                     qualify(java, paper, runtime, Path(case), plugin, mod, native, libraries, assets, index,

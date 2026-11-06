@@ -94,6 +94,9 @@ class ConnectedContract(unittest.TestCase):
         self.assertEqual(evidence([*ready, blocked, probe("DONE")]), (True, SCENARIOS["blocked"]))
         self.assertEqual(evidence([*ready, lost, probe("DONE")]), (True, SCENARIOS["lost"]))
         self.assertNotEqual(evidence([*ready, lost, probe("DONE")])[1], SCENARIOS["phase"])
+        jump = probe("JUMP lookTicks=6 airTicks=11 rise=1.25 dx=1.6 quiet=24")
+        self.assertEqual(evidence([*ready, jump, probe("DONE")]), (True, SCENARIOS["jump"]))
+        self.assertNotEqual(evidence([*ready, probe("DONE")])[1], SCENARIOS["jump"])
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

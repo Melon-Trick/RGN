@@ -14,6 +14,15 @@
   "maximumGroundStep": 0.5,
   "groundMotionNumericTolerance": 0.000000001,
   "maximumGroundSurfaceCells": 16,
+  "jump": {
+    "look-yaw": -90,
+    "look-pitch": 15,
+    "jump-step": 7,
+    "jump-steps": 24,
+    "look-ticks": 3,
+    "look-tolerance": 0.5,
+    "minimum-rise": 0.7
+  },
   "nativePhase": {
     "ground-acceleration": 0.21600002,
     "input-scale": 0.98,

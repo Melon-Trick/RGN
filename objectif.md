@@ -313,6 +313,35 @@ refus, puis 0,210140 bloc et 24 ticks au repos après la perte
 de confirmation dans le second monde. La commande 2 reste
 en attente après la libération du port.
 
+### P10 — Isoler l'observation du saut et du regard
+
+Le banc décrit une fenêtre de déplacement avec une seule impulsion
+de saut et une orientation de caméra explicite. Le client applique
+ces données à son port d'entrée et laisse Minecraft intégrer le corps.
+Paper doit voir l'orientation avant l'appel, puis la montée, la perte
+et le retour du support. L'angle et l'appui sont lus à la fin des
+ticks client reçus. Le message d'application confirme l'entrée et
+porte un diagnostic tridimensionnel. Il ne remplace pas ces observations.
+La validation au sol reste réservée aux ordres planaires.
+
+Ce lot fixe la preuve d'hôte à partir d'une consigne de banc. Le
+raccord suivant doit produire les consignes à partir du guide natif
+et de ses appuis, comme dans Studio. Une courbe continue avec gravité
+constante ne suffit pas à établir la faisabilité de l'impulsion et
+de la traînée discrètes de Minecraft. Écarter le repositionnement
+serveur, la copie du calcul de regard Studio en Java et l'inférence
+d'une réception sur le seul message client.
+[Paper, fin du tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[Fabric, transport et application cliente](https://docs.fabricmc.net/26.1.2/develop/networking) ·
+[LaValle, actions et contraintes dynamiques](https://lavalle.pl/planning/ch14.pdf) ·
+[Matthis et al., regard et choix des appuis](https://pmc.ncbi.nlm.nih.gov/articles/PMC5937949/)
+
+Le [banc connecté](docs/build.md#minecraft-player-jump-observation)
+passe sous WSL avec 6 ticks orientés avant l'appel, 11 en l'air,
+une montée de 1,252203 bloc et 24 ticks Paper au repos après
+libération. Les contrats du codec, du port et de l'observation
+passent sur Windows et Linux.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -330,5 +359,7 @@ en attente après la libération du port.
 
 ### Prochaine action
 
-Étendre le banc à un saut réalisable avec regard anticipé et
-vérifier l'appel et la réception observés dans Paper.
+Raccorder la prédiction discrète d'un mouvement hôte à la
+préparation et à l'autorité natives, puis dériver les consignes
+de regard de ses appuis. Qualifier une réception sur l'appui
+choisi, avec un passage physiquement refusé comme régression.

@@ -8,8 +8,8 @@ import rgn.GroundRequest.Vec3;
 /** Fixed-width messages for the opt-in local player probe. */
 public final class PlayerWire {
     public static final String NAMESPACE = "rgn";
-    public static final String ORDER_PATH = "player_order_v1";
-    public static final String APPLIED_PATH = "player_applied_v3";
+    public static final String ORDER_PATH = "player_order_v2";
+    public static final String APPLIED_PATH = "player_applied_v4";
     public static final String REVOKE_PATH = "player_revoke_v1";
     public static final String ORDER_CHANNEL = NAMESPACE + ":" + ORDER_PATH;
     public static final String APPLIED_CHANNEL = NAMESPACE + ":" + APPLIED_PATH;
@@ -18,21 +18,30 @@ public final class PlayerWire {
     public static final int BACKWARD = 2;
     public static final int LEFT = 4;
     public static final int RIGHT = 8;
-    public static final int ORDER_BYTES = 56;
-    public static final int APPLIED_BYTES = 80;
+    public static final int JUMP = 16;
+    public static final int ORDER_BYTES = 64;
+    public static final int APPLIED_BYTES = 88;
     public static final int REVOKE_BYTES = 24;
     public static final int MAXIMUM_STEPS = 128;
 
     private PlayerWire() {}
 
-    public record Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw) {
+    public record Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw, float pitch,
+                        int jumpStep) {
+        public Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw) {
+            this(owner, sequence, steps, direction, yaw, 0, 0);
+        }
+
         public Order {
             header(owner, sequence, steps);
             if (direction == null || !Double.isFinite(direction.x()) || direction.y() != 0
-                || !Double.isFinite(direction.z()) || !Float.isFinite(yaw)) {
-                throw new IllegalArgumentException("Invalid planar order");
+                || !Double.isFinite(direction.z()) || !Float.isFinite(yaw)
+                || !Float.isFinite(pitch) || Math.abs(pitch) > 90 || jumpStep < 0 || jumpStep > steps) {
+                throw new IllegalArgumentException("Invalid player order");
             }
         }
+
+        public boolean jumpsAt(int step) { return jumpStep != 0 && jumpStep == step; }
     }
 
     /** An input application on the client. The server still has to observe the body. */
@@ -40,8 +49,7 @@ public final class PlayerWire {
                           Vec3 velocity, Vec3 displacement) {
         public Applied {
             header(owner, sequence, step);
-            if (tick <= 0 || !validActions(actions) || !finite(velocity) || !finite(displacement)
-                || displacement.y() != 0) {
+            if (tick <= 0 || !validActions(actions) || !finite(velocity) || !finite(displacement)) {
                 throw new IllegalArgumentException("Invalid client application");
             }
         }
@@ -59,14 +67,15 @@ public final class PlayerWire {
         var direction = order.direction();
         return writeHeader(ORDER_BYTES, order.owner(), order.sequence(), order.steps())
             .putDouble(direction.x()).putDouble(direction.y()).putDouble(direction.z())
-            .putFloat(order.yaw()).array();
+            .putFloat(order.yaw()).putFloat(order.pitch()).putInt(order.jumpStep()).array();
     }
 
     public static byte[] encode(Applied applied) {
         return writeHeader(APPLIED_BYTES, applied.owner(), applied.sequence(), applied.step())
             .putLong(applied.tick()).putInt(applied.actions()).putDouble(applied.velocity().x())
             .putDouble(applied.velocity().y()).putDouble(applied.velocity().z())
-            .putDouble(applied.displacement().x()).putDouble(applied.displacement().z()).array();
+            .putDouble(applied.displacement().x()).putDouble(applied.displacement().y())
+            .putDouble(applied.displacement().z()).array();
     }
 
     public static byte[] encode(Revoke revoke) {
@@ -77,14 +86,15 @@ public final class PlayerWire {
     public static Order order(byte[] bytes) {
         var input = read(bytes, ORDER_BYTES);
         return new Order(readOwner(input), input.getLong(), input.getInt(),
-            new Vec3(input.getDouble(), input.getDouble(), input.getDouble()), input.getFloat());
+            new Vec3(input.getDouble(), input.getDouble(), input.getDouble()), input.getFloat(),
+            input.getFloat(), input.getInt());
     }
 
     public static Applied applied(byte[] bytes) {
         var input = read(bytes, APPLIED_BYTES);
         return new Applied(readOwner(input), input.getLong(), input.getInt(), input.getLong(),
             input.getInt(), new Vec3(input.getDouble(), input.getDouble(), input.getDouble()),
-            new Vec3(input.getDouble(), 0, input.getDouble()));
+            new Vec3(input.getDouble(), input.getDouble(), input.getDouble()));
     }
 
     public static Revoke revoke(byte[] bytes) {
@@ -92,15 +102,15 @@ public final class PlayerWire {
         return new Revoke(readOwner(input), input.getLong());
     }
 
-    public static int actions(boolean forward, boolean backward, boolean left, boolean right) {
+    public static int actions(boolean forward, boolean backward, boolean left, boolean right, boolean jump) {
         return (forward ? FORWARD : 0) | (backward ? BACKWARD : 0)
-            | (left ? LEFT : 0) | (right ? RIGHT : 0);
+            | (left ? LEFT : 0) | (right ? RIGHT : 0) | (jump ? JUMP : 0);
     }
 
     private static boolean validActions(int actions) {
         int longitudinal = FORWARD | BACKWARD;
         int lateral = LEFT | RIGHT;
-        return (actions & ~(longitudinal | lateral)) == 0
+        return (actions & ~(longitudinal | lateral | JUMP)) == 0
             && (actions & longitudinal) != longitudinal && (actions & lateral) != lateral;
     }
 

@@ -29,6 +29,8 @@ public final class PlayerWindowContract {
         unresolved();
         revoked();
         groundMotion();
+        jumpInput();
+        jumpObservation();
     }
 
     private static void codec() {
@@ -43,7 +45,7 @@ public final class PlayerWindowContract {
         refuses(() -> new Order(OWNER, 3, 1, new Vec3(Double.NaN, 0, 0), 0));
         refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS | PlayerWire.BACKWARD, ZERO, ZERO));
         refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS, new Vec3(0, Double.NaN, 0), ZERO));
-        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS, ZERO, new Vec3(0, 1, 0)));
+        refuses(() -> new Applied(OWNER, 3, 1, 1, ACTIONS, ZERO, new Vec3(0, Double.NaN, 0)));
         System.out.println("PASS fixed-width player probe wire and malformed records");
     }
 
@@ -150,6 +152,57 @@ public final class PlayerWindowContract {
             "lost application cannot consume later movement as proof");
         refuses(() -> window.accept(application(2, 42), ACTIONS, reading(17)));
         System.out.println("PASS observation loss remains unresolved after timeout");
+    }
+
+    private static void jumpInput() {
+        var order = new Order(OWNER, 3, 3, ORDER.direction(), -90, 15, 2);
+        require(PlayerWire.order(PlayerWire.encode(order)).equals(order), "jump step and pitch round trip");
+        refuses(() -> new Order(OWNER, 3, 3, ORDER.direction(), -90, 91, 2));
+        refuses(() -> new Order(OWNER, 3, 3, ORDER.direction(), -90, 15, 4));
+        var displacement = new Vec3(0.15, 0.4, 0);
+        int jumping = ACTIONS | PlayerWire.JUMP;
+        var second = new Applied(OWNER, 3, 2, 42, jumping, ZERO, displacement);
+        require(PlayerWire.applied(PlayerWire.encode(second)).equals(second), "vertical displacement round trip");
+        var start = new Sample(10, ZERO);
+        var flight = new Reading(new Sample(12, displacement), ZERO, false, OptionalDouble.empty());
+        var window = new PlayerWindow(order, ACTIONS, start, 6, MOTION);
+        var unexpected = new Applied(OWNER, 3, 1, 41, jumping, ZERO, displacement);
+        refuses(() -> window.accept(unexpected, jumping, reading(11)));
+        refuses(() -> window().accept(new Applied(OWNER, 3, 1, 41, ACTIONS, ZERO, displacement), ACTIONS, reading(11)));
+        window.accept(application(1, 41), ACTIONS, reading(11));
+        refuses(() -> window.accept(second, ACTIONS, flight));
+        window.accept(second, jumping, flight);
+        refuses(() -> window.accept(new Applied(OWNER, 3, 3, 43, jumping, ZERO, displacement), jumping, flight));
+        window.accept(application(3, 43), ACTIONS, new Reading(new Sample(13, displacement), ZERO, false,
+            OptionalDouble.empty()));
+        window.observe(new Sample(13, displacement));
+        require(window.complete() && window.kinematics().estimates() == 0,
+            "one-shot input leaves flight out of ground velocity reconstruction");
+        System.out.println("PASS jump input and Paper agreement on one step, with independent vertical observation");
+    }
+
+    private static void jumpObservation() {
+        var settings = new PlayerJump.Settings(-90, 15, 4, 10, 2, 0.5, 0.7, 0.2);
+        var start = new Sample(10, ZERO);
+        var takeoff = new Sample(11, new Vec3(0.1, 0.4, 0));
+        var apex = new Sample(12, new Vec3(0.2, 1, 0));
+        var landing = new Sample(13, new Vec3(0.4, 0, 0));
+        var unready = new PlayerJump(start, settings);
+        unready.observe(start, true, -90, 15);
+        unready.observe(start, true, 0, 15);
+        refuses(() -> unready.observe(takeoff, false, -90, 15));
+        var jump = new PlayerJump(start, settings);
+        jump.observe(start, true, 270, 15);
+        jump.observe(start, true, -90, 15);
+        jump.observe(takeoff, false, -90, 15);
+        require(!jump.landed(), "takeoff is not a receipt of landing");
+        refuses(() -> jump.observe(landing, true, -90, 15));
+        jump.observe(apex, false, -90, 15);
+        jump.observe(landing, true, -90, 15);
+        require(jump.landed() && jump.lookTicks() == 2 && jump.airTicks() == 2 && jump.rise() == 1
+            && jump.landingTravel() == 0.4, "anticipated look, observed rise and landing support");
+        refuses(() -> jump.observe(takeoff, false, -90, 15));
+        System.out.println("PASS jump observation rejects missing gaze, early landing and a second takeoff");
     }
 
     private static PlayerWindow window() {

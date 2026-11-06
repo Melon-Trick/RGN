@@ -442,6 +442,11 @@ Pour T27c/P09, `--native-faults` couvre le [refus pour collision
 et la confirmation perdue](../../docs/build.md#minecraft-player-native-faults)
 dans deux mondes successifs. Vérifier le joueur encore connecté
 au neutre, puis le déplacement réel dont le reçu reste en attente.
+Pour T27c/P10, `--jump` exerce le [saut observé](../../docs/build.md#minecraft-player-jump-observation).
+Vérifier le regard avant l'appel, l'appui retrouvé et la libération
+du port. `run.py --check-contract --check-client-input --build-player-adapters`
+couvre aussi le codec, le saut sur un seul tick et les refus si
+le regard ou la réception n'ont pas été observés.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

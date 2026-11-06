@@ -76,6 +76,7 @@ public final class ConnectedClient implements ClientModInitializer {
     private boolean invalidated;
     private boolean dropAdvance;
     private double startX;
+    private double startY;
     private double startZ;
 
     @Override
@@ -159,13 +160,14 @@ public final class ConnectedClient implements ClientModInitializer {
         }
         if (steps == 0) {
             attached.setYRot(active.yaw());
-            attached.setXRot(0);
+            attached.setXRot(active.pitch());
         }
-        if (!port.stage(new Intent(owner, tick, active.direction(), false))) {
+        if (!port.stage(new Intent(owner, tick, active.direction(), active.jumpsAt(steps + 1)))) {
             invalidate();
             return;
         }
         startX = attached.getX();
+        startY = attached.getY();
         startZ = attached.getZ();
     }
 
@@ -178,13 +180,13 @@ public final class ConnectedClient implements ClientModInitializer {
             return;
         }
         var input = port.keyPresses;
-        int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right());
+        int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right(), input.jump());
         var velocity = attached.getDeltaMovement();
         ++steps;
         if (!dropAdvance || active.steps() != 1 || actions == 0) {
             ClientPlayNetworking.send(new Application(new Applied(owner, sequence, steps, tick, actions,
                 new Vec3(velocity.x, velocity.y, velocity.z),
-                new Vec3(attached.getX() - startX, 0, attached.getZ() - startZ))));
+                new Vec3(attached.getX() - startX, attached.getY() - startY, attached.getZ() - startZ))));
         }
         if (steps == active.steps()) {
             active = null;
