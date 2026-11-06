@@ -692,13 +692,49 @@ void driveRealization() {
     }
 }
 
-void directAvoidance(bool ground, bool setpoint = false) {
-    Fixture f(ground);
-    const Vec3 direction = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
-    if (setpoint)
-        selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{direction * 8});
-    else
-        seekDirect(f, direction);
+void accelerationRealization() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        const Vec3 initial{1, 0, 0};
+        const auto acceleration = ground ? Vec3{2, 0, 0} : Vec3{2, 1, -1};
+        const auto terminal = initial + acceleration * .5;
+        f.host.current.state.velocity = initial;
+        selectDrive(f,
+                    steeringAlgorithms::accelerate,
+                    SteeringDirectedAccelerationTarget{acceleration * 4, acceleration.length()});
+        const auto before = f.host.current;
+        auto built = f.build();
+        require(built.status == MovementStatus::ready && f.execution && !f.host.current.owner
+                    && f.host.current.state == before.state
+                    && f.host.current.version == before.version,
+                "the acceleration preference prepares without actuation");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        const auto accelerated = f.host.current;
+        require((accelerated.state.position - (initial + terminal) * .25).length() < Host::error
+                    && (accelerated.state.velocity - terminal).length() < Host::error
+                    && accelerated.time == before.time + .5 && !accelerated.owner,
+                "the independent integration observes the requested velocity change");
+        f.execution.reset();
+        selectDrive(f, steeringAlgorithms::matchAcceleration, SteeringAccelerationTarget{{}});
+        built = f.build(.5, {grant.identity, 2});
+        require(built.status == MovementStatus::ready && f.execution && !f.host.current.owner,
+                "zero acceleration starts from the observed velocity");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        const auto held = f.host.current;
+        require((held.state.position - (accelerated.state.position + terminal * .5)).length()
+                        < Host::error
+                    && (held.state.velocity - terminal).length() < Host::error
+                    && held.time == before.time + 1 && bool(held.state.support) == ground
+                    && !held.owner,
+                "zero acceleration maintains the observed speed in this host model");
+    }
+}
+
+void verifyDirectAvoidance(Fixture& f, Vec3 direction, bool ground) {
     const auto settings = localAvoidance(f);
     f.configure(8192, 2, {4, 6, 8, 1}, .75, settings);
     const auto population =
@@ -729,6 +765,35 @@ void directAvoidance(bool ground, bool setpoint = false) {
                 projected,
                 progress,
                 gap);
+}
+
+void directAvoidance(bool ground, bool setpoint = false) {
+    Fixture f(ground);
+    const Vec3 direction = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
+    if (setpoint)
+        selectDrive(f, steeringAlgorithms::moveVelocity, SteeringVelocityTarget{direction * 8});
+    else
+        seekDirect(f, direction);
+    verifyDirectAvoidance(f, direction, ground);
+}
+
+void accelerationConstraint() {
+    Fixture f;
+    selectDrive(f, steeringAlgorithms::matchAcceleration, SteeringAccelerationTarget{{0, 2, 0}});
+    const auto before = f.host.current;
+    const auto built = f.build();
+    require(built.status == MovementStatus::refused && built.refusal == MovementRefusal::support
+                && !f.execution && f.host.sweeps == 1 && !f.host.current.owner
+                && f.host.current.version == before.version && f.host.current.state == before.state,
+            "a vertical acceleration request cannot override support");
+    for (const auto ground : {true, false}) {
+        Fixture crossing(ground);
+        const Vec3 direction = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
+        selectDrive(crossing,
+                    steeringAlgorithms::matchAcceleration,
+                    SteeringAccelerationTarget{direction * 16});
+        verifyDirectAvoidance(crossing, direction, ground);
+    }
 }
 
 void driveConstraint() {
@@ -1627,6 +1692,10 @@ int main(int argc, char** argv) {
             driveRealization();
         else if (category == "drive-constraint")
             driveConstraint();
+        else if (category == "acceleration-realization")
+            accelerationRealization();
+        else if (category == "acceleration-constraint")
+            accelerationConstraint();
         else if (category == "direct-avoidance-ground")
             directAvoidance(true);
         else if (category == "direct-avoidance-volume")

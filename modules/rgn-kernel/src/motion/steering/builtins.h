@@ -20,6 +20,8 @@ SteeringVelocity matchAttitude(const SteeringInput&, const SteeringSettings&, Wo
 SteeringVelocity maintainPlane(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity moveDirection(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity moveVelocity(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity accelerate(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity matchAcceleration(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateFlee(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateMotion(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validatePrediction(const SteeringInput&, const SteeringSettings&, WorkContext&);
@@ -28,4 +30,8 @@ SteeringStatus validateRange(const SteeringInput&, const SteeringSettings&, Work
 SteeringStatus validatePlane(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateDirectionTarget(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringStatus validateVelocityTarget(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringStatus
+validateDirectedAccelerationTarget(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringStatus
+validateAccelerationTarget(const SteeringInput&, const SteeringSettings&, WorkContext&);
 } // namespace rgn::steering_detail

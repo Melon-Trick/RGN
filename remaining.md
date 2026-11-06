@@ -248,6 +248,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   directes de direction et de vitesse au registre. La réalisation et
   le freinage sont observés en Ground et Volume, avec évitement et
   refus hors support.
+  [T24n](docs/kernel.md#steering-acceleration) compose les consignes
+  d'accélération dirigées et vectorielles avec les autres axes, puis
+  vérifie leur réalisation, le maintien de vitesse et les refus.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

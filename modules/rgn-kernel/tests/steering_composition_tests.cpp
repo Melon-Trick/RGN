@@ -653,6 +653,90 @@ void driveValidity() {
             "direct setpoint adds no allocation to the registry");
 }
 
+void accelerationInput() {
+    Fixture f;
+    f.body.velocity = {1, -2, 3};
+    selectDrive(f, steeringAlgorithms::matchAcceleration, SteeringAccelerationTarget{{2, 4, -2}});
+    require(near(f.compose(.5).velocity, {2, 0, 2})
+                && near(f.compose(.25).velocity, {1.5, -1, 2.5}),
+            "signed acceleration integrates from the observed speed over the supplied interval");
+    selectDrive(
+        f, steeringAlgorithms::accelerate, SteeringDirectedAccelerationTarget{{-3, 4, 0}, 5});
+    require(near(f.compose(.5).velocity, {-.5, 0, 3}),
+            "directed acceleration normalizes the axis before integration");
+    f.intent.drive->target = SteeringDirectedAccelerationTarget{{}, 0};
+    require(near(f.compose().velocity, f.body.velocity),
+            "zero directed acceleration retains speed");
+    selectDrive(f, steeringAlgorithms::matchAcceleration, SteeringAccelerationTarget{{}});
+    require(near(f.compose().velocity, f.body.velocity), "zero vector acceleration retains speed");
+    f.settings.maximumSpeed = 1;
+    require(near(f.compose().velocity, *f.body.velocity.unit()),
+            "zero acceleration still respects the profile speed ceiling");
+}
+
+void accelerationComposition() {
+    Fixture f;
+    f.body.velocity = {1, 1, 0};
+    selectDrive(f, steeringAlgorithms::matchAcceleration, SteeringAccelerationTarget{{4, 8, 0}});
+    f.intent.target = {{4, 0, 0}};
+    f.intent.tangential = steeringAlgorithms::strafe;
+    f.intent.tangentNormal = Vec3{0, 1, 0};
+    f.intent.normal =
+        SteeringPlaneRequest{steeringAlgorithms::maintainPlane, {{}, {0, 1, 0}, 2, f.epoch}};
+    f.settings.plane = SteeringPlaneSettings{2};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    f.settings.maximumTerms = 4;
+    const Vec3 desired{2, 1, -2.5};
+    const auto result = f.compose();
+    require(near(result.velocity, desired) && near(result.angularVelocity, {0, quarterTurn / 2, 0}),
+            "the integrated base shares composition with tangent, normal and orientation");
+    f.settings.maximumAcceleration = 4;
+    require(near(f.compose().velocity, f.body.velocity + *(desired - f.body.velocity).unit()),
+            "the acceleration budget bounds the composed velocity change");
+    f.settings.maximumAcceleration = 100;
+    f.settings.maximumSpeed = 2;
+    require(near(f.compose().velocity, *desired.unit() * 2),
+            "the speed ceiling applies to the composed preference");
+}
+
+void accelerationValidity() {
+    Fixture f;
+    selectDrive(f, steeringAlgorithms::accelerate, SteeringDirectedAccelerationTarget{{}, 1});
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.intent.drive->target = SteeringDirectedAccelerationTarget{{1, 0, 0}, -1};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->target = SteeringAccelerationTarget{{1, 0, 0}};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->strategy = steeringAlgorithms::matchAcceleration;
+    f.intent.drive->epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.intent.drive->epoch = f.epoch;
+    f.intent.drive->target =
+        SteeringAccelerationTarget{{std::numeric_limits<double>::infinity(), 0, 0}};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    const auto largest = std::numeric_limits<double>::max();
+    f.intent.drive->target = SteeringAccelerationTarget{{largest, 0, 0}};
+    rejected(f.compose(2), SteeringStatus::numericRange);
+    const auto settings = f.settings;
+    f.body.velocity = {-largest, 0, 0};
+    f.settings.maximumSpeed = 0;
+    f.settings.maximumAcceleration = largest / 2;
+    require(near(f.compose(2).velocity, {}), "a finite fused sum survives the overflowing product");
+    f.settings.maximumAcceleration = 1;
+    rejected(f.compose(4), SteeringStatus::numericRange);
+    f.body.velocity = {};
+    f.settings = settings;
+    f.intent.drive->target = SteeringAccelerationTarget{{1, 0, 0}};
+    WorkBudget insufficient(2);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    const auto result = f.compose();
+    require(result.status == SteeringStatus::ready && result.statistics.work == 3
+                && result.statistics.peakBytes == 0,
+            "integrating an acceleration uses the ordinary registry credits and no scratch");
+}
+
 void relativePoseValidity() {
     Fixture f;
     const SteeringFrameObservation reference{{}, {1, 0, 0}, {0, 0, 1}, {}, {}, f.epoch, {2, 1}};
@@ -729,6 +813,12 @@ int main(int argc, char** argv) {
             driveComposition();
         else if (mode == "drive-validity")
             driveValidity();
+        else if (mode == "acceleration-input")
+            accelerationInput();
+        else if (mode == "acceleration-composition")
+            accelerationComposition();
+        else if (mode == "acceleration-validity")
+            accelerationValidity();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

@@ -6541,6 +6541,66 @@ nommage couvre 38 fichiers sur 256 via les unités ciblées.
 Les 218 autres sont hors de ce contrôle.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
 
+<a id="steering-acceleration"></a>
+
+## Consignes d'accélération — T24n
+
+`rgn.accelerate` prend une direction et un module non négatif.
+`rgn.match-acceleration` prend un vecteur signé. Le module et
+les composantes sont en longueur par temps carré. Les deux
+modes utilisent le repère et l'epoch exacts de la consigne directe.
+À module positif, la direction est normalisée. Une direction
+nulle à module positif est refusée.
+
+La base de translation est `v_observée + a × h`, où h est
+l'intervalle d'évaluation. Une accélération nulle prend la
+vitesse observée pour base. L'axe normal et le terme tangentiel
+peuvent modifier cette base. Le registre borne ensuite la
+vitesse et sa variation, et l'évitement peut déplacer la
+préférence dans l'ensemble des vitesses admises. Une force
+imposerait une masse et un modèle de contact. Une impulsion
+perdrait la durée du mouvement. La trajectoire physique est
+résolue, balayée et exécutée par le builder et l'hôte existants.
+[Reynolds, locomotion et limites physiques](https://www.red3d.com/cwr/steer/gdc99/) ·
+[PX4, consignes d'accélération](https://docs.px4.io/main/en/flight_modes/offboard) ·
+[LaValle, intégration de l'état](https://lavalle.pl/planning/ch14.pdf)
+
+Le calcul partagé intègre trois composantes en O(1) temps et
+mémoire locale, sans allocation ni historique. La FMA spécifie
+un arrondi pour le produit ajouté. Le runtime MinGW testé rend
+l'infini pour `fma(DBL_MAX, 2, -DBL_MAX)`. En cas de résultat
+non fini et de signes opposés, un calcul à demi-échelle récupère
+la somme dans sa plage. Ce chemin borne le calcul à six FMA
+pour les trois composantes. Une vitesse intégrée hors plage est
+refusée. Le mode seul utilise trois crédits du registre. Les
+autres axes, l'évitement et la préparation physique ont leurs
+coûts propres.
+[WG14 N1570, §7.12.13.1](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) ·
+[MinGW-w64, FMA x86](https://github.com/mingw-w64/mingw-w64/blob/master/mingw-w64-crt/math/fma.c) ·
+[GNU libc, FMA logicielle](https://github.com/bminor/glibc/blob/master/sysdeps/ieee754/dbl-64/s_fma.c)
+
+La consigne vaut pour un intervalle. La trajectoire validée
+détermine l'accélération instantanée. Le maintien de vitesse
+observé avec une consigne nulle suppose que le corps sait
+produire ce mouvement sous ses contraintes.
+
+Le banc analytique part à la vitesse `(1, 0, 0)`. Après
+0,5 s, il observe `(2, 0, 0)` sur support et
+`(2, 0.5, -0.5)` en volume. Une seconde phase à accélération
+nulle poursuit à cette vitesse pendant 0,5 s. Le support
+est conservé au sol. Une consigne verticale incompatible
+avec ce support est refusée avant commande. Dans les deux
+domaines, l'évitement du voisin réduit la vitesse intégrée
+demandée de 8 à 2,167474 et le reçu confirme la vitesse résolue.
+
+Les 80 tests ciblés du noyau et quatre régressions CPU Studio
+passent sur Windows et Linux. Les cinq nouvelles catégories
+passent aussi sous ASan/UBSan Linux. Le format et le nommage
+des huit fichiers C++ modifiés sont vérifiés. Le contrôle
+de nommage couvre 39 fichiers sur 259 via les unités ciblées.
+Les 220 autres sont hors de ce contrôle.
+[Portée des tests](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73
