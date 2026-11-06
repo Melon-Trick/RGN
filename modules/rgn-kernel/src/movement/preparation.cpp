@@ -67,7 +67,9 @@ MovementPreparation prepareMovement(const MovementModel& model,
             || (first.sample.velocity - startVelocity).length() > checks.velocityTolerance
             || (last.sample.velocity - endVelocity).length() > checks.velocityTolerance
             || first.sample.hostState != request.initial.hostState
-            || last.sample.hostState != request.terminal.hostState) {
+            || last.sample.hostState != request.terminal.hostState
+            || (first.sample.contact && first.sample.contact->support != request.initial.support)
+            || (last.sample.contact && last.sample.contact->support != request.terminal.support)) {
             result.refusal = MovementRefusal::endpoint;
             return MovementStatus::refused;
         }

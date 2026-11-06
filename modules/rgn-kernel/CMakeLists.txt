@@ -25,7 +25,7 @@ set(kernelSources src/world/geometry.cpp src/world/planar_controls.cpp
     src/planning/incremental/algorithms/d_star_lite.cpp src/planning/incremental/algorithms/d_star.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
-list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sequence.cpp src/movement/engagement.cpp
+list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sampled_movement.cpp src/movement/sequence.cpp src/movement/engagement.cpp
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp
     src/movement/algorithms/anchor_boundary.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
@@ -120,7 +120,7 @@ install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
-install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h
+install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h include/rgn/movement/sampled_movement.h
     include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h
     include/rgn/movement/anchor_boundary.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h include/rgn/motion/flock.h
@@ -475,6 +475,12 @@ if(BUILD_TESTING)
     foreach(category extensions physical numerics validity resources)
         add_test(NAME "rgn.movement-${category}" COMMAND rgn.movement-contracts "${category}")
         set_tests_properties("rgn.movement-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.sampled-movement-contracts tests/sampled_movement_tests.cpp)
+    target_link_libraries(rgn.sampled-movement-contracts PRIVATE RGN::Kernel)
+    foreach(category coverage refusals authority resources)
+        add_test(NAME "rgn.sampled-movement-${category}" COMMAND rgn.sampled-movement-contracts "${category}")
+        set_tests_properties("rgn.sampled-movement-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.journey-contracts tests/journey_tests.cpp)
     target_link_libraries(rgn.journey-contracts PRIVATE RGN::Kernel)

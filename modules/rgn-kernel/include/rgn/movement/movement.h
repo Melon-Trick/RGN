@@ -137,9 +137,14 @@ private:
     SourceRevision source_, model_;
     MovementProgram program_;
 };
+struct MovementSampleContact {
+    std::optional<MovementSupport> support;
+};
 struct MovementSample {
     Vec3 position, velocity, acceleration;
     std::uint64_t hostState{};
+    // Disengaged means the model makes no contact prediction at this instant.
+    std::optional<MovementSampleContact> contact{};
 };
 struct MovementSampleResult {
     MovementStatus status;
@@ -168,6 +173,12 @@ public:
     // impulses. A command target must implement those semantics or decline.
     virtual bool passiveTranslation() const noexcept {
         return false;
+    }
+    // Constant-time constraint on the command interval in phase-local time.
+    // Models with a discrete actuator can refuse unsupported steps before
+    // publication. Begin, transition and interrupt never advance phase time.
+    virtual bool supportsAdvance(double, double) const noexcept {
+        return true;
     }
     virtual MovementPrediction
     predict(const MovementRequest&, Vec3 gravity, WorkContext&) const = 0;

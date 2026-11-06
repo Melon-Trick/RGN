@@ -342,6 +342,42 @@ une montée de 1,252203 bloc et 24 ticks Paper au repos après
 libération. Les contrats du codec, du port et de l'observation
 passent sur Windows et Linux.
 
+### P11 — Déclarer les états et enveloppes d'un hôte à ticks fixes
+
+Un modèle immuable reçoit l'état initial et une suite bornée
+d'états de fin de tick avec leur enveloppe de position balayée.
+Les vitesses sont les états observables de l'hôte aux frontières.
+La durée et les demandes d'avance utilisent le tick entier
+comme unité. Le modèle est lié à un corps, à un monde révisé et
+aux états complets qui délimitent la phase. Le validateur existant
+certifie le corps, les contacts et la faisabilité à partir de la
+couverture déclarée. L'autorité ne publie que des intervalles de
+ticks entiers et rapproche le reçu de l'état prévu à sa frontière.
+Un hôte qui tourne indépendamment peut recevoir une phase entière
+en une seule commande. Il doit surveiller ses ticks intermédiaires
+et signaler tout écart. Attendre un aller-retour réseau par tick
+laisserait Minecraft faire avancer le saut sans contrôle au milieu
+de la phase. Une dérive à la jonction exige une nouvelle prédiction.
+
+Écarter une cubique par tick qui invente une vitesse continue,
+une callback de prédiction par échantillon dans le binding et
+une enveloppe bâtie à partir des seules extrémités. L'hôte fournit
+la couverture réellement balayée, notamment pour une résolution
+de collision par axes. Les échantillons intermédiaires fractionnaires
+sont hors contrat. Une requête de couverture partielle retourne
+l'union conservative des ticks concernés. Cette première unité
+réutilise le contrat C++ `MovementModel` et `MovementExecution`.
+[OMPL, propagation d'un contrôle](https://ompl.kavrakilab.org/classompl_1_1control_1_1StatePropagator.html) ·
+[LaValle, trajectoires sous contraintes dynamiques](https://lavalle.pl/planning/ch14.pdf) ·
+[Box2D, pas de simulation et balayage](https://box2d.org/documentation/md_simulation.html) ·
+[MuJoCo, états et intégration numérique](https://mujoco.readthedocs.io/en/stable/computation/index.html#numerical-integration)
+· [Fabric, transport et simulation cliente](https://docs.fabricmc.net/26.1.2/develop/networking)
+
+Le [modèle C++](docs/kernel.md#sampled-host-movement) passe les
+19 tests ciblés sur Windows et Linux, dont quatre nouveaux cas
+de couverture, refus, autorité et ressources. Le nommage des
+quatre unités modifiées passe dans la base de compilation Linux.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -359,7 +395,8 @@ passent sur Windows et Linux.
 
 ### Prochaine action
 
-Raccorder la prédiction discrète d'un mouvement hôte à la
-préparation et à l'autorité natives, puis dériver les consignes
-de regard de ses appuis. Qualifier une réception sur l'appui
-choisi, avec un passage physiquement refusé comme régression.
+Exposer les traces discrètes au transport C et au binding
+Java généré, en gardant le même builder de séquence et le même
+handle d'exécution. Brancher ensuite les états prévus du client
+et les consignes de regard dérivées de ses appuis. Qualifier une
+réception sur l'appui choisi et un passage physiquement refusé.

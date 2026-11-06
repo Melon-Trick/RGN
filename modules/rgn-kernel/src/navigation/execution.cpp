@@ -474,6 +474,8 @@ ExecutionProblem MovementExecution::compare(const MovementObservation& observati
         peakSamplingBytes_ = std::max(peakSamplingBytes_, sampled.statistics.peakBytes);
         if (sampled.status != MovementStatus::ready)
             return movement(sampled.status);
+        if (sampled.sample.contact && sampled.sample.contact->support != observation.state.support)
+            return {ExecutionIssue::deviation};
         expected.position = sampled.sample.position;
         expected.velocity = sampled.sample.velocity;
         expected.hostState = sampled.sample.hostState;
@@ -697,6 +699,8 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
     const auto end = std::min(candidate_->request().duration, elapsed_ + span);
     if (!std::isfinite(end) || end <= elapsed_)
         return {fail(movement(MovementStatus::numericRange)), {}};
+    if (!model_->supportsAdvance(elapsed_, end))
+        return {fail(movement(MovementStatus::unsupported)), {}};
     observed_ = observation;
     return issue(MovementCommandKind::advance, observation, end);
 }

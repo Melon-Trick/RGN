@@ -447,6 +447,11 @@ Vérifier le regard avant l'appel, l'appui retrouvé et la libération
 du port. `run.py --check-contract --check-client-input --build-player-adapters`
 couvre aussi le codec, le saut sur un seul tick et les refus si
 le regard ou la réception n'ont pas été observés.
+Pour T27c/P11, construire `rgn.sampled-movement-contracts` et
+cibler `^rgn[.]sampled-movement-` avec CTest. Vérifier la couverture
+du balayage, les refus d'état/source/collision, les intervalles
+d'avance et le quota des traces. Les suites `rgn.movement-`,
+`rgn.execution-` et `rgn.sequence-` couvrent les régressions directes.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

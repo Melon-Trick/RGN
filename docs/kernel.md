@@ -1451,6 +1451,42 @@ porte ensuite une erreur : l'interruption doit viser le mouvement réellement
 commencé. Une issue inconnue reste en attente de réconciliation, sans réémission
 implicite. Seule l'observation finale libérée prouve la fin normale.
 
+<a id="sampled-host-movement"></a>
+
+**Traces hôtes discrètes.** `makeSampledMovement` copie sous quota les états
+de fin de tick et leurs enveloppes de balayage. Le modèle fige le corps,
+la révision et les deux états de la phase. L'échantillonnage expose l'état
+complet aux ticks entiers, y compris un contact connu comme absent. Entre
+deux ticks, le validateur peut demander une enveloppe conservative couvrant
+les ticks concernés. Le monde vérifie la faisabilité, les contacts et le
+volume occupé par le corps à partir du balayage déclaré par l'hôte.
+
+La séquence et l'autorité restent celles du noyau. Elles publient une
+avance par tick ou par intervalle entier. Pour un intervalle groupé, l'hôte
+doit surveiller les ticks intermédiaires et transmettre les écarts, même
+si l'état terminal concorde. Les avances fractionnaires sont refusées
+avant publication. Un écart à la jonction peut rendre la trace inutilisable
+et nécessite alors une nouvelle déclaration issue de l'observation.
+
+Pour N ticks, la création valide et copie en O(N), avec O(N) mémoire
+résidente et O(1) état temporaire. Un échantillon et l'enveloppe totale
+sont en O(1). Une enveloppe partielle fusionne K ticks en O(K) et consomme
+K crédits, sauf si elle couvre toute la trace. Les appels hôte, la preuve
+physique et la gestion de l'allocateur ont leurs propres coûts. Un
+intégrateur continu demande un modèle capable d'échantillonner entre
+deux ticks. La commande groupée évite un aller-retour par tick pour
+les hôtes dont l'horloge est indépendante.
+[OMPL, propagation de contrôle](https://ompl.kavrakilab.org/classompl_1_1control_1_1StatePropagator.html) ·
+[LaValle, contraintes dynamiques](https://lavalle.pl/planning/ch14.pdf) ·
+[Box2D, pas et balayage](https://box2d.org/documentation/md_simulation.html)
+
+Les 19 contrats ciblés passent sur Windows et Linux. Les quatre nouveaux
+cas vérifient la conservation des états et du balayage, le refus d'une
+collision ou d'une trace périmée, le reçu d'un tick ou d'une phase groupée
+et la restitution du stockage sous quota. Le format et le nommage sont
+vérifiés sur les unités modifiées. L'adaptation C/Java et le saut Paper
+préparé à partir de ces traces restent à qualifier.
+
 **Jonctions réelles.** L'admission initiale vérifie les modèles de toutes les
 phases, leur corps, source et continuité. Ensuite les vérifications portent sur
 le monde, les requêtes et le modèle actif ; le prochain modèle est vérifié avant

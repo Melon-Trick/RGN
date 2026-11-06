@@ -529,8 +529,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   le refus pour collision et la révocation du port après une avance
   dont le reçu reste inconnu. Le [saut sous consigne du banc](docs/build.md#minecraft-player-jump-observation)
   qualifie le regard avant l'appel, la réception et le repos sur
-  Paper. La préparation native du saut et la visée issue du guide
-  restent ouvertes.
+  Paper. Le [modèle de trace hôte](docs/kernel.md#sampled-host-movement)
+  raccorde les états discrets au builder et à l'autorité C++.
+  Son exposition au binding, la prédiction Minecraft et la visée
+  issue du guide restent ouvertes.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq
