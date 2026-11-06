@@ -987,6 +987,64 @@ void relativePoseValidity() {
                 && value.statistics.peakBytes == 0,
             "matching attitude needs only the ordinary registry credits");
 }
+void attitudeTargets() {
+    Fixture f;
+    f.facing.upHint = Vec3{0, 1, 0};
+    SteeringFacingObservation desired{{1, 0, 0}, {}, f.epoch, Vec3{0, 1, 0}};
+    f.intent = {};
+    f.intent.facing = SteeringFacingRequest{steeringAlgorithms::alignOrientation, &f.facing};
+    f.intent.facing->attitudeTarget = &desired;
+    const auto aligned = f.compose();
+    require(!aligned.velocity && near(aligned.angularVelocity, {0, quarterTurn / 2, 0}),
+            "fixed attitude uses the complete basis and no translation");
+    desired.angularVelocity = {.25, .5, 0};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.facing->strategy = steeringAlgorithms::matchAttitude;
+    require(near(f.compose().angularVelocity, {.25, .5 + quarterTurn / 2, 0}),
+            "matching adds the target's observed world-space rate");
+    desired.epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    desired.epoch = f.epoch;
+    desired.epoch.frame = {7, 1};
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    desired = {{0, 0, -1}, {}, f.epoch, Vec3{0, 1, 0}};
+    f.intent.facing->strategy = steeringAlgorithms::alignOrientation;
+    require(near(f.compose().angularVelocity, {0, std::numbers::pi / 2, 0}),
+            "a full basis selects a deterministic half-turn axis");
+    desired.upHint = desired.forward;
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+}
+
+void angularRateTarget() {
+    Fixture f;
+    f.settings.facing = SteeringFacingSettings{.125, 2, 1};
+    f.facing.forward = {};
+    f.facing.angularVelocity = {0, 1, 0};
+    SteeringAngularVelocityTarget rate{{0, 4, 0}, f.epoch};
+    f.intent = {};
+    f.intent.facing = SteeringFacingRequest{steeringAlgorithms::matchAngularVelocity, &f.facing};
+    rejected(f.compose(.5), SteeringStatus::missingTargetMotion);
+    f.intent.facing->angularVelocityTarget = &rate;
+    const auto result = f.compose(.5);
+    require(!result.velocity && near(result.angularVelocity, {0, 1.5, 0}),
+            "the rate alone uses acceleration limits without the attitude response interval");
+    require(near(f.compose(2).angularVelocity, {0, 2, 0}),
+            "the existing angular speed cap still applies");
+    rate.velocity = {};
+    f.intent.drive = SteeringDriveRequest{
+        steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{1, 0, 0}}, f.epoch};
+    const auto zero = f.compose(.5);
+    require(near(zero.velocity, {1, 0, 0}) && near(zero.angularVelocity, {0, .5, 0}),
+            "literal zero rate brakes rotation while independent translation advances");
+    rate.epoch.time -= .25;
+    rejected(f.compose(.5), SteeringStatus::staleTarget);
+    rate.epoch = f.epoch;
+    f.intent.facing->planeNormal = Vec3{0, 1, 0};
+    rejected(f.compose(.5), SteeringStatus::incompatibleAxis);
+    f.intent.facing->planeNormal.reset();
+    f.intent.facing->strategy = steeringAlgorithms::faceVelocity;
+    rejected(f.compose(.5), SteeringStatus::incompatibleAxis);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1014,6 +1072,10 @@ int main(int argc, char** argv) {
             relativePose();
         else if (mode == "relative-pose-validity")
             relativePoseValidity();
+        else if (mode == "attitude-targets")
+            attitudeTargets();
+        else if (mode == "angular-rate-target")
+            angularRateTarget();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

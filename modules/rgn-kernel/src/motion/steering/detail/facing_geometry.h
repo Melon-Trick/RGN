@@ -9,6 +9,7 @@ enum class MissingDirection {
 };
 
 SteeringStatus facingStatus(const SteeringInput&, const SteeringSettings&) noexcept;
+SteeringVelocity attitudeCorrection(const SteeringInput&, const SteeringSettings&) noexcept;
 SteeringVelocity faceDirection(const SteeringInput&,
                                const SteeringFacingSettings&,
                                Vec3 direction,

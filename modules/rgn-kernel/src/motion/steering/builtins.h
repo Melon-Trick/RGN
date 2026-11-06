@@ -17,6 +17,8 @@ SteeringVelocity faceTarget(const SteeringInput&, const SteeringSettings&, WorkC
 SteeringVelocity faceVelocity(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity lookAhead(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity matchAttitude(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity alignOrientation(const SteeringInput&, const SteeringSettings&, WorkContext&);
+SteeringVelocity matchAngularVelocity(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity maintainPlane(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity moveDirection(const SteeringInput&, const SteeringSettings&, WorkContext&);
 SteeringVelocity moveVelocity(const SteeringInput&, const SteeringSettings&, WorkContext&);

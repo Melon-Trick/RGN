@@ -42,6 +42,8 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/strafe.cpp src/motion/steering/algorithms/face_target.cpp
     src/motion/steering/algorithms/face_velocity.cpp src/motion/steering/algorithms/look_ahead.cpp
     src/motion/steering/algorithms/match_attitude.cpp
+    src/motion/steering/algorithms/align_orientation.cpp
+    src/motion/steering/algorithms/match_angular_velocity.cpp
     src/motion/steering/algorithms/maintain_plane.cpp
     src/motion/steering/algorithms/move_direction.cpp src/motion/steering/algorithms/move_velocity.cpp
     src/motion/steering/algorithms/accelerate.cpp src/motion/steering/algorithms/match_acceleration.cpp
@@ -64,7 +66,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/surface_flow.cpp
     src/motion/steering/algorithms/follow_surface.cpp src/motion/steering/algorithms/terrain_follow.cpp
     src/motion/steering/algorithms/climb_direction.cpp
-    src/motion/steering/detail/facing_geometry.cpp)
+    src/motion/steering/detail/facing_geometry.cpp src/motion/steering/detail/attitude_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/algorithms/bvh_neighbors.cpp
@@ -260,6 +262,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.steering-axes-contracts PRIVATE RGN::Kernel)
     foreach(category axes composition configuration validity resources velocity-heading velocity-validity
             look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base
+            attitude-targets angular-rate-target
             plane-distance plane-composition plane-validity drive-input drive-composition drive-validity
             acceleration-input acceleration-composition acceleration-validity
             brake-input brake-composition brake-validity coast-composition speed-limit-composition
@@ -272,6 +275,7 @@ if(BUILD_TESTING)
     foreach(category ground volume sweep authority resources
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals
+            attitude-align attitude-match attitude-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground

@@ -121,6 +121,14 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::matchAttitude,
         {},
         SteeringAxis::angular);
+    add(std::string(steeringAlgorithms::alignOrientation),
+        steering_detail::alignOrientation,
+        {},
+        SteeringAxis::angular);
+    add(std::string(steeringAlgorithms::matchAngularVelocity),
+        steering_detail::matchAngularVelocity,
+        {},
+        SteeringAxis::angular);
     add(std::string(steeringAlgorithms::maintainPlane),
         steering_detail::maintainPlane,
         steering_detail::validatePlane,
@@ -347,6 +355,14 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 angular.facing = facing;
                 angular.displacementPrediction = c.facing->prediction;
                 angular.attitudeTarget = c.facing->attitudeTarget;
+                if (const auto* rate = c.facing->angularVelocityTarget) {
+                    require(!c.facing->target && !c.facing->attitudeTarget && !c.facing->prediction
+                                && !c.facing->planeNormal && !c.facing->reversalAxis,
+                            SteeringStatus::incompatibleAxis);
+                    requireTargetEpoch(rate->epoch);
+                    require(rate->velocity.finite(), SteeringStatus::invalidInput);
+                    angular.angularVelocityTarget = rate;
+                }
                 if (c.facing->planeNormal) {
                     angular.planeNormal = c.facing->planeNormal->unit();
                     require(angular.planeNormal && !c.facing->reversalAxis,

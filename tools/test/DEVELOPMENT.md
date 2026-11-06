@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T25h reconstruit `rgn.steering-axes-contracts` et
+`rgn.steering-execution-contracts`. Filtre noyau
+`^rgn[.](steering-axes-(axes|composition|attitude-targets|angular-rate-target|relative-pose.*|velocity-.*|look-ahead-.*)$|steering-execution-(attitude-.*|relative-pose-.*|guided-.*|continuation-.*|ground|volume|sweep|authority)$)`.
+Sous ASan/UBSan, exécuter `attitude-targets` et
+`angular-rate-target` dans `rgn.steering-axes-sanitized`,
+puis `attitude-align`, `attitude-match` et `attitude-refusals`
+dans `rgn.steering-execution-sanitized`.
+
 T25g reconstruit `rgn.steering-target-contracts`,
 `rgn.steering-axes-contracts`, `rgn.steering-execution-contracts`
 et `rgn.studio-force`. Filtres noyau

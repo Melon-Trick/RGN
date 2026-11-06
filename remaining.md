@@ -308,6 +308,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25g](docs/kernel.md#surface-steering) qualifie le maintien d'une
   distance signée, la garde sur une pente et la progression en contact
   continu sur une paroi fixe. Les transitions de contact restent ouvertes.
+  [T25h](docs/kernel.md#angular-steering) qualifie l'attitude fixe,
+  le suivi d'une rotation observée et le taux seul, en lacet sur
+  support et en roulis en volume sous la même autorité.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

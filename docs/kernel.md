@@ -7657,6 +7657,67 @@ entrées du catalogue ont été rectifiées. Le formatage
 et le nommage des fichiers touchés sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="angular-steering"></a>
+
+## Attitude et vitesse angulaire — T25h
+
+`ALIGN_ORIENTATION` reçoit une attitude fixe datée.
+La base complète comprend un cap et un axe haut.
+Le noyau calcule le logarithme de la rotation relative
+dans les axes du monde, puis divise l'erreur par le
+temps de réponse du profil. Au demi-tour, l'algorithme
+choisit la composante dominante et départage les
+égalités dans l'ordre X, Y, Z. Le suivi d'un cap seul
+ne permettrait pas de choisir le roulis.
+
+`MATCH_ORIENTATION` conserve `rgn.match-attitude`.
+La stratégie ajoute la vitesse angulaire observée de
+la cible à la même correction. Elle exige la cible
+au même instant et dans le même repère que le corps.
+`MATCH_ANGULAR_VELOCITY` reçoit une vitesse angulaire
+vectorielle datée sans attitude cible. Une consigne
+nulle freine selon la capacité du profil. Le taux
+se combine avec une translation indépendante.
+
+Les trois modes réutilisent la régulation angulaire
+de vitesse et d'accélération. Les deux corrections
+de pose vérifient le rapport entre l'intervalle et le
+temps de réponse. Le taux seul n'utilise pas ce temps
+de réponse. Les calculs sur ces vecteurs 3D utilisent O(1)
+temps et mémoire locale sans allocation. La recherche
+des stratégies, les contrôles physiques et la
+préparation du repli restent comptés séparément.
+
+Grassia décrit la représentation axe-angle. Lee
+distingue l'attitude et la vitesse angulaire dans
+le suivi de corps rigide. Mahony et ses coauteurs
+séparent l'estimation de la rotation de la mesure
+du taux. Des angles d'Euler ajouteraient des conventions
+et des singularités au contrat. Le noyau conserve des
+consignes en axes du monde et délègue le couple et les
+contraintes physiques à l'hôte.
+[Grassia, Exponential Map](https://www.tandfonline.com/doi/abs/10.1080/10867651.1998.10487493) ·
+[Lee, Attitude Tracking on SO(3)](https://arxiv.org/abs/1010.1725) ·
+[Mahony et al., Complementary Filters on SO(3)](https://doi.org/10.1109/TAC.2008.923738)
+
+Le banc analytique qualifie le lacet sur support et
+le roulis en volume. Pour une cible à 0,5 radian,
+l'alignement sans translation atteint 0,4375 radian
+après deux phases et un freinage. Le suivi d'une cible
+tournante puis d'un taux seul atteint 0,65625 radian et
+0,25 unité de translation sous la même autorité. Le
+reçu d'interruption confirme l'arrêt après une
+décélération finie. Un axe incompatible ou une
+collision au milieu du balayage empêche la première
+commande. Les rotations spatiales générales restent
+soumises au modèle et à la couverture de l'hôte.
+Les cinq nouvelles catégories et 25 régressions ciblées
+passent sous Windows et Linux. Les cinq nouvelles
+catégories passent aussi sous ASan et UBSan. Le
+formatage, le nommage C++ et les références du
+catalogue de couverture ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

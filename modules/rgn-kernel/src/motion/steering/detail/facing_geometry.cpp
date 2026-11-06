@@ -22,6 +22,8 @@ SteeringStatus facingStatus(const SteeringInput& input, const SteeringSettings& 
         return SteeringStatus::invalidSettings;
     if (!input.facing)
         return SteeringStatus::missingFacingObservation;
+    if (input.angularVelocityTarget)
+        return SteeringStatus::incompatibleAxis;
     const auto response = settings.facing->responseTime;
     if (input.interval > response && input.interval - response >= response)
         return SteeringStatus::incompatibleInterval;

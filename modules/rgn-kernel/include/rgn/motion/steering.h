@@ -18,6 +18,8 @@ inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-
 inline constexpr std::string_view faceVelocity = "rgn.face-velocity";
 inline constexpr std::string_view lookAhead = "rgn.look-ahead";
 inline constexpr std::string_view matchAttitude = "rgn.match-attitude";
+inline constexpr std::string_view alignOrientation = "rgn.align-orientation";
+inline constexpr std::string_view matchAngularVelocity = "rgn.match-angular-velocity";
 inline constexpr std::string_view maintainPlane = "rgn.maintain-plane";
 inline constexpr std::string_view moveDirection = "rgn.move-direction",
                                   moveVelocity = "rgn.move-velocity";
@@ -124,6 +126,10 @@ struct SteeringDisplacementPrediction {
     double horizon;
     SteeringEpoch epoch;
 };
+struct SteeringAngularVelocityTarget {
+    Vec3 velocity; // World axes, radians per host time unit.
+    SteeringEpoch epoch;
+};
 struct SteeringFacingRequest {
     std::string_view strategy;
     const SteeringFacingObservation* observed{};
@@ -133,6 +139,8 @@ struct SteeringFacingRequest {
     std::optional<SteeringTarget> target{};
     const SteeringDisplacementPrediction* prediction{};
     const SteeringFacingObservation* attitudeTarget{};
+    // Independent rate only. Mutually exclusive with the other angular targets.
+    const SteeringAngularVelocityTarget* angularVelocityTarget{};
 };
 // Static plane over one evaluation. World origin/normal use the body's exact
 // epoch. The signed distance is in world length units after normalizing normal.
@@ -223,6 +231,7 @@ struct SteeringInput {
     const SteeringFacingObservation* attitudeTarget{};
     const SteeringPlaneTarget* plane{}; // Normalized, borrowed during the callback.
     const SteeringDriveTarget* drive{}; // Borrowed during the callback.
+    const SteeringAngularVelocityTarget* angularVelocityTarget{};
 };
 enum class SteeringStatus {
     ready,
