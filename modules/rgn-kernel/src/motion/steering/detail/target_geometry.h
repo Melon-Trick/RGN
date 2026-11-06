@@ -8,24 +8,31 @@ struct TargetOffset {
     Vec3 offset;
     double distance;
 };
-inline SteeringStatus targetObservationStatus(const SteeringInput& input) noexcept {
-    if (!input.motion)
+inline bool validTargetPredictionSettings(const SteeringPredictionSettings& settings) noexcept {
+    const auto nonnegative = [](double value) { return std::isfinite(value) && value >= 0; };
+    return nonnegative(settings.maximumPredictionTime)
+           && (!settings.maximumTargetAcceleration
+               || nonnegative(*settings.maximumTargetAcceleration));
+}
+inline SteeringStatus targetObservationStatus(const SteeringTargetMotion* targetMotion,
+                                              const std::optional<SteeringEpoch>& epoch) noexcept {
+    if (!targetMotion)
         return SteeringStatus::ready;
-    const auto& motion = *input.motion;
-    if (!input.epoch || !motion.velocity.finite() || !motion.frame.identity
-        || !motion.frame.revision || !motion.observation.identity || !motion.observation.revision
+    const auto& motion = *targetMotion;
+    if (!epoch || !motion.velocity.finite() || !motion.frame.identity || !motion.frame.revision
+        || !motion.observation.identity || !motion.observation.revision
         || !std::isfinite(motion.sampledAt) || !std::isfinite(motion.validUntil)
         || motion.validUntil < motion.sampledAt
         || (motion.timeModel != SteeringTargetTimeModel::linear
             && !(motion.timeModel == SteeringTargetTimeModel::instantaneous
                  && motion.validUntil == motion.sampledAt)))
         return SteeringStatus::invalidInput;
-    if (motion.frame != input.epoch->frame)
+    if (motion.frame != epoch->frame)
         return SteeringStatus::incompatibleFrame;
-    if (input.epoch->time < motion.sampledAt || input.epoch->time > motion.validUntil)
+    if (epoch->time < motion.sampledAt || epoch->time > motion.validUntil)
         return SteeringStatus::staleTarget;
-    return std::isfinite(input.epoch->time - motion.sampledAt) ? SteeringStatus::ready
-                                                               : SteeringStatus::numericRange;
+    return std::isfinite(epoch->time - motion.sampledAt) ? SteeringStatus::ready
+                                                         : SteeringStatus::numericRange;
 }
 // Fixed-dimensional geometry only: no arrival or speed policy. O(1) time and
 // local storage, no temporary/retained allocation or callbacks. Keep the former

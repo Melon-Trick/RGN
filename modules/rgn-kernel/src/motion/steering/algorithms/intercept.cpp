@@ -107,7 +107,7 @@ SteeringInterceptionResult predictSteeringInterception(Vec3 observer,
         return {SteeringStatus::invalidSettings, {}};
     const MovementState observed{observer, {}, {}, 0};
     const SteeringInput input{observed, target.position, target.motion, epoch};
-    const auto status = steering_detail::targetObservationStatus(input);
+    const auto status = steering_detail::targetObservationStatus(input.motion, input.epoch);
     return status == SteeringStatus::ready ? solveInterception(input, maximumSpeed, horizon)
                                            : SteeringInterceptionResult{status, {}};
 }

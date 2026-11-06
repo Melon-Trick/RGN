@@ -329,6 +329,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25n](docs/kernel.md#bounded-interception) qualifie le calcul
   à horizon borné, une rencontre observée sur support et en Volume,
   le refus physique et le repli si la cible expire.
+  [T25o](docs/kernel.md#accelerated-target-lead) qualifie la position
+  et la vitesse prévues sous accélération bornée, les phases Ground
+  et Volume et le freinage si le modèle accéléré expire.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

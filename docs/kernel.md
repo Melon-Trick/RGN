@@ -8227,6 +8227,80 @@ UBSan. Le formatage, le nommage des unités
 modifiées et le catalogue ont été vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="accelerated-target-lead"></a>
+
+## Avance sur cible accélérée — T25o
+
+`predictSteeringLead` propage la position et la
+vitesse de la cible. L'hôte fournit une observation
+datée, une accélération en axes du monde, la durée
+d'avance et la fin de validité du modèle accéléré.
+L'accélération utilise les unités de longueur par
+unité de temps au carré. La durée d'avance part de
+l'epoch courant. Le modèle part de la date de
+l'échantillon.
+
+```cpp
+rgn::SteeringComposition request{};
+request.target = target.view();
+request.linear = rgn::steeringAlgorithms::leadTarget;
+request.lead = rgn::SteeringLeadPrediction{acceleration, anticipation, modelUntil};
+```
+
+Le profil fixe `maximumPredictionTime` et
+`maximumTargetAcceleration`. Le premier borne
+le temps total propagé, âge de l'observation inclus.
+Le second borne la norme de l'accélération. Une
+norme supérieure est refusée. La cible et le modèle
+doivent encore être valides à l'epoch. La durée
+demandée doit aussi rester dans la fenêtre du
+modèle et dans l'horizon du profil. Une observation
+instantanée autorise une avance nulle.
+
+Le calcul applique la loi à accélération constante
+à la position et à la vitesse, et retourne deux
+vecteurs possédés. Les produits fusionnés évitent
+de former le carré de la durée. Le coût est O(1)
+en temps et mémoire locale, sans allocation ni
+historique. Un résultat hors plage est refusé.
+Le registre dirige ensuite le corps vers la
+position prévue. Le builder applique ses limites
+et les contrôles de trajectoire existants.
+
+Reynolds réévalue la prévision dans la boucle de
+steering. Kalman distingue l'état et sa propagation
+dans un modèle. Singer relie les manœuvres à des
+horizons et corrélations propres à la cible. Une
+extrapolation linéaire ignore une accélération
+mesurée. Un filtre ajouterait des hypothèses
+d'estimation et un historique. RGN reçoit le
+modèle déclaré et contrôle sa fenêtre. La durée
+de validité est une propriété des données hôtes.
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Kalman, Linear Filtering and Prediction](https://people.duke.edu/~hpgavin/SystemID/References/Kalman-JBE-1960.pdf) ·
+[Singer, Maneuvering Target Tracking](https://doi.org/10.1109/TAES.1970.310128)
+
+Le banc utilise une accélération transversale de
+4 unités de longueur par unité de temps au carré
+pendant 0,5 unité de temps. Le corps part à sa
+vitesse de croisière. L'écart observé à la position
+prévue est de 0 en Ground et de 4,44 × 10⁻¹⁶
+unité en Volume. Dans ces deux scénarios, la
+projection linéaire est à 0,5 unité du corps.
+Ces mesures correspondent aux trajectoires du banc.
+
+Une phase bloquée est refusée avant publication.
+Si le modèle accéléré expire entre deux phases,
+la continuation est refusée même si l'observation
+de base est encore valide. Le reçu confirme alors
+le freinage sous l'autorité existante.
+Les cinq nouvelles catégories et 38 régressions
+ciblées passent sous Windows et Linux. Les cinq
+nouvelles catégories passent aussi sous ASan et
+UBSan. Le formatage, le nommage des unités
+modifiées et le catalogue ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

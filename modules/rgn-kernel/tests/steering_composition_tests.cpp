@@ -1477,6 +1477,82 @@ void interceptionValidity() {
     require(result.status == SteeringStatus::workLimit && !result.interception,
             "direct prediction consumes its granted work");
 }
+
+void leadGeometry() {
+    Fixture f;
+    f.motion.sampledAt = 1.5;
+    f.motion.velocity = {2, 0, -1};
+    const SteeringTarget target{{1, 2, 3}, &f.motion};
+    SteeringLeadPrediction lead{{}, .5, 2.5};
+    SteeringPredictionSettings limits{1, 4};
+    const auto predict = [&] { return predictSteeringLead(target, f.epoch, lead, limits, f.work); };
+    auto result = predict();
+    require(result.prediction && result.prediction->position == Vec3{3, 2, 2}
+                && result.prediction->velocity == f.motion.velocity
+                && result.prediction->anticipation == .5,
+            "zero acceleration and an older observation reduce to linear propagation");
+    lead.acceleration = {0, 4, 0};
+    result = predict();
+    require(result.prediction && result.prediction->position == Vec3{3, 4, 2}
+                && result.prediction->velocity == Vec3{2, 4, -1},
+            "transverse acceleration changes the position and terminal velocity");
+    lead.acceleration = {-4, 0, 0};
+    result = predict();
+    require(result.prediction && result.prediction->position == Vec3{1, 2, 2}
+                && result.prediction->velocity == Vec3{-2, 0, -1},
+            "opposing acceleration can reverse velocity by the model boundary");
+
+    f.motion.sampledAt = f.epoch.time = 0;
+    f.motion.velocity = {};
+    lead = {{2e-200, 0, 0}, 1e200, 1e200};
+    limits.maximumPredictionTime = 1e200;
+    result = predict();
+    require(result.prediction && std::abs(result.prediction->position.x / 1e200 - 1) < 1e-12
+                && (result.prediction->velocity - Vec3{2, 0, 0}).length() < 1e-12,
+            "a finite prediction does not require representing squared duration");
+    lead.acceleration = {1, 0, 0};
+    result = predict();
+    require(result.status == SteeringStatus::numericRange && !result.prediction,
+            "a genuinely overflowing position yields a numerical refusal");
+}
+
+void leadValidity() {
+    Fixture f;
+    f.settings.maximumSpeed = 5;
+    f.settings.prediction = SteeringPredictionSettings{1, 4};
+    f.intent = {};
+    f.intent.linear = steeringAlgorithms::leadTarget;
+    f.intent.target = {{2, 0, 0}, &f.motion};
+    f.motion.velocity = {1, 2, 0};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.lead = SteeringLeadPrediction{{0, 4, 0}, 1, 3};
+    require(near(f.compose().velocity, {3, 4, 0}),
+            "the strategy uses the predicted position through common velocity regulation");
+    f.settings.prediction->maximumTargetAcceleration = 3;
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.settings.prediction->maximumTargetAcceleration.reset();
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.prediction->maximumTargetAcceleration = 4;
+    f.motion.sampledAt = 1.5;
+    f.intent.lead->anticipation = .75;
+    rejected(f.compose(), SteeringStatus::predictionHorizonExceeded);
+    f.intent.lead->anticipation = .5;
+    f.intent.lead->modelUntil = 2.25;
+    rejected(f.compose(), SteeringStatus::predictionHorizonExceeded);
+    f.epoch.time = 2.5;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.intent.lead->modelUntil = 3;
+    f.motion.sampledAt = f.motion.validUntil = f.epoch.time;
+    f.motion.timeModel = SteeringTargetTimeModel::instantaneous;
+    rejected(f.compose(), SteeringStatus::predictionHorizonExceeded);
+    f.intent.lead->anticipation = 0;
+    require(near(f.compose().velocity, {5, 0, 0}), "an instantaneous target permits zero lead");
+    ++f.epoch.frame.revision;
+    const auto result = predictSteeringLead(
+        f.intent.target, f.epoch, *f.intent.lead, *f.settings.prediction, f.work);
+    require(result.status == SteeringStatus::incompatibleFrame && !result.prediction,
+            "the direct query shares the registry's frame checks");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1532,6 +1608,10 @@ int main(int argc, char** argv) {
             interceptionGeometry();
         else if (mode == "interception-validity")
             interceptionValidity();
+        else if (mode == "lead-geometry")
+            leadGeometry();
+        else if (mode == "lead-validity")
+            leadValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

@@ -13,6 +13,7 @@ inline constexpr std::string_view stop = "rgn.stop", seek = "rgn.seek", arrive =
 inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-velocity",
                                   pursue = "rgn.pursue", evade = "rgn.evade";
 inline constexpr std::string_view intercept = "rgn.intercept";
+inline constexpr std::string_view leadTarget = "rgn.lead-target";
 inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
@@ -37,6 +38,8 @@ struct FleeSettings {
 struct SteeringPredictionSettings {
     // Bounds both target extrapolation and an explicit body forecast.
     double maximumPredictionTime;
+    // Required by accelerated lead, in world length per host time squared.
+    std::optional<double> maximumTargetAcceleration{};
 };
 // Host length/time units; ordered nonnegative distances, strictly positive time.
 // Range uses preferredDistance; band corrects only outside [minimum, maximum].
@@ -119,6 +122,12 @@ struct SteeringTargetObservation {
         return {position, motion ? &*motion : nullptr};
     }
     SteeringTarget view() const&& = delete;
+};
+// Constant acceleration from target.motion->sampledAt through modelUntil.
+// Acceleration uses world axes. Anticipation is relative to the current epoch.
+struct SteeringLeadPrediction {
+    Vec3 acceleration;
+    double anticipation, modelUntil;
 };
 // Vectors are expressed in the epoch's world frame. Angular velocity uses
 // radians per host time unit. The local basis is forward, left, up.
@@ -236,6 +245,7 @@ struct SteeringComposition {
     // target is left empty and the plane normal and ellipse direction are
     // local (forward, left, up). Borrowed for this evaluation only.
     const SteeringFrameObservation* orbitFrame{};
+    std::optional<SteeringLeadPrediction> lead{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -265,6 +275,7 @@ struct SteeringInput {
     const SteeringRadiusProgram* radiusProgram{}; // Borrowed during the callback.
     const SteeringEllipse* ellipse{};             // Borrowed during the callback.
     const SteeringFrameObservation* orbitFrame{}; // Validated by the registry.
+    const SteeringLeadPrediction* lead{};         // Borrowed during the callback.
 };
 enum class SteeringStatus {
     ready,
@@ -298,6 +309,21 @@ struct SteeringInterception {
     Vec3 position;
     double duration; // From the evaluation epoch, in host time units.
 };
+struct SteeringPredictedMotion {
+    Vec3 position, velocity;
+    double anticipation;
+};
+struct SteeringLeadResult {
+    SteeringStatus status;
+    std::optional<SteeringPredictedMotion> prediction;
+};
+// Propagate the target from its observation to epoch + anticipation.
+// The profile horizon bounds the whole propagation from the sample.
+[[nodiscard]] SteeringLeadResult predictSteeringLead(SteeringTarget,
+                                                     SteeringEpoch,
+                                                     const SteeringLeadPrediction&,
+                                                     const SteeringPredictionSettings&,
+                                                     WorkBudget&) noexcept;
 struct SteeringInterceptionResult {
     SteeringStatus status;
     std::optional<SteeringInterception> interception;

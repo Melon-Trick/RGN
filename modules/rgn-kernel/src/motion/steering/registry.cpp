@@ -65,7 +65,7 @@ bool validSteeringSettings(const SteeringSettings& v) noexcept {
     return nonnegative(v.maximumSpeed) && nonnegative(v.maximumAcceleration)
            && nonnegative(v.arrivalRadius) && std::isfinite(v.slowingRadius)
            && v.slowingRadius > v.arrivalRadius && (!v.flee || nonnegative(v.flee->safeDistance))
-           && (!v.prediction || nonnegative(v.prediction->maximumPredictionTime))
+           && (!v.prediction || steering_detail::validTargetPredictionSettings(*v.prediction))
            && (!v.range
                || (nonnegative(v.range->minimumDistance)
                    && std::isfinite(v.range->preferredDistance)
@@ -96,6 +96,9 @@ SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::intercept),
         steering_detail::intercept,
         steering_detail::validateInterception);
+    add(std::string(steeringAlgorithms::leadTarget),
+        steering_detail::leadTarget,
+        steering_detail::validateLeadTarget);
     add(std::string(steeringAlgorithms::evade),
         steering_detail::evade,
         steering_detail::validateEvasion);
@@ -261,7 +264,7 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             const auto found = functions_.find(key);
             require(found != functions_.end(), SteeringStatus::unknownStrategy);
             require(usableAs(found->second.axis, axis), SteeringStatus::incompatibleAxis);
-            const auto targetStatus = steering_detail::targetObservationStatus(input);
+            const auto targetStatus = steering_detail::targetObservationStatus(input.motion, epoch);
             require(targetStatus == SteeringStatus::ready, targetStatus);
             if (found->second.validate) {
                 const auto status = found->second.validate(input, settings, context);
@@ -325,6 +328,10 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             }
             auto translation = inputFor(target);
             translation.orbitFrame = c.orbitFrame;
+            if (c.lead) {
+                require(c.linear && !c.orbitFrame, SteeringStatus::incompatibleAxis);
+                translation.lead = &*c.lead;
+            }
             auto angular = inputFor(c.facing && c.facing->target ? *c.facing->target : target);
             std::optional<SteeringInput> direct;
             std::optional<SteeringPlaneTarget> planeTarget;

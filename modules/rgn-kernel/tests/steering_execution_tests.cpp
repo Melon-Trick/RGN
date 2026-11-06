@@ -2391,6 +2391,73 @@ void interceptionRefusals() {
     checkBoundaryStop(expired);
 }
 
+void selectLead(Fixture& f, SteeringTarget target, SteeringLeadPrediction lead) {
+    f.composition = {};
+    f.composition.linear = steeringAlgorithms::leadTarget;
+    f.composition.target = target;
+    f.composition.lead = lead;
+    f.configure(4096, 2, {4, 6, 8, 1}, .75, {}, 16, {}, SteeringPredictionSettings{2, 8});
+}
+
+void leadMotion(bool ground) {
+    Fixture f(ground);
+    const auto direction = ground ? Vec3{1, 0, 0} : Vec3{.6, .8, 0};
+    const auto start = f.host.current.time;
+    const SteeringTargetMotion motion{{0, 0, 1}, f.host.steeringFrame(), {8, 1}, start, start + .5};
+    const SteeringLeadPrediction lead{{0, 0, 4}, .5, start + .5};
+    const auto target = direction * 4 - motion.velocity * .5 - lead.acceleration * .125;
+    f.host.current.state.velocity = direction * 8;
+    selectLead(f, {target, &motion}, lead);
+    const auto prepared = f.build();
+    require(prepared.status == MovementStatus::ready && f.host.sweeps == 1 && f.execution,
+            "the accelerated target still needs whole-body admission");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::completed);
+    const auto& end = f.host.current;
+    const auto elapsed = end.time - start;
+    const auto movingPoint =
+        target + motion.velocity * elapsed + lead.acceleration * (elapsed * elapsed / 2);
+    const auto error = (end.state.position - movingPoint).length();
+    const auto linearError = (end.state.position - (target + motion.velocity * elapsed)).length();
+    require(error < Host::error && std::abs(linearError - .5) < Host::error && elapsed == .5
+                && !end.owner && bool(end.state.support) == ground,
+            "the observed body reaches the accelerated point rather than the linear forecast");
+    std::printf("%s lead duration=%.6f separation=%.3g linear_error=%.6f\n",
+                ground ? "ground" : "volume",
+                elapsed,
+                error,
+                linearError);
+}
+
+void leadRefusals() {
+    Fixture blocked;
+    blocked.host.wall = .125;
+    const auto start = blocked.host.current.time;
+    const SteeringTargetMotion stationary{
+        {}, blocked.host.steeringFrame(), {8, 1}, start, start + 1};
+    selectLead(blocked, {{4, 0, 0}, &stationary}, {{0, 0, 4}, .5, start + 1});
+    const auto collision = blocked.build();
+    require(collision.status == MovementStatus::refused
+                && collision.refusal == MovementRefusal::collision && blocked.host.sweeps == 1
+                && !blocked.execution && !blocked.host.current.owner,
+            "a blocked prediction is refused before publication");
+
+    Fixture expired(false);
+    const auto now = expired.host.current.time;
+    const SteeringTargetMotion moving{
+        {0, 0, 1}, expired.host.steeringFrame(), {8, 1}, now, now + 1};
+    expired.host.current.state.velocity = {8, 0, 0};
+    selectLead(expired, {{6, 0, -.375}, &moving}, {{0, 0, 4}, .25, now + .25});
+    retainLocalPhase(expired);
+    const auto resolutions = expired.host.resolutions;
+    const auto stale = continueLocal(expired, expired.host.current);
+    require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                && expired.host.resolutions == resolutions,
+            "an expired acceleration model is refused even with an available target observation");
+    checkBoundaryStop(expired);
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -3062,6 +3129,12 @@ int main(int argc, char** argv) {
             interceptionMotion(false);
         else if (category == "interception-refusals")
             interceptionRefusals();
+        else if (category == "lead-ground")
+            leadMotion(true);
+        else if (category == "lead-volume")
+            leadMotion(false);
+        else if (category == "lead-refusals")
+            leadRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")
