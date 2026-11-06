@@ -788,11 +788,14 @@ void SceneJourney::found() {
         std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
         const auto count = allowedModels(settings_.smoothing.models, allowed);
         SmoothingRegistry shortcuts;
-        smoothing_ = plan_->smooth(
-            shortcuts,
-            {{attempt_, 1}, std::span(allowed).first(count), {}, sequence->revision()},
-            {attempt_, 2},
-            *navigation_);
+        smoothing_ = plan_->smooth(shortcuts,
+                                   {{attempt_, 1},
+                                    std::span(allowed).first(count),
+                                    {},
+                                    sequence->revision(),
+                                    settings_.smoothing.allowReshape},
+                                   {attempt_, 2},
+                                   *navigation_);
         navigationReport_ = plan_->report();
         if (!smoothing_->committed || smoothing_->problem.issue != NavigationIssue::none) {
             fail("Physical smoothing refused");

@@ -351,7 +351,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   chaîne, et la conservation de l'entrée sur refus. Le
   [gradient projeté T26c](docs/kernel.md#projected-gradient-smoothing)
   qualifie le déplacement borné et l'exécution Volume, seul et avec
-  Catmull–Rom. La sélection Studio et les autres passes de U24 restent ouvertes.
+  Catmull–Rom. [Sélection Studio T26d](docs/studio.md#studio-smoothing-selection)
+  qualifiée pour la clé unique, la chaîne, l'édition et les permissions,
+  avec arrivée observée en Volume. Les autres passes de U24 restent ouvertes.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.

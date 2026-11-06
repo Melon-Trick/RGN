@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <functional>
+#include <initializer_list>
 #include <set>
 #include <stdexcept>
 
@@ -307,6 +308,116 @@ void edits() {
         require(journey.phase() == JourneyPhase::arrived, "edited path still physically executes");
     }
 }
+JourneySettings curveSelection(std::initializer_list<std::string_view> stages) {
+    auto options = settings(true);
+    auto& smoothing = options.smoothing;
+    smoothing.allowReshape = true;
+    require(smoothing.settings.gradient && smoothing.settings.maximumPasses >= stages.size(),
+            "the generated profile owns the gradient parameters and pass cap");
+    if (stages.size() == 1) {
+        smoothing.settings.strategy = *stages.begin();
+        smoothing.settings.chain.clear();
+    } else {
+        smoothing.settings.strategy.clear();
+        smoothing.settings.chain.assign(stages.begin(), stages.end());
+    }
+    return options;
+}
+void curves() {
+    const auto catmull = smoothingAlgorithms::catmullRom;
+    const auto gradient = smoothingAlgorithms::gradientDescent;
+    const auto run = [&](std::initializer_list<std::string_view> stages) {
+        auto geometry = scene(definition(true));
+        const auto options = curveSelection(stages);
+        SceneJourney journey(
+            geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+        const auto initial = journey.view().observation;
+        require(journey.plan(), "selected smoothing plan");
+        ready(journey);
+        const auto report = journey.report();
+        const auto& resolved = *journey.configuration().values().smoothing;
+        const auto selected = resolved.strategies();
+        require(std::equal(selected.begin(), selected.end(), stages.begin(), stages.end())
+                    && report.smoothing && report.smoothing->accepted()
+                    && report.smoothing->report.statistics.completedPasses == stages.size(),
+                "the resolved strategy order reaches the native registry");
+        const auto& stats = report.smoothing->report.statistics;
+        std::printf("studio curves passes=%zu reshapes=%zu rejected=%zu phases=%zu\n",
+                    stats.completedPasses,
+                    stats.reshapes,
+                    stats.rejectedReshapes,
+                    report.proposal->phases);
+        require(stats.reshapes > 0
+                    && journey.view().prediction.size()
+                           == report.proposal->phases * options.previewSamplesPerAction
+                    && journey.view().observation.state == initial.state
+                    && journey.view().observation.time == initial.time,
+                "the displayed proposal samples a real reshape without actuation");
+        finish(journey);
+        const auto actual = journey.view().observation;
+        require(journey.phase() == JourneyPhase::arrived && !actual.owner
+                    && actual.time > initial.time
+                    && (actual.state.position - geometry.definition().goal).length()
+                           <= options.execution.positionTolerance
+                    && journey.report().proposal->revision == report.proposal->revision,
+                "observed movement settles on the same reshaped proposal");
+    };
+    run({catmull});
+    run({gradient});
+    run({gradient, catmull});
+}
+void curvePermissions() {
+    auto geometry = scene(definition(true));
+    auto options =
+        curveSelection({smoothingAlgorithms::greedyShortcut, smoothingAlgorithms::catmullRom});
+    options.smoothing.allowReshape = false;
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "plan with independent reshape permission");
+    settle(journey);
+    const auto report = journey.report();
+    require(journey.phase() == JourneyPhase::failed && report.smoothing
+                && !report.smoothing->committed
+                && report.smoothing->report.status == MovementStatus::unsupported
+                && report.smoothing->report.statistics.completedPasses == 1
+                && journey.view().observation.time == 0 && !journey.view().observation.owner
+                && journey.view().prediction.empty(),
+            "a late reshape permission refusal publishes no effects or fallback");
+}
+void curveEdits() {
+    auto geometry = scene(definition(true));
+    SceneJourney journey(
+        geometry, {ground, volume}, settings(true), {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "baseline smoothing plan");
+    ready(journey);
+    const auto old = journey.report().proposal->revision;
+    const auto initial = journey.view().observation;
+    const auto ordered =
+        curveSelection({smoothingAlgorithms::catmullRom, smoothingAlgorithms::gradientDescent});
+    auto invalid = ordered;
+    invalid.smoothing.settings.gradient->step = 1;
+    require(!journey.requestEdit(geometry.definition(), invalid)
+                && journey.editReport().issue == EditIssue::settings
+                && journey.report().proposal->revision == old,
+            "an invalid native parameter leaves the active scene and plan intact");
+    require(journey.requestEdit(geometry.definition(), ordered), "ordered profile edit queued");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::published && !journey.report().proposal
+                && journey.view().observation.state == initial.state
+                && journey.view().observation.time == initial.time,
+            "profile publication retires the old proposal without moving the body");
+    require(journey.plan(), "new plan explicitly requested after edit");
+    ready(journey);
+    const auto report = journey.report();
+    require(report.smoothing && report.proposal && report.smoothing->accepted()
+                && report.smoothing->report.statistics.completedPasses == 2
+                && report.proposal->revision != old
+                && journey.configuration().values().smoothing->chain
+                       == ordered.smoothing.settings.chain,
+            "the edit publishes the new order and receives a new proposal");
+    finish(journey);
+    require(journey.phase() == JourneyPhase::arrived, "the edited chain reaches observed arrival");
+}
 void resources() {
     for (bool flight : {false, true}) {
         auto geometry = scene(definition(flight));
@@ -389,6 +500,12 @@ int main(int argc, char** argv) {
             edits();
         else if (category == "resources")
             resources();
+        else if (category == "curves")
+            curves();
+        else if (category == "curve-permissions")
+            curvePermissions();
+        else if (category == "curve-edits")
+            curveEdits();
         else
             throw std::runtime_error("unknown Studio smoothing category");
         std::printf("studio smoothing %s: passed\n", argv[1]);

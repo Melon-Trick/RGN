@@ -33,6 +33,7 @@ struct JourneySmoothingSettings {
     bool enabled;
     SmoothingSettings settings;
     std::vector<std::string> models; // explicit keys from this HOST's selected profile
+    bool allowReshape{};
 };
 struct JourneyFollowingSettings {
     bool enabled;

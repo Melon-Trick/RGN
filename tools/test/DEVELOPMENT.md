@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T26d reconstruit `rgn.studio-smoothing`, `rgn.studio-following`
+et le desktop `rgn.studio` sous Windows et Linux. Cibler
+`^rgn[.]studio-(smoothing-|following-)`. Sous ASan/UBSan,
+lancer `curves`, `curve-permissions` et `curve-edits` dans
+`rgn.studio-smoothing-sanitized`. Pour l'inspecteur et l'édition
+desktop, utiliser `journey_desktop.py --domain volume --case edited`.
+
 T26c reconstruit `rgn.smoothing-contracts` et
 `rgn.navigation-smoothing-contracts` sous Windows et Linux,
 avec le filtre `^rgn[.](smoothing-|navigation-smoothing-)`.

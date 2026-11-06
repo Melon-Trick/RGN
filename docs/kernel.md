@@ -3904,8 +3904,8 @@ l'arrivée observée après publication de la chaîne.
 Le contrat des passes couvre les remplacements existants.
 Catmull–Rom et la descente de gradient demandent un raccord
 de propositions géométriques vers la réalisation physique.
-Le profil C++ sélectionne une chaîne. La configuration
-de scène Studio reste sur le format à stratégie unique.
+Le profil C++ sélectionne une chaîne. Le raccord de scène est décrit
+dans la [qualification Studio T26d](studio.md#studio-smoothing-selection).
 Les 16 essais ciblés du noyau et les cinq régressions de
 smoothing Studio passent sous Windows et Linux. Les cinq
 nouvelles catégories passent aussi sous ASan/UBSan.
@@ -3982,10 +3982,10 @@ Volume, avec la stratégie seule et après un shortcut.
 La chaîne raccourcit la portion libre après le
 point protégé. Un obstacle sur le bombement de la
 courbe, une autorisation absente, une hausse du coût
-et un crédit insuffisant exercent les refus. Le
-format de scène Studio ne déclare pas encore cette
-autorisation. Le raccord est qualifié en C++ et en
-locomotion de test Volume.
+et un crédit insuffisant exercent les refus. Le raccord est
+qualifié en C++ et en locomotion de test Volume.
+[Studio T26d](studio.md#studio-smoothing-selection) expose
+l'autorisation hôte dans le format de scène.
 Les 21 essais ciblés du noyau et les cinq régressions
 Studio passent sous Windows et Linux. Les cinq nouveaux
 cas passent sous ASan/UBSan. Le formatage et le nommage
@@ -4064,8 +4064,8 @@ banc Volume observe l'arrivée et la libération de
 l'autorité pour le gradient seul et suivi de
 Catmull–Rom. Un mur entre les nœuds refuse la
 proposition malgré la baisse d'énergie. La sélection
-est disponible en C++. Le format de scène Studio
-reste à étendre pour ces réglages.
+est disponible en C++. Les réglages de scène sont décrits
+dans la [qualification Studio T26d](studio.md#studio-smoothing-selection).
 Les 26 essais ciblés du noyau et les cinq régressions
 Studio passent sous Windows et Linux. Les cinq nouveaux
 cas passent sous ASan/UBSan. Le formatage et le nommage

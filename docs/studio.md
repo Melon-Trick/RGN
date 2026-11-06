@@ -1217,6 +1217,45 @@ T16 reste active pour le steering de suivi compatible avec le mouvement, puis
 son audit. Les 126 intentions, autres familles, multi-agent/ORCA, toutes dimensions,
 longue distance et bindings restent au backlog global.
 
+<a id="studio-smoothing-selection"></a>
+
+## Sélection des passes de smoothing — T26d
+
+Le format de scène accepte une `strategy` unique ou une `chain` ordonnée.
+Les anciens profils à stratégie unique conservent leurs droits. La liste,
+le plafond de passes et les paramètres du gradient se résolvent dans le
+même profil C++ que la recherche et le suivi. L'autorisation hôte
+`allowReshape` et les clés de mouvements autorisées restent distinctes de
+la sélection. La génération contrôle les types du format, puis le noyau
+valide les paramètres et les quotas du profil.
+[RFC 8259, tableaux JSON](https://www.rfc-editor.org/rfc/rfc8259) ·
+[CMake, string(JSON)](https://cmake.org/cmake/help/v3.25/command/string.html#json) ·
+[MoveIt 2, passes ordonnées](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html)
+
+Dans le brouillon de scène, **Configuration du lissage** permet de choisir
+une passe ou d'en ajouter, déplacer ou retirer dans une chaîne. Les
+**Permissions du lissage** règlent l'autorisation et les modèles séparément.
+Le circuit d'édition valide le brouillon, puis une planification explicite
+utilise le nouveau profil. L'inspecteur sépare les clés actives, le nombre
+de passes terminées, les remodelages acceptés et les refus de remodelage.
+
+Les 14 essais ciblés Studio passent sous Windows et Linux. Les trois
+nouveaux cas C++ passent aussi sous ASan/UBSan. Le format vérifie la
+compatibilité, l'ordre et les refus de sélections ambiguës. En Volume, les
+deux stratégies remodelantes utilisées seules publient chacune un
+remodelage. Dans gradient puis Catmull–Rom, les deux passes se terminent,
+avec un remodelage accepté et un refus, puis le corps atteint sa cible.
+Les essais couvrent aussi l'absence de publication sur refus de permission
+et l'inversion de la chaîne après une édition validée.
+
+L'essai desktop Volume sous Xvfb publie l'édition de scène, puis observe
+l'arrivée à (14, 4, 4), vitesse nulle et contrôle libéré. Sa capture confirme
+la présence des passes et compteurs dans l'inspecteur avec le profil
+`rgn.greedy-shortcut` fourni. Les chaînes remodelantes sont qualifiées
+par les essais du modèle Studio. Le formatage et le nommage des unités
+C++ modifiées ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="studio-following-model"></a>
 ## Modèle Studio du suivi — T16d.4, D35–D37
 

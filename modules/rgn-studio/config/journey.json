@@ -17,7 +17,10 @@
   "smoothing": {
     "enabled":true,"strategy":"rgn.greedy-shortcut","models":["rgn.walk"],
     "maximumAttempts":64,"maximumSpan":128,"maximumModels":4,"maximumFixedJunctions":128,
-    "maximumScratchBytes":4194304,"maximumOutputBytes":1048576
+    "maximumScratchBytes":4194304,"maximumOutputBytes":1048576,
+    "maximumPasses":4,"allowReshape":false,
+    "gradient":{"fidelityWeight":1,"step":0.2,"maximumDisplacement":0.25,
+                "convergenceDistance":0.001,"maximumIterations":12}
   },
   "profile": {
     "work":100000,

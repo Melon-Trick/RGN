@@ -65,6 +65,125 @@ void countInput(const char* label, std::size_t& value) {
         value = static_cast<std::size_t>(candidate);
     ImGui::PopID();
 }
+void movementPermissionsInput(const NavigationConfiguration& configuration,
+                              const char* label,
+                              std::vector<std::string>& models) {
+    for (const auto& movement : configuration.movements()) {
+        const auto key = movement.entry->key();
+        const auto found = std::find(models.begin(), models.end(), key);
+        bool allowed = found != models.end();
+        ImGui::PushID(key.data(), key.data() + key.size());
+        ImGui::TextUnformatted(key.data(), key.data() + key.size());
+        if (ImGui::Checkbox(label, &allowed)) {
+            if (allowed)
+                models.emplace_back(key);
+            else
+                models.erase(found);
+        }
+        ImGui::PopID();
+    }
+}
+void smoothingKeyInput(std::string& strategy) {
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##smoothing-strategy", strategy.c_str())) {
+        for (const auto key : {smoothingAlgorithms::greedyShortcut,
+                               smoothingAlgorithms::catmullRom,
+                               smoothingAlgorithms::gradientDescent})
+            if (ImGui::Selectable(key.data(), strategy == key))
+                strategy = key;
+        ImGui::EndCombo();
+    }
+}
+void smoothingSelectionInput(SmoothingSettings& settings) {
+    bool chained = !settings.chain.empty();
+    if (ImGui::Checkbox("Composer les passes", &chained)) {
+        if (chained) {
+            settings.chain.push_back(std::move(settings.strategy));
+            settings.strategy.clear();
+        } else {
+            settings.strategy = std::move(settings.chain.front());
+            settings.chain.clear();
+        }
+    }
+    if (!chained) {
+        ImGui::TextUnformatted("Strategie");
+        smoothingKeyInput(settings.strategy);
+        return;
+    }
+    countInput("Passes maximales", settings.maximumPasses);
+    auto& chain = settings.chain;
+    for (std::size_t i = 0; i < chain.size(); ++i) {
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::Text("Passe %zu", i + 1);
+        smoothingKeyInput(chain[i]);
+        ImGui::BeginDisabled(i == 0);
+        if (ImGui::Button("Monter"))
+            std::swap(chain[i], chain[i - 1]);
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(i + 1 == chain.size());
+        if (ImGui::Button("Descendre"))
+            std::swap(chain[i], chain[i + 1]);
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(chain.size() == 1);
+        const bool removed = ImGui::Button("Retirer");
+        ImGui::EndDisabled();
+        ImGui::PopID();
+        if (removed) {
+            chain.erase(chain.begin() + static_cast<std::ptrdiff_t>(i));
+            break;
+        }
+    }
+    ImGui::BeginDisabled(chain.size() >= settings.maximumPasses);
+    if (ImGui::Button("Ajouter une passe"))
+        chain.emplace_back(smoothingAlgorithms::greedyShortcut);
+    ImGui::EndDisabled();
+}
+void smoothingInput(JourneySmoothingSettings& smoothing,
+                    const NavigationConfiguration& configuration) {
+    ImGui::Checkbox("Lissage physique", &smoothing.enabled);
+    if (!ImGui::TreeNode("Configuration du lissage"))
+        return;
+    ImGui::BeginDisabled(!smoothing.enabled);
+    auto& settings = smoothing.settings;
+    smoothingSelectionInput(settings);
+    const auto selected = settings.strategies();
+    if (std::ranges::any_of(selected, [](std::string_view key) {
+            return key == smoothingAlgorithms::gradientDescent;
+        })) {
+        bool configured = settings.gradient.has_value();
+        if (ImGui::Checkbox("Configurer le gradient", &configured)) {
+            if (configured)
+                settings.gradient.emplace();
+            else
+                settings.gradient.reset();
+        }
+        if (auto& gradient = settings.gradient) {
+            scalarInput("Poids de fidelite", gradient->fidelityWeight);
+            scalarInput("Pas du gradient", gradient->step);
+            scalarInput("Deplacement maximal", gradient->maximumDisplacement);
+            scalarInput("Seuil de convergence", gradient->convergenceDistance);
+            countInput("Iterations maximales", gradient->maximumIterations);
+        }
+    }
+    if (ImGui::TreeNode("Permissions du lissage")) {
+        ImGui::Checkbox("Autoriser le remodelage des noeuds", &smoothing.allowReshape);
+        movementPermissionsInput(configuration, "Autoriser au lissage", smoothing.models);
+        ImGui::TreePop();
+    }
+    if (ImGui::TreeNode("Quotas du lissage")) {
+        countInput("Tentatives de lissage", settings.maximumAttempts);
+        countInput("Portee en phases", settings.maximumSpan);
+        countInput("Modeles maximaux", settings.maximumModels);
+        countInput("Jonctions fixes maximales", settings.maximumFixedJunctions);
+        countInput("Octets temporaires de lissage", settings.maximumScratchBytes);
+        countInput("Octets retenus de lissage", settings.maximumOutputBytes);
+        ImGui::TreePop();
+    }
+    ImGui::EndDisabled();
+    ImGui::TreePop();
+}
 void generationInput(const char* label, std::optional<double>& cap, double physicalRange) {
     ImGui::PushID(label);
     bool explicitCap = cap.has_value();
@@ -285,6 +404,11 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                static_cast<unsigned long long>(proposal.revision.identity),
                                static_cast<unsigned long long>(proposal.revision.revision));
         }
+        if (const auto& settings = journey_.configuration().values().smoothing) {
+            ImGui::TextUnformatted("Passes de lissage actives");
+            for (const auto& key : settings->strategies())
+                ImGui::BulletText("%s", key.c_str());
+        }
         if (report.smoothing) {
             const auto& stage = *report.smoothing;
             ImGui::TextWrapped("Lissage physique : %s (statut %d)",
@@ -296,6 +420,10 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                stage.report.statistics.attemptLimited ? " ; plafond atteint" : "");
             ImGui::TextWrapped("Travail lissage : %llu",
                                static_cast<unsigned long long>(stage.work));
+            ImGui::TextWrapped("%zu passes terminees, %zu remodelages, %zu refuses",
+                               stage.report.statistics.completedPasses,
+                               stage.report.statistics.reshapes,
+                               stage.report.statistics.rejectedReshapes);
         } else
             ImGui::TextWrapped("Lissage physique : %s",
                                journey_.settings().smoothing.enabled ? "en attente" : "desactive");
@@ -410,10 +538,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         }
         if (!report.coordination) {
             ImGui::BeginDisabled(mixed);
-            ImGui::Checkbox("Lissage physique", &draftSettings_.smoothing.enabled);
-            countInput("Tentatives de raccourci",
-                       draftSettings_.smoothing.settings.maximumAttempts);
-            countInput("Portee en phases", draftSettings_.smoothing.settings.maximumSpan);
+            smoothingInput(draftSettings_.smoothing, journey_.configuration());
             ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
             auto& following = draftSettings_.following;
             ImGui::TextUnformatted("Preference");
@@ -440,20 +565,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
             }
             ImGui::TextWrapped(
                 "Poids decroissants : 1 suit la preference, 0 conserve la vitesse du guide.");
-            for (const auto& movement : journey_.configuration().movements()) {
-                const auto key = movement.entry->key();
-                auto found = std::find(following.models.begin(), following.models.end(), key);
-                bool allowed = found != following.models.end();
-                ImGui::PushID(key.data(), key.data() + key.size());
-                ImGui::TextUnformatted(key.data(), key.data() + key.size());
-                if (ImGui::Checkbox("Autoriser au suivi", &allowed)) {
-                    if (allowed)
-                        following.models.emplace_back(key);
-                    else
-                        following.models.erase(found);
-                }
-                ImGui::PopID();
-            }
+            movementPermissionsInput(
+                journey_.configuration(), "Autoriser au suivi", following.models);
             if (ImGui::TreeNode("Quotas du suivi")) {
                 countInput("Phases anticipees", following.settings.maximumLookAheadPhases);
                 countInput("Candidats maximaux", following.settings.maximumCandidates);
