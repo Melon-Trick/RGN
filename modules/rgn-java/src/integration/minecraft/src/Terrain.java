@@ -11,6 +11,7 @@ import rgn.GroundHost;
 import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Triangle;
 import rgn.GroundRequest.Vec3;
@@ -200,8 +201,11 @@ final class Terrain implements GroundHost {
             return new Validation(Status.REFUSED, 0);
         }
         double supportHeight = region.floor() + 1.0;
+        boolean jump = phase.contact() == Contact.TAKEOFF_AND_LANDING;
         if (reference.minimum().y() + shape.minimum().y() < Math.nextDown(supportHeight)
-            || reference.maximum().y() + shape.minimum().y() > Math.nextUp(supportHeight)) {
+            || (jump ? phase.initial().position().y() + shape.minimum().y() != supportHeight
+                       || phase.terminal().position().y() + shape.minimum().y() != supportHeight
+                : reference.maximum().y() + shape.minimum().y() > Math.nextUp(supportHeight))) {
             return new Validation(Status.REFUSED, 0);
         }
         return swept(new Bounds(add(reference.minimum(), shape.minimum()),

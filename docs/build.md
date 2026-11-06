@@ -1015,6 +1015,67 @@ montée de 1,252203 bloc et une réception à 3,062311 blocs du départ
 de la fenêtre. La libération du port est suivie de 24 ticks au repos.
 Les contrats ciblés passent sur Windows et Linux.
 
+<a id="minecraft-player-native-jump"></a>
+
+### Saut et freinage admis par le noyau sur le joueur connecté
+
+`connected.py --native-jump` prépare deux mondes Paper successifs.
+Le client établit d'abord son contact avec le sol au neutre.
+La trace ajoute une période sans poussée qui mène au repos. Le
+noyau reçoit les états par tick et leurs enveloppes, puis appelle
+le validateur du corps sur le volume balayé. Les appuis du banc
+se trouvent sur le même sol uniforme. La zone capturée et la
+trace ont des plafonds distincts.
+
+La visée du banc est calculée depuis la hauteur d'œil vers le
+point de réception de la trace admise. Le premier ordre, au
+neutre, pose la caméra avant l'appel. Le deuxième applique le
+saut et le freinage dans un seul intervalle de ticks. Le port
+se libère à son dernier tick neutre. Le noyau reçoit l'arrivée
+après confirmation de cette libération et de l'immobilité par
+Paper. Les vitesses sur support sont projetées sur le sol pour
+le contrat d'exécution. Le diagnostic client conserve sa vitesse
+brute.
+
+Le premier essai confirme les 28 premiers ticks, réception comprise.
+Au tick 29, Paper expose encore la pose du tick 28, à 0,010595192
+bloc de la pose attendue, tandis que le déplacement et la vitesse
+diagnostiqués côté client concordent exactement. Pendant la poussée
+et le saut, la comparaison Paper reste stricte à chaque tick.
+Pendant le freinage au neutre, le banc peut associer la pose Paper
+à un état déjà appliqué du même support. L'indice confirmé ne recule
+jamais. Le banc compte séparément les poses différées et vérifie
+toujours le déplacement et la vitesse diagnostiqués au tick exact.
+Le compteur de repos ne démarre qu'après observation de la pose
+terminale par Paper et confirmation de la libération.
+
+Le monde positif sous WSL valide **48 applications** et **24 ticks
+Paper consécutifs au repos**. Le banc relève 6 ticks de regard
+anticipé, 11 ticks en l'air, une montée de 1,252203 bloc et une
+réception à 3,062311 blocs du départ. Une pose de freinage est
+différée. Les résidus de position après association et de vitesse
+diagnostiquée sont nuls. Le noyau confirme l'arrivée observée en
+129 crédits, préparation et exécution comprises dans le rapport.
+
+Dans le second monde, un bloc est placé sur la réception avant
+la préparation. Le banc exige un refus natif pour collision et
+un client toujours présent au neutre, sans ordre publié. Le refus
+est confirmé sous WSL sur 24 ticks client et 24 ticks serveur. Le
+regard de ce banc reste orienté vers le point choisi pendant le
+passage.
+[OMPL, validation de trajectoire](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Paper, fin de tick client](https://jd.papermc.io/paper/26.1.2/io/papermc/paper/event/packet/ClientTickEndEvent.html) ·
+[Matthis et al., anticipation des appuis](https://pmc.ncbi.nlm.nih.gov/articles/PMC5937949/) ·
+[RFC 5531, issue d'une commande](https://www.rfc-editor.org/rfc/rfc5531.html#section-5)
+
+T27c est qualifiée sur ce périmètre. Les contrats Java et natifs
+passent hors serveur sur Windows et Linux. Les bancs connectés
+couvrent les [actions et associations directionnelles](#minecraft-connected-client),
+la [révocation](#minecraft-player-revocation), la [perte d'un reçu](#minecraft-player-native-faults)
+et le saut avec regard anticipé dans les deux mondes ci-dessus.
+Le passage entre appuis distincts, les autres hauteurs et le vol
+sur le joueur connecté restent à qualifier.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

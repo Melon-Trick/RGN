@@ -8,7 +8,7 @@ import rgn.GroundRequest.Vec3;
 /** Fixed-width messages for the opt-in local player probe. */
 public final class PlayerWire {
     public static final String NAMESPACE = "rgn";
-    public static final String ORDER_PATH = "player_order_v2";
+    public static final String ORDER_PATH = "player_order_v3";
     public static final String APPLIED_PATH = "player_applied_v4";
     public static final String REVOKE_PATH = "player_revoke_v1";
     public static final String ORDER_CHANNEL = NAMESPACE + ":" + ORDER_PATH;
@@ -19,7 +19,7 @@ public final class PlayerWire {
     public static final int LEFT = 4;
     public static final int RIGHT = 8;
     public static final int JUMP = 16;
-    public static final int ORDER_BYTES = 64;
+    public static final int ORDER_BYTES = 72;
     public static final int APPLIED_BYTES = 88;
     public static final int REVOKE_BYTES = 24;
     public static final int MAXIMUM_STEPS = 128;
@@ -27,21 +27,27 @@ public final class PlayerWire {
     private PlayerWire() {}
 
     public record Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw, float pitch,
-                        int jumpStep) {
+                        int jumpStep, int driveSteps, boolean release) {
         public Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw) {
             this(owner, sequence, steps, direction, yaw, 0, 0);
+        }
+
+        public Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw, float pitch, int jumpStep) {
+            this(owner, sequence, steps, direction, yaw, pitch, jumpStep, steps, false);
         }
 
         public Order {
             header(owner, sequence, steps);
             if (direction == null || !Double.isFinite(direction.x()) || direction.y() != 0
                 || !Double.isFinite(direction.z()) || !Float.isFinite(yaw)
-                || !Float.isFinite(pitch) || Math.abs(pitch) > 90 || jumpStep < 0 || jumpStep > steps) {
+                || !Float.isFinite(pitch) || Math.abs(pitch) > 90 || jumpStep < 0
+                || driveSteps < jumpStep || driveSteps > steps || (release && driveSteps == steps)) {
                 throw new IllegalArgumentException("Invalid player order");
             }
         }
 
         public boolean jumpsAt(int step) { return jumpStep != 0 && jumpStep == step; }
+        public boolean drivesAt(int step) { return step <= driveSteps; }
     }
 
     /** An input application on the client. The server still has to observe the body. */
@@ -67,7 +73,8 @@ public final class PlayerWire {
         var direction = order.direction();
         return writeHeader(ORDER_BYTES, order.owner(), order.sequence(), order.steps())
             .putDouble(direction.x()).putDouble(direction.y()).putDouble(direction.z())
-            .putFloat(order.yaw()).putFloat(order.pitch()).putInt(order.jumpStep()).array();
+            .putFloat(order.yaw()).putFloat(order.pitch()).putInt(order.jumpStep())
+            .putInt(order.driveSteps()).putInt(order.release() ? 1 : 0).array();
     }
 
     public static byte[] encode(Applied applied) {
@@ -87,7 +94,7 @@ public final class PlayerWire {
         var input = read(bytes, ORDER_BYTES);
         return new Order(readOwner(input), input.getLong(), input.getInt(),
             new Vec3(input.getDouble(), input.getDouble(), input.getDouble()), input.getFloat(),
-            input.getFloat(), input.getInt());
+            input.getFloat(), input.getInt(), input.getInt(), readRelease(input));
     }
 
     public static Applied applied(byte[] bytes) {
@@ -140,5 +147,13 @@ public final class PlayerWire {
 
     private static Revision readOwner(ByteBuffer input) {
         return new Revision(input.getLong(), input.getLong());
+    }
+
+    private static boolean readRelease(ByteBuffer input) {
+        int release = input.getInt();
+        if (release != 0 && release != 1) {
+            throw new IllegalArgumentException("Invalid player release flag");
+        }
+        return release != 0;
     }
 }

@@ -534,8 +534,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [binding C et Java](docs/build.md#ground-sampled-sequence) prépare
   et exécute des séquences mixtes sous la même autorité. La
   [prédiction Minecraft](docs/build.md#minecraft-player-jump-prediction)
-  concorde avec 24 ticks Paper sur sol plat. L'admission native du
-  saut sur ce joueur et la visée issue du guide restent ouvertes.
+  concorde avec 24 ticks Paper sur sol plat. Le [saut admis et sa réception obstruée](docs/build.md#minecraft-player-native-jump)
+  ferment T27c pour le sol uniforme. La qualification entre appuis
+  distincts et celle des autres mouvements restent ouvertes.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

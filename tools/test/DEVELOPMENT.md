@@ -461,6 +461,11 @@ Pour T27c/P13, `--jump` exerce la [prédiction par tick](../../docs/build.md#min
 après observation au neutre. Vérifier les états et les enveloppes,
 le rejet d'une position ou d'un contact incohérent, et la corrélation
 de tous les ticks prédits avec Paper.
+Pour T27c/P14, `--native-jump` couvre le [saut admis et la réception obstruée](../../docs/build.md#minecraft-player-native-jump).
+Vérifier la visée avant l'appel, le freinage groupé, la libération
+et l'arrivée observée. Le second monde doit refuser le balayage
+pour collision avant toute commande. Les contrats hors serveur
+exercent la fin d'ordre au neutre et le corps sous un surplomb.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

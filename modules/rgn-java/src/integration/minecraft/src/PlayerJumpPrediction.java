@@ -17,7 +17,7 @@ import rgn.minecraft.transport.PlayerWire;
 /** Pinned Minecraft 26.1.2 integration fixture on uniform dry ground. */
 record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, float groundDrag,
                             float airDrag, float verticalDrag, double gravity, float impulse, double deadZone) {
-    record Trace(State initial, List<SampledStep> steps, int landingTick, double rise) {}
+    record Trace(State initial, List<SampledStep> steps, int landingTick, double rise, double gravity) {}
 
     PlayerJumpPrediction {
         if (!positive(groundAcceleration) || !positive(airAcceleration) || !positive(gravity)
@@ -28,7 +28,7 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
     }
 
     static Trace capture(Player player, Vec3 initial, PlayerGroundMotion motion, int surfaceCells,
-                         int jumpStep, int steps) {
+                         int jumpStep, int driveSteps, int steps) {
         var world = player.getWorld();
         var box = player.getBoundingBox();
         int floor = (int) Math.floor(Math.nextDown(box.getMinY()));
@@ -48,7 +48,7 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
             (double) airSpeed * drive.inputScale(), motion.retention(slipperiness), motion.drag(),
             verticalDrag, attribute(player, Attribute.GRAVITY),
             (float) attribute(player, Attribute.JUMP_STRENGTH) * jumpFactor, drive.deadZone());
-        var trace = prediction.trace(initial, jumpStep, steps);
+        var trace = prediction.trace(initial, jumpStep, driveSteps, steps);
         double travel = trace.steps().getLast().terminal().position().x() - initial.x();
         var footprint = box.clone().expandDirectional(travel, 0, 0);
         var swept = footprint.clone().expandDirectional(0, trace.rise(), 0);
@@ -69,7 +69,11 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
     // propagator state. Publishing the immutable list copies O(N) references.
     // World capture and Paper checks have their own work.
     Trace trace(Vec3 start, int jumpStep, int ticks) {
-        if (jumpStep <= 0 || jumpStep >= ticks || ticks > PlayerWire.MAXIMUM_STEPS
+        return trace(start, jumpStep, ticks, ticks);
+    }
+
+    Trace trace(Vec3 start, int jumpStep, int driveSteps, int ticks) {
+        if (jumpStep <= 0 || jumpStep >= driveSteps || driveSteps > ticks || ticks > PlayerWire.MAXIMUM_STEPS
             || !Double.isFinite(start.x()) || !Double.isFinite(start.y()) || !Double.isFinite(start.z())) {
             throw new IllegalArgumentException("Invalid jump trace interval");
         }
@@ -81,7 +85,8 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
         for (int tick = 1; tick <= ticks; ++tick) {
             var position = before.position();
             boolean ground = before.support().isPresent();
-            double vx = filtered(before.velocity().x()) + (ground ? groundAcceleration : airAcceleration);
+            double thrust = tick > driveSteps ? 0 : ground ? groundAcceleration : airAcceleration;
+            double vx = filtered(before.velocity().x()) + thrust;
             double vy = tick == jumpStep ? Math.max(impulse, filtered(before.velocity().y()))
                 : filtered(before.velocity().y());
             double targetY = position.y() + vy;
@@ -104,7 +109,7 @@ record PlayerJumpPrediction(double groundAcceleration, double airAcceleration, f
         if (landing <= jumpStep || !positive(rise)) {
             throw new IllegalStateException("Jump forecast never returned to support in the order");
         }
-        return new Trace(initial, List.copyOf(result), landing, rise);
+        return new Trace(initial, List.copyOf(result), landing, rise, gravity);
     }
 
     private double filtered(double velocity) {

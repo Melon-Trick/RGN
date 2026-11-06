@@ -98,6 +98,11 @@ class ConnectedContract(unittest.TestCase):
                      " predictedTicks=24 positionError=0 velocityError=0")
         self.assertEqual(evidence([*ready, jump, probe("DONE")]), (True, SCENARIOS["jump"]))
         self.assertNotEqual(evidence([*ready, probe("DONE")])[1], SCENARIOS["jump"])
+        native_jump = jump.replace("PLAYER_JUMP", "PLAYER_NATIVE_JUMP") + " deferredTicks=3 work=200"
+        obstruction = probe("NATIVE_JUMP_BLOCKED clientTicks=24 serverTicks=24")
+        self.assertEqual(evidence([*ready, native_jump, probe("DONE")]), (True, SCENARIOS["jump-native"]))
+        self.assertEqual(evidence([*ready, obstruction, probe("DONE")]), (True, SCENARIOS["jump-blocked"]))
+        self.assertNotEqual(evidence([*ready, jump, probe("DONE")])[1], SCENARIOS["jump-native"])
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

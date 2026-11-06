@@ -70,7 +70,7 @@ final class PlayerWindow {
     void accept(Applied applied, int paperActions, Reading reading) {
         long serverTick = reading.sample().tick();
         int nextStep = latest == null ? 1 : latest.step() + 1;
-        int expected = expectedActions | (order.jumpsAt(nextStep) ? JUMP : 0);
+        int expected = (order.drivesAt(nextStep) ? expectedActions : 0) | (order.jumpsAt(nextStep) ? JUMP : 0);
         if (serverTick <= start.tick() || serverTick > deadline
             || !order.owner().equals(applied.owner()) || order.sequence() != applied.sequence()
             || applied.step() != nextStep || nextStep > order.steps()

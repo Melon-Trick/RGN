@@ -32,6 +32,7 @@ public final class PlayerWindowContract {
         jumpInput();
         jumpObservation();
         jumpPrediction();
+        jumpBrakingObservation();
     }
 
     private static void codec() {
@@ -179,6 +180,15 @@ public final class PlayerWindowContract {
         window.observe(new Sample(13, displacement));
         require(window.complete() && window.kinematics().estimates() == 0,
             "one-shot input leaves flight out of ground velocity reconstruction");
+        var releasing = new Order(OWNER, 3, 3, ORDER.direction(), -90, 15, 2, 2, true);
+        require(PlayerWire.order(PlayerWire.encode(releasing)).equals(releasing), "neutral tail and release round trip");
+        refuses(() -> new Order(OWNER, 3, 3, ORDER.direction(), -90, 15, 2, 3, true));
+        var released = new PlayerWindow(releasing, ACTIONS, start, 6, MOTION);
+        released.accept(application(1, 41), ACTIONS, reading(11));
+        released.accept(second, jumping, flight);
+        refuses(() -> released.accept(application(3, 43), ACTIONS, reading(13)));
+        released.accept(new Applied(OWNER, 3, 3, 43, 0, ZERO, ZERO), 0, reading(13));
+        require(released.allApplied(), "the final action is neutral before the release");
         System.out.println("PASS jump input and Paper agreement on one step, with independent vertical observation");
     }
 
@@ -215,6 +225,11 @@ public final class PlayerWindowContract {
         var trace = model.trace(start.position(), settings.jumpStep(), settings.steps());
         require(trace.steps().size() == 24 && trace.landingTick() == 18 && Math.abs(trace.rise() - 1.25220334) < 1e-8,
             "pinned impulse and drag produce the expected contact timeline");
+        var stopped = model.trace(start.position(), 7, 24, 48);
+        require(stopped.landingTick() == trace.landingTick() && stopped.steps().subList(0, 24).equals(trace.steps())
+            && stopped.steps().getLast().terminal().velocity().x() == 0
+            && stopped.steps().getLast().terminal().position().equals(stopped.steps().get(46).terminal().position()),
+            "neutral braking preserves the jump and reaches stationary support");
         var takeoff = trace.steps().get(6);
         var touchdown = trace.steps().get(17);
         require(trace.steps().get(5).terminal().support().isPresent() && takeoff.terminal().support().isEmpty()
@@ -237,6 +252,49 @@ public final class PlayerWindowContract {
         require(verifier.comparedTicks() == 1 && verifier.positionError() == 0 && verifier.velocityError() == 0,
             "application samples are ordered and checked against Paper");
         System.out.println("PASS pinned jump prediction, contact envelope, and independent observation refusals");
+    }
+
+    private static void jumpBrakingObservation() {
+        var drive = new PlayerGroundMotion.Drive(0.21600002F, 0.98F, 0.003);
+        var model = new PlayerJumpPrediction(drive.acceleration(0.1F, 0.6F), (double) 0.02F * drive.inputScale(),
+            0.91F * 0.6F, 0.91F, 0.98F, 0.08, 0.42F, drive.deadZone());
+        var settings = new PlayerJump.Settings(-90, 15, 7, 24, 3, 0.5, 0.7, 0.2);
+        var start = new Sample(10, new Vec3(4.5, -60, 0.5));
+        var trace = model.trace(start.position(), settings.jumpStep(), settings.steps(), 48);
+        var verifier = new PlayerJump(start, settings);
+        double tolerance = MOTION.positionUncertainty();
+        var previous = trace.initial();
+        int step = 0;
+        for (var prediction : trace.steps()) {
+            ++step;
+            var state = prediction.terminal();
+            var displacement = new Vec3(state.position().x() - previous.position().x(),
+                state.position().y() - previous.position().y(), state.position().z() - previous.position().z());
+            var applied = new Applied(OWNER, 1, step, 40 + step,
+                step <= settings.steps() ? ACTIONS : 0, state.velocity(), displacement);
+            var sample = new Sample(10 + step, state.position());
+            boolean supported = state.support().isPresent();
+            if (step == 29) {
+                var ahead = new Sample(sample.tick(), trace.steps().get(step).terminal().position());
+                var behind = new Sample(sample.tick(), trace.steps().get(step - 3).terminal().position());
+                var wrongVelocity = new Applied(OWNER, 1, step, 40 + step, 0, ZERO, displacement);
+                var delayed = new Sample(sample.tick(), previous.position());
+                refuses(() -> verifier.compare(trace, applied, ahead, true, tolerance));
+                refuses(() -> verifier.compare(trace, applied, behind, true, tolerance));
+                refuses(() -> verifier.compare(trace, wrongVelocity, delayed, true, tolerance));
+                sample = delayed;
+            }
+            verifier.compare(trace, applied, sample, supported, tolerance);
+            previous = state;
+        }
+        require(verifier.deferredTicks() == 1 && verifier.positionError() == 0,
+            "late braking pose matches only an already applied tick");
+        var terminal = new Sample(59, previous.position());
+        require(verifier.observeRest(trace, terminal, true, tolerance), "Paper confirmed the terminal pose");
+        var back = new Sample(60, trace.steps().get(27).terminal().position());
+        refuses(() -> verifier.observeRest(trace, back, true, tolerance));
+        refuses(() -> verifier.observeRest(trace, terminal, false, tolerance));
+        System.out.println("PASS monotone braking observations and terminal support");
     }
 
     private static PlayerWindow window() {

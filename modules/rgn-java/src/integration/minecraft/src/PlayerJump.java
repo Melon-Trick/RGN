@@ -23,6 +23,10 @@ final class PlayerJump {
                 Double.parseDouble(System.getProperty("rgn.minecraft.player.minimum-rise")), minimumTravel);
         }
 
+        Settings withLook(float yaw, float pitch) {
+            return new Settings(yaw, pitch, jumpStep, steps, lookTicks, angleTolerance, minimumRise, minimumTravel);
+        }
+
         Settings {
             require(Float.isFinite(yaw) && Float.isFinite(pitch) && Math.abs(pitch) <= 90
                 && lookTicks > 0 && jumpStep > lookTicks && jumpStep < steps
@@ -41,6 +45,8 @@ final class PlayerJump {
     private double landingTravel;
     private boolean landed;
     private int comparedTicks;
+    private int observedStep;
+    private int deferredTicks;
     private double positionError;
     private double velocityError;
 
@@ -54,6 +60,11 @@ final class PlayerJump {
             settings.yaw(), settings.pitch(), settings.jumpStep());
     }
 
+    Order order(Revision owner, long sequence, int totalSteps) {
+        return new Order(owner, sequence, totalSteps, new Vec3(1, 0, 0),
+            settings.yaw(), settings.pitch(), settings.jumpStep(), settings.steps(), true);
+    }
+
     // The position and contact come from Paper. Client velocities and
     // displacements only corroborate the selected simulation tick.
     void compare(Trace trace, Applied application, Sample sample, boolean supported, double tolerance) {
@@ -61,19 +72,56 @@ final class PlayerJump {
             "Jump forecast comparison is missing an ordered tick");
         var current = trace.steps().get(comparedTicks).terminal();
         var previous = comparedTicks == 0 ? trace.initial() : trace.steps().get(comparedTicks - 1).terminal();
-        double position = distance(sample.position(), current.position());
+        int observed = matchingPose(trace, sample, supported, application.step(), tolerance);
         double velocity = distance(application.velocity(), current.velocity());
         var displacement = new Vec3(current.position().x() - previous.position().x(),
             current.position().y() - previous.position().y(), current.position().z() - previous.position().z());
         double displacementError = distance(application.displacement(), displacement);
-        require(supported == current.support().isPresent() && position <= tolerance
-                && velocity <= tolerance && displacementError <= tolerance,
-            "Jump prediction differed at tick " + application.step() + " position=" + position
+        require(observed >= 0 && velocity <= tolerance && displacementError <= tolerance,
+            "Jump prediction differed at tick " + application.step()
+                + " position=" + distance(sample.position(), current.position())
                 + " velocity=" + velocity + " displacement=" + displacementError + " support=" + supported
                 + " observed=" + sample.position() + " predicted=" + current);
-        positionError = Math.max(positionError, position);
+        recordPose(trace, sample, observed);
+        if (observed != application.step()) {
+            ++deferredTicks;
+        }
         velocityError = Math.max(velocityError, velocity);
         ++comparedTicks;
+    }
+
+    boolean observeRest(Trace trace, Sample sample, boolean supported, double tolerance) {
+        require(comparedTicks == trace.steps().size() && comparedTicks > settings.steps(),
+            "Cannot confirm the terminal pose before the full batch was applied");
+        int observed = matchingPose(trace, sample, supported, comparedTicks, tolerance);
+        require(observed >= 0, "Paper left the certified braking trace before confirming rest");
+        recordPose(trace, sample, observed);
+        return observed == comparedTicks;
+    }
+
+    // The neutral tail may be reported late by Paper. Match only monotonically
+    // advancing, already applied poses. Normally O(1), otherwise O(K) for K
+    // unconfirmed neutral ticks, with O(1) auxiliary state.
+    private int matchingPose(Trace trace, Sample sample, boolean supported, int latest, double tolerance) {
+        var current = trace.steps().get(latest - 1).terminal();
+        if (supported == current.support().isPresent() && distance(sample.position(), current.position()) <= tolerance) {
+            return latest;
+        }
+        if (supported && current.support().isPresent() && latest > settings.steps()) {
+            for (int step = Math.max(observedStep, settings.steps()); step < latest; ++step) {
+                var earlier = trace.steps().get(step - 1).terminal();
+                if (earlier.support().equals(current.support())
+                    && distance(sample.position(), earlier.position()) <= tolerance) {
+                    return step;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private void recordPose(Trace trace, Sample sample, int observed) {
+        observedStep = observed;
+        positionError = Math.max(positionError, distance(sample.position(), trace.steps().get(observed - 1).terminal().position()));
     }
 
     // Constant state and work per vanilla tick marker. The host supplies pose,
@@ -105,6 +153,7 @@ final class PlayerJump {
     double rise() { return rise; }
     double landingTravel() { return landingTravel; }
     int comparedTicks() { return comparedTicks; }
+    int deferredTicks() { return deferredTicks; }
     double positionError() { return positionError; }
     double velocityError() { return velocityError; }
 

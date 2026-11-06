@@ -3,17 +3,23 @@ package rgn.minecraft.probe;
 
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import org.bukkit.Material;
 import org.bukkit.util.BoundingBox;
 import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner;
+import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.GroundSequenceRequest;
+import rgn.GroundSequenceRequest.SampledMove;
+import rgn.GroundSequenceRequest.SampledStep;
 
 final class TerrainContract {
     static final Bounds SHAPE = shapeAtStart(1.975);
@@ -28,6 +34,7 @@ final class TerrainContract {
         exercise(planner, slab(), Status.READY);
         exercise(planner, slab(Barrier.WALL, SHAPE), Status.NO_PATH);
         exerciseOverhang(planner);
+        exerciseSampledJump(planner);
         var terrain = slab();
         var region = Fixture.REGION;
         var outside = Terrain.between(Fixture.START,
@@ -59,6 +66,32 @@ final class TerrainContract {
 
     private static Status sweep(Terrain terrain, Vec3 start, Vec3 goal) {
         return terrain.swept(Terrain.between(start, goal, terrain.shape()), terrain.cellCount()).status();
+    }
+
+    private static void exerciseSampledJump(GroundPlanner planner) {
+        var support = OptionalLong.of(Terrain.SUPPORT);
+        var initial = new State(Fixture.START, Fixture.ZERO, support, 0);
+        var landing = new State(Fixture.GOAL, Fixture.ZERO, support, 0);
+        var apex = new State(new Vec3(8.5, 81.25, 8.5), new Vec3(2, 0, 0), OptionalLong.empty(), 0);
+        var steps = List.of(new SampledStep(apex, new Bounds(initial.position(), apex.position())),
+            new SampledStep(landing, new Bounds(new Vec3(8.5, 80, 8.5), new Vec3(10.5, 81.25, 8.5))));
+        var move = new SampledMove(new Revision(3, 1), initial, steps, Contact.TAKEOFF_AND_LANDING, 0, 0, 4096);
+        var request = new GroundSequenceRequest(new Revision(1, 1), new Revision(2, 1), BODY, new Vec3(0, -.08, 0),
+            initial, landing, List.of(), List.of(move), List.of(new GroundSequenceRequest.Phase(0, landing, 2)),
+            new GroundSequenceRequest.Settings(0, 0, 0, 2),
+            new GroundSequenceRequest.Limits(4096, 8192, 1, 1, 4096, 4096, 4096, 4096));
+        var shape = shapeAtStart(.75);
+        try (var plan = planner.prepare(request, slab(Barrier.OPEN, shape))) {
+            require(plan.phase(0).orElseThrow().terminal().equals(landing), "native sampled landing prepared");
+        }
+        var roof = slab(Barrier.OVERHANG, shape);
+        require(sweep(roof, Fixture.START, Fixture.GOAL) == Status.READY, "roof clears the ground passage");
+        try (var plan = planner.prepare(request, roof)) {
+            throw new AssertionError("Prepared obstructed sampled sweep: " + plan.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.COLLISION, "native sampled arc intersects the roof");
+        }
+        System.out.println("PASS native sampled body sweep reaches support and refuses an overhead obstruction");
     }
 
     private static Bounds shapeAtStart(double height) {

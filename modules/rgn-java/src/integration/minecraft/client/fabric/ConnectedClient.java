@@ -29,6 +29,7 @@ import rgn.minecraft.transport.PlayerWire.Revoke;
 
 /** Opt-in loopback fixture. LocalPlayer retains ownership of simulation and packet emission. */
 public final class ConnectedClient implements ClientModInitializer {
+    private static final Vec3 NEUTRAL = new Vec3(0, 0, 0);
     private record Incoming(Order order) implements CustomPacketPayload {
         static final Type<Incoming> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath(PlayerWire.NAMESPACE, PlayerWire.ORDER_PATH));
@@ -162,7 +163,9 @@ public final class ConnectedClient implements ClientModInitializer {
             attached.setYRot(active.yaw());
             attached.setXRot(active.pitch());
         }
-        if (!port.stage(new Intent(owner, tick, active.direction(), active.jumpsAt(steps + 1)))) {
+        int nextStep = steps + 1;
+        var direction = active.drivesAt(nextStep) ? active.direction() : NEUTRAL;
+        if (!port.stage(new Intent(owner, tick, direction, active.jumpsAt(nextStep)))) {
             invalidate();
             return;
         }
@@ -189,7 +192,13 @@ public final class ConnectedClient implements ClientModInitializer {
                 new Vec3(attached.getX() - startX, attached.getY() - startY, attached.getZ() - startZ))));
         }
         if (steps == active.steps()) {
-            active = null;
+            if (active.release()) {
+                var confirmation = new Revoke(owner, sequence);
+                detach();
+                ClientPlayNetworking.send(new Revocation(confirmation));
+            } else {
+                active = null;
+            }
         }
     }
 

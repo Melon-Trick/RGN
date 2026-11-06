@@ -26,6 +26,10 @@
     "vertical-drag": 0.98,
     "jump-factor": 1.0
   },
+  "nativeJump": {
+    "jump-input-bytes": 32768,
+    "jump-trace-bytes": 8192
+  },
   "groundDrive": {
     "ground-acceleration": 0.21600002,
     "input-scale": 0.98,
