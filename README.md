@@ -22,8 +22,9 @@ recherche et exécute un trajet sol–vol–sol avec la même autorité.
 Commandes, corps réellement observé, interruption, maintien sous gravité,
 éditions et refus sont qualifiés dans l'hôte de développement décrit.
 Fenêtres Windows/D3D11 et [rendu Linux X11/GL sous Xvfb](docs/studio.md#desktop-linux-t23b)
-vérifiés. Les modèles CPU passent sur Windows et Linux. La qualification
-de la physique Minecraft sur serveur reste ouverte.
+vérifiés. Les modèles CPU passent sur Windows et Linux. Le
+[banc Ground sur serveur Paper](docs/build.md#minecraft-ground-server)
+confirme l'arrivée, le refus d'un trajet obstrué et l'arrêt sur Windows x64.
 La [scène coordonnée](docs/studio.md#coordinated-volume-desktop) montre deux
 corps Volume observés, leurs guides, les reçus et les éditions après arrêt commun.
 La [scène avec voisin indépendant](docs/studio.md#external-volume-desktop)

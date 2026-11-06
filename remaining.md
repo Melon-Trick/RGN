@@ -487,9 +487,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   dédiée ci-dessus.
   Le [banc Paper T23a](docs/build.md#minecraft-ground-probe) compile et
   vérifie son contrat de terrain hors serveur sur Windows et Linux x64.
-  Le trajet observé, le refus et l'arrêt restent à
-  [qualifier dans le serveur](docs/build.md#minecraft-ground-pending)
-  après acceptation de l'EULA.
+  Le [banc Ground sur serveur](docs/build.md#minecraft-ground-server)
+  qualifie l'arrivée, le refus sur mur et l'arrêt sous Windows x64.
+  Les autres mouvements, domaines, gabarits en serveur et scénarios
+  multi-agent restent à qualifier.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

@@ -362,8 +362,7 @@ collision et la boîte de l'entité, traite les effets au début
 du tick et relit la position en fin de tick. Les reçus utilisent
 la vitesse moyenne du déplacement observé et une horloge en
 ticks. Le test de repos contrôle aussi la vitesse horizontale
-interne de l'entité. La qualification des effets sur le serveur
-reste en cours.
+interne de l'entité. [Résultats sur serveur](#minecraft-ground-server).
 [Paper, entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html) ·
 [Début de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickStartEvent.html) ·
 [Fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html)
@@ -386,7 +385,8 @@ et mesure le déplacement résultant. Le parcours libre confirme
 240 pas et la jonction entre deux phases. L'interruption confirme
 le repos après 32 pas de progression. Les cas passent sous Windows
 et Linux x64. Cette preuve porte sur le protocole. La physique Paper,
-ses lectures réelles et le coût des appels en serveur restent à mesurer.
+ses lectures réelles et les appels en serveur sont documentés
+séparément dans [le banc réel](#minecraft-ground-server).
 [Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
 [PhysX, lecture après simulation](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
 [ROS 2 Actions](https://design.ros2.org/articles/actions.html)
@@ -421,8 +421,8 @@ L'arène fonctionne sans joueur. Le banc règle
 `world-settings.default.entity-activation-range.misc` à 0 dans son
 `spigot.yml`. Le plugin contrôle la valeur effective et active
 les ticks de l'ArmorStand avant le parcours. Le contrat hors serveur
-passe sur Windows et Linux avec ce plugin. L'effet sur une entité
-dans Minecraft reste à vérifier en jeu.
+passe sur Windows et Linux avec ce plugin. La progression de l'entité
+sur serveur est vérifiée dans [le banc réel](#minecraft-ground-server).
 [Configuration Spigot dans Paper](https://docs.papermc.io/paper/reference/spigot-configuration/) ·
 [Paper, ArmorStand](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/ArmorStand.html)
 
@@ -479,25 +479,46 @@ des données de test émises par un programme autonome.
 [Python, deque bornée](https://docs.python.org/3/library/collections.html#collections.deque)
 
 <a id="minecraft-ground-pending"></a>
+<a id="minecraft-ground-server"></a>
 
-### Qualification sur serveur restant à exécuter — T23a
+### Qualification sur serveur local — T23a/P07
 
-La qualification Ground reste ouverte pendant le travail Studio
-Linux. Le cache du build Paper 74 et le banc hors serveur sont
-prêts. Après acceptation explicite de l'EULA pour le serveur
-isolé, lancer le même plugin avec `--run-server` et vérifier
-les cinq conditions suivantes.
+Le 6 novembre 2026, le lanceur a chargé les sorties existantes
+de RGN sous Windows x64 avec OpenJDK 25.0.1 et Paper
+`26.1.2-74-ver/26.1.2@e4e17fc`. Après acceptation de l'EULA
+pour ce banc, il a utilisé le dossier isolé et une écoute
+sur `127.0.0.1`. Le cache et le plugin sont ceux du protocole
+T23a. La DLL testée a l'empreinte SHA-256
+`4d729e9dfce2a94823a8f8316257ec65339fcc26f8777056120fa79402cc50ec`.
 
-1. Le serveur Paper épinglé charge le JAR Java 25 et la bibliothèque
-   native RGN issus du build de la plateforme.
-2. L'arrivée Ground repose sur les formes du monde et la hitbox
-   effectivement lues et se termine avec un reçu observé.
-3. L'obstruction refuse la route et l'arrêt en déplacement libère
-   l'autorité après observation.
-4. Le rapport identifie le thread, les ticks, les unités, la couverture,
-   le nombre de traversées de la frontière native et le travail.
-5. La version, la reproduction, les résultats et les limites sont
-   documentés. Les autres mouvements, domaines et agents restent au backlog.
+```text
+python -B modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --run-server
+```
+
+Le journal du thread serveur contient, dans l'ordre,
+`ARRIVAL`, `BLOCKED`, `STOP` et `DONE`. Le lanceur a
+confirmé la séquence et la sortie du processus avec le code 0.
+Le plugin vérifie le thread principal aux deux bornes du tick.
+L'arrivée et le freinage libèrent l'autorité après lecture
+du corps. Le trajet bloqué renvoie `NO_PATH` avant exécution.
+
+| Cas | Tick observé | Appels natifs | Travail planification | Travail navigation | Travail hôte | Lectures de blocs en exécution | Contrôles de terrain |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Arrivée | 240 | 730 | 585 444 | 586 910 | 1 524 | 288 000 | 2 581 |
+| Obstruction | 0 | 5 | 617 405 | 617 405 | 0 | 0 | 2 325 |
+| Arrêt | 33 | 107 | 585 444 | 585 642 | 175 | 39 600 | 2 580 |
+
+L'ArmorStand observé mesure environ 0,5 × 1,975 × 0,5 bloc.
+La position à l'arrivée est (10,499473, 80, 8,498376).
+La position à l'arrêt est (5,106617, 80, 8,412296).
+Les vitesses horizontales internes lues sont nulles à ces
+deux points. Le journal indique encore la composante verticale
+interne de gravité, environ −0,0784 bloc par tick. Les crédits
+et comptes d'appels décrivent ce corpus, sans mesure de latence.
+Ce résultat porte sur un corps, des blocs entiers et un
+trajet Ground. Les hauteurs sous plafond restent qualifiées
+hors serveur. Le banc serveur Linux et les autres scénarios
+de mouvement restent à qualifier.
 
 Le choix entre hôtes a retenu les formes Bukkit et les deux bornes de
 tick Paper pour ce corpus. Fabric permettrait des injections propres au
