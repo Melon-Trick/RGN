@@ -128,6 +128,20 @@ Le corpus ne simule pas de changement de posture en mouvement.
 [OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html) ·
 [PhysX, formes et balayages](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyCollision.html)
 
+### P06 — Vérifier la preuve de fin du banc
+
+Lire les messages complets du journal du plugin épinglé.
+Attendre exactement arrivée, blocage, arrêt et fin dans cet
+ordre, puis une sortie normale du processus. Un ensemble de
+fragments ne détecte ni les doublons ni l'ordre. Un fichier
+de résultats séparé ajouterait de la rétention pour quatre
+événements. Le préfixe et les niveaux correspondent à la
+configuration Log4j et au pont JUL du build 74. Le processus
+de test désactive les couleurs de la console pour cette lecture.
+[Log4j, Pattern Layout](https://logging.apache.org/log4j/2.x/manual/pattern-layout.html) ·
+[Test Anything Protocol, grammaire et plan](https://testanything.org/tap-version-14-specification.html) ·
+[Python, deque bornée](https://docs.python.org/3/library/collections.html#collections.deque)
+
 ### Critères de fin
 
 1. Consommateur de test démarré sur un serveur Minecraft identifié,
@@ -164,6 +178,11 @@ Le [contrat P05](docs/build.md#minecraft-body-clearance) vérifie
 le passage du corps bas et le refus du corps haut sur les mêmes
 blocs, ainsi que le refus avant effet sur changement de hitbox.
 Les résultats concordent sur Windows et Linux x64.
+
+Le [contrôle de fin P06](docs/build.md#minecraft-console-evidence)
+passe les cinq catégories Python. Le pont JUL et le format
+du build Paper épinglé produisent les lignes attendues dans
+un test de journalisation isolé.
 
 Attendre l'acceptation explicite pour ce dossier de test, puis lancer
 Paper et exercer les trois scénarios avec ses ticks et observations.

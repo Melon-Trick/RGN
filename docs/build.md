@@ -449,6 +449,35 @@ lecture des boîtes et le mouvement sur serveur restent à qualifier.
 [OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html) ·
 [PhysX, formes et balayages](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyCollision.html)
 
+<a id="minecraft-console-evidence"></a>
+
+### Preuve de fin du lancement Paper — T23a/P06
+
+Le lanceur exige les rapports du plugin dans l'ordre
+`ARRIVAL`, `BLOCKED`, `STOP`, puis `DONE` et un code de
+sortie nul. Le filtre s'appuie sur le journal `RGNGroundProbe`
+du build 74 et reconnaît les événements à partir du début du
+message. Un doublon, une inversion, un rapport incomplet ou
+un message d'erreur invalide le lot. La lecture conserve au
+plus cinq identifiants d'événement et 80 lignes de diagnostic.
+Pour N caractères lus, le traitement est O(N) et conserve
+un espace borné en plus de la ligne en cours et du tampon du
+processus. Le réglage de console retire les séquences de couleur.
+
+```text
+python -B -m unittest discover -s modules/rgn-java/src/integration/minecraft -p test_runner.py -v
+```
+
+Les cinq catégories couvrent la séquence complète, les
+rapports manquants ou inversés, les doublons, les messages
+hors protocole et les échecs. Un essai a aussi alimenté le
+collecteur avec les sorties du pont JUL et de la configuration
+Log4j extraits des JAR épinglés. Les rapports de cet essai sont
+des données de test émises par un programme autonome.
+[Log4j, Pattern Layout](https://logging.apache.org/log4j/2.x/manual/pattern-layout.html) ·
+[Test Anything Protocol, grammaire et plan](https://testanything.org/tap-version-14-specification.html) ·
+[Python, deque bornée](https://docs.python.org/3/library/collections.html#collections.deque)
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

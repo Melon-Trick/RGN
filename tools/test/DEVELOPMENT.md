@@ -11,6 +11,8 @@ P04 vérifie le [cache Paperclip](../../docs/build.md#minecraft-paper-runtime)
 avec `--prepare-runtime`. Le mode s'arrête avant de démarrer Minecraft.
 P05 étend `--check-contract` à deux hauteurs sous le même plafond
 et au refus avant commande sur agrandissement de la hitbox observée.
+P06 cible `test_runner.py` pour le contrôle de la
+[séquence de fin Paper](../../docs/build.md#minecraft-console-evidence).
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

@@ -1,0 +1,52 @@
+# Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+"""Offline checks of the Paper fixture's console protocol."""
+from collections import deque
+from contextlib import redirect_stdout
+from io import StringIO
+import unittest
+
+from run import SERVER_EVENTS, consume_server_output
+
+
+def line(message, *, logger="RGNGroundProbe", level="INFO"):
+    return f"[12:00:01 {level}]: [{logger}] RGN_MINECRAFT_{message}\n"
+
+
+MESSAGES = (
+    "PASS ARRIVAL tick=240.0 position=Vec3[x=10.5, y=80.0, z=8.5]",
+    "PASS BLOCKED tick=0.0 position=Vec3[x=4.5, y=80.0, z=8.5]",
+    "PASS STOP tick=33.0 position=Vec3[x=5.0, y=80.0, z=8.5]",
+    "DONE",
+)
+
+
+class ConsoleContract(unittest.TestCase):
+    def events(self, lines):
+        observed = deque(maxlen=len(SERVER_EVENTS) + 1)
+        with redirect_stdout(StringIO()):
+            consume_server_output(lines, observed, deque(maxlen=80))
+        return tuple(observed)
+
+    def test_complete_ordered_stream(self):
+        ordinary = "[12:00:00 INFO]: Starting minecraft server\n"
+        self.assertEqual(self.events([ordinary, *map(line, MESSAGES)]), SERVER_EVENTS)
+
+    def test_missing_or_misordered_event(self):
+        for messages in (MESSAGES[:-1], (MESSAGES[1], MESSAGES[0], *MESSAGES[2:])):
+            with self.subTest(messages=messages):
+                self.assertNotEqual(self.events(map(line, messages)), SERVER_EVENTS)
+
+    def test_duplicate_events_cannot_be_hidden_by_retention(self):
+        spam = (MESSAGES[0],) * 16
+        self.assertNotEqual(self.events(map(line, (*spam, *MESSAGES))), SERVER_EVENTS)
+
+    def test_unrelated_loggers_and_embedded_markers_are_ignored(self):
+        self.assertEqual(self.events(line(message, logger="Other") for message in MESSAGES), ())
+        self.assertEqual(self.events([line("DONE").replace("]: [", "]: text [")]), ())
+
+    def test_error_and_malformed_payload_refuse(self):
+        valid = list(map(line, MESSAGES))
+        for invalid in (line("FAIL", level="ERROR"), line("DONE!"),
+                        line("PASS STOP tick=33.0"), line("DONE", level="WARN")):
+            with self.subTest(invalid=invalid):
+                self.assertNotEqual(self.events([*valid, invalid]), SERVER_EVENTS)

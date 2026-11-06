@@ -5,6 +5,7 @@ from contextlib import contextmanager
 import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
@@ -35,6 +36,9 @@ PROPERTIES = (
     "spawn-protection=0\npause-when-empty-seconds=-1\nenable-rcon=false\nenable-query=false\n"
 )
 SPIGOT_FIXTURE = "world-settings:\n  default:\n    entity-activation-range:\n      misc: 0\n"
+SERVER_EVENTS = ("ARRIVAL", "BLOCKED", "STOP", "DONE")
+PROBE_LOG = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] RGN_MINECRAFT_(.*)")
+PASS_EVENT = re.compile(r"PASS (ARRIVAL|BLOCKED|STOP) tick=[0-9]+(?:\.[0-9]+)? position=.+")
 
 
 def digest(path):
@@ -209,6 +213,24 @@ def run_server(java, paper, native, plugin):
             run_isolated(java, paper, native, plugin, server, properties, plugins, runtime)
 
 
+def consume_server_output(pipe, observed, tail):
+    for line in pipe:
+        line = line.rstrip()
+        tail.append(line[-1024:])
+        entry = PROBE_LOG.fullmatch(line)
+        if entry is None:
+            continue
+        level, message = entry.groups()
+        if level == "INFO" and message == "DONE":
+            event = "DONE"
+        elif level == "INFO" and (result := PASS_EVENT.fullmatch(message)):
+            event = result[1]
+        else:
+            event = "INVALID"
+        observed.append(event)
+        print(line, flush=True)
+
+
 def run_isolated(java, paper, native, plugin, server, properties, plugins, runtime):
     if properties.exists():
         settings = dict(line.split("=", 1) for line in properties.read_text().splitlines()
@@ -228,26 +250,18 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins, runti
     if any(path.suffix == ".jar" and path.name != plugin.name for path in plugins.iterdir()):
         raise RuntimeError("The fixture requires a dedicated plugins directory")
     shutil.copyfile(plugin, plugins / plugin.name)
-    command = [java, "--enable-native-access=ALL-UNNAMED", "-Xms256m", "-Xmx1g",
+    command = [java, "--enable-native-access=ALL-UNNAMED", "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false",
                f"-Duser.home={server}", f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true",
                f"-Drgn.minecraft.native={native}", "-jar", paper, "nogui"]
-    observed = set()
+    # Keep one extra slot so even an arbitrarily long stream of duplicate
+    # events cannot be mistaken for exactly one complete four-event run.
+    observed = deque(maxlen=len(SERVER_EVENTS) + 1)
     tail = deque(maxlen=80)
-
-    def consume(pipe):
-        for line in iter(pipe.readline, ""):
-            line = line.rstrip()
-            tail.append(line[-1024:])
-            for marker in ("RGN_MINECRAFT_PASS ARRIVAL", "RGN_MINECRAFT_PASS BLOCKED",
-                           "RGN_MINECRAFT_PASS STOP", "RGN_MINECRAFT_DONE", "RGN_MINECRAFT_FAIL"):
-                if marker in line:
-                    observed.add(marker)
-                    print(line, flush=True)
 
     with subprocess.Popen(command, cwd=server, env=java_environment(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
                           creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0) as process:
-        reader = threading.Thread(target=consume, args=(process.stdout,))
+        reader = threading.Thread(target=consume_server_output, args=(process.stdout, observed, tail))
         reader.start()
         try:
             code = process.wait(timeout=150)
@@ -261,7 +275,7 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins, runti
             raise
         finally:
             reader.join()
-        if code or len(observed) != 4 or "RGN_MINECRAFT_FAIL" in observed:
+        if code or tuple(observed) != SERVER_EVENTS:
             raise RuntimeError("Minecraft qualification failed\n" + "\n".join(tail))
 
 
