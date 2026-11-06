@@ -10,6 +10,12 @@ struct CoordinatedPhase {
     MovementTrajectory& trajectory;
     double trackingError;
 };
+struct CoordinatedContinuation {
+    std::size_t neighborIndex;
+    const MovementEngagement& engagement;
+    MovementTrajectory& trajectory;
+    double trackingError;
+};
 struct CoordinationLimits {
     std::size_t maximumMembers, maximumNeighbors, maximumScratchBytes;
     unsigned maximumSubdivision;
@@ -26,4 +32,12 @@ MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation&,
                                           std::span<const CoordinatedPhase>,
                                           const CoordinationLimits&,
                                           WorkContext&) noexcept;
+// Check a joint replacement at the receipt-backed clock, through a common
+// deadline before the nominal phases end. Each physical trace begins at its
+// observed state and ends at rest. The host validates forces, contacts and
+// any hold and applies exactly these traces atomically under the same revisions.
+MovementBodyCheck verifyCoordinatedContinuations(const AvoidancePopulation&,
+                                                 std::span<const CoordinatedContinuation>,
+                                                 const CoordinationLimits&,
+                                                 WorkContext&) noexcept;
 } // namespace rgn

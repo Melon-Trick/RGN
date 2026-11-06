@@ -45,8 +45,46 @@ engagé, sous un contrat physique et temporel explicite.
 - Une trajectoire proposée et une trajectoire engagée ont des rôles
   distincts en présence de délais. [Kondo et al.](https://arxiv.org/abs/2303.06222).
 
-### Prochaine action
+### P01 — Basculer à une frontière observée commune
 
-Tracer les branches individuelles préparées de D62 jusqu'aux
-propositions de groupe de D65. Établir ce qui peut être prouvé
-à une même frontière et réutilisé dans le permis existant.
+`MovementEngagement` ancre chaque branche sur une observation issue
+d'un reçu appliqué. `ForceHost::prepareStop` fournit déjà le freinage
+analytique et son maintien. La transaction de `ForceGroup` prépare
+les changements sur ses copies et possède la publication atomique.
+Le vérificateur commun accepte aussi les traces de continuation à
+partir des engagements observés. Il réutilise la séparation continue,
+les enveloppes des voisins externes et les plafonds existants.
+
+L'hôte choisit explicitement une durée commune avant les endpoints
+nominaux et fournit la population courante. Tous les membres doivent
+demander l'arrêt à la même frontière. Le groupe prépare sur ses copies
+le freinage et le maintien jusqu'à l'échéance. Il valide le corps, le
+support ou la force de maintien, le départ exact et la séparation de
+toutes les traces réellement appliquées. Les effets et les reçus sont
+publiés ensemble. Chaque propriétaire règle son reçu d'interruption
+avec le protocole existant. Aucun arrêt n'est certifié après l'échéance.
+
+Une bascule échelonnée ou mixte aurait besoin de conserver les
+engagements des membres qui continuent et de vérifier les combinaisons
+pendant cette période. Le modèle D62 couvre déjà une alternative
+individuelle sous protection d'un pair. La bascule groupée à une
+frontière commune évite de multiplier les branches pendant une
+transaction sérialisée. La fin nominale au repos de D65 reste une
+opération explicite distincte. L'arrêt instantané ne respecte pas les
+capacités d'un corps mobile. Les références ci-dessus motivent la
+prise en compte de la dynamique, de la durée et des engagements.
+
+### Validation de P01 et clôture
+
+[D99](docs/kernel.md#coordination-group-braking) qualifie les cinq
+catégories sur l'hôte de forces. Trois corps demandent le freinage
+à 0,5 s et sont observés au repos à l'échéance commune de 1 s,
+pour 131 crédits, sur support et en volume. Un suiveur qui empiète
+sur le maintien d'un pair est refusé avant tout effet. Les révisions,
+quotas et reçus sont réglés par la transaction et les propriétaires
+existants. Les 27 tests natifs, quatre tests Studio et le SDK installé
+passent sur chaque OS. Sept catégories passent sous ASan/UBSan.
+
+T20b est qualifiée pour une bascule commune du groupe synchronisé.
+Le retrait de nouveaux permis pendant un effet possible ou engagé
+reste à qualifier.

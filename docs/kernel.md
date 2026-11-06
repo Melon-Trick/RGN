@@ -7113,3 +7113,60 @@ T20a est qualifiée pour les routes déclarées et les créneaux
 sérialisés. Le corpus physique porte sur le goulet à deux corps.
 Le cas à trois corps est un oracle de recherche. Les fenêtres de
 bascule et le freinage anticipé d'un groupe ont leur propre portée.
+
+<a id="coordination-group-braking"></a>
+
+## Freinage anticipé d'un groupe engagé — T20b/D99
+
+`ForceGroup::stopEarly` traite une demande explicite de tous les membres
+à la même frontière observée. La durée couvre le freinage et le maintien
+de chaque corps jusqu'à une échéance commune avant les endpoints nominaux.
+Le groupe vérifie les observations et les séquences reçues, puis prépare
+sur ses copies les profils de freinage D62. Un corps déjà au repos
+prépare seulement un maintien. Les forces, les contacts et la géométrie
+restent vérifiés dans l'hôte.
+
+`verifyCoordinatedContinuations` réutilise le contrôle continu de D64
+sur les traces qui remplacent les phases engagées. Il lie le premier
+échantillon à l'état reçu et exige le repos à la fin. Les traces
+participantes sont comparées deux à deux. Les voisins externes restent
+couverts par les bornes du snapshot, y compris pendant le maintien.
+Les révisions et les observations courantes sont revérifiées avant
+la publication atomique. Chaque propriétaire règle son propre reçu.
+Un rejeu après une réponse inconnue retrouve l'effet déjà publié.
+
+Pour G membres, la transaction ajoute O(G) profils, vues et références
+temporaires et O(G) contrôles de frontière, hors coût des callbacks
+et du balayage. Elle emprunte un scratch borné et réutilisable entre
+transactions. La preuve de séparation garde son plafond et ses
+tranches existants. Les comparaisons des membres restent quadratiques
+au pire. L'arène de l'hôte peut retenir les allocations libérées par
+un contrôle jusqu'à la fin de la transaction. Aucun profil ni historique
+supplémentaire n'est retenu après celle-ci.
+
+La durée et les forces bornent l'arrêt réalisable. La frontière
+atomique associe une seule combinaison de traces engagées aux effets.
+Une bascule asynchrone ou un mélange de freinages et de continuations
+demanderait de prouver les branches qui pourraient réellement coexister.
+[Fraichard et Asama](https://doi.org/10.1163/1568553042674662),
+[Ali et Yakovlev](https://arxiv.org/abs/2302.00776),
+[Kondo et al.](https://arxiv.org/abs/2303.06222).
+
+Le périmètre est le simulateur de forces sérialisé, sur support
+horizontal ou en espace libre, avec une population et un domaine
+physique valides jusqu'à l'échéance. Le contrôle repose sur une
+borne conservatrice pour les voisins externes. Les effets au-delà
+de l'échéance, les horloges indépendantes, les bascules mixtes et la
+révocation générale relèvent d'autres qualifications.
+
+Les cinq catégories couvrent l'arrêt observé au sol et en volume,
+le reçu inconnu, le délai trop court, la couverture externe, le
+conflit avec un pair déjà arrêté, la révision pendant la preuve et
+le quota épuisé avant publication. Avec trois corps, la demande à
+0,5 s maintient le repos jusqu'à 1 s pour 131 crédits par transaction
+sur les deux OS, avec un endpoint nominal à 2 s. Le test de ressources
+échoue avec un crédit de moins et réussit avec le grant exact.
+Les 27 tests natifs et quatre tests Studio passent sur chaque OS,
+avec les consommateurs installés. Sept catégories passent sous
+ASan/UBSan. Format et nommage ciblé vérifiés.
+Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).

@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T20b/D99 couvre le freinage et le maintien d'un groupe engagé.
+Cibler `^rgn[.](coordination-group-|contingency-|coordination-(protected-stop|schedule-corridor)$|avoidance-admission-|kernel-build-contract$)`
+et `^rgn[.]studio-force-(stopping|maintenance|resources|mixed-interruption)$`
+sous Windows et Linux. Rejouer `early-brake`, `brake-refusals`,
+`brake-separation`, `brake-epochs` et `brake-resources` dans
+`rgn.coordination-group-sanitized` et `contingency-execution` et
+`contingency-binding` dans `rgn.navigation-following-sanitized`.
+Réutiliser les SDK installés et vérifier le format et le nommage ciblé.
+
 T20a/D98 couvre la lecture du calendrier et les frontières de publication.
 Cibler `^rgn[.](kernel-build-contract$|coordination-schedule-|corridor-|coordination-(permit|permit-receipt|receipts|epochs)$|coordination-group-(rotation|conflicts|receipts)$)`
 sous Windows et Linux. Rejouer `schedule-corridor`, `schedule-replay-stale`,

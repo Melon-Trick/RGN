@@ -73,6 +73,5 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation&,
                                        MovementTrajectory&,
                                        std::span<std::size_t> neighbors,
                                        WorkContext&,
-                                       std::span<const AvoidanceCommitment> commitments = {},
-                                       std::span<const CoordinatedPhase> group = {});
+                                       std::span<const AvoidanceCommitment> commitments = {});
 } // namespace rgn::avoidance_detail

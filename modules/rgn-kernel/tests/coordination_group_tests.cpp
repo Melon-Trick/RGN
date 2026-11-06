@@ -34,11 +34,11 @@ SceneWorld world(MovementBody body, bool ground) {
 MovementState state(Vec3 p, bool ground) {
     return {p, {}, ground ? std::optional(MovementSupport{1}) : std::nullopt, 0};
 }
-ForceBodySettings settings(bool ground) {
+ForceBodySettings settings(bool ground, double braking = 20) {
     return {2,
             1000,
             20,
-            20,
+            braking,
             1e-7,
             1e-7,
             1e-7,
@@ -61,13 +61,21 @@ struct Triangle {
     std::array<std::byte, 128 * 1024> scratch;
     std::uint64_t nomination{}, populationRevision{};
 
-    explicit Triangle(bool ground = true, CoordinationLimits grant = limits)
+    explicit Triangle(bool ground = true,
+                      CoordinationLimits grant = limits,
+                      double firstBraking = 20)
         : vertices{state({0, ground ? 0. : 2., 0}, ground),
                    state({2, ground ? 0. : 2., 0}, ground),
                    state({1, ground ? 0. : 2., 2}, ground)},
           worlds{world({1}, ground), world({2}, ground), world({3}, ground)}, group(grant),
           actors{
-              ForceHost(worlds[0], worlds[0], {1}, vertices[0], settings(ground), nullptr, &group),
+              ForceHost(worlds[0],
+                        worlds[0],
+                        {1},
+                        vertices[0],
+                        settings(ground, firstBraking),
+                        nullptr,
+                        &group),
               ForceHost(worlds[1], worlds[1], {2}, vertices[1], settings(ground), nullptr, &group),
               ForceHost(worlds[2], worlds[2], {3}, vertices[2], settings(ground), nullptr, &group)},
           model(MovementBuilder(ground ? demo::walking({20, 40, 20, 10}, {1, 1, 0})
@@ -78,16 +86,19 @@ struct Triangle {
     }
 
     void nominate(std::array<std::size_t, 3> goals = {1, 2, 0}) {
+        nominateStates({vertices[goals[0]], vertices[goals[1]], vertices[goals[2]]});
+    }
+
+    void nominateStates(const std::array<MovementState, 3>& goals) {
         ++nomination;
         for (std::size_t i = 0; i < actors.size(); ++i) {
             const auto observed = actors[i].snapshot();
-            auto prepared =
-                prepareMovement(*model,
-                                {observed.state, vertices[goals[i]], observed.body, duration},
-                                worlds[i],
-                                {65536, 1e-7, 1e-7},
-                                work,
-                                context.memory);
+            auto prepared = prepareMovement(*model,
+                                            {observed.state, goals[i], observed.body, duration},
+                                            worlds[i],
+                                            {65536, 1e-7, 1e-7},
+                                            work,
+                                            context.memory);
             require(prepared.candidate.has_value(), "individual physical candidate");
             executions[i].emplace(model,
                                   *prepared.candidate,
@@ -112,7 +123,7 @@ struct Triangle {
         }
     }
 
-    AvoidancePopulation population(std::optional<Vec3> external = {}) {
+    AvoidancePopulation population(std::optional<Vec3> external = {}, double coverage = 32) {
         std::vector<NeighborObservation> input;
         input.reserve(actors.size() + bool(external));
         const auto envelope = [](Vec3 center) {
@@ -136,7 +147,7 @@ struct Triangle {
              {5, 1},
              time,
              time,
-             Aabb::fromCorners({-32, -32, -32}, {32, 32, 32})},
+             Aabb::fromCorners({-coverage, -coverage, -coverage}, {coverage, coverage, coverage})},
             {4, 2, 65536},
             work,
             context.memory);
@@ -164,6 +175,9 @@ struct Triangle {
     }
     void begin() {
         nominate();
+        beginNominated();
+    }
+    void beginNominated() {
         const auto neighbors = population();
         require(apply(&neighbors).issue == ExecutionIssue::none, "joint departure");
         acknowledgeAll();
@@ -511,6 +525,231 @@ void stopResources() {
     require(t.continueAt(1).issue == ExecutionIssue::none && t.actors.front().stopping(),
             "a new explicit attempt can publish the protected continuation");
 }
+
+constexpr double brakeWindow = .5;
+
+std::array<MovementEngagement, 3> interruptGroup(Triangle& t) {
+    std::array engagements{*t.executions[0]->engagement(),
+                           *t.executions[1]->engagement(),
+                           *t.executions[2]->engagement()};
+    for (auto& execution : t.executions)
+        execution->requestInterruption();
+    t.propose();
+    return engagements;
+}
+
+std::array<MovementEngagement, 3> proposeBraking(Triangle& t) {
+    t.begin();
+    for (unsigned i = 0; i < 4; ++i)
+        t.advance();
+    return interruptGroup(t);
+}
+
+bool noBrakeEffects(Triangle& t, std::span<const MovementEngagement> engagements) {
+    for (std::size_t i = 0; i < t.actors.size(); ++i) {
+        const auto now = t.actors[i].snapshot();
+        const auto& before = engagements[i].observation();
+        if (now.time != before.time || now.version != before.version || now.state != before.state
+            || now.owner != before.owner || t.actors[i].stopping()
+            || t.receipt(i).status != ExecutionReceiptStatus::unknown)
+            return false;
+    }
+    return true;
+}
+
+void earlyBrake() {
+    for (const bool ground : {true, false}) {
+        Triangle t(ground);
+        const auto engagements = proposeBraking(t);
+        const auto population = t.population();
+        const auto used = t.work.used();
+        require(
+            t.group.stopEarly(t.entries(), engagements, population, brakeWindow, t.scratch, t.work)
+                    .issue
+                == ExecutionIssue::none,
+            "joint braking and hold are published");
+        for (std::size_t i = 0; i < t.actors.size(); ++i) {
+            const auto stopped = t.actors[i].snapshot();
+            const auto& before = engagements[i].observation();
+            require(stopped.time == before.time + brakeWindow && stopped.time < duration
+                        && stopped.state.velocity == Vec3{} && !stopped.owner
+                        && stopped.state.position != before.state.position
+                        && stopped.state.position != t.vertices[(i + 1) % t.actors.size()].position
+                        && bool(stopped.state.support) == ground && t.actors[i].physicsSteps == 5,
+                    "the moving body physically stops before its destination and holds");
+        }
+        std::printf("early group brake %s from=%.3f to=%.3f work=%llu\n",
+                    ground ? "support" : "volume",
+                    engagements.front().observation().time,
+                    t.actors.front().snapshot().time,
+                    static_cast<unsigned long long>(t.work.used() - used));
+        const auto actual = t.receipt(2);
+        t.executions[2]->acknowledge(
+            {actual.execution, actual.sequence, ExecutionReceiptStatus::unknown, {}, {}});
+        t.acknowledge(0);
+        t.acknowledge(1);
+        require(t.executions[2]->pending()
+                    && t.executions[2]->report().phase == ExecutionPhase::awaitingReceipt,
+                "an unresolved interruption cannot report physical release");
+        require(
+            t.group.stopEarly(t.entries(), engagements, population, brakeWindow, t.scratch, t.work)
+                        .issue
+                    == ExecutionIssue::none
+                && t.actors[2].physicsSteps == 5,
+            "replaying the group stop never repeats its physical effect");
+        t.acknowledge(2);
+        for (const auto& execution : t.executions)
+            require(execution->report().phase == ExecutionPhase::interrupted
+                        && !execution->pending(),
+                    "each owner reconciles its actual terminal receipt");
+    }
+}
+
+void brakeRefusals() {
+    Triangle t;
+    const auto engagements = proposeBraking(t);
+    const auto open = t.population();
+    const auto result =
+        t.group.stopEarly(t.entries(), engagements, open, .03125, t.scratch, t.work);
+    require(result.movement == MovementStatus::refused
+                && result.refusal == MovementRefusal::duration && noBrakeEffects(t, engagements),
+            "too little time to brake is refused before any physical effect");
+    const auto intruder = t.population(t.actors[0].snapshot().state.position + Vec3{0, 0, -.75});
+    const auto blocked =
+        t.group.stopEarly(t.entries(), engagements, intruder, brakeWindow, t.scratch, t.work);
+    require(blocked.movement == MovementStatus::unsupported
+                && blocked.refusal == MovementRefusal::coverage && noBrakeEffects(t, engagements),
+            "an external actor may reach the braking or hold window");
+    const auto partial = t.population({}, 3);
+    const auto missing =
+        t.group.stopEarly(t.entries(), engagements, partial, brakeWindow, t.scratch, t.work);
+    require(missing.movement == MovementStatus::unsupported
+                && missing.refusal == MovementRefusal::coverage && noBrakeEffects(t, engagements),
+            "the proof cannot claim a stop with incomplete external coverage");
+    require(t.group.stopEarly(t.entries(), engagements, open, brakeWindow, t.scratch, t.work).issue
+                == ExecutionIssue::none,
+            "explicit retry with sufficient coverage can settle the same pending intents");
+}
+
+void brakeSeparation() {
+    constexpr double holdUntil = .984375;
+    for (const bool compatible : {false, true}) {
+        Triangle t(true, limits, compatible ? 20. : 2.8);
+        t.nominateStates({state({3.45, 0, 0}, true), state({3.87, 0, 0}, true), t.vertices[2]});
+        t.beginNominated();
+        for (unsigned i = 0; i < steps / 2; ++i)
+            t.advance();
+        const auto engagements = interruptGroup(t);
+        const auto population = t.population();
+        require(t.actors[2].snapshot().state == t.vertices[2],
+                "the third engaged body is already at rest");
+        const auto result =
+            t.group.stopEarly(t.entries(), engagements, population, holdUntil, t.scratch, t.work);
+        if (compatible) {
+            require(result.issue == ExecutionIssue::none
+                        && t.actors[2].snapshot().state == t.vertices[2]
+                        && t.actors[2].snapshot().time == duration / 2 + holdUntil,
+                    "the already stationary body holds through the common deadline");
+            t.acknowledgeAll();
+        } else {
+            require(result.movement == MovementStatus::unsupported
+                        && result.refusal == MovementRefusal::coverage
+                        && noBrakeEffects(t, engagements),
+                    "a slower follower cannot brake through a group member's hold");
+        }
+    }
+}
+
+class RevisionDuringProof final : public NeighborSource {
+public:
+    RevisionDuringProof(const NeighborSource& source, SceneWorld& world)
+        : source_(source), world_(world) {}
+    const NeighborDescription& description() const noexcept override {
+        return source_.description();
+    }
+    std::span<const NeighborObservation> observations() const noexcept override {
+        return source_.observations();
+    }
+    NeighborBuildStatistics statistics() const noexcept override {
+        return source_.statistics();
+    }
+    NeighborQueryResult query(const NeighborQuery& query,
+                              std::span<std::size_t> output,
+                              WorkBudget& work) const noexcept override {
+        world_.physics.version = {1, 2};
+        return source_.query(query, output, work);
+    }
+
+private:
+    const NeighborSource& source_;
+    SceneWorld& world_;
+};
+
+void brakeEpochs() {
+    Triangle t;
+    t.begin();
+    const auto old = t.population();
+    for (unsigned i = 0; i < 4; ++i)
+        t.advance();
+    const auto engagements = interruptGroup(t);
+    require(
+        t.group.stopEarly(t.entries(), engagements, old, brakeWindow, t.scratch, t.work).movement
+                == MovementStatus::stale
+            && noBrakeEffects(t, engagements),
+        "a previous population clock cannot authorize a new branch");
+    const auto fresh = t.population();
+    const auto mutating = AvoidancePopulation::prepare(
+        std::make_shared<RevisionDuringProof>(*fresh.source(), t.worlds.back()),
+        fresh.settings(),
+        t.work);
+    require(mutating.population.has_value(), "proof callback uses valid immutable observations");
+    require(
+        t.group.stopEarly(
+                   t.entries(), engagements, *mutating.population, brakeWindow, t.scratch, t.work)
+                    .issue
+                == ExecutionIssue::staleObservation
+            && t.worlds.back().revision() == SourceRevision{1, 2} && noBrakeEffects(t, engagements),
+        "a late source revision prevents publishing any staged effects");
+}
+
+void brakeResources() {
+    Triangle reference;
+    const auto initial = proposeBraking(reference);
+    const auto baseline = reference.population();
+    const auto used = reference.work.used();
+    require(reference.group
+                    .stopEarly(reference.entries(),
+                               initial,
+                               baseline,
+                               brakeWindow,
+                               reference.scratch,
+                               reference.work)
+                    .issue
+                == ExecutionIssue::none,
+            "measure an accepted brake under the common work context");
+    const auto exact = reference.work.used() - used;
+    Triangle t;
+    const auto engagements = proposeBraking(t);
+    const auto population = t.population();
+    require(
+        t.group.stopEarly(t.entries(), engagements, population, brakeWindow, {}, t.work).movement
+                == MovementStatus::memoryLimit
+            && noBrakeEffects(t, engagements),
+        "no retained allocation or effect on exhausted staging scratch");
+    WorkBudget shortWork(exact - 1);
+    require(
+        t.group.stopEarly(t.entries(), engagements, population, brakeWindow, t.scratch, shortWork)
+                    .movement
+                == MovementStatus::workLimit
+            && noBrakeEffects(t, engagements),
+        "the final publication guard uses the original work grant");
+    WorkBudget enough(exact);
+    require(t.group.stopEarly(t.entries(), engagements, population, brakeWindow, t.scratch, enough)
+                        .issue
+                    == ExecutionIssue::none
+                && enough.used() == exact,
+            "an explicit retry reuses the scratch and succeeds with the exact grant");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -536,6 +775,16 @@ int main(int argc, char** argv) {
             stopEpochs();
         else if (mode == "stop-resources")
             stopResources();
+        else if (mode == "early-brake")
+            earlyBrake();
+        else if (mode == "brake-refusals")
+            brakeRefusals();
+        else if (mode == "brake-separation")
+            brakeSeparation();
+        else if (mode == "brake-epochs")
+            brakeEpochs();
+        else if (mode == "brake-resources")
+            brakeResources();
         else
             return 2;
         std::printf("group %s passed\n", argv[1]);

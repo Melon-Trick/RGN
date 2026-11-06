@@ -906,5 +906,10 @@ int main() {
             .status
         != rgn::MovementStatus::invalidInput)
         return 108;
+    if (rgn::verifyCoordinatedContinuations(
+            *bounded.population, {}, {2, 2, 65536, 8}, coordinationWork)
+            .status
+        != rgn::MovementStatus::invalidInput)
+        return 109;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

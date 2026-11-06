@@ -135,6 +135,7 @@ public:
 
 private:
     friend class ForceHost;
+    friend class ForceGroup;
     ForceStop(MovementContingencyDescription description,
               MovementState start,
               ForceMotion motion,
@@ -247,9 +248,21 @@ public:
         if (settings_.constraint == ForceConstraint::support && !initial.support)
             return {};
         const auto available = coverage - switchOffset;
-        const auto plan = prepareBrake(initial, switchTime, available, context);
-        if (plan.duration > available || switchTime + plan.duration <= switchTime)
+        const auto plan = initial.velocity == Vec3{}
+                              ? Brake{ForceMotion{initial.position, {}, {}, {}, 0},
+                                      0,
+                                      0,
+                                      observed.source,
+                                      observed.version,
+                                      usesAirControl(initial) ? holdingForce() : Vec3{}}
+                              : prepareBrake(initial, switchTime, available, context);
+        if (plan.duration > available
+            || (plan.duration > 0 && switchTime + plan.duration <= switchTime)) {
+            state_.lastPhysicsProblem = {ExecutionIssue::movementFailure,
+                                         MovementStatus::refused,
+                                         MovementRefusal::duration};
             return {};
+        }
         const auto last = plan.motion.sample(plan.duration);
         ForceMotion rest{last.position, {}, {}, {}, 0};
         ForceTrajectory hold(rest, 0, 0);
@@ -775,8 +788,12 @@ private:
                       "stopping event precision");
         ForceTrajectory whole(motion, 0, duration);
         const auto envelope = supported ? motion.bounds(0, duration) : std::nullopt;
-        checkPhysical((!supported || (envelope && contacts_.covers(*envelope)))
-                          && checkTrace(whole, nullptr, context),
+        checkPhysical(!supported || (envelope && contacts_.covers(*envelope)),
+                      {ExecutionIssue::movementFailure,
+                       MovementStatus::unsupported,
+                       MovementRefusal::coverage},
+                      "complete stopping support unproved");
+        checkPhysical(checkTrace(whole, nullptr, context),
                       state_.lastPhysicsProblem,
                       "complete stopping sweep refused");
         return {motion, duration, 0, scene_.revision(), state_.version, force};

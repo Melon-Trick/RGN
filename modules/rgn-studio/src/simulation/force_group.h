@@ -22,6 +22,10 @@ struct ForceGroupStep {
 // actual receipt; callers reconcile separately without another physical step.
 class ForceGroup {
     static_assert(std::is_nothrow_move_assignable_v<ForceHost::State>);
+    struct BrakeRequest {
+        std::span<const MovementEngagement> engagements;
+        double duration;
+    };
 
 public:
     explicit ForceGroup(CoordinationLimits limits) : limits_(limits) {}
@@ -43,36 +47,65 @@ public:
                            WorkBudget& work,
                            const AvoidancePopulation* population = nullptr,
                            std::optional<ForceGroupStep> continuation = {}) {
+        return transact(commands, scratch, work, population, continuation, nullptr);
+    }
+
+    // Select the brake at the current synchronized boundary. The duration
+    // includes the hold and must finish strictly before each nominal end.
+    ExecutionProblem stopEarly(std::span<const ForceGroupCommand> commands,
+                               std::span<const MovementEngagement> engagements,
+                               const AvoidancePopulation& population,
+                               double duration,
+                               std::span<std::byte> scratch,
+                               WorkBudget& work) {
+        const BrakeRequest brake{engagements, duration};
+        return transact(commands, scratch, work, &population, {}, &brake);
+    }
+
+private:
+    ExecutionProblem transact(std::span<const ForceGroupCommand> commands,
+                              std::span<std::byte> scratch,
+                              WorkBudget& work,
+                              const AvoidancePopulation* population,
+                              std::optional<ForceGroupStep> continuation,
+                              const BrakeRequest* brake) {
         if (const auto problem = validateMembers(commands, work);
             problem.issue != ExecutionIssue::none)
             return problem;
         const auto& first = commands.front().command;
         const bool starting = first.kind() == MovementCommandKind::begin;
-        if ((!starting && first.kind() != MovementCommandKind::advance
-             && first.kind() != MovementCommandKind::interrupt)
-            || starting != bool(population) || (starting && continuation)
-            || (first.kind() == MovementCommandKind::interrupt && !continuation))
+        if (brake ? first.kind() != MovementCommandKind::interrupt
+                        || brake->engagements.size() != commands.size()
+                  : (!starting && first.kind() != MovementCommandKind::advance
+                     && first.kind() != MovementCommandKind::interrupt)
+                        || starting != bool(population) || (starting && continuation)
+                        || (first.kind() == MovementCommandKind::interrupt && !continuation))
             return unsupported();
         const auto duration = first.candidate().request().duration;
         const auto step =
             starting
                 ? std::nullopt
-                : std::optional(continuation.value_or(ForceGroupStep{first.begin(), first.end()}));
+                : std::optional(
+                      brake ? ForceGroupStep{first.begin(), first.begin() + brake->duration}
+                            : continuation.value_or(ForceGroupStep{first.begin(), first.end()}));
         if (step
             && (!std::isfinite(step->begin) || !std::isfinite(step->end) || step->begin < 0
                 || step->end <= step->begin || step->end > duration))
             return {ExecutionIssue::invalidInput};
-        bool repeated = lastStep_ == step;
+        if (brake && (step->end >= duration || step->end - step->begin != brake->duration))
+            return failure(MovementStatus::invalidInput);
+        bool repeated = lastStep_ == step && lastEarly_ == bool(brake);
         for (std::size_t i = 0; i < commands.size(); ++i) {
             if (!work.consume(1))
                 return failure(MovementStatus::workLimit);
             const auto& command = commands[i].command;
             const auto kind = command.kind();
             const bool fits =
-                starting ? kind == MovementCommandKind::begin
-                         : (kind == MovementCommandKind::advance && command.begin() == step->begin
-                            && command.end() == step->end)
-                               || (kind == MovementCommandKind::interrupt && continuation);
+                brake ? kind == MovementCommandKind::interrupt && command.begin() == step->begin
+                : starting ? kind == MovementCommandKind::begin
+                           : (kind == MovementCommandKind::advance && command.begin() == step->begin
+                              && command.end() == step->end)
+                                 || (kind == MovementCommandKind::interrupt && continuation);
             if (!fits || !command.releasesAtPhaseEnd()
                 || command.candidate().request().duration != duration || command.coordination())
                 return {ExecutionIssue::invalidInput};
@@ -84,7 +117,7 @@ public:
             repeated = repeated && sameReceipt(receipt, command)
                        && receipt->problem.issue == ExecutionIssue::none
                        && (receipt->status == ExecutionReceiptStatus::applied
-                           || (kind == MovementCommandKind::interrupt
+                           || (!brake && kind == MovementCommandKind::interrupt
                                && receipt->status == ExecutionReceiptStatus::unknown));
         }
         if (repeated)
@@ -109,14 +142,23 @@ public:
                     return {ExecutionIssue::staleObservation};
                 auto& shadow = staged.emplace_back(host);
                 shadow.group_ = nullptr;
-                const auto prepared = stage(shadow, command, step, context);
-                if (prepared.issue != ExecutionIssue::none)
-                    return prepared;
-                if (shadow.state_.clock != staged.front().state_.clock)
-                    return {ExecutionIssue::invalidInput};
+                if (!brake) {
+                    const auto prepared = stage(shadow, command, step, context);
+                    if (prepared.issue != ExecutionIssue::none)
+                        return prepared;
+                    if (shadow.state_.clock != staged.front().state_.clock)
+                        return {ExecutionIssue::invalidInput};
+                } else if (host.state_.stop) {
+                    return unsupported();
+                }
             }
             if (starting) {
                 const auto checked = verifyStart(commands, staged, *population, context);
+                if (checked.issue != ExecutionIssue::none)
+                    return checked;
+            }
+            if (brake) {
+                const auto checked = stageBraking(commands, staged, *population, *brake, context);
                 if (checked.issue != ExecutionIssue::none)
                     return checked;
             }
@@ -135,6 +177,7 @@ public:
                 host.normalContacts = shadow.normalContacts;
             }
             lastStep_ = step;
+            lastEarly_ = bool(brake);
             return {};
         } catch (const std::bad_alloc&) {
             return failure(MovementStatus::memoryLimit);
@@ -143,6 +186,7 @@ public:
         }
     }
 
+public:
     // Explicitly settle a departure without physical effects. A failed apply
     // remains retryable until this publishes terminal declined receipts.
     ExecutionProblem abandon(std::span<const ForceGroupCommand> commands,
@@ -339,8 +383,91 @@ private:
         return {ExecutionIssue::movementFailure, checked.status, checked.refusal};
     }
 
+    ExecutionProblem stageBraking(std::span<const ForceGroupCommand> commands,
+                                  std::span<ForceHost> staged,
+                                  const AvoidancePopulation& population,
+                                  const BrakeRequest& request,
+                                  WorkContext& context) const {
+        // G immutable branches and borrowed windows, O(G) retained for this
+        // transaction, no per-tick samples. Swept checks and host callbacks
+        // have separate work, all charged under the same grant.
+        std::pmr::vector<ForceStop> branches(&context.memory);
+        std::pmr::vector<ForceStop::Window> paths(&context.memory);
+        std::pmr::vector<CoordinatedContinuation> continuations(&context.memory);
+        branches.reserve(staged.size());
+        paths.reserve(staged.size());
+        continuations.reserve(staged.size());
+        const auto clock = staged.front().state_.clock;
+        const auto deadline = clock + request.duration;
+        if (!std::isfinite(deadline) || deadline - clock != request.duration)
+            return failure(MovementStatus::numericRange);
+        for (std::size_t i = 0; i < staged.size(); ++i) {
+            auto& host = staged[i];
+            const auto& entry = commands[i];
+            const auto& engagement = request.engagements[i];
+            const auto& anchor = engagement.observation();
+            if (anchor.body.value != host.identity_.value || anchor.source != host.scene_.revision()
+                || anchor.time != clock || anchor.version != host.state_.version
+                || anchor.owner != host.state_.owner || anchor.state != host.state_.body
+                || engagement.receiptSequence() != host.state_.lastSequence)
+                return {ExecutionIssue::staleObservation};
+            if (request.duration >= engagement.remaining())
+                return unsupported();
+            if (anchor.version >= std::numeric_limits<std::uint64_t>::max() - 1)
+                return failure(MovementStatus::numericRange);
+            host.state_.lastPhysicsProblem = {};
+            try {
+                auto branch = host.prepareStop(
+                    engagement, entry.command.execution(), 0, request.duration, context);
+                if (context.work.exhausted())
+                    return failure(MovementStatus::workLimit);
+                if (!branch)
+                    return host.state_.lastPhysicsProblem.issue != ExecutionIssue::none
+                               ? host.state_.lastPhysicsProblem
+                               : unsupported();
+                auto& retained = branches.emplace_back(std::move(*branch));
+                auto& path = paths.emplace_back(retained, 0, request.duration, request.duration);
+                continuations.push_back(
+                    {entry.neighborIndex, engagement, path, entry.trackingError});
+            } catch (const std::bad_alloc&) {
+                throw;
+            } catch (...) {
+                if (context.work.exhausted())
+                    return failure(MovementStatus::workLimit);
+                return host.state_.lastPhysicsProblem.issue != ExecutionIssue::none
+                           ? host.state_.lastPhysicsProblem
+                           : failure(MovementStatus::callbackFailure);
+            }
+        }
+        const auto checked =
+            verifyCoordinatedContinuations(population, continuations, limits_, context);
+        if (checked.status != MovementStatus::ready)
+            return {ExecutionIssue::movementFailure, checked.status, checked.refusal};
+        for (std::size_t i = 0; i < staged.size(); ++i) {
+            auto& host = staged[i];
+            const auto& command = commands[i].command;
+            const auto receipt = host.submit(command, context);
+            if (receipt.problem.issue != ExecutionIssue::none)
+                return receipt.problem;
+            if (receipt.status != ExecutionReceiptStatus::unknown || !host.state_.stop)
+                return {ExecutionIssue::invalidInput};
+            if (!host.applyTrace(
+                    paths[i], branches[i].sample(request.duration), nullptr, context, nullptr))
+                return host.state_.lastPhysicsProblem;
+            if (host.state_.clock != deadline || host.state_.body.velocity != Vec3{}
+                || (host.settings_.constraint == ForceConstraint::support
+                    && !host.state_.body.support))
+                return {ExecutionIssue::deviation};
+            if (!host.usesAirControl(host.state_.body))
+                host.state_.appliedForce = {};
+            host.completeStop();
+        }
+        return {};
+    }
+
     const CoordinationLimits limits_;
     std::span<ForceHost* const> hosts_;
     std::optional<ForceGroupStep> lastStep_;
+    bool lastEarly_{};
 };
 } // namespace rgn::studio::simulation

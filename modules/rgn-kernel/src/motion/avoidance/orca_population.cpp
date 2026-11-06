@@ -385,21 +385,24 @@ OrcaProposal projectOrca(const OrcaConstraints& constraints,
             statistics};
 }
 
-MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
+template <class Member>
+MovementBodyCheck verifyAvoidanceSweep(const AvoidancePopulation& population,
                                        const OrcaPhaseCheck& check,
                                        const MovementObservation& observation,
-                                       const MovementCandidate& candidate,
+                                       const MovementCandidate* candidate,
                                        MovementTrajectory& trajectory,
                                        std::span<std::size_t> neighbors,
                                        WorkContext& context,
                                        std::span<const AvoidanceCommitment> commitments,
-                                       std::span<const CoordinatedPhase> group) {
+                                       std::span<const Member> group) {
     const auto* source = population.source();
     const auto& settings = population.settings();
     const auto finish = [&](MovementStatus status,
                             MovementRefusal refusal = MovementRefusal::none) {
-        return MovementBodyCheck{
-            status, refusal, MovementCoverage::wholeMovement, candidate.sourceRevision()};
+        return MovementBodyCheck{status,
+                                 refusal,
+                                 MovementCoverage::wholeMovement,
+                                 candidate ? candidate->sourceRevision() : observation.source};
     };
     if (!context.work.consume(1))
         return finish(MovementStatus::workLimit);
@@ -407,13 +410,15 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
         return finish(MovementStatus::invalidInput);
     const auto& description = source->description();
     if (description.revision != check.population
-        || candidate.sourceRevision() != observation.source)
+        || (candidate && candidate->sourceRevision() != observation.source))
         return finish(MovementStatus::stale);
     const auto observed = source->observations();
-    const auto& request = candidate.request();
     const auto duration = trajectory.duration();
-    if (request.body.value != observation.body.value || request.initial != observation.state
-        || !std::isfinite(duration) || duration <= 0 || duration != request.duration)
+    if (!std::isfinite(duration) || duration <= 0
+        || (candidate
+            && (candidate->request().body.value != observation.body.value
+                || candidate->request().initial != observation.state
+                || duration != candidate->request().duration)))
         return finish(MovementStatus::invalidInput);
     if (const auto status =
             matchAvoidanceObservation({population, check.selfIndex}, check.frame, observation);
@@ -525,13 +530,75 @@ MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
                   status == MovementStatus::unsupported ? MovementRefusal::coverage
                                                         : MovementRefusal::none);
 }
+MovementBodyCheck verifyAvoidancePhase(const AvoidancePopulation& population,
+                                       const OrcaPhaseCheck& check,
+                                       const MovementObservation& observation,
+                                       const MovementCandidate& candidate,
+                                       MovementTrajectory& trajectory,
+                                       std::span<std::size_t> neighbors,
+                                       WorkContext& context,
+                                       std::span<const AvoidanceCommitment> commitments) {
+    return verifyAvoidanceSweep(population,
+                                check,
+                                observation,
+                                &candidate,
+                                trajectory,
+                                neighbors,
+                                context,
+                                commitments,
+                                std::span<const CoordinatedPhase>{});
+}
 } // namespace avoidance_detail
 
-MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
-                                          std::span<const CoordinatedPhase> phases,
-                                          const CoordinationLimits& limits,
-                                          WorkContext& context) noexcept {
-    const auto source = phases.empty() ? SourceRevision{} : phases.front().observation.source;
+namespace {
+const MovementObservation& observedAtStart(const CoordinatedPhase& phase) noexcept {
+    return phase.observation;
+}
+const MovementObservation& observedAtStart(const CoordinatedContinuation& phase) noexcept {
+    return phase.engagement.observation();
+}
+const MovementCandidate* phaseCandidate(const CoordinatedPhase& phase) noexcept {
+    return &phase.candidate;
+}
+const MovementCandidate* phaseCandidate(const CoordinatedContinuation&) noexcept {
+    return nullptr;
+}
+MovementStatus checkDuration(const CoordinatedPhase& phase, double duration) noexcept {
+    return phase.candidate.request().duration == duration ? MovementStatus::ready
+                                                          : MovementStatus::invalidInput;
+}
+MovementStatus checkDuration(const CoordinatedContinuation& phase, double duration) noexcept {
+    if (phase.trajectory.duration() != duration)
+        return MovementStatus::invalidInput;
+    return duration < phase.engagement.remaining() ? MovementStatus::ready
+                                                   : MovementStatus::unsupported;
+}
+MovementStatus checkEndpoints(const CoordinatedPhase&, WorkContext&) {
+    return MovementStatus::ready;
+}
+MovementStatus checkEndpoints(const CoordinatedContinuation& phase, WorkContext& context) {
+    if (!context.work.consume(2))
+        return MovementStatus::workLimit;
+    const auto start = phase.trajectory.sample(0);
+    const auto& state = phase.engagement.observation().state;
+    if (start.status != MovementStatus::ready)
+        return start.status;
+    if (start.sample.position != state.position || start.sample.velocity != state.velocity
+        || start.sample.hostState != state.hostState)
+        return MovementStatus::stale;
+    const auto end = phase.trajectory.sample(phase.trajectory.duration());
+    if (end.status != MovementStatus::ready)
+        return end.status;
+    return end.sample.position.finite() && end.sample.velocity == Vec3{}
+               ? MovementStatus::ready
+               : MovementStatus::invalidInput;
+}
+template <class Member>
+MovementBodyCheck verifyGroup(const AvoidancePopulation& population,
+                              std::span<const Member> phases,
+                              const CoordinationLimits& limits,
+                              WorkContext& context) noexcept {
+    const auto source = phases.empty() ? SourceRevision{} : observedAtStart(phases.front()).source;
     const auto finish = [&](MovementStatus status) {
         return MovementBodyCheck{
             status, MovementRefusal::none, MovementCoverage::wholeMovement, source};
@@ -542,15 +609,18 @@ MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
         return finish(MovementStatus::phaseLimit);
     const auto& description = population.source()->description();
     const auto observed = population.source()->observations();
-    const auto duration = phases.front().candidate.request().duration;
+    const auto* first = phaseCandidate(phases.front());
+    const auto duration = first ? first->request().duration : phases.front().trajectory.duration();
     std::optional<std::size_t> previous;
     for (const auto& phase : phases) {
         if (!context.work.consume(1))
             return finish(MovementStatus::workLimit);
-        const auto& before = phase.observation;
+        const auto& before = observedAtStart(phase);
         if (phase.neighborIndex >= observed.size() || (previous && phase.neighborIndex <= *previous)
-            || !nonnegative(phase.trackingError) || phase.candidate.request().duration != duration)
+            || !nonnegative(phase.trackingError))
             return finish(MovementStatus::invalidInput);
+        if (const auto status = checkDuration(phase, duration); status != MovementStatus::ready)
+            return finish(status);
         if (before.source != source || before.time != description.sampledAt
             || !sameObservation(observed[phase.neighborIndex].observation, before))
             return finish(MovementStatus::stale);
@@ -566,14 +636,16 @@ MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
             return finish(MovementStatus::workLimit);
         std::pmr::vector<std::size_t> indices(capacity, &quota);
         for (const auto& phase : phases) {
-            const auto checked = verifyAvoidancePhase(population,
+            if (const auto status = checkEndpoints(phase, proof); status != MovementStatus::ready)
+                return finish(context.work.exhausted() ? MovementStatus::workLimit : status);
+            const auto checked = verifyAvoidanceSweep(population,
                                                       {description.revision,
                                                        description.frame,
                                                        phase.neighborIndex,
                                                        phase.trackingError,
                                                        limits.maximumSubdivision},
-                                                      phase.observation,
-                                                      phase.candidate,
+                                                      observedAtStart(phase),
+                                                      phaseCandidate(phase),
                                                       phase.trajectory,
                                                       indices,
                                                       proof,
@@ -591,5 +663,20 @@ MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
     } catch (...) {
         return finish(MovementStatus::callbackFailure);
     }
+}
+} // namespace
+
+MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
+                                          std::span<const CoordinatedPhase> phases,
+                                          const CoordinationLimits& limits,
+                                          WorkContext& context) noexcept {
+    return verifyGroup(population, phases, limits, context);
+}
+
+MovementBodyCheck verifyCoordinatedContinuations(const AvoidancePopulation& population,
+                                                 std::span<const CoordinatedContinuation> phases,
+                                                 const CoordinationLimits& limits,
+                                                 WorkContext& context) noexcept {
+    return verifyGroup(population, phases, limits, context);
 }
 } // namespace rgn
