@@ -173,6 +173,13 @@ struct Triangle {
         return group.apply(
             entries(), scratch, work, nullptr, ForceGroupStep{index * step, (index + 1) * step});
     }
+    ExecutionProblem mixedAt(unsigned index, const AvoidancePopulation& neighbors) {
+        return group.apply(entries(),
+                           scratch,
+                           work,
+                           &neighbors,
+                           {ForceGroupStep{index * step, (index + 1) * step}});
+    }
     void begin() {
         nominate();
         beginNominated();
@@ -750,6 +757,208 @@ void brakeResources() {
                 && enough.used() == exact,
             "an explicit retry reuses the scratch and succeeds with the exact grant");
 }
+
+constexpr unsigned mixedStart = 4;
+constexpr unsigned quickBrakeStart = 5;
+
+auto observations(const Triangle& group) {
+    return std::array{
+        group.actors[0].snapshot(), group.actors[1].snapshot(), group.actors[2].snapshot()};
+}
+
+bool unchanged(const Triangle& group, const std::array<MovementObservation, 3>& before) {
+    const auto current = observations(group);
+    for (std::size_t i = 0; i < current.size(); ++i)
+        if (current[i].version != before[i].version || current[i].time != before[i].time
+            || current[i].state != before[i].state || current[i].owner != before[i].owner)
+            return false;
+    return true;
+}
+
+void nominateMixed(Triangle& group, unsigned start = mixedStart) {
+    group.begin();
+    for (unsigned i = 0; i < start; ++i)
+        group.advance();
+    group.executions[0]->requestInterruption();
+    group.propose();
+}
+
+void acknowledgeMixed(Triangle& group, bool final) {
+    for (std::size_t i = 0; i < group.actors.size(); ++i) {
+        const auto receipt = group.receipt(i);
+        const bool holding = group.commands[i]->kind() == MovementCommandKind::interrupt && !final;
+        require(
+            receipt.status
+                    == (holding ? ExecutionReceiptStatus::unknown : ExecutionReceiptStatus::applied)
+                && receipt.observation
+                && receipt.observation->time == group.actors[i].snapshot().time,
+            "each owner receives its own progress or terminal receipt");
+        group.executions[i]->acknowledge(receipt);
+    }
+}
+
+void mixedBraking() {
+    for (const bool ground : {true, false}) {
+        Triangle group(ground, limits, 3.5);
+        nominateMixed(group);
+        const auto initial = observations(group);
+        std::array<std::optional<MovementState>, 3> resting;
+        std::array<double, 3> firstRest{};
+        std::uint64_t mixedWork{};
+        for (unsigned i = mixedStart; i < steps; ++i) {
+            if (i == 7) {
+                group.executions[2]->requestInterruption();
+                group.propose();
+            }
+            const auto population = group.population();
+            const auto previous = group.work.used();
+            require(group.mixedAt(i, population).issue == ExecutionIssue::none,
+                    "mixed braking publishes one synchronized step");
+            mixedWork += group.work.used() - previous;
+            const bool final = i + 1 == steps;
+            for (const auto member : {0u, 2u}) {
+                const auto observed = group.actors[member].snapshot();
+                if (group.commands[member]->kind() != MovementCommandKind::interrupt)
+                    continue;
+                if (observed.state.velocity == Vec3{} && !resting[member]) {
+                    resting[member] = observed.state;
+                    firstRest[member] = observed.time;
+                }
+                if (resting[member])
+                    require(
+                        observed.state == *resting[member] && bool(observed.owner) == !final,
+                        "the body holds its observed stop pose and authority until the common end");
+            }
+            acknowledgeMixed(group, final);
+            if (!final && i + 1 != 7)
+                group.propose();
+        }
+        require(firstRest[0] > initial[0].time && firstRest[0] < firstRest[2]
+                    && firstRest[2] < duration
+                    && group.actors[0].snapshot().state.position != initial[0].state.position
+                    && group.actors[1].snapshot().state == group.vertices[2]
+                    && group.executions[1]->report().phase == ExecutionPhase::completed
+                    && group.executions[0]->report().phase == ExecutionPhase::interrupted
+                    && group.executions[2]->report().phase == ExecutionPhase::interrupted,
+                "two moving bodies stop at different times while the nominal body arrives");
+        std::printf("mixed brake %s rest=%.3f,%.3f end=%.3f work=%llu\n",
+                    ground ? "support" : "volume",
+                    firstRest[0],
+                    firstRest[2],
+                    duration,
+                    static_cast<unsigned long long>(mixedWork));
+    }
+}
+
+void mixedConflict() {
+    Triangle group;
+    group.nominateStates({state({3.45, 0, 0}, true), state({3.87, 0, 0}, true), group.vertices[2]});
+    group.beginNominated();
+    constexpr auto changeAt = steps / 2;
+    for (unsigned i = 0; i < changeAt; ++i)
+        group.advance();
+    group.executions[1]->requestInterruption();
+    group.propose();
+    const auto before = observations(group);
+    const auto population = group.population();
+    const auto refused = group.mixedAt(changeAt, population);
+    require(
+        refused.movement == MovementStatus::unsupported
+            && refused.refusal == MovementRefusal::coverage && unchanged(group, before)
+            && !group.actors[1].stopping(),
+        "a nominal follower that would later hit the leader's hold refuses before the first tick");
+    require(group.continueAt(changeAt).issue == ExecutionIssue::none
+                && group.actors[1].snapshot().time == (changeAt + 1) * step,
+            "the explicitly selected nominal suffix remains valid under the original proof");
+}
+
+void mixedCoverage() {
+    Triangle group;
+    nominateMixed(group, quickBrakeStart);
+    const auto original = group.population();
+    require(group.mixedAt(quickBrakeStart, original).issue == ExecutionIssue::none,
+            "initial mixed step accepted");
+    acknowledgeMixed(group, false);
+    group.propose();
+    const auto before = observations(group);
+    const auto current = quickBrakeStart + 1;
+    require(group.continueAt(current).movement == MovementStatus::unsupported
+                && unchanged(group, before),
+            "the nominal path cannot replace an already applied brake");
+    require(group.mixedAt(current, original).movement == MovementStatus::stale
+                && unchanged(group, before),
+            "a new step cannot reuse a previous population clock");
+    const auto partial = group.population({}, 3);
+    const auto uncovered = group.mixedAt(current, partial);
+    require(uncovered.movement == MovementStatus::unsupported
+                && uncovered.refusal == MovementRefusal::coverage && unchanged(group, before),
+            "an uncovered suffix leaves the previously published brake and receipts intact");
+    const auto fresh = group.population();
+    require(group.mixedAt(current, fresh).issue == ExecutionIssue::none,
+            "a fresh full view explicitly resumes the same committed brake");
+    acknowledgeMixed(group, false);
+    group.propose();
+    const auto resumed = observations(group);
+    group.worlds.back().physics.version = {1, 2};
+    const auto revised = group.population();
+    require(group.mixedAt(current + 1, revised).issue == ExecutionIssue::staleObservation
+                && unchanged(group, resumed) && group.actors[0].stopping(),
+            "a revised world prevents publication even with a fresh population");
+}
+
+void mixedReceipts() {
+    Triangle group(false);
+    nominateMixed(group, quickBrakeStart);
+    const auto population = group.population();
+    require(group.mixedAt(quickBrakeStart, population).issue == ExecutionIssue::none,
+            "mixed tick applied");
+    const auto before = observations(group);
+    const auto lost = group.receipt(1);
+    group.executions[1]->acknowledge(
+        {lost.execution, lost.sequence, ExecutionReceiptStatus::unknown, {}, {}});
+    require(!group.executions[1]->propose(before[1], step).command
+                && group.executions[1]->report().phase == ExecutionPhase::awaitingReceipt,
+            "the continuing owner needs its own lost receipt");
+    require(group.mixedAt(quickBrakeStart, population).issue == ExecutionIssue::none
+                && unchanged(group, before),
+            "replaying the step returns the original effects and clocks");
+    acknowledgeMixed(group, false);
+    require(group.executions[1]->report().phase == ExecutionPhase::active
+                && group.executions[0]->report().phase == ExecutionPhase::awaitingReceipt
+                && before[0].state.velocity == Vec3{},
+            "a physically stopped body remains protected while the other owner resumes");
+}
+
+void mixedResources() {
+    Triangle reference;
+    nominateMixed(reference, quickBrakeStart);
+    const auto baseline = reference.population();
+    const auto before = reference.work.used();
+    require(reference.mixedAt(quickBrakeStart, baseline).issue == ExecutionIssue::none,
+            "measure the first mixed proof and step");
+    const auto exact = reference.work.used() - before;
+    Triangle group;
+    nominateMixed(group, quickBrakeStart);
+    const auto population = group.population();
+    const auto initial = observations(group);
+    const auto interval = ForceGroupStep{quickBrakeStart * step, (quickBrakeStart + 1) * step};
+    require(group.group.apply(group.entries(), {}, group.work, &population, interval).movement
+                    == MovementStatus::memoryLimit
+                && unchanged(group, initial),
+            "mixed scratch exhaustion publishes no partial brake");
+    WorkBudget shortWork(exact - 1);
+    require(
+        group.group.apply(group.entries(), group.scratch, shortWork, &population, interval).movement
+                == MovementStatus::workLimit
+            && unchanged(group, initial) && !group.actors[0].stopping(),
+        "the final publication guard shares the original grant");
+    WorkBudget exactWork(exact);
+    require(
+        group.group.apply(group.entries(), group.scratch, exactWork, &population, interval).issue
+                == ExecutionIssue::none
+            && exactWork.used() == exact,
+        "a new explicit attempt reuses the scratch and exact grant");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -785,6 +994,16 @@ int main(int argc, char** argv) {
             brakeEpochs();
         else if (mode == "brake-resources")
             brakeResources();
+        else if (mode == "mixed-braking")
+            mixedBraking();
+        else if (mode == "mixed-conflict")
+            mixedConflict();
+        else if (mode == "mixed-coverage")
+            mixedCoverage();
+        else if (mode == "mixed-receipts")
+            mixedReceipts();
+        else if (mode == "mixed-resources")
+            mixedResources();
         else
             return 2;
         std::printf("group %s passed\n", argv[1]);

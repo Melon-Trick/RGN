@@ -144,11 +144,18 @@ private:
         : description_(std::move(description)), start_(start), motion_(motion), force_(force),
           duration_(duration) {}
     std::optional<Aabb> envelope(double begin, double end) const {
-        return motion_.bounds(std::clamp(begin, 0., duration_), std::clamp(end, 0., duration_));
+        return envelope(motion_, duration_, begin, end);
     }
     MovementSample sample(double offset) const {
-        auto state = motion_.sample(std::min(offset, duration_));
-        if (offset >= duration_) {
+        return sample(motion_, duration_, offset);
+    }
+    static std::optional<Aabb>
+    envelope(const ForceMotion& motion, double duration, double begin, double end) {
+        return motion.bounds(std::clamp(begin, 0., duration), std::clamp(end, 0., duration));
+    }
+    static MovementSample sample(const ForceMotion& motion, double duration, double offset) {
+        auto state = motion.sample(std::min(offset, duration));
+        if (offset >= duration) {
             state.velocity = {};
             state.acceleration = {};
         }
@@ -156,20 +163,25 @@ private:
     }
     struct Window final : MovementTrajectory {
         Window(const ForceStop& stop, double first, double last, double step)
-            : stop(stop), first(first), last(last), step(step) {}
+            : Window(stop.motion_, stop.duration_, first, last, step) {}
+        Window(const ForceMotion& motion, double rest, double first, double last, double step)
+            : motion(motion), rest(rest), first(first), last(last), step(step) {}
         double duration() const noexcept override {
             return step;
         }
         MovementSampleResult sample(double time) override {
-            return {MovementStatus::ready, stop.sample(time == step ? last : first + time)};
+            return {MovementStatus::ready,
+                    ForceStop::sample(motion, rest, time == step ? last : first + time)};
         }
         MovementBoundsResult bounds(double begin, double end) override {
-            auto box = stop.envelope(interval_detail::down(first + begin),
-                                     interval_detail::up(end == step ? last : first + end));
+            auto box = ForceStop::envelope(motion,
+                                           rest,
+                                           interval_detail::down(first + begin),
+                                           interval_detail::up(end == step ? last : first + end));
             return {box ? MovementStatus::ready : MovementStatus::numericRange, box};
         }
-        const ForceStop& stop;
-        double first, last, step;
+        const ForceMotion& motion;
+        double rest, first, last, step;
     };
     MovementContingencyDescription description_;
     MovementState start_;
@@ -245,36 +257,15 @@ public:
                                     sample.velocity,
                                     support(sample.position, sample.velocity),
                                     sample.hostState};
-        if (settings_.constraint == ForceConstraint::support && !initial.support)
-            return {};
         const auto available = coverage - switchOffset;
-        const auto plan = initial.velocity == Vec3{}
-                              ? Brake{ForceMotion{initial.position, {}, {}, {}, 0},
-                                      0,
-                                      0,
-                                      observed.source,
-                                      observed.version,
-                                      usesAirControl(initial) ? holdingForce() : Vec3{}}
-                              : prepareBrake(initial, switchTime, available, context);
-        if (plan.duration > available
-            || (plan.duration > 0 && switchTime + plan.duration <= switchTime)) {
-            state_.lastPhysicsProblem = {ExecutionIssue::movementFailure,
-                                         MovementStatus::refused,
-                                         MovementRefusal::duration};
-            return {};
-        }
-        const auto last = plan.motion.sample(plan.duration);
-        ForceMotion rest{last.position, {}, {}, {}, 0};
-        ForceTrajectory hold(rest, 0, 0);
-        if (!checkTrace(hold, nullptr, context)
-            || (settings_.constraint == ForceConstraint::support && !support(last.position, {}))
-            || state_.version != observed.version || scene_.revision() != observed.source)
+        const auto plan = prepareHeldBrake(initial, switchTime, available, context);
+        if (!plan || state_.version != observed.version || scene_.revision() != observed.source)
             return {};
         return ForceStop({revision, observed, engagement.receiptSequence(), switchOffset, coverage},
                          initial,
-                         plan.motion,
-                         plan.force,
-                         plan.duration);
+                         plan->motion,
+                         plan->force,
+                         plan->duration);
     }
     // Owner-thread scene publication only, after independently admitting the
     // unchanged physical body in the replacement world. No pose/time reset and
@@ -715,6 +706,37 @@ private:
         std::uint64_t version;
         Vec3 force;
     };
+    std::optional<Brake> prepareHeldBrake(const MovementState& initial,
+                                          double time,
+                                          double coverage,
+                                          WorkContext& context) {
+        if (settings_.constraint == ForceConstraint::mixedContacts
+            || (settings_.constraint == ForceConstraint::support && !initial.support))
+            return {};
+        const auto observed = snapshot();
+        const auto plan = initial.velocity == Vec3{}
+                              ? Brake{ForceMotion{initial.position, {}, {}, {}, 0},
+                                      0,
+                                      0,
+                                      observed.source,
+                                      observed.version,
+                                      usesAirControl(initial) ? holdingForce() : Vec3{}}
+                              : prepareBrake(initial, time, coverage, context);
+        if (plan.duration > coverage || (plan.duration > 0 && time + plan.duration <= time)) {
+            state_.lastPhysicsProblem = {ExecutionIssue::movementFailure,
+                                         MovementStatus::refused,
+                                         MovementRefusal::duration};
+            return {};
+        }
+        const auto last = plan.motion.sample(plan.duration);
+        ForceMotion rest{last.position, {}, {}, {}, 0};
+        ForceTrajectory hold(rest, 0, 0);
+        if (!checkTrace(hold, nullptr, context)
+            || (settings_.constraint == ForceConstraint::support && !support(last.position, {}))
+            || state_.version != observed.version || scene_.revision() != observed.source)
+            return {};
+        return plan;
+    }
     Brake
     prepareBrake(const MovementState& initial, double time, double step, WorkContext& context) {
         const auto supported = !usesAirControl(initial);

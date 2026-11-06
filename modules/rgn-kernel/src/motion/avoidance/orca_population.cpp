@@ -557,10 +557,16 @@ const MovementObservation& observedAtStart(const CoordinatedPhase& phase) noexce
 const MovementObservation& observedAtStart(const CoordinatedContinuation& phase) noexcept {
     return phase.engagement.observation();
 }
+const MovementObservation& observedAtStart(const CoordinatedTrace& phase) noexcept {
+    return phase.observation;
+}
 const MovementCandidate* phaseCandidate(const CoordinatedPhase& phase) noexcept {
     return &phase.candidate;
 }
 const MovementCandidate* phaseCandidate(const CoordinatedContinuation&) noexcept {
+    return nullptr;
+}
+const MovementCandidate* phaseCandidate(const CoordinatedTrace&) noexcept {
     return nullptr;
 }
 MovementStatus checkDuration(const CoordinatedPhase& phase, double duration) noexcept {
@@ -573,25 +579,38 @@ MovementStatus checkDuration(const CoordinatedContinuation& phase, double durati
     return duration < phase.engagement.remaining() ? MovementStatus::ready
                                                    : MovementStatus::unsupported;
 }
+MovementStatus checkDuration(const CoordinatedTrace& phase, double duration) noexcept {
+    return phase.trajectory.duration() == duration ? MovementStatus::ready
+                                                   : MovementStatus::invalidInput;
+}
 MovementStatus checkEndpoints(const CoordinatedPhase&, WorkContext&) {
     return MovementStatus::ready;
 }
-MovementStatus checkEndpoints(const CoordinatedContinuation& phase, WorkContext& context) {
+MovementStatus checkTraceEndpoints(MovementTrajectory& trajectory,
+                                   const MovementState& state,
+                                   bool endsAtRest,
+                                   WorkContext& context) {
     if (!context.work.consume(2))
         return MovementStatus::workLimit;
-    const auto start = phase.trajectory.sample(0);
-    const auto& state = phase.engagement.observation().state;
+    const auto start = trajectory.sample(0);
     if (start.status != MovementStatus::ready)
         return start.status;
     if (start.sample.position != state.position || start.sample.velocity != state.velocity
         || start.sample.hostState != state.hostState)
         return MovementStatus::stale;
-    const auto end = phase.trajectory.sample(phase.trajectory.duration());
+    const auto end = trajectory.sample(trajectory.duration());
     if (end.status != MovementStatus::ready)
         return end.status;
-    return end.sample.position.finite() && end.sample.velocity == Vec3{}
+    return end.sample.position.finite() && end.sample.velocity.finite()
+                   && (!endsAtRest || end.sample.velocity == Vec3{})
                ? MovementStatus::ready
                : MovementStatus::invalidInput;
+}
+MovementStatus checkEndpoints(const CoordinatedContinuation& phase, WorkContext& context) {
+    return checkTraceEndpoints(phase.trajectory, observedAtStart(phase).state, true, context);
+}
+MovementStatus checkEndpoints(const CoordinatedTrace& phase, WorkContext& context) {
+    return checkTraceEndpoints(phase.trajectory, phase.observation.state, false, context);
 }
 template <class Member>
 MovementBodyCheck verifyGroup(const AvoidancePopulation& population,
@@ -677,6 +696,12 @@ MovementBodyCheck verifyCoordinatedContinuations(const AvoidancePopulation& popu
                                                  std::span<const CoordinatedContinuation> phases,
                                                  const CoordinationLimits& limits,
                                                  WorkContext& context) noexcept {
+    return verifyGroup(population, phases, limits, context);
+}
+MovementBodyCheck verifyCoordinatedTraces(const AvoidancePopulation& population,
+                                          std::span<const CoordinatedTrace> phases,
+                                          const CoordinationLimits& limits,
+                                          WorkContext& context) noexcept {
     return verifyGroup(population, phases, limits, context);
 }
 } // namespace rgn

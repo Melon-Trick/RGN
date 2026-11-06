@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T20d/D101 couvre les pas groupés avec freinage, maintien et continuation.
+Cibler `^rgn[.](coordination-group-|coordination-(protected-stop|schedule-corridor)$|contingency-(execution|binding)$|kernel-build-contract$)`
+et `^rgn[.]studio-force-(stopping|maintenance|mixed-interruption)$` sur Windows
+et Linux. Rejouer les cinq `mixed-*`, `early-brake` et `deferred-stop`
+dans `rgn.coordination-group-sanitized`, puis `contingency-execution`
+dans `rgn.navigation-following-sanitized`. Réutiliser les SDK installés.
+
 T20c/D100 couvre le retrait d'un permis offert ou engagé et le règlement
 des reçus. Cibler `^rgn[.](coordination-(revoke-|permit|permit-receipt|protected-stop|crossing|schedule-corridor)|contingency-|corridor-|kernel-build-contract$)`
 et `^rgn[.]studio-force-(stopping|mixed-interruption)$` sur Windows et Linux.

@@ -16,6 +16,12 @@ struct CoordinatedContinuation {
     MovementTrajectory& trajectory;
     double trackingError;
 };
+struct CoordinatedTrace {
+    std::size_t neighborIndex;
+    MovementObservation observation;
+    MovementTrajectory& trajectory;
+    double trackingError;
+};
 struct CoordinationLimits {
     std::size_t maximumMembers, maximumNeighbors, maximumScratchBytes;
     unsigned maximumSubdivision;
@@ -40,4 +46,12 @@ MovementBodyCheck verifyCoordinatedContinuations(const AvoidancePopulation&,
                                                  std::span<const CoordinatedContinuation>,
                                                  const CoordinationLimits&,
                                                  WorkContext&) noexcept;
+// Verify the common remaining interval of host-selected physical traces.
+// The host binds each trace to its current receipt and world and verifies its
+// actuation, contact and hold obligations. The proof borrows the traces only.
+// The sampled departure must be exact and the terminal position/velocity finite.
+MovementBodyCheck verifyCoordinatedTraces(const AvoidancePopulation&,
+                                          std::span<const CoordinatedTrace>,
+                                          const CoordinationLimits&,
+                                          WorkContext&) noexcept;
 } // namespace rgn

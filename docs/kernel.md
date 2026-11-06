@@ -7219,3 +7219,56 @@ son scratch. Les 19 tests natifs, deux tests Studio et le consommateur
 du SDK installé passent sur Windows et Linux. Sept catégories passent
 sous ASan/UBSan. Formatage et nommage ciblé vérifiés.
 Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
+<a id="coordination-mixed-braking"></a>
+
+## Freinage pendant les avances du groupe — T20d/D101
+
+Un pas explicite accompagné d'une population fraîche peut sélectionner
+un freinage pour certains membres et l'avance nominale pour les autres.
+Chaque freinage utilise le profil physique D62 et garde ses coefficients
+dans l'état d'arrêt de l'hôte. Après le repos, cet état maintient le corps
+jusqu'à l'endpoint nominal commun. Un autre membre peut rejoindre
+l'arrêt à une frontière suivante. Le propriétaire garde son reçu
+d'interruption en attente jusqu'à la fin commune. Les autres
+propriétaires reçoivent leurs reçus d'avance individuels.
+
+`verifyCoordinatedTraces` réutilise le balayage de groupe sur le
+suffixe depuis l'observation courante. Il exige le départ exact des
+traces et une durée commune. L'hôte vérifie les forces, le support et
+le maintien. Il prépare les effets sur des copies et publie le groupe
+ensemble. Un ancien snapshot, une couverture insuffisante, une
+révision ou un quota épuisé bloquent tout nouveau pas. La commande
+et l'intervalle déjà appliqués sont rejouables sans effet supplémentaire.
+Après le premier freinage, les pas doivent conserver le mode de
+vérification mixte tant que ce profil est engagé.
+
+Pour G membres, le raccord conserve O(1) coefficients et métadonnées
+dans l'état existant de chaque hôte et utilise O(G) vues temporaires
+par pas. Le coût du balayage et des callbacks s'ajoute sous les
+plafonds existants. Une preuve complète du suffixe est refaite à
+chaque pas, avec les bornes de déplacement des acteurs externes.
+La garantie couvre l'hôte synchronisé et les branches déclarées
+jusqu'à la frontière commune, avec des incréments représentables
+sur l'horloge partagée. Un conflit futur bloque le départ même
+si une autre bascule, encore non engagée, pourrait l'éviter.
+
+Le maintien prolonge les obligations physiques au-delà du premier
+instant au repos. La preuve porte sur la combinaison effectivement
+publiée. Une vérification limitée au prochain pas perdrait cette
+contrainte et un saut à l'endpoint dépasserait les pas choisis par
+les propriétaires.
+[Fraichard et Asama](https://doi.org/10.1163/1568553042674662),
+[Hönig et al.](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf),
+[Kondo et al.](https://arxiv.org/abs/2303.06222).
+
+Le banc à trois membres observe les deux arrêts à 0,875 s et 1 s
+et l'arrivée du dernier membre à 2 s, au sol et en volume. Les douze
+transactions mixtes utilisent respectivement 2 711 et 2 681 crédits,
+hors construction des snapshots. Le corpus couvre aussi le conflit
+futur d'un maintien, une couverture perdue puis rétablie, la révision,
+un reçu d'avance perdu et l'épuisement des quotas avant publication.
+Les 25 tests natifs, trois tests Studio et le consommateur installé
+passent sur les deux OS. Huit catégories passent sous ASan/UBSan.
+Formatage et nommage ciblé vérifiés. Voir la
+[portée reproductible](../tools/test/DEVELOPMENT.md).

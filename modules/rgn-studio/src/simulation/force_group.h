@@ -3,6 +3,7 @@
 #include "force_host.h"
 #include <rgn/motion/coordination.h>
 #include <type_traits>
+#include <variant>
 #include <vector>
 
 namespace rgn::studio::simulation {
@@ -26,6 +27,11 @@ class ForceGroup {
         std::span<const MovementEngagement> engagements;
         double duration;
     };
+    enum class Mode {
+        nominal,
+        earlyStop,
+        mixed
+    };
 
 public:
     explicit ForceGroup(CoordinationLimits limits) : limits_(limits) {}
@@ -42,6 +48,9 @@ public:
         return true;
     }
 
+    // During an active phase, a population and an explicit step select a
+    // mixed transaction. Each interrupt brakes then holds to the common
+    // nominal end. Later steps must keep supplying a current population.
     ExecutionProblem apply(std::span<const ForceGroupCommand> commands,
                            std::span<std::byte> scratch,
                            WorkBudget& work,
@@ -74,11 +83,13 @@ private:
             return problem;
         const auto& first = commands.front().command;
         const bool starting = first.kind() == MovementCommandKind::begin;
+        const bool mixed = !starting && !brake && population;
+        const auto mode = brake ? Mode::earlyStop : mixed ? Mode::mixed : Mode::nominal;
         if (brake ? first.kind() != MovementCommandKind::interrupt
                         || brake->engagements.size() != commands.size()
                   : (!starting && first.kind() != MovementCommandKind::advance
                      && first.kind() != MovementCommandKind::interrupt)
-                        || starting != bool(population) || (starting && continuation)
+                        || (starting && (!population || continuation)) || (mixed && !continuation)
                         || (first.kind() == MovementCommandKind::interrupt && !continuation))
             return unsupported();
         const auto duration = first.candidate().request().duration;
@@ -94,7 +105,7 @@ private:
             return {ExecutionIssue::invalidInput};
         if (brake && (step->end >= duration || step->end - step->begin != brake->duration))
             return failure(MovementStatus::invalidInput);
-        bool repeated = lastStep_ == step && lastEarly_ == bool(brake);
+        bool repeated = lastStep_ == step && lastMode_ == mode;
         for (std::size_t i = 0; i < commands.size(); ++i) {
             if (!work.consume(1))
                 return failure(MovementStatus::workLimit);
@@ -142,13 +153,15 @@ private:
                     return {ExecutionIssue::staleObservation};
                 auto& shadow = staged.emplace_back(host);
                 shadow.group_ = nullptr;
-                if (!brake) {
+                if (!mixed && host.state_.brake)
+                    return unsupported();
+                if (mode == Mode::nominal) {
                     const auto prepared = stage(shadow, command, step, context);
                     if (prepared.issue != ExecutionIssue::none)
                         return prepared;
                     if (shadow.state_.clock != staged.front().state_.clock)
                         return {ExecutionIssue::invalidInput};
-                } else if (host.state_.stop) {
+                } else if (brake && host.state_.stop) {
                     return unsupported();
                 }
             }
@@ -159,6 +172,12 @@ private:
             }
             if (brake) {
                 const auto checked = stageBraking(commands, staged, *population, *brake, context);
+                if (checked.issue != ExecutionIssue::none)
+                    return checked;
+            }
+            if (mixed) {
+                const auto checked =
+                    stageMixed(commands, staged, *population, *step, duration, context);
                 if (checked.issue != ExecutionIssue::none)
                     return checked;
             }
@@ -177,7 +196,7 @@ private:
                 host.normalContacts = shadow.normalContacts;
             }
             lastStep_ = step;
-            lastEarly_ = bool(brake);
+            lastMode_ = mode;
             return {};
         } catch (const std::bad_alloc&) {
             return failure(MovementStatus::memoryLimit);
@@ -383,6 +402,36 @@ private:
         return {ExecutionIssue::movementFailure, checked.status, checked.refusal};
     }
 
+    static ExecutionProblem stageStopTrace(ForceHost& host,
+                                           const MovementCommand& command,
+                                           ForceStop::Window& path,
+                                           Vec3 force,
+                                           double deadline,
+                                           bool final,
+                                           WorkContext& context) {
+        const auto receipt = host.submit(command, context);
+        if (receipt.problem.issue != ExecutionIssue::none)
+            return receipt.problem;
+        if (receipt.status != ExecutionReceiptStatus::unknown || !host.state_.stop)
+            return {ExecutionIssue::invalidInput};
+        const auto sample = path.sample(path.duration());
+        if (!host.applyTrace(path, sample.sample, nullptr, context, nullptr))
+            return host.state_.lastPhysicsProblem;
+        if (host.state_.clock != deadline
+            || (host.settings_.constraint == ForceConstraint::support && !host.state_.body.support)
+            || (final && host.state_.body.velocity != Vec3{}))
+            return {ExecutionIssue::deviation};
+        if (path.last < path.rest)
+            host.state_.appliedForce = force;
+        else if (!host.usesAirControl(host.state_.body))
+            host.state_.appliedForce = {};
+        if (final)
+            host.completeStop();
+        else
+            host.state_.receipt->observation = host.snapshot();
+        return {};
+    }
+
     ExecutionProblem stageBraking(std::span<const ForceGroupCommand> commands,
                                   std::span<ForceHost> staged,
                                   const AvoidancePopulation& population,
@@ -444,30 +493,140 @@ private:
         if (checked.status != MovementStatus::ready)
             return {ExecutionIssue::movementFailure, checked.status, checked.refusal};
         for (std::size_t i = 0; i < staged.size(); ++i) {
+            const auto result = stageStopTrace(staged[i],
+                                               commands[i].command,
+                                               paths[i],
+                                               branches[i].force_,
+                                               deadline,
+                                               true,
+                                               context);
+            if (result.issue != ExecutionIssue::none)
+                return result;
+        }
+        return {};
+    }
+
+    ExecutionProblem stageMixed(std::span<const ForceGroupCommand> commands,
+                                std::span<ForceHost> staged,
+                                const AvoidancePopulation& population,
+                                ForceGroupStep step,
+                                double duration,
+                                WorkContext& context) const {
+        const auto clock = staged.front().state_.clock;
+        const auto increment = step.end - step.begin;
+        const auto remaining = duration - step.begin;
+        const auto next = clock + increment;
+        const auto deadline = clock + remaining;
+        if (!std::isfinite(deadline) || next - clock != increment || deadline - clock != remaining)
+            return failure(MovementStatus::numericRange);
+        const bool final = step.end == duration;
+        // One suffix view per member, O(G) scratch excluding the shared sweep
+        // and callbacks. Brake coefficients are retained in the existing host
+        // state, O(1) per body; no sample lists or separate protection table.
+        using Path = std::variant<ForceTrajectory, ForceStop::Window>;
+        std::pmr::vector<Path> paths(&context.memory);
+        std::pmr::vector<CoordinatedTrace> traces(&context.memory);
+        paths.reserve(staged.size());
+        traces.reserve(staged.size());
+        for (std::size_t i = 0; i < staged.size(); ++i) {
+            if (!context.work.consume(1))
+                return failure(MovementStatus::workLimit);
+            auto& host = staged[i];
+            const auto& entry = commands[i];
+            const auto observed = host.snapshot();
+            if (entry.command.kind() == MovementCommandKind::interrupt) {
+                if (final && observed.version >= std::numeric_limits<std::uint64_t>::max() - 1)
+                    return failure(MovementStatus::numericRange);
+                const auto prepared = prepareMixedBrake(host, observed, remaining, context);
+                if (prepared.issue != ExecutionIssue::none)
+                    return prepared;
+                const auto& brake = *host.state_.brake;
+                const auto end = brake.elapsed + remaining;
+                if (!std::isfinite(end) || end - brake.elapsed != remaining)
+                    return failure(MovementStatus::numericRange);
+                paths.emplace_back(std::in_place_type<ForceStop::Window>,
+                                   brake.motion,
+                                   brake.duration,
+                                   brake.elapsed,
+                                   end,
+                                   remaining);
+            } else {
+                paths.emplace_back(
+                    std::in_place_type<ForceTrajectory>, host.state_.motion, step.begin, duration);
+            }
+            auto& path =
+                std::visit([](auto& view) -> MovementTrajectory& { return view; }, paths.back());
+            traces.push_back({entry.neighborIndex, observed, path, entry.trackingError});
+        }
+        const auto checked = verifyCoordinatedTraces(population, traces, limits_, context);
+        if (checked.status != MovementStatus::ready)
+            return {ExecutionIssue::movementFailure, checked.status, checked.refusal};
+        for (std::size_t i = 0; i < staged.size(); ++i) {
+            if (!context.work.consume(1))
+                return failure(MovementStatus::workLimit);
             auto& host = staged[i];
             const auto& command = commands[i].command;
-            const auto receipt = host.submit(command, context);
-            if (receipt.problem.issue != ExecutionIssue::none)
-                return receipt.problem;
-            if (receipt.status != ExecutionReceiptStatus::unknown || !host.state_.stop)
-                return {ExecutionIssue::invalidInput};
-            if (!host.applyTrace(
-                    paths[i], branches[i].sample(request.duration), nullptr, context, nullptr))
-                return host.state_.lastPhysicsProblem;
-            if (host.state_.clock != deadline || host.state_.body.velocity != Vec3{}
-                || (host.settings_.constraint == ForceConstraint::support
-                    && !host.state_.body.support))
-                return {ExecutionIssue::deviation};
-            if (!host.usesAirControl(host.state_.body))
-                host.state_.appliedForce = {};
-            host.completeStop();
+            if (command.kind() == MovementCommandKind::advance) {
+                const auto applied = stage(host, command, step, context);
+                if (applied.issue != ExecutionIssue::none)
+                    return applied;
+                if (host.state_.clock != next)
+                    return {ExecutionIssue::deviation};
+                continue;
+            }
+            const auto& brake = *host.state_.brake;
+            const auto end = brake.elapsed + increment;
+            if (!std::isfinite(end) || end - brake.elapsed != increment)
+                return failure(MovementStatus::numericRange);
+            ForceStop::Window path(brake.motion, brake.duration, brake.elapsed, end, increment);
+            const auto applied =
+                stageStopTrace(host, command, path, brake.force, next, final, context);
+            if (applied.issue != ExecutionIssue::none)
+                return applied;
+            host.state_.elapsed = step.end;
+            if (host.state_.brake) {
+                host.state_.brake->elapsed = end;
+                host.state_.brake->version = host.state_.version;
+            }
         }
+        return {};
+    }
+
+    static ExecutionProblem prepareMixedBrake(ForceHost& host,
+                                              const MovementObservation& observed,
+                                              double remaining,
+                                              WorkContext& context) {
+        if (const auto& brake = host.state_.brake) {
+            if (brake->source != observed.source || brake->version != observed.version)
+                return {ExecutionIssue::staleObservation};
+            if (brake->duration > brake->elapsed + remaining)
+                return unsupported();
+            return {};
+        }
+        host.state_.lastPhysicsProblem = {};
+        try {
+            host.state_.brake =
+                host.prepareHeldBrake(observed.state, observed.time, remaining, context);
+        } catch (const std::bad_alloc&) {
+            throw;
+        } catch (...) {
+            if (host.state_.lastPhysicsProblem.issue != ExecutionIssue::none)
+                return host.state_.lastPhysicsProblem;
+            return failure(context.work.exhausted() ? MovementStatus::workLimit
+                                                    : MovementStatus::callbackFailure);
+        }
+        if (context.work.exhausted())
+            return failure(MovementStatus::workLimit);
+        if (!host.state_.brake)
+            return host.state_.lastPhysicsProblem.issue != ExecutionIssue::none
+                       ? host.state_.lastPhysicsProblem
+                       : unsupported();
         return {};
     }
 
     const CoordinationLimits limits_;
     std::span<ForceHost* const> hosts_;
     std::optional<ForceGroupStep> lastStep_;
-    bool lastEarly_{};
+    Mode lastMode_{Mode::nominal};
 };
 } // namespace rgn::studio::simulation

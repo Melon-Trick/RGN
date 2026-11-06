@@ -285,8 +285,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   frontière commune sur l'hôte synchronisé. Le
   [retrait D100](docs/kernel.md#coordination-permit-revocation) ferme une
   offre et conserve la protection déjà engagée jusqu'à son endpoint
-  observé. Les fenêtres de bascule, les branches mixtes, le retrait
-  entre plusieurs inscriptions et les autres hôtes restent ouverts.
+  observé. Le [freinage mixte D101](docs/kernel.md#coordination-mixed-braking)
+  maintient les membres arrêtés pendant les avances des autres jusqu'à
+  la frontière commune. Les fenêtres de bascule, le retrait entre
+  plusieurs inscriptions et les autres hôtes restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

@@ -680,10 +680,6 @@ int main() {
         || !axes.angularVelocity || axes.angularVelocity->y <= 0
         || axes.configuration != rgn::SourceRevision{65, 1})
         return 109;
-    rgn::CoordinationPermitRegistration permit(301);
-    if (permit.state() != rgn::CoordinationPermitState::idle
-        || permit.revoke({301, 1}) != rgn::MovementStatus::stale || permit.protectedUntil())
-        return 110;
     auto smoothingValues = navigationOptions;
     smoothingValues.smoothing = rgn::SmoothingSettings{
         std::string(rgn::smoothingAlgorithms::greedyShortcut), 4, 4, 1, 0, 8192, 8192};
@@ -916,5 +912,13 @@ int main() {
             .status
         != rgn::MovementStatus::invalidInput)
         return 109;
+    rgn::CoordinationPermitRegistration permit(301);
+    if (permit.state() != rgn::CoordinationPermitState::idle
+        || permit.revoke({301, 1}) != rgn::MovementStatus::stale || permit.protectedUntil())
+        return 110;
+    if (rgn::verifyCoordinatedTraces(*bounded.population, {}, {2, 2, 65536, 8}, coordinationWork)
+            .status
+        != rgn::MovementStatus::invalidInput)
+        return 111;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }
