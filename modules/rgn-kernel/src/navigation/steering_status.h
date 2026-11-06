@@ -18,6 +18,7 @@ inline MovementStatus movementStatus(SteeringStatus status) {
         case SteeringStatus::missingDisplacementPrediction:
         case SteeringStatus::missingRegionCandidate:
         case SteeringStatus::missingFormationTarget:
+        case SteeringStatus::missingFieldSample:
             return MovementStatus::missingData;
         case SteeringStatus::staleTarget:
         case SteeringStatus::staleFacing:

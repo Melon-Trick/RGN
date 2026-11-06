@@ -10,6 +10,7 @@
 #include <rgn/motion/passing_side.h>
 #include <rgn/motion/steering_section.h>
 #include <rgn/motion/steering_field.h>
+#include <rgn/motion/surface_steering.h>
 #include <rgn/motion/traffic_steering.h>
 #include <rgn/motion/queue.h>
 #include <rgn/motion/yield.h>
@@ -247,6 +248,15 @@ struct LocalFixture {
                                        : demonstration::flying({4, 10, 6, 2}, {1, 0, 0}, 20))
                     .build({125, 1})
                     .model) {
+        require(bool(model), "construct local movement model");
+        configuration = configurationFor(setup);
+        builder.body({1}, world).configuration(*configuration);
+        intent.target.position = {4, ground ? 0. : 5., 0};
+        intent.linear = steeringAlgorithms::seek;
+        if (ground)
+            plane = AvoidanceVelocityPlane{{0, 1, 0}, 0, 0};
+    }
+    static NavigationConfiguration configurationFor(const LocalSetup& setup) {
         NavigationSettings settings{
             std::string(searchAlgorithms::aStar),
             {1, 1, 8192},
@@ -274,13 +284,8 @@ struct LocalFixture {
                           .common(settings, {126, 1})
                           .requestPolicy({})
                           .resolve({127, 1}, 32);
-        require(result.configuration.has_value() && model, "configure local force steering");
-        configuration = std::move(result.configuration);
-        builder.body({1}, world).configuration(*configuration);
-        intent.target.position = {4, ground ? 0. : 5., 0};
-        intent.linear = steeringAlgorithms::seek;
-        if (ground)
-            plane = AvoidanceVelocityPlane{{0, 1, 0}, 0, 0};
+        require(result.configuration.has_value(), "configure local force steering");
+        return std::move(*result.configuration);
     }
     AvoidancePopulationBuild population() {
         WorkContext scratch{navigation, memory};
@@ -2071,6 +2076,290 @@ void fieldMotion() {
     }
 }
 
+SteeringFieldObservation surfaceObservation(const MovementObservation& body) {
+    return {body, {{LocalFixture::frame, body.time}, {160, 1}}};
+}
+
+void advanceSurfacePhase(LocalFixture& f, const SteeringPlaneRequest& normal) {
+    f.intent = {};
+    f.intent.normal = normal;
+    f.intent.drive = SteeringDriveRequest{
+        steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{.75, 0, 0}}, normal.target.epoch};
+    if (!f.execution) {
+        f.firstPhase();
+        return;
+    }
+    const auto next = f.continuePhase(true);
+    require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                && next.proposal.command->execution() == LocalFixture::grant,
+            "the resampled plane keeps the original movement authority");
+    f.settle(*next.proposal.command, ExecutionEvent::began);
+    f.advancePhase(true);
+}
+
+void surfaceDistanceMotion() {
+    LocalSetup setup;
+    setup.plane = SteeringPlaneSettings{.75};
+    LocalFixture f(false, {}, 12, setup);
+    const auto origin = f.host.snapshot().state.position - Vec3{.5, 0, .5};
+    const auto normal = *Vec3{1, 0, 1}.unit();
+    const double desired = .45;
+    for (unsigned phase = 0; phase < 2; ++phase) {
+        const auto before = f.host.snapshot();
+        const auto current = surfaceObservation(before);
+        const auto distance = dot(before.state.position - origin, normal);
+        const SteeringSurfaceReference sample{
+            current, SteeringSurfacePlane{before.state.position - normal * distance, normal}};
+        const auto resolved = followSurface(sample, current, desired, f.navigation);
+        require(resolved.normal.has_value(), "the host observes the oblique wall");
+        advanceSurfacePhase(f, *resolved.normal);
+        const auto after = f.host.snapshot();
+        require(std::abs(dot(after.state.position - origin, normal) - desired)
+                        < std::abs(distance - desired)
+                    && after.state.position.x > before.state.position.x
+                    && after.owner == LocalFixture::grant,
+                "measured wall distance converges while the agent moves tangentially");
+    }
+    const auto end = settleSpatialStop(f);
+    const auto distance = dot(end.state.position - origin, normal);
+    require(!end.owner && end.state.velocity == Vec3{} && std::abs(distance - desired) < .08,
+            "wall tracking settles at the observed stop under the same authority");
+    std::printf("surface distance=%.9f steps=%llu\n",
+                distance,
+                static_cast<unsigned long long>(f.host.physicsSteps));
+}
+
+void terrainClearanceMotion() {
+    LocalSetup setup;
+    setup.plane = SteeringPlaneSettings{.75};
+    LocalFixture f(false, {}, 12, setup);
+    const auto origin = f.host.snapshot().state.position;
+    const TerrainFollowingSettings settings{{0, 1, 0}, .75, .5};
+    const auto height = [&](double x) {
+        return origin.y - settings.clearance + (x - origin.x) * .5;
+    };
+    for (unsigned phase = 0; phase < 3; ++phase) {
+        const auto before = f.host.snapshot();
+        const auto current = surfaceObservation(before);
+        const auto position = before.state.position;
+        const SteeringSurfaceReference sample{
+            current,
+            SteeringSurfacePlane{{position.x, height(position.x), position.z}, {-.5, 1, 0}}};
+        const auto resolved = followTerrain(sample, current, settings, f.navigation);
+        require(resolved.normal.has_value(), "the host observes a finite sloping terrain plane");
+        advanceSurfacePhase(f, *resolved.normal);
+        const auto after = f.host.snapshot();
+        require(after.state.position.x > position.x && after.state.position.y > position.y
+                    && std::abs(after.state.position.y - height(after.state.position.x)
+                                - settings.clearance)
+                           < 1e-7
+                    && after.owner == LocalFixture::grant,
+                "actual climb over the slope preserves vertical clearance");
+    }
+    const auto observed = f.host.snapshot();
+    const auto current = surfaceObservation(observed);
+    const auto missing = followTerrain({current, {}}, current, settings, f.navigation);
+    require(missing.status == SteeringStatus::missingFieldSample && !missing.normal,
+            "a lost terrain sample does not supply a new command");
+    const auto end = settleSpatialStop(f);
+    const auto clearance = end.state.position.y - height(end.state.position.x);
+    require(!end.owner && end.state.velocity == Vec3{}
+                && std::abs(clearance - settings.clearance) < 1e-7,
+            "the last proved brake preserves clearance after loss of coverage");
+    std::printf("terrain clearance=%.9f steps=%llu\n",
+                clearance,
+                static_cast<unsigned long long>(f.host.physicsSteps));
+}
+
+// An authored contact patch constrains the reference point to a fixed
+// vertical plane. BoxBodyWorld still verifies the full physical envelope.
+// Only continuous contact is supported here. No landing or wall acquisition.
+class WallContactWorld final : public ForceWorld, public GroundContacts {
+public:
+    explicit WallContactWorld(Aabb patch)
+        : geometry_({1}, LocalFixture::source, {0, -10, 0}, {.2, .2, .2}, false, 0, 24),
+          patch_(patch) {}
+    static constexpr MovementSupport grip{2};
+    const BodyBoxes& shape() const noexcept {
+        return geometry_.shape;
+    }
+    SourceRevision revision() const noexcept override {
+        return geometry_.revision();
+    }
+    Vec3 gravity() const noexcept override {
+        return geometry_.gravity();
+    }
+    double plane() const noexcept override {
+        return patch_.minimum().x;
+    }
+    std::optional<MovementSupport> contact(Vec3 position, Vec3 velocity) const override {
+        if (velocity.x != 0 || patch_.classify(position) != PointRelation::inside)
+            return {};
+        return grip;
+    }
+    bool covers(const Aabb& box) const override {
+        return patch_.classify(box.minimum()) == PointRelation::inside
+               && patch_.classify(box.maximum()) == PointRelation::inside;
+    }
+    MovementBodyCheck
+    validateActual(MovementBody body, MovementTrajectory& path, WorkContext& context) override {
+        if (!context.work.consume(1))
+            return geometry_.answer(MovementStatus::workLimit);
+        const auto whole = path.bounds(0, path.duration());
+        if (whole.status != MovementStatus::ready)
+            return geometry_.answer(whole.status);
+        if (!whole.bounds || !covers(*whole.bounds))
+            return geometry_.answer(MovementStatus::refused, MovementRefusal::support);
+        return geometry_.validateActual(body, path, context);
+    }
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& path,
+                               WorkContext& context) override {
+        const auto& request = candidate.request();
+        const auto& program = candidate.program();
+        if (program.contact != MovementContact::continuousSupport
+            || program.initialVelocityChange != Vec3{} || program.terminalVelocityChange != Vec3{}
+            || request.initial.hostState != 0 || request.terminal.hostState != 0)
+            return geometry_.answer(MovementStatus::unsupported, MovementRefusal::capability);
+        if (request.initial.support != grip || request.terminal.support != grip)
+            return geometry_.answer(MovementStatus::refused, MovementRefusal::support);
+        return validateActual(request.body, path, context);
+    }
+
+private:
+    BoxBodyWorld geometry_;
+    Aabb patch_;
+};
+
+void climbingMotion() {
+    for (const bool blocked : {false, true}) {
+        WallContactWorld scene(*Aabb::fromCorners({0, -1, -2}, {0, blocked ? .125 : 2., 2}));
+        const LinearNeighbor neighbor(scene.shape(), localNeighbor(true, {}, 8));
+        ForceHost host(scene,
+                       scene,
+                       {1},
+                       {{}, {}, WallContactWorld::grip, 0},
+                       settings(1000, 4, ForceConstraint::support),
+                       nullptr,
+                       nullptr,
+                       &neighbor,
+                       ForceLocalSettings{LocalFixture::frame, 124, 1});
+        ForceSteeringWorld world(host);
+        const auto model =
+            MovementBuilder()
+                .kinematics({4, 10, 6, 2}, MovementMetric::spatial)
+                .objective({1, 0, 0})
+                .contacts(MovementContact::continuousSupport, EndpointSupport::required)
+                .velocityTransfer({})
+                .controlAcceleration(20)
+                .build({159, 1})
+                .model;
+        require(bool(model), "host supplies a continuous contact movement");
+        const auto configuration = LocalFixture::configurationFor({});
+        NavigationBuilder builder;
+        builder.body({1}, world).configuration(configuration);
+        SteeringRegistry registry;
+        Memory memory;
+        WorkBudget navigation(credits), physics(credits);
+        WorkContext scratch{navigation, memory}, physical{physics, memory};
+        std::optional<MovementExecution> execution;
+        const auto submit = [&](const MovementCommand& command, ExecutionEvent event) {
+            const auto receipt = host.submit(command, physical);
+            require(receipt.status == ExecutionReceiptStatus::applied
+                        && execution->acknowledge(receipt).event == event,
+                    "the wall motion uses the original receipt protocol");
+        };
+        for (unsigned phase = 0; phase < 3; ++phase) {
+            const auto before = host.snapshot();
+            const auto current = surfaceObservation(before);
+            const SteeringVectorSample guide{current, Vec3{.5, .75, phase == 0 ? 0. : .25}};
+            const ClimbSupportSample support{{current, WallContactWorld::grip, {1, 0, 0}},
+                                             model->revision()};
+            const auto result =
+                climbDirection(guide, support, current, model->revision(), navigation);
+            require(result.drive.has_value(), "the observed body has the authorized wall contact");
+            SteeringComposition intent{};
+            intent.drive = result.drive;
+            const auto sample = neighbor.sample(before, scratch);
+            require(sample.population.has_value(), "a coherent wall neighborhood is available");
+            const AvoidancePhaseInput avoidance{
+                *sample.population, 0, {}, nullptr, true, AvoidanceVelocityPlane{{1, 0, 0}, 0, 0}};
+            if (phase == 0) {
+                const auto built = builder.buildSteeringExecution(execution,
+                                                                  world,
+                                                                  model,
+                                                                  registry,
+                                                                  intent,
+                                                                  before,
+                                                                  .5,
+                                                                  LocalFixture::grant,
+                                                                  navigation,
+                                                                  memory,
+                                                                  &avoidance,
+                                                                  world.boundaryPermit());
+                if (blocked) {
+                    require(built.status == MovementStatus::refused
+                                && built.refusal == MovementRefusal::support && !execution
+                                && host.appliedCommands == 0 && host.physicsSteps == 0,
+                            "finite wall contact refuses the unsupported phase before effect");
+                    break;
+                }
+                require(built.status == MovementStatus::ready && execution,
+                        "the host admits a supported climb");
+                const auto start = execution->propose(before, .125);
+                require(start.command.has_value(), "publish the first climb command");
+                submit(*start.command, ExecutionEvent::began);
+            } else {
+                const auto next = builder.continueSteeringExecution(*execution,
+                                                                    world,
+                                                                    model,
+                                                                    registry,
+                                                                    intent,
+                                                                    before,
+                                                                    .5,
+                                                                    &avoidance,
+                                                                    world.boundaryPermit());
+                require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                            && next.proposal.command->execution() == LocalFixture::grant,
+                        "refresh the wall observation without transferring authority");
+                submit(*next.proposal.command, ExecutionEvent::began);
+            }
+            for (unsigned step = 0; step < 4; ++step) {
+                const auto move = execution->propose(host.snapshot(), .125);
+                require(move.command.has_value(), "advance the supported climb");
+                submit(*move.command, ExecutionEvent::advanced);
+                const auto observed = host.snapshot();
+                require(observed.state.position.x == 0
+                            && observed.state.support == WallContactWorld::grip
+                            && observed.state.position.y > before.state.position.y,
+                        "independently integrated motion stays attached and climbs");
+            }
+        }
+        if (blocked)
+            continue;
+        require(execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+                "request an observed wall stop");
+        const auto stop = execution->propose(host.snapshot(), .125);
+        require(stop.command.has_value(), "wall braking command is available");
+        const auto pending = host.submit(*stop.command, physical);
+        require(execution->acknowledge(pending).event == ExecutionEvent::awaitingReceipt,
+                "wall braking remains owned until settled");
+        for (unsigned step = 0; step < 8 && host.snapshot().owner; ++step)
+            host.safetyTick(.125, physical);
+        const auto receipt =
+            host.reconcile(stop.command->execution(), stop.command->sequence(), physical);
+        const auto end = host.snapshot();
+        require(execution->acknowledge(receipt).event == ExecutionEvent::interrupted && !end.owner
+                    && end.state.support == WallContactWorld::grip && end.state.velocity == Vec3{}
+                    && end.state.position.x == 0 && end.state.position.y > .75
+                    && end.state.position.z > 0,
+                "braking settles on the same wall with no support loss");
+        std::printf("climb height=%.9f steps=%llu\n",
+                    end.state.position.y,
+                    static_cast<unsigned long long>(host.physicsSteps));
+    }
+}
+
 void avoidRegionExit() {
     for (const bool ground : {true, false}) {
         LocalFixture f(ground);
@@ -3114,6 +3403,12 @@ int main(int argc, char** argv) {
             mergingMotion(true);
         else if (category == "field-motion")
             fieldMotion();
+        else if (category == "surface-distance")
+            surfaceDistanceMotion();
+        else if (category == "terrain-clearance")
+            terrainClearanceMotion();
+        else if (category == "climbing-motion")
+            climbingMotion();
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

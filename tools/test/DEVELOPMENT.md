@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+T25g reconstruit `rgn.steering-target-contracts`,
+`rgn.steering-axes-contracts`, `rgn.steering-execution-contracts`
+et `rgn.studio-force`. Filtres noyau
+`^rgn[.](steering-target-(surface-guidance|climbing-support|field-samples|section-contracts)$|steering-axes-plane-|steering-execution-(plane-|vertical-|continuation-))`
+et Studio
+`^rgn[.]studio-force-(surface-distance$|terrain-clearance$|climbing-motion$|field-motion$|lane-motion$|corridor-handoff$|local-)`.
+Les entrées existantes de translation du catalogue sont revérifiées avec
+`^rgn[.]steering-(axes|execution)-(drive-|acceleration-|brake-)`.
+Sous ASan/UBSan, exécuter `surface-guidance` et `climbing-support`
+dans `rgn.steering-target-sanitized`, puis `surface-distance`,
+`terrain-clearance` et `climbing-motion` dans
+`rgn.studio-force-sanitized`.
+
 T25f reconstruit `rgn.search-contracts`, `rgn.incremental-contracts`,
 `rgn.movement-graph-contracts`, `rgn.steering-target-contracts` et
 `rgn.studio-force`. Filtres noyau

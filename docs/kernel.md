@@ -7590,6 +7590,73 @@ aussi sous ASan et UBSan. Le formatage, le nommage et le
 catalogue des 126 intentions sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="surface-steering"></a>
+
+## Distance de surface, garde au relief et direction de grimpe — T25g
+
+Le guide fournit un point et une normale orientée pour
+l'observation exacte du corps. Une absence de couverture
+est explicite. FOLLOW_SURFACE propose à MAINTAIN_PLANE
+la distance signée au plan tangent local. La correction
+conserve la composante tangentielle de la vitesse de base
+avant régulation. Le résolveur prend un crédit.
+
+TERRAIN_FOLLOW reçoit un axe d'élévation et une garde
+exprimée le long de cet axe. Pour une normale unitaire
+`n` et un axe unitaire `u`, la distance au plan vaut
+`garde × dot(n, u)`. Le mouvement tangent maintient alors
+la garde axiale sur une pente plane. Un alignement sous
+le seuil configuré refuse la projection. Le guide et
+la correction se recalculent aux frontières des phases.
+Le résolveur prend un crédit. Cette méthode qualifie une
+observation locale. L'anticipation et le franchissement
+de crêtes demandent une couverture et une préparation
+supplémentaires.
+
+CLIMB_DIRECTION compose SURFACE_FLOW avec une autorisation
+de mouvement déclarée par l'hôte. Le support observé et
+la révision du modèle autorisé doivent correspondre.
+L'appelant utilise le même modèle pour l'admission. Le
+noyau projette la direction demandée sur le support.
+Il n'infère aucune capacité d'adhérence ni de transition
+de contact. Le résolveur prend trois crédits. Les trois
+résolveurs font O(1) travail et mémoire locale sans
+allocation. Les requêtes hôtes, la régulation et la
+validation physique sont comptées séparément.
+
+Les requêtes locales de Detour bornent la géométrie
+consultée. Miki et ses coauteurs distinguent la mesure
+à distance du contact. Bretl montre le rôle du contact
+et de l'équilibre sur paroi. Le suivi de terrain ArduPilot
+distingue la garde relative et l'anticipation. Une
+altitude figée ne suivrait pas la pente. Un modèle
+générique de grimpe imposerait des hypothèses de contact
+et d'actionnement à tous les hôtes.
+[Detour, dtNavMeshQuery](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Miki et al., Perceptive Locomotion](https://doi.org/10.1126/scirobotics.abk2822) ·
+[Bretl, Free-Climbing Robot](https://ai.stanford.edu/~latombe/papers/ijrr-bretl-06/paper.pdf) ·
+[ArduPilot, Terrain Following](https://www.ardupilot.org/plane/docs/common-terrain-following.html)
+
+Dans Studio, le suivi d'un plan oblique converge vers
+0,45 unité de distance signée et s'arrête à 0,462070
+après 10 pas. La montée sur une pente de 0,5 conserve
+une garde axiale de 0,75 unité après 14 pas. La perte
+du sample appelle le repli précédemment admis.
+Sur la paroi de contact fixe, l'acteur monte de
+1,011616 unité et garde le support après 14 pas.
+L'hôte de forces exerce un contact continu sur une
+paroi finie et contrôle le corps entier. Une paroi
+trop courte refuse la phase avant effet. L'acquisition
+de contact et le passage entre supports restent ouverts.
+
+Les cinq nouvelles catégories et 38 régressions ciblées
+passent sous Windows et Linux. Les cinq catégories passent
+aussi sous ASan et UBSan. Les régressions incluent les
+primitives de translation déjà implémentées dont les
+entrées du catalogue ont été rectifiées. Le formatage
+et le nommage des fichiers touchés sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

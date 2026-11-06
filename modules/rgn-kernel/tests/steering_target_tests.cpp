@@ -7,6 +7,7 @@
 #include <rgn/motion/queue.h>
 #include <rgn/motion/steering_section.h>
 #include <rgn/motion/steering_field.h>
+#include <rgn/motion/surface_steering.h>
 #include <rgn/motion/traffic_steering.h>
 #include <rgn/motion/yield.h>
 #include "support/tracking_resource.h"
@@ -1245,6 +1246,73 @@ void fieldSamples() {
         "a field separates zero, missing coverage, support and dated samples");
 }
 }
+namespace {
+void surfaceGuidance() {
+    Fixture f;
+    f.observed.position = {0, 1, 0};
+    const MovementObservation body{{1}, {158, 1}, 1, f.epoch.time, f.observed, {}};
+    const SteeringFieldObservation current{body, {f.epoch, {157, 1}}};
+    const SteeringSurfaceReference slope{current, SteeringSurfacePlane{{}, {-1, 1, 0}}};
+    WorkBudget work(8), empty(0);
+    const auto surface = followSurface(slope, current, -.25, work);
+    const auto terrain = followTerrain(slope, current, {{0, 2, 0}, 1, .5}, work);
+    const auto absent = followSurface({current, {}}, current, 0, work);
+    const auto reversed = followTerrain(slope, current, {{0, -1, 0}, 1, .5}, work);
+    const auto verticalWall = followTerrain(
+        {current, SteeringSurfacePlane{{}, {1, 0, 0}}}, current, {{0, 1, 0}, 1, .5}, work);
+    const auto limited = followSurface(slope, current, 0, empty);
+    auto newer = current;
+    ++newer.epoch.guide.revision;
+    const auto stale = followTerrain(slope, newer, {{0, 1, 0}, 1, .5}, work);
+    require(surface.normal && surface.normal->target.signedDistance == -.25 && terrain.normal
+                && std::abs(terrain.normal->target.signedDistance - std::sqrt(.5)) < 1e-14
+                && absent.status == SteeringStatus::missingFieldSample && !absent.normal
+                && reversed.status == SteeringStatus::incompatibleAxis && !reversed.normal
+                && verticalWall.status == SteeringStatus::incompatibleAxis && !verticalWall.normal
+                && limited.status == SteeringStatus::workLimit && !limited.normal
+                && stale.status == SteeringStatus::staleTarget && !stale.normal && work.used() == 6,
+            "signed surface distance and axial terrain clearance are distinct and dated");
+    f.settings.plane = SteeringPlaneSettings{1};
+    SteeringComposition intent{};
+    intent.normal = terrain.normal;
+    intent.drive = SteeringDriveRequest{
+        steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{.5, 0, 0}}, f.epoch};
+    WorkBudget regulation(32);
+    const auto steered =
+        f.registry.compose(intent, f.observed, .5, f.settings, regulation, f.memory, f.epoch);
+    require(steered.velocity && near(*steered.velocity, {.25, .25, 0}),
+            "travel preserves clearance along the elevation axis on the slope");
+}
+void climbingSupport() {
+    Fixture f;
+    f.observed.support = MovementSupport{8};
+    const MovementObservation body{{1}, {158, 1}, 1, f.epoch.time, f.observed, {}};
+    const SteeringFieldObservation current{body, {f.epoch, {157, 1}}};
+    const SourceRevision model{159, 1};
+    const SteeringVectorSample vector{current, Vec3{.25, .75, -.125}};
+    const SteeringSurfaceSample surface{current, {8}, {2, 0, 0}};
+    WorkBudget work(24), limited(2);
+    const auto climbing = climbDirection(vector, {surface, model}, current, model, work);
+    const auto forbidden = climbDirection(vector, {surface, {}}, current, model, work);
+    const auto otherModel = climbDirection(vector, {surface, model}, current, {159, 2}, work);
+    const auto noSample = climbDirection({current, {}}, {surface, model}, current, model, work);
+    const auto exhausted = climbDirection(vector, {surface, model}, current, model, limited);
+    auto detached = body;
+    detached.state.support.reset();
+    const SteeringFieldObservation airborne{detached, current.epoch};
+    const auto noSupport = climbDirection(
+        {airborne, vector.velocity}, {{airborne, {8}, {2, 0, 0}}, model}, airborne, model, work);
+    require(climbing.drive
+                && std::get<SteeringVelocityTarget>(climbing.drive->target).velocity
+                       == Vec3{0, .75, -.125}
+                && forbidden.status == SteeringStatus::incompatibleAxis && !forbidden.drive
+                && otherModel.status == SteeringStatus::staleTarget && !otherModel.drive
+                && noSample.status == SteeringStatus::missingFieldSample && !noSample.drive
+                && exhausted.status == SteeringStatus::workLimit && !exhausted.drive
+                && noSupport.status == SteeringStatus::incompatibleAxis && !noSupport.drive,
+            "climbing requires exact support, coverage and host permission for the selected model");
+}
+}
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "one target category");
@@ -1303,6 +1371,10 @@ int main(int argc, char** argv) {
             mergeOpenings();
         else if (name == "field-samples")
             fieldSamples();
+        else if (name == "surface-guidance")
+            surfaceGuidance();
+        else if (name == "climbing-support")
+            climbingSupport();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

@@ -305,6 +305,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25f](docs/kernel.md#steering-fields) partage un champ de destination
   sur un graphe borné et compose des champs hôtes datés avec le suivi
   tangent. Le découpage en tuiles et la réparation du champ restent ouverts.
+  [T25g](docs/kernel.md#surface-steering) qualifie le maintien d'une
+  distance signée, la garde sur une pente et la progression en contact
+  continu sur une paroi fixe. Les transitions de contact restent ouvertes.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.
