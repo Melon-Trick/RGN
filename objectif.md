@@ -5,61 +5,63 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T26c — Descente de gradient pour le smoothing
+## Tâche courante — T26d — Sélection du smoothing dans Studio
 
 ### Contexte et exigences
 
-U03, U04, U07, U19, U20 et U24 demandent
-une descente de gradient utilisable seule et
-en chaîne. T26b fournit le raccord `reshape`
-pour proposer des nœuds internes sous permission,
-avec validation physique, jonctions protégées,
-coût exact et publication atomique.
+U04, U16, U19 et U24 demandent des stratégies
+utilisables seules et en composition. Le noyau
+expose greedy shortcut, Catmull–Rom centripète
+et la descente de gradient. Le format de scène
+Studio sélectionne une seule clé et le raccord
+hôte n'expose pas encore la permission de
+modifier les nœuds. Studio doit permettre de
+choisir et de qualifier ces passes avec les
+mêmes contrats qu'un consommateur C++.
 
-### P01 — Optimisation locale sous les contraintes du trajet
+### P01 — Générer le profil depuis le format propriétaire
 
-Comparer un gradient géométrique local sur
-les positions internes, une optimisation avec
-champ de distance et une méthode covariante.
-Le premier peut fonctionner avec les données
-du trajet existant. Un champ de distance demande
-une capacité hôte explicite et une couverture
-suffisante. Une méthode covariante demande
-une métrique et une résolution supplémentaires.
-Évaluer une énergie discrète de régularité
-avec fidélité au trajet, un déplacement borné
-et un nombre d'itérations et de crédits explicite.
-Les fenêtres conservent leurs extrémités et leur
-autorité. Le balayage vérifie la proposition
-physique comme dans les autres passes.
+Comparer une liste ordonnée dans le format
+de scène existant, une sélection indépendante
+dans l'interface et un nouveau parseur en
+exécution. La liste préserve l'ordre et se
+génère avec les données actuelles. L'interface
+doit lire les mêmes valeurs résolues et
+passer par le circuit d'édition existant.
+Conserver la clé unique des scènes antérieures.
+Une sélection ne confère aucun droit. Le
+profil porte les limites et paramètres, tandis
+que l'hôte déclare séparément la permission
+et ses modèles.
 
-Dolgov et al. affinent une trajectoire issue d'une
-recherche par optimisation numérique. Zucker et al.
-séparent les termes de régularité et d'obstacle.
-Quinlan et Khatib décrivent la déformation locale
-d'un chemin à partir d'une route existante, avec
-une notion explicite de dégagement. Ces sources
-motivent la séparation du calcul de proposition,
-de la couverture géométrique et de l'admission.
-[Dolgov et al., Practical Search Techniques](https://ai.stanford.edu/~ddolgov/papers/dolgov_gpp_stair08.pdf) ·
-[Zucker et al., CHOMP](https://publications.ri.cmu.edu/chomp-covariant-hamiltonian-optimization-for-motion-planning) ·
-[Quinlan et Khatib, Elastic Bands](https://khatib.stanford.edu/publications/pdfs/Quinlan_1993_ICRA.pdf)
+RFC 8259 définit l'ordre des tableaux JSON.
+CMake expose le type et l'accès indexé au
+moment de la génération. MoveIt 2 configure
+ses passes par ordre, avec des responsabilités
+distinctes. Ces références motivent une liste
+explicite, une validation typée et une seule
+configuration effective.
+[RFC 8259, JSON](https://www.rfc-editor.org/rfc/rfc8259) ·
+[CMake, string(JSON)](https://cmake.org/cmake/help/v3.25/command/string.html#json) ·
+[MoveIt 2, Planning Pipeline](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html)
 
 ### Critères de fin
 
-1. Définir l'énergie, les unités, le pas, la limite
-   de déplacement et les critères d'arrêt.
-2. Vérifier l'amélioration mesurée, les cas
-   dégénérés et les quotas sans élargir le trajet
-   admis.
-3. Qualifier la stratégie seule et en chaîne
-   sous le même modèle physique et la même
-   autorité. Vérifier les refus et les protections.
-4. Documenter les limites du gradient local et
-   la couverture réelle.
+1. Charger et exposer une stratégie unique et
+   une chaîne, avec quotas et paramètres validés
+   par le même profil C++.
+2. Distinguer la permission de remodeler des
+   clés de sélection et préserver les refus.
+3. Exercer une scène Studio avec Catmull–Rom et
+   gradient, seul ou en chaîne selon le scénario,
+   jusqu'au mouvement observé. Vérifier l'édition
+   et la présentation du résultat.
+4. Documenter le format et ses limites. Les
+   autres passes U24 restent à qualifier.
 
 ### Prochaine action
 
-Définir une énergie et un pas vérifiables sur
-des nœuds ordonnés, puis raccorder les propositions
-au service physique de T26b.
+Auditer la génération de `journey.json`, les
+paramètres affichés, et le transfert de la
+proposition vers l'autorité. Ajouter le raccord
+et les scénarios ciblés.
