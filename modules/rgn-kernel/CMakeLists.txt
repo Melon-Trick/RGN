@@ -39,6 +39,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/strafe.cpp src/motion/steering/algorithms/face_target.cpp
     src/motion/steering/algorithms/face_velocity.cpp src/motion/steering/algorithms/look_ahead.cpp
     src/motion/steering/algorithms/match_attitude.cpp
+    src/motion/steering/algorithms/maintain_plane.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -223,7 +224,8 @@ if(BUILD_TESTING)
     add_executable(rgn.steering-axes-contracts tests/steering_composition_tests.cpp)
     target_link_libraries(rgn.steering-axes-contracts PRIVATE RGN::Kernel)
     foreach(category axes composition configuration validity resources velocity-heading velocity-validity
-            look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base)
+            look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base
+            plane-distance plane-composition plane-validity)
         add_test(NAME "rgn.steering-axes-${category}" COMMAND rgn.steering-axes-contracts "${category}")
         set_tests_properties("rgn.steering-axes-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -235,7 +237,8 @@ if(BUILD_TESTING)
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground
-            continuation-volume continuation-refusals continuation-receipts continuation-permits)
+            continuation-volume continuation-refusals continuation-receipts continuation-permits
+            plane-realization plane-capability)
         add_test(NAME "rgn.steering-execution-${category}" COMMAND rgn.steering-execution-contracts "${category}")
         set_tests_properties("rgn.steering-execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

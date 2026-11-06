@@ -17,6 +17,7 @@ inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-
 inline constexpr std::string_view faceVelocity = "rgn.face-velocity";
 inline constexpr std::string_view lookAhead = "rgn.look-ahead";
 inline constexpr std::string_view matchAttitude = "rgn.match-attitude";
+inline constexpr std::string_view maintainPlane = "rgn.maintain-plane";
 }
 struct FleeSettings {
     double safeDistance;
@@ -40,6 +41,11 @@ struct SteeringTangentialSettings {
 struct SteeringFacingSettings {
     double responseTime, maximumAngularSpeed, maximumAngularAcceleration;
 };
+struct SteeringPlaneSettings {
+    // Positive host time. For a static plane and unsaturated linear velocity
+    // ramps, responseTime must exceed half the evaluation interval.
+    double responseTime;
+};
 // Motion service: isotropic translation, in the observed world's length/time units.
 // No defaults: zero speed/acceleration/quotas retain their literal meaning.
 // maximumSpeed bounds the blended cruise preference. Acceleration regulation
@@ -52,6 +58,7 @@ struct SteeringSettings {
     std::optional<SteeringRangeSettings> range;
     std::optional<SteeringTangentialSettings> tangential{};
     std::optional<SteeringFacingSettings> facing{};
+    std::optional<SteeringPlaneSettings> plane{};
 };
 bool validSteeringSettings(const SteeringSettings&) noexcept;
 struct SteeringEpoch {
@@ -120,6 +127,17 @@ struct SteeringFacingRequest {
     const SteeringDisplacementPrediction* prediction{};
     const SteeringFacingObservation* attitudeTarget{};
 };
+// Static plane over one evaluation. World origin/normal use the body's exact
+// epoch. The signed distance is in world length units after normalizing normal.
+struct SteeringPlaneTarget {
+    Vec3 origin, normal;
+    double signedDistance;
+    SteeringEpoch epoch;
+};
+struct SteeringPlaneRequest {
+    std::string_view strategy;
+    SteeringPlaneTarget target;
+};
 struct SteeringComposition {
     SteeringTarget target;
     std::optional<std::string_view> radial{}, tangential{};
@@ -127,6 +145,9 @@ struct SteeringComposition {
     std::optional<SteeringFacingRequest> facing{};
     // A linear strategy supplies the base world velocity instead of radial.
     std::optional<std::string_view> linear{};
+    // Replaces the normal component of the translation preference. Alone it
+    // retains the observed tangent before common speed/acceleration regulation.
+    std::optional<SteeringPlaneRequest> normal{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -148,6 +169,7 @@ struct SteeringInput {
     const SteeringFacingObservation* facing{};
     const SteeringDisplacementPrediction* displacementPrediction{};
     const SteeringFacingObservation* attitudeTarget{};
+    const SteeringPlaneTarget* plane{}; // Normalized, borrowed during the callback.
 };
 enum class SteeringStatus {
     ready,
@@ -163,7 +185,7 @@ enum class SteeringStatus {
     missingTargetMotion,
     staleTarget,
     incompatibleFrame,
-    incompatibleInterval, // Range/band response time is too short for this interval.
+    incompatibleInterval, // Range/band/plane response is too short for this interval.
     undefinedDirection,
     missingPlane,
     missingFacingObservation,
@@ -201,13 +223,15 @@ struct SteeringPoseResult {
                                                      SteeringEpoch expected,
                                                      WorkBudget&) noexcept;
 // Radial returns a world-space velocity (including target drift), tangential
-// a relative increment and angular a world-space preference in radians/time.
+// a relative increment, normal a velocity projected onto its plane normal,
+// and angular a world-space preference in radians/time.
 // Linear and radial strategies also work in the weighted translation path.
 enum class SteeringAxis {
     linear,
     radial,
     tangential,
-    angular
+    angular,
+    normal
 };
 struct SteeringVelocity {
     SteeringStatus status;

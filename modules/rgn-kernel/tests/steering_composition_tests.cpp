@@ -178,6 +178,7 @@ void validity() {
 
 void configuration() {
     Fixture f;
+    f.settings.plane = SteeringPlaneSettings{4};
     const NavigationSettings common{std::string(searchAlgorithms::aStar),
                                     {64, 64, 65536},
                                     {65536, 1e-7, 1e-7},
@@ -190,6 +191,10 @@ void configuration() {
     profile.steering = f.settings;
     profile.steering->tangential->speed = -3;
     profile.steering->facing->maximumAngularSpeed = .25;
+    profile.steering->plane->responseTime = 2;
+    profile.steering->maximumTerms = 4;
+    f.intent.normal =
+        SteeringPlaneRequest{steeringAlgorithms::maintainPlane, {{}, {0, 1, 0}, 2, f.epoch}};
     auto resolver = NavigationConfigurationBuilder()
                         .common(common, {3, 1})
                         .profile(profile, {4, 1})
@@ -203,13 +208,18 @@ void configuration() {
         NavigationBuilder()
             .configuration(*configured.configuration)
             .composeSteering(f.registry, f.intent, f.body, .25, f.work, f.memory, f.epoch);
-    require(near(value.velocity, {1.5, 0, 3.25}) && near(value.angularVelocity, {0, .25, 0})
+    require(near(value.velocity, {1.5, 1, 3.25}) && near(value.angularVelocity, {0, .25, 0})
                 && value.configuration == SourceRevision{5, 1} && f.body == before,
             "high-level builder uses resolved bounds without effects");
     profile.steering->facing->maximumAngularAcceleration = -1;
     require(resolver.profile(profile, {4, 2}).resolve({5, 2}, 256).status
                 == ConfigurationStatus::invalidSettings,
             "invalid angular limits are rejected by the configuration resolver");
+    profile.steering->facing->maximumAngularAcceleration = 100;
+    profile.steering->plane->responseTime = -1;
+    require(resolver.profile(profile, {4, 3}).resolve({5, 3}, 256).status
+                == ConfigurationStatus::invalidSettings,
+            "invalid normal response is rejected by the configuration resolver");
 }
 
 void resources() {
@@ -457,6 +467,98 @@ void relativePose() {
             "attitude uses the same angular acceleration limiter");
 }
 
+void selectPlane(Fixture& f, Vec3 origin, Vec3 normal, double distance) {
+    f.intent = {};
+    f.settings.plane = SteeringPlaneSettings{2};
+    f.intent.normal = SteeringPlaneRequest{steeringAlgorithms::maintainPlane,
+                                           {origin, normal, distance, f.epoch}};
+}
+
+void planeDistance() {
+    Fixture f;
+    const Vec3 origin{10, 20, 30};
+    const Vec3 axis{0, .6, .8};
+    selectPlane(f, origin, {0, 3, 4}, 2);
+    f.body.velocity = {1, 0, 0};
+    f.body.position = origin + Vec3{8, 0, 0} + axis * 4;
+    require(near(f.compose().velocity, f.body.velocity - axis),
+            "above the consigne on an oblique translated plane, keep the tangent");
+    f.body.position = origin + Vec3{-3, 0, 0};
+    require(near(f.compose().velocity, f.body.velocity + axis), "correct from the other side");
+    f.intent.normal->target.normal = {0, -3, -4};
+    f.intent.normal->target.signedDistance = -2;
+    require(near(f.compose().velocity, f.body.velocity + axis),
+            "reversing both signs keeps the physical target");
+    f.body.position = origin + axis * 2;
+    f.body.velocity = Vec3{1, 0, 0} + axis;
+    require(near(f.compose().velocity, {1, 0, 0}), "at the consigne, brake the normal speed");
+    f.settings.maximumAcceleration = 1;
+    require(near(f.compose().velocity, Vec3{1, 0, 0} + axis * .75),
+            "normal braking obeys the shared acceleration limit");
+}
+
+void planeComposition() {
+    Fixture f;
+    selectPlane(f, {}, {0, 1, 0}, 2);
+    f.intent.target = {{3, 4, 0}};
+    f.intent.linear = steeringAlgorithms::seek;
+    f.intent.tangential = steeringAlgorithms::strafe;
+    f.intent.tangentNormal = Vec3{0, 1, 0};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    rejected(f.compose(), SteeringStatus::termLimit);
+    f.settings.maximumTerms = 4;
+    const auto combined = f.compose();
+    require(near(combined.velocity, {6, 1, -2.5})
+                && near(combined.angularVelocity, {0, quarterTurn / 2, 0}),
+            "normal replaces the linear normal component, leaving the other axes");
+    f.settings.maximumSpeed = 2;
+    const Vec3 desired{1.2, 1, -2.5};
+    require(near(f.compose().velocity, *desired.unit() * 2),
+            "speed limit applies once to the combined velocity");
+    f.intent.normal->strategy = steeringAlgorithms::seek;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+}
+
+void planeValidity() {
+    Fixture f;
+    selectPlane(f, {}, {0, 1, 0}, 1);
+    auto& target = f.intent.normal->target;
+    require(f.registry.contains(steeringAlgorithms::maintainPlane, SteeringAxis::normal),
+            "maintain-plane is registered on the normal axis");
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, f.work, f.memory),
+             SteeringStatus::invalidInput);
+    target.normal = {};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    target.normal = {0, 1, 0};
+    target.signedDistance = std::numeric_limits<double>::infinity();
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    target.signedDistance = 1;
+    ++target.epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    target.epoch = f.epoch;
+    target.epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    target.epoch = f.epoch;
+    f.settings.plane.reset();
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.plane = SteeringPlaneSettings{0};
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.plane = SteeringPlaneSettings{.125};
+    rejected(f.compose(), SteeringStatus::incompatibleInterval);
+    f.settings.plane = SteeringPlaneSettings{2};
+    WorkBudget insufficient(2);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    const auto value = f.compose();
+    require(value.status == SteeringStatus::ready && value.statistics.work == 3
+                && value.statistics.peakBytes == 0,
+            "one normal term uses only registry credits and no scratch allocation");
+    target.origin.y = -std::numeric_limits<double>::max();
+    f.body.position.y = std::numeric_limits<double>::max();
+    rejected(f.compose(), SteeringStatus::numericRange);
+}
+
 void relativePoseValidity() {
     Fixture f;
     const SteeringFrameObservation reference{{}, {1, 0, 0}, {0, 0, 1}, {}, {}, f.epoch, {2, 1}};
@@ -521,6 +623,12 @@ int main(int argc, char** argv) {
             relativePoseValidity();
         else if (mode == "linear-base")
             linearBase();
+        else if (mode == "plane-distance")
+            planeDistance();
+        else if (mode == "plane-composition")
+            planeComposition();
+        else if (mode == "plane-validity")
+            planeValidity();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

@@ -241,6 +241,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de Studio. [T24k](docs/studio.md#local-steering-desktop) expose les
   observations et la cible dans la fenêtre, avec freinage et révocation
   distingués. Les rotations et contacts mixtes locaux restent ouverts.
+  [T24l](docs/kernel.md#steering-plane) ajoute la correction normale
+  composable sur un plan hôte, avec consignes signées, profils et
+  refus physique hors support.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

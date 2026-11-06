@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+T24l cible la régulation normale et les consommateurs du steering.
+Construire les exécutables `rgn.steering*-contracts` et
+`rgn.navigation-contracts` dans les caches noyau Windows et Linux.
+Filtre CTest `^rgn[.](steering-|navigation-configuration$)`.
+Sous ASan/UBSan, rejouer `plane-distance`, `plane-composition` et
+`plane-validity` dans `rgn.steering-axes-sanitized`, puis
+`plane-realization` et `plane-capability` dans
+`rgn.steering-execution-sanitized`. Reconstruire le consommateur
+Studio et rejouer `^rgn[.]studio-local-steering-` pour vérifier
+ses compositions existantes.
+
 T24k cible [le steering local desktop](../../docs/studio.md#local-steering-desktop).
 Construire `rgn.studio`, `rgn.studio-local-steering`, `rgn.studio-settings`,
 ainsi que les exécutables `force`, `journey`, `volume`, `coordinated` et

@@ -6430,6 +6430,64 @@ vérifie aussi la clôture du permis de voisinage à la frontière
 où le corps conserve son propriétaire. L'intégration avec
 l'hôte de forces de Studio reste à qualifier.
 
+<a id="steering-plane"></a>
+
+## Régulation de distance à un plan hôte — T24l
+
+`rgn.maintain-plane` occupe l'axe normal du registre de steering.
+`SteeringPlaneTarget` donne un point du plan, une normale, une
+distance signée et l'epoch exact dans le repère du corps. Une normale
+unitaire est dérivée avant le calcul. L'altitude et la profondeur
+emploient le même calcul avec leurs propres repères et conventions
+de signe. Le temps de réponse appartient aux paramètres de steering
+résolus par profil.
+
+La vitesse normale demandée vaut
+`(distanceVoulue - dot(position - origine, normale)) / tempsDeRéponse`.
+La composition prend la composante tangentielle de la préférence
+linéaire/radiale et tangentielle, ou celle de la vitesse observée si
+le mode normal est seul. Elle la combine à la correction normale,
+puis applique les limites vectorielles usuelles. Au point de
+consigne, la correction vise une vitesse normale nulle. L'orientation
+reste indépendante. Un SEEK vers un point attirerait aussi le long
+du plan. Un terme normal ajouté sans projection pourrait contredire
+le contrôle de translation.
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/) ·
+[PX4, boucle position et vitesse bornée](https://docs.px4.io/main/en/flight_stack/controller_diagrams#multicopter-position-controller) ·
+[LaValle, contraintes différentielles](https://lavalle.pl/planning/ch14.pdf)
+
+Pour un pas h et un temps de réponse T, la dynamique non saturée
+avec une rampe linéaire de vitesse a pour trace 1 − h/(2T) et
+déterminant h/(2T). Le test T > h/2 écarte les pas incompatibles
+avec ce modèle. La primitive coûte O(1) en calcul et en mémoire
+locale, sans allocation ni historique. Le registre facture la
+validation, le calcul et la régulation. Les coûts de recherche de
+stratégie, de composition avec d'autres axes et du monde physique
+s'ajoutent.
+
+Le plan est fixe pendant une évaluation et doit être réobservé
+à chaque nouvel epoch. La préférence reste soumise aux capacités
+de l'hôte, au balayage du corps, à la saturation et à l'évitement
+éventuel. Une altitude minimale garantie demande un contrôle
+continu à l'admission. Le suivi d'une surface courbe ou mobile
+reste à qualifier.
+
+Le banc analytique intègre quatre parcours, dans les deux sens
+en Ground et Volume. Après trois phases de 0,5 s, l'erreur passe
+de 1 à 0,046875 unité, avec 1,25 unité parcourue tangentiellement.
+Le support est conservé au sol. L'hôte refuse la correction
+verticale incompatible avec ce support avant toute commande.
+Les essais couvrent aussi le plan oblique, l'inversion du signe,
+la consigne atteinte, les quatre axes, les profils, les epochs
+et les quotas.
+
+Les 70 tests ciblés du noyau et quatre régressions CPU Studio
+passent sur chaque OS. Les cinq nouvelles catégories passent
+sous ASan/UBSan Linux. Le format est vérifié. Le contrôle ciblé
+du nommage couvre les six fichiers C++ modifiés et leurs
+inclusions, soit 37 fichiers sur 254. Les 217 autres fichiers
+sont hors de ce contrôle. [Portée des tests](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

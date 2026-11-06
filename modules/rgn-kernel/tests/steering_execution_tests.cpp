@@ -402,7 +402,8 @@ struct Fixture {
                              {},
                              range,
                              SteeringTangentialSettings{1},
-                             SteeringFacingSettings{angularResponse, angularSpeed, 8}},
+                             SteeringFacingSettings{angularResponse, angularSpeed, 8},
+                             SteeringPlaneSettings{1}},
             {},
             {}};
         settings.steeringAvoidance = avoidance;
@@ -457,6 +458,66 @@ struct Fixture {
     NavigationBuilder builder;
     std::optional<MovementExecution> execution;
 };
+
+void selectPlane(Fixture& f, Vec3 normal, double distance) {
+    const auto& state = f.host.current;
+    f.composition = {};
+    f.composition.target = {state.state.position + Vec3{1, 0, 0}};
+    f.composition.tangential = steeringAlgorithms::strafe;
+    f.composition.tangentNormal = Vec3{0, 1, 0};
+    f.composition.normal =
+        SteeringPlaneRequest{steeringAlgorithms::maintainPlane,
+                             {{}, normal, distance, {f.host.steeringFrame(), state.time}}};
+}
+
+void planeRealization() {
+    for (const auto ground : {true, false}) {
+        for (const auto sign : {-1., 1.}) {
+            Fixture f(ground);
+            const auto axis = ground ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
+            for (unsigned phase = 0; phase < 3; ++phase) {
+                const auto before = f.host.current;
+                selectPlane(f, axis, sign);
+                const auto built = f.build(.5, {grant.identity, phase + 1});
+                require(built.status == MovementStatus::ready && f.execution
+                            && f.host.current.version == before.version
+                            && f.host.current.state == before.state && !f.host.current.owner,
+                        "physical preparation retains the observation without effects");
+                f.tick(ExecutionEvent::began);
+                f.tick(ExecutionEvent::advanced);
+                f.tick(ExecutionEvent::completed);
+                const auto after = f.host.current;
+                require(!after.owner && after.time == before.time + .5
+                            && bool(after.state.support) == ground
+                            && std::abs(dot(after.state.position, axis) - sign)
+                                   < std::abs(dot(before.state.position, axis) - sign),
+                        "observed correction approaches the plane and respects support");
+                f.execution.reset();
+            }
+            const auto observed = f.host.current.state;
+            require((observed.position - (axis * (sign * .953125) + Vec3{0, 0, -1.25})).length()
+                            < Host::error
+                        && observed.velocity.z == -1,
+                    "three integrated ramps preserve the requested tangent");
+        }
+    }
+}
+
+void planeCapability() {
+    Fixture f;
+    const auto before = f.host.current;
+    selectPlane(f, {0, 1, 0}, 1);
+    f.composition.normal->target.epoch.time -= .25;
+    auto built = f.build();
+    require(built.status == MovementStatus::stale && !f.execution && f.host.resolutions == 0,
+            "an old plane never reaches the physical adapter");
+    f.composition.normal->target.epoch.time = before.time;
+    built = f.build();
+    require(built.status == MovementStatus::refused && built.refusal == MovementRefusal::support
+                && !f.execution && f.host.sweeps == 1 && !f.host.current.owner
+                && f.host.current.version == before.version && f.host.current.state == before.state,
+            "the physical world refuses a correction outside its support");
+}
 
 void selectPose(Fixture& f, const SteeringPoseTarget& target) {
     const auto state = pose(f.host.current.state.hostState);
@@ -1495,6 +1556,10 @@ int main(int argc, char** argv) {
             drivePose(false);
         else if (category == "relative-pose-refusals")
             poseRefusals();
+        else if (category == "plane-realization")
+            planeRealization();
+        else if (category == "plane-capability")
+            planeCapability();
         else if (category == "direct-avoidance-ground")
             directAvoidance(true);
         else if (category == "direct-avoidance-volume")

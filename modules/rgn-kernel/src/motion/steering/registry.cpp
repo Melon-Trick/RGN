@@ -72,7 +72,8 @@ bool validSteeringSettings(const SteeringSettings& v) noexcept {
            && (!v.facing
                || (std::isfinite(v.facing->responseTime) && v.facing->responseTime > 0
                    && nonnegative(v.facing->maximumAngularSpeed)
-                   && nonnegative(v.facing->maximumAngularAcceleration)));
+                   && nonnegative(v.facing->maximumAngularAcceleration)))
+           && (!v.plane || (std::isfinite(v.plane->responseTime) && v.plane->responseTime > 0));
 }
 SteeringRegistry::SteeringRegistry() {
     add(std::string(steeringAlgorithms::stop), steering_detail::stop);
@@ -118,6 +119,10 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::matchAttitude,
         {},
         SteeringAxis::angular);
+    add(std::string(steeringAlgorithms::maintainPlane),
+        steering_detail::maintainPlane,
+        steering_detail::validatePlane,
+        SteeringAxis::normal);
 }
 bool SteeringRegistry::add(std::string key,
                            SteeringFunction function,
@@ -128,7 +133,7 @@ bool SteeringRegistry::add(std::string key,
         return false;
     }
     return !key.empty() && function
-           && static_cast<unsigned>(axis) <= static_cast<unsigned>(SteeringAxis::angular)
+           && static_cast<unsigned>(axis) <= static_cast<unsigned>(SteeringAxis::normal)
            && functions_
                   .emplace(std::move(key),
                            Strategy{std::move(function), std::move(validation), axis})
@@ -266,12 +271,14 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
         if (composition) {
             const auto& c = *composition;
             require(!c.linear || !c.radial, SteeringStatus::invalidInput);
-            const auto count =
-                std::size_t(bool(c.radial || c.linear)) + bool(c.tangential) + bool(c.facing);
+            const auto count = std::size_t(bool(c.radial || c.linear)) + bool(c.tangential)
+                               + bool(c.facing) + bool(c.normal);
             require(count > 0, SteeringStatus::invalidInput);
             require(count <= settings.maximumTerms, SteeringStatus::termLimit);
             auto translation = inputFor(c.target);
             auto angular = inputFor(c.facing && c.facing->target ? *c.facing->target : c.target);
+            std::optional<SteeringPlaneTarget> planeTarget;
+            std::optional<SteeringInput> normal;
             if (c.tangential) {
                 require(c.tangentNormal.has_value(), SteeringStatus::missingPlane);
                 translation.planeNormal = c.tangentNormal->unit();
@@ -301,6 +308,20 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                     require(angular.reversalAxis.has_value(), SteeringStatus::invalidInput);
                 }
             }
+            if (c.normal) {
+                const auto& plane = c.normal->target;
+                const auto axis = plane.normal.unit();
+                require(epoch && plane.epoch.frame.identity && plane.epoch.frame.revision
+                            && std::isfinite(plane.epoch.time) && plane.origin.finite()
+                            && std::isfinite(plane.signedDistance) && axis,
+                        SteeringStatus::invalidInput);
+                require(plane.epoch.frame == epoch->frame, SteeringStatus::incompatibleFrame);
+                require(plane.epoch.time == epoch->time, SteeringStatus::staleTarget);
+                planeTarget =
+                    SteeringPlaneTarget{plane.origin, *axis, plane.signedDistance, plane.epoch};
+                normal.emplace(inputFor({plane.origin}));
+                normal->plane = &*planeTarget;
+            }
             const auto* base = c.linear   ? &validate(*c.linear, translation, SteeringAxis::linear)
                                : c.radial ? &validate(*c.radial, translation, SteeringAxis::radial)
                                           : nullptr;
@@ -309,16 +330,26 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                              : nullptr;
             const auto* facing =
                 c.facing ? &validate(c.facing->strategy, angular, SteeringAxis::angular) : nullptr;
-            if (base || tangent) {
-                // At most three typed lookups and two bounded vector sums:
+            const auto* correction =
+                c.normal ? &validate(c.normal->strategy, *normal, SteeringAxis::normal) : nullptr;
+            if (base || tangent || correction) {
+                // At most four typed lookups and fixed-dimensional vector arithmetic:
                 // O(K log R) lookup cost for K key characters/R strategies,
                 // O(1) composition scratch plus quota-bounded callback work.
                 // A base strategy defines its own handling of target drift.
-                auto preferred = c.target.motion ? c.target.motion->velocity : Vec3{};
+                auto preferred = observed.velocity;
                 if (base)
                     preferred = calculate(*base, translation);
+                else if (tangent)
+                    preferred = c.target.motion ? c.target.motion->velocity : Vec3{};
                 if (tangent)
                     preferred = preferred + calculate(*tangent, translation);
+                if (correction) {
+                    const auto axis = planeTarget->normal;
+                    const auto velocity = calculate(*correction, *normal);
+                    preferred =
+                        (preferred - axis * dot(preferred, axis)) + axis * dot(velocity, axis);
+                }
                 require(work.consume(1), SteeringStatus::workLimit);
                 result.velocity = regulate(observed.velocity,
                                            preferred,
