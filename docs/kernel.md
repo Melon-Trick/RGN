@@ -7315,6 +7315,63 @@ Les quatre nouvelles catégories passent sous ASan/UBSan.
 Le formatage et le nommage des fichiers touchés sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="passing-side"></a>
+
+## Préférences latérales sur guide daté — T25c
+
+L'hôte fournit le repère orienté, sa révision, son instant
+et l'intervalle des décalages de référence du corps. Le
+produit vectoriel de l'axe haut et du sens de progression
+donne la gauche. L'inversion du guide inverse cette normale.
+Un repère périmé ou dégénéré refuse la préférence.
+
+KEEP_SIDE utilise le décalage configuré. PASS_LEFT et
+PASS_RIGHT vérifient l'observation du corps et projettent
+les enveloppes du corps et de l'obstacle sur le côté
+demandé. Le décalage retenu couvre le minimum configuré,
+le dégagement et l'entrée dans l'intervalle latéral.
+Un décalage hors intervalle refuse le côté choisi. Les
+projections réutilisent la soustraction des faces de QUEUE
+avant projection, avec arrondi conservatif.
+
+Le résultat compose MAINTAIN_PLANE sur un plan fixe
+pour la phase. Avant régulation, cette correction conserve
+le guidage dans le plan, y compris la composante verticale
+en Volume. Le guide est réévalué aux frontières. Le
+profil, l'évitement et la préparation physique arbitrent
+le mouvement et le repli. Les enveloppes présentes
+dimensionnent la préférence. La vérification continue
+des gabarits appartient à la préparation du mouvement.
+
+Une préférence de côté explicite stabilise le choix entre
+les phases. Un décalage constant ignorerait la taille de
+l'obstacle. Un changement de voie protégé demanderait une
+admission coordonnée. Les références distinguent les
+préférences observées, les oscillations au croisement et
+le maintien d'un côté.
+[Moussaïd et al., interactions piétonnes](https://arxiv.org/abs/0908.3131) ·
+[Snape et al., HRVO](https://gamma.cs.unc.edu/HRVO/HRVO-T-RO.pdf) ·
+[SUMO, changements de voie](https://sumo.dlr.de/docs/Simulation/Safety.html)
+
+KEEP_SIDE utilise un crédit et un passage deux. Les
+résolveurs utilisent O(1) travail et mémoire locale,
+sans allocation ni conservation du guide. Les coûts
+du guidage et de la préparation physique sont distincts.
+
+Les quatre parcours couvrent les deux côtés, sur support
+et en volume. Le corps entier dépasse l'obstacle avant
+de poursuivre avec KEEP_SIDE. En volume, le guidage
+conserve aussi la montée. Cinq résolutions de passage
+et une de maintien prennent onze crédits et le parcours
+prend 26 pas physiques, arrêt compris. Le côté obstrué
+est refusé avant le premier pas.
+
+Les quatre nouvelles catégories et les vingt-et-une
+régressions ciblées passent sous Windows et Linux.
+Les quatre nouvelles catégories passent sous ASan/UBSan.
+Le formatage et le nommage des fichiers touchés sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

@@ -7,6 +7,7 @@
 #include <rgn/movement/movement_builder.h>
 #include <rgn/motion/flock.h>
 #include <rgn/motion/formation.h>
+#include <rgn/motion/passing_side.h>
 #include <rgn/motion/queue.h>
 #include <rgn/motion/yield.h>
 #include <rgn/navigation/navigation.h>
@@ -210,6 +211,7 @@ struct LocalSetup {
     std::optional<FleeSettings> flee{};
     double peerDistance{6};
     const ForceTraceGuard* traceGuard{};
+    std::optional<SteeringPlaneSettings> plane{};
 };
 
 struct LocalFixture {
@@ -241,18 +243,28 @@ struct LocalFixture {
                                        : demonstration::flying({4, 10, 6, 2}, {1, 0, 0}, 20))
                     .build({125, 1})
                     .model) {
-        NavigationSettings settings{
-            std::string(searchAlgorithms::aStar),
-            {1, 1, 8192},
-            {65536, 1e-7, 1e-7},
-            {2, 65536, 65536},
-            {1e-6, 1e-6, 1e-6, .125, 65536},
-            65536,
-            {},
-            SteeringSettings{1.5, 8, 0, 1, 1, 0, setup.flee, {}, setup.range},
-            {},
-            {},
-            AvoidancePhaseSettings{frame, 1e-6, 1, 16}};
+        NavigationSettings settings{std::string(searchAlgorithms::aStar),
+                                    {1, 1, 8192},
+                                    {65536, 1e-7, 1e-7},
+                                    {2, 65536, 65536},
+                                    {1e-6, 1e-6, 1e-6, .125, 65536},
+                                    65536,
+                                    {},
+                                    SteeringSettings{1.5,
+                                                     8,
+                                                     0,
+                                                     1,
+                                                     setup.plane ? 2U : 1U,
+                                                     0,
+                                                     setup.flee,
+                                                     {},
+                                                     setup.range,
+                                                     {},
+                                                     {},
+                                                     setup.plane},
+                                    {},
+                                    {},
+                                    AvoidancePhaseSettings{frame, 1e-6, 1, 16}};
         auto result = NavigationConfigurationBuilder()
                           .common(settings, {126, 1})
                           .requestPolicy({})
@@ -1451,6 +1463,135 @@ std::optional<Aabb> observedBodyBox(const LocalFixture& f) {
     return point ? outerBodyBox(*point, f.scene.physics.shape.envelope()) : std::nullopt;
 }
 
+SidePreferenceResult
+physicalSide(LocalFixture& f, SteeringSide side, Vec3 origin, const Aabb& obstacle, bool passing) {
+    const auto observed = f.host.snapshot();
+    const SideGuideEpoch epoch{{LocalFixture::frame, observed.time}, {147, 1}};
+    const SteeringFrameObservation frame{
+        origin, {1, 0, 0}, {0, 1, 0}, {}, {}, epoch.steering, epoch.guide};
+    const SideGuide guide{frame, -1.5, 1.5};
+    if (!passing)
+        return resolveKeepSide(guide, epoch, side, .6, f.navigation);
+    const auto body = observedBodyBox(f);
+    require(body.has_value(), "observed shape supplies the lateral extent");
+    const PassingSample sample{observed, *body, obstacle, epoch.steering};
+    return resolvePassingSide(guide, epoch, side, observed, sample, {.6, .25}, f.navigation);
+}
+
+void sideMotion() {
+    for (const bool ground : {true, false}) {
+        for (const auto side : {SteeringSide::left, SteeringSide::right}) {
+            LocalSetup setup;
+            setup.plane = SteeringPlaneSettings{.5};
+            setup.peerDistance = 8;
+            LocalFixture f(ground, {}, 12, setup);
+            const auto origin = f.host.snapshot().state.position;
+            const auto obstacle =
+                *Aabb::fromCorners(origin + Vec3{1, -.5, -.15}, origin + Vec3{1.25, .5, .15});
+            f.scene.physics.obstacles = {obstacle};
+            std::uint64_t targetWork{};
+            for (unsigned phase = 0; phase < 6; ++phase) {
+                const auto before = f.host.snapshot();
+                const auto used = f.navigation.used();
+                const auto chosen = physicalSide(f, side, origin, obstacle, phase < 5);
+                targetWork += f.navigation.used() - used;
+                require(chosen.normal.has_value(),
+                        "passing and keep-side preferences are available");
+                f.intent = {};
+                f.intent.drive =
+                    SteeringDriveRequest{steeringAlgorithms::moveVelocity,
+                                         SteeringVelocityTarget{{.7, ground ? 0. : .125, 0}},
+                                         {LocalFixture::frame, before.time}};
+                f.intent.normal = chosen.normal;
+                if (phase == 0) {
+                    const auto first = prepareLocal(f);
+                    if (first.status != MovementStatus::ready)
+                        std::fprintf(stderr,
+                                     "side approach status=%d refusal=%d preference=%d\n",
+                                     int(first.status),
+                                     int(first.refusal),
+                                     int(first.preference.status));
+                    require(first.status == MovementStatus::ready && f.execution,
+                            "admit the lateral approach");
+                    f.tick(ExecutionEvent::began);
+                } else {
+                    const auto next = f.continuePhase(true);
+                    if (next.preparation.status != MovementStatus::ready)
+                        std::fprintf(stderr,
+                                     "side phase=%u status=%d refusal=%d\n",
+                                     phase,
+                                     int(next.preparation.status),
+                                     int(next.preparation.refusal));
+                    require(next.preparation.status == MovementStatus::ready
+                                && next.proposal.command
+                                && next.proposal.command->execution() == LocalFixture::grant,
+                            "admit the next side correction under the same authority");
+                    f.settle(*next.proposal.command, ExecutionEvent::began);
+                }
+                for (unsigned step = 0; step < 4; ++step) {
+                    f.tick(ExecutionEvent::advanced);
+                    const auto body = observedBodyBox(f);
+                    require(body && !body->overlaps(obstacle), "physical body clears the obstacle");
+                }
+                const auto after = f.host.snapshot();
+                require(after.state.position.x > before.state.position.x
+                            && (side == SteeringSide::left ? after.state.position.z < origin.z
+                                                           : after.state.position.z > origin.z)
+                            && bool(after.state.support) == ground,
+                        "observed travel follows the chosen side without losing forward progress");
+                if (phase == 4) {
+                    const auto body = observedBodyBox(f);
+                    require(body && body->minimum().x > obstacle.maximum().x,
+                            "the whole body passes the obstacle before keep-side takes over");
+                }
+            }
+            const auto end = settleSpatialStop(f);
+            require(!end.owner && end.state.velocity == Vec3{} && targetWork == 11
+                        && (ground || end.state.position.y > origin.y),
+                    "keep-side preserves volume climb and settles through the owner");
+            std::printf("side %s %s target_work=%llu steps=%llu\n",
+                        ground ? "ground" : "volume",
+                        side == SteeringSide::left ? "left" : "right",
+                        static_cast<unsigned long long>(targetWork),
+                        static_cast<unsigned long long>(f.host.physicsSteps));
+        }
+    }
+}
+
+void sideBlocked() {
+    for (const bool ground : {true, false}) {
+        LocalSetup setup;
+        setup.plane = SteeringPlaneSettings{.5};
+        LocalFixture f(ground, {}, 12, setup);
+        const auto before = f.host.snapshot();
+        const auto origin = before.state.position;
+        const auto obstacle =
+            *Aabb::fromCorners(origin + Vec3{1, -.5, -.15}, origin + Vec3{1.25, .5, .15});
+        const auto wall =
+            *Aabb::fromCorners(origin + Vec3{-.5, -.5, -.5}, origin + Vec3{.5, .5, -.35});
+        f.scene.physics.obstacles = {obstacle, wall};
+        const auto chosen = physicalSide(f, SteeringSide::left, origin, obstacle, true);
+        require(chosen.normal && chosen.normal->target.signedDistance > 0,
+                "the requested left preference retains its sign");
+        f.intent = {};
+        f.intent.drive = SteeringDriveRequest{steeringAlgorithms::moveVelocity,
+                                              SteeringVelocityTarget{{.7, 0, 0}},
+                                              {LocalFixture::frame, before.time}};
+        f.intent.normal = chosen.normal;
+        const auto result = prepareLocal(f);
+        if (result.refusal != MovementRefusal::collision)
+            std::fprintf(stderr,
+                         "side blocked status=%d refusal=%d preference=%d\n",
+                         int(result.status),
+                         int(result.refusal),
+                         int(result.preference.status));
+        require(result.status == MovementStatus::refused
+                    && result.refusal == MovementRefusal::collision && !f.execution
+                    && f.host.physicsSteps == 0 && f.host.snapshot().state == before.state,
+                "blocked side is refused before movement");
+    }
+}
+
 void avoidRegionExit() {
     for (const bool ground : {true, false}) {
         LocalFixture f(ground);
@@ -2476,6 +2617,10 @@ int main(int argc, char** argv) {
             yieldingMotion();
         else if (category == "yield-blocked")
             yieldingBlocked();
+        else if (category == "side-motion")
+            sideMotion();
+        else if (category == "side-blocked")
+            sideBlocked();
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

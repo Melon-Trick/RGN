@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/queue.h>
+#include "../detail/projected_envelope.h"
 #include "../detail/steering_snapshot.h"
-#include <rgn/support/interval_arithmetic.h>
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -16,30 +16,6 @@ bool valid(const QueueSettings& settings) noexcept {
            && nonnegative(settings.responseTime) && settings.responseTime > 0
            && nonnegative(settings.maximumSpeed) && nonnegative(settings.brakingDeceleration)
            && settings.brakingDeceleration > 0;
-}
-interval_detail::Interval axisGap(double direction,
-                                  double selfLow,
-                                  double selfHigh,
-                                  double predecessorLow,
-                                  double predecessorHigh) noexcept {
-    using namespace interval_detail;
-    if (direction == 0)
-        return {0, 0};
-    const auto rear = direction > 0 ? predecessorLow : predecessorHigh;
-    const auto front = direction > 0 ? selfHigh : selfLow;
-    return mul({direction, direction}, add({rear, rear}, {-front, -front}));
-}
-interval_detail::Interval
-projectedGap(const Aabb& self, const Aabb& predecessor, Vec3 forward) noexcept {
-    using interval_detail::add;
-    const auto selfLow = self.minimum(), selfHigh = self.maximum();
-    const auto otherLow = predecessor.minimum(), otherHigh = predecessor.maximum();
-    // Fixed 3D support corners. Subtract before projecting to avoid
-    // cancellation from two large absolute dot products. Round outward.
-    const auto x = axisGap(forward.x, selfLow.x, selfHigh.x, otherLow.x, otherHigh.x);
-    const auto y = axisGap(forward.y, selfLow.y, selfHigh.y, otherLow.y, otherHigh.y);
-    const auto z = axisGap(forward.z, selfLow.z, selfHigh.z, otherLow.z, otherHigh.z);
-    return add(add(x, y), z);
 }
 } // namespace
 
@@ -97,7 +73,7 @@ QueueResult evaluateQueue(const NeighborSource& source,
     const auto separation = dot(otherState.position - ownState.position, *axis);
     const auto selfSpeed = dot(ownState.velocity, *axis);
     const auto otherSpeed = dot(otherState.velocity, *axis);
-    const auto gap = projectedGap(self.envelope, predecessor.envelope, *axis);
+    const auto gap = steering_detail::projectedGap(self.envelope, predecessor.envelope, *axis);
     if (!gap.valid() || !std::isfinite(separation) || !std::isfinite(selfSpeed)
         || !std::isfinite(otherSpeed))
         return {SteeringStatus::numericRange, {}};

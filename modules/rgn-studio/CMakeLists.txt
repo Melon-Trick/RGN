@@ -142,7 +142,7 @@ if(BUILD_TESTING)
                      avoid-point avoid-region-exit avoid-region-detour avoid-region-refusals
                      wander-motion roam-confinement flock-motion flock-admission
                      formation-motion formation-blocked queue-motion queue-blocked
-                     yield-motion yield-blocked)
+                     yield-motion yield-blocked side-motion side-blocked)
         add_test(NAME "rgn.studio-force-${category}" COMMAND rgn.studio-force "${category}")
         set_tests_properties("rgn.studio-force-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

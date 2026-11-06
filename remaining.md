@@ -293,6 +293,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25b](docs/kernel.md#observed-yield) compose cession, refuge et
   attente jusqu'à libération. Ground et Volume reprennent sous la
   même autorité après preuve de couverture et règlement du reçu.
+  [T25c](docs/kernel.md#passing-side) compose les côtés de passage
+  et le maintien latéral avec le guidage. Ground et Volume franchissent
+  l'obstacle du côté demandé et refusent le côté obstrué.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

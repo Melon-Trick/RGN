@@ -3,6 +3,7 @@
 #include <rgn/motion/avoidance.h>
 #include <rgn/motion/flock.h>
 #include <rgn/motion/formation.h>
+#include <rgn/motion/passing_side.h>
 #include <rgn/motion/queue.h>
 #include <rgn/motion/yield.h>
 #include "support/tracking_resource.h"
@@ -954,6 +955,77 @@ void yieldClearance() {
                 && stale.status == NeighborStatus::stale && !stale.preference,
             "resume requires release, complete coverage, no possible blocker and exact self");
 }
+void sidePreferences() {
+    Fixture f;
+    const SideGuideEpoch expected{f.epoch, {145, 1}};
+    const SteeringFrameObservation frame{{}, {1, 0, 0}, {0, 1, 0}, {}, {}, f.epoch, expected.guide};
+    const SideGuide guide{frame, -2, 2};
+    const MovementObservation body{{1}, {146, 1}, 1, f.epoch.time, f.observed, {}};
+    const PassingSample sample{body,
+                               *Aabb::fromCorners({-.2, -.2, -.3}, {.2, .2, .2}),
+                               *Aabb::fromCorners({1, -.3, -.4}, {2, .3, .7}),
+                               f.epoch};
+    WorkBudget work(5);
+    const auto left =
+        resolvePassingSide(guide, expected, SteeringSide::left, body, sample, {.5, .1}, work);
+    const auto right =
+        resolvePassingSide(guide, expected, SteeringSide::right, body, sample, {.5, .1}, work);
+    const auto keep = resolveKeepSide(guide, expected, SteeringSide::right, .5, work);
+    require(left.normal && right.normal && keep.normal && work.used() == 5
+                && left.normal->target.normal == Vec3{0, 0, -1}
+                && left.normal->target.signedDistance >= .7
+                && left.normal->target.signedDistance < .7 + 1e-12
+                && right.normal->target.signedDistance <= -1.1
+                && right.normal->target.signedDistance > -1.1 - 1e-12
+                && keep.normal->target.signedDistance == -.5,
+            "both passing offsets use the respective faces, with constant work");
+    f.settings.plane = SteeringPlaneSettings{1};
+    SteeringComposition intent{};
+    intent.drive = SteeringDriveRequest{
+        steeringAlgorithms::moveVelocity, SteeringVelocityTarget{{.5, .25, .9}}, f.epoch};
+    intent.normal = keep.normal;
+    WorkBudget steering(64);
+    const auto evaluated =
+        f.registry.compose(intent, body.state, .5, f.settings, steering, f.memory, f.epoch);
+    require(evaluated.velocity && near(*evaluated.velocity, {.5, .25, .5}),
+            "lateral correction preserves the forward and vertical components");
+}
+
+void sideValidity() {
+    Fixture f;
+    SideGuideEpoch expected{f.epoch, {145, 1}};
+    SteeringFrameObservation frame{{}, {1, 0, 0}, {0, 1, 0}, {}, {}, f.epoch, expected.guide};
+    const SideGuide narrow{frame, -.5, .5}, wide{frame, -2, 2};
+    MovementObservation body{{1}, {146, 1}, 1, f.epoch.time, f.observed, {}};
+    const auto prior = body;
+    const PassingSample sample{prior,
+                               *Aabb::fromCorners({-.2, -.2, -.2}, {.2, .2, .2}),
+                               *Aabb::fromCorners({1, -.3, -.3}, {2, .3, .3}),
+                               f.epoch};
+    WorkBudget work(32), limited(1);
+    const auto unavailable =
+        resolvePassingSide(narrow, expected, SteeringSide::left, body, sample, {.25, .25}, work);
+    const auto shortWork =
+        resolvePassingSide(wide, expected, SteeringSide::left, body, sample, {.25, .25}, limited);
+    ++body.version;
+    const auto staleBody =
+        resolvePassingSide(wide, expected, SteeringSide::left, body, sample, {.25, .25}, work);
+    ++expected.guide.revision;
+    const auto staleGuide = resolveKeepSide(wide, expected, SteeringSide::left, .5, work);
+    frame.revision = expected.guide;
+    frame.forward = {-1, 0, 0};
+    const auto reversed = resolveKeepSide(wide, expected, SteeringSide::left, .5, work);
+    frame.upHint = frame.forward;
+    const auto degenerate = resolveKeepSide(wide, expected, SteeringSide::left, .5, work);
+    require(unavailable.status == SteeringStatus::incompatibleAxis && !unavailable.normal
+                && shortWork.status == SteeringStatus::workLimit && !shortWork.normal
+                && staleBody.status == SteeringStatus::staleTarget && !staleBody.normal
+                && staleGuide.status == SteeringStatus::staleTarget && !staleGuide.normal
+                && reversed.normal && reversed.normal->target.normal == Vec3{0, 0, 1}
+                && reversed.normal->target.signedDistance == .5
+                && degenerate.status == SteeringStatus::invalidInput && !degenerate.normal,
+            "reversal follows the guide and failures leave the requested side unassigned");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1000,6 +1072,10 @@ int main(int argc, char** argv) {
             yieldDecisions();
         else if (name == "yield-clearance")
             yieldClearance();
+        else if (name == "side-preferences")
+            sidePreferences();
+        else if (name == "side-validity")
+            sideValidity();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

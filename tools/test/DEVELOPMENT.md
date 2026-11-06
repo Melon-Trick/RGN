@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T25c reconstruit `rgn.steering-target-contracts`,
+`rgn.steering-axes-contracts`, `rgn.steering-execution-contracts`
+et `rgn.studio-force`. Filtres noyau
+`^rgn[.](steering-target-(side-|queue-|composition$)|steering-axes-plane-|steering-execution-(plane-|continuation-))`
+et Studio `^rgn[.]studio-force-(side-|avoid-region-|local-)`.
+Sous ASan/UBSan, exécuter `side-preferences` et `side-validity`
+dans `rgn.steering-target-sanitized`, puis `side-motion` et
+`side-blocked` dans `rgn.studio-force-sanitized`.
+
 T25b reconstruit `rgn.steering-target-contracts`, `rgn.orca-contracts`,
 `rgn.steering-execution-contracts` et `rgn.studio-force`.
 Filtres noyau
