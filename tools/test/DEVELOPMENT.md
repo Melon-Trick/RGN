@@ -7,6 +7,8 @@ en deux phases, l'interruption, les refus de tick et le règlement
 d'un effet incertain avec le pilote du plugin. Tester le lancement
 réel séparément dans le dossier de validation prévu, avec
 `--run-server` après acceptation explicite de l'EULA.
+P04 vérifie le [cache Paperclip](../../docs/build.md#minecraft-paper-runtime)
+avec `--prepare-runtime`. Le mode s'arrête avant de démarrer Minecraft.
 
 T22b/P03 exerce l'exécution Ground depuis le consommateur C et le
 JAR Java 25. Cibler `:rgn-java:check` sous Windows et Linux x64 avec

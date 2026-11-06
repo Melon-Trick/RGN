@@ -352,8 +352,7 @@ Le lancement du serveur est une action séparée avec
 après lecture et acceptation de l'EULA. Le script isole le
 monde et les plugins dans ce dossier, ouvre uniquement une
 écoute locale et attend les trois résultats et l'arrêt du
-serveur. Paper peut initialiser son cache de distribution au
-premier lancement.
+serveur. Il réutilise le cache Paperclip préparé ci-dessous.
 [Démarrer Paper](https://docs.papermc.io/paper/getting-started/) ·
 [EULA Minecraft](https://aka.ms/MinecraftEULA)
 
@@ -391,6 +390,41 @@ ses lectures réelles et le coût des appels en serveur restent à mesurer.
 [Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
 [PhysX, lecture après simulation](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
 [ROS 2 Actions](https://design.ros2.org/articles/actions.html)
+
+<a id="minecraft-paper-runtime"></a>
+
+### Cache Paperclip et activation du corps — T23a/P04
+
+Placer le JAR Mojang 26.1.2 sous
+`build/gradle/validation/minecraft-ground/runtime/cache/mojang_26.1.2.jar`.
+La taille attendue est de 60 417 480 octets. Le script vérifie le
+SHA-256 déclaré par le build Paper épinglé avant le patchage.
+[JAR serveur officiel](https://piston-data.mojang.com/v1/objects/97ccd4c0ed3f81bbb7bfacddd1090b0c56f9bc51/server.jar) ·
+[Manifeste Mojang 26.1.2](https://piston-meta.mojang.com/v1/packages/4e49d699db7dba839226d0ed1fcf36c465c2edbe/26.1.2.json)
+
+```text
+python modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --prepare-runtime
+```
+
+Paperclip quitte après le patchage, avant de charger la classe
+principale de Minecraft. Les empreintes de 105 JAR sont vérifiées.
+Le cache occupe 164 910 810 octets avec le JAR Mojang et sert
+aux deux plateformes. WSL a réutilisé le JAR assemblé sous
+Windows sans le réécrire. Le dossier serveur garde son contrôle
+d'acceptation. Le cache est revérifié avant le lancement.
+[Paperclip](https://raw.githubusercontent.com/PaperMC/Paperclip/main/java17/src/main/java/io/papermc/paperclip/Paperclip.java)
+
+L'inspection du build 74 confirme que les événements de début et
+de fin utilisent le même numéro de tick. Les formes des blocs
+sont lues sans translation implicite par `CraftVoxelShape`.
+L'arène fonctionne sans joueur. Le banc règle
+`world-settings.default.entity-activation-range.misc` à 0 dans son
+`spigot.yml`. Le plugin contrôle la valeur effective et active
+les ticks de l'ArmorStand avant le parcours. Le contrat hors serveur
+passe sur Windows et Linux avec ce plugin. L'effet sur une entité
+dans Minecraft reste à vérifier en jeu.
+[Configuration Spigot dans Paper](https://docs.papermc.io/paper/reference/spigot-configuration/) ·
+[Paper, ArmorStand](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/ArmorStand.html)
 
 ## Validation T03 — cinq catégories
 

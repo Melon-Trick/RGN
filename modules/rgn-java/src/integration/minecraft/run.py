@@ -1,6 +1,7 @@
 """Build and optionally run the isolated Paper Ground qualification."""
 import argparse
 from collections import deque
+from contextlib import contextmanager
 import hashlib
 import os
 from pathlib import Path
@@ -17,6 +18,8 @@ BUILD = ROOT / "build/gradle/validation/minecraft-ground"
 PAPER_NAME = "paper-26.1.2-74.jar"
 PAPER_SHA256 = "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7"
 PAPER_BYTES = 52893229
+MOJANG_BYTES = 60417480
+RUNTIME_LIMIT = 256 * 1024 * 1024
 COMPILE_ARTIFACTS = (
     "io.papermc.paper:paper-api:", "net.kyori:adventure-api:", "net.kyori:adventure-key:",
     "net.kyori:examination-api:", "net.kyori:examination-string:",
@@ -31,11 +34,82 @@ PROPERTIES = (
     "generate-structures=false\nview-distance=3\nsimulation-distance=3\n"
     "spawn-protection=0\npause-when-empty-seconds=-1\nenable-rcon=false\nenable-query=false\n"
 )
+SPIGOT_FIXTURE = "world-settings:\n  default:\n    entity-activation-range:\n      misc: 0\n"
 
 
 def digest(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def runtime_manifest(paper):
+    runtime = BUILD / "runtime"
+    if runtime.resolve() != runtime:
+        raise RuntimeError("The Paperclip cache must remain in the fixture build")
+    with ZipFile(paper) as bundle:
+        expected, _, name = bundle.read("META-INF/download-context").decode().strip().split("\t")
+        original = runtime / "cache" / name
+        entries = {}
+        for category in ("versions", "libraries"):
+            for line in bundle.read(f"META-INF/{category}.list").decode().splitlines():
+                checksum, _, name = line.split("\t")
+                entries[runtime / category / name] = checksum
+    for path in (original, *entries):
+        if not path.is_relative_to(runtime) or path.resolve() != path:
+            raise RuntimeError(f"Unexpected Paperclip path: {path}")
+    if (not original.is_file() or original.stat().st_size != MOJANG_BYTES
+            or digest(original) != expected):
+        raise RuntimeError(f"Verified Mojang server JAR required: {original} ({expected})")
+    return runtime, entries
+
+
+def verify_runtime(entries):
+    total = MOJANG_BYTES
+    for path in entries:
+        if not path.is_file():
+            raise RuntimeError(f"Paperclip runtime entry missing: {path}")
+        total += path.stat().st_size
+    if total > RUNTIME_LIMIT:
+        raise RuntimeError(f"Paperclip runtime exceeds {RUNTIME_LIMIT} bytes: {total}")
+    # One linear scan of the verified distribution; hashing holds a fixed
+    # buffer and does not copy the cache or materialize an SDK per launch.
+    for path, expected in entries.items():
+        if digest(path) != expected:
+            raise RuntimeError(f"Paperclip runtime entry checksum mismatch: {path}")
+    return total
+
+
+def java_environment():
+    # Prevent ambient JVM options from overriding the patch-only exit or
+    # changing the isolated server's working configuration.
+    omitted = {"JDK_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS"}
+    return {key: value for key, value in os.environ.items() if key.upper() not in omitted}
+
+
+@contextmanager
+def fixture_lock(lock):
+    if lock.resolve() != lock:
+        raise RuntimeError(f"Unexpected fixture lock path: {lock}")
+    lock.open("x").close()
+    try:
+        yield
+    finally:
+        lock.unlink()
+
+
+def prepare_runtime(java, paper):
+    runtime, entries = runtime_manifest(paper)
+    with fixture_lock(runtime / ".rgn-paperclip.lock"):
+        if (any(not path.is_file() for path in entries)
+                and shutil.disk_usage(runtime).free < RUNTIME_LIMIT - MOJANG_BYTES):
+            raise RuntimeError("Insufficient free space for the Paperclip fixture cache")
+        subprocess.run([java, "-Xmx512m", "-Dpaperclip.patchonly=true",
+                        f"-DbundlerRepoDir={runtime}", "-jar", paper],
+                       cwd=runtime, env=java_environment(), check=True, timeout=120,
+                       creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+        total = verify_runtime(entries)
+        print(f"Verified Paperclip cache: {len(entries)} runtime JARs, {total} bytes including Mojang",
+              flush=True)
 
 
 def artifact_paths():
@@ -123,19 +197,19 @@ def run_server(java, paper, native, plugin):
     properties = server / "server.properties"
     plugins = server / "plugins"
     lock = server / ".rgn-ground.lock"
-    for path in (server, eula, properties, plugins, plugins / plugin.name, lock):
+    for path in (server, eula, properties, plugins, plugins / plugin.name, server / "spigot.yml", lock):
         if path.resolve() != path:
             raise RuntimeError(f"Unexpected server fixture path: {path}")
     if not eula.is_file() or "eula=true" not in eula.read_text(encoding="utf-8").splitlines():
         raise RuntimeError(f"Explicit acceptance required in {eula}")
-    lock.open("x").close()
-    try:
-        run_isolated(java, paper, native, plugin, server, properties, plugins)
-    finally:
-        lock.unlink()
+    with fixture_lock(lock):
+        runtime, entries = runtime_manifest(paper)
+        with fixture_lock(runtime / ".rgn-paperclip.lock"):
+            verify_runtime(entries)
+            run_isolated(java, paper, native, plugin, server, properties, plugins, runtime)
 
 
-def run_isolated(java, paper, native, plugin, server, properties, plugins):
+def run_isolated(java, paper, native, plugin, server, properties, plugins, runtime):
     if properties.exists():
         settings = dict(line.split("=", 1) for line in properties.read_text().splitlines()
                         if line and not line.startswith("#") and "=" in line)
@@ -146,12 +220,16 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins):
             raise RuntimeError("Existing server properties differ from the isolated fixture")
     else:
         properties.write_text(PROPERTIES, encoding="ascii")
+    spigot = server / "spigot.yml"
+    if not spigot.exists():
+        with spigot.open("x", encoding="ascii") as fixture:
+            fixture.write(SPIGOT_FIXTURE)
     plugins.mkdir(exist_ok=True)
     if any(path.suffix == ".jar" and path.name != plugin.name for path in plugins.iterdir()):
         raise RuntimeError("The fixture requires a dedicated plugins directory")
     shutil.copyfile(plugin, plugins / plugin.name)
     command = [java, "--enable-native-access=ALL-UNNAMED", "-Xms256m", "-Xmx1g",
-               f"-Duser.home={server}", "-Drgn.minecraft.probe=true",
+               f"-Duser.home={server}", f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true",
                f"-Drgn.minecraft.native={native}", "-jar", paper, "nogui"]
     observed = set()
     tail = deque(maxlen=80)
@@ -166,7 +244,7 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins):
                     observed.add(marker)
                     print(line, flush=True)
 
-    with subprocess.Popen(command, cwd=server, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    with subprocess.Popen(command, cwd=server, env=java_environment(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
                           creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0) as process:
         reader = threading.Thread(target=consume, args=(process.stdout,))
@@ -190,6 +268,7 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jdk", required=True, type=Path)
+    parser.add_argument("--prepare-runtime", action="store_true")
     parser.add_argument("--check-contract", action="store_true")
     parser.add_argument("--run-server", action="store_true")
     args = parser.parse_args()
@@ -200,10 +279,14 @@ def main():
         parser.error("The Minecraft build directory must be owned by this workspace")
     if not paper.is_file() or paper.stat().st_size != PAPER_BYTES or digest(paper) != PAPER_SHA256:
         parser.error(f"Verified Paper bundle required: {paper}")
+    java, javac = (tools / (name + suffix) for name in ("java", "javac"))
+    if args.prepare_runtime:
+        prepare_runtime(java, paper)
+        if not args.check_contract and not args.run_server:
+            return
     rgn_jar, native = artifact_paths()
     if not rgn_jar.is_file() or not native.is_file():
         parser.error("Build :rgn-java:assemble for this platform first")
-    java, javac = (tools / (name + suffix) for name in ("java", "javac"))
     plugin, dependencies = compile_probe(javac, paper, rgn_jar)
     print(f"Built {plugin}", flush=True)
     if args.check_contract:

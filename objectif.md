@@ -87,6 +87,32 @@ valeurs de simulation du corps de test ne qualifient que ce corpus.
 [PhysX, lecture après simulation](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html) ·
 [ROS 2 Actions, suivi des résultats](https://design.ros2.org/articles/actions.html)
 
+### P04 — Préparer le cache Paper sans démarrer le jeu
+
+Placer le JAR Mojang épinglé dans un cache partagé du banc et
+vérifier sa taille et son SHA-256 avant d'appeler Paperclip en
+mode `paperclip.patchonly`. Le bytecode du build 74 confirme
+la sortie avant l'appel à la classe principale du jeu. Vérifier
+ensuite les empreintes des versions et des bibliothèques que
+Paperclip déclare. Le dossier du serveur garde son contrôle
+d'acceptation distinct. Son démarrage réutilise ce cache.
+
+Le téléchargement implicite au premier démarrage rendrait le
+résultat dépendant du réseau et de la confiance TLS du JDK.
+Une distribution assemblée à part du lanceur multiplierait les
+artefacts à maintenir. Le cache reste dans l'arbre de validation
+et la préparation est une action explicite.
+
+Le bytecode du build 74 confirme les mêmes numéros aux deux
+bornes du tick et l'activation à distance des entités de
+catégorie MISC. Le banc, sans joueur, désactive cette limitation
+dans son propre `spigot.yml` et active explicitement les ticks
+du corps d'essai. La vérification reste locale au plugin épinglé.
+[Paperclip](https://raw.githubusercontent.com/PaperMC/Paperclip/main/java17/src/main/java/io/papermc/paperclip/Paperclip.java) ·
+[Manifeste Mojang 26.1.2](https://piston-meta.mojang.com/v1/packages/4e49d699db7dba839226d0ed1fcf36c465c2edbe/26.1.2.json) ·
+[Python, subprocess](https://docs.python.org/3/library/subprocess.html) ·
+[Configuration Spigot dans Paper](https://docs.papermc.io/paper/reference/spigot-configuration/)
+
 ### Critères de fin
 
 1. Consommateur de test démarré sur un serveur Minecraft identifié,
@@ -114,6 +140,10 @@ Le [contrat P03](docs/build.md#minecraft-tick-contract)
 exerce le pilote du plugin hors serveur sur les deux plateformes.
 Il confirme 240 pas, la jonction, les refus de tick et de couverture,
 le règlement d'un effet incertain et l'arrêt observé.
+
+Le [cache P04](docs/build.md#minecraft-paper-runtime) contient
+les 105 JAR vérifiés. Windows l'a préparé et WSL l'a réutilisé.
+Le contrat hors serveur passe avec le réglage d'activation du banc.
 
 Attendre l'acceptation explicite pour ce dossier de test, puis lancer
 Paper et exercer les trois scénarios avec ses ticks et observations.

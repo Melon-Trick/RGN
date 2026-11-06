@@ -137,6 +137,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
     private void setup(int tick) {
         world = Bukkit.getWorlds().getFirst();
         require(world.getPlayers().isEmpty(), "the test arena requires an empty server");
+        requireMiscActivation(world);
         world.setChunkForceLoaded(0, 0, true);
         for (int y = REGION.floor(); y < REGION.ceiling(); ++y) {
             for (int x = REGION.minX(); x < REGION.maxX(); ++x) {
@@ -152,8 +153,21 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             stand -> {
                 stand.setPersistent(false);
                 stand.setInvulnerable(true);
+                stand.setCanTick(true);
             });
         setupTick = tick;
+    }
+
+    @SuppressWarnings("removal")
+    private static void requireMiscActivation(World world) {
+        // Paper 26.1.2 can throttle an older ArmorStand without nearby
+        // players even in a force-loaded chunk. Read the pinned fixture's
+        // effective per-world setting before constructing the arena.
+        var settings = Bukkit.spigot().getSpigotConfig();
+        String key = ".entity-activation-range.misc";
+        int defaultRange = settings.getInt("world-settings.default" + key, -1);
+        require(settings.getInt("world-settings." + world.getName() + key, defaultRange) == 0,
+            "the isolated arena requires misc activation range 0");
     }
 
     private boolean prepare(int tick) {
