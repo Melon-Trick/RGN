@@ -5,52 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24q — Composer un plafond de vitesse par intention
+## Tâche courante — T24r — Composer les consignes d'altitude et de profondeur
 
 ### Contexte et exigences
 
-U03, U04, U06 et U19 demandent des compositions typées qui gardent les
-capacités physiques de l'hôte et les bornes des profils. Le catalogue
-associe déjà LIMIT_SPEED au réglage de croisière global. Un plafond
-contextuel permettrait à une intention de resserrer la vitesse d'une
-phase sans modifier la configuration partagée. Le
+U03, U04, U06 et U19 demandent des mouvements composables, avec un repère
+et une physique déclarés par l'hôte. Le catalogue distingue ASCEND,
+DESCEND, MAINTAIN_ALTITUDE et MAINTAIN_DEPTH. La correction de distance
+à un plan et la consigne de direction sont déjà disponibles. Il reste
+à vérifier leur composition pour commander la verticale tout en
+conservant une intention tangentielle et les limites existantes. Le
 [banc Paper](docs/build.md#minecraft-ground-pending) attend l'acceptation
 de l'EULA.
 
-### P01 — Auditer le sens du plafond et son propriétaire
+### P01 — Auditer la référence et la composition
 
-Comparer un plafond de préférence dans le registre, une borne de
-vitesse terminale dans la préparation et une limite physique sur
-toute la trajectoire. Examiner le plafond existant du profil et le
-domaine admissible de l'évitement avant de retenir un emplacement.
-Une duplication du réglage de profil mêlerait des portées différentes.
-Un mode autonome imposerait une direction là où la borne seule
-suffit. Une troncature instantanée peut excéder l'accélération
-disponible si l'observation est déjà en survitesse.
+Distinguer une distance signée à partir d'un datum et une vitesse le
+long d'un axe fourni par l'hôte. Comparer la composition via le plan
+existant, une consigne normale explicite et une direction de translation
+qui remplacerait la vitesse entière. Vérifier les conventions opposées
+pour altitude et profondeur, la fraîcheur de la référence et la place
+du plafond terminal. Une verticale mondiale implicite empêcherait les
+repères translatés ou retournés. Un modèle physique de vol ou de nage
+spécialisé sortirait de la frontière des mouvements hôtes.
 
-Reynolds motive la saturation d'une norme dans un véhicule simple.
-PX4 distingue vitesse demandée, vitesse maximale et limites de
-l'actionneur. Fox, Burgard et Thrun bornent le choix aux vitesses
-atteignables à court terme. Ces sources traitent de contrôleurs et
-de modèles différents. La compatibilité avec les mouvements passifs,
-les vitesses planaires et le contrôle physique continu reste à vérifier
-dans RGN.
-[Reynolds, véhicule simple](https://www.red3d.com/cwr/steer/gdc99/) ·
-[PX4, boucle de position](https://docs.px4.io/main/en/flight_stack/controller_diagrams#multicopter-position-controller) ·
-[Fox, Burgard et Thrun, fenêtre dynamique](https://www.cs.cmu.edu/~dfox/abstracts/colli-ieee.abstract.html)
+ROS REP 103 documente les conventions où la coordonnée verticale croît
+dans des directions opposées. PX4 sépare le maintien d'altitude des
+consignes actives de montée et de descente. ArduSub distingue un
+maintien de profondeur dépendant de son capteur d'un suivi du fond.
+Ces choix motivent un repère explicite et une consigne typée. Leurs
+contrôleurs physiques restent spécifiques à leurs véhicules.
+[ROS REP 103, conventions de repère](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst) ·
+[PX4, mode altitude](https://docs.px4.io/main/en/flight_modes_mc/altitude) ·
+[ArduSub, modes de profondeur](https://ardupilot.org/sub/docs/modes.html)
 
 ### Critères de fin
 
-1. Définir la portée du plafond et sa combinaison avec les bornes du profil.
-2. Vérifier la composition avec les axes existants et le cas d'une
-   survitesse observée, y compris avec une dynamique passive.
-3. Qualifier la préparation avec et sans évitement en Ground et en Volume,
-   y compris une contrainte incompatible avec la dynamique.
-4. Documenter les limites et rejouer les régressions des consommateurs directs.
+1. Définir le datum, le sens signé et la validité de la référence.
+2. Composer une demande verticale avec une intention tangentielle,
+   l'orientation et le plafond terminal dans les propriétaires existants.
+3. Observer le mouvement sur l'hôte de test en volume, y compris
+   dans un autre repère, et qualifier les refus sur support ou capacité
+   incompatible.
+4. Mettre à jour le catalogue et documenter les limites avec les
+   régressions des consommateurs directs.
 
 ### Prochaine action
 
-Lire le raccord entre régulation du registre, contraintes de l'évitement
-et validation de trajectoire. Relever les cas où une préférence moindre
-peut déjà être exprimée et où une nouvelle contrainte apporterait
-une garantie distincte.
+Examiner l'axe normal du registre et la préparation hôte. Déterminer
+les formes de consignes réutilisables et la part qui demande un
+nouveau calcul ou seulement une composition.
