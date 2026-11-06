@@ -61,10 +61,78 @@ fournisseurs Ground et Volume, sous les contrats de mouvement U19–U21.
   régional doivent être mesurés.
   [Likhachev et al., AD*](https://www.cs.cmu.edu/~ggordon/likhachev-etal.anytime-dstar.pdf).
 
+### P01 — Une fenêtre locale pour l'arrivée
+
+`SearchQuery::copyPath` conserve les identifiants d'état et d'action
+sous la révision de la recherche, avec le coût de chaque préfixe. La
+sélection globale pourra conserver ces références légères. Il faut
+d'abord pouvoir raffiner le segment entre deux ancres de la même région.
+`RegionalMovementWindow` charge alors une seule région, sans port, avec
+les deux ancres sous la même révision. Le transport d'état et d'action
+réutilise la vue d'une source de `JoinedMovementSource`. Le builder
+physique et le relais continuent à posséder le guide et la fenêtre.
+
+Réutiliser un deuxième emplacement aliasé créerait un espace d'IDs
+superflu et ferait apparaître des états dupliqués. Passer directement la
+source locale au builder perdrait le transport dans le repère physique
+et le propriétaire de la fenêtre. Distinguer l'arrivée locale du passage
+est cohérent avec la séparation entre raccords et géométrie interne de
+Detour, le raffinement du cluster de destination de HPA* et l'usage de
+repères locaux puis globaux dans VDB. Ces références n'impliquent aucun
+nouveau modèle physique ni la qualification de toutes les transformations.
+[Detour](https://recastnav.com/DetourNavMesh_8h_source.html),
+[Botea, Müller et Schaeffer, HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near_optimal_hierarchical_path-finding_HPA.pdf),
+[Museth, VDB](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf).
+
+### Validation de P01
+
+Le [lot D92](docs/kernel.md#regional-local-destination) qualifie une arrivée
+locale Ground et Volume, seule puis après deux relais à vitesse non nulle.
+Les deux ancres utilisent une seule acquisition, et le second espace
+d'IDs ne se résout pas. Une destination identique au départ exige
+l'observation exacte du corps. Les 30 tests ciblés passent sur les deux
+OS, et les quatre nouvelles catégories sous ASan/UBSan.
+
+### P02 — Le registre statique choisit, la topologie résout le passage
+
+La topologie de ports exposera une vue `SearchSpace` propre à la requête.
+Le registre existant choisira la suite avec ses crédits, ses plafonds,
+ses statuts et sa sémantique de coût abstrait. Les états identifient des
+ancres et les actions des passages dirigés, y compris des actions
+parallèles. L'hôte fournit ces résumés sous une révision qui couvre le
+profil, le but et les liaisons disponibles. La copie bornée des pas de
+recherche suffit à conserver le parcours. Le chargement natif est différé.
+
+Une résolution d'étape contrôlera la révision avant et après les
+consultations d'ancres et la résolution de l'action orientée. Une étape
+intra-région produit une fenêtre locale. Une étape inter-régions exige
+un port explicite. Le cas d'un seul état passe par la même validation
+d'arrivée locale. Les coûts et la couverture de la topologie concernent
+le graphe déclaré. Le builder continue à décider si le mouvement est
+réalisable et si sa géométrie est disponible. Une limite de budget ou une
+donnée absente ne ferme pas une liaison. Rechercher une alternative après
+un refus physique certain demandera une exclusion explicite, sous le
+budget restant, sans modifier le snapshot partagé.
+
+Un solveur régional spécialisé répéterait la sélection de stratégie,
+les plafonds et la reconstruction de chemin. Une validation exhaustive
+des ports chargerait le détail avant de savoir quelle étape préparer.
+Le premier raccord repart du registre statique. Une réparation D* Lite
+serait pertinente avec des changements complets et stables. Elle exige
+les arcs entrants et une mesure du coût de conservation de la session.
+HPA* motive les sous-problèmes, A* le domaine de coût du graphe déclaré
+et LazySP la séparation entre sélection et évaluation coûteuse. Le
+choix des résumés et l'exclusion des refus ne donnent aucune borne
+automatique sur l'écart au meilleur trajet physique.
+[HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near-optimal-hierarchical-path-finding-HPA.pdf),
+[Hart, Nilsson et Raphael](https://ai.stanford.edu/~nilsson/OnlinePubs-Nils/PublishedPapers/astar.pdf),
+[Dellin et Srinivasa, LazySP](https://arxiv.org/abs/1603.03490),
+[Koenig et Likhachev, D* Lite](https://publications.ri.cmu.edu/d-lite).
+
 ### Prochaine action
 
-Inventorier ce que le chemin statique retient déjà et les garanties de
-résolution d'un arc sous une révision. Comparer la réutilisation directe du
-registre avec un adaptateur limité aux ports et le chargement préalable
-de la géométrie. Trancher la représentation du dernier raffinement local
-et la classification des refus avant l'implémentation.
+Implémenter la résolution d'un pas retenu par A* ou Dijkstra vers une
+demande de fenêtre. Vérifier la sélection entre deux ports dirigés et
+la résolution des ancres, puis brancher ce résultat sur un détour natif
+jusqu'à l'arrivée. Contrôler les révisions et la couverture avant de
+traiter le recalcul après fermeture.

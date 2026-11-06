@@ -81,12 +81,14 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
     std::unique_ptr<Storage> storage;
     try {
         const auto first = request.initial.region, second = request.terminal.region;
+        const bool local = first.identity == second.identity;
         require(valid(first) && valid(second) && valid(request.revision)
-                    && first.identity != second.identity,
+                    && (!local || (first == second && !request.port)),
                 Status::invalid);
         require(work.consume(1), Status::workLimit);
         const auto initial = composed(MovementSourceSlot::first, request.initial.local);
-        const auto terminal = composed(MovementSourceSlot::second, request.terminal.local);
+        const auto terminal = composed(
+            local ? MovementSourceSlot::first : MovementSourceSlot::second, request.terminal.local);
         storage = std::make_unique<Storage>(maximumLoadBytes, upstream);
         const auto healthy = [&] {
             const auto status = quotaStatus(work, storage->memory);
@@ -110,15 +112,18 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
             return std::move(*loaded.region);
         };
         storage->regions[0] = load(first);
-        storage->regions[1] = load(second);
+        if (!local)
+            storage->regions[1] = load(second);
         const auto& left = *storage->regions[0];
-        const auto& right = *storage->regions[1];
+        const auto& right = local ? left : *storage->regions[1];
         require(left.source->revision() == first && right.source->revision() == second,
                 Status::stale);
         std::pmr::monotonic_buffer_resource scratch(&storage->memory);
         WorkContext context{work, scratch};
-        auto joined = JoinedMovementSource::build(
-            view(left), view(right), links, request.body, request.revision, context);
+        auto joined =
+            local ? JoinedMovementSource::build(view(left), request.body, request.revision, context)
+                  : JoinedMovementSource::build(
+                        view(left), view(right), links, request.body, request.revision, context);
         require(joined.status == Status::ready, joined.status);
         require(bool(joined.source), Status::invalid);
         storage->joined.emplace(std::move(*joined.source));
@@ -131,7 +136,7 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
                     Status::invalid);
             return *node.state;
         };
-        // Exactly two acquisitions and up to four anchor lookups. Window
+        // One or two acquisitions and up to four anchor lookups. Window
         // metadata costs O(1) work/storage, excluding the cooperative provider,
         // child state lookups and allocation. It never enumerates local states.
         storage->endpoints = {

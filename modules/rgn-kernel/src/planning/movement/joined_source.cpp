@@ -106,11 +106,12 @@ private:
 } // namespace
 
 JoinedMovementSource::JoinedMovementSource(MovementSourceView first,
-                                           MovementSourceView second,
+                                           std::optional<MovementSourceView> second,
                                            std::span<const MovementSourceLink> links,
                                            MovementBody body,
                                            SourceRevision revision) noexcept
-    : views_{first, second}, childRevisions_{first.source.revision(), second.source.revision()},
+    : views_{first, second}, childRevisions_{first.source.revision(),
+                                             second ? second->source.revision() : SourceRevision{}},
       links_(links), body_(body), revision_(revision) {}
 
 std::optional<SearchState> JoinedMovementSource::stateId(MovementSourceSlot slot,
@@ -124,6 +125,17 @@ std::optional<SearchState> JoinedMovementSource::stateId(MovementSourceSlot slot
             return SearchState{encode(1, id.value)};
     }
     return std::nullopt;
+}
+
+JoinedMovementBuild JoinedMovementSource::build(MovementSourceView view,
+                                                MovementBody body,
+                                                SourceRevision revision,
+                                                WorkContext& context) {
+    if (!context.work.consume(1))
+        return {Status::workLimit, {}};
+    if (!validFrame(view))
+        return {Status::invalid, {}};
+    return {Status::ready, JoinedMovementSource(view, {}, {}, body, revision)};
 }
 
 JoinedMovementBuild JoinedMovementSource::build(MovementSourceView first,
@@ -154,8 +166,8 @@ JoinedMovementBuild JoinedMovementSource::build(MovementSourceView first,
 }
 
 bool JoinedMovementSource::current() const noexcept {
-    return views_[0].source.revision() == childRevisions_[0]
-           && views_[1].source.revision() == childRevisions_[1];
+    return views_[0]->source.revision() == childRevisions_[0]
+           && (!views_[1] || views_[1]->source.revision() == childRevisions_[1]);
 }
 
 SourceRevision JoinedMovementSource::revision() const noexcept {
@@ -172,7 +184,9 @@ Status JoinedMovementSource::exhaustionStatus() const noexcept {
     if (!current())
         return Status::stale;
     for (const auto& view : views_) {
-        const auto status = view.source.exhaustionStatus();
+        if (!view)
+            break;
+        const auto status = view->source.exhaustionStatus();
         if (!current())
             return Status::stale;
         if (status != Status::ready)
@@ -185,11 +199,11 @@ MovementNodeResult JoinedMovementSource::state(SearchState id, WorkContext& cont
     if (const auto status = health(context); status != Status::ready)
         return {status, {}};
     const auto slot = tag(id.value);
-    if (slot >= views_.size())
+    if (slot >= views_.size() || !views_[slot])
         return {Status::invalid, {}};
     if (!context.work.consume(1))
         return {Status::workLimit, {}};
-    auto& view = views_[slot];
+    const auto& view = *views_[slot];
     auto node = view.source.state({local(id.value)}, context);
     if (const auto status = health(context); status != Status::ready)
         return {status, {}};
@@ -207,11 +221,11 @@ JoinedMovementSource::expand(SearchState id, MovementTransitionSink& sink, WorkC
     if (const auto status = health(context); status != Status::ready)
         return status;
     const auto slot = tag(id.value);
-    if (slot >= views_.size())
+    if (slot >= views_.size() || !views_[slot])
         return Status::invalid;
     if (!context.work.consume(1))
         return Status::workLimit;
-    auto& view = views_[slot];
+    const auto& view = *views_[slot];
     RemappingSink remapped(sink, slot, view, body_, context);
     const auto expanded = view.source.expand({local(id.value)}, remapped, context);
     if (const auto status = health(context); status != Status::ready)
@@ -266,11 +280,11 @@ MovementLookup JoinedMovementSource::describe(SearchAction action, WorkContext& 
     if (slot == linkTag)
         return id < links_.size() ? link(static_cast<std::size_t>(id), context)
                                   : MovementLookup{Status::invalid, {}};
-    if (slot >= views_.size())
+    if (slot >= views_.size() || !views_[slot])
         return {Status::invalid, {}};
     if (!context.work.consume(1))
         return {Status::workLimit, {}};
-    auto& view = views_[slot];
+    const auto& view = *views_[slot];
     auto proposal = view.source.describe({id}, context);
     if (const auto status = health(context); status != Status::ready)
         return {status, {}};

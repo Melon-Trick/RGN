@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T19d/D92 couvre l'arrivée locale, seule ou après relais en mouvement.
+Cibler `^rgn[.](kernel-build-contract$|native-regional-|regional-movement-|joined-movement-)`
+sous Windows et Linux. Rejouer `local-ground`, `local-volume`,
+`local-refusals` et `local-observation` dans `rgn.native-regional-sanitized`.
+Réutiliser les SDK installés et leurs consommateurs.
+
 T19c/D91 couvre les fenêtres natives relayées à vitesse non nulle.
 Cibler `^rgn[.](native-regional-|regional-movement-|joined-movement-(regional|rotated)$)`
 sous Windows et Linux. Rejouer `moving-ground`, `moving-volume`,

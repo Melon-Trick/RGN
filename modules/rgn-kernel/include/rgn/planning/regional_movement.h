@@ -18,7 +18,9 @@ struct RegionalMovementPort {
 };
 struct RegionalMovementRequest {
     RegionalMovementAnchor initial, terminal;
-    std::optional<RegionalMovementPort> port; // Empty explicitly closes this passage.
+    // Empty closes a passage between regions, or selects local refinement
+    // when both anchors belong to the same region revision.
+    std::optional<RegionalMovementPort> port;
     MovementBody body;
     SourceRevision revision;
 };
@@ -58,8 +60,8 @@ struct RegionalMovementStatistics {
     std::size_t residentBytes{}, peakBytes{}, controlBytes{};
 };
 struct RegionalMovementBuild;
-// Owns two regions and at most one explicit directed port. The common revision
-// covers both child views, frame, body and port. Bounds check selected anchors
+// Owns one local region or two regions with at most one explicit directed port.
+// The common revision covers child views, frame, body and port. Bounds check selected anchors
 // only; the physical world still validates whole trajectories. This source
 // can be used with NavigationBuilder::source for the common static search.
 // The caller retains the window during all borrows. Host caches, fixed control

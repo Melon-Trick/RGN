@@ -294,8 +294,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   cumulé. Les [relais natifs](docs/kernel.md#native-moving-regional-handoff)
   exécutent les détours courbes Ground et Volume sous la même autorité,
   mesurent un pic stable sur 4 et 12 fenêtres et vérifient le freinage
-  après révocation du permis. Le choix et le raffinement globaux des
-  ports restent ouverts.
+  après révocation du permis. Le [raffinement de la destination locale](docs/kernel.md#regional-local-destination)
+  charge une seule région et peut prolonger le même trajet jusqu'à
+  l'ancre intérieure. Le choix et le raffinement globaux des ports
+  restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

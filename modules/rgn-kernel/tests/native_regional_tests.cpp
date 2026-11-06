@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
+#include <rgn/planning/joined_movement.h>
 #include <rgn/planning/regional_movement.h>
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
@@ -127,6 +128,11 @@ struct Atlas final : RegionalMovementProvider {
                      : std::nullopt,
                 body,
                 {53, index + 1}};
+    }
+
+    RegionalMovementRequest localRequest(std::uint64_t index) const {
+        const SourceRevision region{firstRegion + index, 1};
+        return {{region, entryId}, {region, exitId}, {}, body, {53, index + 1}};
     }
 
     Status buildGround(Tile& tile,
@@ -634,14 +640,24 @@ struct MovingMetrics {
     std::size_t peak{}, jointResidence{}, phases{};
 };
 
-MovingMetrics movingRoute(Domain domain, std::uint64_t count, bool revoke = false) {
+enum class RouteEnd {
+    port,
+    local,
+    revoked
+};
+
+MovingMetrics movingRoute(Domain domain, std::uint64_t count, RouteEnd end = RouteEnd::port) {
     Atlas atlas(domain, true);
     PhysicalWorld world(domain);
     TrackingResource memory;
     WorkBudget work(credits);
     MovingMetrics metrics;
+    const auto request = [&](std::uint64_t index) {
+        return end == RouteEnd::local && index + 1 == count ? atlas.localRequest(index)
+                                                            : atlas.request(index);
+    };
     const auto prepare = [&](std::uint64_t index, std::size_t cap) {
-        auto loaded = RegionalMovementWindow::build(atlas, atlas.request(index), cap, work, memory);
+        auto loaded = RegionalMovementWindow::build(atlas, request(index), cap, work, memory);
         require(loaded.status == Status::ready && loaded.window
                     && loaded.statistics.peakBytes <= cap,
                 "next native window loads within the remaining allowance");
@@ -654,7 +670,7 @@ MovingMetrics movingRoute(Domain domain, std::uint64_t count, bool revoke = fals
     auto first = prepare(0, windowBytes);
     MovingHost host{world,
                     {body, world.revision(), 1, 0, first->prepared()->request().initial, {}},
-                    atlas.request(0).revision,
+                    request(0).revision,
                     {}};
     auto phases = first->prepared()->phases().size();
     const SourceRevision owner{56, 1};
@@ -670,18 +686,19 @@ MovingMetrics movingRoute(Domain domain, std::uint64_t count, bool revoke = fals
         return *next.command;
     };
     for (std::uint64_t index = 0; index < count; ++index) {
-        require(phases >= 3, "native guide has local detour phases before the port");
+        const bool continues = index + 1 < count;
+        const bool localFinish = !continues && end == RouteEnd::local;
+        require(phases >= (localFinish ? 2 : 3), "native guide has multiple local detour phases");
         metrics.phases += phases;
         const auto outgoingBytes = execution->regionalResidentBytes();
         require(outgoingBytes > 0 && outgoingBytes < windowBytes, "active region is charged");
-        const bool continues = index + 1 < count;
         std::size_t incomingBytes = 0, incomingPhases = 0;
         if (continues) {
             auto next = prepare(index + 1, windowBytes - outgoingBytes);
             incomingPhases = next->prepared()->phases().size();
             host.permit = PortPermit{{57, index + 1},
-                                     atlas.request(index).revision,
-                                     atlas.request(index + 1).revision,
+                                     request(index).revision,
+                                     request(index + 1).revision,
                                      next->prepared()->request().initial};
             require(next->stageRegional(*execution, host.permit->id, windowBytes)
                         == MovementStatus::ready,
@@ -711,25 +728,26 @@ MovingMetrics movingRoute(Domain domain, std::uint64_t count, bool revoke = fals
             reachedPort = command.final() || command.regionalContinuation().has_value();
             if (reachedPort)
                 require(command.phaseFinal() && command.final() == !continues,
-                        "only the last port releases physical authority");
+                        "only the final destination releases physical authority");
         }
         const auto elapsed = static_cast<double>(metrics.phases) * duration;
-        require(reachedPort && crossed && curved && host.observed.state.velocity == portVelocity
+        const auto arrivalVelocity = localFinish ? Vec3{} : portVelocity;
+        require(reachedPort && crossed && curved && host.observed.state.velocity == arrivalVelocity
                     && host.observed.time == elapsed && execution->report().elapsed == elapsed,
-                "observed curved detour reaches the port at nonzero velocity on the global clock");
+                "observed curved detour reaches its expected state on the global clock");
         if (!continues)
             break;
         require(host.observed.owner == owner
                     && execution->regionalResidentBytes() == outgoingBytes + incomingBytes,
                 "frontier receipt keeps authority and both native windows");
-        host.permit->available = !revoke;
+        host.permit->available = end != RouteEnd::revoked;
         const auto transfer = propose();
         require(transfer.kind() == MovementCommandKind::transition
                     && transfer.regionalContinuation() == host.permit->id,
                 "the successor needs a stamped transition from the exact frontier");
         const auto receipt = host.apply(transfer);
         const auto beforeReceipt = memory.live;
-        if (revoke) {
+        if (end == RouteEnd::revoked) {
             require(receipt.status == ExecutionReceiptStatus::declined
                         && execution->acknowledge(receipt).event == ExecutionEvent::declined
                         && host.observed.owner == owner
@@ -761,21 +779,27 @@ MovingMetrics movingRoute(Domain domain, std::uint64_t count, bool revoke = fals
         phases = incomingPhases;
     }
     const auto arrival = execution->arrival();
+    const bool local = end == RouteEnd::local;
+    auto expected = anchor(domain, local, true);
+    expected.position = expected.position + origin(local ? count - 1 : count);
     require(arrival && arrival->state == host.observed.state && arrival->time == host.observed.time
-                && !host.observed.owner && host.observed.state.position.x == origin(count).x + 2
-                && atlas.loads == 2 * count && execution->regionalResidentBytes() == 0,
+                && !host.observed.owner && host.observed.state == expected
+                && atlas.loads == 2 * count - (local ? 1 : 0)
+                && execution->regionalResidentBytes() == 0,
             "all regions loaded on demand and final arrival releases the last leases");
     execution.reset();
     require(memory.live == 0, "all PMR allocations returned after execution");
     metrics.peak = memory.peak;
     metrics.work = work.used();
-    std::printf("native-moving domain=%s windows=%llu work=%llu peak=%zu joint=%zu phases=%zu\n",
-                domain == Domain::ground ? "ground" : "volume",
-                static_cast<unsigned long long>(count),
-                static_cast<unsigned long long>(metrics.work),
-                metrics.peak,
-                metrics.jointResidence,
-                metrics.phases);
+    std::printf(
+        "native-moving domain=%s end=%s windows=%llu work=%llu peak=%zu joint=%zu phases=%zu\n",
+        domain == Domain::ground ? "ground" : "volume",
+        local ? "local" : "port",
+        static_cast<unsigned long long>(count),
+        static_cast<unsigned long long>(metrics.work),
+        metrics.peak,
+        metrics.jointResidence,
+        metrics.phases);
     return metrics;
 }
 
@@ -785,6 +809,80 @@ void moving(Domain domain) {
                 && shortRoute.jointResidence == longRoute.jointResidence
                 && longRoute.phases == 3 * shortRoute.phases,
             "two native windows bound the PMR peak independently of route length");
+}
+
+void localArrival(Domain domain) {
+    movingRoute(domain, 1, RouteEnd::local);
+    movingRoute(domain, 3, RouteEnd::local);
+}
+
+void localRefusals() {
+    for (const auto domain : {Domain::ground, Domain::volume}) {
+        Atlas atlas(domain);
+        WorkBudget work(credits);
+        TrackingResource memory;
+        auto conflicting = atlas.localRequest(0);
+        ++conflicting.terminal.region.revision;
+        auto fakePort = atlas.localRequest(0);
+        fakePort.port = atlas.request(0).port;
+        for (const auto& request : {conflicting, fakePort}) {
+            const auto result =
+                RegionalMovementWindow::build(atlas, request, windowBytes, work, memory);
+            require(
+                result.status == Status::invalid && !result.window && atlas.loads == 0
+                    && memory.live == 0,
+                "one local source cannot join incompatible revisions or declare an external port");
+        }
+        const auto request = atlas.localRequest(0);
+        atlas.absent = request.initial.region.identity;
+        auto missing = RegionalMovementWindow::build(atlas, request, windowBytes, work, memory);
+        require(missing.status == Status::missingData && !missing.window && memory.live == 0,
+                "unloaded local detail is distinct from no path");
+        atlas.absent.reset();
+        auto loaded = RegionalMovementWindow::build(atlas, request, windowBytes, work, memory);
+        require(loaded.status == Status::ready && loaded.window && atlas.loads == 1
+                    && loaded.window->endpoints().initial == entryId
+                    && loaded.window->endpoints().terminal == exitId,
+                "one region exposes both local anchors in the first slot");
+        WorkContext context{work, memory};
+        auto& source = loaded.window->source();
+        const auto other = *JoinedMovementSource::stateId(MovementSourceSlot::second, entryId);
+        require(source.state(other, context).status == Status::invalid
+                    && source.describe({other.value}, context).status == Status::invalid,
+                "absent second slot never aliases a local state or action");
+        loaded.window.reset();
+        require(memory.live == 0, "the local lease is returned once");
+    }
+}
+
+void localObservation() {
+    for (const auto domain : {Domain::ground, Domain::volume}) {
+        Atlas atlas(domain);
+        PhysicalWorld world(domain);
+        WorkBudget work(credits);
+        TrackingResource memory;
+        auto request = atlas.localRequest(0);
+        request.terminal = request.initial;
+        for (const bool exact : {false, true}) {
+            auto loaded = RegionalMovementWindow::build(atlas, request, windowBytes, work, memory);
+            require(loaded.status == Status::ready && loaded.window, "same-anchor local window");
+            auto built = plan(std::move(*loaded.window), world, work, memory);
+            require(built.plan && built.plan->advance(4096).phase == NavigationPhase::ready
+                        && built.plan->prepared()->phases().empty(),
+                    "same canonical anchor needs no movement phase");
+            const auto initial = built.plan->prepared()->request().initial;
+            auto execution = built.plan->execution({56, 1});
+            require(bool(execution), "arrival still requires a physical observation");
+            auto observed = MovementObservation{body, world.revision(), 1, 0, initial, {}};
+            if (!exact)
+                observed.state.velocity = portVelocity;
+            const auto result = execution->propose(observed, step);
+            require(!result.command && execution->arrival().has_value() == exact
+                        && execution->regionalResidentBytes() == 0,
+                    "a zero-step arrival requires an exact observation and releases the lease");
+        }
+        require(atlas.loads == 2 && memory.live == 0, "one lease per attempt, all returned");
+    }
 }
 
 void curvedCollision() {
@@ -878,10 +976,18 @@ int main(int argc, char** argv) {
         else if (category == "moving-volume")
             moving(Domain::volume);
         else if (category == "moving-revoked") {
-            movingRoute(Domain::ground, 2, true);
-            movingRoute(Domain::volume, 2, true);
+            movingRoute(Domain::ground, 2, RouteEnd::revoked);
+            movingRoute(Domain::volume, 2, RouteEnd::revoked);
         } else if (category == "curved-collision")
             curvedCollision();
+        else if (category == "local-ground")
+            localArrival(Domain::ground);
+        else if (category == "local-volume")
+            localArrival(Domain::volume);
+        else if (category == "local-refusals")
+            localRefusals();
+        else if (category == "local-observation")
+            localObservation();
         else
             return 2;
     } catch (const std::exception& error) {

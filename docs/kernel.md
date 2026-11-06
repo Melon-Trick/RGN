@@ -6685,3 +6685,43 @@ Les compteurs sont identiques sous Windows et Linux. Les 18 tests ciblés
 passent sur les deux OS, dont les quatre nouvelles catégories. Ces quatre
 cas passent également sous ASan/UBSan. Formatage et nommage vérifiés.
 Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-local-destination"></a>
+
+## Destination à l'intérieur d'une région — T19d/D92
+
+Une `RegionalMovementWindow` peut porter deux ancres d'une même région
+sous la même révision, sans lien externe. Elle charge la région une
+seule fois et `JoinedMovementSource` transporte cette vue dans le
+repère physique commun. Les actions et les états gardent leurs IDs
+locaux dans le premier emplacement. Les IDs du second emplacement ne
+résolvent aucun état ni action. Un port déclaré vers la même région ou
+deux révisions contradictoires sont refusés avant le chargement.
+
+La fenêtre et le builder conservent le même quota, la préparation du
+corps et le transfert d'autorité. La construction d'une fenêtre locale
+utilise un chargement et deux résolutions d'ancres, O(1) en travail de
+composition et en métadonnées hors opérations de la source et de
+l'allocateur. Un deuxième emplacement aliasé aurait doublé l'espace
+d'IDs apparent. Une source locale branchée directement aurait perdu
+le transport physique et le propriétaire régional. Les passages
+intertuiles, le raffinement du cluster final et les repères locaux
+motivent cette séparation.
+[Detour](https://recastnav.com/DetourNavMesh_8h_source.html),
+[HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near_optimal_hierarchical_path-finding_HPA.pdf),
+[VDB](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf).
+
+Ground et Volume contournent l'obstacle et s'arrêtent à l'ancre
+intérieure. Le même guide local sert seul et en fin de parcours après
+deux transferts à vitesse non nulle. Le banc mesure un chargement pour
+le parcours local seul et cinq pour le parcours en trois fenêtres.
+Le pic PMR du parcours local seul est de 56 400 octets pour Ground
+et de 8 592 pour Volume. Une destination identique à l'ancre de départ
+exige toujours une observation exacte, vitesse comprise. Cette arrivée
+ne propose aucune commande. La géométrie manquante reste distincte
+d'une région parcourue ou d'un passage fermé.
+
+Les 30 tests ciblés et les consommateurs des SDK installés passent sous
+Windows et Linux. Les quatre catégories locales passent sous ASan/UBSan.
+Les mesures concordent sur les deux OS. Formatage et nommage vérifiés.
+Voir les [commandes](../tools/test/DEVELOPMENT.md).

@@ -39,6 +39,10 @@ public:
     // Source-local IDs use at most 62 bits. Use composed state IDs in links and
     // in queries. Links are sorted by from.value (equal keys retain input order).
     static std::optional<SearchState> stateId(MovementSourceSlot, SearchState) noexcept;
+    // Transport a single source into the common frame. Only first-slot IDs
+    // are present and the view has no external links.
+    static JoinedMovementBuild
+    build(MovementSourceView, MovementBody, SourceRevision, WorkContext&);
     static JoinedMovementBuild build(MovementSourceView first,
                                      MovementSourceView second,
                                      std::span<const MovementSourceLink>,
@@ -54,7 +58,7 @@ public:
 
 private:
     JoinedMovementSource(MovementSourceView,
-                         MovementSourceView,
+                         std::optional<MovementSourceView>,
                          std::span<const MovementSourceLink>,
                          MovementBody,
                          SourceRevision) noexcept;
@@ -62,7 +66,7 @@ private:
     SearchSourceStatus health(const WorkContext&) const noexcept;
     MovementLookup link(std::size_t, WorkContext&);
 
-    std::array<MovementSourceView, 2> views_;
+    std::array<std::optional<MovementSourceView>, 2> views_;
     std::array<SourceRevision, 2> childRevisions_;
     std::span<const MovementSourceLink> links_;
     MovementBody body_;
