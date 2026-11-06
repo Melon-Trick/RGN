@@ -8,6 +8,7 @@
 #include <rgn/motion/flock.h>
 #include <rgn/motion/formation.h>
 #include <rgn/motion/passing_side.h>
+#include <rgn/motion/steering_section.h>
 #include <rgn/motion/queue.h>
 #include <rgn/motion/yield.h>
 #include <rgn/navigation/navigation.h>
@@ -1592,6 +1593,168 @@ void sideBlocked() {
     }
 }
 
+bool bodyInsideSection(const LocalFixture& f, const Aabb& bounds) {
+    const auto body = observedBodyBox(f);
+    return body && bounds.classify(body->minimum()) == PointRelation::inside
+           && bounds.classify(body->maximum()) == PointRelation::inside;
+}
+
+void advanceSection(LocalFixture& f, const SteeringSectionResult& section, const Aabb& bounds) {
+    require(section.preference.has_value(), "resolve a current section");
+    f.intent = section.preference->composition();
+    if (!f.execution) {
+        const auto built = prepareLocal(f);
+        if (built.status != MovementStatus::ready)
+            std::fprintf(stderr,
+                         "section first status=%d refusal=%d preference=%d\n",
+                         int(built.status),
+                         int(built.refusal),
+                         int(built.preference.status));
+        require(built.status == MovementStatus::ready && f.execution,
+                "admit the first section with avoidance");
+        f.tick(ExecutionEvent::began);
+    } else {
+        const auto next = f.continuePhase(true);
+        if (next.preparation.status != MovementStatus::ready)
+            std::fprintf(stderr,
+                         "section continuation status=%d refusal=%d preference=%d\n",
+                         int(next.preparation.status),
+                         int(next.preparation.refusal),
+                         int(next.preparation.preference.status));
+        require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                    && next.proposal.command->execution() == LocalFixture::grant,
+                "admit the section under the original authority");
+        f.settle(*next.proposal.command, ExecutionEvent::began);
+    }
+    f.intent = {};
+    for (unsigned step = 0; step < 4; ++step) {
+        f.tick(ExecutionEvent::advanced);
+        require(bodyInsideSection(f, bounds), "the observed whole body remains in the section");
+    }
+}
+
+void laneMotion() {
+    for (const bool ground : {true, false}) {
+        LocalSetup setup;
+        setup.plane = SteeringPlaneSettings{.75};
+        LocalFixture f(ground, {}, 12, setup);
+        const auto origin = f.host.snapshot().state.position;
+        f.scene.domain =
+            Aabb::fromCorners(origin + Vec3{-.5, -1, -.5}, origin + Vec3{3.5, 2, 1.25});
+        std::uint64_t guideWork{};
+        for (unsigned phase = 0; phase < 3; ++phase) {
+            const auto before = f.host.snapshot();
+            const SteeringGuideEpoch epoch{{LocalFixture::frame, before.time}, {148, 1}};
+            const SteeringFrameObservation frame{origin + Vec3{0, 0, .5},
+                                                 {1, ground ? 0. : .25, 0},
+                                                 {0, 1, 0},
+                                                 {},
+                                                 {},
+                                                 epoch.steering,
+                                                 epoch.guide};
+            const SteeringLaneSection lane{{frame, -1, 1}, 4};
+            const auto used = f.navigation.used();
+            const auto result =
+                phase == 0
+                    ? followSteeringLane(lane, epoch, before.state.position, 1, f.navigation)
+                    : centerSteeringLane(lane, epoch, before.state.position, 1, f.navigation);
+            guideWork += f.navigation.used() - used;
+            advanceSection(f, result, *f.scene.domain);
+            const auto after = f.host.snapshot();
+            require(after.state.position.x > before.state.position.x
+                        && (ground || after.state.position.y > before.state.position.y)
+                        && (phase == 0 ? after.state.position.z == origin.z
+                                       : after.state.position.z > before.state.position.z)
+                        && after.owner == LocalFixture::grant
+                        && bool(after.state.support) == ground,
+                    "the lane advances and later centers without losing its tangent or contacts");
+        }
+        const auto end = settleSpatialStop(f);
+        require(!end.owner && end.state.velocity == Vec3{} && bodyInsideSection(f, *f.scene.domain)
+                    && guideWork == 3,
+                "the lane fallback settles inside the same section");
+        std::printf("lane %s guide_work=%llu steps=%llu\n",
+                    ground ? "ground" : "volume",
+                    static_cast<unsigned long long>(guideWork),
+                    static_cast<unsigned long long>(f.host.physicsSteps));
+    }
+}
+
+void corridorHandoff() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground);
+        const auto origin = f.host.snapshot().state.position;
+        const std::array bounds{
+            *Aabb::fromCorners(origin + Vec3{-.6, -1, -.65}, origin + Vec3{1.6, 1.25, .65}),
+            *Aabb::fromCorners(origin + Vec3{.125, -1, -.65}, origin + Vec3{1.6, 1.25, 2.25})};
+        // Both phases and their fallbacks use the same physical L-shaped
+        // corridor. Switching the guide does not change its revision.
+        f.scene.domain = bounds.front().merged(bounds.back());
+        f.scene.physics.obstacles = {
+            *Aabb::fromCorners(origin + Vec3{-.6, -1, .65}, origin + Vec3{.125, 1.25, 2.25})};
+        const std::array goals{origin + Vec3{1.05, 0, 0},
+                               origin + Vec3{1.05, ground ? 0. : .5, 1.65}};
+        std::uint64_t guideWork{};
+        for (std::size_t index = 0; index < bounds.size(); ++index) {
+            const auto before = f.host.snapshot();
+            const SteeringGuideEpoch epoch{{LocalFixture::frame, before.time}, {149, index + 1}};
+            require(bodyInsideSection(f, bounds[index]) && bodyInsideSection(f, bounds.front()),
+                    "enter the next section from the body overlap");
+            const SteeringCorridorSection section{
+                bounds[index], goals[index], epoch.steering, epoch.guide};
+            const auto used = f.navigation.used();
+            const auto result =
+                followSteeringCorridor(section, epoch, before.state.position, 1, f.navigation);
+            guideWork += f.navigation.used() - used;
+            advanceSection(f, result, bounds[index]);
+            const auto after = f.host.snapshot();
+            require(after.owner == LocalFixture::grant && bool(after.state.support) == ground
+                        && (index == 0 ? after.state.position.x > origin.x
+                                       : after.state.position.z > before.state.position.z
+                                             && (ground || after.state.position.y > origin.y)),
+                    "the observed body takes the bend toward the host point in the next section");
+        }
+        const auto end = settleSpatialStop(f);
+        require(!end.owner && end.state.velocity == Vec3{} && bodyInsideSection(f, bounds.back())
+                    && !bodyInsideSection(f, bounds.front()) && guideWork == 2,
+                "the corridor fallback remains in the admitted section and releases the owner");
+        std::printf("corridor %s guide_work=%llu steps=%llu\n",
+                    ground ? "ground" : "volume",
+                    static_cast<unsigned long long>(guideWork),
+                    static_cast<unsigned long long>(f.host.physicsSteps));
+    }
+}
+
+void corridorBlocked() {
+    for (const bool ground : {true, false}) {
+        for (const bool narrow : {false, true}) {
+            LocalFixture f(ground);
+            const auto before = f.host.snapshot();
+            const auto origin = before.state.position;
+            const SteeringGuideEpoch epoch{{LocalFixture::frame, before.time}, {149, 1}};
+            const auto bounds = *Aabb::fromCorners(origin + Vec3{-.5, -1, narrow ? -.1 : -.5},
+                                                   origin + Vec3{2, 1, narrow ? .1 : .5});
+            f.scene.domain = bounds;
+            if (!narrow)
+                f.scene.physics.obstacles = {
+                    *Aabb::fromCorners(origin + Vec3{.3, -.5, -.5}, origin + Vec3{.5, .5, .5})};
+            const auto result = followSteeringCorridor(
+                {bounds, origin + Vec3{1, 0, 0}, epoch.steering, epoch.guide},
+                epoch,
+                origin,
+                1,
+                f.navigation);
+            require(result.preference.has_value(), "point guidance alone is available");
+            f.intent = result.preference->composition();
+            const auto built = prepareLocal(f);
+            const auto reason = narrow ? MovementRefusal::coverage : MovementRefusal::collision;
+            require(built.refusal == reason && !f.execution && f.host.physicsSteps == 0
+                        && f.host.appliedCommands == 0 && f.host.snapshot().state == before.state,
+                    "no command when the full body cannot fit or the corridor is obstructed");
+        }
+    }
+}
+
 void avoidRegionExit() {
     for (const bool ground : {true, false}) {
         LocalFixture f(ground);
@@ -2621,6 +2784,12 @@ int main(int argc, char** argv) {
             sideMotion();
         else if (category == "side-blocked")
             sideBlocked();
+        else if (category == "lane-motion")
+            laneMotion();
+        else if (category == "corridor-handoff")
+            corridorHandoff();
+        else if (category == "corridor-blocked")
+            corridorBlocked();
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

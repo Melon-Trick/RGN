@@ -5,24 +5,15 @@
 #include <rgn/motion/passing_side.h>
 
 namespace rgn::steering_detail {
-inline SteeringStatus validateSideGuide(const SideGuide& guide,
-                                        SideGuideEpoch expected,
-                                        SteeringSide side,
-                                        WorkBudget& work) noexcept {
-    if (!work.consume(1))
-        return SteeringStatus::workLimit;
+inline bool validSide(SteeringSide side) noexcept {
+    return side == SteeringSide::left || side == SteeringSide::right;
+}
+inline SteeringStatus validateSideGuide(const SideGuide& guide, SideGuideEpoch expected) noexcept {
     const auto& frame = guide.frame;
-    if (!validSteeringEpoch(expected.steering) || !validSteeringEpoch(frame.epoch)
-        || !validSteeringRevision(frame.revision) || !validSteeringRevision(expected.guide)
-        || !frame.origin.finite() || !std::isfinite(guide.minimumOffset)
-        || !std::isfinite(guide.maximumOffset) || guide.minimumOffset > guide.maximumOffset
-        || (side != SteeringSide::left && side != SteeringSide::right))
+    if (!frame.origin.finite() || !std::isfinite(guide.minimumOffset)
+        || !std::isfinite(guide.maximumOffset) || guide.minimumOffset > guide.maximumOffset)
         return SteeringStatus::invalidInput;
-    if (frame.epoch.frame != expected.steering.frame)
-        return SteeringStatus::incompatibleFrame;
-    if (frame.epoch.time != expected.steering.time || frame.revision != expected.guide)
-        return SteeringStatus::staleTarget;
-    return SteeringStatus::ready;
+    return validateGuideEpoch(frame.epoch, frame.revision, expected.steering, expected.guide);
 }
 inline SidePreferenceResult sidePlane(const SideGuide& guide, Vec3 left, double offset) noexcept {
     if (offset < guide.minimumOffset || offset > guide.maximumOffset)

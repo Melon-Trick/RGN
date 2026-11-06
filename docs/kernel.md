@@ -7372,6 +7372,72 @@ Les quatre nouvelles catégories passent sous ASan/UBSan.
 Le formatage et le nommage des fichiers touchés sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="steering-guide-sections"></a>
+
+## Suivi de voie et de couloir — T25d
+
+L'hôte fournit une section et sa révision à l'instant
+de l'observation, avec une distance d'anticipation positive.
+LANE_FOLLOW avance le point de visée depuis la position
+observée, le long du repère et jusqu'à la fin de section.
+La visée conserve le décalage transversal. LANE_CENTER
+compose la même visée avec MAINTAIN_PLANE pour revenir
+au centre. La correction conserve la composante de
+progression, y compris une montée dans le repère Volume,
+avant la régulation commune.
+
+CORRIDOR_FOLLOW vise un point fourni par l'hôte dans une
+boîte admissible. La visée est bornée par la distance
+d'anticipation et peut s'écarter de toute ligne centrale.
+Le résolveur refuse les points hors section et produit
+une cible instantanée pour ARRIVE. Une composition
+réutilisée à un autre instant est refusée. L'hôte
+réévalue la préférence si le guide change au même
+instant. Pour avancer en régime de croisière, il
+choisit une anticipation supérieure au rayon d'arrivée
+du profil. La direction, le quota et la révision sont
+des entrées explicites.
+
+L'hôte choisit les sections et vérifie le corps entier
+sur la trajectoire et le repli, avec les contrôles
+ordinaires de support, d'obstacles et d'évitement. Dans
+le banc Studio, le domaine et un obstacle délimitent
+un couloir en L fixe. Le corps observé entre dans le
+recouvrement avant le changement de section. Le monde
+physique garde sa révision et les replis restent contrôlés
+dans le couloir. Le propriétaire des commandes et des
+reçus reste le même.
+Le noyau ne déduit aucune topologie à partir des boîtes.
+
+L'anticipation de Coulter et la séparation du cap et
+de l'écart transversal chez Stanley motivent la
+composition avec des primitives indépendantes de la
+cinématique d'un véhicule. Le couloir Detour motive
+la mise à jour du point local à partir de la progression
+observée. Une liste de points seule perd la limite de
+corps et un contrôleur automobile complet imposerait
+ses hypothèses au mouvement hôte. Les boîtes alignées
+limitent le domaine qualifié aux sections que l'hôte peut
+ainsi couvrir avec marge.
+[Coulter, Pure Pursuit](https://www.ri.cmu.edu/publication_view.html?pub_id=278) ·
+[Thrun et al., Stanley](https://ai.stanford.edu/~gabeh/papers/thrun.stanley05.pdf) ·
+[Recast Navigation, dtPathCorridor](https://recastnav.com/classdtPathCorridor.html)
+
+Chaque résolution coûte un crédit et utilise O(1) travail
+et mémoire locale, sans allocation ni parcours du guide.
+La préparation et les contrôles physiques ont leurs propres
+coûts. Les parcours Ground et Volume mesurent trois crédits
+et 15 pas pour la voie, puis deux crédits et 11 pas pour le
+couloir, arrêt compris. Un obstacle et un couloir trop étroit
+pour le gabarit empêchent la première commande, même lorsque
+la consigne de position est disponible.
+
+Les cinq nouvelles catégories et 23 régressions ciblées
+passent sous Windows et Linux. Les cinq catégories passent
+aussi sous ASan et UBSan. Le formatage et le nommage des
+fichiers touchés sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

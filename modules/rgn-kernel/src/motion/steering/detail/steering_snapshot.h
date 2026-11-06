@@ -11,6 +11,19 @@ inline bool validSteeringRevision(SourceRevision value) noexcept {
 inline bool validSteeringEpoch(SteeringEpoch expected) noexcept {
     return validSteeringRevision(expected.frame) && std::isfinite(expected.time);
 }
+inline SteeringStatus validateGuideEpoch(SteeringEpoch observed,
+                                         SourceRevision revision,
+                                         SteeringEpoch expected,
+                                         SourceRevision expectedRevision) noexcept {
+    if (!validSteeringEpoch(observed) || !validSteeringEpoch(expected)
+        || !validSteeringRevision(revision) || !validSteeringRevision(expectedRevision))
+        return SteeringStatus::invalidInput;
+    if (observed.frame != expected.frame)
+        return SteeringStatus::incompatibleFrame;
+    if (observed.time != expected.time || revision != expectedRevision)
+        return SteeringStatus::staleTarget;
+    return SteeringStatus::ready;
+}
 inline bool sameSteeringObservation(const MovementObservation& left,
                                     const MovementObservation& right) noexcept {
     return left.body.value == right.body.value && left.source == right.source

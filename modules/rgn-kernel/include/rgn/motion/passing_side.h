@@ -12,10 +12,11 @@ struct SideGuide {
     // Allowed reference positions along the guide's left axis in world units.
     double minimumOffset, maximumOffset;
 };
-struct SideGuideEpoch {
+struct SteeringGuideEpoch {
     SteeringEpoch steering;
     SourceRevision guide;
 };
+using SideGuideEpoch = SteeringGuideEpoch;
 struct PassingSample {
     const MovementObservation& body;
     // The host supplies conservative observed envelopes in the guide's frame.

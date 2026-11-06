@@ -7,7 +7,11 @@ SidePreferenceResult resolveKeepSide(const SideGuide& guide,
                                      SteeringSide side,
                                      double offset,
                                      WorkBudget& work) noexcept {
-    const auto status = steering_detail::validateSideGuide(guide, expected, side, work);
+    if (!work.consume(1))
+        return {SteeringStatus::workLimit, {}};
+    if (!steering_detail::validSide(side))
+        return {SteeringStatus::invalidInput, {}};
+    const auto status = steering_detail::validateSideGuide(guide, expected);
     if (status != SteeringStatus::ready)
         return {status, {}};
     if (!std::isfinite(offset) || offset <= 0)

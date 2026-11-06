@@ -5,6 +5,7 @@
 #include <rgn/motion/formation.h>
 #include <rgn/motion/passing_side.h>
 #include <rgn/motion/queue.h>
+#include <rgn/motion/steering_section.h>
 #include <rgn/motion/yield.h>
 #include "support/tracking_resource.h"
 #include <array>
@@ -1026,6 +1027,95 @@ void sideValidity() {
                 && degenerate.status == SteeringStatus::invalidInput && !degenerate.normal,
             "reversal follows the guide and failures leave the requested side unassigned");
 }
+
+void laneGuidance() {
+    Fixture f;
+    const SteeringGuideEpoch expected{f.epoch, {148, 1}};
+    const SteeringFrameObservation frame{
+        {10, 0, 0}, {1, .25, 0}, {0, 1, 0}, {}, {}, f.epoch, expected.guide};
+    const SteeringLaneSection lane{{frame, -1, 1}, 4};
+    const auto forward = *frame.forward.unit();
+    f.observed.position = frame.origin + forward * .5 + Vec3{0, 0, .5};
+    f.settings.plane = SteeringPlaneSettings{1};
+    WorkBudget work(3);
+    const auto following = followSteeringLane(lane, expected, f.observed.position, 1, work);
+    const auto centering = centerSteeringLane(lane, expected, f.observed.position, 1, work);
+    const auto stopping = followSteeringLane(lane, expected, {13.75, 0, .5}, 4, work);
+    require(following.preference && !following.preference->normal && centering.preference
+                && centering.preference->normal
+                && near(following.preference->target.position, f.observed.position + forward)
+                && centering.preference->target.position == following.preference->target.position
+                && stopping.preference
+                && near(stopping.preference->target.position,
+                        Vec3{13.75, 0, .5} + forward * (4 - 3.75 * forward.x))
+                && work.used() == 3,
+            "lane aim preserves the offset, caps progress at the end and can add a center plane");
+    WorkBudget steering(64);
+    const auto along = f.registry.compose(following.preference->composition(),
+                                          f.observed,
+                                          .5,
+                                          f.settings,
+                                          steering,
+                                          f.memory,
+                                          f.epoch);
+    const auto corrected = f.registry.compose(centering.preference->composition(),
+                                              f.observed,
+                                              .5,
+                                              f.settings,
+                                              steering,
+                                              f.memory,
+                                              f.epoch);
+    require(along.velocity && corrected.velocity && along.velocity->x > 0 && along.velocity->y > 0
+                && along.velocity->z == 0 && corrected.velocity->z < 0,
+            "centering adds cross-track correction while following an inclined guide");
+    const SteeringEpoch later{f.epoch.frame, f.epoch.time + 1};
+    status(f.registry.compose(following.preference->composition(),
+                              f.observed,
+                              .5,
+                              f.settings,
+                              steering,
+                              f.memory,
+                              later),
+           SteeringStatus::staleTarget);
+}
+
+void sectionContracts() {
+    Fixture f;
+    const SteeringGuideEpoch expected{f.epoch, {148, 1}};
+    const auto bounds = *Aabb::fromCorners({-1, -1, -1}, {4, 3, 2});
+    SteeringCorridorSection section{bounds, {2, 2, 1}, f.epoch, expected.guide};
+    WorkBudget work(8), empty(0);
+    const auto selected = followSteeringCorridor(section, expected, {}, 1.5, work);
+    const auto atTarget = followSteeringCorridor(section, expected, section.target, 1, work);
+    const auto outside = followSteeringCorridor(section, expected, {5, 0, 0}, 1, work);
+    const auto limited = followSteeringCorridor(section, expected, {}, 1, empty);
+    ++section.revision.revision;
+    const auto stale = followSteeringCorridor(section, expected, {}, 1, work);
+    section.epoch.frame = {900, 1};
+    const auto incompatible = followSteeringCorridor(section, expected, {}, 1, work);
+    SteeringFrameObservation frame{{}, {1, 0, 0}, {0, 1, 0}, {}, {}, f.epoch, expected.guide};
+    const SteeringLaneSection lane{{frame, .25, .75}, 2};
+    const auto missingCenter = centerSteeringLane(lane, expected, {0, 0, -.5}, 1, work);
+    const auto invalidDistance = followSteeringLane(lane, expected, {0, 0, -.5}, 0, work);
+    require(
+        selected.preference && selected.preference->target.position == Vec3{1, 1, .5}
+            && !selected.preference->normal && atTarget.preference
+            && atTarget.preference->target.position == section.target
+            && outside.status == SteeringStatus::incompatibleAxis && !outside.preference
+            && limited.status == SteeringStatus::workLimit && !limited.preference
+            && stale.status == SteeringStatus::staleTarget && !stale.preference
+            && incompatible.status == SteeringStatus::incompatibleFrame && !incompatible.preference
+            && missingCenter.status == SteeringStatus::incompatibleAxis && !missingCenter.preference
+            && invalidDistance.status == SteeringStatus::invalidSettings
+            && !invalidDistance.preference && work.used() == 7,
+        "one credit resolves a section or refuses incoherent geometry, dates or limits");
+    section.epoch = f.epoch;
+    section.revision = expected.guide;
+    section.target = {5, 1, 1};
+    const auto badTarget = followSteeringCorridor(section, expected, {}, 1, work);
+    require(badTarget.status == SteeringStatus::incompatibleAxis && !badTarget.preference,
+            "the host target must also be inside the section");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1076,6 +1166,10 @@ int main(int argc, char** argv) {
             sidePreferences();
         else if (name == "side-validity")
             sideValidity();
+        else if (name == "lane-guidance")
+            laneGuidance();
+        else if (name == "section-contracts")
+            sectionContracts();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);
