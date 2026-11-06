@@ -5,53 +5,55 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24f — Approche directe avec évitement
+## Tâche courante — T24g — Évitement dans le plan de locomotion
 
 ### Contexte et exigences
 
-U02, U04–U06 et U19 demandent des préférences composables avec les
-contraintes physiques et multi-agent. `SEEK_WHILE_AVOIDING` reste ouvert dans
-le [catalogue](docs/steering_coverage.csv). La [phase orientée locale](docs/kernel.md#steering-oriented-execution)
-exécute une composition instantanée depuis l'observation hôte. Le
-[suivi adaptatif orienté](docs/kernel.md#oriented-following-avoidance) raccorde
-déjà l'évitement sous attestation de couverture et avec vérification des permis.
-Le [banc Paper](docs/build.md#minecraft-ground-pending) attend toujours
-l'acceptation de l'EULA.
+U02, U04, U19 et U21 demandent un évitement compatible avec les
+capacités de l'hôte en 2D, 2,5D et 3D. L'[approche directe](docs/kernel.md#direct-steering-avoidance)
+et le [suivi guidé orienté](docs/kernel.md#oriented-following-avoidance)
+partagent les contraintes ORCA et la vérification de la phase.
+Leur projection est spatiale. Une vitesse optimale hors du plan
+peut être refusée alors qu'une vitesse admissible existe dans ce
+plan. Le [banc Paper](docs/build.md#minecraft-ground-pending) attend
+toujours l'acceptation de l'EULA.
 
-### P01 — Réutiliser les preuves d'admission sur une préférence directe
+### P01 — Contraindre la sélection de vitesse avant la réalisation
 
-Auditer la frontière commune entre la phase locale et le suivi de guide.
-La cible directe fournit la préférence de translation. Le voisinage et
-la vitesse d'évitement donnent une proposition sous leur modèle.
-Le corps et les contacts restent vérifiés par la phase physique
-préparée, avec les preuves de voisinage et de coordination requises.
-Garder une seule autorité et les quotas publics. Distinguer une phase
-réalisable et sûre dans son horizon d'une progression garantie vers
-la cible.
+Décrire explicitement le plan de vitesse hôte dans le même repère
+que l'observation. Chercher la préférence admissible dans ce plan
+avec les contraintes de voisinage existantes. Vérifier les cas de
+plan incliné, de contrainte parallèle au plan et d'intersection
+vide. La restriction est une capacité de la phase et doit
+rester cohérente avec la locomotion. Elle ne change ni le monde,
+ni les trajectoires physiques des voisins, ni le contrôle continu.
 
-Une somme pondérée de SEEK et de répulsion ne fournit pas de contrôle
-de collision. Un faux guide imposerait des extrémités et une politique
-de suivi à un déplacement local. Un second service d'évitement
-dupliquerait les preuves et les contrôles de permis. Vérifier les
-interfaces existantes avant de choisir la taille du raccord.
-[Reynolds, composition du steering](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
-[Van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
-[LaValle, validation du mouvement](https://lavalle.pl/planning/ch5.pdf)
+Projeter une vitesse spatiale après la résolution peut violer une
+contrainte d'évitement. Déduire le plan d'un axe mondial imposerait
+un repère au jeu. Un second moteur d'évitement dupliquerait le
+voisinage et la preuve de séparation. Examiner l'élimination de
+la contrainte d'égalité dans le solveur existant et les marges de
+reconstruction de la vitesse. Le modèle planaire décrit une
+restriction locale et ne prétend pas modéliser les véhicules
+non holonomes ou tous les changements de support.
+[Van den Berg et al., contraintes ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Boyd et Vandenberghe, contraintes convexes](https://web.stanford.edu/~boyd/cvxbook/) ·
+[LaValle, modèles différentiels et contraintes de vitesse](https://lavalle.pl/planning/ch13.pdf)
 
 ### Critères de fin
 
-1. Composer la préférence directe depuis la cible et l'observation du corps
-   avec le service d'évitement existant, sous une configuration explicite.
-2. Préparer et vérifier la phase réellement proposée, avec le corps,
-   le monde, la couverture des voisins et les permis applicables.
-3. Observer une progression et un évitement sur un hôte sol et un hôte
-   volume, dont au moins un acteur externe non coopératif.
-4. Vérifier les refus pour couverture, époque, capacité ou quota invalides,
-   sans publication de commande dangereuse.
-5. Documenter les preuves, les hypothèses et la couverture du catalogue.
+1. Exprimer la capacité planaire dans le repère et à l'époque de la
+   phase, avec validation des entrées et des cas dégénérés.
+2. Chercher une vitesse faisable sans retirer de contraintes de
+   voisinage, sous les quotas existants et avec refus explicite.
+3. Qualifier un cas où le choix spatial sort du plan mais une
+   solution planaire existe, et un cas incliné ou translaté.
+4. Vérifier le mouvement réellement admis sur support et les
+   régressions directes de la sélection spatiale et du suivi guidé.
+5. Documenter les preuves, les coûts et les limites de la capacité.
 
 ### Prochaine action
 
-Comparer les chemins de préparation de `buildSteeringExecution` et
-du suivi adaptatif. Localiser le point où partager la proposition et
-les preuves d'évitement avant de toucher au contrat public.
+Lire le projecteur borné existant et construire le cas témoin où sa
+solution spatiale est irréalisable pour une locomotion planaire.
+Comparer ensuite les représentations qui conservent ses vérifications.
