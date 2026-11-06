@@ -5,55 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24e — Maintien d'une pose relative
+## Tâche courante — T24f — Approche directe avec évitement
 
 ### Contexte et exigences
 
-U04–U06 et U19 demandent un steering configurable et composable.
-`MAINTAIN_RELATIVE_POSE` du [catalogue](docs/steering_coverage.csv)
-demande de maintenir une position et une orientation relativement
-à une pose hôte. [MOVE_TO_OFFSET](docs/kernel.md#moving-frame-steering-target)
-fournit le point instantané et sa vitesse. Les axes angulaires
-existants orientent une direction avant. Une direction seule
-ne détermine pas le roulis en 3D. Le
-[banc Paper](docs/build.md#minecraft-ground-pending) attend
-toujours l'acceptation de l'EULA.
+U02, U04–U06 et U19 demandent des préférences composables avec les
+contraintes physiques et multi-agent. `SEEK_WHILE_AVOIDING` reste ouvert dans
+le [catalogue](docs/steering_coverage.csv). La [phase orientée locale](docs/kernel.md#steering-oriented-execution)
+exécute une composition instantanée depuis l'observation hôte. Le
+[suivi adaptatif orienté](docs/kernel.md#oriented-following-avoidance) raccorde
+déjà l'évitement sous attestation de couverture et avec vérification des permis.
+Le [banc Paper](docs/build.md#minecraft-ground-pending) attend toujours
+l'acceptation de l'EULA.
 
-### P01 — Distinguer la rotation observée et sa réalisation
+### P01 — Réutiliser les preuves d'admission sur une préférence directe
 
-Auditer la représentation d'une orientation complète et le
-contrat planaire déjà exposé. Composer la pose relative dans
-l'instantané du monde et comparer sa rotation à celle du corps
-observé. Distinguer erreur angulaire, vitesse de la référence
-et capacité de mouvement de l'hôte. Les limites publiques et
-la validation du corps entier restent applicables. L'hôte
-possède les deux poses et les mouvements qu'il sait réaliser.
+Auditer la frontière commune entre la phase locale et le suivi de guide.
+La cible directe fournit la préférence de translation. Le voisinage et
+la vitesse d'évitement donnent une proposition sous leur modèle.
+Le corps et les contacts restent vérifiés par la phase physique
+préparée, avec les preuves de voisinage et de coordination requises.
+Garder une seule autorité et les quotas publics. Distinguer une phase
+réalisable et sûre dans son horizon d'une progression garantie vers
+la cible.
 
-Viser un point de la pose cible ne suffit pas à fixer le roulis.
-Déduire les axes depuis la vitesse perd le cap au repos.
-Un modèle de commande spécifique à un véhicule imposerait
-des capacités étrangères au kernel. Documenter les branches
-ambiguës de rotation et la différence entre contrôle planaire
-et spatial avant de choisir la stratégie.
-[Lynch et Park, rotation et coordonnées exponentielles](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-3-exponential-coordinates-of-rotation-part-1-of-2/) ·
-[Lee et al., suivi d'attitude et de position](https://arxiv.org/abs/1003.2005) ·
-[LaValle, vérification du mouvement dans l'espace des configurations](https://lavalle.pl/planning/ch5.pdf)
+Une somme pondérée de SEEK et de répulsion ne fournit pas de contrôle
+de collision. Un faux guide imposerait des extrémités et une politique
+de suivi à un déplacement local. Un second service d'évitement
+dupliquerait les preuves et les contrôles de permis. Vérifier les
+interfaces existantes avant de choisir la taille du raccord.
+[Reynolds, composition du steering](https://www.red3d.com/cwr/papers/1999/gdc99steer.pdf) ·
+[Van den Berg et al., ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[LaValle, validation du mouvement](https://lavalle.pl/planning/ch5.pdf)
 
 ### Critères de fin
 
-1. Exprimer la pose relative et ses observations dans le même
-   repère et au même instant.
-2. Produire des préférences linéaire et angulaire compatibles
-   avec la rotation demandée et les limites configurées.
-3. Qualifier les cas planaires et spatiaux représentables par
-   les hôtes d'essai, avec un balayage du corps.
-4. Vérifier les refus pour données incohérentes, capacité
-   manquante ou mouvement inadmissible et les budgets.
-5. Documenter les preuves et actualiser le catalogue pour
-   les combinaisons effectivement qualifiées.
+1. Composer la préférence directe depuis la cible et l'observation du corps
+   avec le service d'évitement existant, sous une configuration explicite.
+2. Préparer et vérifier la phase réellement proposée, avec le corps,
+   le monde, la couverture des voisins et les permis applicables.
+3. Observer une progression et un évitement sur un hôte sol et un hôte
+   volume, dont au moins un acteur externe non coopératif.
+4. Vérifier les refus pour couverture, époque, capacité ou quota invalides,
+   sans publication de commande dangereuse.
+5. Documenter les preuves, les hypothèses et la couverture du catalogue.
 
 ### Prochaine action
 
-Identifier la représentation minimale d'une orientation
-complète et vérifier comment l'admission orientée peut
-porter sa préférence sans ajouter une autorité.
+Comparer les chemins de préparation de `buildSteeringExecution` et
+du suivi adaptatif. Localiser le point où partager la proposition et
+les preuves d'évitement avant de toucher au contrat public.
