@@ -1,0 +1,163 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.OptionalLong;
+import rgn.GroundPlanner.Phase;
+import rgn.GroundPlanner.Report;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Contact;
+import rgn.GroundRequest.Move;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Triangle;
+import rgn.GroundRequest.Vec3;
+import rgn.internal.ffm.RgnBounds;
+import rgn.internal.ffm.RgnGroundInput;
+import rgn.internal.ffm.RgnMove;
+import rgn.internal.ffm.RgnPhase;
+import rgn.internal.ffm.RgnPlanReport;
+import rgn.internal.ffm.RgnRevision;
+import rgn.internal.ffm.RgnState;
+import rgn.internal.ffm.RgnTriangle;
+import rgn.internal.ffm.RgnVec3;
+
+final class GroundWire {
+    private GroundWire() {}
+
+    static void write(MemorySegment output, Vec3 value) {
+        RgnVec3.x(output, value.x());
+        RgnVec3.y(output, value.y());
+        RgnVec3.z(output, value.z());
+    }
+
+    static void write(MemorySegment output, Revision value) {
+        RgnRevision.identity(output, value.identity());
+        RgnRevision.revision(output, value.revision());
+    }
+
+    static void write(MemorySegment output, State value) {
+        write(RgnState.position(output), value.position());
+        write(RgnState.velocity(output), value.velocity());
+        RgnState.hasSupport(output, value.support().isPresent() ? 1 : 0);
+        RgnState.support(output, value.support().orElse(0));
+        RgnState.hostState(output, value.hostState());
+    }
+
+    static void write(MemorySegment output, Triangle value) {
+        write(RgnTriangle.a(output), value.a());
+        write(RgnTriangle.b(output), value.b());
+        write(RgnTriangle.c(output), value.c());
+    }
+
+    static void write(MemorySegment output, Move value) {
+        write(RgnMove.model(output), value.model());
+        RgnMove.speed(output, value.speed());
+        RgnMove.acceleration(output, value.acceleration());
+        RgnMove.range(output, value.range());
+        RgnMove.maximumDuration(output, value.maximumDuration());
+        RgnMove.generationDistance(output, value.generationDistance());
+        RgnMove.duration(output, value.duration());
+        RgnMove.costPerSecond(output, value.costPerSecond());
+        RgnMove.fixedCost(output, value.fixedCost());
+        RgnMove.priority(output, value.priority());
+        RgnMove.metric(output, value.metric().wire);
+        RgnMove.contact(output, value.contact().wire);
+        RgnMove.endpoints(output, value.endpoints().wire);
+    }
+
+    static MemorySegment input(Arena arena, GroundRequest request) {
+        var output = RgnGroundInput.allocate(arena);
+        var mesh = request.mesh();
+        var settings = request.settings();
+        var limits = request.limits();
+        write(RgnGroundInput.world(output), request.world());
+        write(RgnGroundInput.request(output), request.request());
+        write(RgnGroundInput.origin(output), mesh.origin());
+        write(RgnGroundInput.gravity(output), request.gravity());
+        var bounds = RgnGroundInput.localBounds(output);
+        write(RgnBounds.minimum(bounds), mesh.localBounds().minimum());
+        write(RgnBounds.maximum(bounds), mesh.localBounds().maximum());
+        write(RgnGroundInput.initial(output), request.start());
+        write(RgnGroundInput.terminal(output), request.goal());
+        RgnGroundInput.body(output, request.body());
+        RgnGroundInput.up(output, mesh.up().wire);
+        RgnGroundInput.strategy(output, settings.strategy().wire);
+        RgnGroundInput.cellSize(output, mesh.cellSize());
+        RgnGroundInput.cellHeight(output, mesh.cellHeight());
+        RgnGroundInput.bodyHeight(output, mesh.bodyHeight());
+        RgnGroundInput.bodyRadius(output, mesh.bodyRadius());
+        RgnGroundInput.climb(output, mesh.climb());
+        RgnGroundInput.inputError(output, mesh.inputError());
+        RgnGroundInput.slopeDegrees(output, mesh.slopeDegrees());
+        RgnGroundInput.contourErrorCells(output, mesh.contourErrorCells());
+        RgnGroundInput.edgeLengthCells(output, mesh.edgeLengthCells());
+        RgnGroundInput.minimumRegionCells(output, mesh.minimumRegionCells());
+        RgnGroundInput.mergeRegionCells(output, mesh.mergeRegionCells());
+        RgnGroundInput.verticesPerPolygon(output, mesh.verticesPerPolygon());
+        RgnGroundInput.edgeSpacing(output, settings.edgeSpacing());
+        RgnGroundInput.projectionDistance(output, settings.projectionDistance());
+        RgnGroundInput.positionError(output, settings.positionError());
+        RgnGroundInput.velocityError(output, settings.velocityError());
+        RgnGroundInput.timeError(output, settings.timeError());
+        RgnGroundInput.maximumStep(output, settings.maximumStep());
+        RgnGroundInput.work(output, limits.work());
+        RgnGroundInput.inputBytes(output, limits.inputBytes());
+        RgnGroundInput.meshTemporaryBytes(output, limits.meshTemporaryBytes());
+        RgnGroundInput.meshRetainedBytes(output, limits.meshRetainedBytes());
+        RgnGroundInput.meshCells(output, limits.meshCells());
+        RgnGroundInput.sourceStates(output, limits.sourceStates());
+        RgnGroundInput.sourceBytes(output, limits.sourceBytes());
+        RgnGroundInput.searchStates(output, limits.searchStates());
+        RgnGroundInput.queueEntries(output, limits.queueEntries());
+        RgnGroundInput.searchBytes(output, limits.searchBytes());
+        RgnGroundInput.pathBytes(output, limits.pathBytes());
+        RgnGroundInput.checkBytes(output, limits.checkBytes());
+        RgnGroundInput.sequencePhases(output, limits.sequencePhases());
+        RgnGroundInput.sequenceScratchBytes(output, limits.sequenceScratchBytes());
+        RgnGroundInput.sequenceBytes(output, limits.sequenceBytes());
+        RgnGroundInput.samplingBytes(output, limits.samplingBytes());
+        RgnGroundInput.movementChoices(output, limits.movementChoices());
+        return output;
+    }
+
+    static Vec3 point(MemorySegment value) {
+        return new Vec3(RgnVec3.x(value), RgnVec3.y(value), RgnVec3.z(value));
+    }
+
+    static Bounds bounds(MemorySegment value) {
+        return new Bounds(point(RgnBounds.minimum(value)), point(RgnBounds.maximum(value)));
+    }
+
+    static State state(MemorySegment value) {
+        var support = RgnState.hasSupport(value) == 0 ? OptionalLong.empty()
+            : OptionalLong.of(RgnState.support(value));
+        return new State(point(RgnState.position(value)), point(RgnState.velocity(value)),
+            support, RgnState.hostState(value));
+    }
+
+    private static final Contact[] CONTACTS = Contact.values();
+
+    private static Contact contact(int code) {
+        for (var contact : CONTACTS) {
+            if (contact.wire == code) {
+                return contact;
+            }
+        }
+        throw new LinkageError("Unknown RGN contact " + code);
+    }
+
+    static Phase phase(MemorySegment value) {
+        var model = RgnPhase.model(value);
+        return new Phase(state(RgnPhase.initial(value)), state(RgnPhase.terminal(value)),
+            new Revision(RgnRevision.identity(model), RgnRevision.revision(model)),
+            RgnPhase.duration(value), RgnPhase.cost(value), contact(RgnPhase.contact(value)));
+    }
+
+    static Report report(MemorySegment value) {
+        return new Report(Status.fromWire(RgnPlanReport.status(value)), RgnPlanReport.work(value),
+            RgnPlanReport.phases(value), RgnPlanReport.cost(value), RgnPlanReport.duration(value));
+    }
+}

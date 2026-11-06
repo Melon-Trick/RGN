@@ -1,0 +1,103 @@
+plugins { `java-library` }
+apply(from = rootProject.file("gradle/native.gradle.kts"))
+
+java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
+
+val kernelPackage = configurations.create("kernelPackage") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+dependencies.add(kernelPackage.name,
+    dependencies.project(mapOf("path" to ":rgn-kernel", "configuration" to "nativePackage")))
+@Suppress("UNCHECKED_CAST")
+val nativeDefinitions = extensions.getByName("nativeDefinitions") as MapProperty<String, String>
+nativeDefinitions.put("RGNKernel_DIR", providers.provider { kernelPackage.singleFile.absolutePath })
+tasks.named("configureNative") { inputs.files(kernelPackage) }
+
+val windows = System.getProperty("os.name").startsWith("Windows")
+val platform = when {
+    windows -> "Windows"
+    System.getProperty("os.name") == "Linux" -> "Linux"
+    else -> "Unsupported"
+}
+val architecture = System.getProperty("os.arch").lowercase()
+val generated = layout.buildDirectory.dir("generated/ffm/$platform")
+val temporary = layout.buildDirectory.dir("tmp/jextract/$platform")
+val header = layout.projectDirectory.file("src/main/cpp/transport/navigation.h")
+val extractHome = providers.gradleProperty("rgn.jextract")
+val generateFfm = tasks.register<Exec>("generateFfm") {
+    inputs.file(header)
+    inputs.property("jextractHome", extractHome.orElse(""))
+    outputs.dir(generated)
+    doFirst {
+        require(platform != "Unsupported" && architecture in setOf("amd64", "x86_64")) {
+            "RGN Java currently targets Windows and Linux x64"
+        }
+        val home = extractHome.orNull
+            ?: throw GradleException("Set -Prgn.jextract=<local jextract 25 distribution>")
+        val executable = file(home).resolve(if (windows) "runtime/bin/java.exe" else "runtime/bin/java")
+        require(executable.isFile) { "jextract runtime not found: $executable" }
+        val scratch = temporary.get().asFile
+        require(scratch.isDirectory || scratch.mkdirs()) { "Cannot create $scratch" }
+        val arguments = mutableListOf(executable.absolutePath, "-Djava.io.tmpdir=${scratch.absolutePath}",
+            "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
+            "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
+            "--output", generated.get().asFile.absolutePath)
+        for (name in listOf("rgnAbiVersion", "rgnGroundPlan", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
+            arguments.addAll(listOf("--include-function", name))
+        for (name in listOf("RgnVec3", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
+            "RgnMove", "RgnGroundInput", "RgnPhase", "RgnPlanReport", "RgnGroundHost")) {
+            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+        }
+        for (name in listOf("RgnGroundSample", "RgnValidatePhase"))
+            arguments.addAll(listOf("--include-typedef", name))
+        for (name in listOf("Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
+            "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
+            "WrongThread", "Reentrant", "Refused", "Absent", "Collision", "MissingData",
+            "NumericRange", "PositiveX", "PositiveY", "PositiveZ", "NegativeX", "NegativeY",
+            "NegativeZ", "AStar", "Dijkstra", "Spatial", "GravityPlane", "ContinuousSupport",
+            "EndpointSupport", "TakeoffAndLanding", "SupportAny", "SupportRequired", "SupportForbidden"))
+            arguments.addAll(listOf("--include-constant", "rgn$name"))
+        arguments.add(header.asFile.absolutePath)
+        commandLine(arguments)
+    }
+}
+sourceSets.main {
+    java.srcDir(generateFfm)
+    java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
+}
+sourceSets.test {
+    java.exclude("rgn/GroundContract.java")
+    java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
+}
+val groundContract = sourceSets.create("groundContract") {
+    java.srcDir("src/test/java")
+    java.include("rgn/GroundContract.java")
+    java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/groundContract/$platform"))
+    compileClasspath += sourceSets.main.get().output
+}
+
+val javaJar = tasks.named<Jar>("jar") {
+    archiveClassifier.set("${platform.lowercase()}-x64")
+    from(rootProject.file("modules/LICENSE")) { into("META-INF") }
+}
+
+@Suppress("UNCHECKED_CAST")
+val nativeDirectory = extensions.getByName("nativeDirectory") as Provider<Directory>
+val testGroundJava = tasks.register<JavaExec>("testGroundJava") {
+    dependsOn(groundContract.classesTaskName, "buildNative", javaJar)
+    group = "verification"
+    mainClass.set("rgn.GroundContract")
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+    classpath = groundContract.output + files(javaJar.flatMap { it.archiveFile })
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    doFirst {
+        val name = if (windows) "rgn_java.dll" else "librgn_java.so"
+        val root = nativeDirectory.get().asFile
+        val configuration = providers.gradleProperty("rgn.configuration").getOrElse("Debug")
+        val library = root.resolve(name).takeIf { it.isFile } ?: root.resolve("$configuration/$name")
+        require(library.isFile) { "Native library not found: $library" }
+        args(library.absolutePath)
+    }
+}
+tasks.named("check") { dependsOn(testGroundJava) }

@@ -33,7 +33,7 @@ Les alternatives et la portée de l’accord sont dans
 
 ```text
 ./gradlew :rgn-kernel:check
-./gradlew check
+./gradlew :check
 ```
 
 Sous Windows, utiliser `gradlew.bat`. Le premier configure/build/test ne cherche
@@ -193,6 +193,59 @@ définir sa version, ses tailles, ses erreurs et les durées de vie
 [Mojang](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1) ·
 [ABI Windows x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
 [ABI System V x86-64](https://gitlab.com/x86-psABIs/x86-64-ABI/-/wikis/home)
+
+<a id="java-ground-preparation"></a>
+
+## Préparation Ground depuis Java — T22b/P02
+
+Le sous-projet `rgn-java` construit un JAR Java 25 et une
+bibliothèque C par plateforme x64. CMake lie l'export existant de
+`RGN::Kernel`. Gradle génère les liaisons dans le répertoire de
+build de la plateforme avec jextract 25 fourni localement.
+`GroundPlanner.load` charge la bibliothèque depuis un chemin
+explicite et vérifie la version d'ABI. Le JAR contient les layouts
+et les appels générés pour l'ABI de la plateforme. Le consommateur
+utilise les types de `rgn` et laisse le code généré dans `rgn.internal.ffm`.
+
+`GroundRequest` regroupe les triangles locaux, le profil de
+génération, les mouvements déclarés, les limites et les ancrages
+physiques complets. `GroundHost` résout les états et valide la
+trajectoire sous la révision du monde. L'hôte garde la géométrie du
+corps et vérifie les contacts et la couverture avec les bornes
+du point de référence. Le sampler du lot fournit zéro ou un état
+par point. Les déclarations du lot préservent les vitesses de
+jonction sans transfert d'impulsion.
+
+Le plan natif appartient à son thread. `close` détruit le plan
+avant de libérer les callbacks. Les callbacks reçoivent des valeurs
+copiées et le crédit disponible. La préparation utilise les
+quotas de Recast, du graphe et du modèle. Les buffers variables
+d'entrée sont bornés avant leur conversion et le nombre de
+modèles a son propre plafond. Une exception Java conserve sa cause.
+La révision décrit un snapshot immuable pendant cette préparation.
+
+```text
+./gradlew --offline :rgn-java:testNative :rgn-java:testGroundJava "-Prgn.jextract=<chemin-absolu>"
+```
+
+Sous Windows, utiliser `gradlew.bat` et le `PATH` du runtime
+du compilateur. Pour deux sessions Gradle simultanées Windows et
+WSL, fournir un cache de projet distinct via `--project-cache-dir`.
+Les tests Java démarrent depuis le JAR et chargent la bibliothèque
+native construite par le sous-projet. La CI de fondation utilise
+`:check` à la racine. Les tâches Java s'activent avec l'outil local
+et le chemin de projet explicite. L'exécution avec commandes,
+observations et reçus reste dans T22b.
+
+Le même corpus passe sur Windows x64 et Linux x64 sous WSL.
+Le corps court trouve une phase de 2 s et de coût 2 pour 253 953
+crédits, avec le même endpoint depuis C et Java. Le balayage du
+corps plus haut recoupe la poutre qui coupe le passage. Avec une vitesse maximale
+nulle, le modèle refuse avant le validateur de corps. Les tests
+vérifient aussi les refus de quotas et de données périmées, la cause
+de l'exception hôte, la réentrance et le thread propriétaire.
+Le formateur épinglé et le nommage des deux unités natives passent.
+[Portée des tests](../tools/test/DEVELOPMENT.md)
 
 ## Validation T03 — cinq catégories
 

@@ -23,6 +23,6 @@ jobs:
       - name: Install Linux desktop build headers
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ninja-build libx11-dev libxi-dev libxcursor-dev libgl1-mesa-dev
       - name: Check the kernel build contract and retained inputs only
-        run: ./gradlew --no-daemon check --console=plain
+        run: ./gradlew --no-daemon :check --console=plain
       - name: Check pinned profiling bootstrap without network
         run: python tools/test/development.py --scope profiling-bootstrap --python-test test_analysis_bootstrap.py

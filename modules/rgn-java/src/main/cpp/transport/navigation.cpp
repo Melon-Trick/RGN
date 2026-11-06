@@ -1,0 +1,531 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation.h"
+#include <rgn/movement/movement_builder.h>
+#include <rgn/navigation/navigation.h>
+#include <algorithm>
+#include <array>
+#include <thread>
+#include <vector>
+
+namespace {
+using namespace rgn;
+static_assert(sizeof(std::size_t) == sizeof(uint64_t));
+
+Vec3 vector(RgnVec3 value) noexcept {
+    return {value.x, value.y, value.z};
+}
+RgnVec3 wire(Vec3 value) noexcept {
+    return {value.x, value.y, value.z};
+}
+SourceRevision revision(RgnRevision value) noexcept {
+    return {value.identity, value.revision};
+}
+bool valid(RgnState value) noexcept {
+    return value.hasSupport <= 1 && value.reserved == 0;
+}
+MovementState state(RgnState value) noexcept {
+    return {vector(value.position),
+            vector(value.velocity),
+            value.hasSupport ? std::optional{MovementSupport{value.support}} : std::nullopt,
+            value.hostState};
+}
+RgnState wire(const MovementState& value) noexcept {
+    return {wire(value.position),
+            wire(value.velocity),
+            value.support ? value.support->value : 0,
+            value.hostState,
+            value.support ? 1U : 0U,
+            0};
+}
+constexpr std::array upAxes{GroundUpAxis::positiveX,
+                            GroundUpAxis::positiveY,
+                            GroundUpAxis::positiveZ,
+                            GroundUpAxis::negativeX,
+                            GroundUpAxis::negativeY,
+                            GroundUpAxis::negativeZ};
+constexpr std::array metrics{MovementMetric::spatial, MovementMetric::gravityPlane};
+constexpr std::array contacts{MovementContact::continuousSupport,
+                              MovementContact::endpointSupport,
+                              MovementContact::takeoffAndLanding};
+constexpr std::array endpoints{
+    EndpointSupport::any, EndpointSupport::required, EndpointSupport::forbidden};
+constexpr std::array strategies{searchAlgorithms::aStar, searchAlgorithms::dijkstra};
+
+RgnPhase wire(const MovementCandidate& candidate) noexcept {
+    const auto& request = candidate.request();
+    const auto& program = candidate.program();
+    const auto model = candidate.modelRevision();
+    const auto contact = std::ranges::find(contacts, program.contact) - contacts.begin();
+    return {wire(request.initial),
+            wire(request.terminal),
+            {model.identity, model.revision},
+            request.duration,
+            program.cost,
+            static_cast<uint32_t>(contact),
+            0};
+}
+
+RgnStatus wire(SearchSourceStatus value) noexcept {
+    using enum SearchSourceStatus;
+    switch (value) {
+        case ready:
+            return rgnReady;
+        case missingData:
+            return rgnMissingData;
+        case unsupported:
+            return rgnUnsupported;
+        case invalid:
+            return rgnInvalid;
+        case workLimit:
+            return rgnWorkLimit;
+        case memoryLimit:
+        case stateLimit:
+            return rgnMemoryLimit;
+        case stale:
+            return rgnStale;
+        case allocationFailure:
+            return rgnAllocationFailure;
+        case callbackFailure:
+            return rgnCallbackFailure;
+        case numericRange:
+            return rgnNumericRange;
+    }
+    return rgnNativeFailure;
+}
+RgnStatus wire(MovementStatus value) noexcept {
+    using enum MovementStatus;
+    switch (value) {
+        case ready:
+            return rgnReady;
+        case refused:
+            return rgnRefused;
+        case unsupported:
+            return rgnUnsupported;
+        case invalidInput:
+        case invalidSettings:
+            return rgnInvalid;
+        case stale:
+            return rgnStale;
+        case workLimit:
+            return rgnWorkLimit;
+        case phaseLimit:
+        case memoryLimit:
+            return rgnMemoryLimit;
+        case allocationFailure:
+            return rgnAllocationFailure;
+        case callbackFailure:
+            return rgnCallbackFailure;
+        case numericRange:
+            return rgnNumericRange;
+        case missingData:
+            return rgnMissingData;
+    }
+    return rgnNativeFailure;
+}
+RgnStatus wire(GroundBuildStatus value) noexcept {
+    using enum GroundBuildStatus;
+    switch (value) {
+        case built:
+            return rgnReady;
+        case empty:
+            return rgnNoPath;
+        case invalidInput:
+        case invalidSettings:
+            return rgnInvalid;
+        case precisionLoss:
+        case numericRange:
+            return rgnNumericRange;
+        case workLimit:
+            return rgnWorkLimit;
+        case cellLimit:
+        case temporaryMemoryLimit:
+        case retainedMemoryLimit:
+            return rgnMemoryLimit;
+        case allocationFailure:
+            return rgnAllocationFailure;
+        case resourceFailure:
+        case backendFailure:
+            return rgnNativeFailure;
+        case reentrant:
+            return rgnReentrant;
+    }
+    return rgnNativeFailure;
+}
+RgnStatus wire(const NavigationProblem& problem) noexcept {
+    using enum NavigationIssue;
+    switch (problem.issue) {
+        case none:
+            return rgnReady;
+        case invalidSettings:
+        case invalidInput:
+            return rgnInvalid;
+        case source:
+            return problem.source == SearchSourceStatus::ready ? rgnInvalid : wire(problem.source);
+        case movement:
+            return problem.movement == MovementStatus::ready ? rgnNativeFailure
+                                                             : wire(problem.movement);
+        case stale:
+            return rgnStale;
+        case workLimit:
+            return rgnWorkLimit;
+        case memoryLimit:
+            return rgnMemoryLimit;
+        case allocationFailure:
+            return rgnAllocationFailure;
+        case callbackFailure:
+            return rgnCallbackFailure;
+        case unsupported:
+            return rgnUnsupported;
+        case strategy:
+        case search:
+        case path:
+            return rgnNativeFailure;
+    }
+    return rgnNativeFailure;
+}
+RgnStatus wire(const NavigationReport& report) noexcept {
+    if (report.phase == NavigationPhase::planning)
+        return rgnPlanning;
+    if (report.phase == NavigationPhase::ready)
+        return rgnReady;
+    if (report.problem.issue != NavigationIssue::search)
+        return wire(report.problem);
+    using enum SearchStatus;
+    switch (report.search.status) {
+        case noPath:
+            return rgnNoPath;
+        case missingData:
+            return rgnMissingData;
+        case unsupported:
+            return rgnUnsupported;
+        case invalidSource:
+            return rgnInvalid;
+        case workLimit:
+            return rgnWorkLimit;
+        case memoryLimit:
+        case stateLimit:
+        case frontierLimit:
+            return rgnMemoryLimit;
+        case stale:
+            return rgnStale;
+        case allocationFailure:
+            return rgnAllocationFailure;
+        case callbackFailure:
+            return rgnCallbackFailure;
+        case numericRange:
+            return rgnNumericRange;
+        default:
+            return rgnNativeFailure;
+    }
+}
+
+class HostWorld final : public GroundStateSampler, public MovementWorld {
+public:
+    HostWorld(RgnGroundHost host, const RgnGroundInput& input) noexcept
+        : host_(host), revision_(::revision(input.world)), gravity_(vector(input.gravity)) {}
+    SourceRevision revision() const noexcept override {
+        return revision_;
+    }
+    Vec3 gravity() const noexcept override {
+        return gravity_;
+    }
+    SearchSourceStatus sample(const GroundMesh& mesh,
+                              uint32_t polygon,
+                              Vec3 local,
+                              GroundStateSink& sink,
+                              WorkContext& context) override {
+        using enum SearchSourceStatus;
+        const auto world = mesh.frame().toWorld(local);
+        if (!world)
+            return numericRange;
+        if (!context.work.consume(1))
+            return workLimit;
+        const auto point = wire(*world);
+        RgnState output{};
+        uint64_t work{};
+        const auto status = host_.sample(host_.user,
+                                         polygon,
+                                         &point,
+                                         &output,
+                                         context.work.limit() - context.work.used(),
+                                         &work);
+        if (!context.work.consume(work))
+            return workLimit;
+        switch (status) {
+            case rgnReady:
+                return valid(output) && sink.offer(state(output)) ? ready : invalid;
+            case rgnAbsent:
+                return ready;
+            case rgnUnsupported:
+                return unsupported;
+            case rgnStale:
+                return stale;
+            case rgnMissingData:
+                return missingData;
+            case rgnWorkLimit:
+                return workLimit;
+            default:
+                return callbackFailure;
+        }
+    }
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& trajectory,
+                               WorkContext& context) override {
+        using enum MovementStatus;
+        const auto result = [&](MovementStatus status, MovementRefusal refusal = {}) {
+            return MovementBodyCheck{status, refusal, MovementCoverage::wholeMovement, revision_};
+        };
+        if (!context.work.consume(1))
+            return result(workLimit);
+        const auto enclosure = trajectory.bounds(0, trajectory.duration());
+        if (enclosure.status != ready || !enclosure.bounds)
+            return result(enclosure.status == ready ? invalidInput : enclosure.status);
+        const auto phase = wire(candidate);
+        const RgnBounds bounds{wire(enclosure.bounds->minimum()),
+                               wire(enclosure.bounds->maximum())};
+        uint64_t work{};
+        const auto status = host_.validate(host_.user,
+                                           candidate.request().body.value,
+                                           &phase,
+                                           &bounds,
+                                           context.work.limit() - context.work.used(),
+                                           &work);
+        if (!context.work.consume(work))
+            return result(workLimit);
+        switch (status) {
+            case rgnReady:
+                return result(ready);
+            case rgnCollision:
+                return result(refused, MovementRefusal::collision);
+            case rgnRefused:
+                return result(refused, MovementRefusal::capability);
+            case rgnUnsupported:
+                return result(unsupported);
+            case rgnStale:
+                return result(stale);
+            case rgnMissingData:
+                return result(missingData);
+            case rgnWorkLimit:
+                return result(workLimit);
+            default:
+                return result(callbackFailure);
+        }
+    }
+
+private:
+    RgnGroundHost host_;
+    SourceRevision revision_;
+    Vec3 gravity_;
+};
+
+thread_local bool active{};
+struct CallGuard {
+    CallGuard() noexcept {
+        active = true;
+    }
+    ~CallGuard() {
+        active = false;
+    }
+};
+} // namespace
+
+struct RgnPlan {
+    RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
+        : world(host, input), work(input.work) {}
+
+    const std::thread::id owner = std::this_thread::get_id();
+    HostWorld world;
+    rgn::WorkBudget work;
+    std::unique_ptr<rgn::GroundMesh> mesh;
+    std::unique_ptr<rgn::NavigationPlan> plan;
+};
+
+namespace {
+RgnStatus access(RgnPlan* plan) noexcept {
+    if (active)
+        return rgnReentrant;
+    if (!plan)
+        return rgnInvalid;
+    return plan->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
+}
+RgnStatus report(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
+    out = {plan.work.used(), 0, 0, 0, status, 0};
+    if (const auto* sequence = plan.plan ? plan.plan->prepared() : nullptr) {
+        out.phases = sequence->phases().size();
+        out.cost = sequence->cost();
+        out.duration = sequence->duration();
+    }
+    return status;
+}
+RgnStatus build(RgnPlan& plan,
+                const RgnGroundInput& input,
+                std::span<const RgnTriangle> triangles,
+                std::span<const RgnMove> moves) {
+    const auto bounds =
+        Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
+    if (!bounds || input.up >= upAxes.size() || input.strategy >= strategies.size()
+        || !valid(input.initial) || !valid(input.terminal) || !plan.world.gravity().finite())
+        return rgnInvalid;
+    const auto meshSettings = GroundSettings{input.cellSize,
+                                             input.cellHeight,
+                                             input.bodyHeight,
+                                             input.bodyRadius,
+                                             input.climb,
+                                             input.slopeDegrees,
+                                             input.contourErrorCells,
+                                             input.edgeLengthCells,
+                                             input.minimumRegionCells,
+                                             input.mergeRegionCells,
+                                             input.verticesPerPolygon,
+                                             input.inputError};
+    auto& memory = *std::pmr::new_delete_resource();
+    {
+        // O(T) conversion and temporary native triangle payload, charged
+        // against inputBytes and work before construction. The Recast builder
+        // separately bounds all its own temporary/retained allocations.
+        std::vector<Triangle> geometry;
+        geometry.reserve(triangles.size());
+        for (const auto& item : triangles)
+            geometry.push_back({vector(item.a), vector(item.b), vector(item.c)});
+        auto mesh = RecastGroundBuilder().build(
+            {geometry, {vector(input.origin), upAxes[input.up]}, *bounds, revision(input.world)},
+            meshSettings,
+            {input.meshTemporaryBytes, input.meshRetainedBytes, input.meshCells},
+            plan.work,
+            memory);
+        if (!mesh.mesh)
+            return wire(mesh.status);
+        plan.mesh = std::move(mesh.mesh);
+    }
+    std::vector<MovementChoice> choices;
+    choices.reserve(moves.size());
+    for (const auto& item : moves) {
+        if (item.metric >= metrics.size() || item.contact >= contacts.size()
+            || item.endpoints >= endpoints.size())
+            return rgnInvalid;
+        const auto model =
+            MovementBuilder()
+                .kinematics({item.speed, item.acceleration, item.range, item.maximumDuration},
+                            metrics[item.metric])
+                .objective({item.costPerSecond, item.fixedCost, item.priority})
+                .contacts(contacts[item.contact], endpoints[item.endpoints])
+                .velocityTransfer(std::nullopt)
+                .controlAcceleration(std::nullopt)
+                .build(revision(item.model));
+        if (!model.model)
+            return wire(model.status);
+        choices.push_back({model.model, item.generationDistance, {&item.duration, 1}});
+    }
+    const NavigationSettings settings{
+        std::string(strategies[input.strategy]),
+        {input.searchStates, input.queueEntries, input.searchBytes},
+        {input.checkBytes, input.positionError, input.velocityError},
+        {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes},
+        {input.positionError,
+         input.velocityError,
+         input.timeError,
+         input.maximumStep,
+         input.samplingBytes},
+        input.pathBytes};
+    auto configuration = NavigationConfigurationBuilder()
+                             .common(settings, revision(input.request))
+                             .requestPolicy({})
+                             .resolve(revision(input.request), settings.strategy.size());
+    if (!configuration.configuration)
+        return rgnInvalid;
+    const SearchRegistry search;
+    auto built = NavigationBuilder()
+                     .body({input.body}, plan.world)
+                     .configuration(*configuration.configuration)
+                     .search(search)
+                     .movements(choices)
+                     .ground(*plan.mesh,
+                             plan.world,
+                             {input.edgeSpacing, input.projectionDistance},
+                             {input.sourceStates, input.sourceBytes})
+                     .build(state(input.initial),
+                            state(input.terminal),
+                            revision(input.request),
+                            plan.work,
+                            memory);
+    if (!built.plan)
+        return wire(built.problem);
+    plan.plan = std::move(built.plan);
+    return wire(plan.plan->report());
+}
+} // namespace
+
+uint32_t rgnAbiVersion(void) {
+    return 1;
+}
+RgnStatus rgnGroundPlan(const RgnGroundInput* input,
+                        const RgnTriangle* triangles,
+                        uint64_t triangleCount,
+                        const RgnMove* moves,
+                        uint64_t moveCount,
+                        const RgnGroundHost* host,
+                        RgnPlan** handle,
+                        RgnPlanReport* output) {
+    if (active)
+        return rgnReentrant;
+    if (!handle || !output)
+        return rgnInvalid;
+    *handle = nullptr;
+    *output = {};
+    if (!input || !triangles || !triangleCount || !moves || !moveCount || !host || !host->sample
+        || !host->validate)
+        return output->status = rgnInvalid;
+    // Fixed native input/choice payloads are bounded before conversion;
+    // movementChoices also bounds the number of separately allocated models.
+    // The kernel separately accounts its retained choices and search state.
+    constexpr auto choiceBytes = sizeof(MovementChoice);
+    if (moveCount > input->movementChoices || triangleCount > input->inputBytes / sizeof(Triangle)
+        || moveCount > (input->inputBytes - triangleCount * sizeof(Triangle)) / choiceBytes)
+        return output->status = rgnMemoryLimit;
+    const CallGuard call;
+    try {
+        auto plan = std::make_unique<RgnPlan>(*host, *input);
+        if (!plan->work.consume(triangleCount) || !plan->work.consume(moveCount))
+            return report(*output, *plan, rgnWorkLimit);
+        const auto status = build(*plan, *input, {triangles, triangleCount}, {moves, moveCount});
+        report(*output, *plan, status);
+        if (status == rgnReady || status == rgnPlanning)
+            *handle = plan.release();
+        return status;
+    } catch (const std::bad_alloc&) {
+        return output->status = rgnAllocationFailure;
+    } catch (...) {
+        return output->status = rgnNativeFailure;
+    }
+}
+RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* output) {
+    const auto status = access(plan);
+    if (status != rgnReady || !output)
+        return status == rgnReady ? rgnInvalid : status;
+    const CallGuard call;
+    try {
+        return report(*output, *plan, wire(plan->plan->advance(expansions)));
+    } catch (const std::bad_alloc&) {
+        return report(*output, *plan, rgnAllocationFailure);
+    } catch (...) {
+        return report(*output, *plan, rgnNativeFailure);
+    }
+}
+RgnStatus rgnPlanPhase(RgnPlan* plan, uint64_t index, RgnPhase* phase) {
+    const auto status = access(plan);
+    if (status != rgnReady || !phase)
+        return status == rgnReady ? rgnInvalid : status;
+    const auto* sequence = plan->plan->prepared();
+    if (!sequence || index >= sequence->phases().size())
+        return rgnAbsent;
+    *phase = wire(sequence->phases()[index].candidate);
+    return rgnReady;
+}
+RgnStatus rgnPlanDestroy(RgnPlan* plan) {
+    const auto status = access(plan);
+    if (status != rgnReady)
+        return status;
+    const CallGuard call;
+    delete plan;
+    return rgnReady;
+}

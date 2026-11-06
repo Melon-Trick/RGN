@@ -40,6 +40,45 @@ implicite et comment vérifier les classes générées contre l'en-tête.
 [ABI Windows x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
 [ABI System V x86-64](https://gitlab.com/x86-psABIs/x86-64-ABI/-/wikis/home)
 
+### P02 — Premier lot, préparation Ground par les callbacks hôtes
+
+Le consommateur donne les triangles dans le repère local, les ancrages
+physiques complets, les révisions, les choix de mouvement et les plafonds.
+Le builder Ground existant conserve le maillage et le plan natif.
+Une poignée appartient à un seul thread. Les buffers de construction sont
+empruntés pendant l'appel et les décisions suivantes copient leur rapport
+dans le stockage de l'appelant. Les appels Java gardent la bibliothèque
+et les stubs vivants jusqu'à la destruction du plan. Aucun appel public
+sur un propriétaire ne peut rentrer depuis ses callbacks.
+
+Le sampler hôte v1 donne zéro ou un état canonique par point, en plus des
+deux ancrages explicites. Le validateur reçoit le corps et l'enveloppe de
+la trajectoire entière. L'enveloppe ne suffit pas à prouver un contact ou
+un passage complexe. L'hôte doit prouver les contraintes de son monde
+avant de rendre un succès. Les mouvements du lot n'ont pas de transfert
+d'impulsion et les paramètres restent fournis par l'hôte. Les variantes
+de sampler, les requêtes sur sous-intervalles et les transferts
+d'impulsion pourront être exposés avec leurs consommateurs.
+
+ABI v1 avec types de taille fixe, code d'état et rapport séparés. Un
+changement incompatible du layout demande une autre version. Valider le
+budget de données du pont avant de convertir les tableaux. Les crédits
+natifs sont cumulatifs et une requête hôte peut déclarer le travail
+consommé sous ce même plafond. Les classes FFM sont générées sous build
+par un jextract 25 fourni localement. CMake importe `RGN::Kernel` et
+Gradle dépend de l'export existant. Le code original sous le troisième
+produit utilise l'avis de droits de `modules/LICENSE`.
+
+Une API qui simulerait la physique en Java dupliquerait les propriétaires.
+Une ABI exposant directement les objets C++ lierait leurs layouts et
+leurs durées de vie aux deux toolchains. Le lot de préparation conserve
+la place d'un transfert vers l'autorité existante, qui fera l'objet
+du lot d'exécution de T22b.
+[Linker FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) ·
+[Export CMake](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html) ·
+[Dépendances Gradle](https://docs.gradle.org/current/userguide/declaring_dependencies_between_subprojects.html) ·
+[ABI Windows x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
+
 ### Critères de fin
 
 1. Consommateur du produit Java construit avec sa bibliothèque native
@@ -57,5 +96,14 @@ implicite et comment vérifier les classes générées contre l'en-tête.
 
 ### Prochaine action
 
-Identifier les entrées et reçus minimaux d'un parcours Ground existant.
-Décrire le contrat C et le graphe de build avant de créer le module Java.
+La [préparation P02](docs/build.md#java-ground-preparation) passe
+dans le consommateur C et depuis le JAR sur Windows et Linux x64.
+Les variantes de corps et de vitesse changent le résultat de la
+recherche. Les quotas, la cause des exceptions, les données
+périmées et le thread propriétaire sont vérifiés.
+
+Raccorder le plan préparé à `MovementExecution`. Définir la
+publication de la commande et du reçu avec les identités, la
+révision physique courante, l'observation et l'horloge. Vérifier
+arrivée, interruption et résultat inconnu sans libérer une
+autorité non résolue. Mesurer ensuite les traversées du parcours.

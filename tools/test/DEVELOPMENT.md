@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T22b/P02 exerce la préparation Ground depuis un consommateur C et
+depuis le JAR Java 25. Cibler `:rgn-java:testNative` et
+`:rgn-java:testGroundJava` sous Windows et Linux x64, avec
+`-Prgn.jextract=<installation locale>`. Les deux appels réutilisent
+l'export du kernel. Exercer le format et le nommage de
+`modules/rgn-java/src/main/cpp` et `src/test/c`.
+
 T22a qualifie la frontière native Java dans le banc autonome
 `modules/rgn-kernel/tests/bindings`. Lier son CMake à l'export
 du kernel existant, exécuter son unique test CTest puis `run.py`

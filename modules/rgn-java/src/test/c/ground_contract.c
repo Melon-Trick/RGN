@@ -1,0 +1,169 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation.h"
+#include <stdio.h>
+
+typedef struct Host {
+    double bodyTop;
+    uint64_t samples, validations;
+    RgnStatus sampleStatus;
+    int badCallback;
+} Host;
+
+static const RgnTriangle triangles[] = {{{0, 0, -3}, {0, 0, 3}, {8, 0, 3}},
+                                        {{0, 0, -3}, {8, 0, 3}, {8, 0, -3}}};
+static const RgnMove motion = {
+    .model = {3, 1},
+    .speed = 12,
+    .acceleration = 32,
+    .range = 8,
+    .maximumDuration = 2,
+    .generationDistance = 8,
+    .duration = 2,
+    .costPerSecond = 1,
+    .metric = rgnSpatial,
+    .contact = rgnContinuousSupport,
+    .endpoints = rgnSupportRequired,
+};
+static const RgnGroundInput fixture = {
+    .world = {1, 1},
+    .request = {2, 1},
+    .gravity = {0, -10, 0},
+    .localBounds = {{-1, -1, -4}, {9, 4, 4}},
+    .initial = {.position = {1, .5, 0}, .support = 1, .hasSupport = 1},
+    .terminal = {.position = {7, .5, 0}, .support = 1, .hasSupport = 1},
+    .body = 42,
+    .up = rgnPositiveY,
+    .strategy = rgnAStar,
+    .cellSize = .25,
+    .cellHeight = .125,
+    .bodyHeight = 1,
+    .bodyRadius = .125,
+    .climb = .25,
+    .inputError = 1e-5,
+    .slopeDegrees = 45,
+    .contourErrorCells = 1.3F,
+    .edgeLengthCells = 12,
+    .verticesPerPolygon = 6,
+    .edgeSpacing = 1,
+    .projectionDistance = 1,
+    .positionError = 1e-6,
+    .velocityError = 1e-6,
+    .timeError = 1e-6,
+    .maximumStep = .125,
+    .work = 4000000,
+    .inputBytes = 1024,
+    .meshTemporaryBytes = 1 << 24,
+    .meshRetainedBytes = 1 << 22,
+    .meshCells = 1 << 20,
+    .sourceStates = 1024,
+    .sourceBytes = 1 << 22,
+    .searchStates = 1024,
+    .queueEntries = 2048,
+    .searchBytes = 1 << 22,
+    .pathBytes = 1 << 20,
+    .checkBytes = 1 << 18,
+    .sequencePhases = 64,
+    .sequenceScratchBytes = 1 << 20,
+    .sequenceBytes = 1 << 20,
+    .samplingBytes = 1 << 18,
+    .movementChoices = 4,
+};
+
+static RgnStatus sample(void* user,
+                        uint32_t polygon,
+                        const RgnVec3* point,
+                        RgnState* state,
+                        uint64_t available,
+                        uint64_t* work) {
+    Host* host = user;
+    ++host->samples;
+    (void)polygon;
+    if (available == 0)
+        return rgnWorkLimit;
+    *work = 1;
+    *state = (RgnState){.position = {point->x, .5, point->z}, .support = 1, .hasSupport = 1};
+    return host->sampleStatus;
+}
+
+static RgnStatus validate(void* user,
+                          uint64_t body,
+                          const RgnPhase* phase,
+                          const RgnBounds* bounds,
+                          uint64_t available,
+                          uint64_t* work) {
+    Host* host = user;
+    ++host->validations;
+    if (available == 0)
+        return rgnWorkLimit;
+    *work = 1;
+    if (body != fixture.body || phase->model.identity != motion.model.identity
+        || phase->contact != rgnContinuousSupport || bounds->minimum.y < .49
+        || bounds->maximum.y > .51 || rgnPlanDestroy(NULL) != rgnReentrant) {
+        host->badCallback = 1;
+        return rgnCallbackFailure;
+    }
+    // A beam spans the platform at x=4, above the shorter body.
+    if (bounds->minimum.x - .125 <= 4 && bounds->maximum.x + .125 >= 4
+        && bounds->maximum.y + host->bodyTop >= 1.25)
+        return rgnCollision;
+    return rgnReady;
+}
+
+static int exercise(Host* world, RgnGroundInput input, RgnMove move, RgnStatus expected) {
+    const RgnGroundHost host = {sample, validate, world};
+    RgnPlan* plan = NULL;
+    RgnPlanReport report;
+    RgnStatus status = rgnGroundPlan(&input, triangles, 2, &move, 1, &host, &plan, &report);
+    unsigned slices = 0;
+    while (status == rgnPlanning && slices++ < 1024)
+        status = rgnPlanAdvance(plan, 8, &report);
+    int valid = !world->badCallback && status == expected && report.status == status;
+    if (expected == rgnReady && valid) {
+        RgnPhase phase;
+        valid = plan && report.phases == 1 && report.cost == 2 && report.duration == 2
+                && rgnPlanPhase(plan, 0, &phase) == rgnReady && phase.terminal.position.x == 7
+                && rgnPlanPhase(plan, 1, &phase) == rgnAbsent;
+    }
+    if (plan && rgnPlanDestroy(plan) != rgnReady)
+        valid = 0;
+    if (!valid)
+        fprintf(stderr,
+                "expected %u, got %u; work=%llu samples=%llu validations=%llu\n",
+                expected,
+                status,
+                (unsigned long long)report.work,
+                (unsigned long long)world->samples,
+                (unsigned long long)world->validations);
+    if (valid)
+        printf("status=%u work=%llu phases=%llu cost=%.0f\n",
+               status,
+               (unsigned long long)report.work,
+               (unsigned long long)report.phases,
+               report.cost);
+    return valid;
+}
+
+int main(void) {
+    Host world = {.bodyTop = .5};
+    if (rgnAbiVersion() != 1 || !exercise(&world, fixture, motion, rgnReady))
+        return 1;
+    world = (Host){.bodyTop = 1};
+    if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)
+        return 1;
+    world = (Host){.bodyTop = .5};
+    RgnMove slow = motion;
+    slow.speed = 0;
+    if (!exercise(&world, fixture, slow, rgnNoPath) || world.validations)
+        return 1;
+    world = (Host){.sampleStatus = rgnMissingData};
+    if (!exercise(&world, fixture, motion, rgnMissingData) || !world.samples)
+        return 1;
+    world = (Host){0};
+    RgnGroundInput noMemory = fixture;
+    noMemory.inputBytes = 0;
+    if (!exercise(&world, noMemory, motion, rgnMemoryLimit) || world.samples)
+        return 1;
+    RgnGroundInput noWork = fixture;
+    noWork.work = 0;
+    return exercise(&world, noWork, motion, rgnWorkLimit) && !world.samples ? 0 : 1;
+}

@@ -2,7 +2,7 @@
 # Owned C++ house style; see docs/developpement.md. Never apply fixes to upstreams.
 Checks: '-*,readability-identifier-naming,bugprone-reserved-identifier'
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*[/\\]modules[/\\]rgn-(kernel|studio)[/\\](include|src|tests)[/\\].*'
+HeaderFilterRegex: '.*[/\\]modules[/\\]rgn-(kernel|studio|java)[/\\](include|src|tests)[/\\].*'
 ExcludeHeaderFilterRegex: '.*[/\\](recast|vendor)[/\\].*'
 CheckOptions:
   readability-identifier-naming.ClassCase: CamelCase
