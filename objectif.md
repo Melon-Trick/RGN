@@ -5,55 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T25m — Orbite dans un repère mobile
+## Tâche courante — T25n — Interception à horizon borné
 
 ### Contexte et exigences
 
-U02, U03, U04, U06, U07 et U19 demandent
-RELATIVE_ORBIT. Les orbites actuelles suivent un
-centre fixe ou mobile avec une orientation du plan
-exprimée dans le monde. Une cible peut aussi
-entraîner la rotation du plan ou des axes de la
-courbe. L'observation et l'autorité de mouvement
-demeurent celles du builder commun.
+U02, U03, U04, U06, U07 et U19 demandent INTERCEPT.
+La poursuite actuelle prédit une position en fonction
+d'une estimation de temps. L'interception demande
+un point et un temps compatibles avec un modèle
+d'atteignabilité explicite. Le builder et l'hôte
+gardent la validation de la trajectoire du corps.
 
-### P01 — Distinguer la circulation relative du transport
+### P01 — Séparer rencontre cinématique et admission physique
 
-Comparer le suivi d'une cible ponctuelle, la simple
-rotation de la base orbitale et le transport rigide
-de la vitesse locale. Tourner la base seule met à jour
-la géométrie mais ne donne pas la vitesse du point
-entraîné. Évaluer une observation de repère datée
-et la composition de la vitesse du centre, du terme
-angulaire lié au décalage du corps et de la
-préférence relative. Préserver le partage avec
-les orbites et le refus si la preuve physique échoue.
+Comparer l'avance heuristique, le premier instant
+où une enveloppe de vitesse atteint la cible à
+vitesse constante et une recherche qui intègre
+les contraintes de locomotion. Une racine dans
+le modèle isotrope fournit une candidature.
+Les vitesses initiales, les accélérations, les
+contacts et le monde peuvent changer sa faisabilité.
+Définir la manière de vérifier l'horizon et
+de rapporter un refus ou une absence de solution.
 
-Lynch et Park décrivent la vitesse d'un repère
-rigide et son changement de point de référence.
-Kapitanyuk et ses coauteurs suivent une courbe
-attachée à un repère mobile. Gonçalves et ses
-coauteurs séparent la convergence, la circulation
-et le mouvement de la courbe. Leurs modèles ne
-certifient pas la dynamique hôte ou une extrapolation
-de la pose au-delà de l'observation.
-[Lynch et Park, Twists](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
-[Kapitanyuk et al., Moving Path Following](https://doi.org/10.1016/j.ifacol.2017.08.1340) ·
-[Gonçalves et al., Navigation Along Time-Varying Curves](https://www.cpdee.ufmg.br/~gpereira/papers/tro2010.pdf)
+Reynolds réévalue la prédiction d'une cible mobile
+dans la boucle de steering. Buzikov et Galyaev
+traitent l'interception sous une contrainte de
+courbure. Tresilian distingue temps estimé et
+réalisabilité de l'action interceptive sous son
+modèle. Ces travaux motivent la séparation des
+hypothèses de prévision et des contrôles hôtes.
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Buzikov et Galyaev, Time-Optimal Interception](https://doi.org/10.1134/S0005117921050015) ·
+[Tresilian, Timing Control](https://era.ed.ac.uk/server/api/core/bitstreams/c07d4c5c-edf1-43d7-81b8-e08606eb4c32/content)
 
 ### Critères de fin
 
-1. Définir le centre, la base et les vitesses du
-   repère avec epoch, unités et limites explicites.
-2. Qualifier la translation et la rotation du repère,
-   avec progression relative et sens mesurés.
-3. Qualifier le passage sous la même autorité sur
-   support et en volume dans les axes réalisables.
-4. Vérifier observation périmée, incompatibilité
-   physique et repli, puis actualiser le catalogue.
+1. Définir les observations, l'horizon, le modèle
+   d'atteignabilité et les refus explicites.
+2. Qualifier les cas statique, transversal, fuyant
+   et dégénéré avec le même calcul.
+3. Qualifier un point d'interception sur support
+   et en volume avec admission hôte.
+4. Vérifier l'absence de solution, l'expiration et
+   le repli, puis actualiser le catalogue. La
+   prédiction accélérée et le rendez-vous restent
+   des tâches distinctes.
 
 ### Prochaine action
 
-Auditer SteeringFrameObservation et les deux
-champs orbitaux. Comparer les contributions sur
-une cible en translation, en rotation, puis les deux.
+Auditer PURSUE, les limites de prédiction et la
+préparation d'une trajectoire hôte. Évaluer les
+cas de racines proches de zéro et le coût de la
+qualification physique.
