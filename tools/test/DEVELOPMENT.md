@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T24y reconstruit `rgn.steering-target-contracts`,
+`rgn.neighbor-contracts` et `rgn.studio-force`. Filtres noyau
+`^rgn[.](steering-target-(flock-|composition$|resources$)|neighbor-)`
+et Studio `^rgn[.]studio-force-(flock-|local-|external-motion$)`.
+Sous ASan/UBSan, exécuter `flock-preferences` et `flock-limits`
+dans `rgn.steering-target-sanitized`, puis `flock-motion` et
+`flock-admission` dans `rgn.studio-force-sanitized`. Vérifier
+l'absence de résultat partiel et l'évitement d'un corps hors groupe.
+
 T24x reconstruit `rgn.steering-target-contracts`,
 `rgn.navigation-contracts` et `rgn.studio-force`. Filtres noyau
 `^rgn[.](steering-target-(wander-|random-point-|region-|composition$|resources$)|navigation-(random-point-|waypoint-|journeys$))`,

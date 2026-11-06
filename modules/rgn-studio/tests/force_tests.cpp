@@ -5,6 +5,7 @@
 #include "simulation/movement_descriptions.h"
 #include "navigation/journey.h"
 #include <rgn/movement/movement_builder.h>
+#include <rgn/motion/flock.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <charconv>
@@ -189,9 +190,9 @@ LinearNeighborSettings externalSettings() {
             .25};
 }
 
-LinearNeighborSettings localNeighbor(bool ground, std::optional<double> until) {
+LinearNeighborSettings localNeighbor(bool ground, std::optional<double> until, double distance) {
     auto settings = externalSettings();
-    settings.initial = {6, ground ? 0. : 5., 0};
+    settings.initial = {distance, ground ? 0. : 5., 0};
     settings.observationsUntil = until;
     settings.population.horizon = 1.5;
     settings.population.maximumActorSpeed = 2;
@@ -204,6 +205,7 @@ struct LocalSetup {
     std::optional<SteeringRangeSettings> range{};
     std::optional<MovementAnchorBoundary> anchorBoundary{};
     std::optional<FleeSettings> flee{};
+    double peerDistance{6};
 };
 
 struct LocalFixture {
@@ -214,7 +216,7 @@ struct LocalFixture {
         : scene(BoxBodyWorld({1}, source, setup.gravity, {.2, .2, .2}, false, 0, 24),
                 ground ? std::vector<Platform>{{-12, edge, -12, 12}} : std::vector<Platform>{},
                 setup.anchorBoundary),
-          neighbor(scene.physics.shape, localNeighbor(ground, until)),
+          neighbor(scene.physics.shape, localNeighbor(ground, until, setup.peerDistance)),
           host(scene,
                scene,
                {1},
@@ -848,6 +850,100 @@ void explorationMotion(bool confined) {
                     static_cast<unsigned long long>(sample.offset),
                     static_cast<unsigned long long>(f.host.physicsSteps),
                     (end.state.position - origin).length());
+    }
+}
+
+void flockMotion() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground);
+        const auto observed = f.host.snapshot();
+        const auto snapshot = f.population();
+        require(snapshot.population.has_value(), "fresh flock snapshot");
+        const auto& population = *snapshot.population;
+        const std::array<std::uint64_t, 2> groups{1, 1};
+        const FlockMembership membership{population.source()->description().revision, groups};
+        std::array<std::size_t, 1> scratch{};
+        const FlockSettings settings{{8, 1}, {8, 2}, {8, 1}, 1, 1};
+        const auto desired = evaluateFlock(population,
+                                           0,
+                                           observed,
+                                           LocalFixture::frame,
+                                           membership,
+                                           settings,
+                                           scratch,
+                                           f.navigation);
+        const Vec3 expected{.3125, 0, .03125};
+        require(desired.preferences && desired.preferences->velocity
+                    && (*desired.preferences->velocity - expected).length() < 1e-7,
+                "all three group preferences contribute to the requested velocity");
+        f.intent = {};
+        f.intent.drive =
+            SteeringDriveRequest{steeringAlgorithms::moveVelocity,
+                                 SteeringVelocityTarget{*desired.preferences->velocity},
+                                 {LocalFixture::frame, observed.time}};
+        const AvoidancePhaseInput avoidance{population, 0, {}, nullptr, true, f.plane};
+        const auto prepared = f.prepare(avoidance);
+        require(prepared.status == MovementStatus::ready && prepared.avoidedVelocity && f.execution
+                    && !f.host.snapshot().owner,
+                "same population goes through avoidance and physical preparation");
+        f.tick(ExecutionEvent::began);
+        f.advancePhase(true);
+        const auto after = f.host.snapshot();
+        require(after.owner == LocalFixture::grant && bool(after.state.support) == ground
+                    && (after.state.velocity - expected).length() < 1e-7
+                    && after.state.position.x > observed.state.position.x
+                    && after.state.position.z > observed.state.position.z,
+                "host physically applies group preference");
+        const auto end = settleSpatialStop(f);
+        require(!end.owner && end.state.velocity == Vec3{},
+                "observed group motion settles at rest");
+        std::printf("flock %s work=%llu scratch=%zu physical_steps=%llu\n",
+                    ground ? "ground" : "volume",
+                    static_cast<unsigned long long>(desired.work),
+                    sizeof(scratch),
+                    static_cast<unsigned long long>(f.host.physicsSteps));
+    }
+}
+
+void flockAdmission() {
+    for (const bool ground : {true, false}) {
+        LocalSetup setup;
+        setup.peerDistance = .65;
+        LocalFixture f(ground, {}, 12, setup);
+        const auto observed = f.host.snapshot();
+        const auto snapshot = f.population();
+        require(snapshot.population.has_value(), "nonmember present in physical population");
+        const auto& population = *snapshot.population;
+        const auto revision = population.source()->description().revision;
+        const std::array<std::uint64_t, 2> groups{1, 2};
+        std::array<std::size_t, 1> scratch{};
+        const FlockSettings settings{{2, 1}, {2, 1}, {2, 1}, 1, 1};
+        const auto stale = evaluateFlock(population,
+                                         0,
+                                         observed,
+                                         LocalFixture::frame,
+                                         {{revision.identity, revision.revision + 1}, groups},
+                                         settings,
+                                         scratch,
+                                         f.navigation);
+        require(stale.status == NeighborStatus::stale && !stale.preferences,
+                "stale group map publishes no movement preference");
+        const auto neutral = evaluateFlock(population,
+                                           0,
+                                           observed,
+                                           LocalFixture::frame,
+                                           {revision, groups},
+                                           settings,
+                                           scratch,
+                                           f.navigation);
+        require(neutral.preferences && !neutral.preferences->velocity && neutral.candidates == 1,
+                "other group contributes no preference");
+        const AvoidancePhaseInput avoidance{population, 0, {}, nullptr, true, f.plane};
+        const auto prepared = f.prepare(avoidance);
+        require(prepared.status == MovementStatus::unsupported
+                    && prepared.refusal == MovementRefusal::coverage && !f.execution
+                    && f.host.physicsSteps == 0 && f.host.snapshot().state == observed.state,
+                "nonmember's overlapping hull prevents a continuous separation proof");
     }
 }
 
@@ -1916,6 +2012,10 @@ int main(int argc, char** argv) {
             explorationMotion(false);
         else if (category == "roam-confinement")
             explorationMotion(true);
+        else if (category == "flock-motion")
+            flockMotion();
+        else if (category == "flock-admission")
+            flockAdmission();
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

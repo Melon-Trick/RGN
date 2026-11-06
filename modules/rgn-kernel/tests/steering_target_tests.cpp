@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/motion/avoidance.h>
+#include <rgn/motion/flock.h>
 #include "support/tracking_resource.h"
 #include <array>
 #include <cmath>
@@ -524,6 +526,153 @@ void randomPointSampling() {
                 && empty.status == SteeringStatus::missingRegionCandidate && work.used() == 7,
             "stale, selected malformed and empty input are explicit");
 }
+struct FlockFixture {
+    static constexpr SourceRevision frame{130, 1};
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{10000};
+    std::uint64_t revision{};
+
+    static NeighborObservation
+    actor(std::uint64_t id,
+          Vec3 position,
+          Vec3 velocity = {},
+          NeighborKnowledge knowledge = NeighborKnowledge::linearVelocity) {
+        const Vec3 half{.125, .125, .125};
+        return {{{id}, {132, 1}, 1, 2, {position, velocity, {}, 0}, {}},
+                *Aabb::fromCorners(position - half, position + half),
+                knowledge,
+                {}};
+    }
+    AvoidancePopulation make(std::span<const NeighborObservation> actors,
+                             Vec3 halfCoverage = {8, 8, 8}) {
+        auto built = NeighborPopulationBuilder().observations(actors).build(
+            {{131, ++revision}, frame, 2, 2, Aabb::fromCorners(halfCoverage * -1, halfCoverage)},
+            {8, 2, 8192},
+            work,
+            memory);
+        require(bool(built.source), "physical snapshot ready");
+        auto prepared = AvoidancePopulation::prepare(
+            std::move(built.source), {1, 2, 1, 0, {0, 1, 0}, 0, 0, 0}, work);
+        require(prepared.population.has_value(), "bounded body envelopes");
+        return std::move(*prepared.population);
+    }
+};
+
+void flockPreferences() {
+    FlockFixture f;
+    const std::array actors{f.actor(1, {}),
+                            f.actor(2, {1, 0, 0}, {0, 0, 2}),
+                            f.actor(3, {0, 1, 0}, {9, 9, 9}, NeighborKnowledge::positionOnly),
+                            f.actor(4, {-1, 0, 0}, {-9, -9, -9})};
+    const auto snapshot = f.make(actors);
+    const std::array<std::uint64_t, 4> groups{1, 1, 1, 2};
+    const FlockMembership membership{snapshot.source()->description().revision, groups};
+    const FlockSettings settings{{2, 1}, {2, 2}, {2, 1}, 2, 4};
+    std::array<std::size_t, 3> scratch{};
+    const auto allocations = f.memory.allocations;
+    const auto result = evaluateFlock(
+        snapshot, 0, actors[0].observation, f.frame, membership, settings, scratch, f.work);
+    require(result.status == NeighborStatus::ready && result.preferences && result.candidates == 3
+                && result.work > result.candidates && f.memory.allocations == allocations,
+            "bounded query and aggregation leave snapshot memory unchanged");
+    const auto& p = *result.preferences;
+    require(p.separation && near(*p.separation, {-.5, -.5, 0}) && p.cohesion
+                && near(*p.cohesion, {1, 1, 0}) && p.alignment && near(*p.alignment, {0, 0, 2})
+                && p.velocity && near(*p.velocity, {.375, .375, .5}),
+            "all axes compose and exclude nonmembers and unknown velocities");
+
+    const std::array symmetric{actors[0], actors[1], f.actor(5, {-1, 0, 0}, {0, 0, -2})};
+    const auto sym = f.make(symmetric);
+    const std::array<std::uint64_t, 3> sameGroup{1, 1, 1};
+    const auto centered = evaluateFlock(sym,
+                                        0,
+                                        symmetric[0].observation,
+                                        f.frame,
+                                        {sym.source()->description().revision, sameGroup},
+                                        settings,
+                                        scratch,
+                                        f.work);
+    require(centered.preferences && centered.preferences->velocity == Vec3{},
+            "opposing contributions cancel");
+    const std::array solitary{actors[0], f.actor(6, {}, {}, NeighborKnowledge::positionOnly)};
+    const auto colocated = f.make(solitary);
+    const std::array<std::uint64_t, 2> together{1, 1}, alone{1, 2};
+    const auto revision = colocated.source()->description().revision;
+    auto independent = settings;
+    independent.cohesion.weight = 0;
+    const auto coincident = evaluateFlock(colocated,
+                                          0,
+                                          solitary[0].observation,
+                                          f.frame,
+                                          {revision, together},
+                                          independent,
+                                          scratch,
+                                          f.work);
+    const auto empty = evaluateFlock(colocated,
+                                     0,
+                                     solitary[0].observation,
+                                     f.frame,
+                                     {revision, alone},
+                                     settings,
+                                     scratch,
+                                     f.work);
+    require(coincident.preferences && !coincident.preferences->velocity && empty.preferences
+                && !empty.preferences->velocity,
+            "no direction is invented for coincident bodies or an empty group");
+}
+
+void flockLimits() {
+    FlockFixture f;
+    std::array actors{f.actor(1, {}), f.actor(2, {1.875, 0, 0})};
+    actors.back().envelope = *Aabb::fromCorners({2.25, -.125, -.125}, {2.5, .125, .125});
+    const auto snapshot = f.make(actors);
+    const auto narrow = f.make(actors, {2, 2, 2});
+    const std::array<std::uint64_t, 2> groups{1, 1};
+    const FlockMembership membership{snapshot.source()->description().revision, groups};
+    const FlockSettings settings{{0, 0}, {2, 1}, {0, 0}, 0, 2};
+    std::array<std::size_t, 1> scratch{};
+    const auto& self = actors[0].observation;
+    const auto result =
+        evaluateFlock(snapshot, 0, self, f.frame, membership, settings, scratch, f.work);
+    require(result.preferences && result.preferences->velocity == Vec3{1.875, 0, 0},
+            "off-center envelope is queried using the prepared hull bound");
+    const auto covered = evaluateFlock(narrow,
+                                       0,
+                                       self,
+                                       f.frame,
+                                       {narrow.source()->description().revision, groups},
+                                       settings,
+                                       scratch,
+                                       f.work);
+    const auto capacity =
+        evaluateFlock(snapshot, 0, self, f.frame, membership, settings, {}, f.work);
+    WorkBudget shortWork(result.work - 1);
+    const auto exhausted =
+        evaluateFlock(snapshot, 0, self, f.frame, membership, settings, scratch, shortWork);
+    auto staleSelf = self;
+    ++staleSelf.version;
+    const auto stale =
+        evaluateFlock(snapshot, 0, staleSelf, f.frame, membership, settings, scratch, f.work);
+    const auto staleGroup = evaluateFlock(snapshot,
+                                          0,
+                                          self,
+                                          f.frame,
+                                          {narrow.source()->description().revision, groups},
+                                          settings,
+                                          scratch,
+                                          f.work);
+    require(covered.status == NeighborStatus::missingCoverage && !covered.preferences
+                && capacity.status == NeighborStatus::outputLimit && !capacity.preferences
+                && capacity.candidates == 1 && exhausted.status == NeighborStatus::workLimit
+                && !exhausted.preferences && stale.status == NeighborStatus::stale
+                && !stale.preferences && staleGroup.status == NeighborStatus::stale
+                && !staleGroup.preferences,
+            "missing evidence, index storage and work never return partial steering");
+    std::printf("flock candidates=%zu scratch=%zu work=%llu\n",
+                result.candidates,
+                sizeof(scratch),
+                static_cast<unsigned long long>(result.work));
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -552,6 +701,10 @@ int main(int argc, char** argv) {
             wanderSampling();
         else if (name == "random-point-sampling")
             randomPointSampling();
+        else if (name == "flock-preferences")
+            flockPreferences();
+        else if (name == "flock-limits")
+            flockLimits();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

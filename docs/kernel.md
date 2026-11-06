@@ -7070,6 +7070,66 @@ passent aussi sous ASan/UBSan. Les cinq unités et les deux
 en-têtes touchés passent les contrôles de format et de nommage.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="local-flock"></a>
+
+## Préférences de groupe sur voisinage partagé — T24y
+
+`evaluateFlock` emprunte la population physique préparée et
+vérifie l'observation courante du corps. Les identifiants de
+groupe fournis par l'hôte suivent l'ordre des observations et
+leur révision. Le cube de requête s'étend d'une borne de
+gabarit déjà vérifiée pour trouver aussi les corps dont la
+forme est décalée du point de référence. Le filtre de groupe
+s'applique après la requête. La population entière reste
+disponible pour ORCA et le contrôle continu.
+
+- SEPARATE moyenne les répulsions de portée finie avec une
+  intensité linéaire décroissante. Les centres coïncidents
+  ne donnent aucune direction de séparation.
+- COHERE moyenne les déplacements vers les voisins, divisés
+  par le rayon et mis à l'échelle de la vitesse configurée.
+- ALIGN moyenne les vitesses linéaires observées. Un membre
+  connu par sa seule position participe aux autres termes.
+- FLOCK moyenne les préférences disponibles avec les poids
+  explicites. MOVE_VELOCITY, le profil et la préparation
+  physique conservent leurs contrôles habituels.
+
+Les termes absents laissent une préférence vide quand aucun
+membre ne contribue. L'hôte décide alors de la suite. Les
+moyennes progressives évitent les sommes qui débordent avec
+des coordonnées ou vitesses importantes. La somme suit
+l'ordre de la requête et peut varier dans ses derniers bits
+entre index différents. Une politique de priorité stricte
+à la répulsion remplacerait les autres termes à proximité.
+Un centre global demanderait une autre sémantique et
+oublierait la portée du voisinage.
+[Reynolds, règles locales](https://www.red3d.com/cwr/papers/1987/boids.html) ·
+[Couzin et al., zones d'interaction](https://pubmed.ncbi.nlm.nih.gov/12297066/) ·
+[Vicsek et al., alignement](https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.75.1226)
+
+Pour K candidats renvoyés, l'agrégation consomme O(K) en
+travail et O(1) en état local, sans allocation. Le scratch
+d'indices borné est prêté par l'hôte. Le tableau de groupes
+partagé prend un identifiant par acteur et aucun index
+spatial supplémentaire. La construction du snapshot,
+l'évitement et la physique ont leurs propres coûts. Le
+quota d'indices couvre aussi les voisins hors groupe.
+Couverture manquante, révision périmée ou budget insuffisant
+empêchent de publier une préférence partielle.
+
+Le banc relève 10 crédits par évaluation avec un candidat
+et 8 octets d'indices prêtés, sans allocation dans
+l'évaluation. Sur support et en volume, le corps réalise
+la vitesse de groupe et s'arrête après cinq pas physiques.
+Un autre corps en dehors du groupe empêche le départ
+quand les enveloppes d'évitement ne sont pas séparées.
+
+Les quatre nouvelles catégories et les treize régressions
+ciblées passent sur Windows et Linux. Les quatre nouvelles
+catégories passent sous ASan/UBSan. Le formatage et le
+nommage des six unités et des deux en-têtes sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

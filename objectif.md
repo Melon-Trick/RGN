@@ -42,6 +42,37 @@ sécurité continue reste celle de l'admission RGN.
 [Couzin et al., Collective memory and spatial sorting](https://pubmed.ncbi.nlm.nih.gov/12297066/) ·
 [Vicsek et al., Self-Driven Particles](https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.75.1226)
 
+### P02 — Calculer les préférences sur une lecture locale bornée
+
+Réutiliser la population physique déjà préparée. Sa borne
+de rayon étend le cube de requête pour inclure les formes
+décalées du point de référence. La révision et l'index lient
+un tableau immuable de groupes à cette population. L'hôte
+partage ce tableau entre agents. Le filtre de groupe ne
+s'applique qu'aux préférences, et le même snapshot entier
+reste disponible pour l'évitement et l'admission.
+
+SEPARATE moyenne des répulsions dont l'intensité décroît
+jusqu'au rayon réglé. COHERE suit le déplacement moyen vers
+les centres voisins. ALIGN moyenne les vitesses linéaires
+connues. Une coïncidence ne crée pas de cap et une vitesse
+inconnue ne vaut pas zéro. Les rayons, vitesses et poids
+sont publics. FLOCK combine les contributions disponibles
+en moyenne pondérée, réutilisable avec MOVE_VELOCITY. Cette
+combinaison ne confond pas une répulsion avec une priorité
+de sécurité. La priorité stricte de Couzin remplacerait
+les autres préférences dans la zone proche. Reynolds motive
+leur composition et Vicsek motive l'alignement local.
+
+Le tableau de groupes évite une recherche ou une copie par
+agent. Le scratch d'indices fourni par l'appelant borne K
+résultats. L'agrégat coûte O(K) travail et O(1) état local,
+en plus de la requête. Il suit l'ordre du provider, sans
+garantie d'égalité bit à bit entre deux index spatiaux.
+La mémoire d'évitement et les coûts physiques restent
+séparés. Toute couverture manquante, révision périmée ou
+capacité de sortie insuffisante refuse la préférence.
+
 ### Critères de fin
 
 1. Définir les préférences composables et leurs entrées
@@ -52,7 +83,18 @@ sécurité continue reste celle de l'admission RGN.
    avec refus sur preuve manquante et évitement conservé.
 4. Mesurer travail et mémoire et actualiser le catalogue.
 
+### Validation
+
+Les 17 tests ciblés passent sur Windows et Linux. Les
+quatre nouvelles catégories passent sous ASan/UBSan.
+La lecture à un candidat mesure 10 crédits et 8 octets
+d'indices prêtés. Ground et Volume appliquent les trois
+préférences combinées, puis s'arrêtent. Un voisin hors
+groupe peut empêcher la preuve de séparation. La
+[documentation du noyau](docs/kernel.md#local-flock)
+décrit les limites et le catalogue est à jour.
+
 ### Prochaine action
 
-Examiner la sélection bornée de NeighborSource et le
-raccord de MOVE_VELOCITY à l'évitement et à l'autorité.
+Commiter le mouvement de groupe qualifié et passer
+au suivi des repères de formation.
