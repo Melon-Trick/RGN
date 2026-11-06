@@ -12,6 +12,7 @@
 #include <rgn/planning/incremental_search.h>
 #include <rgn/planning/movement_graph.h>
 #include <rgn/planning/joined_movement.h>
+#include <rgn/planning/regional_movement.h>
 #include <rgn/planning/ground_search.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_sequence.h>
@@ -59,6 +60,12 @@ struct InitialGoal final : rgn::SearchSpace {
     rgn::SearchSourceStatus
     expand(rgn::SearchState, rgn::SearchTransitionSink&, rgn::WorkContext&) override {
         return rgn::SearchSourceStatus::ready;
+    }
+};
+struct MissingRegion final : rgn::RegionalMovementProvider {
+    rgn::RegionalMovementLoad
+    load(rgn::SourceRevision, rgn::WorkBudget&, std::pmr::memory_resource&) override {
+        return {rgn::SearchSourceStatus::missingData, {}};
     }
 };
 // SDK linkage fixture only: point body, empty world, controlled translation.
@@ -175,6 +182,16 @@ int main() {
     const auto second = rgn::JoinedMovementSource::stateId(rgn::MovementSourceSlot::second, {0});
     if (!first || !second || first == second)
         return 79;
+    MissingRegion provider;
+    rgn::WorkBudget loadWork(4);
+    const auto window =
+        rgn::RegionalMovementWindow::build(provider,
+                                           {{{2, 1}, {0}}, {{3, 1}, {0}}, {}, {1}, {4, 1}},
+                                           0,
+                                           loadWork,
+                                           *std::pmr::new_delete_resource());
+    if (window.status != rgn::SearchSourceStatus::missingData || window.window)
+        return 110;
     const auto bounds = rgn::Aabb::fromCorners({-1, -2, -3}, {1, 2, 3});
     if (!bounds || bounds->center() != rgn::Vec3{} || rgn::Vec3{3, 4, 0}.length() != 5)
         return 2;

@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T19c/D87 couvre la possession d'une fenêtre régionale et la préparation du raccord.
+Cibler `^rgn[.](kernel-build-contract$|regional-movement-|joined-movement-|navigation-(journeys|snapshot-admission)$)`
+sous Windows et Linux. Rejouer `passage`, `coverage`, `revisions` et `resources`
+avec `rgn.regional-movement-sanitized`, puis `regional` avec
+`rgn.joined-movement-sanitized`. Réutiliser les SDK installés et leurs
+consommateurs pour la nouvelle API publique.
+
 T19b/D86 indexe les propositions Ground. Cibler
 `^rgn[.](ground-proposal-|ground-levels-|long-distance-|movement-graph-(ground|repair|resources|validity)$|navigation-session-(native|native-dstar|native-original|mobile-native|mobile-original)$|joined-movement-(journey|rotated)$|navigation-(journeys|repaired-preparation)$)`.
 Sous Linux, rejouer `parity`, `boundaries`, `resources` et `revisions` avec

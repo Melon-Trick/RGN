@@ -6413,3 +6413,50 @@ Windows et Linux. Sept exécutions ciblées passent sous ASan/UBSan.
 Formatage et nommage sont vérifiés. Le banc utilise un monde déjà fourni
 et prépare encore tout le chemin. Le chargement régional et le
 raffinement restent à qualifier. Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-movement-window"></a>
+
+## Fenêtre de chargement pour un passage — T19c/D87
+
+`RegionalMovementWindow` demande explicitement deux sources par identité
+et révision. Le fournisseur hôte peut construire leur détail dans le
+quota PMR commun ou partager des données immuables déjà comptabilisées
+chez lui. La fenêtre garde les dépendances des sources, le port dirigé
+et le raccord `JoinedMovementSource`. Les références du raccord sont
+retirées avant les régions et la ressource du chargement. Les états
+locaux des ancres et du port sont résolus dans le repère commun, avec
+vitesse, support et état hôte préservés. Les bornes déclarées vérifient
+ces points. Le monde hôte vérifie le corps sur la trajectoire entière.
+
+La composition fait deux acquisitions et au plus quatre résolutions
+d'état, avec O(1) travail et stockage de métadonnées hors coût des
+fournisseurs, sources et allocations. Elle ne parcourt pas les états
+de la région. La mémoire temporaire des résolutions d'ancres est libérée
+après chaque appel. Les octets chargés, le pic et le contrôle fixe sont
+reportés séparément. Un échec détruit les acquisitions partielles et
+conserve les crédits déjà débités. `missingData`, `stale`, `workLimit`
+et `memoryLimit` restent distincts. Un port absent n'offre aucune
+transition entre les deux sources. Avec deux sources connues, le
+solveur peut conclure `noPath` sur cette fenêtre.
+
+Le maillage tuilé motive les références locales et leur identité de
+région. Le raffinement par raccords sépare la sélection globale et la
+préparation locale. La géométrie creuse garde son propre repère et son
+stockage. L'assemblage évite de charger tous les détails pour vérifier
+un port, et réutilise le solveur et le validateur existants.
+[Detour](https://recastnav.com/DetourNavMesh_8h_source.html),
+[Botea, Müller et Schaeffer, HPA*](https://www.researchgate.net/profile/Adi-Botea/publication/228785110_Near_optimal_hierarchical_path-finding_HPA/links/09e41508fc2fed9a72000000/Near-optimal-hierarchical-path-finding-HPA.pdf),
+[Museth, VDB](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf).
+
+Le corpus qualifie le passage préparé, les refus de couverture, les
+révisions et la libération de la mémoire sous quotas. Le parcours natif
+Ground–Volume vérifie le raccord à vitesse non nulle dans un repère
+translaté et tourné. Le plan emprunte encore cette fenêtre pendant la
+préparation. L'admission protégée contre une révision postérieure,
+le relais sur reçu physique et la résidence sur plusieurs passages
+restent à intégrer dans l'étape suivante de T19c.
+
+Les cinq catégories et onze régressions directes passent sous Windows
+et Linux. Les cinq catégories passent aussi sous ASan/UBSan. Les deux
+consommateurs des SDK installés vérifient le lien de la nouvelle API.
+Formatage et nommage vérifiés. Voir les [commandes](../tools/test/DEVELOPMENT.md).

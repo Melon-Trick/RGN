@@ -3,6 +3,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/joined_movement.h>
+#include <rgn/planning/regional_movement.h>
 #include <rgn/planning/volume_movement.h>
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
@@ -156,6 +157,7 @@ struct Fixture {
     MovementState airStart, airEnd;
     std::array<MovementSourceLink, 2> links;
     SearchState volumeStart, volumeEnd;
+    SearchState volumeLocalStart, volumeLocalEnd;
     CardinalRotation volumeRotation;
 
     explicit Fixture(Vec3 origin = {}, SceneVariant variant = {})
@@ -247,6 +249,8 @@ struct Fixture {
                                                   memory);
         require(bool(builtAir.source), "native Volume proposals");
         air = std::move(builtAir.source);
+        volumeLocalStart = builtAir.initialState;
+        volumeLocalEnd = builtAir.goalState;
         volumeStart =
             *JoinedMovementSource::stateId(MovementSourceSlot::second, builtAir.initialState);
         volumeEnd = *JoinedMovementSource::stateId(MovementSourceSlot::second, builtAir.goalState);
@@ -294,6 +298,66 @@ struct Fixture {
             .build(*initial.state, *terminal.state, {56, 3}, work, memory);
     }
 };
+
+class RegionalProvider final : public RegionalMovementProvider {
+public:
+    explicit RegionalProvider(std::shared_ptr<Fixture> fixture) : fixture_(std::move(fixture)) {}
+
+    RegionalMovementLoad
+    load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource&) override {
+        if (!work.consume(1))
+            return {SearchSourceStatus::workLimit, {}};
+        const auto origin = fixture_->host.origin;
+        const auto bounds = box(origin - Vec3{1, 1, 1}, origin + Vec3{17, 9, 9});
+        if (revision == fixture_->ground->revision())
+            return {SearchSourceStatus::ready,
+                    LoadedMovementRegion{{fixture_, fixture_->ground.get()}, bounds}};
+        if (revision == fixture_->air->revision())
+            return {SearchSourceStatus::ready,
+                    LoadedMovementRegion{{fixture_, fixture_->air.get()},
+                                         bounds,
+                                         fixture_->volume->origin(),
+                                         fixture_->volumeRotation,
+                                         0}};
+        return {SearchSourceStatus::missingData, {}};
+    }
+
+private:
+    std::shared_ptr<Fixture> fixture_;
+};
+
+void regional() {
+    auto fixture =
+        std::make_shared<Fixture>(Vec3{1024, -2048, 4096}, SceneVariant{.rotated = true});
+    RegionalProvider provider(fixture);
+    WorkBudget work(credits);
+    const RegionalMovementRequest request{
+        {fixture->ground->revision(), {0}},
+        {fixture->air->revision(), fixture->volumeLocalEnd},
+        RegionalMovementPort{{1}, fixture->volumeLocalStart, fixture->links[0].model, 2},
+        body,
+        joinedRevision};
+    auto built = RegionalMovementWindow::build(provider, request, 1 << 16, work, fixture->memory);
+    require(built.status == SearchSourceStatus::ready && built.window,
+            "loaded regional window over native Ground and Volume");
+    const auto& endpoints = built.window->endpoints();
+    require(endpoints.request.initial == fixture->floor.front()
+                && endpoints.request.terminal == fixture->airEnd,
+            "native frames preserve canonical body state");
+    auto plan = fixture->plan(built.window->source(),
+                              work,
+                              searchAlgorithms::aStar,
+                              endpoints.initial,
+                              endpoints.terminal);
+    require(plan.plan && plan.plan->advance(512).search.status == SearchStatus::found
+                && plan.plan->prepared(),
+            "physical regional path found");
+    const auto phases = plan.plan->prepared()->phases();
+    require(phases.size() == 3 && phases[1].candidate.modelRevision() == linkModel
+                && phases[1].candidate.request().terminal == fixture->airStart
+                && phases[2].candidate.request().initial == fixture->airStart,
+            "native regions connect at the declared nonzero world velocity");
+}
 
 void journey(Fixture& fixture, std::string_view algorithm) {
     WorkBudget work(credits);
@@ -558,6 +622,8 @@ int main(int argc, char** argv) {
         if (category == "journey") {
             Fixture fixture;
             journey(fixture, searchAlgorithms::aStar);
+        } else if (category == "regional") {
+            regional();
         } else if (category == "frame") {
             Fixture fixture({1024, -2048, 4096});
             journey(fixture, searchAlgorithms::dijkstra);

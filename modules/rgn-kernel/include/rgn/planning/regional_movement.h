@@ -1,0 +1,89 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include <rgn/movement/movement_sequence.h>
+#include <rgn/planning/movement_search.h>
+#include <rgn/world/cardinal_rotation.h>
+
+namespace rgn {
+struct RegionalMovementAnchor {
+    SourceRevision region;
+    SearchState local;
+};
+struct RegionalMovementPort {
+    // Local IDs in the initial and terminal region respectively.
+    SearchState departure, arrival;
+    std::shared_ptr<const MovementModel> model;
+    double duration;
+};
+struct RegionalMovementRequest {
+    RegionalMovementAnchor initial, terminal;
+    std::optional<RegionalMovementPort> port; // Empty explicitly closes this passage.
+    MovementBody body;
+    SourceRevision revision;
+};
+struct LoadedMovementRegion {
+    // Owns the dependencies of the source (e.g. mesh and sampler or sparse
+    // volume), either directly or through an aliasing owner. Its revision must
+    // equal the requested region identity/version.
+    std::shared_ptr<MovementSource> source;
+    Aabb bounds; // Domain of the region's selectable anchors in the common frame.
+    Vec3 translation{};
+    CardinalRotation rotation{};
+    std::optional<double> maximumRoundTripError{};
+};
+struct RegionalMovementLoad {
+    SearchSourceStatus status;
+    std::optional<LoadedMovementRegion> region;
+};
+// Synchronous, owner-thread region acquisition. Return missingData when data
+// are absent and stale when the requested revision cannot be served. Charge
+// loading/build work to the supplied cumulative grant and allocate new region
+// payload and scratch from the supplied resource. The source can reuse existing
+// host-owned immutable data. Do not publish copies that retain this resource.
+// Models used in a prepared movement must own their program data or borrow it
+// from a separate lifetime that covers execution and any host command copies.
+class RegionalMovementProvider {
+public:
+    virtual ~RegionalMovementProvider() = default;
+    virtual RegionalMovementLoad load(SourceRevision, WorkBudget&, std::pmr::memory_resource&) = 0;
+};
+struct RegionalMovementEndpoints {
+    SearchState initial, terminal; // Composed IDs are local to this window revision.
+    MovementSequenceRequest request;
+};
+struct RegionalMovementStatistics {
+    std::uint64_t work{};
+    std::size_t residentBytes{}, peakBytes{}, controlBytes{};
+};
+struct RegionalMovementBuild;
+// Owns two regions and at most one explicit directed port. The common revision
+// covers both child views, frame, body and port. Bounds check selected anchors
+// only; the physical world still validates whole trajectories. This source
+// can be used with NavigationBuilder::source for the common static search.
+// The caller retains the window during all borrows. Host caches, fixed control
+// and subsequent query/execution quotas are separate from maximumLoadBytes.
+class RegionalMovementWindow {
+public:
+    ~RegionalMovementWindow();
+    RegionalMovementWindow(RegionalMovementWindow&&) noexcept;
+    RegionalMovementWindow& operator=(RegionalMovementWindow&&) noexcept;
+    MovementSource& source() noexcept;
+    const RegionalMovementEndpoints& endpoints() const noexcept;
+
+    static RegionalMovementBuild build(RegionalMovementProvider&,
+                                       const RegionalMovementRequest&,
+                                       std::size_t maximumLoadBytes,
+                                       WorkBudget&,
+                                       std::pmr::memory_resource&);
+
+private:
+    struct Storage;
+    explicit RegionalMovementWindow(std::unique_ptr<Storage>) noexcept;
+    std::unique_ptr<Storage> storage_;
+};
+struct RegionalMovementBuild {
+    SearchSourceStatus status;
+    std::optional<RegionalMovementWindow> window;
+    RegionalMovementStatistics statistics;
+};
+} // namespace rgn

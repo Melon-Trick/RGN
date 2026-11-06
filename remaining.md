@@ -283,7 +283,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)
   réduit les crédits de recherche à 512 de 69,6 % et conserve la validation
-  physique. Le chargement à la demande et le raffinement par étapes restent ouverts.
+  physique. La [fenêtre régionale](docs/kernel.md#regional-movement-window)
+  charge deux sources et prépare un passage physique sous quota. La rotation
+  des fenêtres après franchissement observé et le raffinement global restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

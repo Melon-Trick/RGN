@@ -54,8 +54,48 @@ et règles d'admission doivent servir au sol et en volume.
   représentation du monde. Elle ne fixe pas la résidence du planning.
   [Museth, VDB](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf).
 
+### P01 — Deux sources régionales possédées, un raccord existant
+
+Ground garde son maillage et son sampler. Volume garde son octree. Les
+sources natives empruntent ces données, et `JoinedMovementSource` emprunte
+les deux sources et la table des liens. `NavigationPlan` retire sa requête
+après préparation. La séquence conserve les modèles et états physiques,
+et l'autorité emprunte encore le monde, le quota et la ressource.
+
+Une fenêtre de passage demande explicitement deux sources au fournisseur
+hôte, par identité et révision attendues. Elle possède les deux résultats
+et la description de l'unique port dirigé, sous un quota PMR commun de
+chargement. Les objets partagés préexistants restent à la charge de
+l'hôte. Le corps est commun. Les états désignés sont résolus dans le
+repère physique par `JoinedMovementSource` et contrôlés dans les bornes
+déclarées. Le port absent représente une frontière fermée dans la vue.
+Une région absente, une révision différente ou un quota refusé interrompent
+le chargement avec leurs statuts propres. Le solveur décide ensuite de la
+connexité du graphe connu. Le monde contrôle toujours le balayage.
+
+Charger toutes les régions retiendrait leur détail. Une carte globale de
+ports pourrait choisir l'itinéraire mais ne prouverait pas le passage. La
+fenêtre de deux régions isole la charge du prochain passage sans déplacer
+la responsabilité de l'admission. Les IDs locaux restent dans le domaine
+de révision de leur région. Les IDs composés ne sortent pas de la fenêtre.
+Detour motive la séparation des références, HPA* celle du raffinement et
+VDB celle du repère volumique. Les limites restent celles des sources
+locales et du monde hôte, dont la couverture physique est distincte des
+bornes de la fenêtre.
+
+### Validation de P01
+
+Le [lot D87](docs/kernel.md#regional-movement-window) qualifie le chargement,
+le raccord préparé, les révisions et la libération des ressources au
+chargement. Les 16 tests ciblés et les consommateurs des SDK passent
+sur Windows et Linux. Les cinq catégories passent aussi sous ASan/UBSan.
+L'exécution et la rotation des fenêtres restent dans T19c.
+
 ### Prochaine action
 
-Tracer la durée de vie des vues et des phases préparées, comparer
-l'assemblage local à la rétention d'un graphe complet, puis décider du
-contrat d'une fenêtre et du témoin de franchissement avant le code.
+Raccorder la fenêtre à l'autorité d'exécution et mesurer sa rotation
+sur plusieurs passages. Vérifier les révisions du raccord jusqu'à
+l'admission, puis attendre un reçu appliqué et résolu avant de libérer
+une fenêtre utilisée. Un reçu inconnu conserve les ressources et
+l'autorité. Étudier un point de relais maintenable par l'hôte et le
+cas d'une continuation sous la même autorité à vitesse non nulle.

@@ -1,0 +1,157 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/planning/regional_movement.h>
+#include <rgn/planning/joined_movement.h>
+#include "../../support/quota_resource.h"
+#include <array>
+
+namespace rgn {
+namespace {
+using Status = SearchSourceStatus;
+
+struct Failure {
+    Status status;
+};
+void require(bool condition, Status status) {
+    if (!condition)
+        throw Failure{status};
+}
+bool valid(SourceRevision revision) noexcept {
+    return revision.identity && revision.revision;
+}
+Status quotaStatus(const WorkBudget& work, const detail::QuotaResource& memory) noexcept {
+    if (work.exhausted())
+        return Status::workLimit;
+    if (memory.exhausted())
+        return Status::memoryLimit;
+    return memory.allocationFailed() ? Status::allocationFailure : Status::ready;
+}
+MovementSourceView view(const LoadedMovementRegion& region) noexcept {
+    return {*region.source, region.translation, region.rotation, region.maximumRoundTripError};
+}
+SearchState composed(MovementSourceSlot slot, SearchState local) {
+    const auto id = JoinedMovementSource::stateId(slot, local);
+    require(bool(id), Status::numericRange);
+    return *id;
+}
+}
+
+struct RegionalMovementWindow::Storage {
+    Storage(std::size_t bytes, std::pmr::memory_resource& upstream) : memory(bytes, upstream) {}
+
+    // Destroy the join before the link/model and region leases, and all
+    // allocator-backed payload before its quota resource.
+    detail::QuotaResource memory;
+    std::array<std::optional<LoadedMovementRegion>, 2> regions;
+    std::array<MovementSourceLink, 1> link{};
+    std::optional<JoinedMovementSource> joined;
+    RegionalMovementEndpoints endpoints{};
+};
+
+RegionalMovementWindow::RegionalMovementWindow(std::unique_ptr<Storage> storage) noexcept
+    : storage_(std::move(storage)) {}
+RegionalMovementWindow::~RegionalMovementWindow() = default;
+RegionalMovementWindow::RegionalMovementWindow(RegionalMovementWindow&&) noexcept = default;
+RegionalMovementWindow&
+RegionalMovementWindow::operator=(RegionalMovementWindow&&) noexcept = default;
+
+MovementSource& RegionalMovementWindow::source() noexcept {
+    return *storage_->joined;
+}
+const RegionalMovementEndpoints& RegionalMovementWindow::endpoints() const noexcept {
+    return storage_->endpoints;
+}
+
+RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& provider,
+                                                    const RegionalMovementRequest& request,
+                                                    std::size_t maximumLoadBytes,
+                                                    WorkBudget& work,
+                                                    std::pmr::memory_resource& upstream) {
+    RegionalMovementBuild result{Status::invalid, {}, {}};
+    const auto before = work.used();
+    std::unique_ptr<Storage> storage;
+    try {
+        const auto first = request.initial.region, second = request.terminal.region;
+        require(valid(first) && valid(second) && valid(request.revision)
+                    && first.identity != second.identity,
+                Status::invalid);
+        require(work.consume(1), Status::workLimit);
+        const auto initial = composed(MovementSourceSlot::first, request.initial.local);
+        const auto terminal = composed(MovementSourceSlot::second, request.terminal.local);
+        storage = std::make_unique<Storage>(maximumLoadBytes, upstream);
+        const auto healthy = [&] {
+            const auto status = quotaStatus(work, storage->memory);
+            require(status == Status::ready, status);
+        };
+        std::span<const MovementSourceLink> links;
+        if (request.port) {
+            storage->link[0] = {composed(MovementSourceSlot::first, request.port->departure),
+                                composed(MovementSourceSlot::second, request.port->arrival),
+                                request.port->model,
+                                request.port->duration};
+            links = storage->link;
+        }
+        const auto load = [&](SourceRevision region) {
+            require(work.consume(1), Status::workLimit);
+            auto loaded = provider.load(region, work, storage->memory);
+            healthy();
+            require(loaded.status == Status::ready, loaded.status);
+            require(loaded.region && loaded.region->source, Status::invalid);
+            require(loaded.region->source->revision() == region, Status::stale);
+            return std::move(*loaded.region);
+        };
+        storage->regions[0] = load(first);
+        storage->regions[1] = load(second);
+        const auto& left = *storage->regions[0];
+        const auto& right = *storage->regions[1];
+        require(left.source->revision() == first && right.source->revision() == second,
+                Status::stale);
+        std::pmr::monotonic_buffer_resource scratch(&storage->memory);
+        WorkContext context{work, scratch};
+        auto joined = JoinedMovementSource::build(
+            view(left), view(right), links, request.body, request.revision, context);
+        require(joined.status == Status::ready, joined.status);
+        require(bool(joined.source), Status::invalid);
+        storage->joined.emplace(std::move(*joined.source));
+        const auto state = [&](SearchState id, const Aabb& bounds) {
+            auto node = storage->joined->state(id, context);
+            scratch.release();
+            healthy();
+            require(node.status == Status::ready, node.status);
+            require(node.state && bounds.classify(node.state->position) == PointRelation::inside,
+                    Status::invalid);
+            return *node.state;
+        };
+        // Exactly two acquisitions and up to four anchor lookups. Window
+        // metadata costs O(1) work/storage, excluding the cooperative provider,
+        // child state lookups and allocation. It never enumerates local states.
+        storage->endpoints = {
+            initial,
+            terminal,
+            {state(initial, left.bounds), state(terminal, right.bounds), request.body}};
+        if (request.port) {
+            (void)state(links.front().from, left.bounds);
+            (void)state(links.front().target, right.bounds);
+        }
+        require(storage->joined->revision() == request.revision, Status::stale);
+        result.status = Status::ready;
+    } catch (Failure failure) {
+        result.status = failure.status;
+    } catch (const std::bad_alloc&) {
+        result.status = Status::allocationFailure;
+    } catch (...) {
+        result.status = Status::callbackFailure;
+    }
+    if (storage) {
+        if (const auto status = quotaStatus(work, storage->memory); status != Status::ready)
+            result.status = status;
+        result.statistics.peakBytes = storage->memory.peak();
+        if (result.status == Status::ready) {
+            result.statistics.residentBytes = storage->memory.resident();
+            result.statistics.controlBytes = sizeof(Storage);
+            result.window = RegionalMovementWindow(std::move(storage));
+        }
+    }
+    result.statistics.work = work.used() - before;
+    return result;
+}
+} // namespace rgn
