@@ -299,6 +299,14 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24e couvre le [maintien de pose relative](../../docs/kernel.md#relative-pose-steering).
+Cibler `^rgn[.](steering-(target|realization|range|axes|execution)-|oriented-following-)`.
+Rejouer `relative-pose` et `relative-pose-validity` dans
+`rgn.steering-axes-sanitized`, puis `relative-pose-ground`,
+`relative-pose-volume` et `relative-pose-refusals` dans
+`rgn.steering-execution-sanitized`. Vérifier le mouvement observé,
+le refus du roulis au sol et le contact pendant la rotation en volume.
+
 T24d couvre la [cible de steering dans un repère mobile](../../docs/kernel.md#moving-frame-steering-target).
 Cibler `^rgn[.](steering-(target|realization|range|axes)-|oriented-following-)`.
 Rejouer `offset-frame` et `offset-validity` dans

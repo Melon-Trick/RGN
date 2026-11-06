@@ -37,6 +37,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/maintain_range.cpp src/motion/steering/algorithms/maintain_band.cpp
     src/motion/steering/algorithms/strafe.cpp src/motion/steering/algorithms/face_target.cpp
     src/motion/steering/algorithms/face_velocity.cpp src/motion/steering/algorithms/look_ahead.cpp
+    src/motion/steering/algorithms/match_attitude.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -220,14 +221,15 @@ if(BUILD_TESTING)
     add_executable(rgn.steering-axes-contracts tests/steering_composition_tests.cpp)
     target_link_libraries(rgn.steering-axes-contracts PRIVATE RGN::Kernel)
     foreach(category axes composition configuration validity resources velocity-heading velocity-validity
-            look-ahead-heading look-ahead-validity)
+            look-ahead-heading look-ahead-validity relative-pose relative-pose-validity)
         add_test(NAME "rgn.steering-axes-${category}" COMMAND rgn.steering-axes-contracts "${category}")
         set_tests_properties("rgn.steering-axes-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.steering-execution-contracts tests/steering_execution_tests.cpp)
     target_link_libraries(rgn.steering-execution-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume sweep authority resources
-            guided-ground guided-volume guided-sweep guided-junctions guided-observation)
+            guided-ground guided-volume guided-sweep guided-junctions guided-observation
+            relative-pose-ground relative-pose-volume relative-pose-refusals)
         add_test(NAME "rgn.steering-execution-${category}" COMMAND rgn.steering-execution-contracts "${category}")
         set_tests_properties("rgn.steering-execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

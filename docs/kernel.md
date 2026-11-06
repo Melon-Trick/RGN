@@ -6142,6 +6142,54 @@ la cible mobile et la libération d'autorité après chaque
 phase. Ils ne constituent pas une preuve de convergence pour
 des repères ou des corps arbitraires.
 
+<a id="relative-pose-steering"></a>
+
+## Maintien d'une pose relative — T24e
+
+`resolveSteeringPose` compose le décalage et l'attitude locale avec
+le même repère mobile que `resolveSteeringOffset`. Il retourne le point,
+sa vitesse avec le bras de levier et une attitude monde (avant, haut et
+vitesse angulaire). Les deux observations sont instantanées et liées à
+la même époque. Les axes de l'agent sont fournis par l'hôte. Les anciennes
+stratégies de cap acceptent toujours une observation sans axe haut.
+
+La recette combine `maintain-range` à distance voulue nulle et
+`match-attitude`. Cette stratégie calcule le logarithme de la rotation
+relative exprimée en axes monde. La composante dominante du quaternion
+intermédiaire évite de perdre l'axe près du demi-tour. Le calcul prend
+l'arc court. Au demi-tour exact, la composante dominante positive
+départage les deux arcs, avec l'ordre X/Y/Z en cas d'égalité numérique.
+Une discontinuité subsiste à cette frontière. Les angles d'Euler
+introduiraient un ordre et des singularités. La partie antisymétrique
+seule s'annulerait au demi-tour.
+[Lynch et Park, logarithme de rotation](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-3-exponential-coordinates-of-rotation-part-2-of-2/) ·
+[Shepperd, conversion par composante dominante](https://ntrs.nasa.gov/citations/19780048191) ·
+[Lee et al., suivi de l'attitude](https://arxiv.org/abs/1003.2005)
+
+La vitesse préférée ajoute la vitesse de la référence à l'écart angulaire
+divisé par le temps de réponse. Les limites publiques existantes régulent
+la vitesse et l'accélération. La résolution du repère consomme un crédit,
+et la stratégie utilise les trois crédits usuels de l'axe angulaire.
+Le calcul est O(1) en temps et en espace local pour des repères 3D,
+sans allocation ni historique, hors registre et appels hôtes.
+Une demande de projection planaire est refusée par la stratégie.
+L'hôte planaire peut réaliser un lacet, tandis que la réalisation d'un
+roulis dépend du modèle hôte. La phase passe par le même contrôle du corps
+entier et les mêmes reçus d'exécution que les autres phases orientées.
+[LaValle, validation continue](https://lavalle.pl/planning/ch5.pdf)
+
+Les 71 tests ciblés passent sous Windows et Linux, dont cinq nouveaux
+cas aussi vérifiés sous ASan/UBSan. Ils couvrent la composition du
+repère, le roulis à cap constant, un axe oblique, le demi-tour, les
+observations périmées, les quotas et le refus d'un contact entre deux
+poses libres. Le formatage et le nommage des neuf fichiers C++ modifiés
+sont vérifiés. Les parcours de huit phases de 0,5 s terminent à
+0,00029373 unité de scène et 0,02490234 radian de la référence, avec
+des résultats identiques pour le lacet au sol et le roulis en volume.
+Le banc physique utilise une rotation autour d'un axe fixe. Le
+balayage hôte en rotation 3D arbitraire, la prévision de pose et la
+stabilité pour une dynamique quelconque restent à qualifier.
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

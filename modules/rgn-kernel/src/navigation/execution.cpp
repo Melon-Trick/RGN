@@ -58,7 +58,8 @@ MovementStatus validateSteeringTarget(const SteeringPhaseTarget& steering,
         || (steering.angularVelocity
             && (!steering.angularVelocity->finite() || !steering.facing || !steering.limits.facing))
         || (steering.facing
-            && (!steering.facing->forward.finite() || !steering.facing->angularVelocity.finite())))
+            && (!steering.facing->forward.finite() || !steering.facing->angularVelocity.finite()
+                || (steering.facing->upHint && !steering.facing->upHint->finite()))))
         return MovementStatus::invalidInput;
     if (steering.source != observation.source || steering.observationVersion != observation.version
         || steering.epoch.time != observation.time

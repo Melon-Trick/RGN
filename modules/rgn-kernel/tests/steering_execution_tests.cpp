@@ -29,6 +29,10 @@ std::uint64_t token(double angle, double speed) {
 AngularState pose(std::uint64_t state) {
     return std::bit_cast<AngularState>(state);
 }
+Vec3 rotated(Vec3 vector, Vec3 axis, double angle) {
+    return vector * std::cos(angle) + cross(axis, vector) * std::sin(angle)
+           + axis * (dot(axis, vector) * (1 - std::cos(angle)));
+}
 
 // Test locomotion with an analytic constant-acceleration program. Dyadic test
 // times keep the compact host pose IDs reproducible across physical steps.
@@ -84,8 +88,11 @@ public:
 
 class Host final : public SteeringMovementWorld, public MovementCommandTarget {
 public:
-    explicit Host(bool ground)
-        : axis(ground ? Vec3{0, 1, 0} : Vec3{-1, 0, 0}),
+    explicit Host(bool ground, bool roll = false)
+        : axis(ground ? Vec3{0, 1, 0}
+               : roll ? forward
+                      : Vec3{-1, 0, 0}),
+          arm(roll ? Vec3{1, 0, 0} : forward),
           current{{4},
                   revision(),
                   1,
@@ -111,7 +118,7 @@ public:
             if (bounds.status == MovementStatus::ready
                 && bounds.bounds->minimum() == current.state.position
                 && bounds.bounds->maximum() == current.state.position
-                && dot(current.state.position, cross(axis, forward)) < wall)
+                && dot(current.state.position, cross(axis, arm)) < wall)
                 return checked(MovementStatus::ready, MovementRefusal::none);
         }
         return checked(MovementStatus::unsupported, MovementRefusal::coverage);
@@ -158,10 +165,12 @@ public:
                 MovementStatus::ready, MovementRefusal::none, MovementCoverage::endpoints, source};
         const auto first = pose(c.request().initial.hostState);
         const auto last = pose(c.request().terminal.hostState);
-        const auto side = cross(axis, forward);
-        const auto heading = forward * std::cos(first.angle) + side * std::sin(first.angle);
+        const auto side = cross(axis, arm);
+        const auto heading = rotated(forward, axis, first.angle);
+        const auto up = rotated({0, 1, 0}, axis, first.angle);
         if (in.angularVelocity
             && (!in.facing || (in.facing->forward - heading).length() > error
+                || (in.facing->upHint && (*in.facing->upHint - up).length() > error)
                 || (in.facing->angularVelocity - axis * first.speed).length() > error
                 || (*in.angularVelocity - axis * last.speed).length() > error))
             return checked(MovementStatus::refused, MovementRefusal::capability);
@@ -262,7 +271,7 @@ public:
 
     static constexpr double error = 1e-10;
     SourceRevision source{1, 1};
-    Vec3 axis;
+    Vec3 axis, arm;
     MovementObservation current;
     double wall{100};
     bool unsupported{}, endpointsOnly{}, memoryFailure{}, mutateRevision{}, deviate{},
@@ -272,8 +281,8 @@ public:
 };
 
 struct Fixture {
-    explicit Fixture(bool ground = true)
-        : host(ground), face{forward, {}, {host.steeringFrame(), host.current.time}},
+    explicit Fixture(bool ground = true, bool roll = false)
+        : host(ground, roll), face{forward, {}, {host.steeringFrame(), host.current.time}},
           composition{
               {{8, 0, 0}},
               steeringAlgorithms::maintainRange,
@@ -286,7 +295,10 @@ struct Fixture {
                                     SteeringTarget{ground ? Vec3{8, 0, 0} : Vec3{0, 8, 0}}}} {
         configure(4096);
     }
-    void configure(std::size_t scratch, double angularSpeed = 2) {
+    void configure(std::size_t scratch,
+                   double angularSpeed = 2,
+                   SteeringRangeSettings range = {4, 6, 8, 1},
+                   double angularResponse = .75) {
         const NavigationSettings settings{
             "rgn.astar",
             {1, 1, 1},
@@ -303,9 +315,9 @@ struct Fixture {
                              0,
                              {},
                              {},
-                             SteeringRangeSettings{4, 6, 8, 1},
+                             range,
                              SteeringTangentialSettings{1},
-                             SteeringFacingSettings{.75, angularSpeed, 8}},
+                             SteeringFacingSettings{angularResponse, angularSpeed, 8}},
             {},
             {}};
         auto configured = NavigationConfigurationBuilder()
@@ -316,7 +328,7 @@ struct Fixture {
         configuration = std::move(configured.configuration);
         builder.body(host.current.body, host).configuration(*configuration);
     }
-    SteeringExecutionBuild build(double duration = .5) {
+    SteeringExecutionBuild build(double duration = .5, SourceRevision id = grant) {
         return builder.buildSteeringExecution(execution,
                                               host,
                                               model,
@@ -324,7 +336,7 @@ struct Fixture {
                                               composition,
                                               host.current,
                                               duration,
-                                              grant,
+                                              id,
                                               work,
                                               memory);
     }
@@ -352,6 +364,92 @@ struct Fixture {
     NavigationBuilder builder;
     std::optional<MovementExecution> execution;
 };
+
+void selectPose(Fixture& f, const SteeringPoseTarget& target) {
+    const auto state = pose(f.host.current.state.hostState);
+    const auto axis = f.host.axis;
+    f.face = {rotated(forward, axis, state.angle),
+              axis * state.speed,
+              {f.host.steeringFrame(), f.host.current.time},
+              rotated({0, 1, 0}, axis, state.angle)};
+    f.composition = {target.translation.view(),
+                     steeringAlgorithms::maintainRange,
+                     {},
+                     {},
+                     SteeringFacingRequest{steeringAlgorithms::matchAttitude, &f.face}};
+    f.composition.facing->attitudeTarget = &target.attitude;
+}
+
+void drivePose(bool ground) {
+    Fixture f(ground, !ground);
+    f.configure(4096, 2, {0, 0, 1, 1}, .5);
+    f.host.current.state.hostState = token(0, .25);
+    constexpr double angle = .375;
+    constexpr double speed = .25;
+    constexpr double duration = .5;
+    constexpr unsigned phases = 8;
+    const auto axis = f.host.axis;
+    for (unsigned index = 0; index < phases; ++index) {
+        const auto drift = speed * duration * index;
+        const SteeringFrameObservation reference{{.5 + drift, 0, 0},
+                                                 rotated(forward, axis, angle + drift),
+                                                 rotated({0, 1, 0}, axis, angle + drift),
+                                                 {speed, 0, 0},
+                                                 axis * speed,
+                                                 {f.host.steeringFrame(), f.host.current.time},
+                                                 {8, index + 1}};
+        const auto target =
+            resolveSteeringPose(reference, {{}, {1, 0, 0}, {0, 0, 1}}, reference.epoch, f.work);
+        require(target.status == SteeringStatus::ready, "observe a moving pose");
+        selectPose(f, *target.target);
+        const auto result = f.build(duration, {grant.identity, index + 1});
+        require(result.status == MovementStatus::ready && f.execution && f.host.sweeps == index + 1
+                    && f.host.ordinaryChecks == 0 && !f.host.current.owner
+                    && result.preference.velocity && result.preference.angularVelocity,
+                "authorize simultaneous drift correction and full attitude matching");
+        if (index == 0)
+            require((*result.preference.angularVelocity - axis).length() < Host::error,
+                    "first angular preference includes both correction and reference rate");
+        f.tick(ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(ExecutionEvent::completed);
+        f.execution.reset();
+    }
+    const auto final = pose(f.host.current.state.hostState);
+    const auto drift = speed * duration * phases;
+    const auto attitudeError = std::abs(angle + drift - final.angle);
+    const auto positionError = (Vec3{.5 + drift, 0, 0} - f.host.current.state.position).length();
+    require(attitudeError < .03 && positionError < .03 && !f.host.current.owner
+                && bool(f.host.current.state.support) == ground,
+            "the physical body follows the moving position and attitude");
+    std::printf(
+        "relative pose position_error=%.8f angular_error=%.8f\n", positionError, attitudeError);
+}
+
+void poseRefusals() {
+    Fixture ground;
+    ground.configure(4096, 4, {0, 0, 1, 1});
+    const SteeringEpoch epoch{ground.host.steeringFrame(), ground.host.current.time};
+    const SteeringPoseTarget roll{{{}}, {forward, {}, epoch, Vec3{0, -1, 0}}};
+    selectPose(ground, roll);
+    auto result = ground.build(1);
+    require(result.status == MovementStatus::unsupported
+                && result.refusal == MovementRefusal::capability && !ground.execution
+                && ground.host.sweeps == 0 && !ground.host.current.owner,
+            "planar locomotion refuses a roll without projecting it away");
+
+    Fixture volume(false, true);
+    volume.configure(4096, 4, {0, 0, 1, 1});
+    selectPose(volume, roll);
+    volume.host.wall = .99;
+    result = volume.build(1);
+    require(result.status == MovementStatus::refused && result.refusal == MovementRefusal::collision
+                && volume.host.sweeps == 1 && !volume.execution && !volume.host.current.owner,
+            "a roll with clear endpoints still refuses an intermediate collision");
+    volume.host.wall = 1.01;
+    require(volume.build(1).status == MovementStatus::ready && volume.execution,
+            "the same roll is admissible with clearance");
+}
 
 void drive(bool ground) {
     Fixture f(ground);
@@ -539,7 +637,7 @@ public:
         auto& host = fixture_.host;
         const auto side = cross(host.axis, forward);
         const auto state = pose(observation.state.hostState);
-        const auto heading = forward * std::cos(state.angle) + side * std::sin(state.angle);
+        const auto heading = rotated(forward, host.axis, state.angle);
         const SteeringEpoch epoch{host.steeringFrame(), observation.time};
         const SteeringFacingObservation facing{heading, host.axis * state.speed, epoch};
         const auto direction =
@@ -747,6 +845,12 @@ int main(int argc, char** argv) {
             guidedJunctions();
         else if (category == "guided-observation")
             guidedObservation();
+        else if (category == "relative-pose-ground")
+            drivePose(true);
+        else if (category == "relative-pose-volume")
+            drivePose(false);
+        else if (category == "relative-pose-refusals")
+            poseRefusals();
         else
             require(false, "unknown contract category");
         return 0;

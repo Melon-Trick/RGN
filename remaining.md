@@ -224,7 +224,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   translation reste ouvert.
   [T24d](docs/kernel.md#moving-frame-steering-target) qualifie MOVE_TO_OFFSET
   sur une cible instantanée d'un repère mobile en Ground et Volume.
-  L'orientation relative et la prévision de la pose restent ouvertes.
+  [T24e](docs/kernel.md#relative-pose-steering) qualifie MAINTAIN_RELATIVE_POSE
+  avec lacet au sol, roulis en volume et refus par balayage orienté.
+  La prévision de pose et le balayage en rotation 3D arbitraire restent ouverts.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

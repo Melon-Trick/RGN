@@ -16,6 +16,7 @@ inline constexpr std::string_view maintainRange = "rgn.maintain-range",
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
 inline constexpr std::string_view faceVelocity = "rgn.face-velocity";
 inline constexpr std::string_view lookAhead = "rgn.look-ahead";
+inline constexpr std::string_view matchAttitude = "rgn.match-attitude";
 }
 struct FleeSettings {
     double safeDistance;
@@ -96,6 +97,9 @@ struct SteeringFrameObservation {
 struct SteeringFacingObservation {
     Vec3 forward, angularVelocity; // Direction and world-space radians/time.
     SteeringEpoch epoch;
+    // Required for full attitude matching. Together with forward, this
+    // defines the same direct basis as SteeringFrameObservation.
+    std::optional<Vec3> upHint{};
 };
 // Forecast of the observed body's displacement over a positive relative
 // horizon, in world length/time units. Epoch identifies the forecast's
@@ -114,6 +118,7 @@ struct SteeringFacingRequest {
     std::optional<Vec3> planeNormal{}, reversalAxis{};
     std::optional<SteeringTarget> target{};
     const SteeringDisplacementPrediction* prediction{};
+    const SteeringFacingObservation* attitudeTarget{};
 };
 struct SteeringComposition {
     SteeringTarget target;
@@ -140,6 +145,7 @@ struct SteeringInput {
     std::optional<Vec3> planeNormal{}, reversalAxis{};
     const SteeringFacingObservation* facing{};
     const SteeringDisplacementPrediction* displacementPrediction{};
+    const SteeringFacingObservation* attitudeTarget{};
 };
 enum class SteeringStatus {
     ready,
@@ -175,6 +181,23 @@ struct SteeringOffsetResult {
                                                          Vec3 localOffset,
                                                          SteeringEpoch expected,
                                                          WorkBudget&) noexcept;
+struct SteeringLocalPose {
+    Vec3 offset, forward, upHint; // All three vectors in the reference's local basis.
+};
+struct SteeringPoseTarget {
+    SteeringTargetObservation translation;
+    SteeringFacingObservation attitude;
+};
+struct SteeringPoseResult {
+    SteeringStatus status;
+    std::optional<SteeringPoseTarget> target;
+};
+// Resolve translation and attitude together, without extrapolation. Compose
+// with a zero-distance radial term and the matchAttitude angular strategy.
+[[nodiscard]] SteeringPoseResult resolveSteeringPose(const SteeringFrameObservation&,
+                                                     const SteeringLocalPose&,
+                                                     SteeringEpoch expected,
+                                                     WorkBudget&) noexcept;
 // Radial returns a world-space velocity (including target drift), tangential
 // a relative increment and angular a world-space preference in radians/time.
 // Linear and radial strategies also work in the weighted translation path.

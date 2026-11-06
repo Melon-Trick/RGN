@@ -394,6 +394,92 @@ void lookAheadValidity() {
                 && result.statistics.peakBytes == 0,
             "forecast at the limit needs only the normal three registry credits");
 }
+
+void selectAttitude(Fixture& f, const SteeringFacingObservation& target) {
+    f.intent = {
+        {{}}, {}, {}, {}, SteeringFacingRequest{steeringAlgorithms::matchAttitude, &f.facing}};
+    f.intent.facing->attitudeTarget = &target;
+    f.facing = {{1, 0, 0}, {}, f.epoch, Vec3{0, 0, 1}};
+}
+
+void relativePose() {
+    Fixture f;
+    const SteeringFrameObservation reference{
+        {4, 5, 6}, {0, 1, 0}, {0, 0, 1}, {1, 0, 0}, {0, 0, .5}, f.epoch, {2, 1}};
+    auto resolved =
+        resolveSteeringPose(reference, {{2, 0, 0}, {1, 0, 0}, {0, -1, 0}}, f.epoch, f.work);
+    require(resolved.status == SteeringStatus::ready && resolved.target,
+            "resolve offset and local roll in the same frame");
+    auto& target = *resolved.target;
+    require(target.translation.position == Vec3{4, 7, 6}
+                && target.translation.motion->velocity == Vec3{}
+                && target.attitude.forward == Vec3{0, 1, 0}
+                && target.attitude.upHint == Vec3{1, 0, 0},
+            "compose translation, lever-arm velocity and complete orientation");
+    selectAttitude(f, target.attitude);
+    f.facing.forward = {0, 1, 0};
+    require(near(f.compose().angularVelocity, {0, quarterTurn / 2, .5}),
+            "a pure roll error is visible even with matching headings");
+    f.facing.upHint = target.attitude.upHint;
+    require(near(f.compose().angularVelocity, {0, 0, .5}),
+            "aligned attitudes still follow the reference angular velocity");
+
+    f.facing = {{1, 0, 0}, {}, f.epoch, Vec3{0, 0, 1}};
+    target.attitude = {{-1, 0, 0}, {}, f.epoch, Vec3{0, 0, 1}};
+    require(near(f.compose().angularVelocity, {0, 0, quarterTurn}),
+            "an exact half turn has a deterministic nonzero axis");
+    target.attitude = {{1, 0, 0}, {}, f.epoch, Vec3{0, 0, -1}};
+    require(near(f.compose().angularVelocity, {quarterTurn, 0, 0}),
+            "a half turn around the forward axis preserves the roll correction");
+    target.attitude = {{0, 1, 0}, {}, f.epoch, Vec3{1, 0, 0}};
+    const auto diagonal = std::numbers::pi / (3 * std::sqrt(3.));
+    require(near(f.compose().angularVelocity, {diagonal, diagonal, diagonal}),
+            "an oblique axis uses the shortest rotation in world coordinates");
+    const auto angle = std::numbers::pi - 1e-8;
+    target.attitude.forward = {std::cos(angle), -std::sin(angle), 0};
+    target.attitude.upHint = Vec3{0, 0, 1};
+    require(near(f.compose().angularVelocity, {0, 0, -angle / 2}),
+            "a near half turn keeps its shortest direction");
+    f.settings.facing->maximumAngularAcceleration = 1;
+    require(near(f.compose().angularVelocity, {0, 0, -.25}),
+            "attitude uses the same angular acceleration limiter");
+}
+
+void relativePoseValidity() {
+    Fixture f;
+    const SteeringFrameObservation reference{{}, {1, 0, 0}, {0, 0, 1}, {}, {}, f.epoch, {2, 1}};
+    const SteeringLocalPose local{{}, {1, 0, 0}, {0, 0, 1}};
+    WorkBudget empty(0);
+    require(resolveSteeringPose(reference, local, f.epoch, empty).status
+                == SteeringStatus::workLimit,
+            "pose resolution charges work");
+    require(resolveSteeringPose(reference, {{}, {1, 0, 0}, {1, 0, 0}}, f.epoch, f.work).status
+                == SteeringStatus::invalidInput,
+            "local collinear axes cannot specify a pose");
+    auto target = resolveSteeringPose(reference, local, f.epoch, f.work).target->attitude;
+    selectAttitude(f, target);
+    f.facing.upHint.reset();
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.facing.upHint = f.facing.forward;
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.facing.upHint = Vec3{0, 0, 1};
+    target.epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    target.epoch = f.epoch;
+    ++target.epoch.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    target.epoch = f.epoch;
+    f.intent.facing->planeNormal = Vec3{0, 0, 1};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.facing->planeNormal.reset();
+    WorkBudget insufficient(2);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    const auto value = f.compose();
+    require(value.status == SteeringStatus::ready && value.statistics.work == 3
+                && value.statistics.peakBytes == 0,
+            "matching attitude needs only the ordinary registry credits");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -417,6 +503,10 @@ int main(int argc, char** argv) {
             lookAheadHeading();
         else if (mode == "look-ahead-validity")
             lookAheadValidity();
+        else if (mode == "relative-pose")
+            relativePose();
+        else if (mode == "relative-pose-validity")
+            relativePoseValidity();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);

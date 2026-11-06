@@ -390,6 +390,10 @@ et les preuves de voisinage et de permis existantes.
 [MOVE_TO_OFFSET](kernel.md#moving-frame-steering-target) transforme
 un point local de la pose hôte en cible instantanée. La régulation
 réutilise la vitesse de ce point et la préparation physique existante.
+[MAINTAIN_RELATIVE_POSE](kernel.md#relative-pose-steering) compose
+aussi l'attitude et la vitesse angulaire de la référence. La recette
+demande au modèle hôte de réaliser les préférences linéaire et
+angulaire, avec un balayage continu du corps avant admission.
 
 ### Première tranche de préférences
 
