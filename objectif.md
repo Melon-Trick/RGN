@@ -44,6 +44,65 @@ d'observation doit être vérifiée pour le banc 26.1.2.
 [Paper 26.1.2, entrées reçues](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html) ·
 [Microsoft, Move-look](https://learn.microsoft.com/en-us/windows/uwp/gaming/tutorial--adding-move-look-controls-to-your-directx-game)
 
+### P02 — Partager la conversion géométrique et vérifier le point client
+
+La distribution Mojang 26.1.2 confirme le champ `LocalPlayer.input`,
+le type `ClientInput`, les actions `Input` et la normalisation de
+`KeyboardInput`. Le banc Paper existant pilote un ArmorStand par
+vitesse et ne peut pas réutiliser ce geste pour un joueur.
+Extraire les axes normalisés et leur quantification de Studio vers
+la géométrie native, puis les exposer par un appel FFM sans état.
+Studio et le client possèdent chacun leurs associations d'actions,
+la fraîcheur de la vue et l'application. Écarter le partage des
+classes d'hôte Studio et la duplication du calcul en Java.
+
+L'essai client commence avec les classes de la distribution exacte
+et une fenêtre de validité d'un tick. L'adaptateur restitue le
+contrôle manuel hors autorité et ne fabrique aucun reçu serveur.
+Le client reste un composant de développement isolé. Les sources
+de P01 et les signatures et le comportement du binaire Mojang
+motivent cette séparation.
+[Mojang, version 26.1.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2)
+
+### P03 — Corréler les actions et la mesure serveur
+
+Le client exact n'envoie `ServerboundPlayerInputPacket` que
+si ses actions changent. Paper fournit aussi la dernière entrée
+via `Player.getCurrentInput()`. Un même état maintenu sur
+plusieurs ticks ne produit donc pas un événement par commande.
+Le banc connecté devra corréler la commande de l'autorité,
+l'application côté client et l'observation physique serveur.
+Une perte de canal ou une fenêtre expirée doit rendre les
+actions neutres et laisser l'issue physique inconnue jusqu'à
+une mesure suffisante. Écarter une corrélation basée sur
+le nombre d'événements ou la seule égalité des touches.
+[Paper, dernière entrée](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Player.html#getCurrentInput()) ·
+[Paper, événement d'entrée](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html) ·
+[Fabric, événements](https://docs.fabricmc.net/26.1.2/develop/events) ·
+[Mojang, version 26.1.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2)
+
+Le client de qualification peut réutiliser les caches locaux en
+lecture. L'inventaire Windows x64 retrouve 50 des 75 bibliothèques
+avec l'empreinte Mojang. Les 25 autres totalisent 9 800 424 octets.
+Sur les 4 750 objets distincts de l'index, 4 737 sont présents à
+la taille attendue. Les 13 autres totalisent 7 478 070 octets.
+L'inventaire des objets indique une taille prévisionnelle.
+Le futur lanceur doit vérifier les empreintes et borner son
+cache propre. Examiner le canal Fabric/Paper comme transport
+de corrélation séparé des entrées vanilla.
+[Mojang, métadonnées client](https://piston-meta.mojang.com/v1/packages/4e49d699db7dba839226d0ed1fcf36c465c2edbe/26.1.2.json) ·
+[Fabric, réseau](https://docs.fabricmc.net/26.1.2/develop/networking) ·
+[Paper, messages de plugin](https://docs.papermc.io/paper/dev/plugin-messaging/)
+
+Le binaire client expose aussi le joueur courant, le focus
+de la fenêtre et le vecteur de vue. Le raccord envisagé
+installe le port dans le champ d'entrée du joueur local,
+avant son tick, et restaure l'entrée précédente à la
+déconnexion si le port en est encore le propriétaire.
+Le focus et la présence du joueur font partie de la validité
+de la commande. Lire le vecteur de vue du jeu évite une
+conversion de convention de lacet dans l'adaptateur.
+
 ### Critères de fin
 
 1. Vérifier les capacités réelles du client et du serveur,
@@ -61,6 +120,7 @@ d'observation doit être vérifiée pour le banc 26.1.2.
 
 ### Prochaine action
 
-Auditer les ressources du banc Paper, l'API de contrôle
-disponible dans un client de test local et le chemin le
-plus court vers une observation physique corrélée.
+Installer le port dans une session cliente locale, puis
+relier une séquence d'actions à une observation serveur
+distincte. Qualifier une action maintenue et la révocation
+avant de composer le trajet du joueur.

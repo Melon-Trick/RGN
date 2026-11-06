@@ -529,6 +529,61 @@ pathfinding recalculerait la navigation de RGN.
 [Fabric, événements](https://docs.fabricmc.net/develop/events) ·
 [Minecraft 26.1](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1)
 
+<a id="minecraft-player-input-contract"></a>
+
+### Contrat d'entrées du client Minecraft 26.1.2 — T27c/P02
+
+La conversion directionnelle de Studio vit dans la géométrie
+native. Elle projette la vue et la consigne sur le plan déclaré,
+puis retourne deux axes signés parmi quatre ou huit directions.
+Studio conserve son association de touches et ses contrôles de
+fraîcheur. Java appelle la même fonction par FFM généré. Le symbole
+C ajouté ne change ni les layouts existants ni leur version d'ABI.
+[Microsoft, Move-look](https://learn.microsoft.com/en-us/windows/uwp/gaming/tutorial--adding-move-look-controls-to-your-directx-game) ·
+[Godot, vecteur d'actions](https://docs.godotengine.org/en/stable/classes/class_input.html#class-input-method-get-vector) ·
+[Fabric 26.1.2, associations de touches](https://docs.fabricmc.net/26.1.2/develop/key-mappings)
+
+Le banc appelle un port qui hérite du véritable `ClientInput` de
+Minecraft. Une intention occupe un emplacement et s'applique
+au tick et à l'autorité de la vue observée. Le port publie un
+`Input` et utilise la normalisation `Vec2` du jeu. La perte
+de vue ou une intention expirée donne un état neutre. La
+révocation explicite efface la commande et rend la main au
+lecteur manuel. Les tests couvrent aussi une action de saut
+explicite, au niveau de son bit d'entrée.
+
+Placer le JAR Mojang de 38 113 927 octets sous
+`build/gradle/validation/minecraft-player/minecraft-26.1.2-client.jar`.
+Le banc vérifie le SHA-256
+`b1b3158572666445eff01e82fad8c7de2e4953db6d354f311730d77a8359d0b0`.
+Il réutilise les bibliothèques déjà vérifiées du cache Paperclip
+et le JAR RGN du build. Les classes du client viennent du JAR
+Mojang. Les classes compilées du banc restent temporaires.
+[Version Mojang](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) ·
+[Métadonnées officielles 26.1.2](https://piston-meta.mojang.com/v1/packages/4e49d699db7dba839226d0ed1fcf36c465c2edbe/26.1.2.json) ·
+[JAR client Mojang](https://piston-data.mojang.com/v1/objects/4e618f09a0c649dde3fdf829df443ce0b8831e65/client.jar)
+
+```text
+python -B modules/rgn-java/src/integration/minecraft/run.py --jdk <jdk25> --check-client-input
+```
+
+Les quatre catégories passent sur Windows et Linux x64 avec
+Java 25. Les cinq régressions d'entrées Studio passent sur les
+deux systèmes, ainsi que sous ASan/UBSan pour Studio sur Linux.
+Les contrats C et Java Ground et le banc Paper hors serveur
+passent également. Les sous-processus du contrat client
+travaillent dans le dossier temporaire du banc.
+
+Ce contrat tourne dans la JVM avec les classes du jeu. Le port
+doit encore être installé sur un `LocalPlayer` connecté. Le
+client 26.1.2 publie le paquet d'actions lors d'un changement
+d'état. Paper fournit aussi la dernière entrée reçue. La suite
+du banc doit corréler chaque commande avec une application
+côté client et une observation physique côté serveur, y compris
+quand la même touche reste active plusieurs ticks.
+[Paper, dernière entrée reçue](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Player.html#getCurrentInput()) ·
+[Paper, événement d'entrée](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html)
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

@@ -509,8 +509,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   pour les diagonales et le déplacement relatif à la caméra, avec
   reçus observés sur support. [T27b](docs/studio.md#anticipatory-player-gaze)
   qualifie le regard anticipé avec un saut Ground et un parcours
-  mixte en Studio. Restent la composition avec les entrées et la
-  qualification du mouvement sur un client Minecraft.
+  mixte en Studio. [T27c/P02](docs/build.md#minecraft-player-input-contract)
+  qualifie la remise au neutre et les actions sur les classes du client
+  26.1.2. Restent le trajet du joueur connecté, les reçus physiques
+  et la composition des entrées et du regard pendant un saut.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

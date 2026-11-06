@@ -448,6 +448,9 @@ joueur Minecraft, Paper expose l'observation des entrées reçues
 et les associations de touches existent côté client. La qualification
 des commandes joueur demande donc un adaptateur avec autorité sur
 les entrées du client et des reçus de mouvement observé.
+Le [contrat T27c/P02](build.md#minecraft-player-input-contract) exerce
+l'application sur les classes clientes 26.1.2 et partage la conversion
+native avec Studio. La session cliente connectée reste à qualifier.
 [Paper, PlayerInputEvent](https://jd.papermc.io/paper/26.1.2/org/bukkit/event/player/PlayerInputEvent.html) ·
 [Fabric, associations de touches](https://docs.fabricmc.net/develop/key-mappings)
 

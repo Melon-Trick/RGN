@@ -1,4 +1,4 @@
-"""Build and optionally run the isolated Paper Ground qualification."""
+"""Run the isolated Paper Ground and Minecraft client input contracts."""
 import argparse
 from collections import deque
 from contextlib import contextmanager
@@ -16,6 +16,10 @@ from zipfile import ZIP_DEFLATED, ZipFile
 SOURCE = Path(__file__).resolve().parent
 ROOT = SOURCE.parents[4]
 BUILD = ROOT / "build/gradle/validation/minecraft-ground"
+CLIENT_BUILD = ROOT / "build/gradle/validation/minecraft-player"
+CLIENT_NAME = "minecraft-26.1.2-client.jar"
+CLIENT_BYTES = 38113927
+CLIENT_SHA256 = "b1b3158572666445eff01e82fad8c7de2e4953db6d354f311730d77a8359d0b0"
 PAPER_NAME = "paper-26.1.2-74.jar"
 PAPER_SHA256 = "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7"
 PAPER_BYTES = 52893229
@@ -122,6 +126,34 @@ def artifact_paths():
     jar = product / ("libs/rgn-java-windows-x64.jar" if windows else "libs/rgn-java-linux-x64.jar")
     native = product / ("native/Windows/rgn_java.dll" if windows else "native/Linux/librgn_java.so")
     return jar, native
+
+
+def check_client_input(java, javac, paper, rgn_jar, native):
+    client = CLIENT_BUILD / CLIENT_NAME
+    if (CLIENT_BUILD.resolve() != CLIENT_BUILD or client.resolve() != client
+            or not client.is_file() or client.stat().st_size != CLIENT_BYTES
+            or digest(client) != CLIENT_SHA256):
+        raise RuntimeError(f"Verified Mojang client required: {client}")
+    runtime, entries = runtime_manifest(paper)
+    verify_runtime(entries)
+    # Reuse libraries from the verified Paper fixture without putting its
+    # server classes on the classpath. Only the exact client supplies game types.
+    libraries = [path for path in entries if path.is_relative_to(runtime / "libraries")]
+    classpath = os.pathsep.join(map(str, (client, rgn_jar, *libraries)))
+    sources = SOURCE / "client"
+    with TemporaryDirectory(dir=CLIENT_BUILD, prefix="contract-") as directory:
+        classes = Path(directory).resolve()
+        if classes.parent != CLIENT_BUILD:
+            raise RuntimeError("Client compiler output outside the owned build")
+        subprocess.run([javac, "--release", "25", "-cp", classpath, "-d", classes,
+                        *sorted((sources / "src").glob("*.java")),
+                        *sorted((sources / "test").glob("*.java"))],
+                       cwd=classes, env=java_environment(), check=True, timeout=60)
+        for category in ("directions", "freshness", "release", "refusals"):
+            subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp",
+                            os.pathsep.join((str(classes), classpath)),
+                            "rgn.minecraft.client.PlayerInputContract", native, category],
+                           cwd=classes, env=java_environment(), check=True, timeout=30)
 
 
 def compile_libraries(paper):
@@ -284,6 +316,7 @@ def main():
     parser.add_argument("--jdk", required=True, type=Path)
     parser.add_argument("--prepare-runtime", action="store_true")
     parser.add_argument("--check-contract", action="store_true")
+    parser.add_argument("--check-client-input", action="store_true")
     parser.add_argument("--run-server", action="store_true")
     args = parser.parse_args()
     tools = args.jdk.resolve(strict=True) / "bin"
@@ -296,11 +329,15 @@ def main():
     java, javac = (tools / (name + suffix) for name in ("java", "javac"))
     if args.prepare_runtime:
         prepare_runtime(java, paper)
-        if not args.check_contract and not args.run_server:
+        if not args.check_contract and not args.run_server and not args.check_client_input:
             return
     rgn_jar, native = artifact_paths()
     if not rgn_jar.is_file() or not native.is_file():
         parser.error("Build :rgn-java:assemble for this platform first")
+    if args.check_client_input:
+        check_client_input(java, javac, paper, rgn_jar, native)
+        if not args.check_contract and not args.run_server:
+            return
     plugin, dependencies = compile_probe(javac, paper, rgn_jar)
     print(f"Built {plugin}", flush=True)
     if args.check_contract:

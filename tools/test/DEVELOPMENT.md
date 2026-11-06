@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T27c/P02 cible le contrat C et le JAR Java Ground avec jextract local,
+puis `run.py --check-client-input --check-contract` sur le client Mojang
+épinglé et le cache Paperclip existant. Rejouer
+`^rgn[.]studio-player-input-` sous Windows et Linux et ses cinq cas
+sous ASan/UBSan Linux. Pour la liaison de la fixture physique, cibler
+`^rgn[.](neighbor-composition|navigation-following-authority|coordination-group-(rotation|resources)|kernel-build-contract)$`
+et `rgn.neighbor-sanitized composition`.
+
 T27b reconstruit `rgn.studio-journey`, `rgn.studio-preview`,
 `rgn.studio-settings` et `rgn.studio` sous Windows et Linux. Filtre
 `^rgn[.]studio-(gaze-|mixed-(journeys|publication)$|journey-(journeys|controls)$|preview-(camera|precision)$|settings$|help$)`.
