@@ -5,66 +5,63 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T26a — Composer les passes de smoothing
+## Tâche courante — T26b — Catmull–Rom dans une chaîne physique
 
 ### Contexte et exigences
 
-U03, U04, U07, U19, U20 et U24 demandent un
-smoothing configurable, extensible et utilisable
-avec le même modèle physique. Le registre offre
-aujourd'hui un seul algorithme natif, greedy shortcut.
-`SmoothingPass` couvre des remplacements de phases
-sur une séquence versionnée. U24 demande une chaîne
-ordonnée et, dans le catalogue à construire, Catmull–Rom
-et la descente de gradient. U23 reste au backlog pour
-l'adaptateur joueur et le regard.
+U03, U04, U07, U19, U20 et U24 demandent
+Catmull–Rom utilisable seul et avec d'autres passes.
+T26a conserve les jonctions, les quotas et la
+publication Plan/Session entre remplacements
+physiques. Le contrat actuel sait garder une phase
+ou raccourcir un groupe. Une courbe doit pouvoir
+proposer des états ou segments internes dans une
+fenêtre autorisée, puis passer par le même monde
+et le même modèle de locomotion.
 
-### P01 — Chaîne bornée et publication commune
+### P01 — Courbe centripète et réalisation hôte
 
-Comparer le choix exclusif d'une stratégie, la
-composition ordonnée et une optimisation monolithique.
-Un choix exclusif ne compose pas les passes. Une
-optimisation monolithique rend leurs coûts et leurs
-capacités difficiles à isoler. Évaluer une chaîne
-dans le registre et le builder existants, avec le
-même contrat pour les stratégies natives et hôtes.
-Le budget de travail est cumulatif et les buffers
-temporaires et retenus doivent avoir des limites
-explicites pour l'ensemble de la préparation. Les
-jonctions obligatoires sont attachées à leur identité
-dans la séquence d'origine et leur correspondance
-doit rester vérifiable après les transformations.
-Le plan ou la session ne reçoit que le résultat
-complet admis sous ses révisions et permissions.
+Comparer Catmull–Rom uniforme, cordal et centripète.
+Étudier les nœuds coïncidents, les extrémités et
+les changements de support. La variante centripète
+interpole les points avec des garanties locales
+sur chaque segment. Le modèle de locomotion doit
+encore réaliser et vérifier la trajectoire du corps.
+Comparer le raccord par états internes admissibles,
+le suivi direct d'une courbe par une extension hôte
+et l'édition arbitraire de la séquence préparée.
+Conserver les protections de jonction et le coût
+de référence pendant la proposition. Rendre les
+limites d'échantillonnage et de travail explicites.
 
-MoveIt 2 ordonne ses adaptateurs de post-traitement.
-OMPL fournit plusieurs opérations géométriques avec
-validation d'état. Nav2 sépare les plugins de smoothing
-et leurs paramètres, notamment les contraintes du corps.
-Ces modèles guident la composition et la déclaration
-des capacités. La préparation physique et l'atomicité
-restent à établir dans le contrat RGN.
-[MoveIt 2, chaîne de planification](https://moveit.picknik.ai/main/api/html/classplanning__pipeline_1_1PlanningPipeline.html) ·
-[OMPL, PathSimplifier](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
-[Nav2, Constrained Smoother](https://index.ros.org/p/nav2_constrained_smoother/)
+Yuksel, Schaefer et Keyser établissent les garanties
+du paramétrage centripète à l'intérieur d'un segment.
+Bobrow, Dubowsky et Gibson séparent la géométrie
+d'une trajectoire des contraintes de réalisation
+dans le temps. OMPL distingue validité d'état et
+validité d'un mouvement entre états. Ces résultats
+motivent une proposition géométrique bornée et une
+admission physique indépendante.
+[Yuksel et al., Catmull–Rom](https://www.cemyuksel.com/research/catmullrom_param/catmullrom_cad.pdf) ·
+[Bobrow et al., Time-Optimal Control Along Specified Paths](https://jebobrow.eng.uci.edu/sites/default/files/IJRR1985.PDF) ·
+[OMPL, State and Motion Validation](https://ompl.kavrakilab.org/stateValidation.html)
 
 ### Critères de fin
 
-1. Résoudre les stratégies et l'ordre depuis la
-   configuration commune et par profil. Conserver
-   l'utilisation d'une seule passe.
-2. Définir la préparation et les limites partagées,
-   le suivi des jonctions et les conditions de refus.
-3. Qualifier une chaîne réelle, le refus d'une passe,
-   l'épuisement des ressources et la publication via
-   les propriétaires existants.
-4. Identifier le raccord de propositions géométriques
-   pour Catmull–Rom et la descente de gradient, puis
-   porter ces stratégies dans les tranches suivantes.
+1. Définir le raccord minimal de proposition vers
+   la préparation, réutilisable par une passe de
+   descente de gradient.
+2. Qualifier la courbe et ses entrées dégénérées
+   sous un budget explicite.
+3. Exercer la stratégie seule et en chaîne, avec
+   un mouvement réalisé, des jonctions conservées
+   et des refus pour obstacle ou capacité.
+4. Documenter l'écart entre courbe proposée et
+   réalisation admise, et le périmètre qualifié.
 
 ### Prochaine action
 
-Auditer `SmoothingRegistry::prepare`, les permissions
-et la publication de Plan et Session. Identifier la
-représentation des jonctions, des révisions et des
-buffers qui permet la chaîne sans réécrire l'autorité.
+Auditer les modèles hôtes et la préparation des
+états internes. Choisir la représentation minimale
+pour matérialiser Catmull–Rom sans contourner les
+droits ni dupliquer la validation.
