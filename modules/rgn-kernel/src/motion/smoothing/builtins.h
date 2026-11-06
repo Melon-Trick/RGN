@@ -4,4 +4,5 @@
 
 namespace rgn::smoothing_detail {
 MovementStatus greedyShortcut(SmoothingPass&, WorkContext&);
+MovementStatus catmullRom(SmoothingPass&, WorkContext&);
 } // namespace rgn::smoothing_detail

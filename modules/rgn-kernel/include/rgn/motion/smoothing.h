@@ -10,6 +10,7 @@
 namespace rgn {
 namespace smoothingAlgorithms {
 inline constexpr std::string_view greedyShortcut = "rgn.greedy-shortcut";
+inline constexpr std::string_view catmullRom = "rgn.catmull-rom";
 }
 struct SmoothingSettings {
     std::string strategy;
@@ -36,16 +37,24 @@ struct SmoothingPermissions {
     SmoothingPermissions(SourceRevision revision,
                          std::span<const std::shared_ptr<const MovementModel>> models,
                          std::span<const std::size_t> fixed,
-                         SourceRevision input) noexcept
-        : revision(revision), models(models), fixedJunctions(fixed), input(input) {}
+                         SourceRevision input,
+                         bool reshape = false) noexcept
+        : revision(revision), models(models), fixedJunctions(fixed), input(input),
+          allowReshape(reshape) {}
     SourceRevision revision;
     std::span<const std::shared_ptr<const MovementModel>> models;
     std::span<const std::size_t> fixedJunctions;
     SourceRevision input;
+    // Explicit host consent to edit inner kinematics and timing on listed models.
+    bool allowReshape;
 };
 struct SmoothingTrial {
     MovementStatus status;
     bool accepted;
+};
+struct SmoothingKnot {
+    Vec3 position, velocity; // World length and length/time.
+    double time;             // Sequence-local time, in the same units as phase.end.
 };
 // Strategy selects trials; the shared service owns eligibility, physical
 // preparation, exact objective checks, atomic buffers and publication. Shortcut
@@ -60,6 +69,12 @@ public:
     virtual std::size_t windowEnd() const noexcept = 0;
     virtual std::size_t attemptsRemaining() const noexcept = 0;
     virtual SmoothingTrial shortcut(std::size_t exclusiveEnd) = 0;
+    virtual bool reshapingAllowed() const noexcept = 0;
+    // Propose one replacement for each internal boundary of a consecutive
+    // run. The run spans knots.size()+1 existing phases from position().
+    // The outer times/states, model, support and host state remain fixed.
+    // A rejected proposal leaves the cursor and all selected phases intact.
+    virtual SmoothingTrial reshape(std::span<const SmoothingKnot> knots) = 0;
     virtual MovementStatus keep() = 0;
 };
 using SmoothingFunction = std::function<MovementStatus(SmoothingPass&, WorkContext&)>;
@@ -68,6 +83,7 @@ struct SmoothingStatistics {
     std::size_t attempts{}, shortcuts{}, peakScratchBytes{};
     bool attemptLimited{};
     std::size_t completedPasses{};
+    std::size_t reshapes{}, rejectedReshapes{};
     // Output sequence only. The input already belongs to the caller and remains
     // live during preparation. Added output has its own explicit byte cap; these
     // snapshots are not summed RSS/config/registry/allocator metadata.
@@ -89,7 +105,7 @@ struct SmoothingPreparation {
 // Local owner-thread registry, immutable closures and serialized non-reentrant
 // calls. No key replacement, agent history, geometry copy, IO or new authority.
 // Registered keys/closures are setup storage outside per-call quotas. Strategies
-// currently select physical SHORTCUTS, not arbitrary splines/velocity mutations.
+// propose shortcuts or changes to internal knots, both physically prepared.
 // Input sequence/world/queries and PMR outlive the call; returned model/program
 // data and PMR outlive the result and execution. Pass queries iff input has their
 // revision; output retains that dependency. Output revision differs from input.

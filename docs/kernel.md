@@ -3913,6 +3913,85 @@ Le formatage et le nommage des cinq unités et de l'en-tête
 modifiés sont conformes.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="catmull-rom-smoothing"></a>
+
+## Catmull–Rom centripète avec réalisation physique — T26b
+
+`rgn.catmull-rom` est une stratégie du registre de
+smoothing, utilisable seule ou dans une chaîne.
+L'hôte active `allowReshape` dans ses permissions
+et liste les modèles autorisés pour la séquence
+d'entrée. Les jonctions protégées et les transitions
+de modèle, de support ou d'état hôte séparent les
+fenêtres. Une corde nulle conserve sa phase d'origine
+et sépare également les fenêtres.
+
+La stratégie conserve les positions des nœuds. Elle
+utilise la racine de la longueur de chaque corde
+comme intervalle paramétrique. Une horloge affine
+répartit ces intervalles sur la durée de la fenêtre.
+Les vitesses intérieures sont les dérivées
+non uniformes de Catmull–Rom, converties en unités
+de longueur par unité de temps. Les états et temps
+aux deux extrémités restent ceux du trajet d'origine.
+Les segments de bord héritent donc des vitesses
+imposées par ces états.
+
+`SmoothingPass::reshape` est le raccord commun. Une
+passe propose position, vitesse et temps pour chaque
+jonction interne d'une fenêtre. Le raccord maintient
+le nombre de phases et réutilise le modèle de chaque
+phase. Il prépare le mouvement du corps entier et
+vérifie les impulsions, le support, les identités
+hôtes, les limites et le coût exact de la fenêtre.
+Une fenêtre refusée ne modifie ni la sélection ni
+le curseur. La stratégie conserve alors l'entrée de
+cette fenêtre. Une erreur de travail ou de mémoire
+annule la préparation comme dans les autres passes.
+
+Pour P phases et une fenêtre maximale W, le calcul
+des cordes et nœuds travaille en O(P) et utilise
+O(W) mémoire temporaire dans le quota existant. Il
+ne conserve pas de courbe. Le raccord utilise le
+suffixe des buffers de la passe pendant l'essai.
+Les préparations physiques, les vérifications de
+coûts et la mémoire des séquences s'ajoutent à ce
+calcul géométrique.
+
+Yuksel, Schaefer et Keyser distinguent les paramètres
+uniforme, cordal et centripète, avec des garanties
+sur les segments centripètes ordinaires. Bobrow,
+Dubowsky et Gibson distinguent la courbe des
+contraintes qui fixent sa réalisation temporelle.
+OMPL sépare la validité des états et du mouvement
+qui les relie. Le raccord par nœuds préserve
+l'autorité physique. Un hôte à cubiques d'Hermite
+réalise les segments intérieurs à partir de leurs
+deux tangentes. Un autre modèle peut réaliser une
+trajectoire différente compatible avec les mêmes
+états. Les deux cas exigent le balayage du corps.
+[Yuksel et al., Catmull–Rom](https://www.cemyuksel.com/research/catmullrom_param/catmullrom_cad.pdf) ·
+[Bobrow et al., Time-Optimal Control Along Specified Paths](https://jebobrow.eng.uci.edu/sites/default/files/IJRR1985.PDF) ·
+[OMPL, State and Motion Validation](https://ompl.kavrakilab.org/stateValidation.html)
+
+Les bancs vérifient les cordes de longueurs 1 et 4,
+la tangente à leur jonction, puis un échantillon
+entre deux nœuds intérieurs. Le corps observé passe
+par (0,875, 0, −0,125) à l'instant 1 dans les bancs
+Volume, avec la stratégie seule et après un shortcut.
+La chaîne raccourcit la portion libre après le
+point protégé. Un obstacle sur le bombement de la
+courbe, une autorisation absente, une hausse du coût
+et un crédit insuffisant exercent les refus. Le
+format de scène Studio ne déclare pas encore cette
+autorisation. Le raccord est qualifié en C++ et en
+locomotion de test Volume.
+Les 21 essais ciblés du noyau et les cinq régressions
+Studio passent sous Windows et Linux. Les cinq nouveaux
+cas passent sous ASan/UBSan. Le formatage et le nommage
+des trois unités et des deux en-têtes modifiés sont conformes.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="phase-admission-policy"></a>
 ## T16d.1 — réalisation d'une phase avant admission physique
 

@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T26b reconstruit `rgn.smoothing-contracts` et
+`rgn.navigation-smoothing-contracts` sous Windows et Linux,
+avec le filtre `^rgn[.](smoothing-|navigation-smoothing-)`.
+Sous ASan/UBSan, lancer `catmull-geometry`, `catmull-degenerate`,
+`catmull-refusals`, `catmull-physical` et `catmull-chain`
+dans `rgn.smoothing-sanitized`. Pour le consommateur Studio,
+cibler `^rgn[.]studio-smoothing-`.
+
 T26a reconstruit `rgn.smoothing-contracts` et
 `rgn.navigation-smoothing-contracts` sous Windows et Linux,
 avec le filtre `^rgn[.](smoothing-|navigation-smoothing-)`.

@@ -39,7 +39,7 @@ bool compatible(const MovementProgram& a, const MovementProgram& b) {
 }
 struct Selection {
     std::size_t end;
-    double cost;
+    double cost, time;
 };
 class Pass final : public SmoothingPass {
 public:
@@ -195,14 +195,38 @@ public:
         epochs();
         health();
     }
-    void append(std::size_t end, double duration, double cost) {
-        const auto first = position();
-        const auto& phase = phases()[first];
-        output_.push_back(
-            {phase.model, {}, duration, phases()[end - 1].candidate.request().terminal});
-        selected_.push_back({end, cost});
+    void
+    append(std::size_t end, double time, double duration, double cost, MovementState terminal) {
+        output_.push_back({phases()[position()].model, {}, duration, terminal});
+        selected_.push_back({end, cost, time});
     }
-    SmoothingTrial shortcut(std::size_t end) override {
+    std::optional<double> trialCost(const PreparedMovementPhase& first,
+                                    const PreparedMovementPhase& last,
+                                    MovementState initial,
+                                    MovementState terminal,
+                                    double duration) {
+        const auto prepared = prepareMovement(*first.model,
+                                              {initial, terminal, input_.request().body, duration},
+                                              world_,
+                                              checks_,
+                                              context_.work,
+                                              memory_);
+        health();
+        if (prepared.status == MovementStatus::refused
+            || prepared.status == MovementStatus::unsupported)
+            return {};
+        if (prepared.status != MovementStatus::ready)
+            throw Failure{prepared.status, prepared.refusal};
+        require(bool(prepared.candidate), MovementStatus::invalidInput);
+        const auto& program = prepared.candidate->program();
+        if (!compatible(program, first.candidate.program())
+            || program.initialVelocityChange != first.candidate.program().initialVelocityChange
+            || program.terminalVelocityChange != last.candidate.program().terminalVelocityChange)
+            return {};
+        return program.cost;
+    }
+    template <class Operation>
+    SmoothingTrial trial(Operation operation) {
         if (active_) {
             fault_ = MovementStatus::invalidInput;
             return {fault_, false};
@@ -216,54 +240,112 @@ public:
         } leave{active_};
         try {
             charge();
+            require(attemptsRemaining() > 0, MovementStatus::workLimit);
+            return {MovementStatus::ready, operation()};
+        } catch (Failure failure) {
+            fault_ = failure.status;
+        } catch (const std::bad_alloc&) {
+            fault_ = memory_.exhausted() ? MovementStatus::memoryLimit
+                                         : MovementStatus::allocationFailure;
+        } catch (...) {
+            fault_ = MovementStatus::callbackFailure;
+        }
+        return {fault_, false};
+    }
+    SmoothingTrial shortcut(std::size_t end) override {
+        return trial([&] {
             const auto first = position();
             require(first < phases().size() && end > first + 1 && end <= windowEnd(),
                     MovementStatus::invalidInput);
-            require(attemptsRemaining() > 0, MovementStatus::workLimit);
             ++statistics_.attempts;
             const auto& a = phases()[first];
             const auto& b = phases()[end - 1];
             const auto duration = b.end - a.begin;
             require(std::isfinite(duration) && duration > 0 && a.begin + duration == b.end,
                     MovementStatus::numericRange);
-            const auto prepared = prepareMovement(*a.model,
-                                                  {a.candidate.request().initial,
-                                                   b.candidate.request().terminal,
-                                                   input_.request().body,
-                                                   duration},
-                                                  world_,
-                                                  checks_,
-                                                  context_.work,
-                                                  memory_);
-            health();
-            if (prepared.status == MovementStatus::refused
-                || prepared.status == MovementStatus::unsupported)
-                return {MovementStatus::ready, false};
-            if (prepared.status != MovementStatus::ready)
-                throw Failure{prepared.status, prepared.refusal};
-            require(bool(prepared.candidate), MovementStatus::invalidInput);
-            const auto& program = prepared.candidate->program();
-            if (!compatible(program, a.candidate.program())
-                || program.initialVelocityChange != a.candidate.program().initialVelocityChange
-                || program.terminalVelocityChange != b.candidate.program().terminalVelocityChange)
-                return {MovementStatus::ready, false};
-            const auto price = sum(first, end);
-            if (detail::BinaryCost(program.cost) > price)
-                return {MovementStatus::ready, false};
-            append(end, duration, program.cost);
+            const auto& terminal = b.candidate.request().terminal;
+            const auto price = trialCost(a, b, a.candidate.request().initial, terminal, duration);
+            if (!price || detail::BinaryCost(*price) > sum(first, end))
+                return false;
+            append(end, b.end, duration, *price, terminal);
             ++statistics_.shortcuts;
-            return {MovementStatus::ready, true};
-        } catch (Failure failure) {
-            fault_ = failure.status;
-            return {fault_, false};
-        } catch (const std::bad_alloc&) {
-            fault_ = memory_.exhausted() ? MovementStatus::memoryLimit
-                                         : MovementStatus::allocationFailure;
-            return {fault_, false};
-        } catch (...) {
-            fault_ = MovementStatus::callbackFailure;
-            return {fault_, false};
+            return true;
+        });
+    }
+    bool reshapingAllowed() const noexcept override {
+        return permissions_.allowReshape;
+    }
+    SmoothingTrial reshape(std::span<const SmoothingKnot> knots) override {
+        return trial([&] {
+            require(reshapingAllowed(), MovementStatus::unsupported);
+            const auto first = position();
+            require(!knots.empty() && knots.size() < windowEnd() - first,
+                    MovementStatus::invalidInput);
+            ++statistics_.attempts;
+            const bool accepted = applyShape(first, knots);
+            if (accepted)
+                ++statistics_.reshapes;
+            else
+                ++statistics_.rejectedReshapes;
+            return accepted;
+        });
+    }
+    bool applyShape(std::size_t first, std::span<const SmoothingKnot> knots) {
+        // N phases: O(N) selections plus physical and exact cost work.
+        // Trial entries use the pass's pre-reserved output and cursor arrays;
+        // undo drops only the appended suffix, with no retained trial buffer.
+        struct Rollback {
+            std::pmr::vector<Selection>& selected;
+            std::pmr::vector<MovementPhase>& output;
+            std::size_t size;
+            bool accepted{};
+            ~Rollback() {
+                if (!accepted) {
+                    selected.resize(size);
+                    output.resize(size);
+                }
+            }
+        } rollback{selected_, output_, selected_.size()};
+        const auto end = first + knots.size() + 1;
+        const auto endTime = phases()[end - 1].end;
+        auto initial = phases()[first].candidate.request().initial;
+        const auto original = initial;
+        auto time = phases()[first].begin;
+        detail::BinaryCost total(0);
+        bool changed = false;
+        for (auto index = first; index < end; ++index) {
+            charge();
+            const auto& phase = phases()[index];
+            const auto& oldTerminal = phase.candidate.request().terminal;
+            auto terminal = oldTerminal;
+            double next = phase.end;
+            if (terminal.support != original.support || terminal.hostState != original.hostState)
+                return false;
+            if (index + 1 < end) {
+                const auto& knot = knots[index - first];
+                terminal.position = knot.position;
+                terminal.velocity = knot.velocity;
+                next = knot.time;
+                require(finite(terminal) && std::isfinite(next), MovementStatus::invalidInput);
+                if (next <= time || next >= endTime)
+                    return false;
+                changed |= terminal != oldTerminal || next != phase.end;
+            }
+            const auto duration = next - time;
+            if (!std::isfinite(duration) || duration <= 0 || time + duration != next)
+                return false;
+            const auto price = trialCost(phase, phase, initial, terminal, duration);
+            if (!price)
+                return false;
+            const auto sumPrice = detail::BinaryCost::sum(total, *price, memory_);
+            require(bool(sumPrice), MovementStatus::numericRange);
+            total = *sumPrice;
+            append(index + 1, next, duration, *price, terminal);
+            initial = terminal;
+            time = next;
         }
+        rollback.accepted = changed && total <= sum(first, end);
+        return rollback.accepted;
     }
     MovementStatus keep() override {
         if (active_) {
@@ -277,8 +359,10 @@ public:
             if (!attemptsRemaining() && windowEnd() > first + 1)
                 statistics_.attemptLimited = true;
             append(first + 1,
+                   phases()[first].end,
                    phases()[first].candidate.request().duration,
-                   phases()[first].candidate.program().cost);
+                   phases()[first].candidate.program().cost,
+                   phases()[first].candidate.request().terminal);
             return MovementStatus::ready;
         } catch (Failure failure) {
             fault_ = failure.status;
@@ -293,6 +377,8 @@ public:
     void verify(const MovementSequence& result, std::span<std::size_t> mappedFences) {
         require(result.phases().size() == selected_.size(), MovementStatus::invalidInput);
         std::size_t first{}, fence{};
+        auto expectedState = input_.request().initial;
+        double time = 0;
         for (std::size_t i = 0; i < selected_.size(); ++i) {
             charge();
             const auto& oldFirst = phases()[first];
@@ -300,15 +386,17 @@ public:
             const auto& actual = result.phases()[i];
             const auto& p = actual.candidate.program();
             require(
-                actual.model.get() == oldFirst.model.get() && actual.begin == oldFirst.begin
-                    && actual.end == oldLast.end
-                    && actual.candidate.request().initial == oldFirst.candidate.request().initial
-                    && actual.candidate.request().terminal == oldLast.candidate.request().terminal
+                actual.model.get() == oldFirst.model.get() && actual.begin == time
+                    && actual.end == selected_[i].time
+                    && actual.candidate.request().initial == expectedState
+                    && actual.candidate.request().terminal == *output_[i].endpoint
                     && p.cost == selected_[i].cost && compatible(p, oldFirst.candidate.program())
                     && p.initialVelocityChange == oldFirst.candidate.program().initialVelocityChange
                     && p.terminalVelocityChange
                            == oldLast.candidate.program().terminalVelocityChange,
                 MovementStatus::invalidInput);
+            time = selected_[i].time;
+            expectedState = *output_[i].endpoint;
             first = selected_[i].end;
             // The sorted boundary list can be overwritten in place: each
             // entry is read once before replacement. This adds O(P) time
@@ -363,6 +451,7 @@ bool smoothingKeysFit(const SmoothingSettings& settings, std::size_t maximum) no
 }
 SmoothingRegistry::SmoothingRegistry() {
     functions_.emplace(smoothingAlgorithms::greedyShortcut, smoothing_detail::greedyShortcut);
+    functions_.emplace(smoothingAlgorithms::catmullRom, smoothing_detail::catmullRom);
 }
 bool SmoothingRegistry::add(std::string key, SmoothingFunction function) {
     if (busy_) {
@@ -518,7 +607,7 @@ SmoothingPreparation SmoothingRegistry::prepare(const MovementSequence& input,
                     MovementStatus::stale);
         healthy();
         report.status = MovementStatus::ready;
-        report.changed = report.statistics.shortcuts > 0;
+        report.changed = report.statistics.shortcuts > 0 || report.statistics.reshapes > 0;
         report.outputCost = result.sequence->cost();
     } catch (Failure failure) {
         report.status = failure.status;

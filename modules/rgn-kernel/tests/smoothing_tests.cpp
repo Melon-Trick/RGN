@@ -90,6 +90,7 @@ struct Fixture {
     std::vector<std::size_t> fences;
     std::unique_ptr<MovementSequence> input;
     MovementEndpointQueries* endpointQueries{};
+    bool allowReshape{};
     Fixture() {
         rebuild();
     }
@@ -112,7 +113,7 @@ struct Fixture {
         input = std::move(p.sequence);
     }
     SmoothingPermissions permissions() const {
-        return {{16, 1}, allowed, fences, input->revision()};
+        return {{16, 1}, allowed, fences, input->revision(), allowReshape};
     }
     SmoothingPreparation smooth(WorkBudget& work,
                                 SmoothingSettings s = settings(),
@@ -129,6 +130,194 @@ struct Fixture {
                                 memory);
     }
 };
+SmoothingSettings curveSettings() {
+    auto s = settings();
+    s.strategy = smoothingAlgorithms::catmullRom;
+    return s;
+}
+MovementState point(double x, double z) {
+    return {{x, 0, z}, {}, {}, 0};
+}
+void catmullGeometry() {
+    Fixture f;
+    f.allowReshape = true;
+    const std::array path{MovementPhase{f.model, {}, 2, point(1, 0)},
+                          MovementPhase{f.model, {}, 2, point(1, 4)}};
+    f.rebuild(path);
+    WorkBudget work(credits);
+    auto result = f.smooth(work, curveSettings());
+    expect(result, MovementStatus::ready);
+    const auto& first = result.sequence->phases().front();
+    const auto& knot = first.candidate.request().terminal;
+    require(result.report.changed && result.report.statistics.reshapes == 1
+                && std::abs(first.end - 4. / 3) < 1e-14 && knot.position == Vec3{1, 0, 0}
+                && (knot.velocity - Vec3{.5, 0, .5}).length() < 1e-14
+                && result.sequence->duration() == f.input->duration()
+                && result.sequence->cost() == f.input->cost(),
+            "unequal chords use square-root intervals and one physical clock");
+    const auto middle = sampleMovement(
+        *first.model, first.candidate, first.end / 2, f.world, 65536, work, f.memory);
+    require(middle.status == MovementStatus::ready
+                && (middle.sample.position - Vec3{5. / 12, 0, -1. / 12}).length() < 1e-12,
+            "the prepared cubic realizes the proposed tangent, including between knots");
+
+    const std::array interiorPath{MovementPhase{f.model, {}, 2, point(2, 0)},
+                                  MovementPhase{f.model, {}, 2, point(2, 2)},
+                                  MovementPhase{f.model, {}, 2, point(4, 2)}};
+    f.rebuild(interiorPath);
+    auto interior = f.smooth(work, curveSettings());
+    expect(interior, MovementStatus::ready);
+    const auto& segment = interior.sequence->phases()[1];
+    const auto sample =
+        sampleMovement(*segment.model, segment.candidate, .5, f.world, 65536, work, f.memory);
+    require(sample.status == MovementStatus::ready
+                && (sample.sample.position - Vec3{2.09375, 0, .40625}).length() < 1e-12,
+            "between two interior knots the realized cubic matches the Catmull–Rom segment");
+}
+void catmullDegenerate() {
+    Fixture f;
+    f.allowReshape = true;
+    auto contact = point(2, 4);
+    contact.support = MovementSupport{1};
+    auto supported = contact;
+    supported.position.z = 6;
+    const std::array path{MovementPhase{f.model, {}, 2, point(0, 0)},
+                          MovementPhase{f.model, {}, 2, point(2, 0)},
+                          MovementPhase{f.model, {}, 2, point(2, 2)},
+                          MovementPhase{f.model, {}, 2, contact},
+                          MovementPhase{f.model, {}, 2, supported}};
+    f.rebuild(path);
+    WorkBudget work(credits);
+    auto result = f.smooth(work, curveSettings());
+    expect(result, MovementStatus::ready);
+    const auto phases = result.sequence->phases();
+    require(result.report.statistics.reshapes == 1 && phases[0].end == 2
+                && phases[0].candidate.request().terminal == point(0, 0)
+                && phases[1].candidate.request().terminal.velocity == Vec3{.5, 0, .5}
+                && phases[3].begin == 6 && phases[3].end == 8
+                && phases[3].candidate.request().terminal == contact,
+            "coincident positions and a support change separate eligible curve windows");
+    auto limited = curveSettings();
+    limited.maximumAttempts = 0;
+    const auto kept = f.smooth(work, limited);
+    expect(kept, MovementStatus::ready);
+    require(!kept.report.changed && kept.report.statistics.attemptLimited,
+            "the shared zero-attempt budget preserves all input phases");
+    WorkBudget shortWork(result.report.statistics.work - 1);
+    expect(f.smooth(shortWork, curveSettings()), MovementStatus::workLimit);
+}
+void catmullRefusals() {
+    Fixture f;
+    const std::array path{MovementPhase{f.model, {}, 2, point(2, 0)},
+                          MovementPhase{f.model, {}, 2, point(2, 2)}};
+    f.rebuild(path);
+    WorkBudget work(credits);
+    expect(f.smooth(work, curveSettings()), MovementStatus::unsupported);
+    f.allowReshape = true;
+    f.world.obstacles = {*Aabb::fromCorners({.8, -.1, -.34}, {1, .1, -.26})};
+    f.rebuild(path);
+    bool collided = false;
+    f.world.hook = [&](const auto& candidate, auto& trajectory, auto& context) {
+        const auto checked = f.world.validateBody(candidate, trajectory, context);
+        collided |= checked.refusal == MovementRefusal::collision;
+        return checked;
+    };
+    auto blocked = f.smooth(work, curveSettings());
+    expect(blocked, MovementStatus::ready);
+    require(collided && !blocked.report.changed && blocked.report.statistics.rejectedReshapes == 1
+                && blocked.sequence->phases()[0].candidate.request().terminal == point(2, 0),
+            "the actual body sweep refuses the bow and retains the straight input");
+
+    f.world.hook = {};
+    f.world.obstacles.clear();
+    auto model = std::make_shared<MutableModel>(f.model);
+    model->price = [](const MovementRequest& r, double original) {
+        return original + ((r.initial.velocity != Vec3{} || r.terminal.velocity != Vec3{}) ? 1 : 0);
+    };
+    f.allowed[0] = model;
+    auto priced = path;
+    for (auto& phase : priced)
+        phase.model = model;
+    f.rebuild(priced);
+    const auto costly = f.smooth(work, curveSettings());
+    expect(costly, MovementStatus::ready);
+    require(!costly.report.changed && costly.report.statistics.rejectedReshapes == 1
+                && costly.sequence->cost() == f.input->cost(),
+            "a feasible but costlier shape is rejected as a whole");
+}
+void catmullPhysical(bool chainMode) {
+    Fixture f;
+    f.allowReshape = true;
+    f.fences = {2};
+    f.world.field = {};
+    f.world.obstacles = {*Aabb::fromCorners({.9, -.1, .9}, {1.1, .1, 1.1})};
+    const std::array path{MovementPhase{f.model, {}, 2, point(2, 0)},
+                          MovementPhase{f.model, {}, 2, point(2, 2)},
+                          MovementPhase{f.model, {}, 2, point(2, 4)},
+                          MovementPhase{f.model, {}, 2, point(2, 6)}};
+    f.rebuild(path);
+    auto s = curveSettings();
+    if (chainMode) {
+        s.strategy.clear();
+        s.chain = {std::string(smoothingAlgorithms::greedyShortcut),
+                   std::string(smoothingAlgorithms::catmullRom)};
+        s.maximumPasses = s.chain.size();
+    }
+    WorkBudget work(credits), physics(credits), executionWork(credits);
+    auto result = f.smooth(work, s);
+    expect(result, MovementStatus::ready);
+    const auto phases = result.sequence->phases();
+    require(phases.size() == (chainMode ? 3u : 4u)
+                && result.report.statistics.completedPasses == (chainMode ? 2u : 1u)
+                && result.report.statistics.reshapes == (chainMode ? 1u : 2u)
+                && result.report.statistics.shortcuts == (chainMode ? 1u : 0u) && phases[1].end == 4
+                && phases[1].candidate.request().terminal == point(2, 2),
+            "the protected knot keeps its state and time after physical shaping");
+    struct AirContacts final : GroundContacts {
+        double plane() const noexcept override {
+            return 0;
+        }
+        std::optional<MovementSupport> contact(Vec3, Vec3) const override {
+            return {};
+        }
+        bool covers(const Aabb&) const override {
+            return false;
+        }
+    } contacts;
+    ForceHost host(f.world,
+                   contacts,
+                   {1},
+                   point(0, 0),
+                   {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7});
+    MovementExecution execution(std::move(result.sequence),
+                                f.world,
+                                nullptr,
+                                {1e-6, 1e-6, 1e-6, .125, 1 << 16},
+                                {65536, 1e-7, 1e-7},
+                                {57, 1},
+                                executionWork,
+                                f.memory);
+    WorkContext actual{physics, f.memory};
+    bool observedCurve = false;
+    for (unsigned tick = 0; tick < 100 && execution.report().phase != ExecutionPhase::completed;
+         ++tick) {
+        const auto next = execution.propose(host.observe({1}, actual), .125);
+        require(bool(next.command), "existing authority publishes the shaped motion");
+        const auto receipt = host.submit(*next.command, actual);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "body accepts the shaped motion");
+        execution.acknowledge(receipt);
+        if (execution.report().elapsed == 1) {
+            require((host.snapshot().state.position - Vec3{.875, 0, -.125}).length() < 1e-6,
+                    "observed motion follows the curved midpoint");
+            observedCurve = true;
+        }
+    }
+    require(observedCurve && execution.report().phase == ExecutionPhase::completed
+                && !host.snapshot().owner
+                && (host.snapshot().state.position - point(2, 6).position).length() < 1e-6,
+            "the owner observes arrival and releases the body");
+}
 void mergeFirst(Fixture& f, unsigned& calls) {
     require(f.registry.add("host.merge-first",
                            [&](SmoothingPass& pass, WorkContext&) {
@@ -1074,6 +1263,16 @@ int main(int argc, char** argv) {
             chainResources();
         else if (category == "chain-configuration")
             chainConfiguration();
+        else if (category == "catmull-geometry")
+            catmullGeometry();
+        else if (category == "catmull-degenerate")
+            catmullDegenerate();
+        else if (category == "catmull-refusals")
+            catmullRefusals();
+        else if (category == "catmull-physical")
+            catmullPhysical(false);
+        else if (category == "catmull-chain")
+            catmullPhysical(true);
         else if (category == "integration")
             integration();
         else if (category == "owners")

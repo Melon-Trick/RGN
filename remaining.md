@@ -346,9 +346,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   quatre parcours natifs et cinq régressions Studio Volume.
   [Chaînes T26a](docs/kernel.md#smoothing-chains) qualifiées en C++ avec
   ordre par profil, jonctions remappées, ressources partagées et publication
-  Plan/Session. Étendre la proposition physique à Catmull–Rom, à la
-  descente de gradient et aux autres passes retenues par U24, puis
-  qualifier leur usage seul et en chaîne.
+  Plan/Session. [Catmull–Rom T26b](docs/kernel.md#catmull-rom-smoothing)
+  qualifie le raccord par nœuds internes, l'exécution Volume seule et en
+  chaîne, et la conservation de l'entrée sur refus. La descente de gradient,
+  les autres passes retenues par U24 et leur sélection Studio restent ouvertes.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.
