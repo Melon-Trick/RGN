@@ -1112,6 +1112,86 @@ void facingRecipeValidity() {
     f.intent.drive->epoch.time -= .25;
     rejected(f.compose(), SteeringStatus::staleTarget);
 }
+
+void selectOrbit(Fixture& f) {
+    f.intent = {};
+    f.intent.linear = steeringAlgorithms::orbit;
+    f.intent.linearPlaneNormal = Vec3{0, 2, 0};
+    f.settings.range = SteeringRangeSettings{0, 4, 8, 2};
+    f.settings.plane = SteeringPlaneSettings{1};
+    f.settings.tangential = SteeringTangentialSettings{3};
+    f.body.position = {6, 2, 0};
+}
+
+void orbitGeometry() {
+    Fixture f;
+    selectOrbit(f);
+    const auto initialWork = f.work.used();
+    const auto value = f.compose();
+    require(near(value.velocity, {-1, -2, 3}) && !value.angularVelocity
+                && f.work.used() - initialWork == 3 && f.memory.peak == 0,
+            "project the radius independently of height within one linear evaluation");
+    f.settings.tangential->speed = -3;
+    require(near(f.compose().velocity, {-1, -2, -3}), "signed speed reverses only the tangent");
+    f.settings.tangential->speed = 0;
+    require(near(f.compose().velocity, {-1, -2, 0}), "zero speed retains both corrections");
+
+    f.settings.tangential->speed = 3;
+    f.intent.linearPlaneNormal = Vec3{0, 3, 4};
+    f.body.position = {6, 1.2, 1.6};
+    require(near(f.compose().velocity, {-1, -3.6, .2}),
+            "a tilted plane preserves the projected radius and tangent");
+    f.motion.velocity = {1, .5, 2};
+    f.motion.sampledAt = 1;
+    f.intent.target.motion = &f.motion;
+    f.body.position = f.body.position + f.motion.velocity;
+    require(near(f.compose().velocity, {0, -3.1, 2.2}),
+            "an older valid observation advances the center and adds its world velocity once");
+
+    f.settings.maximumSpeed = 1;
+    const auto expected = Vec3{0, -3.1, 2.2}.unit();
+    require(near(f.compose().velocity, *expected), "orbit uses the common translation bound");
+}
+
+void orbitValidity() {
+    Fixture f;
+    selectOrbit(f);
+    f.intent.linearPlaneNormal.reset();
+    rejected(f.compose(), SteeringStatus::missingPlane);
+    f.intent.linearPlaneNormal = Vec3{};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.linearPlaneNormal = Vec3{0, 3, 4};
+    f.body.position = {0, 6, 8};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.body.position = {};
+    rejected(f.compose(), SteeringStatus::undefinedDirection);
+    f.body.position = {5, 0, 0};
+    f.settings.range->preferredDistance = 0;
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.range->preferredDistance = 4;
+    f.settings.plane.reset();
+    rejected(f.compose(), SteeringStatus::invalidSettings);
+    f.settings.plane = SteeringPlaneSettings{.125};
+    rejected(f.compose(), SteeringStatus::incompatibleInterval);
+    f.settings.plane = SteeringPlaneSettings{1};
+    rejected(f.compose(4), SteeringStatus::incompatibleInterval);
+    f.intent.target.motion = &f.motion;
+    f.motion.sampledAt = f.motion.validUntil = 1;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.motion.validUntil = f.epoch.time;
+    ++f.motion.frame.revision;
+    rejected(f.compose(), SteeringStatus::incompatibleFrame);
+    f.intent.target.motion = nullptr;
+    f.intent.linear.reset();
+    f.intent.radial = steeringAlgorithms::maintainRange;
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+
+    f.intent.linear = steeringAlgorithms::orbit;
+    f.intent.radial.reset();
+    constexpr auto maximum = std::numeric_limits<double>::max();
+    f.body.position = {maximum, maximum, 0};
+    rejected(f.compose(), SteeringStatus::numericRange);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1147,6 +1227,10 @@ int main(int argc, char** argv) {
             facingRecipes();
         else if (mode == "facing-recipe-validity")
             facingRecipeValidity();
+        else if (mode == "orbit-geometry")
+            orbitGeometry();
+        else if (mode == "orbit-validity")
+            orbitValidity();
         else if (mode == "linear-base")
             linearBase();
         else if (mode == "plane-distance")

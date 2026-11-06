@@ -15,6 +15,7 @@ inline constexpr std::string_view flee = "rgn.flee", matchVelocity = "rgn.match-
 inline constexpr std::string_view maintainRange = "rgn.maintain-range",
                                   maintainBand = "rgn.maintain-band";
 inline constexpr std::string_view strafe = "rgn.strafe", faceTarget = "rgn.face-target";
+inline constexpr std::string_view orbit = "rgn.orbit";
 inline constexpr std::string_view faceVelocity = "rgn.face-velocity";
 inline constexpr std::string_view lookAhead = "rgn.look-ahead";
 inline constexpr std::string_view matchAttitude = "rgn.match-attitude";
@@ -208,6 +209,10 @@ struct SteeringComposition {
     std::optional<double> terminalSpeedLimit{};
     // Direct normal component in place of the plane correction.
     std::optional<SteeringNormalVelocityTarget> normalVelocity{};
+    // A world-space plane normal for a linear strategy. Orbit uses the plane
+    // through target, range.preferredDistance (>0), the signed tangential speed
+    // (positive along normal cross inward), and the two profile response times.
+    std::optional<Vec3> linearPlaneNormal{};
 };
 struct SteeringTerm {
     std::string_view strategy;
@@ -232,6 +237,8 @@ struct SteeringInput {
     const SteeringPlaneTarget* plane{}; // Normalized, borrowed during the callback.
     const SteeringDriveTarget* drive{}; // Borrowed during the callback.
     const SteeringAngularVelocityTarget* angularVelocityTarget{};
+    // Normalized by the registry and scoped to the linear composition axis.
+    std::optional<Vec3> linearPlaneNormal{};
 };
 enum class SteeringStatus {
     ready,

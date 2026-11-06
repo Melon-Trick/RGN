@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../builtins.h"
+#include "../detail/response_interval.h"
 
 namespace rgn::steering_detail {
 SteeringStatus
@@ -8,8 +9,9 @@ validatePlane(const SteeringInput& input, const SteeringSettings& settings, Work
         return SteeringStatus::missingPlane;
     if (!settings.plane)
         return SteeringStatus::invalidSettings;
-    return settings.plane->responseTime > input.interval / 2 ? SteeringStatus::ready
-                                                             : SteeringStatus::incompatibleInterval;
+    return compatibleResponse(input.interval, settings.plane->responseTime)
+               ? SteeringStatus::ready
+               : SteeringStatus::incompatibleInterval;
 }
 
 SteeringVelocity

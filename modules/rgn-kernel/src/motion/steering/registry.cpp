@@ -105,6 +105,9 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::strafe,
         {},
         SteeringAxis::tangential);
+    add(std::string(steeringAlgorithms::orbit),
+        steering_detail::orbit,
+        steering_detail::validateOrbit);
     add(std::string(steeringAlgorithms::faceTarget),
         steering_detail::faceTarget,
         {},
@@ -340,6 +343,11 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
                 require(c.tangentNormal.has_value(), SteeringStatus::missingPlane);
                 translation.planeNormal = c.tangentNormal->unit();
                 require(translation.planeNormal.has_value(), SteeringStatus::invalidInput);
+            }
+            if (c.linearPlaneNormal) {
+                require(c.linear.has_value(), SteeringStatus::incompatibleAxis);
+                translation.linearPlaneNormal = c.linearPlaneNormal->unit();
+                require(translation.linearPlaneNormal.has_value(), SteeringStatus::invalidInput);
             }
             if (c.facing) {
                 require(settings.facing.has_value(), SteeringStatus::invalidSettings);

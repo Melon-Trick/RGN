@@ -314,6 +314,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25i](docs/kernel.md#facing-while-moving) qualifie l'approche,
   le retrait, le recul et la translation indépendante avec regard
   sur support et en volume, jusqu'au repli après expiration.
+  [T25j](docs/kernel.md#circular-orbit) qualifie le rayon projeté et
+  la progression autour d'un point fixe en Ground et d'une cible
+  mobile sur un plan incliné en Volume, avec refus et repli observés.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

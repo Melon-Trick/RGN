@@ -7798,6 +7798,93 @@ passent également sous ASan et UBSan. Le formatage et
 le nommage des deux unités de test ont été vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="circular-orbit"></a>
+
+## Orbite circulaire sur un plan — T25j
+
+`rgn.orbit` est une stratégie linéaire du registre.
+`SteeringComposition::target` fournit le centre et
+`linearPlaneNormal` la normale dans le repère du monde.
+Le plan passe par le centre et conserve sa direction
+pendant la phase. La normale doit être finie et non nulle.
+
+```cpp
+rgn::SteeringComposition request{};
+request.target = center.view();
+request.linear = rgn::steeringAlgorithms::orbit;
+request.linearPlaneNormal = planeNormal;
+```
+
+Pour `ORBIT_POINT`, le centre est un point fixe.
+Pour `ORBIT_TARGET`, le centre observé indique son
+repère, sa révision, sa vitesse et sa validité. Une
+observation linéaire encore valide est avancée à
+l'instant du corps. Les nouvelles phases peuvent
+utiliser un nouvel échantillon. Le profil fournit
+`range.preferredDistance` comme rayon strictement
+positif, `range.responseTime` et `plane.responseTime`
+en unités de temps hôte, et `tangential.speed` en unités
+de longueur par unité de temps. Le sens positif suit le
+produit vectoriel de la normale et de la direction vers
+le centre. Un signe négatif inverse la tangente.
+Une vitesse nulle conserve les corrections de rayon
+et d'écart au plan.
+
+La stratégie mesure le rayon projeté dans le plan
+et la distance signée au plan séparément. Elle assemble
+la correction radiale existante, la tangente et la
+correction normale. La vitesse du centre entre une
+seule fois. Le registre applique ensuite les limites
+communes. L'évaluation linéaire prend O(1) temps
+et mémoire locale, hors recherche du registre et
+préparation physique. Elle ne retient ni centre ni
+historique. Un corps sur l'axe du cercle ne définit
+aucune tangente. Dans ce cas, la stratégie refuse
+la préférence.
+
+Nelson et ses coauteurs combinent direction tangentielle
+et correction d'écart pour un aéronef. Kapitanyuk et ses
+coauteurs séparent les composantes d'un champ de suivi
+de courbe. Frew et ses coauteurs adaptent une orbite au
+mouvement du centre, avec une loi distincte pour la
+coordination. Une distance sphérique couplerait la hauteur
+au rayon. Un arc fixé dans le monde répond à un autre
+contrat de guidage. RGN calcule la vitesse préférée au
+début de chaque phase. Les deux réponses exigent un pas
+strictement inférieur au double du temps correspondant.
+Ce contrôle de l'intervalle provient du modèle linéaire
+non saturé. La courbure, l'inertie et les limites de
+l'hôte peuvent produire un écart résiduel.
+[Nelson et al., Vector Field Path Following](https://www.et.byu.edu/~beard/papers/preprints/NelsonBarberMcLainBeard05.pdf) ·
+[Kapitanyuk et al., Guiding Vector Field](https://arxiv.org/abs/1610.04391) ·
+[Frew et al., Coordinated Standoff Tracking](https://doi.org/10.2514/1.30507)
+
+Le banc physique exécute huit phases de 0,5 unité
+de temps sous la même autorité. Le rayon part de 5
+avec une consigne à 4. Après les huit phases, il
+mesure 4,285640 et une avancée de 0,853623 radian
+en Ground. En Volume, le centre entraîne le plan
+incliné en translation et sa normale reste fixe. Le rayon
+atteint 4,279567 et l'avancée 0,857865 radian.
+L'écart normal final est de 0,002007 unité après
+un écart initial de 1. À partir de la troisième phase,
+l'écart normal maximal observé aux frontières est
+de 0,048828 unité.
+
+Le reçu confirme le freinage en Ground et après
+expiration du centre en Volume. Un balayage bloqué
+ou une trajectoire incompatible avec le support
+est refusé avant publication. Le suivi mesure des
+arcs locaux et leurs écarts. Les performances sur
+un tour entier, la rotation du plan et les autres
+formes orbitales restent à qualifier.
+Les cinq nouvelles catégories et 25 régressions
+ciblées passent sous Windows et Linux. Les cinq
+nouvelles catégories passent également sous ASan et
+UBSan. Le formatage, le nommage des unités modifiées
+et les références du catalogue ont été vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

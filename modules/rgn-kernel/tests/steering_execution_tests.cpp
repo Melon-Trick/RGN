@@ -1937,6 +1937,107 @@ void checkBoundaryStop(Fixture& f) {
             "stopping is a physical fallback confirmed by the interruption receipt");
 }
 
+void selectOrbit(Fixture& f, Vec3 normal, SteeringTarget center = {}) {
+    f.composition = {};
+    f.composition.linear = steeringAlgorithms::orbit;
+    f.composition.linearPlaneNormal = normal;
+    f.composition.target = center;
+    f.configure(4096, 2, {0, 4, 8, 2});
+}
+
+void orbitMotion(bool ground) {
+    Fixture f(ground);
+    const auto normal = ground ? Vec3{0, 1, 0} : Vec3{0, .6, .8};
+    const Vec3 initialRadius{1, 0, 0};
+    const auto tangent = cross(normal, initialRadius * -1);
+    const auto drift = ground ? Vec3{} : initialRadius * .25 + normal * .5;
+    const auto initialTime = f.host.current.time;
+    f.host.current.state.position = initialRadius * 5 + (ground ? Vec3{} : normal);
+    SteeringTargetObservation center;
+    if (!ground)
+        center.motion = SteeringTargetMotion{drift,
+                                             f.host.steeringFrame(),
+                                             {8, 1},
+                                             initialTime,
+                                             initialTime,
+                                             SteeringTargetTimeModel::instantaneous};
+    selectOrbit(f, normal, center.view());
+
+    double previousRadius = 5;
+    double previousAngle = 0;
+    double planeError = 0;
+    double maximumSettlingError = 0;
+    for (int phase = 0; phase < 8; ++phase) {
+        if (phase == 0) {
+            retainLocalPhase(f);
+        } else {
+            if (center.motion) {
+                const auto time = f.host.current.time;
+                center.position = drift * (time - initialTime);
+                center.motion->sampledAt = center.motion->validUntil = time;
+                ++center.motion->observation.revision;
+                f.composition.target = center.view();
+            }
+            advanceLocalPhase(f);
+        }
+        const auto& observed = f.host.current;
+        const auto offset = observed.state.position - drift * (observed.time - initialTime);
+        const auto inPlane = cross(cross(normal, offset), normal);
+        const auto radius = inPlane.length();
+        const auto angle = std::atan2(dot(inPlane, tangent), dot(inPlane, initialRadius));
+        planeError = std::abs(dot(offset, normal));
+        if (phase >= 2)
+            maximumSettlingError = std::max(maximumSettlingError, planeError);
+        require(radius >= 4 && radius < previousRadius && angle > previousAngle
+                    && observed.owner == grant && bool(observed.state.support) == ground,
+                "each observed orbit phase reduces radial error while advancing in the plane");
+        previousRadius = radius;
+        previousAngle = angle;
+    }
+    require(previousRadius - 4 < .30 && previousAngle > .85
+                && (ground ? maximumSettlingError == 0
+                           : maximumSettlingError < .05 && planeError < .01),
+            "the measured radius and plane errors stay within the fixture's limits");
+    if (ground) {
+        require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+                "end the fixed orbit using the admitted fallback");
+    } else {
+        const auto resolutions = f.host.resolutions;
+        const auto stale = continueLocal(f, f.host.current);
+        require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                    && f.host.resolutions == resolutions,
+                "a moving orbit center must be sampled again before continuation");
+    }
+    checkBoundaryStop(f);
+    std::printf("%s orbit radius=%.6f angle=%.6f plane_error=%.6f settled_peak=%.6f\n",
+                ground ? "ground" : "volume",
+                previousRadius,
+                previousAngle,
+                planeError,
+                maximumSettlingError);
+}
+
+void orbitRefusals() {
+    Fixture unsupported;
+    unsupported.host.current.state.position = {5, 0, 0};
+    selectOrbit(unsupported, {0, 3, 4});
+    const auto noSupport = unsupported.build();
+    require(noSupport.status == MovementStatus::refused
+                && noSupport.refusal == MovementRefusal::support && unsupported.host.sweeps == 1
+                && !unsupported.execution && !unsupported.host.current.owner,
+            "an incompatible orbit plane cannot move a body off support");
+
+    Fixture blocked;
+    blocked.host.current.state.position = {0, 0, -5};
+    blocked.host.wall = .125;
+    selectOrbit(blocked, {0, 1, 0});
+    const auto collision = blocked.build();
+    require(collision.status == MovementStatus::refused
+                && collision.refusal == MovementRefusal::collision && blocked.host.sweeps == 1
+                && !blocked.execution && !blocked.host.current.owner,
+            "a valid orbit preference does not admit a blocked physical phase");
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -2578,6 +2679,12 @@ int main(int argc, char** argv) {
             facingIndependentMotion();
         else if (category == "facing-motion-refusals")
             facingMotionRefusals();
+        else if (category == "orbit-ground")
+            orbitMotion(true);
+        else if (category == "orbit-volume")
+            orbitMotion(false);
+        else if (category == "orbit-refusals")
+            orbitRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")

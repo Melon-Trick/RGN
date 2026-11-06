@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T25j reconstruit `rgn.steering-axes-contracts`,
+`rgn.steering-range-contracts` et `rgn.steering-execution-contracts`.
+Filtre noyau
+`^rgn[.](steering-axes-(axes|composition|linear-base|validity|resources|plane-.*|orbit-.*)$|steering-range-.*|steering-execution-(orbit-.*|plane-.*|facing-.*|continuation-.*|sweep|authority)$)`.
+Sous ASan/UBSan, exécuter `orbit-geometry` et
+`orbit-validity` dans `rgn.steering-axes-sanitized`,
+puis `orbit-ground`, `orbit-volume` et `orbit-refusals`
+dans `rgn.steering-execution-sanitized`.
+
 T25i reconstruit `rgn.steering-axes-contracts` et
 `rgn.steering-execution-contracts`. Filtre noyau
 `^rgn[.](steering-axes-(axes|composition|linear-base|validity|facing-.*|drive-composition|drive-validity)$|steering-execution-(facing-.*|drive-(realization|constraint)|attitude-.*|continuation-.*|sweep|authority)$)`.
