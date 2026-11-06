@@ -304,8 +304,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   l'autorité en mouvement. Le [banc de portée et précision](docs/kernel.md#regional-route-scale)
   sépare les budgets sur 188, 508 et 2 044 unités, avec un pic physique
   stable. Il exerce une grande translation représentable et le refus d'une
-  ancre hors tolérance. Le raccord régional Ground–Volume natif et la perte
-  de disponibilité en cours de trajet restent à qualifier.
+  ancre hors tolérance. Le [relais entre domaines et la couverture perdue](docs/kernel.md#regional-mixed-coverage)
+  qualifient Ground–Volume–Ground sous la même autorité et un freinage
+  après 32 passages confirmés. Les objectifs de performance du produit
+  et la qualification multi-agent à cette échelle restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

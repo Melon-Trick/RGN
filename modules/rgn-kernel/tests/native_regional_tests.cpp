@@ -266,6 +266,7 @@ struct AtlasTopology final : RegionalRouteTopology {
     const std::uint64_t destination;
     SourceRevision version{58, 1};
     bool preferredClosed{}, allClosed{}, partial{};
+    std::optional<SearchState> missingFrom;
     std::optional<SearchState> constrainedFrom;
     std::shared_ptr<const MovementModel> constrained;
     LookupFault fault{};
@@ -289,6 +290,8 @@ struct AtlasTopology final : RegionalRouteTopology {
     Status expand(SearchState from, SearchTransitionSink& sink, WorkContext&) override {
         if (from.value >= destination)
             return from.value == destination ? Status::ready : Status::invalid;
+        if (from == missingFrom)
+            return Status::ready; // The snapshot can enumerate only its known arcs.
         const SearchState target{from.value + 1};
         if (target.value == destination) {
             (void)sink.offer({target, local, 2, 0});
@@ -312,6 +315,8 @@ struct AtlasTopology final : RegionalRouteTopology {
         ++linkCalls;
         if (from.value >= destination || target.value != from.value + 1)
             return {Status::invalid, {}};
+        if (from == missingFrom)
+            return {Status::missingData, {}};
         if (target.value == destination)
             return {action == local ? Status::ready : Status::invalid, {}};
         if (allClosed || (action != alternate && (action != preferred || preferredClosed)))
@@ -774,6 +779,7 @@ struct MovingRouteSettings {
     SearchLimits search{64, 128, windowBytes};
     Vec3 translation = atlasOrigin;
     double roundTripError = 1e-10;
+    std::optional<std::uint64_t> unavailableAfter;
 };
 
 template <typename Operation>
@@ -1007,14 +1013,54 @@ MovingMetrics movingRoute(Domain domain,
         require(host.observed.owner == owner
                     && execution->regionalResidentBytes() == outgoingBytes + incomingBytes,
                 "frontier receipt keeps authority and both native windows");
-        host.permit->available = end != RouteEnd::revoked;
+        const bool missingDetail = settings.unavailableAfter == index;
+        if (missingDetail) {
+            require(!repairRoute && route.status == SearchStatus::found
+                        && path[index + 1].state == SearchState{index + 1}
+                        && host.observed.state == host.permit->frontier && !execution->arrival(),
+                    "the moving prefix is confirmed independently of the abstract destination");
+            atlas.absent = firstRegion + index + 2;
+            const auto bytes = memory.live;
+            const auto loads = atlas.loads;
+            const auto unavailable = atlas.load({*atlas.absent, 1}, work, memory);
+            require(
+                unavailable.status == Status::missingData && !unavailable.region
+                    && memory.live == bytes && atlas.loads == loads,
+                "the successor's exclusive region is no longer available and no detail is added");
+            topology.partial = true;
+            topology.missingFrom = path[index + 1].state;
+            ++topology.version.revision;
+            const auto stale = resolveRegionalStep(topology,
+                                                   route,
+                                                   path,
+                                                   index + 1,
+                                                   body,
+                                                   windowRevision(index + 1),
+                                                   windowBytes,
+                                                   work,
+                                                   summaryMemory);
+            require(stale.status == Status::stale && !stale.request,
+                    "the old itinerary cannot resolve under partial coverage");
+            const auto partial = selectRoute(topology,
+                                             *topology.missingFrom,
+                                             abstractStrategy,
+                                             settings.search,
+                                             work,
+                                             summaryMemory,
+                                             path);
+            require(
+                partial.status == SearchStatus::missingData && !execution->arrival(),
+                "a fresh search from the observed port distinguishes missing data from no path");
+        }
+        const bool revoked = end == RouteEnd::revoked || missingDetail;
+        host.permit->available = !revoked;
         const auto transfer = propose();
         require(transfer.kind() == MovementCommandKind::transition
                     && transfer.regionalContinuation() == host.permit->id,
                 "the successor needs a stamped transition from the exact frontier");
         const auto receipt = host.apply(transfer);
         const auto beforeReceipt = memory.live;
-        if (end == RouteEnd::revoked) {
+        if (revoked) {
             require(receipt.status == ExecutionReceiptStatus::declined
                         && acknowledge(receipt).event == ExecutionEvent::declined
                         && host.observed.owner == owner
@@ -1035,6 +1081,17 @@ MovingMetrics movingRoute(Domain domain,
                     "observed brake settles the old authority and releases both windows");
             execution.reset();
             require(memory.live == 0, "no PMR allocation survives interrupted execution");
+            if (missingDetail) {
+                const auto progress = host.observed.state.position.x - settings.translation.x - 2;
+                require(progress == tileSize * static_cast<double>(index + 1) + .5
+                            && atlas.loads == 2 * (index + 2),
+                        "exact prefix and stopping distance, with no further window acquired");
+                std::printf("distant-unavailable domain=%s confirmed=%llu stop-x=%.1f peak=%zu\n",
+                            domain == Domain::ground ? "ground" : "volume",
+                            static_cast<unsigned long long>(index + 1),
+                            progress,
+                            memory.peak);
+            }
             return metrics;
         }
         require(acknowledge(receipt).event == ExecutionEvent::began && host.observed.owner == owner
@@ -1160,6 +1217,14 @@ void farRefused() {
                     && built.statistics.residentBytes == 0 && memory.live == 0,
                 "loss of anchor height refuses the translated window and releases both leases");
     }
+}
+
+void distantUnavailable() {
+    constexpr MovingRouteSettings settings{.maximumWork = scaleSettings.maximumWork,
+                                           .search = scaleSettings.search,
+                                           .unavailableAfter = 31};
+    for (const auto domain : {Domain::ground, Domain::volume})
+        movingRoute(domain, 128, RouteEnd::local, searchAlgorithms::aStar, false, settings);
 }
 
 void routeSelection() {
@@ -1573,6 +1638,8 @@ int main(int argc, char** argv) {
             farPrecision();
         else if (category == "far-refused")
             farRefused();
+        else if (category == "distant-unavailable")
+            distantUnavailable();
         else
             return 2;
     } catch (const std::exception& error) {

@@ -319,33 +319,45 @@ public:
     explicit RegionalProvider(std::shared_ptr<Fixture> fixture) : fixture_(std::move(fixture)) {}
 
     RegionalMovementLoad
-    load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource&) override {
+    load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) override {
         if (!work.consume(1))
             return {SearchSourceStatus::workLimit, {}};
         const auto origin = fixture_->host.origin;
         const auto bounds = box(origin - Vec3{1, 1, 1}, origin + Vec3{17, 9, 9});
-        if (revision == fixture_->ground->revision())
+        const bool ground = revision == fixture_->ground->revision();
+        if (!ground && revision != fixture_->air->revision())
+            return {SearchSourceStatus::missingData, {}};
+        // The lease is charged to its window. The native geometry is shared
+        // immutable fixture data and is deliberately outside the lease bytes.
+        auto lease = std::allocate_shared<std::shared_ptr<Fixture>>(
+            std::pmr::polymorphic_allocator<std::shared_ptr<Fixture>>(&memory), fixture_);
+        if (ground)
             return {SearchSourceStatus::ready,
-                    LoadedMovementRegion{{fixture_, fixture_->ground.get()}, bounds}};
-        if (revision == fixture_->air->revision())
-            return {SearchSourceStatus::ready,
-                    LoadedMovementRegion{{fixture_, fixture_->air.get()},
-                                         bounds,
-                                         fixture_->volume->origin(),
-                                         fixture_->volumeRotation,
-                                         0}};
-        return {SearchSourceStatus::missingData, {}};
+                    LoadedMovementRegion{{std::move(lease), fixture_->ground.get()}, bounds}};
+        return {SearchSourceStatus::ready,
+                LoadedMovementRegion{{std::move(lease), fixture_->air.get()},
+                                     bounds,
+                                     fixture_->volume->origin(),
+                                     fixture_->volumeRotation,
+                                     0}};
     }
 
 private:
     std::shared_ptr<Fixture> fixture_;
 };
 
+struct MixedRelay {
+    SourceRevision incoming, permit;
+    std::size_t boundaryPhase;
+    bool revoke;
+};
+
 MovementObservation observeJourney(Fixture&,
                                    MovementExecution&,
                                    const MovementState&,
                                    std::span<const SourceRevision>,
-                                   std::optional<SourceRevision> = {});
+                                   std::optional<SourceRevision> = {},
+                                   std::optional<MixedRelay> = {});
 
 void regional() {
     auto fixture =
@@ -384,13 +396,95 @@ void regional() {
             "native crossing reports the actual airborne terminal state");
 }
 
+void regionalRelay(bool revoke) {
+    auto fixture =
+        std::make_shared<Fixture>(Vec3{1024, -2048, 4096}, SceneVariant{.rotated = true});
+    RegionalProvider provider(fixture);
+    WorkBudget work(credits);
+    const auto baseline = fixture->memory.live;
+    constexpr std::size_t capacity = 1 << 16;
+    constexpr SourceRevision landingRevision{52, 2}, permit{58, 1};
+    const RegionalMovementAnchor frontier{fixture->air->revision(), fixture->volumeLocalEnd};
+    const RegionalMovementRequest takeoff{
+        {fixture->ground->revision(), {0}},
+        frontier,
+        RegionalMovementPort{{1}, fixture->volumeLocalStart, fixture->links[0].model, 2},
+        body,
+        joinedRevision};
+    const RegionalMovementRequest landing{
+        frontier,
+        {fixture->ground->revision(), {3}},
+        RegionalMovementPort{fixture->volumeLocalEnd, {2}, fixture->links[1].model, 2},
+        body,
+        landingRevision};
+    const auto prepare = [&](const RegionalMovementRequest& request, std::size_t cap) {
+        auto built = RegionalMovementWindow::build(provider, request, cap, work, fixture->memory);
+        require(built.status == SearchSourceStatus::ready && built.window
+                    && built.statistics.residentBytes > 0,
+                "native regions are leased under the available allowance");
+        auto planned = fixture->plan(std::move(*built.window), work);
+        require(planned.plan && planned.plan->advance(512).phase == NavigationPhase::ready
+                    && planned.plan->prepared(),
+                "mixed window is physically prepared");
+        return std::move(planned.plan);
+    };
+    auto first = prepare(takeoff, capacity);
+    auto execution = first->execution({57, 1});
+    require(bool(execution), "first guide installs the only execution owner");
+    const auto outgoing = execution->regionalResidentBytes();
+    auto second = prepare(landing, capacity - outgoing);
+    require(second->stageRegional(*execution, permit, capacity) == MovementStatus::ready
+                && execution->regionalResidentBytes() > outgoing,
+            "both mixed windows are retained until a receipt confirms transfer");
+    const auto joint = execution->regionalResidentBytes();
+
+    constexpr std::array models{groundModel, linkModel, airModel, linkModel, groundModel};
+    const auto observed = observeJourney(*fixture,
+                                         *execution,
+                                         fixture->floor.front(),
+                                         models,
+                                         joinedRevision,
+                                         MixedRelay{landingRevision, permit, 3, revoke});
+    if (revoke) {
+        require(observed.state.position == fixture->airEnd.position + Vec3{0, -.5, 0}
+                    && observed.state.velocity == Vec3{} && !observed.state.support
+                    && !observed.owner && observed.time == 6,
+                "landing revocation ends in a physically observed hover");
+    } else {
+        require(observed.state == fixture->floor.back() && observed.time == 8
+                    && execution->arrival() && execution->arrival()->state == observed.state,
+                "native Ground–Volume–Ground completes with observed support at the goal");
+    }
+    require(execution->regionalResidentBytes() == 0, "terminal receipt releases regional leases");
+    execution.reset();
+    require(fixture->memory.live == baseline, "only the shared scene remains resident");
+    std::printf("mixed-regional outcome=%s time=%.3f joint-lease=%zu\n",
+                revoke ? "hover" : "arrival",
+                observed.time,
+                joint);
+}
+
 MovementObservation observeJourney(Fixture& fixture,
                                    MovementExecution& execution,
                                    const MovementState& initial,
                                    std::span<const SourceRevision> models,
-                                   std::optional<SourceRevision> regionalRevision) {
+                                   std::optional<SourceRevision> regionalRevision,
+                                   std::optional<MixedRelay> relay) {
     MovementObservation observed{body, fixture.host.revision(), 1, 0, initial, {}};
     std::size_t phase = 0;
+    std::uint64_t sequence = 0;
+    std::optional<MovementState> reservedStop;
+    const auto airborneStop = [&](MovementState state) {
+        // Unit-mass host cancels gravity and decelerates vertically for one
+        // time unit. At x=12 the entire body clears the wall and the ground.
+        const auto point = state.position - fixture.host.origin;
+        require(state == fixture.airEnd && state.velocity == Vec3{0, -1, 0} && point.x > 10 + half
+                    && point.y - .5 > half && !state.support,
+                "the monotone vertical brake fits at the certified moving air anchor");
+        state.position = state.position + state.velocity * .5;
+        state.velocity = {};
+        return state;
+    };
     for (unsigned tick = 0; tick < 96 && execution.report().phase != ExecutionPhase::completed;
          ++tick) {
         const auto next = execution.propose(observed, step);
@@ -398,11 +492,62 @@ MovementObservation observeJourney(Fixture& fixture,
         const auto& command = *next.command;
         const auto& candidate = command.candidate();
         const auto& request = candidate.request();
+        const bool boundary = relay && phase == relay->boundaryPhase;
+        const bool crossing = boundary && command.phaseFinal();
+        const bool transfer = boundary && command.kind() == MovementCommandKind::transition;
+        const auto permit = crossing || transfer ? std::optional(relay->permit) : std::nullopt;
+        const auto revision = transfer ? std::optional(relay->incoming) : regionalRevision;
         require(candidate.request().body.value == body.value
                     && candidate.sourceRevision() == observed.source
                     && command.before().version == observed.version
-                    && command.regionalRevision() == regionalRevision,
+                    && command.sequence() == ++sequence && command.regionalRevision() == revision
+                    && command.regionalContinuation() == permit,
                 "body and current observation are bound to every command");
+        if (crossing) {
+            require(!command.final(), "the airborne frontier cannot release authority");
+            reservedStop = airborneStop(request.terminal);
+        }
+        if (transfer) {
+            require(reservedStop && observed.state == fixture.airEnd
+                        && observed.owner == command.execution(),
+                    "the active owner reached the exact permitted airborne frontier");
+            if (relay->revoke) {
+                const auto resident = execution.regionalResidentBytes();
+                require(
+                    execution.acknowledge({command.execution(),
+                                           command.sequence(),
+                                           ExecutionReceiptStatus::declined,
+                                           {ExecutionIssue::movementFailure, MovementStatus::stale},
+                                           observed})
+                                .event
+                            == ExecutionEvent::declined
+                        && resident > 0 && execution.regionalResidentBytes() == resident,
+                    "a revoked landing permit retains both windows and the old authority");
+                const auto stop = execution.propose(observed, step);
+                require(stop.command && stop.command->kind() == MovementCommandKind::interrupt
+                            && stop.command->execution() == observed.owner
+                            && stop.command->sequence() == ++sequence,
+                        "only the original authority may apply the reserved brake");
+                observed.state = airborneStop(observed.state);
+                observed.time += 1;
+                ++observed.version;
+                observed.owner.reset();
+                require(observed.state == *reservedStop
+                            && execution
+                                       .acknowledge({stop.command->execution(),
+                                                     stop.command->sequence(),
+                                                     ExecutionReceiptStatus::applied,
+                                                     {},
+                                                     observed})
+                                       .event
+                                   == ExecutionEvent::interrupted
+                            && !execution.arrival() && execution.regionalResidentBytes() == 0,
+                        "observed hover settles the interruption and retires both leases");
+                return observed;
+            }
+            regionalRevision = revision;
+        }
+        const auto resident = execution.regionalResidentBytes();
         if (command.kind() == MovementCommandKind::begin
             || command.kind() == MovementCommandKind::transition) {
             require(phase < models.size() && candidate.modelRevision() == models[phase],
@@ -447,7 +592,12 @@ MovementObservation observeJourney(Fixture& fixture,
                                {},
                                observed,
                                {},
-                               regionalRevision});
+                               revision,
+                               permit});
+        if (transfer)
+            require(execution.regionalResidentBytes() > 0
+                        && execution.regionalResidentBytes() < resident,
+                    "the incoming landing guide owns the only remaining window");
     }
     require(execution.report().phase == ExecutionPhase::completed && phase == models.size()
                 && !observed.owner,
@@ -663,6 +813,10 @@ int main(int argc, char** argv) {
             journey(fixture, searchAlgorithms::aStar);
         } else if (category == "regional") {
             regional();
+        } else if (category == "regional-relay") {
+            regionalRelay(false);
+        } else if (category == "regional-revoked") {
+            regionalRelay(true);
         } else if (category == "frame") {
             Fixture fixture({1024, -2048, 4096});
             journey(fixture, searchAlgorithms::dijkstra);

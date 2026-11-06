@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T19e/D96 couvre le relais mixte et la couverture perdue à distance.
+Cibler `^rgn[.](joined-movement-|native-regional-(distant-unavailable|moving-|routed-|far-)|regional-movement-handoff)`
+sous Windows et Linux. Rejouer `regional-relay` et `regional-revoked`
+dans `rgn.joined-movement-sanitized`, puis `distant-unavailable` dans
+`rgn.native-regional-sanitized`. Les mesures de portée D95 restent la
+référence pour le chargement natif à résolution fixe.
+
 T19e/D95 mesure la portée régionale à résolution fixe et le transport
 des ancres à grande translation. Cibler
 `^rgn[.](native-regional-|joined-movement-(rotated|frame-errors)$)` sous

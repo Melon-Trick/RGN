@@ -389,7 +389,8 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.joined-movement-contracts tests/joined_movement_tests.cpp)
     target_link_libraries(rgn.joined-movement-contracts PRIVATE RGN::Kernel)
-    foreach(category journey frame rotated axes frame-errors refusals revisions resources regional)
+    foreach(category journey frame rotated axes frame-errors refusals revisions resources regional
+            regional-relay regional-revoked)
         add_test(NAME "rgn.joined-movement-${category}" COMMAND rgn.joined-movement-contracts "${category}")
         set_tests_properties("rgn.joined-movement-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -405,7 +406,7 @@ if(BUILD_TESTING)
             curved-collision local-ground local-volume local-refusals local-observation
             routed-ground routed-volume route-selection route-refusals
             repair-ground repair-volume repair-refusals repair-revisions
-            scale-ground scale-volume far-precision far-refused)
+            scale-ground scale-volume far-precision far-refused distant-unavailable)
         add_test(NAME "rgn.native-regional-${category}" COMMAND rgn.native-regional-contracts "${category}")
         set_tests_properties("rgn.native-regional-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

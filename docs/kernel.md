@@ -6936,3 +6936,55 @@ catégories passent sous ASan/UBSan. Les compteurs concordent sur les
 deux OS. Les durées incluent le processus du banc et caractérisent ce
 build Debug. Formatage et nommage vérifiés. Voir les
 [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-mixed-coverage"></a>
+
+## Relais régional entre domaines et couverture perdue — T19e/D96
+
+Le banc D79 fournit les deux plateformes Recast et le volume creux
+dans un repère tourné. Une première fenêtre prépare le déplacement
+au sol, le décollage et la traversée du volume. La suivante prépare
+la réception et le déplacement sur la plateforme d'arrivée. Elles
+partagent l'ancre du volume à une vitesse verticale de -1 unité par
+unité de temps. Les deux guides sont préparés par le même builder.
+L'hôte intègre les phases en base de Hermite et dérive les supports
+de la pose. Les commandes conservent le propriétaire et la suite de
+numéros. L'arrivée sur support est observée au temps 8.
+
+Le permis inclut une branche de freinage vertical avant le passage
+du port. Au refus de l'atterrissage après cette frontière, le même
+propriétaire applique une unité de décélération et la compensation
+de la gravité. La trajectoire monotone descend de 0,5 unité dans le
+volume libre puis se stabilise au temps 6. Les deux fenêtres restent
+attachées jusqu'au reçu d'interruption. Le transfert confirmé rend
+l'ancienne fenêtre et le reçu terminal rend la dernière. Le banc
+emprunte une scène native partagée et charge seulement ses baux dans
+les fenêtres. La mesure de chargement du détail natif reste celle de D95.
+Les baux cumulés des deux fenêtres occupent 160 octets PMR sur les
+deux OS. Après destruction du guide, seule la scène partagée reste résidente.
+
+Dans le banc longitudinal, la recherche trouve d'abord un itinéraire
+de 128 fenêtres. Ground et Volume confirment les 32 premiers passages
+jusqu'à 512 unités longitudinales. La région exclusive du guide
+suivant devient indisponible et le fournisseur renvoie `missingData`
+sans allocation. Une nouvelle révision de topologie périme l'itinéraire
+copié. Une nouvelle recherche depuis le port observé renvoie
+`missingData` sous couverture partielle. Le permis révoqué empêche la
+transition. L'arrêt observé est à 512,5 unités du départ et restitue
+les deux fenêtres. Le préfixe confirmé reste distinct de l'arrivée,
+qui n'est pas publiée. Le pic physique reste à 93 888 octets Ground
+et 12 136 octets Volume dans ce banc.
+
+La continuité d'état entre modes, la disponibilité d'une branche de
+freinage et la confirmation avant restitution ont des rôles séparés.
+Un arrêt instantané ne représenterait pas le déplacement résiduel.
+La physique du banc suppose des parois statiques et un maintien actif
+disponible en vol. Elle ne couvre pas un hôte qui perd cette capacité.
+[LaValle, §7.3](https://lavalle.pl/planning/ch7.pdf),
+[Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+Les 22 tests ciblés passent sur Windows et Linux. Les trois nouvelles
+catégories passent sous ASan/UBSan. Formatage et nommage vérifiés.
+Les [mesures D95](#regional-route-scale) et cette qualification ferment
+T19e pour le corpus décrit. Voir les [commandes](../tools/test/DEVELOPMENT.md).

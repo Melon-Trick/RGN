@@ -97,10 +97,39 @@ Ground à 128 fenêtres sont consignés. La préparation physique domine
 les piles CPU Ground sur cette capture, alors que le chargement domine
 les crédits.
 
+### P02 — Relais entre domaines et perte de couverture après un préfixe confirmé
+
+Le parcours mixte reprend les deux plateformes et le volume natifs de
+D79. Une fenêtre monte et traverse le volume, la suivante atterrit et
+rejoint le but Ground. Elles partagent l'ancre en vol, sa vitesse
+verticale et le même propriétaire physique. Le fournisseur emprunte les
+données natives immuables de ce banc. Les pics de chargement restent
+qualifiés séparément par P01. L'hôte réserve un freinage vertical
+jusqu'au maintien en vol avant de confirmer la frontière.
+
+Le banc longitudinal perd la région exclusive de la fenêtre suivante
+après 32 passages confirmés sur les 128 fenêtres visées. Le fournisseur répond `missingData`
+sans charger une troisième fenêtre. La topologie publie une couverture
+partielle et périme l'ancien itinéraire. L'hôte révoque le permis, refuse
+le transfert et exécute le freinage réservé. Le préfixe reste observé et
+aucune arrivée n'est publiée. Un arrêt instantané aurait ignoré la vitesse
+et la disponibilité de la branche de repli. Changer de propriétaire au
+passage aurait séparé observation et autorité. Les modes physiques, la
+réserve d'un arrêt sûr et la confirmation des effets motivent le banc.
+[LaValle, §7.3](https://lavalle.pl/planning/ch7.pdf),
+[Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+### Validation de P02
+
+[D96](docs/kernel.md#regional-mixed-coverage) atteint le support final
+sous la même autorité. Le refus d'atterrissage rend un maintien observé.
+Sur l'itinéraire de 128 fenêtres, la couverture perdue après 32 passages
+rend `missingData` et le corps s'arrête à 512,5 unités sans arrivée.
+Les 22 tests ciblés passent sous Windows et Linux et les trois nouvelles
+catégories sous ASan/UBSan. P01 et P02 qualifient le corpus T19e.
+
 ### Prochaine action
 
-Reprendre les modèles de départ et de réception du corpus D79 pour
-qualifier leur raccord avec les fenêtres natives. Couvrir un relais
-Ground–Volume–Ground sous le même propriétaire, puis l'indisponibilité
-d'une suite lointaine en distinguant le préfixe observé, le permis
-révoqué et le repli effectué. Conserver les mesures P01 comme référence.
+Consigner la clôture de T19e et reprendre le choix des créneaux de
+coordination sur les contrats d'admission et de mouvement existants.
