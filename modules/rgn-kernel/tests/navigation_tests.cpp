@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/waypoint_cursor.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/planning/incremental_search.h>
 #include "../src/navigation/path_preparation.h"
@@ -1136,6 +1137,283 @@ void journeys() {
     for (double time : {.25, 4.25, 10.25})
         volumeCase(time, time == 4.25);
 }
+WaypointTarget waypointAt(const WaypointCursor& cursor,
+                          WaypointRouteRevision stamp,
+                          std::size_t index,
+                          WaypointStatus status = WaypointStatus::ready) {
+    const auto target = cursor.target(stamp);
+    require(target.status == status && target.target && target.target->index == index,
+            "expected current waypoint");
+    return *target.target;
+}
+
+WaypointStatus settleStationary(WaypointCursor& cursor,
+                                WaypointRouteRevision stamp,
+                                Fixture& fixture,
+                                Vec3 position,
+                                std::uint64_t grant,
+                                Vec3 velocity = {}) {
+    const MovementState state{position, velocity, {}, 0};
+    fixture.line.states.front() = state;
+    ++fixture.line.version.revision;
+    WorkBudget work(credits);
+    auto planned = fixture.builder()
+                       .source(fixture.line, {0}, {0})
+                       .build(state, state, {100, grant}, work, fixture.memory);
+    require(bool(planned.plan), "already-at-goal waypoint plan");
+    ready(*planned.plan);
+    auto execution = planned.plan->execution({101, grant});
+    require(execution && cursor.bind(stamp, *execution) == WaypointStatus::bound
+                && cursor.settle(stamp, *execution) == WaypointStatus::awaitingLeg,
+            "already at goal still requires observation");
+    const auto admitted =
+        execution->propose({{1}, fixture.world.revision(), grant, 0, state, {}}, .125);
+    require(!admitted.command && admitted.update.report.phase == ExecutionPhase::completed,
+            "observed zero-phase admission");
+    return cursor.settle(stamp, *execution);
+}
+
+void waypointOrder() {
+    Fixture fixture;
+    const WaypointRouteRevision stamp{{102, 1}, fixture.world.revision()};
+    const std::array<Vec3, 3> points{{{0, 0, 0}, {0, 0, 0}, {4, 0, 0}}};
+    const std::array<std::size_t, 7> loop{0, 1, 2, 0, 1, 2, 0}, pingPong{0, 1, 2, 1, 0, 1, 2};
+    std::uint64_t grant = 1;
+    for (const auto order : {WaypointOrder::loop, WaypointOrder::pingPong}) {
+        WaypointCursor cursor({points, stamp}, {order, 0, 0}, {1});
+        for (const auto index : order == WaypointOrder::loop ? loop : pingPong) {
+            const auto target = waypointAt(cursor, stamp, index);
+            require(target.position == points[index]
+                        && settleStationary(cursor, stamp, fixture, target.position, grant++)
+                               == WaypointStatus::advanced,
+                    "ordered list, including identical neighboring positions");
+        }
+        WaypointCursor single({std::span(points).first(1), stamp}, {order, 0, 0}, {1});
+        require(settleStationary(single, stamp, fixture, points.front(), grant++)
+                    == WaypointStatus::holding,
+                "single waypoint holds after arrival");
+        waypointAt(single, stamp, 0, WaypointStatus::holding);
+    }
+    WaypointCursor empty({{}, stamp}, {WaypointOrder::loop, 0, 0}, {1});
+    WaypointCursor invalid({points, stamp}, {WaypointOrder::loop, -1, 0}, {1});
+    auto malformed = points;
+    malformed[1].x = std::numeric_limits<double>::infinity();
+    WaypointCursor late({malformed, stamp}, {WaypointOrder::loop, 0, 0}, {1});
+    require(empty.target(stamp).status == WaypointStatus::invalidRoute
+                && invalid.target(stamp).status == WaypointStatus::invalidSettings
+                && settleStationary(late, stamp, fixture, points.front(), grant++)
+                       == WaypointStatus::advanced
+                && late.target(stamp).status == WaypointStatus::invalidRoute,
+            "empty, invalid settings and invalid point addressed without scanning");
+}
+
+void waypointReceipts() {
+    Fixture fixture;
+    const WaypointRouteRevision stamp{{102, 1}, fixture.world.revision()};
+    const std::array<Vec3, 2> points{fixture.line.states.back().position, Vec3{6, 0, 0}};
+    WaypointCursor cursor({points, stamp}, {WaypointOrder::loop, 1e-6, 1e-6}, {1});
+    require(settleStationary(cursor, stamp, fixture, {}, 1) == WaypointStatus::notReached,
+            "completion elsewhere cannot advance waypoint");
+    require(settleStationary(cursor, stamp, fixture, points.front(), 2, {1, 0, 0})
+                == WaypointStatus::notReached,
+            "completion above arrival speed cannot advance waypoint");
+    WaypointCursor otherBody({points, stamp}, {WaypointOrder::loop, 0, 0}, {2});
+    require(settleStationary(otherBody, stamp, fixture, points.front(), 3)
+                == WaypointStatus::staleObservation,
+            "other body's arrival cannot advance waypoint");
+    fixture.line.states.front() = {{0, 0, 0}, {}, {}, 0};
+    ++fixture.line.version.revision;
+    WorkBudget work(credits);
+    auto rejectedPlan = fixture.build(work);
+    auto expectedPlan = fixture.build(work);
+    require(rejectedPlan.plan && expectedPlan.plan, "waypoint receipt plans");
+    ready(*rejectedPlan.plan);
+    ready(*expectedPlan.plan);
+    auto rejected = rejectedPlan.plan->execution({101, 4});
+    auto expected = expectedPlan.plan->execution({101, 5});
+    require(rejected && expected && cursor.bind(stamp, *rejected) == WaypointStatus::bound
+                && cursor.bind(stamp, *expected) == WaypointStatus::awaitingLeg
+                && cursor.settle(stamp, *expected) == WaypointStatus::wrongExecution,
+            "only the bound grant can resolve the leg");
+    auto deviated = fixture.line.states.front();
+    deviated.position.y += 1;
+    rejected->propose({{1}, stamp.world, 1, 0, deviated, {}}, .125);
+    require(cursor.settle(stamp, *rejected) == WaypointStatus::legFailed,
+            "rejected physical admission releases the leg, not the waypoint");
+    waypointAt(cursor, stamp, 0);
+    require(cursor.bind(stamp, *expected) == WaypointStatus::bound, "explicit retry");
+    NoContacts contacts;
+    ForceHost host(fixture.world,
+                   contacts,
+                   {1},
+                   fixture.line.states.front(),
+                   {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7});
+    WorkBudget physics(credits);
+    WorkContext context{physics, fixture.memory};
+    for (unsigned tick = 0; tick < 100 && !expected->arrival(); ++tick) {
+        const auto proposal = expected->propose(host.observe({1}, context), .125);
+        require(bool(proposal.command), "retry proposes the expected movement");
+        const auto receipt = host.submit(*proposal.command, context);
+        require(receipt.status == ExecutionReceiptStatus::applied, "host applies movement");
+        if (proposal.command->final()) {
+            expected->acknowledge(
+                {receipt.execution, receipt.sequence, ExecutionReceiptStatus::unknown, {}, {}});
+            require(cursor.settle(stamp, *expected) == WaypointStatus::awaitingLeg,
+                    "unreported final effect leaves waypoint unchanged");
+            waypointAt(cursor, stamp, 0);
+        }
+        expected->acknowledge(receipt);
+    }
+    require(expected->arrival().has_value(), "host confirms the retried arrival");
+    const WaypointRouteRevision newerRoute{{102, 2}, stamp.world};
+    const WaypointRouteRevision newerWorld{stamp.route,
+                                           {stamp.world.identity, stamp.world.revision + 1}};
+    require(cursor.settle(newerRoute, *expected) == WaypointStatus::staleRoute
+                && cursor.target(newerWorld).status == WaypointStatus::staleRoute
+                && cursor.settle(stamp, *expected) == WaypointStatus::advanced
+                && cursor.settle(stamp, *expected) == WaypointStatus::wrongExecution,
+            "revision mismatch cannot use the receipt, and a receipt only advances once");
+    waypointAt(cursor, stamp, 1);
+}
+
+void visitWaypoint(WaypointCursor& cursor,
+                   WaypointRouteRevision stamp,
+                   NavigationPlan& plan,
+                   ForceHost& host,
+                   SourceRevision grant,
+                   WorkContext& context) {
+    ready(plan);
+    auto execution = plan.execution(grant);
+    require(execution && cursor.bind(stamp, *execution) == WaypointStatus::bound,
+            "bind native waypoint plan");
+    const auto before = host.physicsSteps;
+    for (unsigned tick = 0; tick < 1000 && !execution->arrival(); ++tick) {
+        const auto proposal = execution->propose(host.observe({1}, context), .125);
+        require(bool(proposal.command), "native waypoint proposes movement");
+        const auto receipt = host.submit(*proposal.command, context);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "native waypoint physically applied");
+        execution->acknowledge(receipt);
+    }
+    require(host.physicsSteps > before && !host.snapshot().owner
+                && cursor.settle(stamp, *execution) == WaypointStatus::advanced,
+            "advance only after native movement and confirmed release");
+}
+
+void unreachableWaypoint(WaypointCursor& cursor,
+                         WaypointRouteRevision stamp,
+                         const WaypointTarget& target,
+                         NavigationBuild& built) {
+    if (built.plan) {
+        for (unsigned tick = 0;
+             tick < 10000 && built.plan->report().phase == NavigationPhase::planning;
+             ++tick)
+            built.plan->advance(64);
+        require(built.plan->report().phase == NavigationPhase::failed
+                    && !built.plan->execution({105, 1}),
+                "inaccessible plan publishes no execution");
+    } else
+        require(built.problem.issue != NavigationIssue::none,
+                "inaccessible endpoint explicitly refused");
+    require(waypointAt(cursor, stamp, target.index).position == target.position,
+            "inaccessible target remains current");
+}
+
+void waypointGround() {
+    rgn_tests::GroundScene scene;
+    const WaypointRouteRevision stamp{{102, 1}, scene.host.revision()};
+    const std::array<Vec3, 3> points{{{7, 0, 0}, {1, 0, 0}, {10, 0, 0}}};
+    WaypointCursor cursor({points, stamp}, {WaypointOrder::loop, 1e-6, 1e-6}, {1});
+    const auto config = resolved(settings());
+    SearchRegistry registry;
+    const MovementState initial{points[1], {}, MovementSupport{1}, 0};
+    ForceHost host(scene.host,
+                   scene.host,
+                   {1},
+                   initial,
+                   {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::support, 1e-7});
+    WorkBudget physics(credits);
+    WorkContext context{physics, scene.memory};
+    for (std::size_t index = 0; index < points.size(); ++index) {
+        const auto target = waypointAt(cursor, stamp, index);
+        WorkBudget work(credits);
+        auto built = NavigationBuilder()
+                         .body({1}, scene.host)
+                         .configuration(config)
+                         .search(registry)
+                         .movements(scene.choices)
+                         .ground(*scene.mesh, scene.host, {.75, 1}, {1000, 1 << 22})
+                         .build(host.snapshot().state,
+                                {target.position, {}, MovementSupport{index == 0 ? 2U : 1U}, 0},
+                                {103, index + 1},
+                                work,
+                                scene.memory);
+        if (index == points.size() - 1)
+            unreachableWaypoint(cursor, stamp, target, built);
+        else {
+            require(bool(built.plan), "native Ground waypoint plan");
+            visitWaypoint(cursor, stamp, *built.plan, host, {104, index + 1}, context);
+        }
+    }
+}
+
+void waypointVolume() {
+    rgn_tests::TrackingResource memory;
+    rgn_tests::BoxVolumeGeometry geometry;
+    geometry.solids = {rgn_tests::box({7, 0, 0}, {9, 12, 12})};
+    WorkBudget providerWork(credits);
+    auto volume =
+        SparseVolumeBuilder().build(geometry,
+                                    {rgn_tests::box({0, 0, 0}, {16, 16, 16}), {}, {60, 1}},
+                                    VolumeSettings(3),
+                                    {1 << 20, 1 << 22, 1 << 20},
+                                    providerWork,
+                                    memory);
+    require(bool(volume.volume), "native Volume waypoint geometry");
+    rgn_tests::BoxWorld world;
+    world.shape = BodyBoxes({.2, .2, .2});
+    world.obstacles = geometry.solids;
+    const auto model =
+        MovementBuilder(demo::flying({100, 100, 100, 10}, {1, 0, 0}, 100)).build({61, 1}).model;
+    const std::array<double, 1> times{2};
+    const std::array<MovementChoice, 1> choices{{{model, 100, times}}};
+    const std::array<VolumeMovementVariant, 1> variants{{{{}, 0}}};
+    const WaypointRouteRevision stamp{{102, 1}, world.revision()};
+    const std::array<Vec3, 3> points{{{14, 4, 4}, {2, 4, 4}, {8, 4, 4}}};
+    WaypointCursor cursor({points, stamp}, {WaypointOrder::pingPong, 1e-6, 1e-6}, {1});
+    const auto config = resolved(settings());
+    SearchRegistry registry;
+    NoContacts contacts;
+    ForceHost host(world,
+                   contacts,
+                   {1},
+                   {points[1], {}, {}, 0},
+                   {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7});
+    WorkBudget physics(credits);
+    WorkContext context{physics, memory};
+    for (std::size_t index = 0; index < points.size(); ++index) {
+        const auto target = waypointAt(cursor, stamp, index);
+        WorkBudget work(credits);
+        auto built = NavigationBuilder()
+                         .body({1}, world)
+                         .configuration(config)
+                         .search(registry)
+                         .movements(choices)
+                         .volume(*volume.volume, variants, {1 << 20, 1 << 20, 1024})
+                         .build(host.snapshot().state,
+                                {target.position, {}, {}, 0},
+                                {103, index + 1},
+                                work,
+                                memory);
+        if (index == points.size() - 1)
+            unreachableWaypoint(cursor, stamp, target, built);
+        else {
+            require(bool(built.plan), "native Volume waypoint plan");
+            visitWaypoint(cursor, stamp, *built.plan, host, {104, index + 1}, context);
+        }
+    }
+}
+
 void validity() {
     {
         Fixture f;
@@ -1337,6 +1615,14 @@ int main(int argc, char** argv) {
             selection();
         else if (category == "journeys")
             journeys();
+        else if (category == "waypoint-order")
+            waypointOrder();
+        else if (category == "waypoint-receipts")
+            waypointReceipts();
+        else if (category == "waypoint-ground")
+            waypointGround();
+        else if (category == "waypoint-volume")
+            waypointVolume();
         else if (category == "validity")
             validity();
         else if (category == "resources")

@@ -6952,6 +6952,55 @@ cas passent avec le noyau instrumenté sous ASan/UBSan.
 Le formatage et le nommage des six fichiers C++ touchés
 sont vérifiés. Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
 
+<a id="waypoint-cursor"></a>
+
+## Patrouille et aller-retour sur arrivées observées — T24w
+
+`WaypointCursor` sélectionne la cible que l'hôte soumet au builder
+de navigation. `PATROL` reboucle après le dernier index. `PING_PONG`
+inverse le sens aux extrémités. Une liste d'un point reste en
+maintien après l'arrivée. Deux points identiques gardent leur index
+et demandent chacun une admission, éventuellement sans déplacement.
+L'hôte choisit les tolérances de position et de vitesse dans le
+repère et les unités du monde.
+
+Un agent retient le seul index courant, le sens et l'identité
+d'exécution du tronçon attendu. Il emprunte une liste immuable
+et révisée que plusieurs agents peuvent partager. Chaque appel
+coûte O(1) en travail et en état retenu, sans allocation ni balayage
+de la liste, hors recherche et physique. Un point non fini est
+refusé lorsqu'il devient courant. Dérouler le parcours allouerait
+des index redondants et sélectionner le point le plus proche
+pourrait sauter une cible après un refus.
+[Nav2, séquencement des destinations](https://github.com/ros-navigation/navigation2/blob/main/nav2_waypoint_follower/README.md) ·
+[ArduPilot, boucle de mission et arrivée](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html) ·
+[Godot, ordre des répétitions](https://docs.godotengine.org/en/stable/classes/class_animation.html)
+
+L'hôte associe le tronçon prêt avant de le commander et attribue
+une identité d'exécution distincte à chaque tronçon. Le curseur
+consomme l'arrivée de cette exécution lorsque l'autorité est
+libérée et que l'observation correspond au corps, à la révision
+physique et aux tolérances. Un reçu en attente, un autre
+trajet ou une nouvelle révision ne fait pas progresser l'index.
+Après un échec terminal ou une arrivée hors tolérance, l'hôte
+peut soumettre une nouvelle demande vers le même point. Il
+règle l'ancienne autorité avant de créer un nouveau curseur
+pour une liste ou un monde révisé. Le refus du plan, avant
+l'association, laisse directement la même cible disponible.
+
+La composition passe par `NavigationPlan` et `MovementExecution`.
+L'hôte fournit l'état terminal et, sur Ground, le support. Les
+essais natifs exercent un aller et un retour avant une destination
+inaccessible, dont le refus laisse le point sélectionné. Le
+curseur ne comporte ni ordonnanceur, ni pilotage autonome de
+`NavigationSession`, ni interface Studio.
+
+Les quatre catégories et les sept régressions directes passent
+sur Windows et Linux. Les quatre catégories passent aussi sous
+ASan/UBSan. Le formatage et le nommage des deux unités et des
+deux en-têtes touchés sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

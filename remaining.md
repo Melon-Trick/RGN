@@ -275,6 +275,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24v](docs/studio.md#spatial-avoidance) qualifie l'éloignement
   d'un point, la sortie d'une zone de consigne et le détour hôte
   autour d'un volume exclu, avec arrêt observé en Ground et Volume.
+  [T24w](docs/kernel.md#waypoint-cursor) compose la patrouille et
+  l'aller-retour avec les arrivées observées Ground et Volume.
+  Un refus de trajet conserve le point courant.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

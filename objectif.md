@@ -39,6 +39,31 @@ physiques. L'animation ne qualifie aucun déplacement physique.
 [ArduPilot, Mission Commands](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html) ·
 [Godot, LoopMode](https://docs.godotengine.org/en/stable/classes/class_animation.html)
 
+### P02 — Associer une cible à une exécution existante
+
+Le curseur emprunte une liste immuable que plusieurs agents
+peuvent partager. Il garde seulement l'index, le sens et le
+permis du tronçon attendu. Le déroulage multiplierait la
+mémoire et le choix par proximité permettrait de sauter un
+point après un refus. Le modèle retenu transpose l'ordre de
+Nav2, la condition d'arrivée d'ArduPilot et les deux sens
+de Godot sans leur déléguer la physique.
+
+L'hôte associe une exécution encore prête. Le curseur avance
+après son arrivée observée, autorité libérée, corps et monde
+conformes, et dans les tolérances publiques de position et
+de vitesse. Une arrivée inconnue attend. Un tronçon terminé
+en échec ou hors tolérance rend le même point disponible
+pour une nouvelle tentative explicite. Une liste révisée
+impose un nouveau curseur après règlement de l'ancienne
+exécution. Un point unique se stabilise, et deux positions
+identiques restent deux indices.
+
+La mémoire et le travail du curseur restent O(1) par appel,
+hors liste partagée, recherche et exécution. Les essais
+couvrent les ordres, les révisions et reçus, puis les trajets
+natifs Ground et Volume.
+
 ### Critères de fin
 
 1. Définir une liste révisée et une progression bornée
@@ -50,8 +75,14 @@ physiques. L'animation ne qualifie aucun déplacement physique.
 4. Documenter les garanties et limites, actualiser le
    catalogue et rejouer les régressions ciblées.
 
+### Validation
+
+Les quatre catégories et les sept régressions passent
+sur Windows et Linux, avec les quatre catégories sous
+ASan/UBSan. Le format, le nommage et le catalogue sont
+vérifiés. Le [résultat](docs/kernel.md#waypoint-cursor)
+décrit le raccord par Plan et les limites d'intégration.
+
 ### Prochaine action
 
-Examiner les reçus d'arrivée et les données de parcours.
-Déterminer le contrat minimal d'un curseur qui compose ces
-services.
+Commiter la qualification et passer à l'exploration bornée.

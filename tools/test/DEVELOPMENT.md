@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T24w reconstruit `rgn.navigation-contracts` sur Windows et Linux et
+rejoue `^rgn[.]navigation-(waypoint-|journeys$|selection$|snapshot-(admission|interruption|receipts|isolation|lifetime)$)`.
+Rejouer `waypoint-order`, `waypoint-receipts`, `waypoint-ground`
+et `waypoint-volume` dans `rgn.navigation-sanitized` sous ASan/UBSan.
+Vérifier les extrémités, les arrivées sans phase, les reçus inconnus
+et le point courant après refus natif sur support et en volume.
+
 T24v cible `^rgn[.]studio-(force-(avoid-|hover-|local-|leash-)|local-steering-)`.
 Construire `rgn.studio-force` et `rgn.studio-local-steering` sur les
 deux plateformes. Rejouer `avoid-point`, `avoid-region-exit`,

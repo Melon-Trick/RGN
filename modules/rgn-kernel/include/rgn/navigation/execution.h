@@ -332,6 +332,9 @@ public:
     MovementExecution(const MovementExecution&) = delete;
     MovementExecution& operator=(const MovementExecution&) = delete;
     ExecutionReport report() const noexcept;
+    SourceRevision executionRevision() const noexcept {
+        return execution_;
+    }
     // Actual observation confirmed by a successful completion, including a
     // zero-phase admission. The next passage still needs a fresh observation.
     std::optional<MovementObservation> arrival() const noexcept;
