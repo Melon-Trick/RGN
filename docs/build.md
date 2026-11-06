@@ -426,6 +426,29 @@ dans Minecraft reste à vérifier en jeu.
 [Configuration Spigot dans Paper](https://docs.papermc.io/paper/reference/spigot-configuration/) ·
 [Paper, ArmorStand](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/ArmorStand.html)
 
+<a id="minecraft-body-clearance"></a>
+
+### Gabarit sous plafond dans le contrat hors serveur — T23a/P05
+
+Le contrat fait passer deux objets `BoundingBox` exprimés dans le
+monde par la conversion du plugin. Le même plafond transversal
+laisse 1 bloc au-dessus du sol. Les deux corps ont la même largeur
+et les mêmes positions de départ et d'arrivée. Les deux poses
+extrêmes sont libres pour le corps de 1,975 bloc, mais son
+balayage rencontre le plafond et la recherche native donne
+`NO_PATH` en 595 385 crédits. Le corps de 0,75 bloc arrive à
+`READY` avec deux phases en 611 244 crédits. Le pilote refuse
+également l'agrandissement de la boîte observée après la
+préparation, avant toute écriture et avec l'autorité libre.
+
+Les résultats de `--check-contract` concordent sous Windows et
+Linux x64. Le corpus couvre une boîte alignée et des blocs
+entiers, avec l'API Paper épinglée et le binding natif. La
+lecture des boîtes et le mouvement sur serveur restent à qualifier.
+[Paper, boîte d'entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html#getBoundingBox()) ·
+[OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html) ·
+[PhysX, formes et balayages](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyCollision.html)
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

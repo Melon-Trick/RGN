@@ -10,6 +10,7 @@ import rgn.GroundExecution.Phase;
 import rgn.GroundPlanner;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
@@ -36,7 +37,7 @@ final class TickContract {
     }
 
     private static void exercise(GroundPlanner planner, boolean stop) {
-        var terrain = TerrainContract.slab(false);
+        var terrain = TerrainContract.slab();
         var initial = new Observation(TerrainContract.BODY, new Revision(1, 1), 1, 0,
             new State(START, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), Optional.empty());
         try (var plan = planner.open(Fixture.request(terrain, initial), terrain)) {
@@ -53,9 +54,14 @@ final class TickContract {
                 rejected(() -> journey.start(FIRST_TICK + 1), "unexpected start tick");
                 body.covered = false;
                 rejected(() -> journey.start(FIRST_TICK), "live collision coverage changed");
-                require(body.writes == 0 && execution.report().authority() == Authority.FREE,
-                    "clock and coverage refused before first effect");
                 body.covered = true;
+                var initialShape = body.shape;
+                var high = initialShape.maximum();
+                body.shape = new Bounds(initialShape.minimum(), new Vec3(high.x(), high.y() + .25, high.z()));
+                rejected(() -> journey.start(FIRST_TICK), "live body or support changed");
+                require(body.writes == 0 && execution.report().authority() == Authority.FREE,
+                    "clock, coverage and body changes refused before first effect");
+                body.shape = initialShape;
             }
             int advances = stop ? STOP_AFTER : (int) prepared.duration();
             for (int step = 0; step < advances; ++step) {
@@ -134,6 +140,7 @@ final class TickContract {
     private static final class Body implements TickJourney.Body {
         private Vec3 position = START;
         private Vec3 velocity = ZERO;
+        private Bounds shape = TerrainContract.SHAPE;
         private Vec3 command;
         private boolean covered = true;
         private boolean failAfterWrite;
@@ -141,7 +148,7 @@ final class TickContract {
 
         @Override
         public Reading read() {
-            return new Reading(TerrainContract.BODY, position, TerrainContract.SHAPE, velocity, true, true);
+            return new Reading(TerrainContract.BODY, position, shape, velocity, true, true);
         }
 
         @Override

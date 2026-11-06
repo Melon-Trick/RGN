@@ -113,6 +113,21 @@ du corps d'essai. La vérification reste locale au plugin épinglé.
 [Python, subprocess](https://docs.python.org/3/library/subprocess.html) ·
 [Configuration Spigot dans Paper](https://docs.papermc.io/paper/reference/spigot-configuration/)
 
+### P05 — Isoler l'effet de la hitbox sur le trajet
+
+Passer deux boîtes Paper exprimées dans le monde par la même
+conversion que le plugin. Le corpus hors serveur garde le sol,
+le mouvement, la largeur et les extrémités fixes sous un plafond
+transversal. Seule la hauteur change. Vérifier le balayage
+intermédiaire, le résultat de la recherche native et le refus
+avant commande si la forme observée grandit après le planning.
+Un mur seul teste le refus d'une route, sans isoler le gabarit.
+Un test limité aux poses extrêmes laisserait passer ce plafond.
+Le corpus ne simule pas de changement de posture en mouvement.
+[Paper, boîte d'entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html#getBoundingBox()) ·
+[OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html) ·
+[PhysX, formes et balayages](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyCollision.html)
+
 ### Critères de fin
 
 1. Consommateur de test démarré sur un serveur Minecraft identifié,
@@ -144,6 +159,11 @@ le règlement d'un effet incertain et l'arrêt observé.
 Le [cache P04](docs/build.md#minecraft-paper-runtime) contient
 les 105 JAR vérifiés. Windows l'a préparé et WSL l'a réutilisé.
 Le contrat hors serveur passe avec le réglage d'activation du banc.
+
+Le [contrat P05](docs/build.md#minecraft-body-clearance) vérifie
+le passage du corps bas et le refus du corps haut sur les mêmes
+blocs, ainsi que le refus avant effet sur changement de hitbox.
+Les résultats concordent sur Windows et Linux x64.
 
 Attendre l'acceptation explicite pour ce dossier de test, puis lancer
 Paper et exercer les trois scénarios avec ses ticks et observations.
