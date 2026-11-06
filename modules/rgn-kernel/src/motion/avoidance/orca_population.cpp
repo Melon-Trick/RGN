@@ -648,6 +648,34 @@ MovementStatus checkEndpoints(const CoordinatedContinuation& phase, WorkContext&
 MovementStatus checkEndpoints(const CoordinatedTrace& phase, WorkContext& context) {
     return checkTraceEndpoints(phase.trajectory, phase.observation.state, false, context);
 }
+template <class Verify>
+MovementBodyCheck withSweepScratch(SourceRevision source,
+                                   std::size_t capacity,
+                                   std::size_t maximumBytes,
+                                   WorkContext& context,
+                                   Verify verify) noexcept {
+    const auto finish = [&](MovementStatus status) {
+        return MovementBodyCheck{
+            status, MovementRefusal::none, MovementCoverage::wholeMovement, source};
+    };
+    detail::QuotaResource quota(maximumBytes, context.memory);
+    WorkContext proof{context.work, quota};
+    try {
+        // One index buffer for all sweeps in this call. O(K) capped scratch
+        // for K neighbors, plus the shared swept-clearance slab workspace.
+        if (!context.work.consume(capacity))
+            return finish(MovementStatus::workLimit);
+        std::pmr::vector<std::size_t> indices(capacity, &quota);
+        const auto checked = verify(std::span(indices), proof);
+        return context.work.exhausted() ? finish(MovementStatus::workLimit) : checked;
+    } catch (const std::bad_alloc&) {
+        return finish(quota.exhausted() ? MovementStatus::memoryLimit
+                                        : MovementStatus::allocationFailure);
+    } catch (...) {
+        return finish(MovementStatus::callbackFailure);
+    }
+}
+
 template <class Member>
 MovementBodyCheck verifyGroup(const AvoidancePopulation& population,
                               std::span<const Member> phases,
@@ -681,45 +709,89 @@ MovementBodyCheck verifyGroup(const AvoidancePopulation& population,
             return finish(MovementStatus::stale);
         previous = phase.neighborIndex;
     }
-    detail::QuotaResource quota(limits.maximumScratchBytes, context.memory);
-    WorkContext proof{context.work, quota};
-    try {
-        // Indices and the per-path slab stack are reused. No retained group
-        // graph or quadratic array of pair records.
-        const auto capacity = std::min(limits.maximumNeighbors, observed.size() - 1);
-        if (!context.work.consume(capacity))
-            return finish(MovementStatus::workLimit);
-        std::pmr::vector<std::size_t> indices(capacity, &quota);
-        for (const auto& phase : phases) {
-            if (const auto status = checkEndpoints(phase, proof); status != MovementStatus::ready)
-                return finish(context.work.exhausted() ? MovementStatus::workLimit : status);
-            const auto checked = verifyAvoidanceSweep(population,
-                                                      {description.revision,
-                                                       description.frame,
-                                                       phase.neighborIndex,
-                                                       phase.trackingError,
-                                                       limits.maximumSubdivision},
-                                                      observedAtStart(phase),
-                                                      phaseCandidate(phase),
-                                                      phase.trajectory,
-                                                      indices,
-                                                      proof,
-                                                      {},
-                                                      phases);
-            if (context.work.exhausted())
-                return finish(MovementStatus::workLimit);
-            if (checked.status != MovementStatus::ready)
-                return checked;
-        }
-        return finish(MovementStatus::ready);
-    } catch (const std::bad_alloc&) {
-        return finish(quota.exhausted() ? MovementStatus::memoryLimit
-                                        : MovementStatus::allocationFailure);
-    } catch (...) {
-        return finish(MovementStatus::callbackFailure);
-    }
+    const auto capacity = std::min(limits.maximumNeighbors, observed.size() - 1);
+    return withSweepScratch(
+        source,
+        capacity,
+        limits.maximumScratchBytes,
+        context,
+        [&](std::span<std::size_t> indices, WorkContext& proof) {
+            for (const auto& phase : phases) {
+                if (const auto status = checkEndpoints(phase, proof);
+                    status != MovementStatus::ready)
+                    return finish(context.work.exhausted() ? MovementStatus::workLimit : status);
+                const auto checked = verifyAvoidanceSweep(population,
+                                                          {description.revision,
+                                                           description.frame,
+                                                           phase.neighborIndex,
+                                                           phase.trackingError,
+                                                           limits.maximumSubdivision},
+                                                          observedAtStart(phase),
+                                                          phaseCandidate(phase),
+                                                          phase.trajectory,
+                                                          indices,
+                                                          proof,
+                                                          {},
+                                                          phases);
+                if (context.work.exhausted())
+                    return finish(MovementStatus::workLimit);
+                if (checked.status != MovementStatus::ready)
+                    return checked;
+            }
+            return finish(MovementStatus::ready);
+        });
 }
 } // namespace
+
+MovementBodyCheck verifyAvoidanceTrace(const AvoidancePopulation& population,
+                                       std::size_t selfIndex,
+                                       const MovementObservation& observation,
+                                       MovementTrajectory& trajectory,
+                                       const AvoidanceTraceLimits& limits,
+                                       WorkContext& context) noexcept {
+    const auto finish = [&](MovementStatus status,
+                            MovementRefusal refusal = MovementRefusal::none) {
+        return MovementBodyCheck{
+            status, refusal, MovementCoverage::wholeMovement, observation.source};
+    };
+    if (!context.work.consume(1))
+        return finish(MovementStatus::workLimit);
+    const auto duration = trajectory.duration();
+    if (!valid(observation.source) || !nonnegative(limits.trackingError) || !std::isfinite(duration)
+        || duration <= 0)
+        return finish(MovementStatus::invalidInput);
+    const auto match =
+        matchAvoidanceObservation({population, selfIndex}, limits.frame, observation);
+    if (match != MovementStatus::ready)
+        return finish(match);
+    if (duration > population.settings().horizon)
+        return finish(MovementStatus::unsupported, MovementRefusal::duration);
+    const auto* source = population.source();
+    const auto capacity = std::min(limits.maximumNeighbors, source->observations().size() - 1);
+    return withSweepScratch(observation.source,
+                            capacity,
+                            limits.maximumScratchBytes,
+                            context,
+                            [&](std::span<std::size_t> indices, WorkContext& proof) {
+                                const auto endpoint = checkTraceEndpoints(
+                                    trajectory, observation.state, false, proof);
+                                if (endpoint != MovementStatus::ready)
+                                    return finish(endpoint);
+                                return verifyAvoidanceSweep(population,
+                                                            {source->description().revision,
+                                                             limits.frame,
+                                                             selfIndex,
+                                                             limits.trackingError,
+                                                             limits.maximumSubdivision},
+                                                            observation,
+                                                            nullptr,
+                                                            trajectory,
+                                                            indices,
+                                                            proof,
+                                                            {},
+                                                            std::span<const CoordinatedTrace>{});
+                            });
+}
 
 MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
                                           std::span<const CoordinatedPhase> phases,

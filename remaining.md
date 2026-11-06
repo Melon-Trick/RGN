@@ -298,8 +298,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [raccord de la reprise et des éditions D106](docs/studio.md#coordinated-volume-edits)
   conserve les deux hôtes et leur horloge. La
   [fenêtre coordonnée D107](docs/studio.md#coordinated-volume-desktop)
-  qualifie T21a sur deux agents Volume. Les agents externes et
-  la qualification d'autres hôtes restent ouverts.
+  qualifie T21a sur deux agents Volume. La
+  [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
+  prépare l'évitement d'un voisin indépendant. Le parcours Studio
+  avec ce voisin et la qualification d'autres hôtes restent ouverts.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

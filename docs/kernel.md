@@ -7370,3 +7370,47 @@ le refus avant effet si une horloge est en retard et le quota
 épuisé. Les 17 tests ciblés passent sous Windows et Linux. Cinq
 catégories passent sous ASan/UBSan. Formatage et nommage ciblé
 vérifiés. Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
+
+<a id="external-avoidance-trace"></a>
+
+## Séparation d'une trajectoire hôte — T21b/D108
+
+`verifyAvoidanceTrace` vérifie une trajectoire continue proposée
+par l'hôte, par exemple la courbe de forces d'un freinage. Elle
+exige le corps, la révision, le repère, l'horloge et l'état exacts
+du snapshot à son départ. Le premier échantillon doit retrouver
+la position, la vitesse et l'état hôte observés. Le dernier état
+doit être fini. L'hôte reste responsable des forces, des contacts
+et de l'application de la même trajectoire.
+
+La preuve réutilise le balayage D58 et les quotas des vérifications
+de groupe. Un voisin externe est enveloppé par sa taille et son
+déplacement maximal depuis l'observation, même s'il annonce une
+politique réciproque. La couverture spatiale doit inclure la région
+où un voisin peut rejoindre la trajectoire. La fraîcheur du
+snapshot et l'horizon de déplacement sont deux conditions séparées.
+La preuve d'un freinage s'arrête à la durée demandée. Pour un
+maintien au-delà, l'hôte doit fournir une preuve qui le couvre.
+Un refus pour couverture signale une séparation indécidable.
+
+Pour une capacité de C indices, K voisins trouvés et B intervalles
+visités, la preuve utilise **O(C + B × (K + 1))** travail, en plus
+de la requête de voisinage et des callbacks de trajectoire. Les
+indices, les voisins et la pile de subdivision utilisent
+**O(C + profondeur)** espace temporaire. La vérification emprunte
+la trajectoire le temps de l'appel. Un autre freinage requiert sa
+propre preuve sur l'intervalle entier.
+[Van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Fox et al.](https://www.ri.cmu.edu/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[LaValle](https://lavalle.pl/planning/ch7.pdf) ·
+[Fraichard et Asama](https://doi.org/10.1163/1568553042674662)
+
+Le banc utilise les courbes de forces du simulateur. Il refuse un
+croisement entre deux extrémités libres, admet le détour et vérifie
+un freinage à vitesse terminale nulle. Il vérifie aussi la
+révision, le repère, l'horizon, la couverture partielle et les
+quotas de voisins, de mémoire et de travail.
+Les trois cas et quatorze régressions directes passent sous
+Windows et Linux. Les trois cas passent sous ASan/UBSan Linux.
+Le format et le nommage des deux unités modifiées passent.
+[Portée des tests](../tools/test/DEVELOPMENT.md)

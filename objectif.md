@@ -52,9 +52,45 @@ contrats dans l'hôte de test, jusqu'aux commandes et reçus.
 - L'occupation doit être considérée dans l'espace et le temps.
   [LaValle, chapitre 7](https://lavalle.pl/planning/ch7.pdf)
 
+### P01 — Séparation de la trajectoire physique de l'hôte
+
+Le suivi D59 fournit le snapshot à chaque départ de phase et D58
+vérifie la trajectoire préparée. Le freinage du simulateur suit
+ses propres forces après l'interruption. Sa faisabilité statique
+ne prouve donc pas la séparation avec un voisin externe.
+
+Exposer le contrôle continu D58 pour une trajectoire physique de
+l'hôte, sans candidature ni permis de groupe. L'observation de
+départ doit correspondre exactement au snapshot et à la trace.
+Tous les voisins sont évalués par leur enveloppe de déplacement
+sur l'intervalle demandé. Une observation trop ancienne, un
+horizon insuffisant ou une couverture incomplète refuse la
+preuve. Les bornes peuvent être conservatrices et refuser une
+trajectoire en pratique réalisable.
+
+ORCA suppose un partage de responsabilité qui n'est pas acquis
+pour un corps externe. Fox et al. motivent la validation de la
+trajectoire d'arrêt elle-même. LaValle et Fraichard–Asama
+motivent le contrôle continu avec un voisin mobile et la
+possibilité qu'aucun arrêt séparé ne soit prouvable. Tester les
+seules positions aux extrémités perdrait les conflits intérieurs.
+Inscrire le voisin comme membre d'un groupe supposerait à tort
+que l'hôte tient les commandes des deux corps.
+[Van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Fox et al.](https://www.ri.cmu.edu/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[LaValle](https://lavalle.pl/planning/ch7.pdf) ·
+[Fraichard et Asama](https://doi.org/10.1163/1568553042674662)
+
+La [validation D108](docs/kernel.md#external-avoidance-trace)
+couvre trois cas et quatorze régressions directes par OS, et
+les trois cas sous ASan/UBSan Linux. Le raccord aux effets
+Studio et sa qualification dans la fenêtre restent à réaliser.
+
 ### Prochaine action
 
-Repérer le premier scénario Studio qui consomme les observations
-externes sous le même contrat que D58–D59. Auditer en particulier
-le statut non réciproque et la durée de validité du freinage avant
-de choisir le raccord.
+Raccorder la preuve à l'hôte physique et au suivi Studio. Le
+voisin possède sa propre évolution et ne reçoit aucune commande
+RGN. L'admission vérifie une trajectoire et son horizon de repli
+avant le premier effet. Une branche d'arrêt doit être vérifiée
+avec la même source d'observation ou une source fraîche. Un refus
+faute de preuve doit rester distinct d'un arrêt physique confirmé.

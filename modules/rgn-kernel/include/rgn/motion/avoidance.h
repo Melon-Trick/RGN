@@ -40,6 +40,27 @@ struct AvoidancePopulationBuild {
     std::optional<AvoidancePopulation> population;
 };
 
+struct AvoidanceTraceLimits {
+    SourceRevision frame;
+    double trackingError;
+    std::size_t maximumNeighbors, maximumScratchBytes;
+    unsigned maximumSubdivision;
+};
+
+// Separation of an actual host trace, including braking or a bounded hold,
+// against a complete snapshot and its conservative displacement bound.
+// The self observation and trace start must match exactly. Peers are
+// independent even if a reciprocal policy is advertised. No commitment,
+// actuation, geometry/contact validation or extension of coverage is implied.
+// The caller must validate the host's forces/world and apply only this trace
+// under the same observation, clock and population assumptions.
+MovementBodyCheck verifyAvoidanceTrace(const AvoidancePopulation&,
+                                       std::size_t selfIndex,
+                                       const MovementObservation&,
+                                       MovementTrajectory&,
+                                       const AvoidanceTraceLimits&,
+                                       WorkContext&) noexcept;
+
 struct MovementContingencyDescription {
     SourceRevision revision;
     MovementObservation observation;

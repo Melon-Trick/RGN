@@ -798,6 +798,140 @@ void avoidanceResources() {
                 static_cast<unsigned long long>(exact.used()),
                 admission.report().peakPreparationBytes);
 }
+
+struct TraceFixture {
+    rgn_tests::TrackingResource memory;
+    MovementObservation self{
+        {1}, {58, 1}, 4, 1, {{0, 2, 0}, {2, 0, 0}, {}, 0}, SourceRevision{62, 1}};
+    AvoidanceTraceLimits limits{crowdFrame, 1e-6, 1, 65536, 12};
+
+    AvoidancePopulation population(const Aabb& coverage, double horizon = 2) {
+        const auto envelope = [](Vec3 p) { return *Aabb::fromCorners(p - bodyHalf, p + bodyHalf); };
+        const Vec3 peer{2.2, 2, 0};
+        const std::array observations{
+            NeighborObservation{
+                self, envelope(self.state.position), NeighborKnowledge::linearVelocity, {}},
+            NeighborObservation{{{2}, self.source, 1, self.time, {peer, {}, {}, 0}, {}},
+                                envelope(peer),
+                                NeighborKnowledge::linearVelocity,
+                                crowdPolicy}};
+        WorkBudget setup(credits);
+        const auto source = NeighborPopulationBuilder()
+                                .observations(observations)
+                                .build({crowdId, crowdFrame, self.time, self.time, coverage},
+                                       {2, 2, 65536},
+                                       setup,
+                                       memory);
+        auto built = AvoidancePopulation::prepare(
+            source.source, {horizon, .25, .25, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9}, setup);
+        require(built.population.has_value(), "external trace population");
+        return *built.population;
+    }
+    AvoidancePopulation complete(double horizon = 2) {
+        return population(*Aabb::fromCorners({-20, -20, -20}, {20, 20, 20}), horizon);
+    }
+};
+
+void avoidanceTraceMotion() {
+    TraceFixture fixture;
+    const auto population = fixture.complete();
+    const auto& start = fixture.self;
+    WorkBudget work(credits);
+    WorkContext context{work, fixture.memory};
+    const ForceMotion direct{start.state.position, start.state.velocity, {}, {}};
+    ForceTrajectory crosses(direct, 0, 2);
+    const auto blocked =
+        verifyAvoidanceTrace(population, 0, start, crosses, fixture.limits, context);
+    require(blocked.status == MovementStatus::unsupported
+                && blocked.refusal == MovementRefusal::coverage
+                && crosses.sample(2).sample.position.x == 4,
+            "clear endpoints and an advertised policy do not admit a crossing");
+    const ForceMotion brake{start.state.position, start.state.velocity, {-2, 0, 0}, {}};
+    ForceTrajectory stopping(brake, 0, 1);
+    const auto stopped =
+        verifyAvoidanceTrace(population, 0, start, stopping, fixture.limits, context);
+    require(stopped.status == MovementStatus::ready && stopped.source == start.source
+                && stopped.coverage == MovementCoverage::wholeMovement
+                && stopping.sample(1).sample.velocity == Vec3{},
+            "the physical braking trace has a separated stationary endpoint");
+    const ForceMotion detour{start.state.position, start.state.velocity, {0, 0, 4}, {}};
+    ForceTrajectory bypass(detour, 0, 2);
+    require(verifyAvoidanceTrace(population, 0, start, bypass, fixture.limits, context).status
+                == MovementStatus::ready,
+            "a physically distinct bypass can be separated from the same neighbor");
+}
+
+void avoidanceTraceEpochs() {
+    TraceFixture fixture;
+    const auto population = fixture.complete();
+    WorkBudget work(credits);
+    WorkContext context{work, fixture.memory};
+    const auto& start = fixture.self;
+    const ForceMotion brake{start.state.position, start.state.velocity, {-2, 0, 0}, {}};
+    ForceTrajectory trace(brake, 0, 1);
+    auto stale = start;
+    ++stale.version;
+    stale.time += .25;
+    require(verifyAvoidanceTrace(population, 0, stale, trace, fixture.limits, context).status
+                == MovementStatus::stale,
+            "old data cannot be rebased onto the latest observation");
+    auto wrongFrame = fixture.limits;
+    ++wrongFrame.frame.revision;
+    require(verifyAvoidanceTrace(population, 0, start, trace, wrongFrame, context).status
+                == MovementStatus::invalidInput,
+            "an incompatible frame is not combined with the current host");
+    const ForceMotion wrongStart{start.state.position, {}, {}, {}};
+    ForceTrajectory incorrect(wrongStart, 0, 1);
+    require(verifyAvoidanceTrace(population, 0, start, incorrect, fixture.limits, context).status
+                == MovementStatus::stale,
+            "a motionless trace cannot certify an observed moving body");
+    const auto shortHorizon = fixture.complete(.5);
+    require(verifyAvoidanceTrace(shortHorizon, 0, start, trace, fixture.limits, context).refusal
+                == MovementRefusal::duration,
+            "braking needs coverage through its full duration");
+    const auto narrow = fixture.population(*Aabb::fromCorners({-1, 1, -1}, {3, 3, 1}));
+    const auto uncovered = verifyAvoidanceTrace(narrow, 0, start, trace, fixture.limits, context);
+    require(uncovered.status == MovementStatus::unsupported
+                && uncovered.refusal == MovementRefusal::coverage,
+            "unobserved space inside the reachable query cannot mean empty");
+}
+
+void avoidanceTraceResources() {
+    TraceFixture fixture;
+    const auto population = fixture.complete();
+    const auto& start = fixture.self;
+    const ForceMotion brake{start.state.position, start.state.velocity, {-2, 0, 0}, {}};
+    ForceTrajectory trace(brake, 0, 1);
+    const auto retained = fixture.memory.live;
+    WorkBudget work(credits);
+    WorkContext context{work, fixture.memory};
+    auto capped = fixture.limits;
+    capped.maximumScratchBytes = 0;
+    require(verifyAvoidanceTrace(population, 0, start, trace, capped, context).status
+                == MovementStatus::memoryLimit,
+            "the actual sweep uses a bounded scratch resource");
+    capped = fixture.limits;
+    capped.maximumNeighbors = 0;
+    require(verifyAvoidanceTrace(population, 0, start, trace, capped, context).status
+                == MovementStatus::phaseLimit,
+            "a nearby peer cannot be silently dropped");
+    const auto before = work.used();
+    require(verifyAvoidanceTrace(population, 0, start, trace, fixture.limits, context).status
+                == MovementStatus::ready,
+            "measure the complete proof");
+    const auto required = work.used() - before;
+    WorkBudget shortWork(required - 1);
+    WorkContext shortContext{shortWork, fixture.memory};
+    require(verifyAvoidanceTrace(population, 0, start, trace, fixture.limits, shortContext).status
+                == MovementStatus::workLimit,
+            "a depleted physical grant cannot authorize an effect");
+    WorkBudget exact(required);
+    WorkContext exactContext{exact, fixture.memory};
+    require(verifyAvoidanceTrace(population, 0, start, trace, fixture.limits, exactContext).status
+                    == MovementStatus::ready
+                && exact.used() == required && fixture.memory.live == retained,
+            "exactly sufficient work succeeds with no retained proof workspace");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -861,6 +995,12 @@ int main(int argc, char** argv) {
             avoidanceEpochs();
         else if (category == "avoidance-resources")
             avoidanceResources();
+        else if (category == "avoidance-trace-motion")
+            avoidanceTraceMotion();
+        else if (category == "avoidance-trace-epochs")
+            avoidanceTraceEpochs();
+        else if (category == "avoidance-trace-resources")
+            avoidanceTraceResources();
         else
             return 2;
         std::printf("phase policy %s passed\n", argv[1]);

@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+T21b/D108 couvre la vérification d'une trajectoire physique face
+aux observations d'un voisin indépendant. Cibler
+`^rgn[.](avoidance-(trace|admission)-|navigation-avoidance-(journeys|epochs)$|coordination-group-(rotation|conflicts|resources|early-brake|brake-separation|mixed-conflict|mixed-coverage)$)`
+sous Windows et Linux. Rejouer `avoidance-trace-motion`,
+`avoidance-trace-epochs` et `avoidance-trace-resources` dans
+`rgn.phase-policy-sanitized`. Vérifier le format et le nommage ciblé.
+
 T21a/D104–D107 couvre le modèle CPU du parcours Volume coordonné,
 la progression des recherches par tranche et la publication d'une
 nouvelle scène depuis les poses observées. `crossing` couvre aussi
