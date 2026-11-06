@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/coordination_replay.h>
 #include <rgn/motion/coordination.h>
 #include <rgn/planning/coordination_schedule.h>
 #include "simulation/scene_world.h"
@@ -1824,6 +1825,13 @@ struct CorridorActor {
                &coordination) {}
 };
 
+struct CorridorReplaySlot {
+    CoordinationReplay& calendar;
+    std::size_t movingMember;
+    bool delayReceipt{};
+    SourceRevision* reviseWhilePending{};
+};
+
 struct Corridor {
     PairCoordination coordination;
     Memory memory;
@@ -1945,12 +1953,33 @@ struct Corridor {
     void leg(CorridorActor& mover,
              CorridorActor& waiter,
              MovementState target,
-             bool compareIndependent = false) {
+             bool compareIndependent = false,
+             std::optional<CorridorReplaySlot> replay = {}) {
         const auto waitState = waiter.host.snapshot().state;
         auto moving = nominate(mover, target, true);
         auto waiting = nominate(waiter, waitState, false);
-        beginPeer(waiter, *waiting);
+        const auto slot = replay ? replay->calendar.nextSlot() : 0;
+        if (replay) {
+            std::array<CoordinationReplayInput, 2> members;
+            members[replay->movingMember] = {moving.get(), mover.host.snapshot()};
+            members[1 - replay->movingMember] = {waiting.get(), waiter.host.snapshot()};
+            std::array<std::uint64_t, 2> progress;
+            require(replay->calendar.open(members, progress, work)
+                        == CoordinationReplayStatus::ready,
+                    "calendar binds the current synchronized physical frontier");
+            coordination.bind(waiter.host, *waiting);
+            const auto begin = waiting->propose(waiter.host.snapshot(), tick);
+            require(begin.command
+                        && replay->calendar.approve(
+                               1 - replay->movingMember, waiter.host.snapshot(), work)
+                               == CoordinationReplayStatus::ready,
+                    "calendar approves the actual hold before publication");
+            apply(waiter, *waiting, begin);
+        } else {
+            beginPeer(waiter, *waiting);
+        }
         const auto hold = waiting->engagement();
+        require(hold.has_value(), "peer phase is backed by the applied receipt");
         if (compareIndependent) {
             auto independent = nominate(mover, target, true);
             const auto refused = propose(mover, *independent, *hold, false);
@@ -1958,12 +1987,49 @@ struct Corridor {
                         && refused.update.report.problem.refusal == MovementRefusal::coverage,
                     "a merely observed waiter does not authorize the same confined pass");
         }
-        apply(mover, *moving, propose(mover, *moving, *hold));
+        const auto begin = propose(mover, *moving, *hold);
+        if (replay)
+            require(
+                begin.command
+                    && replay->calendar.approve(replay->movingMember, mover.host.snapshot(), work)
+                           == CoordinationReplayStatus::ready,
+                "calendar approves the prepared moving command before publication");
+        apply(mover, *moving, begin);
         for (unsigned step = 0; step < ticks; ++step) {
             const auto a = waiting->propose(waiter.host.snapshot(), tick);
             const auto b = moving->propose(mover.host.snapshot(), tick);
             apply(waiter, *waiting, a);
-            apply(mover, *moving, b);
+            if (replay && replay->delayReceipt && step + 1 == ticks) {
+                require(b.command && b.command->final(), "terminal command to reconcile");
+                const auto applied = mover.host.submit(*b.command, actual);
+                require(applied.status == ExecutionReceiptStatus::applied && applied.coordination,
+                        "host applied one terminal effect under the existing permit");
+                auto unresolved = applied;
+                unresolved.status = ExecutionReceiptStatus::unknown;
+                unresolved.observation.reset();
+                moving->acknowledge(unresolved);
+                if (replay->reviseWhilePending)
+                    ++replay->reviseWhilePending->revision;
+                require(replay->calendar.settle(work) == CoordinationReplayStatus::awaitingReceipt
+                            && replay->calendar.nextSlot() == slot
+                            && !moving->propose(mover.host.snapshot(), tick).command,
+                        "unknown terminal effect cannot advance the calendar");
+                auto wrong = applied;
+                wrong.coordination.reset();
+                moving->acknowledge(wrong);
+                require(replay->calendar.settle(work) == CoordinationReplayStatus::awaitingReceipt,
+                        "receipt without the original permit does not settle the calendar");
+                const auto effects = mover.host.appliedCommands;
+                const auto settled =
+                    mover.host.reconcile(b.command->execution(), b.command->sequence(), actual);
+                require(settled.status == ExecutionReceiptStatus::applied
+                            && settled.coordination == applied.coordination
+                            && mover.host.appliedCommands == effects,
+                        "reconciliation reads the original effect without replaying it");
+                moving->acknowledge(settled);
+            } else {
+                apply(mover, *moving, b);
+            }
             const auto held = waiter.host.snapshot(), moved = mover.host.snapshot();
             require(held.time == moved.time && held.state == waitState,
                     "the declared hold stays stationary on the physical clock");
@@ -1975,6 +2041,13 @@ struct Corridor {
                     && waiting->report().phase == ExecutionPhase::completed
                     && moving->report().phase == ExecutionPhase::completed,
                 "both terminal receipts precede role changes");
+        if (replay) {
+            const auto settled = replay->calendar.settle(work);
+            require((settled == CoordinationReplayStatus::ready
+                     || settled == CoordinationReplayStatus::completed)
+                        && replay->calendar.nextSlot() == slot + 1,
+                    "the calendar advances once after both observed boundaries are settled");
+        }
     }
 };
 
@@ -2062,6 +2135,7 @@ struct CorridorScheduleWorld final : CoordinationScheduleWorld {
     std::array<MovementState, 2> straightRoute;
     std::size_t refugeMember;
     std::optional<Vec3> external;
+    SourceRevision version{92, 1};
     std::uint64_t checks{}, snapshot{};
 
     CorridorScheduleWorld(Corridor& corridor, bool ground, std::size_t refugeMember)
@@ -2073,7 +2147,7 @@ struct CorridorScheduleWorld final : CoordinationScheduleWorld {
           straightRoute{refugeRoute.back(), refugeRoute.front()}, refugeMember(refugeMember) {}
 
     SourceRevision revision() const noexcept override {
-        return {92, 1};
+        return version;
     }
     SlotStatus exhaustionStatus() const noexcept override {
         return SlotStatus::ready;
@@ -2167,6 +2241,22 @@ struct CorridorScheduleWorld final : CoordinationScheduleWorld {
     }
 };
 
+SearchReport chooseSlots(CoordinationSchedule& source,
+                         std::string_view algorithm,
+                         WorkBudget& work,
+                         std::pmr::memory_resource& memory,
+                         std::span<SearchPathStep> path,
+                         SearchLimits grant = {512, 4096, 1 << 20}) {
+    SearchRegistry registry;
+    auto search = registry.create(algorithm, source, {0}, work, grant, memory);
+    require(search.query != nullptr, "use the common static query for coordination");
+    const auto report = search.query->advance(512);
+    if (report.status == SearchStatus::found)
+        require(search.query->copyPath(path) == SearchCopyStatus::copied,
+                "copy one complete schedule");
+    return report;
+}
+
 SearchReport chooseSlots(CoordinationScheduleWorld& world,
                          std::span<const std::uint64_t> legs,
                          std::uint64_t horizon,
@@ -2178,65 +2268,219 @@ SearchReport chooseSlots(CoordinationScheduleWorld& world,
     auto source = CoordinationSchedule::build(
         world, legs, {0, Corridor::duration, 0, 8, horizon}, {93, 1}, work);
     require(source.schedule.has_value(), "schedule inputs valid under the supplied bounds");
-    SearchRegistry registry;
-    auto search = registry.create(algorithm, *source.schedule, {0}, work, grant, memory);
-    require(search.query != nullptr, "use the common static query for coordination");
-    const auto report = search.query->advance(512);
-    if (report.status == SearchStatus::found)
-        require(search.query->copyPath(path) == SearchCopyStatus::copied,
-                "copy one complete schedule");
-    return report;
+    return chooseSlots(*source.schedule, algorithm, work, memory, path, grant);
 }
+
+struct SelectedCorridor {
+    Corridor corridor;
+    CorridorScheduleWorld world;
+    std::array<std::uint64_t, 2> legs;
+    std::array<SearchPathStep, 7> path;
+    rgn_tests::TrackingResource memory;
+    CoordinationScheduleBuild source;
+    SearchReport report;
+    std::array<SourceRevision, 5> modelVersions;
+    std::array<CoordinationReplayRoute, 2> routes;
+    std::array<CoordinationReplayMember, 2> storage;
+
+    SelectedCorridor(bool ground, std::size_t refuge)
+        : corridor(ground, true), world(corridor, ground, refuge),
+          legs{world.route(0).size() - 1, world.route(1).size() - 1},
+          source(CoordinationSchedule::build(
+              world, legs, {0, Corridor::duration, 0, 8, 6}, {93, 1}, corridor.work)),
+          modelVersions([&] {
+              std::array<SourceRevision, 5> revisions;
+              revisions.fill(corridor.models[0]->revision());
+              return revisions;
+          }()),
+          routes{CoordinationReplayRoute{{1},
+                                         world.route(0),
+                                         std::span(modelVersions).first(legs[0]),
+                                         std::span(modelVersions).first(legs[0] + 1)},
+                 CoordinationReplayRoute{{2},
+                                         world.route(1),
+                                         std::span(modelVersions).first(legs[1]),
+                                         std::span(modelVersions).first(legs[1] + 1)}} {
+        require(source.schedule.has_value(), "bounded corridor schedule source");
+        report = chooseSlots(*source.schedule,
+                             refuge == 0 ? searchAlgorithms::aStar : searchAlgorithms::dijkstra,
+                             corridor.work,
+                             memory,
+                             path);
+        require(report.status == SearchStatus::found && report.pathSize == 6 && report.cost == 5
+                    && memory.live == 0 && corridor.left.host.physicsSteps == 0
+                    && corridor.right.host.physicsSteps == 0,
+                "five selected slots have no effects before physical admission");
+    }
+    std::span<const SearchPathStep> selected() const noexcept {
+        return std::span<const SearchPathStep>(path).first(report.pathSize);
+    }
+    CoordinationReplay calendar() {
+        return {*source.schedule, report, selected(), routes, storage};
+    }
+};
 
 void scheduledCorridor() {
     for (const bool ground : {true, false}) {
         for (const auto refuge : {std::size_t{0}, std::size_t{1}}) {
-            Corridor corridor(ground, true);
-            CorridorScheduleWorld world(corridor, ground, refuge);
-            const std::array legs{std::uint64_t(world.route(0).size() - 1),
-                                  std::uint64_t(world.route(1).size() - 1)};
-            std::array<SearchPathStep, 7> path;
-            rgn_tests::TrackingResource memory;
-            const auto before = corridor.work.used();
-            const auto report =
-                chooseSlots(world,
-                            legs,
-                            6,
-                            refuge == 0 ? searchAlgorithms::aStar : searchAlgorithms::dijkstra,
-                            corridor.work,
-                            memory,
-                            path);
-            require(report.status == SearchStatus::found && report.pathSize == 6 && report.cost == 5
-                        && memory.live == 0 && corridor.left.host.physicsSteps == 0
-                        && corridor.right.host.physicsSteps == 0,
-                    "five selected slots have no effects before physical admission");
-            const auto planningWork = corridor.work.used() - before;
+            SelectedCorridor selected(ground, refuge);
+            auto& corridor = selected.corridor;
+            auto calendar = selected.calendar();
+            const auto planningWork = corridor.work.used();
             std::array<std::size_t, 2> progress{};
             std::array actors{&corridor.left, &corridor.right};
-            for (std::size_t slot = 1; slot < report.pathSize; ++slot) {
-                const auto action = path[slot].action;
+            for (std::size_t slot = 1; slot < selected.report.pathSize; ++slot) {
+                const auto action = selected.path[slot].action;
                 require(action && action->value >= 1 && action->value <= actors.size(),
                         "a minimum schedule has one selected mover and one physical hold");
                 const auto member = action->value - 1;
-                corridor.leg(
-                    *actors[member], *actors[1 - member], world.route(member)[++progress[member]]);
+                corridor.leg(*actors[member],
+                             *actors[1 - member],
+                             selected.world.route(member)[++progress[member]],
+                             false,
+                             CorridorReplaySlot{calendar, member});
             }
             require(corridor.left.host.snapshot().state == corridorState(ground, 2)
                         && corridor.right.host.snapshot().state == corridorState(ground, -2)
                         && corridor.left.host.snapshot().time == 10
                         && corridor.right.host.snapshot().time == 10 && corridor.minimumGap > .7
-                        && corridor.memory.tracked.live == 0,
+                        && corridor.memory.tracked.live == 0 && calendar.nextSlot() == 5,
                     "fresh existing permits execute the selected exchange to observed arrival");
             std::printf(
                 "schedule-corridor domain=%s refuge=%zu slots=%zu checks=%llu work=%llu peak=%zu\n",
                 ground ? "ground" : "volume",
                 refuge,
-                report.pathSize - 1,
-                static_cast<unsigned long long>(world.checks),
+                selected.report.pathSize - 1,
+                static_cast<unsigned long long>(selected.world.checks),
                 static_cast<unsigned long long>(planningWork),
-                memory.peak);
+                selected.memory.peak);
         }
     }
+}
+
+void scheduleReplayStale() {
+    for (const bool afterOpen : {false, true}) {
+        SelectedCorridor selected(true, 0);
+        auto calendar = selected.calendar();
+        auto& corridor = selected.corridor;
+        auto mover = corridor.nominate(corridor.left, selected.world.route(0)[1], false);
+        const auto hold = corridor.right.host.snapshot();
+        auto waiter = corridor.nominate(corridor.right, hold.state, false);
+        const std::array members{
+            CoordinationReplayInput{mover.get(), corridor.left.host.snapshot()},
+            CoordinationReplayInput{waiter.get(), hold}};
+        std::array<std::uint64_t, 2> progress;
+        if (afterOpen) {
+            require(calendar.open(members, progress, corridor.work)
+                            == CoordinationReplayStatus::ready
+                        && waiter->propose(hold, Corridor::tick).command,
+                    "open a current slot and prepare its first command without effect");
+        }
+        ++selected.world.version.revision;
+        const auto status = afterOpen ? calendar.approve(1, hold, corridor.work)
+                                      : calendar.open(members, progress, corridor.work);
+        require(status == CoordinationReplayStatus::stale && calendar.nextSlot() == 0
+                    && corridor.left.host.appliedCommands == 0
+                    && corridor.right.host.appliedCommands == 0
+                    && !corridor.left.host.snapshot().owner
+                    && !corridor.right.host.snapshot().owner,
+                "world revision after copying or opening the slot prevents any publication");
+    }
+}
+
+void scheduleReplayReceipts() {
+    for (const bool revise : {false, true}) {
+        SelectedCorridor selected(revise, 0);
+        auto calendar = selected.calendar();
+        auto& corridor = selected.corridor;
+        corridor.leg(
+            corridor.left,
+            corridor.right,
+            selected.world.route(0)[1],
+            false,
+            CorridorReplaySlot{calendar, 0, true, revise ? &selected.world.version : nullptr});
+        require(calendar.nextSlot() == 1 && corridor.left.host.snapshot().time == 2
+                    && corridor.right.host.snapshot().time == 2,
+                "the applied receipt settles one observed slot even if the calendar became stale");
+        auto mover = corridor.nominate(corridor.left, selected.world.route(0)[2], false);
+        const auto hold = corridor.right.host.snapshot();
+        auto waiter = corridor.nominate(corridor.right, hold.state, false);
+        const std::array members{
+            CoordinationReplayInput{mover.get(), corridor.left.host.snapshot()},
+            CoordinationReplayInput{waiter.get(), hold}};
+        std::array<std::uint64_t, 2> progress;
+        const auto expected =
+            revise ? CoordinationReplayStatus::stale : CoordinationReplayStatus::ready;
+        require(calendar.open(members, progress, corridor.work) == expected
+                    && corridor.left.host.physicsSteps == Corridor::ticks
+                    && corridor.right.host.physicsSteps == Corridor::ticks,
+                "only a current calendar can open the next slot after the receipt");
+    }
+}
+
+void scheduleReplayBoundary() {
+    SelectedCorridor selected(true, 0);
+    auto calendar = selected.calendar();
+    auto& corridor = selected.corridor;
+    auto wrongMover = corridor.nominate(corridor.left, selected.world.route(0).back(), false);
+    const auto hold = corridor.right.host.snapshot();
+    const auto otherModel =
+        MovementBuilder(demo::walking({20, 40, 20, 10}, {1, 1, 0})).build({97, 1}).model;
+    require(bool(otherModel), "alternate physical model");
+    const auto prepared = prepareMovement(*otherModel,
+                                          {hold.state, hold.state, hold.body, Corridor::duration},
+                                          corridor.right.world,
+                                          Corridor::checks,
+                                          corridor.work,
+                                          corridor.memory);
+    require(prepared.candidate.has_value(), "different model can realize identical endpoints");
+    MovementExecution waiter(otherModel,
+                             *prepared.candidate,
+                             corridor.right.world,
+                             Corridor::executionSettings,
+                             {97, 2},
+                             corridor.work,
+                             corridor.memory);
+    std::array members{CoordinationReplayInput{wrongMover.get(), corridor.left.host.snapshot()},
+                       CoordinationReplayInput{&waiter, hold}};
+    std::array<std::uint64_t, 2> progress{99, 99};
+    auto forged = selected.path;
+    forged[1].action = SearchAction{2};
+    const auto changed = selected.source.schedule->readSlot(
+        selected.report,
+        std::span<const SearchPathStep>(forged).first(selected.report.pathSize),
+        0,
+        progress,
+        corridor.work);
+    require(changed.status == SearchSourceStatus::invalid && !changed.slot
+                && progress == std::array<std::uint64_t, 2>{99, 99},
+            "a corrupted action cannot change the decoded output");
+    require(calendar.open(members, std::span(progress).first(1), corridor.work)
+                == CoordinationReplayStatus::stateLimit,
+            "caller progress storage has an explicit bound");
+    members[1].observation.time = 1;
+    require(calendar.open(members, progress, corridor.work) == CoordinationReplayStatus::refused,
+            "different observed clocks cannot open a shared slot");
+    members[1].observation = hold;
+    require(calendar.open(members, progress, corridor.work) == CoordinationReplayStatus::ready
+                && calendar.settle(corridor.work) == CoordinationReplayStatus::awaitingBoundary,
+            "a fresh planned slot is not yet an observed arrival");
+    const auto start = corridor.left.host.snapshot();
+    require(wrongMover->propose(start, Corridor::tick).command
+                && calendar.approve(0, start, corridor.work) == CoordinationReplayStatus::refused,
+            "a valid physical command cannot publish a different selected endpoint");
+    require(waiter.propose(hold, Corridor::tick).command.has_value(),
+            "prepared alternate hold command");
+    require(calendar.approve(1, hold, corridor.work) == CoordinationReplayStatus::refused,
+            "same endpoints cannot substitute a different physical model for the hold");
+    auto changedObservation = hold;
+    ++changedObservation.version;
+    require(calendar.approve(1, changedObservation, corridor.work)
+                    == CoordinationReplayStatus::refused
+                && calendar.settle(corridor.work) == CoordinationReplayStatus::awaitingReceipt
+                && calendar.nextSlot() == 0 && corridor.left.host.appliedCommands == 0
+                && corridor.right.host.appliedCommands == 0,
+            "replay cannot publish a changed observation or fabricate a receipt");
 }
 
 void scheduleRefusals() {
@@ -2517,6 +2761,12 @@ int main(int argc, char** argv) {
             scheduleBounds();
         else if (c == "schedule-epochs")
             scheduleEpochs();
+        else if (c == "schedule-replay-stale")
+            scheduleReplayStale();
+        else if (c == "schedule-replay-receipts")
+            scheduleReplayReceipts();
+        else if (c == "schedule-replay-boundary")
+            scheduleReplayBoundary();
         else
             return 2;
         std::printf("navigation following %s passed\n", argv[1]);

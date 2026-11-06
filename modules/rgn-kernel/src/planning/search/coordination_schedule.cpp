@@ -92,6 +92,60 @@ Status CoordinationSchedule::exhaustionStatus() const noexcept {
     return revision() == revision_ ? status : Status::stale;
 }
 
+CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
+                                                    std::span<const SearchPathStep> path,
+                                                    std::size_t index,
+                                                    std::span<std::uint64_t> progress,
+                                                    WorkBudget& work) const noexcept {
+    if (const auto status = health(work); status != Status::ready)
+        return {status, {}};
+    if (report.revision != revision_)
+        return {Status::stale, {}};
+    if (report.status != SearchStatus::found || report.pathSize != path.size() || path.size() < 2
+        || index >= path.size() - 1 || path.size() - 1 > settings_.maximumSlots
+        || path.front().state != SearchState{0} || path.front().action
+        || path.back().state.value / width_ != path.size() - 1
+        || path.back().state.value % width_ != width_ - 1)
+        return {Status::invalid, {}};
+    if (progress.size() < legs_.size())
+        return {Status::stateLimit, {}};
+    const auto from = path[index].state.value;
+    const auto& next = path[index + 1];
+    if (from / width_ != index || from % width_ == width_ - 1 || !next.action
+        || next.action->value > legs_.size())
+        return {Status::invalid, {}};
+    const auto begin = timeAt(index, settings_), end = timeAt(index + 1, settings_);
+    if (!validInterval(begin, end, settings_))
+        return {Status::numericRange, {}};
+    if (!work.consume(legs_.size()) || !work.consume(legs_.size()))
+        return {Status::workLimit, {}};
+
+    // O(A) validation/decode for A members. Caller storage is written only
+    // after the checked arithmetic and revision establish a valid edge.
+    auto target = from + width_;
+    std::optional<std::size_t> mover;
+    if (next.action->value) {
+        mover = static_cast<std::size_t>(next.action->value - 1);
+        std::uint64_t place = 1;
+        for (std::size_t member = 0; member < *mover; ++member)
+            place *= legs_[member] + 1;
+        if ((from % width_ / place) % (legs_[*mover] + 1) == legs_[*mover])
+            return {Status::invalid, {}};
+        target += place;
+    }
+    if (next.state.value != target)
+        return {Status::invalid, {}};
+    if (revision() != revision_)
+        return {Status::stale, {}};
+    auto packed = from % width_;
+    for (std::size_t member = 0; member < legs_.size(); ++member) {
+        progress[member] = packed % (legs_[member] + 1);
+        packed /= legs_[member] + 1;
+    }
+    return {Status::ready,
+            CoordinationSlot{index, begin, end, progress.first(legs_.size()), mover}};
+}
+
 SearchEvaluation CoordinationSchedule::evaluate(SearchState id, WorkContext& context) {
     if (const auto status = health(context.work); status != Status::ready)
         return {status, false, 0};

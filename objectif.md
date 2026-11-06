@@ -93,9 +93,38 @@ plafond et la couverture, et invalide un chemin avant sa copie.
 Les 16 tests ciblés et les SDK passent sur Windows et Linux. Les
 quatre nouvelles catégories passent sous ASan/UBSan.
 
-### Prochaine action
+### P02 — Relire le créneau et attendre les frontières physiques confirmées
 
-Raccorder la lecture d'un créneau copié aux observations et à l'horloge
-de publication. Qualifier une révision après copie, le refus avant
-effet et la réconciliation d'un reçu inconnu sans avancer le calendrier
-tant que les propriétaires physiques n'ont pas confirmé la frontière.
+Le registre fournit le chemin copié. Le propriétaire de calendrier
+décode son arc courant, vérifie sa révision et associe les étapes à
+des états de route déclarés. Il emprunte les propriétaires physiques
+et un espace de taille explicite. Avant effet, il vérifie l'horloge
+commune, le corps, l'observation et le programme de début préparé.
+Chaque étape et maintien est lié à la révision de son modèle déclaré.
+Des extrémités égales seules ne décrivent pas une attente immobile.
+L'hôte garde le contrôle atomique du permis et de l'application.
+Le calendrier n'avance qu'avec une arrivée confirmée pour chaque
+corps, au même instant et à l'état attendu. Un reçu inconnu ou un
+permis mal confirmé reste à régler par le propriétaire existant.
+
+La révision périme une nouvelle publication mais ne supprime pas
+un effet ni le règlement de son reçu. Garder l'index dans chaque
+agent permettrait des avances désynchronisées. Refaire le protocole
+de reçu doublerait l'autorité. Un curseur borné observe les résultats
+du propriétaire de mouvement sans les fabriquer. Les états de route
+complets, l'ordre temporel et les effets incertains motivent ces gardes.
+[LaValle, §7.1](https://lavalle.pl/planning/ch7.pdf),
+[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+### Validation de P02 et clôture
+
+[D98](docs/kernel.md#coordination-slot-replay) rejoue les cinq
+créneaux du goulet. Il refuse la révision après copie, les mauvaises
+frontières et un reçu sans permis. Un effet déjà appliqué est réglé
+une seule fois, même si le calendrier est devenu périmé entre-temps.
+Les 19 tests et le consommateur installé passent sous Windows et
+Linux. Quatre catégories passent sous ASan/UBSan.
+
+La tranche T20a est qualifiée pour les routes déclarées et les
+créneaux sérialisés. Le freinage anticipé du groupe reste ouvert.

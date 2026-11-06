@@ -7048,9 +7048,68 @@ les contrôles fixes et les données hôtes hors mesure. Les essais de
 goulet changent à la fois le rôle et la stratégie. Le tableau ne
 mesure donc pas leur effet séparé. Une révision pendant le contrôle
 d'arc ou avant la copie invalide le résultat. Le raccord d'un chemin
-déjà copié à la publication et à la réconciliation reste à qualifier.
+déjà copié à la publication et à la réconciliation est traité dans
+[D98](#coordination-slot-replay).
 
 Les 16 tests ciblés et les consommateurs des SDK installés passent sous
 Windows et Linux. Les quatre nouvelles catégories passent sous ASan/UBSan.
 Les mesures concordent sur les deux OS. Formatage et nommage vérifiés.
 Voir les [commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="coordination-slot-replay"></a>
+
+## Publication des créneaux et reçus confirmés — T20a/D98
+
+`CoordinationSchedule::readSlot` relit un arc du chemin copié sous sa
+révision. Il vérifie l'indice, le successeur encodé, l'action et le
+temps. Le résultat décode la progression de tous les corps dans
+l'espace fourni. Une erreur de format, de révision ou de quota laisse
+cet espace intact. Le coût est O(A) pour A membres, sans allocation.
+
+`CoordinationReplay` emprunte les routes physiques déclarées, le
+chemin copié et un emplacement par corps. Il ouvre un créneau avec
+des observations synchronisées à l'ancre prévue et un propriétaire
+prêt par corps. Chaque étape et chaque maintien nomment une révision
+de modèle. Avant `submit`, le curseur vérifie le début réellement
+préparé, le corps, la révision du modèle, les états complets et
+l'horloge. L'hôte garde le contrôle atomique du permis et des effets.
+L'ouverture coûte O(A²) comparaisons bornées pour distinguer corps et
+propriétaires sans index alloué. L'approbation coûte O(1) et la lecture
+des arrivées O(A), hors opérations des propriétaires physiques.
+
+Un reçu inconnu ou dépourvu du permis correspondant conserve le
+créneau ouvert. Le curseur attend les arrivées confirmées par les
+`MovementExecution` existants. Elles doivent porter des observations
+plus récentes, au même temps et aux états attendus. Une révision
+invalide une prochaine publication. Le règlement d'un effet déjà
+appliqué demeure possible sous la même autorité. Un calendrier sans
+créneau peut être épuisé sans produire d'arrivée physique.
+
+Le curseur garde un seul index pour la frontière du groupe. Il évite
+un index par agent qui pourrait progresser sur des reçus différents.
+L'horloge et les états suivent les hypothèses de suivi et de calendrier
+explicite des sources. La réconciliation reprend l'identité de l'effet
+original selon le protocole existant.
+[LaValle, §7.1](https://lavalle.pl/planning/ch7.pdf),
+[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796),
+[RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
+
+Le goulet D97 rejoue son calendrier complet au sol et en volume.
+Le corpus refuse une révision après copie ou après préparation du
+premier début. Il refuse aussi un mauvais successeur, des horloges
+distinctes, un changement d'observation et la substitution d'un
+modèle ayant pourtant les mêmes extrémités. Dans le cas de reçu
+inconnu, l'effet terminal a lieu une fois. Un reçu sans permis ne
+fait pas avancer l'index. La réconciliation confirme le reçu initial
+et avance exactement d'un créneau. Si le calendrier a changé pendant
+cette attente, le créneau réglé reste confirmé et le suivant est refusé.
+
+Les 19 tests ciblés et le consommateur du SDK installé passent sur
+Windows et Linux. Le goulet et les trois catégories de rejeu passent
+sous ASan/UBSan. Formatage et nommage sont vérifiés. Voir la
+[portée reproductible](../tools/test/DEVELOPMENT.md).
+
+T20a est qualifiée pour les routes déclarées et les créneaux
+sérialisés. Le corpus physique porte sur le goulet à deux corps.
+Le cas à trois corps est un oracle de recherche. Les fenêtres de
+bascule et le freinage anticipé d'un groupe ont leur propre portée.

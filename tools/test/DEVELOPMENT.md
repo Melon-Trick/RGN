@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+T20a/D98 couvre la lecture du calendrier et les frontières de publication.
+Cibler `^rgn[.](kernel-build-contract$|coordination-schedule-|corridor-|coordination-(permit|permit-receipt|receipts|epochs)$|coordination-group-(rotation|conflicts|receipts)$)`
+sous Windows et Linux. Rejouer `schedule-corridor`, `schedule-replay-stale`,
+`schedule-replay-receipts` et `schedule-replay-boundary` dans
+`rgn.navigation-following-sanitized`. Réutiliser les SDK existants.
+
 T20a/D97 couvre la sélection de créneaux sérialisés sous horizon et quota.
 Cibler `^rgn[.](kernel-build-contract$|coordination-schedule-|corridor-|coordination-(permit|permit-receipt|receipts|epochs)$|coordination-group-(rotation|conflicts|receipts)$)`
 sous Windows et Linux. Rejouer `schedule-corridor`, `schedule-refusals`,

@@ -37,6 +37,10 @@ struct CoordinationScheduleSettings {
     std::uint64_t maximumSlots;
 };
 struct CoordinationScheduleBuild;
+struct CoordinationSlotRead {
+    SearchSourceStatus status;
+    std::optional<CoordinationSlot> slot;
+};
 
 // Implicit schedule of ordered legs with at most one moving member per slot.
 // Start at state zero. Action zero is a joint hold; member i uses action i+1.
@@ -56,6 +60,19 @@ public:
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
     SearchSourceStatus exhaustionStatus() const noexcept override;
+    std::span<const std::uint64_t> legCounts() const noexcept {
+        return legs_;
+    }
+    double clockTolerance() const noexcept {
+        return settings_.clockTolerance;
+    }
+    // Read an edge of the unchanged, complete copied path from this report.
+    // Decoded progress borrows caller storage. Refusals leave it unchanged.
+    [[nodiscard]] CoordinationSlotRead readSlot(const SearchReport&,
+                                                std::span<const SearchPathStep>,
+                                                std::size_t index,
+                                                std::span<std::uint64_t> progress,
+                                                WorkBudget&) const noexcept;
 
 private:
     CoordinationSchedule(CoordinationScheduleWorld&,
