@@ -52,6 +52,9 @@ bool known(SteeringStatus status) {
         case SteeringStatus::missingRegionCandidate:
         case SteeringStatus::missingFormationTarget:
         case SteeringStatus::noInterception:
+        case SteeringStatus::trailSampleLimit:
+        case SteeringStatus::discontinuousTrail:
+        case SteeringStatus::insufficientTrail:
             return true;
     }
     return false;

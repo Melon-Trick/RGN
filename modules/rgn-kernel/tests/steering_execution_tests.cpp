@@ -2674,6 +2674,99 @@ void followOffsetRefusals() {
     }
 }
 
+void trailMotion(bool ground) {
+    Fixture f(ground);
+    configureRendezvous(f);
+    constexpr Vec3 first{1, 0, 0};
+    const auto second = ground ? Vec3{0, 0, 1} : Vec3{0, 1, 0};
+    const auto start = f.host.current.time;
+    const auto leaderAt = [&](double time) {
+        const auto age = time - start;
+        return age <= 1 ? first * age : first + second * (age - 1);
+    };
+    f.host.current.state.position = leaderAt(start - 1);
+    f.host.current.state.velocity = first;
+    SteeringTrailResult resolved;
+    constexpr std::uint64_t phases = 16;
+    double peakPositionError = 0;
+    for (std::uint64_t phase = 0; phase < phases; ++phase) {
+        const auto time = f.host.current.time;
+        const SteeringEpoch epoch{f.host.steeringFrame(), time};
+        const std::array samples{SteeringTrailSample{leaderAt(time - 1.5), time - 1.5},
+                                 SteeringTrailSample{leaderAt(time - 1), time - 1},
+                                 SteeringTrailSample{leaderAt(time - .5), time - .5},
+                                 SteeringTrailSample{leaderAt(time), time}};
+        const SteeringTrailObservation trail{samples, epoch.frame, {8, phase + 1}, 1};
+        resolved = resolveSteeringTrail(trail, epoch, {1, 1.5, .5, 4}, f.work);
+        require(resolved.status == SteeringStatus::ready && resolved.target
+                    && resolved.target->position == leaderAt(time - 1),
+                "the trail follows the observed legs through the corner");
+        if (phase == 3) {
+            const auto headingOffset = leaderAt(time) - second;
+            require((resolved.target->position - headingOffset).length() > .5,
+                    "the recent path keeps the target on the previous leg after the leader turns");
+        }
+        f.composition.target = resolved.target->view();
+        if (phase == 0)
+            retainLocalPhase(f);
+        else
+            advanceLocalPhase(f);
+        const auto& observed = f.host.current;
+        require(observed.owner == grant && observed.time == time + .5
+                    && bool(observed.state.support) == ground,
+                "an observed trace advances under one owner with the domain's support");
+        peakPositionError = std::max(
+            peakPositionError, (observed.state.position - leaderAt(observed.time - 1)).length());
+    }
+    const auto& end = f.host.current;
+    const auto finalError = (end.state.position - leaderAt(end.time - 1)).length();
+    const auto finalRateError = (end.state.velocity - second).length();
+    require(peakPositionError < .5 && finalError < .01 && finalRateError < .01
+                && f.host.sweeps == phases,
+            "the observed follower turns, settles on the second leg and validates all sweeps");
+    std::printf("%s trail peak_position_error=%.6f final_position_error=%.6f velocity_error=%.6f\n",
+                ground ? "ground" : "volume",
+                peakPositionError,
+                finalError,
+                finalRateError);
+    require(f.execution->requestInterruption().event == ExecutionEvent::interruptionRequested,
+            "the trail follower stops through the existing owner");
+    checkBoundaryStop(f);
+}
+
+void trailRefusals() {
+    for (const bool blocked : {false, true}) {
+        Fixture f;
+        configureRendezvous(f);
+        if (blocked)
+            f.host.wall = .125;
+        const auto time = f.host.current.time;
+        const SteeringEpoch epoch{f.host.steeringFrame(), time};
+        const std::array samples{SteeringTrailSample{{1, 0, 0}, time - .5},
+                                 SteeringTrailSample{{2, 0, 0}, time}};
+        const SteeringTrailObservation trail{samples, epoch.frame, {8, 1}, 1};
+        const auto resolved = resolveSteeringTrail(trail, epoch, {1, .5, 1, 2}, f.work);
+        require(resolved.status == SteeringStatus::ready && resolved.target,
+                "a valid trace supplies the target");
+        f.composition.target = resolved.target->view();
+        if (blocked) {
+            const auto collision = f.build();
+            require(collision.status == MovementStatus::refused
+                        && collision.refusal == MovementRefusal::collision && f.host.sweeps == 1
+                        && !f.execution && !f.host.current.owner,
+                    "the trace cannot authorize a shortcut through a wall");
+        } else {
+            retainLocalPhase(f);
+            const auto resolutions = f.host.resolutions;
+            const auto stale = continueLocal(f, f.host.current);
+            require(stale.preparation.status == MovementStatus::stale && !stale.proposal.command
+                        && f.host.resolutions == resolutions,
+                    "an expired point cannot authorize another phase");
+            checkBoundaryStop(f);
+        }
+    }
+}
+
 void continuationRefusals() {
     Fixture lost;
     seekDirect(lost);
@@ -3363,6 +3456,12 @@ int main(int argc, char** argv) {
             followOffsetMotion(false);
         else if (category == "follow-offset-refusals")
             followOffsetRefusals();
+        else if (category == "trail-ground")
+            trailMotion(true);
+        else if (category == "trail-volume")
+            trailMotion(false);
+        else if (category == "trail-refusals")
+            trailRefusals();
         else if (category == "plane-realization")
             planeRealization();
         else if (category == "plane-capability")

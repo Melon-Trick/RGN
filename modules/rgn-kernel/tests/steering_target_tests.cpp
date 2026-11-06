@@ -300,6 +300,90 @@ void validity() {
     f.epoch.frame = {};
     status(f.evaluate(work), SteeringStatus::invalidInput);
 }
+void trailGeometry() {
+    const SteeringEpoch epoch{{7, 1}, 4};
+    const SourceRevision revision{42, 3};
+    std::array samples{SteeringTrailSample{{-2, 0, 0}, 1},
+                       SteeringTrailSample{{0, 0, 0}, 2},
+                       SteeringTrailSample{{0, 0, 2}, 3},
+                       SteeringTrailSample{{0, 0, 2}, 4}};
+    SteeringTrailObservation trail{samples, epoch.frame, revision, 2};
+    WorkBudget work(20);
+    const auto check = [&](double lag, Vec3 position, Vec3 velocity) {
+        const auto result = resolveSteeringTrail(trail, epoch, {lag, 3, 2, 4}, work);
+        require(result.status == SteeringStatus::ready && result.target && result.target->motion
+                    && near(result.target->position, position)
+                    && near(result.target->motion->velocity, velocity)
+                    && result.target->motion->timeModel == SteeringTargetTimeModel::instantaneous
+                    && result.target->motion->frame == epoch.frame
+                    && result.target->motion->observation == revision
+                    && result.target->motion->sampledAt == epoch.time
+                    && result.target->motion->validUntil == epoch.time,
+                "the owned point follows chronological arclength and carries a fresh epoch");
+    };
+    check(1, {0, 0, 1}, {0, 0, 2});
+    check(2, {}, {0, 0, 2});
+    check(3, {-1, 0, 0}, {2, 0, 0});
+    trail.advanceSpeed = 0;
+    check(4, {-2, 0, 0}, {});
+    require(work.used() == work.limit(), "one base and one credit per sample");
+
+    const auto tiny = std::numeric_limits<double>::denorm_min();
+    const std::array shortSegment{SteeringTrailSample{{}, 3},
+                                  SteeringTrailSample{{tiny, tiny, 0}, 4}};
+    trail.samples = shortSegment;
+    trail.advanceSpeed = 1;
+    WorkBudget shortWork(3);
+    const auto shortTarget = resolveSteeringTrail(trail, epoch, {tiny, 1, 1, 2}, shortWork);
+    const auto diagonal = std::sqrt(.5);
+    require(shortTarget.target && shortTarget.target->motion
+                && near(shortTarget.target->motion->velocity, {diagonal, diagonal, 0}),
+            "a subnormal segment still has a unit tangent at the requested speed");
+}
+
+void trailContracts() {
+    const SteeringEpoch epoch{{7, 1}, 4};
+    std::array samples{SteeringTrailSample{{0, 0, 0}, 1},
+                       SteeringTrailSample{{1, 0, 0}, 2},
+                       SteeringTrailSample{{2, 0, 0}, 4}};
+    SteeringTrailObservation trail{samples, epoch.frame, {42, 1}, 1};
+    const SteeringTrailSettings limits{.5, 3, 1, 3};
+    WorkBudget work(100);
+    const auto rejected = [&](SteeringStatus expected, const SteeringTrailSettings& settings) {
+        const auto result = resolveSteeringTrail(trail, epoch, settings, work);
+        require(result.status == expected && !result.target, "typed failure without a target");
+    };
+    rejected(SteeringStatus::invalidSettings, {0, 3, 1, 3});
+    rejected(SteeringStatus::trailSampleLimit, {.5, 3, 1, 2});
+    rejected(SteeringStatus::staleTarget, {.5, 2, 1, 3});
+    rejected(SteeringStatus::insufficientTrail, {3, 3, 1, 3});
+    rejected(SteeringStatus::discontinuousTrail, {.5, 3, .75, 3});
+    trail.samples = std::span{samples}.last(1);
+    rejected(SteeringStatus::insufficientTrail, limits);
+    trail.samples = samples;
+    ++trail.frame.revision;
+    rejected(SteeringStatus::incompatibleFrame, limits);
+    trail.frame = epoch.frame;
+    samples.back().time = 3;
+    rejected(SteeringStatus::staleTarget, limits);
+    samples.back().time = epoch.time;
+    samples.front().time = samples[1].time;
+    rejected(SteeringStatus::invalidInput, limits);
+    samples.front().time = 1;
+    samples.front().position.x = -std::numeric_limits<double>::max();
+    samples[1].position.x = std::numeric_limits<double>::max();
+    rejected(SteeringStatus::numericRange, {.5, 3, std::numeric_limits<double>::max(), 3});
+    samples.front().position = samples[1].position = samples.back().position;
+    trail.advanceSpeed = 0;
+    rejected(SteeringStatus::insufficientTrail, limits);
+
+    WorkBudget shortGrant(3);
+    const auto capped = resolveSteeringTrail(trail, epoch, limits, shortGrant);
+    require(capped.status == SteeringStatus::workLimit && !capped.target && shortGrant.exhausted()
+                && shortGrant.used() == 1,
+            "a short grant cannot start scanning the borrowed samples");
+}
+
 void regionSelection() {
     const Vec3 position{10, 20, 30};
     const SteeringEpoch epoch{{7, 1}, 2};
@@ -1333,6 +1417,10 @@ int main(int argc, char** argv) {
             offsetValidity();
         else if (name == "region-selection")
             regionSelection();
+        else if (name == "trail-geometry")
+            trailGeometry();
+        else if (name == "trail-contracts")
+            trailContracts();
         else if (name == "region-contracts")
             regionContracts();
         else if (name == "wander-sampling")

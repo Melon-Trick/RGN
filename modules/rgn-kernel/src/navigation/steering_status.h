@@ -20,6 +20,7 @@ inline MovementStatus movementStatus(SteeringStatus status) {
         case SteeringStatus::missingRegionCandidate:
         case SteeringStatus::missingFormationTarget:
         case SteeringStatus::missingFieldSample:
+        case SteeringStatus::insufficientTrail:
             return MovementStatus::missingData;
         case SteeringStatus::staleTarget:
         case SteeringStatus::staleFacing:
@@ -27,10 +28,12 @@ inline MovementStatus movementStatus(SteeringStatus status) {
             return MovementStatus::stale;
         case SteeringStatus::incompatibleFrame:
         case SteeringStatus::incompatibleInterval:
+        case SteeringStatus::discontinuousTrail:
             return MovementStatus::invalidInput;
         case SteeringStatus::invalidSettings:
             return MovementStatus::invalidSettings;
         case SteeringStatus::termLimit:
+        case SteeringStatus::trailSampleLimit:
             return MovementStatus::phaseLimit;
         case SteeringStatus::workLimit:
             return MovementStatus::workLimit;

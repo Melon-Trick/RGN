@@ -338,6 +338,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25q](docs/kernel.md#moving-target-follow-offset) qualifie le maintien
   d'un décalage local sur un repère mobile par composition, avec refus
   d'une continuation expirée ou bloquée et freinage sous la même autorité.
+  [T25r](docs/kernel.md#observed-target-trail) qualifie la cible à distance
+  curviligne dans la trace hôte bornée et son suivi au virage en Ground et
+  Volume, avec refus physique et repli après expiration.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

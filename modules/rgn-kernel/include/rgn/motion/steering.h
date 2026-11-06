@@ -308,7 +308,10 @@ enum class SteeringStatus {
     missingRegionCandidate,
     missingFormationTarget,
     missingFieldSample,
-    noInterception
+    noInterception,
+    trailSampleLimit,
+    discontinuousTrail,
+    insufficientTrail
 };
 struct SteeringInterception {
     Vec3 position;
@@ -351,6 +354,33 @@ struct SteeringOffsetResult {
                                                          Vec3 localOffset,
                                                          SteeringEpoch expected,
                                                          WorkBudget&) noexcept;
+struct SteeringTrailSample {
+    Vec3 position;
+    double time;
+};
+struct SteeringTrailObservation {
+    // One immutable window in frame, strictly ordered from oldest to newest.
+    // Begin a new window after a discontinuity such as a teleport.
+    std::span<const SteeringTrailSample> samples;
+    SourceRevision frame, revision;
+    double advanceSpeed; // Observed arclength rate at the newest sample, length/time.
+};
+struct SteeringTrailSettings {
+    double distanceBehind, maximumAge, maximumSegmentLength; // Length, time, length.
+    std::size_t maximumSamples;
+};
+struct SteeringTrailResult {
+    SteeringStatus status;
+    std::optional<SteeringTargetObservation> target;
+};
+// Resolve a point behind the newest sample along the observed polyline. The
+// newest time must match expected. At a vertex use the tangent toward newer
+// samples; zero advance speed makes the result stationary. The instantaneous
+// result owns its kinematics and retains no reference to the window.
+[[nodiscard]] SteeringTrailResult resolveSteeringTrail(const SteeringTrailObservation&,
+                                                       SteeringEpoch expected,
+                                                       const SteeringTrailSettings&,
+                                                       WorkBudget&) noexcept;
 // The host evaluated relation at position in this exact epoch. Outside,
 // candidates are the host's acceptable goal points in the same frame, not
 // certificates of traversability. Inside, the candidate span is unused.

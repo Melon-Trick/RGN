@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T25r reconstruit `rgn.steering-target-contracts`,
+`rgn.steering-axes-contracts` et `rgn.steering-execution-contracts`.
+Filtre noyau
+`^rgn[.](steering-target-(trail-.*|region-.*|offset-.*|validity|resources)|steering-axes-(rendezvous-.*|validity|resources)|steering-execution-(trail-.*|rendezvous-.*|follow-offset-.*|continuation-.*|sweep|authority))$`.
+Sous ASan/UBSan, exécuter `trail-geometry` et `trail-contracts`
+dans `rgn.steering-target-sanitized`, puis `trail-ground`,
+`trail-volume` et `trail-refusals` dans `rgn.steering-execution-sanitized`.
+
 T25q reconstruit `rgn.steering-execution-contracts` et réutilise les
 cibles de composition, de géométrie et de réalisation de T25p.
 Filtre noyau

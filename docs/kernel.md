@@ -8451,6 +8451,75 @@ cas passent sous ASan/UBSan. Le formatage et le
 nommage de l'unité de test modifiée sont conformes.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="observed-target-trail"></a>
+
+## Suivi de la trace d'une cible — T25r
+
+TRAIL compose `resolveSteeringTrail` et `rgn.rendezvous`
+sans avance. La fenêtre immuable de l'hôte contient des
+positions du monde et des dates strictement croissantes
+dans un même repère versionné. Le dernier échantillon
+doit correspondre à l'epoch d'évaluation. La révision
+de la fenêtre identifie l'observation de sortie.
+
+`distanceBehind` est une longueur positive mesurée
+le long des segments depuis la tête de la trace.
+`maximumAge` borne l'âge du premier point en unités
+de temps. `maximumSegmentLength` borne chaque segment
+et `maximumSamples` borne la fenêtre entière. L'hôte
+recommence sa fenêtre en cas de téléportation ou de
+discontinuité connue. Une trace trop courte, périmée,
+discontinue ou hors quota ne produit aucune cible.
+
+Le résolveur remonte les segments, ignore ceux de longueur
+nulle et interpole le point demandé. Sur un sommet,
+la tangente va vers les échantillons plus récents.
+La vitesse d'avancement de la tête, fournie par l'hôte
+en longueur par unité de temps, fixe la vitesse le long
+de cette tangente. Une tête arrêtée donne une cible à
+vitesse nulle. Le résultat instantané possède sa position
+et sa vitesse. À la phase suivante, il faut une nouvelle
+fenêtre dont la tête est à l'epoch courant.
+
+Le résolveur consomme un crédit de base puis réserve
+un crédit par échantillon pour valider toute la fenêtre.
+Pour N points, il travaille en O(N) avec O(1) mémoire
+locale, sans allocation ni trace conservée. La normalisation
+du segment sélectionné réutilise la mise à l'échelle de
+`Vec3::unit`, y compris pour des longueurs subnormales.
+L'échantillonnage hôte et le balayage restent à part.
+
+Reynolds suit un point derrière le leader. Nestlinger,
+Rumetshofer et Solmaz utilisent un historique borné pour
+estimer le chemin déjà parcouru. Coulter sélectionne une
+cible sur un chemin échantillonné et décrit l'écart possible
+entre cette cible et le mouvement. L'offset selon le cap
+peut pointer hors de la trace après un virage. Le suivi de
+route complet peut préserver les passages obligatoires
+et les actions de locomotion. Ici, l'hôte déclare une trace
+et le builder vérifie la trajectoire du corps qui la suit.
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Nestlinger et al., Leader-Based Trajectory Following](https://doi.org/10.3390/electronics11121866) ·
+[Coulter, Pure Pursuit Path Tracking](https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm)
+
+Les bancs Ground et Volume suivent deux segments
+perpendiculaires, avec un virage horizontal au sol et une
+montée en Volume. La cible de suivi reste sur le segment
+précédent après le virage de la tête. Seize phases de
+0,5 unité de temps sont balayées sous le même propriétaire.
+Dans les deux bancs, l'écart maximal mesuré aux frontières
+vaut 0,353553 unité de longueur au virage. L'écart final
+vaut 0,000178 en position et 0,000520 en vitesse. Ce
+suivi local peut s'écarter du segment entre deux observations.
+Un mur refuse la proposition avant publication. Un point
+expiré refuse la continuation et le reçu confirme l'arrêt
+selon le repli déjà admis.
+Les cinq nouvelles catégories et 23 régressions passent
+sous Windows et Linux. Les cinq nouveaux cas passent
+sous ASan/UBSan. Le formatage et le nommage des quatre
+unités et deux en-têtes modifiés sont conformes.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

@@ -53,6 +53,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/brake.cpp
     src/motion/steering/algorithms/coast.cpp
     src/motion/steering/algorithms/select_region_target.cpp
+    src/motion/steering/algorithms/select_trail_target.cpp
     src/motion/steering/algorithms/wander.cpp
     src/motion/steering/algorithms/select_random_point.cpp
     src/motion/steering/algorithms/separate.cpp src/motion/steering/algorithms/cohere.cpp
@@ -294,6 +295,7 @@ if(BUILD_TESTING)
             lead-ground lead-volume lead-refusals
             rendezvous-ground rendezvous-volume rendezvous-refusals
             follow-offset-ground follow-offset-volume follow-offset-refusals
+            trail-ground trail-volume trail-refusals
             direct-avoidance-ground direct-avoidance-volume direct-avoidance-refusals
             direct-avoidance-permit direct-avoidance-configuration planar-avoidance planar-endpoint
             reachable-ground reachable-volume reachable-endpoint continuation-ground
@@ -329,6 +331,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.steering-target-contracts PRIVATE RGN::Kernel)
     foreach(category configuration geometry composition validity resources offset-frame offset-validity
             region-selection region-contracts wander-sampling random-point-sampling
+            trail-geometry trail-contracts
             flock-preferences flock-limits formation-center formation-slots formation-revisions
             queue-order queue-braking yield-decisions yield-clearance side-preferences side-validity
             lane-guidance section-contracts overtaking-stages merge-openings field-samples
