@@ -22,14 +22,23 @@ struct LinearNeighborSettings {
     AvoidanceTraceLimits trace;
     double holdDuration;
 };
+struct LinearActor {
+    MovementBody body;
+    Vec3 initial, velocity;
+    BodyBoxes shape;
+};
 
 // Authored development actor. Its position depends only on the physical
 // clock and its own law. It has no execution owner or reciprocal policy.
 class LinearNeighbor final : public ForceTraceGuard {
 public:
-    LinearNeighbor(const BodyBoxes& self, LinearNeighborSettings settings)
+    // Additional actors share the primary actor's clock, source revision
+    // and observation limits. The immutable span outlives this provider.
+    LinearNeighbor(const BodyBoxes& self,
+                   LinearNeighborSettings settings,
+                   std::span<const LinearActor> additional = {})
         : ForceTraceGuard(settings.trace, 0, settings.holdDuration), self_(self),
-          settings_(std::move(settings)) {}
+          settings_(std::move(settings)), additional_(additional) {}
     LinearNeighbor(const LinearNeighbor&) = delete;
     LinearNeighbor& operator=(const LinearNeighbor&) = delete;
 
@@ -47,10 +56,14 @@ public:
     }
 
     std::optional<MovementObservation> observe(double time) const noexcept {
+        return observeActor(settings_.body, settings_.initial, settings_.velocity, time);
+    }
+
+private:
+    std::optional<MovementObservation>
+    observeActor(MovementBody body, Vec3 initial, Vec3 velocity, double time) const noexcept {
         if (!std::isfinite(time) || time < 0)
             return {};
-        const auto initial = settings_.initial;
-        const auto velocity = settings_.velocity;
         const Vec3 position{std::fma(velocity.x, time, initial.x),
                             std::fma(velocity.y, time, initial.y),
                             std::fma(velocity.z, time, initial.z)};
@@ -60,10 +73,54 @@ public:
         // O(1) arithmetic and state, with one version per distinct sampled time.
         const auto version = std::bit_cast<std::uint64_t>(time == 0 ? 0. : time) + 1;
         return MovementObservation{
-            settings_.body, settings_.source, version, time, {position, velocity, {}, 0}, {}};
+            body, settings_.source, version, time, {position, velocity, {}, 0}, {}};
     }
 
-private:
+    bool validSpeed(Vec3 velocity) const noexcept {
+        const auto speed = settings_.population.maximumActorSpeed;
+        const auto square = [](double value) {
+            return interval_detail::mul({value, value}, {value, value});
+        };
+        const auto squared = interval_detail::add(
+            interval_detail::add(square(velocity.x), square(velocity.y)), square(velocity.z));
+        const auto limit = square(speed);
+        return std::isfinite(speed) && speed >= 0 && squared.valid() && limit.valid()
+               && squared.hi <= limit.lo;
+    }
+
+    static std::optional<NeighborObservation> snapshotActor(const MovementObservation& peer,
+                                                            const BodyBoxes& shape) noexcept {
+        // The physical law is affine. Enclose its exact position around the
+        // rounded FMA sample before adding hitboxes. Fixed 3D, O(1) work/scratch.
+        using interval_detail::down;
+        using interval_detail::up;
+        const auto p = peer.state.position;
+        const auto center =
+            Aabb::fromCorners({down(p.x), down(p.y), down(p.z)}, {up(p.x), up(p.y), up(p.z)});
+        const auto box = center ? outerBodyBox(*center, shape.envelope()) : std::nullopt;
+        if (!box)
+            return {};
+        return NeighborObservation{peer, *box, NeighborKnowledge::linearVelocity, {}};
+    }
+
+    AvoidancePopulationBuild publish(std::span<const NeighborObservation> observations,
+                                     double time,
+                                     WorkContext& context) const {
+        const auto built = NeighborPopulationBuilder()
+                               .observations(observations)
+                               .build({{settings_.populationIdentity, ++snapshots_},
+                                       settings_.trace.frame,
+                                       time,
+                                       settings_.observationsUntil.value_or(time),
+                                       settings_.coverage},
+                                      settings_.neighbors,
+                                      context.work,
+                                      context.memory);
+        if (!built.source)
+            return {built.status, {}};
+        return AvoidancePopulation::prepare(built.source, settings_.population, context.work);
+    }
+
     AvoidancePopulationBuild population(const MovementObservation& self,
                                         WorkContext& context) const override {
         if (!context.work.consume(1))
@@ -75,16 +132,7 @@ private:
             return {NeighborStatus::invalidSettings, {}};
         if (!observationsAvailable(self.time))
             return {NeighborStatus::stale, {}};
-        const auto speed = settings_.population.maximumActorSpeed;
-        const auto square = [](double value) {
-            return interval_detail::mul({value, value}, {value, value});
-        };
-        const auto velocity = settings_.velocity;
-        const auto squared = interval_detail::add(
-            interval_detail::add(square(velocity.x), square(velocity.y)), square(velocity.z));
-        const auto limit = square(speed);
-        if (!std::isfinite(speed) || speed < 0 || !squared.valid() || !limit.valid()
-            || squared.hi > limit.lo)
+        if (!validSpeed(settings_.velocity))
             return {NeighborStatus::invalidSettings, {}};
         const auto peer = observe(self.time);
         if (!peer || snapshots_ == std::numeric_limits<std::uint64_t>::max())
@@ -92,37 +140,44 @@ private:
         const auto position = self.state.position;
         const auto center = Aabb::fromCorners(position, position);
         const auto selfBox = center ? outerBodyBox(*center, self_.envelope()) : std::nullopt;
-        // The peer's physical law is the affine line. Enclose its exact
-        // position around the rounded FMA sample before adding its hitboxes.
-        // Fixed three coordinates, O(1) time and scratch.
-        using interval_detail::down;
-        using interval_detail::up;
-        const auto p = peer->state.position;
-        const auto peerCenter =
-            Aabb::fromCorners({down(p.x), down(p.y), down(p.z)}, {up(p.x), up(p.y), up(p.z)});
-        const auto peerBox =
-            peerCenter ? outerBodyBox(*peerCenter, settings_.shape.envelope()) : std::nullopt;
-        if (!selfBox || !peerBox)
+        const auto primary = snapshotActor(*peer, settings_.shape);
+        if (!selfBox || !primary)
             return {NeighborStatus::numericRange, {}};
         const std::array observations{
-            NeighborObservation{self, *selfBox, NeighborKnowledge::linearVelocity, {}},
-            NeighborObservation{*peer, *peerBox, NeighborKnowledge::linearVelocity, {}}};
-        const auto built = NeighborPopulationBuilder()
-                               .observations(observations)
-                               .build({{settings_.populationIdentity, ++snapshots_},
-                                       settings_.trace.frame,
-                                       self.time,
-                                       cutoff.value_or(self.time),
-                                       settings_.coverage},
-                                      settings_.neighbors,
-                                      context.work,
-                                      context.memory);
-        if (!built.source)
-            return {built.status, {}};
-        return AvoidancePopulation::prepare(built.source, settings_.population, context.work);
+            NeighborObservation{self, *selfBox, NeighborKnowledge::linearVelocity, {}}, *primary};
+        if (additional_.empty())
+            return publish(observations, self.time, context);
+        const auto limit = settings_.neighbors.maximumActors;
+        if (limit < observations.size() || additional_.size() > limit - observations.size())
+            return {NeighborStatus::actorLimit, {}};
+        if (!context.work.consume(additional_.size()))
+            return {NeighborStatus::workLimit, {}};
+        // O(P) work and quota-backed scratch for P additional affine samples,
+        // excluding the index build. The common two-body path uses the stack.
+        std::pmr::vector<NeighborObservation> stream(&context.memory);
+        const auto count = observations.size() + additional_.size();
+        if (count > stream.max_size())
+            return {NeighborStatus::memoryLimit, {}};
+        try {
+            stream.reserve(count);
+        } catch (const std::bad_alloc&) {
+            return {NeighborStatus::allocationFailure, {}};
+        }
+        stream.insert(stream.end(), observations.begin(), observations.end());
+        for (const auto& actor : additional_) {
+            if (!validSpeed(actor.velocity))
+                return {NeighborStatus::invalidSettings, {}};
+            const auto motion = observeActor(actor.body, actor.initial, actor.velocity, self.time);
+            const auto snapshot = motion ? snapshotActor(*motion, actor.shape) : std::nullopt;
+            if (!snapshot)
+                return {NeighborStatus::numericRange, {}};
+            stream.push_back(*snapshot);
+        }
+        return publish(stream, self.time, context);
     }
     const BodyBoxes& self_;
     const LinearNeighborSettings settings_;
+    const std::span<const LinearActor> additional_;
     mutable std::uint64_t snapshots_{};
     bool boundsRevoked_{};
 };

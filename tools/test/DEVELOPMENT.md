@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+T25e reconstruit `rgn.steering-target-contracts`,
+`rgn.steering-axes-contracts`, `rgn.steering-execution-contracts`
+et `rgn.studio-force`. Filtres noyau
+`^rgn[.](steering-target-(overtaking-|merge-|side-|queue-|lane-|section-|composition$)|steering-axes-plane-|steering-execution-continuation-)`
+et Studio
+`^rgn[.]studio-force-(overtaking-|merge-|side-|queue-|lane-|corridor-|local-|external-motion$)`.
+Sous ASan/UBSan, exécuter `overtaking-stages` et
+`merge-openings` dans `rgn.steering-target-sanitized`,
+puis `overtaking-motion`, `merge-motion` et `merge-blocked`
+dans `rgn.studio-force-sanitized`.
+
 T25d reconstruit `rgn.steering-target-contracts`,
 `rgn.steering-axes-contracts`, `rgn.steering-execution-contracts`
 et `rgn.studio-force`. Filtres noyau

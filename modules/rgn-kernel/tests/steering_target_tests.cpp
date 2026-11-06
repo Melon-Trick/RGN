@@ -6,6 +6,7 @@
 #include <rgn/motion/passing_side.h>
 #include <rgn/motion/queue.h>
 #include <rgn/motion/steering_section.h>
+#include <rgn/motion/traffic_steering.h>
 #include <rgn/motion/yield.h>
 #include "support/tracking_resource.h"
 #include <array>
@@ -1116,6 +1117,96 @@ void sectionContracts() {
     require(badTarget.status == SteeringStatus::incompatibleAxis && !badTarget.preference,
             "the host target must also be inside the section");
 }
+
+void overtakingStages() {
+    NeighborhoodFixture f;
+    const SteeringGuideEpoch epoch{{f.frame, 2}, {151, 1}};
+    const SteeringFrameObservation frame{
+        {}, {1, 0, 0}, {0, 1, 0}, {}, {}, epoch.steering, epoch.guide};
+    const SideGuide guide{frame, -1.5, 1.5};
+    const OvertakeSettings settings{1.25, .25, .25, {.75, .125}};
+    std::array actors{f.actor(1, {}), f.actor(2, {1, 0, 0}, {.25, 0, 0})};
+    const auto evaluate = [&](WorkBudget& work) {
+        const auto population = f.make(actors);
+        const TrafficObservation observed{
+            actors.front().observation, 0, population.source()->description().revision, epoch};
+        return evaluateOvertake(population, guide, observed, 1, SteeringSide::left, settings, work);
+    };
+    WorkBudget work(14), limited(3);
+    const auto shifting = evaluate(work);
+    const auto refusedQuota = evaluate(limited);
+    actors.front() = f.actor(1, {.25, 0, -.75});
+    const auto passing = evaluate(work);
+    // The reference point has passed, but the rear of the body has not.
+    actors.front() = f.actor(1, {1.125, 0, -.75});
+    const auto stillPassing = evaluate(work);
+    actors.front() = f.actor(1, {1.625, 0, -.75});
+    const auto returning = evaluate(work);
+    require(
+        shifting.preference && shifting.preference->stage == TrafficStage::shiftToPass
+            && std::get<SteeringVelocityTarget>(shifting.preference->drive.target).velocity.x == .25
+            && refusedQuota.status == SteeringStatus::workLimit && !refusedQuota.preference
+            && passing.preference && passing.preference->stage == TrafficStage::pass
+            && std::get<SteeringVelocityTarget>(passing.preference->drive.target).velocity.x == 1.25
+            && stillPassing.preference && stillPassing.preference->stage == TrafficStage::pass
+            && returning.preference && returning.preference->stage == TrafficStage::returnToLane
+            && returning.preference->normal
+            && returning.preference->normal->target.signedDistance == 0 && work.used() == 14,
+        "side separation and then full longitudinal clearance release the next steering stage");
+    actors.back().observation.state.velocity.x = 1.125;
+    WorkBudget other(4);
+    const auto noAdvantage = evaluate(other);
+    require(noAdvantage.status == SteeringStatus::ready && !noAdvantage.preference,
+            "a marginal speed difference does not propose a maneuver");
+}
+
+void mergeOpenings() {
+    NeighborhoodFixture f;
+    const SteeringGuideEpoch epoch{{f.frame, 2}, {151, 1}};
+    const SteeringFrameObservation frame{
+        {}, {1, 0, 0}, {0, 1, 0}, {}, {}, epoch.steering, epoch.guide};
+    const SideGuide guide{frame, -1.5, 1.5};
+    const MergeSettings settings{1, 1.5, .125, 1};
+    std::array actors{f.actor(1, {0, 0, .5}, {.25, 0, 0}),
+                      f.actor(2, {2, 0, 0}, {.5, 0, 0}),
+                      f.actor(3, {-2, 0, 0}, {1, 0, 0})};
+    WorkBudget work(32), shortWork(2);
+    const auto evaluate = [&](WorkBudget& credits, bool stale = false) {
+        const auto population = f.make(actors);
+        auto revision = population.source()->description().revision;
+        if (stale)
+            ++revision.revision;
+        return evaluateMerge(population,
+                             guide,
+                             {actors.front().observation, 0, revision, epoch},
+                             {1, 2},
+                             settings,
+                             credits);
+    };
+    const auto matching = evaluate(work);
+    const auto shortOpening = evaluate(shortWork);
+    const auto stale = evaluate(work, true);
+    actors.front().observation.state.velocity.x = .75;
+    const auto joining = evaluate(work);
+    actors.back() = f.actor(3, {-1.375, 0, 0}, {1.75, 0, 0});
+    actors[1] = f.actor(2, {1.375, 0, 0}, {.125, 0, 0});
+    const auto closing = evaluate(work);
+    actors.back() = f.actor(3, {-.75, 0, 0}, {.125, 0, 0});
+    const auto tight = evaluate(work);
+    actors.back().knowledge = NeighborKnowledge::positionOnly;
+    const auto unknown = evaluate(work);
+    require(
+        matching.preference && matching.preference->stage == TrafficStage::matchFlow
+            && !matching.preference->normal
+            && std::get<SteeringVelocityTarget>(matching.preference->drive.target).velocity.x == .75
+            && joining.preference && joining.preference->stage == TrafficStage::joinFlow
+            && joining.preference->normal && shortOpening.status == SteeringStatus::workLimit
+            && !shortOpening.preference && stale.status == SteeringStatus::staleTarget
+            && !stale.preference && closing.status == SteeringStatus::ready && !closing.preference
+            && tight.status == SteeringStatus::ready && !tight.preference
+            && unknown.status == SteeringStatus::missingTargetMotion && !unknown.preference,
+        "merge checks both neighbors, matches their speed, and refuses stale or closing openings");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1170,6 +1261,10 @@ int main(int argc, char** argv) {
             laneGuidance();
         else if (name == "section-contracts")
             sectionContracts();
+        else if (name == "overtaking-stages")
+            overtakingStages();
+        else if (name == "merge-openings")
+            mergeOpenings();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

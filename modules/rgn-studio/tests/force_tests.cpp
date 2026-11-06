@@ -9,6 +9,7 @@
 #include <rgn/motion/formation.h>
 #include <rgn/motion/passing_side.h>
 #include <rgn/motion/steering_section.h>
+#include <rgn/motion/traffic_steering.h>
 #include <rgn/motion/queue.h>
 #include <rgn/motion/yield.h>
 #include <rgn/navigation/navigation.h>
@@ -213,6 +214,7 @@ struct LocalSetup {
     double peerDistance{6};
     const ForceTraceGuard* traceGuard{};
     std::optional<SteeringPlaneSettings> plane{};
+    std::size_t maximumNeighbors{1};
 };
 
 struct LocalFixture {
@@ -244,28 +246,29 @@ struct LocalFixture {
                                        : demonstration::flying({4, 10, 6, 2}, {1, 0, 0}, 20))
                     .build({125, 1})
                     .model) {
-        NavigationSettings settings{std::string(searchAlgorithms::aStar),
-                                    {1, 1, 8192},
-                                    {65536, 1e-7, 1e-7},
-                                    {2, 65536, 65536},
-                                    {1e-6, 1e-6, 1e-6, .125, 65536},
-                                    65536,
-                                    {},
-                                    SteeringSettings{1.5,
-                                                     8,
-                                                     0,
-                                                     1,
-                                                     setup.plane ? 2U : 1U,
-                                                     0,
-                                                     setup.flee,
-                                                     {},
-                                                     setup.range,
-                                                     {},
-                                                     {},
-                                                     setup.plane},
-                                    {},
-                                    {},
-                                    AvoidancePhaseSettings{frame, 1e-6, 1, 16}};
+        NavigationSettings settings{
+            std::string(searchAlgorithms::aStar),
+            {1, 1, 8192},
+            {65536, 1e-7, 1e-7},
+            {2, 65536, 65536},
+            {1e-6, 1e-6, 1e-6, .125, 65536},
+            65536,
+            {},
+            SteeringSettings{1.5,
+                             8,
+                             0,
+                             1,
+                             setup.plane ? 2U : 1U,
+                             0,
+                             setup.flee,
+                             {},
+                             setup.range,
+                             {},
+                             {},
+                             setup.plane},
+            {},
+            {},
+            AvoidancePhaseSettings{frame, 1e-6, setup.maximumNeighbors, 16}};
         auto result = NavigationConfigurationBuilder()
                           .common(settings, {126, 1})
                           .requestPolicy({})
@@ -1755,6 +1758,218 @@ void corridorBlocked() {
     }
 }
 
+TrafficObservation trafficObservation(const MovementObservation& observed,
+                                      const AvoidancePopulation& population) {
+    return {observed,
+            0,
+            population.source()->description().revision,
+            {{LocalFixture::frame, observed.time}, {152, 1}}};
+}
+
+SteeringFrameObservation trafficFrame(Vec3 origin, SteeringGuideEpoch epoch) {
+    return {origin, {1, 0, 0}, {0, 1, 0}, {}, {}, epoch.steering, epoch.guide};
+}
+
+void advanceTraffic(LocalFixture& f,
+                    const AvoidancePopulation& population,
+                    const TrafficPreference& preference,
+                    const MovementObservation& before) {
+    f.intent = preference.composition();
+    const AvoidancePhaseInput avoidance{population, 0, {}, nullptr, true, f.plane};
+    if (!f.execution) {
+        const auto built = f.prepare(avoidance);
+        if (built.status != MovementStatus::ready)
+            std::fprintf(stderr,
+                         "traffic first stage=%d status=%d refusal=%d\n",
+                         int(preference.stage),
+                         int(built.status),
+                         int(built.refusal));
+        require(built.status == MovementStatus::ready && f.execution, "admit traffic phase");
+        f.tick(ExecutionEvent::began);
+    } else {
+        const auto next = f.builder.continueSteeringExecution(*f.execution,
+                                                              f.world,
+                                                              f.model,
+                                                              f.registry,
+                                                              f.intent,
+                                                              before,
+                                                              .5,
+                                                              &avoidance,
+                                                              f.world.boundaryPermit());
+        if (next.preparation.status != MovementStatus::ready)
+            std::fprintf(stderr,
+                         "traffic continuation stage=%d status=%d refusal=%d\n",
+                         int(preference.stage),
+                         int(next.preparation.status),
+                         int(next.preparation.refusal));
+        require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                    && next.proposal.command->execution() == LocalFixture::grant,
+                "continue under the same receipt owner");
+        f.settle(*next.proposal.command, ExecutionEvent::began);
+    }
+    f.advancePhase(true);
+}
+
+void overtakingMotion() {
+    for (const bool ground : {true, false}) {
+        const BodyBoxes shape(Vec3{.2, .2, .2});
+        auto config = localNeighbor(ground, {}, 3.25);
+        config.velocity = {.2, 0, 0};
+        config.population.maximumActorSpeed = 1.5;
+        config.population.horizon = 1.25;
+        const LinearNeighbor stream(shape, config);
+        LocalSetup setup;
+        setup.plane = SteeringPlaneSettings{.5};
+        setup.traceGuard = &stream;
+        LocalFixture f(ground, {}, 12, setup);
+        const auto origin = f.host.snapshot().state.position;
+        const OvertakeSettings settings{1.5, .2, 2.4, {2.75, .2}};
+        const auto side = ground ? SteeringSide::left : SteeringSide::right;
+        bool shifted{}, passed{}, returned{};
+        std::uint64_t work{};
+        for (unsigned phase = 0; phase < 24; ++phase) {
+            const auto before = f.host.snapshot();
+            const auto snapshot = f.population();
+            require(snapshot.population.has_value(), "overtake uses the physical actor snapshot");
+            const auto& population = *snapshot.population;
+            const auto observed = trafficObservation(before, population);
+            const auto frame = trafficFrame(origin, observed.guide);
+            const auto used = f.navigation.used();
+            const auto choice = evaluateOvertake(
+                population, {frame, -3.25, 3.25}, observed, 1, side, settings, f.navigation);
+            work += f.navigation.used() - used;
+            require(choice.preference.has_value(), "overtaking preference is available");
+            const auto stage = choice.preference->stage;
+            if (stage == TrafficStage::shiftToPass) {
+                require(!passed && !returned, "shift before passing");
+                shifted = true;
+            } else if (stage == TrafficStage::pass) {
+                require(shifted && !returned, "pass only after lateral clearance");
+                passed = true;
+            } else {
+                const auto& peer = population.source()->observations()[1].envelope;
+                const auto body = observedBodyBox(f);
+                require(stage == TrafficStage::returnToLane && passed && body
+                            && body->minimum().x - peer.maximum().x >= settings.returnGap,
+                        "return after the complete body passes the moving peer");
+                returned = true;
+            }
+            advanceTraffic(f, population, *choice.preference, before);
+            const auto after = f.host.snapshot();
+            require(after.owner == LocalFixture::grant && bool(after.state.support) == ground,
+                    "overtaking keeps its owner and contact model");
+            if (returned && std::abs(after.state.position.z - origin.z) < .25)
+                break;
+        }
+        const auto end = settleSpatialStop(f);
+        const auto peer = stream.observe(end.time);
+        require(shifted && passed && returned && !end.owner && end.state.velocity == Vec3{}
+                    && std::abs(end.state.position.z - origin.z) < .25 && peer
+                    && end.state.position.x > peer->state.position.x + settings.returnGap,
+                "the agent returns to the original lane and settles at rest ahead");
+        std::printf("overtake %s guide_work=%llu steps=%llu\n",
+                    ground ? "ground" : "volume",
+                    static_cast<unsigned long long>(work),
+                    static_cast<unsigned long long>(f.host.physicsSteps));
+    }
+}
+
+void mergingMotion(bool blocked) {
+    for (const bool ground : {true, false}) {
+        const double y = ground ? 0 : 5;
+        const BodyBoxes shape(Vec3{.2, .2, .2});
+        auto config = localNeighbor(ground, {}, 3.25);
+        config.initial.z = -1;
+        config.velocity = {.5, 0, 0};
+        config.population.maximumActorSpeed = 1.5;
+        config.population.horizon = 1.25;
+        config.neighbors.maximumActors = 3;
+        config.trace.maximumNeighbors = 2;
+        const std::array rear{LinearActor{{3}, {-3.25, y, -1}, {.5, 0, 0}, shape}};
+        const LinearNeighbor stream(shape, config, rear);
+        LocalSetup setup;
+        setup.plane = SteeringPlaneSettings{.85};
+        setup.traceGuard = &stream;
+        setup.maximumNeighbors = 2;
+        if (blocked)
+            setup.velocity = config.velocity;
+        LocalFixture f(ground, {}, 12, setup);
+        const auto origin = f.host.snapshot().state.position;
+        if (blocked)
+            f.scene.physics.obstacles = {
+                *Aabb::fromCorners(origin + Vec3{-.5, -.5, -.6}, origin + Vec3{1, .5, -.28})};
+        const MergeSettings settings{1, 1.5, .125, .5};
+        std::uint64_t work{};
+        unsigned completedPhases{};
+        bool readjusted{}, inserted{};
+        for (unsigned phase = 0; phase < (blocked ? 1U : 10U); ++phase) {
+            const auto before = f.host.snapshot();
+            const auto snapshot = f.population();
+            require(snapshot.population.has_value(), "merge observes both independent actors");
+            const auto& population = *snapshot.population;
+            const auto observed = trafficObservation(before, population);
+            const auto frame = trafficFrame(origin + Vec3{0, 0, -1}, observed.guide);
+            const auto used = f.navigation.used();
+            const auto choice = evaluateMerge(
+                population, {frame, -1.8, 1.8}, observed, {1, 2}, settings, f.navigation);
+            work += f.navigation.used() - used;
+            const bool aligned = std::abs(before.state.velocity.x - .5) <= settings.speedTolerance;
+            require(choice.preference
+                        && choice.preference->stage
+                               == (aligned ? TrafficStage::joinFlow : TrafficStage::matchFlow)
+                        && bool(choice.preference->normal) == aligned,
+                    "match speed before selecting the lane's lateral axis");
+            if (blocked) {
+                f.intent = choice.preference->composition();
+                const auto result = f.prepare({population, 0, {}, nullptr, true, f.plane});
+                require(result.status == MovementStatus::refused
+                            && result.refusal == MovementRefusal::collision && !f.execution
+                            && f.host.physicsSteps == 0 && f.host.appliedCommands == 0,
+                        "a moving opening does not override physical obstruction");
+                break;
+            }
+            advanceTraffic(f, population, *choice.preference, before);
+            ++completedPhases;
+            const auto after = f.host.snapshot();
+            const auto body = observedBodyBox(f);
+            const auto front = stream.observe(after.time);
+            const auto rearX =
+                std::fma(rear.front().velocity.x, after.time, rear.front().initial.x);
+            require(body && front && after.owner == LocalFixture::grant
+                        && bool(after.state.support) == ground
+                        && front->state.position.x - .2 - body->maximum().x >= settings.minimumGap
+                        && body->minimum().x - rearX - .2 >= settings.minimumGap,
+                    "the admitted body retains both margins and the same owner");
+            if (aligned) {
+                require(after.state.position.z < before.state.position.z,
+                        "the observed body moves into the lane once its speed is aligned");
+            } else if (phase == 0) {
+                require(after.state.position.z == origin.z
+                            && std::abs(after.state.velocity.x - .5) <= settings.speedTolerance,
+                        "initial speed matching stays in the original lane");
+            } else {
+                readjusted = true;
+            }
+            if (aligned && std::abs(after.state.position.z - frame.origin.z) < .18
+                && std::abs(after.state.velocity.x - .5) <= settings.speedTolerance) {
+                inserted = true;
+                break;
+            }
+        }
+        if (!blocked) {
+            const auto end = settleSpatialStop(f);
+            require(readjusted && inserted && !end.owner && end.state.velocity == Vec3{}
+                        && std::abs(end.state.position.z - (origin.z - 1)) < .25
+                        && work == 3 * completedPhases,
+                    "settle after entering the moving stream");
+            std::printf("merge %s guide_work=%llu steps=%llu\n",
+                        ground ? "ground" : "volume",
+                        static_cast<unsigned long long>(work),
+                        static_cast<unsigned long long>(f.host.physicsSteps));
+        }
+    }
+}
+
 void avoidRegionExit() {
     for (const bool ground : {true, false}) {
         LocalFixture f(ground);
@@ -2790,6 +3005,12 @@ int main(int argc, char** argv) {
             corridorHandoff();
         else if (category == "corridor-blocked")
             corridorBlocked();
+        else if (category == "overtaking-motion")
+            overtakingMotion();
+        else if (category == "merge-motion")
+            mergingMotion(false);
+        else if (category == "merge-blocked")
+            mergingMotion(true);
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

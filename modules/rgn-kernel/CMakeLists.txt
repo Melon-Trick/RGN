@@ -58,6 +58,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/keep_side.cpp src/motion/steering/algorithms/passing_side.cpp
     src/motion/steering/algorithms/lane_follow.cpp src/motion/steering/algorithms/lane_center.cpp
     src/motion/steering/algorithms/corridor_follow.cpp
+    src/motion/steering/algorithms/overtake.cpp src/motion/steering/algorithms/merge.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -112,6 +113,7 @@ install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h inclu
     include/rgn/motion/yield.h
     include/rgn/motion/passing_side.h
     include/rgn/motion/steering_section.h
+    include/rgn/motion/traffic_steering.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
@@ -299,7 +301,7 @@ if(BUILD_TESTING)
             region-selection region-contracts wander-sampling random-point-sampling
             flock-preferences flock-limits formation-center formation-slots formation-revisions
             queue-order queue-braking yield-decisions yield-clearance side-preferences side-validity
-            lane-guidance section-contracts)
+            lane-guidance section-contracts overtaking-stages merge-openings)
         add_test(NAME "rgn.steering-target-${category}" COMMAND rgn.steering-target-contracts "${category}")
         set_tests_properties("rgn.steering-target-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

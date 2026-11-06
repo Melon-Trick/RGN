@@ -7438,6 +7438,79 @@ aussi sous ASan et UBSan. Le formatage et le nommage des
 fichiers touchés sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="traffic-steering"></a>
+
+## Dépassement et insertion — T25e
+
+L'hôte choisit les rôles dans une population datée et
+fournit le guide de voie sous sa révision. Les deux
+résolveurs vérifient l'observation exacte du corps et
+les vitesses des voisins sélectionnés. Une décision
+ready sans préférence indique que la manœuvre ne peut
+pas être proposée avec ces données. L'hôte conserve
+la responsabilité de l'intention et de son repli.
+
+OVERTAKE vérifie l'avantage de vitesse configuré et
+compose le côté demandé avec MOVE_VELOCITY. Le corps
+se décale à la vitesse longitudinale du voisin tant
+que les projections latérales se recouvrent. Une
+séparation observée autorise la préférence de croisière.
+Le retour vers le centre attend l'écart configuré entre
+le devant du voisin et l'arrière du corps qui dépasse.
+La taille de l'enveloppe entre dans les deux tests.
+Les crédits sont au nombre de quatre pour le passage
+ou l'approche et de deux pour le retour.
+
+MERGE prend l'ouverture déclarée entre un voisin avant
+et un voisin arrière. Avec l'écart minimal `g`, les
+écarts mesurés `d_a` et `d_r`, les vitesses `v_a` et `v_r`
+et l'horizon `h`, la plage longitudinale est l'intersection
+de `[0, maximumSpeed]` et de
+`[v_r - (d_r - g)/h, v_a + (d_a - g)/h]`.
+Les deux écarts doivent aussi suffire à l'instant
+observé. Le résolveur borne la vitesse moyenne des
+voisins à cette plage. Il ajoute MAINTAIN_PLANE
+lorsque la vitesse observée est assez proche de la
+consigne selon la tolérance configurée. Le calcul
+prend trois crédits. Les deux modes travaillent en
+O(1) temps et mémoire, sans allocation ni parcours
+de la population, une fois le snapshot publié.
+
+La plage estime un déplacement à vitesse constante.
+L'hôte limite la phase d'insertion à l'horizon configuré
+et réévalue les rôles aux frontières. L'admission utilise
+la population complète et contrôle les mouvements
+accessibles, les gabarits, les obstacles et le repli
+physique. Aucun voisin n'est réputé céder ni réserver
+l'ouverture. Une préférence sur le seul prédécesseur
+omettrait l'arrière de l'ouverture. Une coordination
+par permis peut offrir davantage de garanties lorsque
+les participants ont déjà pris des engagements.
+[Kesting et al., MOBIL](https://www.mtreiber.de/publications/MOBIL_TRB.pdf) ·
+[Milanés et Shladover, Handling Cut-In Vehicles](https://doi.org/10.1080/15472450.2015.1016023) ·
+[FHWA, Merging Behavior](https://www.fhwa.dot.gov/publications/research/safety/16057/index.cfm) ·
+[Van den Berg et al., ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf)
+
+Dans le banc de forces, le dépassement utilise un
+décalage latéral minimal de 2,75 unités et un écart de
+retour de 2,4 unités sous la borne commune des vitesses.
+Les acteurs indépendants ont leur propre loi de mouvement.
+Sur support et en volume, chaque dépassement prend
+66 crédits de décision et 79 pas physiques, arrêt compris.
+L'insertion entre deux voisins prend 15 crédits et 22 pas.
+L'évitement peut modifier la vitesse réellement appliquée.
+Le test observe un nouvel ajustement avant de reprendre
+le mouvement latéral et conserve les deux écarts.
+Les tests refusent une ouverture insuffisante, qui se
+referme, ou périmée. Un obstacle refuse une insertion
+par ailleurs admissible en projection.
+
+Les cinq nouvelles catégories et 28 régressions ciblées
+passent sous Windows et Linux. Les cinq nouvelles
+catégories passent aussi sous ASan et UBSan. Le formatage,
+le nommage et les 126 entrées du catalogue sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73
