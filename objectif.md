@@ -5,86 +5,48 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T20b : qualifier le freinage d'un groupe engagé
+## Tâche courante — T20c : retirer un permis sans perdre la protection en cours
 
 ### Contexte et exigences
 
-U02, U07 et U19 demandent une coordination compatible avec les
-mouvements et les limites propres à chaque corps. [D62](docs/kernel.md#coordination-contingency)
-qualifie une branche de freinage préparée pour un corps. Le groupe
-synchronisé [D65](docs/kernel.md#coordination-group-lifecycle) sait
-régler une demande d'arrêt à l'endpoint nominal au repos.
-[D98](docs/kernel.md#coordination-slot-replay) attend les frontières
-observées avant de changer de créneau. Il reste à qualifier le choix
-et l'admission d'une branche de freinage avant l'endpoint d'un groupe
-engagé, sous un contrat physique et temporel explicite.
+U02, U03, U07 et U19 demandent une coordination compatible avec les
+mouvements physiques déclarés et l'état observé. Le
+[permis D61](docs/kernel.md#coordination-permits) lie l'admission et le
+reçu. [D62](docs/kernel.md#coordination-contingency) protège une
+dépendance jusqu'à sa frontière et [D99](docs/kernel.md#coordination-group-braking)
+vérifie le remplacement atomique de branches à une frontière commune.
+Une révocation de politique doit fermer les nouveaux départs. Une
+application déjà possible peut encore devoir être réconciliée et sa
+protection physique doit rester active jusqu'à une frontière prouvée.
 
 ### Travail et critères de fin
 
-1. Auditer `MovementContingency`, le vérificateur continu et la
-   transaction de groupe. Relever les instants de bascule représentables,
-   les preuves réutilisables et le propriétaire du choix.
-2. Proposer une première tranche bornée pour une frontière déclarée.
-   Vérifier le freinage jusqu'au repos et le maintien suivant, avec les
-   corps, les trajectoires déjà engagées et les acteurs externes sous
-   couverture. Conserver l'application atomique hôte et les reçus
-   individuels. Distinguer l'arrêt à l'endpoint, la branche anticipée
-   et la couverture insuffisante.
-3. Qualifier trois à cinq catégories ciblées. Couvrir une bascule
-   réalisable, une séparation ou un maintien impossibles, une
-   révision et un reçu inconnu. Vérifier les quotas, la restitution
-   des ressources et le résultat observé sous Windows, Linux et
-   ASan/UBSan.
+1. Tracer l'offre, l'effet, le reçu et la libération dans
+   `MovementPhasePermit`, `MovementExecution` et l'hôte de forces.
+   Identifier le propriétaire de la révocation et les états où la
+   phase peut encore avoir produit un effet.
+2. Raccorder le retrait explicite au propriétaire existant. Refuser un
+   permis retiré avant effet. Si l'effet est possible ou confirmé,
+   conserver les protections et la réconciliation jusqu'à une
+   frontière observée. Distinguer un retrait de politique d'une
+   géométrie devenue incompatible avec la preuve physique.
+3. Qualifier trois à cinq catégories ciblées, avant effet, en phase
+   engagée, avec reçu inconnu et avec révision ou quota insuffisant.
+   Vérifier le trajet observé, la libération des protections et la
+   mémoire sur Windows, Linux et ASan/UBSan.
 
 ### Sources à confronter
 
-- La possibilité de s'arrêter dépend de la dynamique du système
-  et de celle des obstacles. [Fraichard et Asama](https://doi.org/10.1163/1568553042674662).
-- L'attente instantanée change les solutions quand l'accélération et
-  la décélération sont bornées. [Ali et Yakovlev](https://arxiv.org/abs/2302.00776).
-- Une trajectoire proposée et une trajectoire engagée ont des rôles
-  distincts en présence de délais. [Kondo et al.](https://arxiv.org/abs/2303.06222).
+- Les contraintes temporelles explicites distinguent les événements et
+  la marge dont ils disposent. [Hönig et al.](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf).
+- La trajectoire engagée conserve un rôle distinct de la proposition
+  suivante en présence de délais. [Kondo et al.](https://arxiv.org/abs/2303.06222).
+- Un résultat de transport inconnu ne permet pas de conclure sur
+  l'effet. [RFC 5531 §5](https://www.rfc-editor.org/rfc/rfc5531.html#section-5).
 
-### P01 — Basculer à une frontière observée commune
+### Prochaine action
 
-`MovementEngagement` ancre chaque branche sur une observation issue
-d'un reçu appliqué. `ForceHost::prepareStop` fournit déjà le freinage
-analytique et son maintien. La transaction de `ForceGroup` prépare
-les changements sur ses copies et possède la publication atomique.
-Le vérificateur commun accepte aussi les traces de continuation à
-partir des engagements observés. Il réutilise la séparation continue,
-les enveloppes des voisins externes et les plafonds existants.
-
-L'hôte choisit explicitement une durée commune avant les endpoints
-nominaux et fournit la population courante. Tous les membres doivent
-demander l'arrêt à la même frontière. Le groupe prépare sur ses copies
-le freinage et le maintien jusqu'à l'échéance. Il valide le corps, le
-support ou la force de maintien, le départ exact et la séparation de
-toutes les traces réellement appliquées. Les effets et les reçus sont
-publiés ensemble. Chaque propriétaire règle son reçu d'interruption
-avec le protocole existant. Aucun arrêt n'est certifié après l'échéance.
-
-Une bascule échelonnée ou mixte aurait besoin de conserver les
-engagements des membres qui continuent et de vérifier les combinaisons
-pendant cette période. Le modèle D62 couvre déjà une alternative
-individuelle sous protection d'un pair. La bascule groupée à une
-frontière commune évite de multiplier les branches pendant une
-transaction sérialisée. La fin nominale au repos de D65 reste une
-opération explicite distincte. L'arrêt instantané ne respecte pas les
-capacités d'un corps mobile. Les références ci-dessus motivent la
-prise en compte de la dynamique, de la durée et des engagements.
-
-### Validation de P01 et clôture
-
-[D99](docs/kernel.md#coordination-group-braking) qualifie les cinq
-catégories sur l'hôte de forces. Trois corps demandent le freinage
-à 0,5 s et sont observés au repos à l'échéance commune de 1 s,
-pour 131 crédits, sur support et en volume. Un suiveur qui empiète
-sur le maintien d'un pair est refusé avant tout effet. Les révisions,
-quotas et reçus sont réglés par la transaction et les propriétaires
-existants. Les 27 tests natifs, quatre tests Studio et le SDK installé
-passent sur chaque OS. Sept catégories passent sous ASan/UBSan.
-
-T20b est qualifiée pour une bascule commune du groupe synchronisé.
-Le retrait de nouveaux permis pendant un effet possible ou engagé
-reste à qualifier.
+Auditer la garde d'admission de l'hôte et sa protection après effet.
+Reproduire une révocation entre proposition et envoi et une révocation
+pendant la réconciliation. Déterminer si le propriétaire actuel suffit
+à l'exprimer avec les identités existantes.
