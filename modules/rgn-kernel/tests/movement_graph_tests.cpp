@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/movement_graph.h>
+#include <rgn/motion/steering_field.h>
 #include <rgn/planning/incremental_search.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/volume_movement.h>
@@ -625,6 +626,64 @@ void validity() {
             "graph owns source/world across caller release");
 }
 }
+namespace {
+template <class Fixture>
+void nativeField(Fixture& fixture) {
+    auto host = world(1, false);
+    const SourceRevision revision{76, 1};
+    const MovementSearchGraph graph(fixture.source, host, checks, revision);
+    WorkBudget buildWork(credits);
+    const auto built =
+        buildDestinationField(graph, {1}, {1024, 1024, 1 << 22}, buildWork, fixture.memory);
+    require(built.field && built.field->size() > 1, "native physical reverse field");
+    const auto secondHandle = *built.field;
+    WorkBudget readWork(credits);
+    WorkContext context{readWork, fixture.memory};
+    const auto step = built.field->lookup({0}, revision, readWork);
+    require(step.step.has_value(), "the original anchor can reach the destination");
+    const auto original = graph.describe(step.step->action, context);
+    require(original.transition.has_value(), "the field action can be described by its owner");
+    const auto direction = (original.transition->request.terminal.position
+                            - original.transition->request.initial.position)
+                               .unit();
+    require(direction.has_value(), "the chosen physical action translates");
+    const auto expected = *direction * .75;
+    for (const auto body : {MovementBody{1}, MovementBody{2}}) {
+        auto state = fixture.initial;
+        state.position.x += body.value == 1 ? 0 : .125;
+        const MovementObservation observed{body, host->version, 1, 2, state, {}};
+        const SteeringFieldObservation current{observed, {{{77, 1}, 2}, revision}};
+        const auto result =
+            followFlowField(secondHandle, graph, {current, {0}}, current, .75, context);
+        require(result.drive
+                    && std::get<SteeringVelocityTarget>(result.drive->target).velocity == expected,
+                "compatible observed bodies use the same original displacement");
+        const MovementObservation arrived{body, host->version, 2, 3, fixture.terminal, {}};
+        const SteeringFieldObservation atRoot{arrived, {{{77, 1}, 3}, revision}};
+        const auto root = followFlowField(secondHandle, graph, {atRoot, {1}}, atRoot, .75, context);
+        require(root.drive
+                    && std::get<SteeringVelocityTarget>(root.drive->target).velocity == Vec3{},
+                "the root is a real zero vector");
+    }
+    const MovementObservation observed{{1}, host->version, 1, 2, fixture.initial, {}};
+    const SteeringFieldObservation current{observed, {{{77, 1}, 2}, revision}};
+    ++host->version.revision;
+    const auto stale = followFlowField(secondHandle, graph, {current, {0}}, current, .75, context);
+    require(stale.status == SteeringStatus::staleTarget && !stale.drive,
+            "a changed physical world revokes the field");
+    std::printf("destination field states=%zu work=%llu resident=%zu peak=%zu\n",
+                built.statistics.states,
+                static_cast<unsigned long long>(built.statistics.work),
+                built.statistics.residentBytes,
+                built.statistics.peakBytes);
+}
+void flowField() {
+    GroundFixture ground;
+    nativeField(ground);
+    VolumeFixture volume;
+    nativeField(volume);
+}
+}
 int main(int argc, char** argv) {
     try {
         if (argc != 2)
@@ -640,6 +699,8 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "validity")
             validity();
+        else if (category == "flow-field")
+            flowField();
         else
             return 2;
         std::printf("PASS movement graph %s\n", argv[1]);

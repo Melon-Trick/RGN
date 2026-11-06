@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+T25f reconstruit `rgn.search-contracts`, `rgn.incremental-contracts`,
+`rgn.movement-graph-contracts`, `rgn.steering-target-contracts` et
+`rgn.studio-force`. Filtres noyau
+`^rgn[.](search-(paths|resources|invalidation)$|dijkstra-|incremental-destination-|movement-graph-(ground|volume|validity|flow-field)$|steering-target-(field-samples|composition|section-contracts)$)`
+et Studio `^rgn[.]studio-force-(field-motion$|lane-motion$|corridor-handoff$|local-)`.
+Sous ASan/UBSan, exécuter `destination-routes` et `destination-resources`
+dans `rgn.incremental-sanitized`, `flow-field` dans
+`rgn.movement-graph-sanitized`, `field-samples` dans
+`rgn.steering-target-sanitized` et `field-motion` dans
+`rgn.studio-force-sanitized`.
+
 T25e reconstruit `rgn.steering-target-contracts`,
 `rgn.steering-axes-contracts`, `rgn.steering-execution-contracts`
 et `rgn.studio-force`. Filtres noyau

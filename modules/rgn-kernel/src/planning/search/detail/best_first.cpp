@@ -186,6 +186,24 @@ public:
         }
         return SearchCopyStatus::copied;
     }
+    SearchReport exportParents(std::pmr::vector<DestinationEntry>& output) {
+        auto result = advance(std::numeric_limits<std::uint64_t>::max());
+        if (result.status != SearchStatus::noPath)
+            return result;
+        // V reached states, O(V) export and compact output. A Dijkstra
+        // parent was settled before the state, even over zero-cost arcs.
+        // The enclosing builder charges both buffers under its live quota.
+        const auto count = records_.size() - 1;
+        if (!work_.consume(count)) {
+            result.status = SearchStatus::workLimit;
+            return result;
+        }
+        output.reserve(count);
+        for (const auto& [state, record] : records_)
+            if (record.parent)
+                output.push_back({{state}, {*record.parent, *record.action}});
+        return result;
+    }
 
 private:
     void exhausted() noexcept {
@@ -339,5 +357,15 @@ std::unique_ptr<SearchQuery> makeBestFirst(SearchRanking ranking,
                                            std::pmr::memory_resource& upstream) {
     assert(ranking);
     return std::make_unique<BestFirst>(ranking, source, start, work, limits, upstream);
+}
+SearchReport exhaustBestFirst(SearchRanking ranking,
+                              SearchSpace& source,
+                              SearchState root,
+                              WorkBudget& work,
+                              SearchLimits limits,
+                              std::pmr::memory_resource& upstream,
+                              std::pmr::vector<DestinationEntry>& output) {
+    BestFirst search(ranking, source, root, work, limits, upstream);
+    return search.exportParents(output);
 }
 } // namespace rgn::search_detail

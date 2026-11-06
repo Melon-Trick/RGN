@@ -9,6 +9,7 @@
 #include <rgn/motion/formation.h>
 #include <rgn/motion/passing_side.h>
 #include <rgn/motion/steering_section.h>
+#include <rgn/motion/steering_field.h>
 #include <rgn/motion/traffic_steering.h>
 #include <rgn/motion/queue.h>
 #include <rgn/motion/yield.h>
@@ -1970,6 +1971,106 @@ void mergingMotion(bool blocked) {
     }
 }
 
+class FieldEdgeSource final : public MovementSource {
+public:
+    FieldEdgeSource(std::shared_ptr<const MovementModel> model,
+                    MovementState from,
+                    MovementState to)
+        : edge_{{0}, {1}, {1}, std::move(model), {from, to, {1}, 2}} {}
+    SourceRevision revision() const noexcept override {
+        return {154, 1};
+    }
+    SearchPresence presence(SearchState id, WorkContext&) override {
+        return {SearchSourceStatus::ready, id.value <= 1};
+    }
+    MovementNodeResult state(SearchState id, WorkContext&) override {
+        if (id.value > 1)
+            return {SearchSourceStatus::invalid, {}};
+        return {SearchSourceStatus::ready,
+                id.value == 0 ? edge_.request.initial : edge_.request.terminal};
+    }
+    SearchSourceStatus expand(SearchState id, MovementTransitionSink& sink, WorkContext&) override {
+        return emit(id == edge_.from, sink);
+    }
+    SearchSourceStatus
+    incoming(SearchState id, MovementTransitionSink& sink, WorkContext&) override {
+        return emit(id == edge_.target, sink);
+    }
+    MovementLookup describe(SearchAction action, WorkContext&) override {
+        return action == edge_.action ? MovementLookup{SearchSourceStatus::ready, edge_}
+                                      : MovementLookup{SearchSourceStatus::invalid, {}};
+    }
+
+private:
+    SearchSourceStatus emit(bool incident, MovementTransitionSink& sink) const {
+        return !incident || sink.offer(edge_) ? SearchSourceStatus::ready
+                                              : SearchSourceStatus::invalid;
+    }
+    const MovementTransition edge_;
+};
+
+void fieldMotion() {
+    for (const bool ground : {true, false}) {
+        LocalFixture f(ground);
+        const auto initial = f.host.snapshot();
+        auto goal = initial.state;
+        goal.position = goal.position + Vec3{.75, ground ? 0. : .375, 0};
+        const SourceRevision revision{155, 1};
+        const auto source = std::make_shared<FieldEdgeSource>(f.model, initial.state, goal);
+        // The local fixture outlives this graph; the adapter borrows its actual scene.
+        const auto scene = std::shared_ptr<MovementWorld>(&f.scene, [](MovementWorld*) {});
+        const MovementSearchGraph graph(source, scene, {65536, 1e-7, 1e-7}, revision);
+        const auto built = buildDestinationField(graph, {1}, {8, 8, 65536}, f.navigation, f.memory);
+        require(built.field && built.field->size() == 2, "build one physically checked field edge");
+        WorkContext context{f.navigation, f.memory};
+        for (unsigned phase = 0; phase < 3; ++phase) {
+            const auto before = f.host.snapshot();
+            const SteeringFieldObservation observed{before,
+                                                    {{LocalFixture::frame, before.time}, revision}};
+            const bool atGoal = before.state.position.x - initial.state.position.x >= .5;
+            const auto result =
+                ground ? followSurfaceFlow({observed, atGoal ? Vec3{0, 1, 0} : Vec3{.8, 1, 0}},
+                                           {observed, {1}, {0, 1, 0}},
+                                           observed,
+                                           f.navigation)
+                       : followFlowField(*built.field,
+                                         graph,
+                                         {observed, {atGoal ? 1U : 0U}},
+                                         observed,
+                                         .9,
+                                         context);
+            require(result.drive.has_value() && atGoal == (phase == 2),
+                    "sample a new location from observed progress");
+            f.intent = {};
+            f.intent.drive = result.drive;
+            if (phase == 0) {
+                f.firstPhase();
+            } else {
+                const auto next = f.continuePhase(true);
+                require(next.preparation.status == MovementStatus::ready && next.proposal.command
+                            && next.proposal.command->execution() == LocalFixture::grant,
+                        "resampling the field keeps the original command owner");
+                f.settle(*next.proposal.command, ExecutionEvent::began);
+                f.advancePhase(true);
+            }
+            const auto after = f.host.snapshot();
+            require(
+                after.owner == LocalFixture::grant && bool(after.state.support) == ground
+                    && after.state.position.x > before.state.position.x
+                    && (ground ? after.state.position.y == initial.state.position.y
+                               : after.state.position.y > before.state.position.y)
+                    && (phase < 2 || after.state.velocity == Vec3{}),
+                "observed motion follows the support or climbs before the zero field brakes it");
+        }
+        const auto end = settleSpatialStop(f);
+        require(!end.owner && end.state.velocity == Vec3{},
+                "the field stop settles through the existing owner");
+        std::printf("field %s steps=%llu\n",
+                    ground ? "surface" : "volume",
+                    static_cast<unsigned long long>(f.host.physicsSteps));
+    }
+}
+
 void avoidRegionExit() {
     for (const bool ground : {true, false}) {
         LocalFixture f(ground);
@@ -3011,6 +3112,8 @@ int main(int argc, char** argv) {
             mergingMotion(false);
         else if (category == "merge-blocked")
             mergingMotion(true);
+        else if (category == "field-motion")
+            fieldMotion();
         else if (category == "avoid-region-exit")
             avoidRegionExit();
         else if (category == "avoid-region-detour")

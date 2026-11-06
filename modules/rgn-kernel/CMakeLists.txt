@@ -20,6 +20,7 @@ set(kernelSources src/world/geometry.cpp
     src/planning/search/detail/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/algorithms/a_star.cpp src/planning/search/algorithms/dijkstra.cpp
     src/planning/search/changes.cpp src/planning/search/coordination_schedule.cpp
+    src/planning/search/destination_field.cpp
     src/planning/incremental/registry.cpp src/planning/incremental/algorithms/lpa_star.cpp
     src/planning/incremental/algorithms/d_star_lite.cpp src/planning/incremental/algorithms/d_star.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp
@@ -59,6 +60,8 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/lane_follow.cpp src/motion/steering/algorithms/lane_center.cpp
     src/motion/steering/algorithms/corridor_follow.cpp
     src/motion/steering/algorithms/overtake.cpp src/motion/steering/algorithms/merge.cpp
+    src/motion/steering/algorithms/flow_field.cpp src/motion/steering/algorithms/vector_field.cpp
+    src/motion/steering/algorithms/surface_flow.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -96,6 +99,7 @@ install(FILES include/rgn/world/ground.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR
 install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
+install(FILES include/rgn/planning/destination_field.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
     include/rgn/planning/coordination_schedule.h
     include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
@@ -114,6 +118,7 @@ install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h inclu
     include/rgn/motion/passing_side.h
     include/rgn/motion/steering_section.h
     include/rgn/motion/traffic_steering.h
+    include/rgn/motion/steering_field.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
@@ -301,7 +306,7 @@ if(BUILD_TESTING)
             region-selection region-contracts wander-sampling random-point-sampling
             flock-preferences flock-limits formation-center formation-slots formation-revisions
             queue-order queue-braking yield-decisions yield-clearance side-preferences side-validity
-            lane-guidance section-contracts overtaking-stages merge-openings)
+            lane-guidance section-contracts overtaking-stages merge-openings field-samples)
         add_test(NAME "rgn.steering-target-${category}" COMMAND rgn.steering-target-contracts "${category}")
         set_tests_properties("rgn.steering-target-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -356,7 +361,7 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.dstar-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     target_link_libraries(rgn.incremental-contracts PRIVATE RGN::Kernel)
-    foreach(category repair updates resources validity composition)
+    foreach(category repair updates resources validity composition destination-routes destination-resources)
         add_test(NAME "rgn.incremental-${category}" COMMAND rgn.incremental-contracts "${category}")
         set_tests_properties("rgn.incremental-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -396,7 +401,7 @@ if(BUILD_TESTING)
     add_executable(rgn.movement-graph-contracts tests/movement_graph_tests.cpp)
     target_link_libraries(rgn.movement-graph-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.movement-graph-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category ground volume repair resources validity)
+    foreach(category ground volume repair resources validity flow-field)
         add_test(NAME "rgn.movement-graph-${category}" COMMAND rgn.movement-graph-contracts "${category}")
         set_tests_properties("rgn.movement-graph-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

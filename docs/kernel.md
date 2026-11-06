@@ -7511,6 +7511,85 @@ catégories passent aussi sous ASan et UBSan. Le formatage,
 le nommage et les 126 entrées du catalogue sont vérifiés.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="steering-fields"></a>
+
+## Champs de destination, vectoriels et tangents — T25f
+
+Le champ de destination énumère les arcs entrants du
+graphe révisable avec le Dijkstra existant. La direction
+de recherche est inverse. Les actions publiées conservent
+leur orientation et leurs coûts physiques d'origine.
+Le choix utilise la somme exacte des coûts. Parmi les
+choix de même coût, le premier qui établit ce coût est
+conservé. Le successeur a été extrait plus tôt, donc
+les arcs à coût nul ne forment pas de cycle dans la table.
+
+Le constructeur publie uniquement après épuisement
+complet de la source. Le plafond mémoire couvre ensemble
+la recherche et l'export. Le bloc de contrôle du quota
+est rapporté séparément. Une entrée par état atteint
+hors destination suffit. La file, les coûts et les
+références au graphe sont libérés. Pour V états atteints,
+l'export et son tri coûtent O(V log V) opérations en
+plus de la recherche. La table retient O(V) mémoire.
+La lecture effectue O(log V) comparaisons créditées,
+sans allocation ni copie de la table par agent.
+
+FLOW_FIELD utilise une correspondance hôte entre
+l'observation du corps et un état de cette révision.
+L'hôte partage la table entre les corps dont le
+gabarit et les capacités sont compatibles avec le
+graphe. La direction est tirée de l'action canonique.
+Le noyau refuse une action sans translation hors
+destination. La destination donne une consigne nulle.
+Le résultat reste une préférence locale. La réalisation
+contrôle le mouvement du corps réel, et la preuve
+d'arrivée appartient à l'autorité.
+
+VECTOR_FIELD consomme une vitesse hôte au même instant,
+dans le même repère et pour la même observation. Une
+absence de couverture est un refus distinct d'une
+vitesse nulle. SURFACE_FLOW projette cette vitesse sur
+le plan tangent du support courant. La normale est
+fournie par l'hôte. La projection ne présume pas que
+le même support couvre toute la trajectoire. Les deux
+opérations utilisent O(1) temps et mémoire sans allocation.
+Les trois modes passent par MOVE_VELOCITY, les limites
+du profil et les contrôles de trajectoire et de repli.
+
+L'approche réutilise la recherche sur un graphe dirigé,
+comme le motive Dijkstra. Reynolds sépare le suivi de
+champ et la locomotion. Treuille et ses coauteurs montrent
+comment partager un potentiel entre agents. Emerson
+distingue l'intégration des coûts, le cache de champs
+et leur suivi. Une recherche par agent coûterait un
+nouveau parcours du graphe. Un champ dense imposerait
+une grille et sa mémoire. La table couvre une seule
+source finie et complète. Le découpage en tuiles et la
+réparation du champ entre révisions restent à qualifier.
+[Dijkstra, plus court chemin](https://doi.org/10.1007/BF01386390) ·
+[Reynolds, Steering Behaviors](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Treuille et al., Continuum Crowds](https://grail.cs.washington.edu/projects/crowd-flows/78-treuille.pdf) ·
+[Emerson, Flow Field Tiles](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter23_Crowd_Pathfinding_and_Steering_Using_Flow_Field_Tiles.pdf)
+
+| Corpus | États atteints | Crédits de construction | Octets retenus | Pic sous quota |
+|---|---:|---:|---:|---:|
+| Ground | 2 | 356 | 112 | 512 |
+| Volume | 74 | 162 095 | 1 840 | 12 104 |
+
+Deux identités de corps compatibles lisent la même table
+sur chaque source native. Le banc Studio observe le
+suivi tangent sur support et le suivi du champ de
+destination en volume. Chaque parcours règle 12 pas
+physiques, freinage compris. La consigne nulle intervient
+après le changement de zone observé.
+
+Les cinq nouvelles catégories et vingt régressions ciblées
+passent sous Windows et Linux. Les cinq catégories passent
+aussi sous ASan et UBSan. Le formatage, le nommage et le
+catalogue des 126 intentions sont vérifiés.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

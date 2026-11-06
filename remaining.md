@@ -302,6 +302,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T25e](docs/kernel.md#traffic-steering) qualifie le dépassement d'un
   corps plus lent et l'insertion entre deux corps observés. Ground et
   Volume ajustent la vitesse, vérifient les marges et règlent le repli.
+  [T25f](docs/kernel.md#steering-fields) partage un champ de destination
+  sur un graphe borné et compose des champs hôtes datés avec le suivi
+  tangent. Le découpage en tuiles et la réparation du champ restent ouverts.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

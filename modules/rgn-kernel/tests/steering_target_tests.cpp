@@ -6,6 +6,7 @@
 #include <rgn/motion/passing_side.h>
 #include <rgn/motion/queue.h>
 #include <rgn/motion/steering_section.h>
+#include <rgn/motion/steering_field.h>
 #include <rgn/motion/traffic_steering.h>
 #include <rgn/motion/yield.h>
 #include "support/tracking_resource.h"
@@ -1209,6 +1210,41 @@ void mergeOpenings() {
 }
 } // namespace
 
+namespace {
+void fieldSamples() {
+    Fixture f;
+    f.observed.support = MovementSupport{2};
+    const MovementObservation body{{1}, {156, 1}, 1, f.epoch.time, f.observed, {}};
+    const SteeringFieldObservation current{body, {f.epoch, {155, 1}}};
+    const SteeringVectorSample vector{current, Vec3{1, 1, 2}};
+    const SteeringSurfaceSample slope{current, {2}, {0, 1, 1}};
+    WorkBudget work(24), limited(1);
+    const auto spatial = followVectorField(vector, current, work);
+    const auto tangent = followSurfaceFlow(vector, slope, current, work);
+    const auto zero = followVectorField({current, Vec3{}}, current, work);
+    const auto absent = followVectorField({current, {}}, current, work);
+    const auto wrongSupport =
+        followSurfaceFlow(vector, {current, {3}, slope.normal}, current, work);
+    const auto exhausted = followSurfaceFlow(vector, slope, current, limited);
+    auto moved = body;
+    ++moved.version;
+    const auto stale = followVectorField(vector, {moved, current.epoch}, work);
+    const auto otherFrame =
+        followVectorField(vector, {body, {{{99, 1}, body.time}, current.epoch.guide}}, work);
+    require(
+        spatial.drive
+            && std::get<SteeringVelocityTarget>(spatial.drive->target).velocity == *vector.velocity
+            && tangent.drive
+            && near(std::get<SteeringVelocityTarget>(tangent.drive->target).velocity, {1, -.5, .5})
+            && zero.drive && std::get<SteeringVelocityTarget>(zero.drive->target).velocity == Vec3{}
+            && absent.status == SteeringStatus::missingFieldSample && !absent.drive
+            && wrongSupport.status == SteeringStatus::incompatibleAxis && !wrongSupport.drive
+            && exhausted.status == SteeringStatus::workLimit && !exhausted.drive
+            && stale.status == SteeringStatus::staleTarget && !stale.drive
+            && otherFrame.status == SteeringStatus::incompatibleFrame && !otherFrame.drive,
+        "a field separates zero, missing coverage, support and dated samples");
+}
+}
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "one target category");
@@ -1265,6 +1301,8 @@ int main(int argc, char** argv) {
             overtakingStages();
         else if (name == "merge-openings")
             mergeOpenings();
+        else if (name == "field-samples")
+            fieldSamples();
         else
             return 2;
         std::printf("steering target %s passed\n", argv[1]);

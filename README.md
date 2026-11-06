@@ -83,7 +83,7 @@ interactif et Minecraft ne sont pas qualifiés par ces figures. La
 contrôle d'intervalle et douze parcours physiques à trois pas. La bande reste
 une préférence souple, avec un excès fini observé dans deux cas. La
 [couverture des 126 intentions](docs/steering_coverage.csv) distingue les
-treize préférences natives, les recettes, les responsabilités hôtes et les
+préférences natives, les recettes, les responsabilités hôtes et les
 capacités différées. Le [steering multi-axes](docs/kernel.md#steering-multi-axis)
 calcule la distance, la tangente et le cap dans le même appel. La
 [phase locale orientée](docs/kernel.md#steering-oriented-execution)
@@ -99,6 +99,9 @@ par le monde physique courant.
 de la vitesse observée et freine la rotation sans direction valide.
 [LOOK_AHEAD](docs/kernel.md#predicted-facing) suit un déplacement
 prévu par l'hôte avec un horizon borné par le profil.
+Les [champs de steering](docs/kernel.md#steering-fields) partagent le
+guidage vers une destination et composent des vecteurs hôtes datés,
+y compris leur projection sur le support courant.
 Le [raccord d'admission de phase](docs/kernel.md#phase-admission-policy) permet
 de réaliser une vitesse proposée depuis l'observation réelle, avec validation
 physique complète et conservation de l'autorité. Le [service natif de suivi](docs/kernel.md#path-following-native)

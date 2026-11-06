@@ -20,6 +20,10 @@ public:
                         MovementChecks,
                         SourceRevision) noexcept;
     SourceRevision revision() const noexcept override;
+    // Pinned world definition while this view is coherent, otherwise empty.
+    SourceRevision worldRevision() const noexcept {
+        return fault_ == SearchSourceStatus::ready && current() ? worldRevision_ : SourceRevision{};
+    }
     SearchPresence presence(SearchState, WorkContext&) const override;
     SearchSourceStatus
     arcs(SearchState, SearchAdjacency, SearchArcSink&, WorkContext&) const override;

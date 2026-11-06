@@ -20,4 +20,12 @@ std::unique_ptr<SearchQuery> makeDijkstra(SearchSpace& source,
                                           std::pmr::memory_resource& upstream) {
     return makeBestFirst(distanceOnly, source, start, work, limits, upstream);
 }
+SearchReport collectDijkstra(SearchSpace& source,
+                             SearchState root,
+                             WorkBudget& work,
+                             SearchLimits limits,
+                             std::pmr::memory_resource& upstream,
+                             std::pmr::vector<DestinationEntry>& output) {
+    return exhaustBestFirst(distanceOnly, source, root, work, limits, upstream, output);
+}
 } // namespace rgn::search_detail

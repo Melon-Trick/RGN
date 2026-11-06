@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/incremental_search.h>
+#include <rgn/planning/destination_field.h>
 #include "support/tracking_resource.h"
 #include "support/cost_oracle.h"
 #include <algorithm>
@@ -981,6 +982,89 @@ void composition() {
             "different profile graph cannot contaminate another session");
 }
 }
+namespace {
+void destinationRoutes() {
+    Graph graph(6);
+    const auto goal = graph.ids[5];
+    const auto start = graph.ids[0];
+    // The two totals round to 2^53. Only the route via state 2 is cheaper.
+    const double wide = 0x1p53;
+    graph.edge(0, 1, wide);
+    graph.edge(1, 5, 1);
+    graph.edge(0, 2, wide);
+    graph.edge(2, 5, .25);
+    graph.edge(2, 3, 0);
+    graph.edge(3, 2, 0);
+    graph.edge(5, 4, 0); // Reachable FROM the root, with no route TO it.
+    Memory memory;
+    WorkBudget buildWork(credits);
+    auto built = buildDestinationField(graph, goal, {16, 32, 32768}, buildWork, memory);
+    require(built.field && built.field->size() == 5
+                && built.statistics.residentBytes < built.statistics.peakBytes,
+            "one compact directed table remains after reverse traversal");
+    WorkBudget first(32), second(32);
+    const auto shared = *built.field;
+    const auto calls = graph.calls;
+    const auto allocations = memory.allocations;
+    const auto chosen = shared.lookup(start, graph.version, first);
+    require(chosen.step && chosen.step->target == graph.ids[2]
+                && chosen.step->action == graph.edges[2].action,
+            "retain the original action selected by exact cost");
+    const auto cycle = shared.lookup(graph.ids[3], graph.version, second);
+    const auto afterCycle = shared.lookup(graph.ids[2], graph.version, second);
+    require(cycle.step && cycle.step->target == graph.ids[2] && afterCycle.step
+                && afterCycle.step->target == goal
+                && shared.lookup(goal, graph.version, second).status == SearchStatus::found
+                && !shared.lookup(goal, graph.version, second).step
+                && shared.lookup(graph.ids[4], graph.version, second).status == SearchStatus::noPath
+                && graph.calls == calls && memory.allocations == allocations,
+            "zero-cost cycles terminate, distinct grants only read the shared table");
+}
+void destinationResources() {
+    Graph graph(3);
+    graph.edge(0, 1, 1);
+    graph.edge(1, 2, 1);
+    Memory memory;
+    const auto root = graph.ids.back();
+    const auto attempt = [&](SearchLimits bounds, std::uint64_t credits) {
+        WorkBudget work(credits);
+        return buildDestinationField(graph, root, bounds, work, memory);
+    };
+    const SearchLimits allowed{8, 8, 32768};
+    const auto limited = attempt({8, 8, 1}, credits);
+    const auto state = attempt({1, 8, 32768}, credits);
+    const auto budget = attempt(allowed, 2);
+    require(limited.status == SearchStatus::memoryLimit && !limited.field
+                && state.status == SearchStatus::stateLimit && !state.field
+                && budget.status == SearchStatus::workLimit && !budget.field && memory.live == 0,
+            "a quota failure leaves no table or scratch alive");
+    graph.complete = SearchSourceStatus::missingData;
+    const auto partial = attempt(allowed, credits);
+    graph.complete = SearchSourceStatus::ready;
+    graph.onArcs = [&](WorkContext&) { ++graph.version.revision; };
+    const auto changed = attempt(allowed, credits);
+    graph.onArcs = {};
+    graph.wrongDirection = true;
+    const auto reversed = attempt(allowed, credits);
+    graph.wrongDirection = false;
+    require(partial.status == SearchStatus::missingData && !partial.field
+                && changed.status == SearchStatus::stale && !changed.field
+                && reversed.status == SearchStatus::invalidSource && !reversed.field
+                && memory.live == 0,
+            "incomplete, stale and malformed graphs cannot publish");
+    auto built = attempt(allowed, credits);
+    WorkBudget expired(1), work(8);
+    require(built.field
+                && built.field->lookup(graph.ids[0], graph.version, expired).status
+                       == SearchStatus::workLimit,
+            "lookup uses its reader's budget");
+    ++graph.version.revision;
+    require(built.field->lookup(root, graph.version, work).status == SearchStatus::stale,
+            "a new revision rejects even the zero preference");
+    built.field.reset();
+    require(memory.live == 0, "last reader releases table and quota owner");
+}
+}
 int main(int argc, char** argv) {
     try {
         if (argc != 2)
@@ -996,6 +1080,10 @@ int main(int argc, char** argv) {
             validity();
         else if (name == "composition")
             composition();
+        else if (name == "destination-routes")
+            destinationRoutes();
+        else if (name == "destination-resources")
+            destinationResources();
         else
             return 2;
         std::printf("PASS incremental %s\n", argv[1]);
