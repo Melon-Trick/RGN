@@ -348,8 +348,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   ordre par profil, jonctions remappées, ressources partagées et publication
   Plan/Session. [Catmull–Rom T26b](docs/kernel.md#catmull-rom-smoothing)
   qualifie le raccord par nœuds internes, l'exécution Volume seule et en
-  chaîne, et la conservation de l'entrée sur refus. La descente de gradient,
-  les autres passes retenues par U24 et leur sélection Studio restent ouvertes.
+  chaîne, et la conservation de l'entrée sur refus. Le
+  [gradient projeté T26c](docs/kernel.md#projected-gradient-smoothing)
+  qualifie le déplacement borné et l'exécution Volume, seul et avec
+  Catmull–Rom. La sélection Studio et les autres passes de U24 restent ouvertes.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.

@@ -80,7 +80,8 @@ list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/detail/velocity_projection.cpp)
 list(APPEND kernelSources src/motion/smoothing/registry.cpp
     src/motion/smoothing/algorithms/greedy_shortcut.cpp
-    src/motion/smoothing/algorithms/catmull_rom.cpp)
+    src/motion/smoothing/algorithms/catmull_rom.cpp
+    src/motion/smoothing/algorithms/gradient_descent.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 add_library(rgn_kernel STATIC ${kernelSources} $<TARGET_OBJECTS:rgn_ground_backend>)
@@ -254,7 +255,8 @@ if(BUILD_TESTING)
     set_tests_properties(rgn.navigation-smoothing-native-integration PROPERTIES TIMEOUT 30)
     foreach(category composition validity resources configuration integration
             chain chain-failures chain-resources chain-configuration
-            catmull-geometry catmull-degenerate catmull-refusals catmull-physical catmull-chain)
+            catmull-geometry catmull-degenerate catmull-refusals catmull-physical catmull-chain
+            gradient-energy gradient-limits gradient-refusals gradient-physical gradient-chain)
         add_test(NAME "rgn.smoothing-${category}" COMMAND rgn.smoothing-contracts "${category}")
         set_tests_properties("rgn.smoothing-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

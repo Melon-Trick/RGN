@@ -11,7 +11,14 @@ namespace rgn {
 namespace smoothingAlgorithms {
 inline constexpr std::string_view greedyShortcut = "rgn.greedy-shortcut";
 inline constexpr std::string_view catmullRom = "rgn.catmull-rom";
+inline constexpr std::string_view gradientDescent = "rgn.gradient-descent";
 }
+struct SmoothingGradientSettings {
+    // Dimensionless fidelity and projected step. step <= 1/(4 + fidelityWeight).
+    double fidelityWeight, step;
+    double maximumDisplacement, convergenceDistance; // World length.
+    std::size_t maximumIterations;                   // Per eligible window.
+};
 struct SmoothingSettings {
     std::string strategy;
     std::size_t maximumAttempts, maximumSpan, maximumModels, maximumFixedJunctions,
@@ -19,6 +26,7 @@ struct SmoothingSettings {
     // Set either strategy or chain. A chain requires an explicit pass cap.
     std::vector<std::string> chain{};
     std::size_t maximumPasses{};
+    std::optional<SmoothingGradientSettings> gradient{};
 
     [[nodiscard]] std::span<const std::string> strategies() const noexcept {
         return chain.empty() ? std::span(&strategy, 1) : std::span(chain);
@@ -68,6 +76,7 @@ public:
     virtual std::size_t position() const noexcept = 0;
     virtual std::size_t windowEnd() const noexcept = 0;
     virtual std::size_t attemptsRemaining() const noexcept = 0;
+    virtual const SmoothingSettings& settings() const noexcept = 0;
     virtual SmoothingTrial shortcut(std::size_t exclusiveEnd) = 0;
     virtual bool reshapingAllowed() const noexcept = 0;
     // Propose one replacement for each internal boundary of a consecutive

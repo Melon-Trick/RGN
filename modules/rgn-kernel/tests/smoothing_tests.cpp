@@ -245,8 +245,7 @@ void catmullRefusals() {
                 && costly.sequence->cost() == f.input->cost(),
             "a feasible but costlier shape is rejected as a whole");
 }
-void catmullPhysical(bool chainMode) {
-    Fixture f;
+void preparePhysicalBend(Fixture& f) {
     f.allowReshape = true;
     f.fences = {2};
     f.world.field = {};
@@ -256,23 +255,10 @@ void catmullPhysical(bool chainMode) {
                           MovementPhase{f.model, {}, 2, point(2, 4)},
                           MovementPhase{f.model, {}, 2, point(2, 6)}};
     f.rebuild(path);
-    auto s = curveSettings();
-    if (chainMode) {
-        s.strategy.clear();
-        s.chain = {std::string(smoothingAlgorithms::greedyShortcut),
-                   std::string(smoothingAlgorithms::catmullRom)};
-        s.maximumPasses = s.chain.size();
-    }
-    WorkBudget work(credits), physics(credits), executionWork(credits);
-    auto result = f.smooth(work, s);
-    expect(result, MovementStatus::ready);
-    const auto phases = result.sequence->phases();
-    require(phases.size() == (chainMode ? 3u : 4u)
-                && result.report.statistics.completedPasses == (chainMode ? 2u : 1u)
-                && result.report.statistics.reshapes == (chainMode ? 1u : 2u)
-                && result.report.statistics.shortcuts == (chainMode ? 1u : 0u) && phases[1].end == 4
-                && phases[1].candidate.request().terminal == point(2, 2),
-            "the protected knot keeps its state and time after physical shaping");
+}
+void executeSmoothed(Fixture& f, std::unique_ptr<MovementSequence> sequence, Vec3 midpoint) {
+    WorkBudget physics(credits), executionWork(credits);
+    const auto terminal = sequence->request().terminal.position;
     struct AirContacts final : GroundContacts {
         double plane() const noexcept override {
             return 0;
@@ -289,7 +275,7 @@ void catmullPhysical(bool chainMode) {
                    {1},
                    point(0, 0),
                    {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7});
-    MovementExecution execution(std::move(result.sequence),
+    MovementExecution execution(std::move(sequence),
                                 f.world,
                                 nullptr,
                                 {1e-6, 1e-6, 1e-6, .125, 1 << 16},
@@ -298,7 +284,7 @@ void catmullPhysical(bool chainMode) {
                                 executionWork,
                                 f.memory);
     WorkContext actual{physics, f.memory};
-    bool observedCurve = false;
+    bool observedMidpoint = false;
     for (unsigned tick = 0; tick < 100 && execution.report().phase != ExecutionPhase::completed;
          ++tick) {
         const auto next = execution.propose(host.observe({1}, actual), .125);
@@ -308,15 +294,166 @@ void catmullPhysical(bool chainMode) {
                 "body accepts the shaped motion");
         execution.acknowledge(receipt);
         if (execution.report().elapsed == 1) {
-            require((host.snapshot().state.position - Vec3{.875, 0, -.125}).length() < 1e-6,
-                    "observed motion follows the curved midpoint");
-            observedCurve = true;
+            require((host.snapshot().state.position - midpoint).length() < 1e-6,
+                    "observed motion follows the shaped midpoint");
+            observedMidpoint = true;
         }
     }
-    require(observedCurve && execution.report().phase == ExecutionPhase::completed
+    require(observedMidpoint && execution.report().phase == ExecutionPhase::completed
                 && !host.snapshot().owner
-                && (host.snapshot().state.position - point(2, 6).position).length() < 1e-6,
+                && (host.snapshot().state.position - terminal).length() < 1e-6,
             "the owner observes arrival and releases the body");
+}
+void catmullPhysical(bool chainMode) {
+    Fixture f;
+    preparePhysicalBend(f);
+    auto s = curveSettings();
+    if (chainMode) {
+        s.strategy.clear();
+        s.chain = {std::string(smoothingAlgorithms::greedyShortcut),
+                   std::string(smoothingAlgorithms::catmullRom)};
+        s.maximumPasses = s.chain.size();
+    }
+    WorkBudget work(credits);
+    auto result = f.smooth(work, s);
+    expect(result, MovementStatus::ready);
+    const auto phases = result.sequence->phases();
+    require(phases.size() == (chainMode ? 3u : 4u)
+                && result.report.statistics.completedPasses == (chainMode ? 2u : 1u)
+                && result.report.statistics.reshapes == (chainMode ? 1u : 2u)
+                && result.report.statistics.shortcuts == (chainMode ? 1u : 0u) && phases[1].end == 4
+                && phases[1].candidate.request().terminal == point(2, 2),
+            "the protected knot keeps its state and time after physical shaping");
+    executeSmoothed(f, std::move(result.sequence), {.875, 0, -.125});
+}
+SmoothingSettings gradientSettings() {
+    auto s = settings();
+    s.strategy = smoothingAlgorithms::gradientDescent;
+    s.gradient = SmoothingGradientSettings{1, .2, 1, 0, 1};
+    return s;
+}
+void gradientEnergy() {
+    Fixture f;
+    f.allowReshape = true;
+    const std::array path{MovementPhase{f.model, {}, 2, point(2, 0)},
+                          MovementPhase{f.model, {}, 2, point(2, 2)}};
+    f.rebuild(path);
+    WorkBudget work(credits);
+    auto s = gradientSettings();
+    s.gradient->maximumIterations = 2;
+    auto result = f.smooth(work, s);
+    expect(result, MovementStatus::ready);
+    const auto knot = result.sequence->phases()[0].candidate.request().terminal;
+    const auto drift = knot.position - point(2, 0).position;
+    const auto second = point(2, 2).position - knot.position;
+    const auto energy =
+        .5 * (dot(knot.position, knot.position) + dot(second, second) + dot(drift, drift));
+    std::printf(
+        "gradient energy=%.9f knot=(%.9f, %.9f) cost=%.9f input=%.9f reshapes=%zu rejected=%zu\n",
+        energy,
+        knot.position.x,
+        knot.position.z,
+        result.sequence->cost(),
+        f.input->cost(),
+        result.report.statistics.reshapes,
+        result.report.statistics.rejectedReshapes);
+    require((knot.position - Vec3{1.44, 0, .56}).length() < 1e-12
+                && std::abs(energy - 2.7008) < 1e-12 && result.report.statistics.reshapes == 1
+                && result.sequence->cost() == f.input->cost() && knot.velocity == Vec3{}
+                && result.sequence->phases()[0].end == 2,
+            "two gradient iterations lower the energy from four with fixed time and velocity");
+    s.gradient->convergenceDistance = .6;
+    const auto early = f.smooth(work, s);
+    expect(early, MovementStatus::ready);
+    require((early.sequence->phases()[0].candidate.request().terminal.position - Vec3{1.6, 0, .4})
+                        .length()
+                    < 1e-12
+                && early.report.statistics.work < result.report.statistics.work,
+            "the displacement threshold stops after the first iteration");
+}
+void gradientLimits() {
+    Fixture f;
+    f.allowReshape = true;
+    const std::array path{MovementPhase{f.model, {}, 2, point(0, 0)},
+                          MovementPhase{f.model, {}, 2, point(1, 0)},
+                          MovementPhase{f.model, {}, 2, point(2, 2)}};
+    f.rebuild(path);
+    WorkBudget work(credits);
+    auto s = gradientSettings();
+    s.gradient->maximumDisplacement = .25;
+    s.gradient->maximumIterations = 8;
+    const auto projected = f.smooth(work, s);
+    expect(projected, MovementStatus::ready);
+    const auto phases = projected.sequence->phases();
+    require(phases[0].candidate.request().terminal == point(0, 0) && phases[0].end == 2
+                && phases[1].candidate.request().terminal == point(1, .25)
+                && projected.report.statistics.attempts == 1,
+            "a dwell is preserved and projection caps displacement over all iterations");
+    WorkBudget shortWork(projected.report.statistics.work - 1);
+    expect(f.smooth(shortWork, s), MovementStatus::workLimit);
+    s.maximumAttempts = 0;
+    const auto unchanged = f.smooth(work, s);
+    expect(unchanged, MovementStatus::ready);
+    require(!unchanged.report.changed && unchanged.report.statistics.attemptLimited,
+            "the shared attempt budget still caps the physical trial");
+    s.gradient->step = .25;
+    expect(f.smooth(work, s), MovementStatus::invalidSettings);
+    s.gradient.reset();
+    expect(f.smooth(work, s), MovementStatus::invalidSettings);
+
+    Fixture straight;
+    straight.allowReshape = true;
+    const auto stationary = straight.smooth(work, gradientSettings());
+    expect(stationary, MovementStatus::ready);
+    require(!stationary.report.changed && stationary.report.statistics.attempts == 0,
+            "an equally spaced straight run gives no improving trial");
+}
+void gradientRefusals() {
+    Fixture f;
+    const std::array path{MovementPhase{f.model, {}, 2, point(2, 0)},
+                          MovementPhase{f.model, {}, 2, point(2, 2)}};
+    f.rebuild(path);
+    WorkBudget work(credits);
+    expect(f.smooth(work, gradientSettings()), MovementStatus::unsupported);
+    f.allowReshape = true;
+    f.world.obstacles = {*Aabb::fromCorners({.78, -.1, .34}, {.82, .1, .38})};
+    f.rebuild(path);
+    bool collided = false;
+    f.world.hook = [&](const auto& candidate, auto& trajectory, auto& context) {
+        const auto checked = f.world.validateBody(candidate, trajectory, context);
+        collided |= checked.refusal == MovementRefusal::collision;
+        return checked;
+    };
+    const auto blocked = f.smooth(work, gradientSettings());
+    expect(blocked, MovementStatus::ready);
+    require(collided && !blocked.report.changed && blocked.report.statistics.attempts == 1
+                && blocked.report.statistics.rejectedReshapes == 1
+                && blocked.sequence->phases()[0].candidate.request().terminal == point(2, 0),
+            "a lower energy cannot bypass collision admission or move the original knot");
+}
+void gradientPhysical(bool chainMode) {
+    Fixture f;
+    preparePhysicalBend(f);
+    auto s = gradientSettings();
+    if (chainMode) {
+        s.strategy.clear();
+        s.chain = {std::string(smoothingAlgorithms::gradientDescent),
+                   std::string(smoothingAlgorithms::catmullRom)};
+        s.maximumPasses = s.chain.size();
+    }
+    WorkBudget work(credits);
+    auto result = f.smooth(work, s);
+    expect(result, MovementStatus::ready);
+    const auto phases = result.sequence->phases();
+    const auto knot = phases[0].candidate.request().terminal;
+    require(phases.size() == 4 && result.report.statistics.completedPasses == (chainMode ? 2u : 1u)
+                && result.report.statistics.reshapes == (chainMode ? 3u : 1u)
+                && (knot.position - Vec3{1.6, 0, .4}).length() < 1e-12
+                && (knot.velocity - (chainMode ? Vec3{.5, 0, .5} : Vec3{})).length() < 1e-12
+                && phases[1].end == 4 && phases[1].candidate.request().terminal == point(2, 2),
+            "gradient shifts the interior point and Catmull–Rom can shape its tangent");
+    const auto midpoint = chainMode ? Vec3{.675, 0, .075} : Vec3{.8, 0, .2};
+    executeSmoothed(f, std::move(result.sequence), midpoint);
 }
 void mergeFirst(Fixture& f, unsigned& calls) {
     require(f.registry.add("host.merge-first",
@@ -1273,6 +1410,16 @@ int main(int argc, char** argv) {
             catmullPhysical(false);
         else if (category == "catmull-chain")
             catmullPhysical(true);
+        else if (category == "gradient-energy")
+            gradientEnergy();
+        else if (category == "gradient-limits")
+            gradientLimits();
+        else if (category == "gradient-refusals")
+            gradientRefusals();
+        else if (category == "gradient-physical")
+            gradientPhysical(false);
+        else if (category == "gradient-chain")
+            gradientPhysical(true);
         else if (category == "integration")
             integration();
         else if (category == "owners")

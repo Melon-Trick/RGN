@@ -3992,6 +3992,86 @@ cas passent sous ASan/UBSan. Le formatage et le nommage
 des trois unités et des deux en-têtes modifiés sont conformes.
 [Portée des essais](../tools/test/DEVELOPMENT.md)
 
+<a id="projected-gradient-smoothing"></a>
+
+## Smoothing par descente de gradient projetée — T26c
+
+`rgn.gradient-descent` modifie les positions internes
+d'une fenêtre de smoothing. Le profil fournit un bloc
+`SmoothingGradientSettings` et l'hôte autorise
+`reshape` pour les modèles concernés. Les jonctions
+protégées, les changements de modèle, de support ou
+d'état hôte, et les segments stationnaires séparent
+les fenêtres. Les temps et vitesses des nœuds restent
+ceux de l'entrée de cette passe.
+
+Pour des positions courantes `p` et des positions
+d'origine `o`, la passe minimise cette énergie.
+
+```text
+E(p) = ½ Σ ||p[i] − p[i−1]||² + ½ λ Σ ||p[i] − o[i]||²
+```
+
+La première somme parcourt les segments et la seconde
+les nœuds internes. L'énergie est en longueur au carré.
+Le poids de fidélité `λ` et le pas sont sans unité.
+Le pas est positif et au plus `1/(4 + λ)`. Avec
+extrémités fixes, la Hessienne a pour diagonale
+`2 + λ` et pour sous-diagonales `−1`. Cette borne de
+pas suffit à assurer la décroissance de l'énergie en
+arithmétique exacte après projection.
+
+Chaque itération calcule tous les nœuds à partir des
+mêmes positions, puis applique les mises à jour.
+La projection maintient chaque nœud dans la boule
+de rayon `maximumDisplacement` centrée sur sa
+position d'origine. Un rayon nul conserve l'entrée.
+L'itération s'arrête lorsque le plus grand déplacement
+est au plus `convergenceDistance` ou lorsque
+`maximumIterations` est atteint. Ces distances utilisent
+les unités du monde. Le service compare la racine de
+deux fois l'énergie avant et après, sans former les
+carrés des longueurs. Seul un gain strict déclenche
+un essai physique.
+
+Pour P phases, une fenêtre maximale W et I itérations
+au plus, le calcul géométrique coûte O(P(I + 1)).
+Les deux buffers réutilisés occupent O(W) mémoire
+temporaire, sans état retenu. Le travail de chaque
+mise à jour et de chaque terme d'énergie est débité.
+Le coût exact du modèle, les préparations et le
+balayage s'ajoutent à ce calcul. En cas de refus
+physique, la fenêtre d'origine est conservée.
+
+Dolgov et al. affinent un trajet de recherche par
+optimisation numérique. CHOMP distingue régularité
+et éloignement des obstacles. Quinlan et Khatib
+utilisent une déformation locale et une information
+de dégagement. Ici, l'énergie dépend seulement des
+nœuds. Un champ de distance ou une métrique
+covariante ajouterait une capacité et des coûts.
+Le balayage admet ou refuse la proposition finale.
+Le gradient local peut déplacer un nœud vers un
+obstacle et ne cherche pas d'autre homotopie.
+[Dolgov et al., Practical Search Techniques](https://ai.stanford.edu/~ddolgov/papers/dolgov_gpp_stair08.pdf) ·
+[Zucker et al., CHOMP](https://publications.ri.cmu.edu/chomp-covariant-hamiltonian-optimization-for-motion-planning) ·
+[Quinlan et Khatib, Elastic Bands](https://khatib.stanford.edu/publications/pdfs/Quinlan_1993_ICRA.pdf)
+
+Dans le banc à deux itérations, l'énergie passe de 4
+à 2,7008 et le nœud interne se déplace de (2, 0, 0)
+à (1,44, 0, 0,56). Le coût du modèle reste 6. Le
+banc Volume observe l'arrivée et la libération de
+l'autorité pour le gradient seul et suivi de
+Catmull–Rom. Un mur entre les nœuds refuse la
+proposition malgré la baisse d'énergie. La sélection
+est disponible en C++. Le format de scène Studio
+reste à étendre pour ces réglages.
+Les 26 essais ciblés du noyau et les cinq régressions
+Studio passent sous Windows et Linux. Les cinq nouveaux
+cas passent sous ASan/UBSan. Le formatage et le nommage
+des trois unités et des deux en-têtes modifiés sont conformes.
+[Portée des essais](../tools/test/DEVELOPMENT.md)
+
 <a id="phase-admission-policy"></a>
 ## T16d.1 — réalisation d'une phase avant admission physique
 

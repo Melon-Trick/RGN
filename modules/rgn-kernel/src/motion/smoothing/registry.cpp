@@ -72,6 +72,9 @@ public:
     std::size_t attemptsRemaining() const noexcept override {
         return settings_.maximumAttempts - statistics_.attempts;
     }
+    const SmoothingSettings& settings() const noexcept override {
+        return settings_;
+    }
     void health() {
         checkResources(fault_, context_.work, memory_);
         require(bool(query_) == bool(queries_), MovementStatus::invalidInput);
@@ -439,11 +442,22 @@ private:
 };
 }
 bool validSmoothingSettings(const SmoothingSettings& settings) noexcept {
-    return settings.maximumSpan >= 2
-           && (settings.chain.empty()
-                   ? !settings.strategy.empty()
-                   : settings.strategy.empty() && settings.chain.size() <= settings.maximumPasses
-                         && std::ranges::none_of(settings.chain, &std::string::empty));
+    const bool validSelection =
+        settings.chain.empty()
+            ? !settings.strategy.empty()
+            : settings.strategy.empty() && settings.chain.size() <= settings.maximumPasses
+                  && std::ranges::none_of(settings.chain, &std::string::empty);
+    if (settings.maximumSpan < 2 || !validSelection)
+        return false;
+    if (!settings.gradient)
+        return std::ranges::none_of(settings.strategies(), [](std::string_view key) {
+            return key == smoothingAlgorithms::gradientDescent;
+        });
+    const auto& gradient = *settings.gradient;
+    return nonnegative(gradient.fidelityWeight) && std::isfinite(gradient.step) && gradient.step > 0
+           && gradient.step <= 1 / (4 + gradient.fidelityWeight)
+           && nonnegative(gradient.maximumDisplacement) && nonnegative(gradient.convergenceDistance)
+           && gradient.maximumIterations > 0;
 }
 bool smoothingKeysFit(const SmoothingSettings& settings, std::size_t maximum) noexcept {
     return std::ranges::all_of(settings.strategies(),
@@ -452,6 +466,7 @@ bool smoothingKeysFit(const SmoothingSettings& settings, std::size_t maximum) no
 SmoothingRegistry::SmoothingRegistry() {
     functions_.emplace(smoothingAlgorithms::greedyShortcut, smoothing_detail::greedyShortcut);
     functions_.emplace(smoothingAlgorithms::catmullRom, smoothing_detail::catmullRom);
+    functions_.emplace(smoothingAlgorithms::gradientDescent, smoothing_detail::gradientDescent);
 }
 bool SmoothingRegistry::add(std::string key, SmoothingFunction function) {
     if (busy_) {

@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T26c reconstruit `rgn.smoothing-contracts` et
+`rgn.navigation-smoothing-contracts` sous Windows et Linux,
+avec le filtre `^rgn[.](smoothing-|navigation-smoothing-)`.
+Sous ASan/UBSan, lancer `gradient-energy`, `gradient-limits`,
+`gradient-refusals`, `gradient-physical` et `gradient-chain`
+dans `rgn.smoothing-sanitized`. Pour le consommateur Studio,
+cibler `^rgn[.]studio-smoothing-`.
+
 T26b reconstruit `rgn.smoothing-contracts` et
 `rgn.navigation-smoothing-contracts` sous Windows et Linux,
 avec le filtre `^rgn[.](smoothing-|navigation-smoothing-)`.
