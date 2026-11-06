@@ -5,55 +5,57 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T24g — Évitement dans le plan de locomotion
+## Tâche courante — T24h — Évitement sous limite d'accélération
 
 ### Contexte et exigences
 
-U02, U04, U19 et U21 demandent un évitement compatible avec les
-capacités de l'hôte en 2D, 2,5D et 3D. L'[approche directe](docs/kernel.md#direct-steering-avoidance)
-et le [suivi guidé orienté](docs/kernel.md#oriented-following-avoidance)
-partagent les contraintes ORCA et la vérification de la phase.
-Leur projection est spatiale. Une vitesse optimale hors du plan
-peut être refusée alors qu'une vitesse admissible existe dans ce
-plan. Le [banc Paper](docs/build.md#minecraft-ground-pending) attend
+U02, U04, U19 et U21 demandent des vitesses compatibles avec
+la locomotion. L'[approche directe](docs/kernel.md#direct-steering-avoidance)
+et le [suivi guidé](docs/kernel.md#oriented-following-avoidance)
+partagent l'évitement. Le [plan hôte](docs/kernel.md#planar-avoidance)
+contraint désormais la vitesse terminale. La préférence initiale
+peut déjà respecter l'accélération, mais une projection d'évitement
+peut la déplacer en dehors de la variation atteignable. L'admission
+refuse alors la phase, même si une autre vitesse satisferait
+l'accélération et le voisinage. Le
+[banc Paper](docs/build.md#minecraft-ground-pending) attend
 toujours l'acceptation de l'EULA.
 
-### P01 — Contraindre la sélection de vitesse avant la réalisation
+### P01 — Chercher dans l'enveloppe atteignable
 
-Décrire explicitement le plan de vitesse hôte dans le même repère
-que l'observation. Chercher la préférence admissible dans ce plan
-avec les contraintes de voisinage existantes. Vérifier les cas de
-plan incliné, de contrainte parallèle au plan et d'intersection
-vide. La restriction est une capacité de la phase et doit
-rester cohérente avec la locomotion. Elle ne change ni le monde,
-ni les trajectoires physiques des voisins, ni le contrôle continu.
+Vérifier comment décrire la variation maximale à partir de la
+vitesse observée, de la durée et des limites du modèle. Étudier
+l'intersection de l'enveloppe de variation avec la boule de vitesse,
+les demi-espaces des voisins et le plan hôte optionnel. Distinguer
+la borne de variation terminale, les limites physiques sur la phase
+entière et le cas d'une survitesse observée. Une solution géométrique
+ne dispense ni du modèle hôte ni du contrôle continu.
 
-Projeter une vitesse spatiale après la résolution peut violer une
-contrainte d'évitement. Déduire le plan d'un axe mondial imposerait
-un repère au jeu. Un second moteur d'évitement dupliquerait le
-voisinage et la preuve de séparation. Examiner l'élimination de
-la contrainte d'égalité dans le solveur existant et les marges de
-reconstruction de la vitesse. Le modèle planaire décrit une
-restriction locale et ne prétend pas modéliser les véhicules
-non holonomes ou tous les changements de support.
+Limiter la variation après projection peut casser une contrainte
+de voisinage. Une grille de vitesses pourrait manquer une région
+faisable étroite et changer le coût en fonction de la résolution.
+Examiner si le calcul incrémental actuel peut traiter l'intersection
+des boules et de leurs sections sans allouer un second espace de
+travail ni agrandir le budget. Conserver les refus pour intersection
+vide ou certification numérique impossible.
+[Fox, Burgard et Thrun, fenêtre dynamique atteignable](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
 [Van den Berg et al., contraintes ORCA](https://gamma-web.iacs.umd.edu/ORCA/) ·
-[Boyd et Vandenberghe, contraintes convexes](https://web.stanford.edu/~boyd/cvxbook/) ·
-[LaValle, modèles différentiels et contraintes de vitesse](https://lavalle.pl/planning/ch13.pdf)
+[Boyd et Vandenberghe, projection sur un ensemble convexe](https://web.stanford.edu/~boyd/cvxbook/)
 
 ### Critères de fin
 
-1. Exprimer la capacité planaire dans le repère et à l'époque de la
-   phase, avec validation des entrées et des cas dégénérés.
-2. Chercher une vitesse faisable sans retirer de contraintes de
-   voisinage, sous les quotas existants et avec refus explicite.
-3. Qualifier un cas où le choix spatial sort du plan mais une
-   solution planaire existe, et un cas incliné ou translaté.
-4. Vérifier le mouvement réellement admis sur support et les
-   régressions directes de la sélection spatiale et du suivi guidé.
-5. Documenter les preuves, les coûts et les limites de la capacité.
+1. Définir les limites applicables et leur provenance, y compris pour
+   les phases orientées et les observations déjà en survitesse.
+2. Chercher et certifier une vitesse dans l'ensemble atteignable
+   sans affaiblir les contraintes de voisinage ni les quotas.
+3. Qualifier une phase où la projection habituelle est irréalisable
+   et où une solution atteignable existe, en plan et en espace.
+4. Vérifier les refus, la trajectoire observée et les régressions
+   des phases sans cette sélection et des guides.
+5. Documenter les coûts, les preuves et les capacités encore ouvertes.
 
 ### Prochaine action
 
-Lire le projecteur borné existant et construire le cas témoin où sa
-solution spatiale est irréalisable pour une locomotion planaire.
-Comparer ensuite les représentations qui conservent ses vérifications.
+Construire le témoin analytique dans le corpus du projecteur.
+Auditer ensuite le calcul de l'enveloppe à partir des profils
+et de l'observation courante avant de définir le contrat de phase.
