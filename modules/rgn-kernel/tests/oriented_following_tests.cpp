@@ -277,8 +277,12 @@ public:
             current.owner.reset();
         }
         ++current.version;
-        receipt = ExecutionReceipt{
-            grant, command.sequence(), ExecutionReceiptStatus::applied, {}, current};
+        receipt = ExecutionReceipt{grant,
+                                   command.sequence(),
+                                   ExecutionReceiptStatus::applied,
+                                   {},
+                                   current,
+                                   command.coordination()};
         return *receipt;
     }
     ExecutionReceipt reconcile(SourceRevision id, std::uint64_t sequence, WorkContext&) override {
@@ -704,7 +708,8 @@ struct OwnerFixture : Fixture {
                           bool capable = true,
                           std::size_t policyBytes = 8192,
                           FacingCase facing = FacingCase::target,
-                          std::optional<std::size_t> maximumTerms = {})
+                          std::optional<std::size_t> maximumTerms = {},
+                          std::optional<PathAvoidanceSettings> avoidance = {})
         : Fixture(!persistent,
                   facing == FacingCase::independentCollision
                       || facing == FacingCase::adaptiveCollision,
@@ -716,6 +721,8 @@ struct OwnerFixture : Fixture {
                                  || facing == FacingCase::independentCollision;
         if (maximumTerms)
             steering.maximumTerms = *maximumTerms;
+        if (avoidance)
+            checks.maximumBytes = 32768;
         if (!independent && facing != FacingCase::target) {
             for (auto& state : states)
                 state.hostState = encode(facing == FacingCase::prediction ? -1.47 : -1.2, 0);
@@ -763,6 +770,9 @@ struct OwnerFixture : Fixture {
             following.oriented->tangential = {};
             following.oriented->tangentNormal.reset();
             following.weights = weights;
+            following.selection.avoidance = avoidance;
+            if (avoidance)
+                following.selection.maximumScratchBytes = checks.maximumBytes;
         }
         if (facing == FacingCase::pause) {
             auto& axes = *overrides.following->oriented;
@@ -823,16 +833,22 @@ struct OwnerFixture : Fixture {
         return plan ? plan->follow(execution, grant, std::move(request), admission)
                     : session->follow(grant, std::move(request), admission);
     }
-    void step(ExecutionEvent event) {
-        if (plan) {
+    void step(ExecutionEvent event, const AvoidancePhaseInput* avoidance = nullptr) {
+        if (plan && !avoidance) {
             Fixture::step(event);
             return;
         }
-        const auto proposal = session->propose(host.current, tick);
-        require(proposal && proposal->command, "session publishes an admitted command");
-        const auto receipt = host.submit(*proposal->command, physical);
-        const auto result = session->acknowledge(receipt);
-        require(result && result->event == event, "session reconciles the physical effect");
+        const auto proposal = plan
+                                  ? std::optional{execution->propose(host.current, tick, avoidance)}
+                                  : session->propose(host.current, tick, avoidance);
+        require(proposal && proposal->command, "owner publishes an admitted command");
+        settle(*proposal->command, event);
+    }
+    void settle(const MovementCommand& command, ExecutionEvent event) {
+        const auto receipt = host.submit(command, physical);
+        const auto result =
+            plan ? std::optional{execution->acknowledge(receipt)} : session->acknowledge(receipt);
+        require(result && result->event == event, "owner reconciles the physical effect");
     }
     std::shared_ptr<PlanningWorld> snapshot;
     WorkBudget admission{50000}, repair{50000};
@@ -842,10 +858,10 @@ struct OwnerFixture : Fixture {
     std::unique_ptr<NavigationSession> session;
 };
 
-ExecutionProposal propose(OwnerFixture& f) {
+ExecutionProposal propose(OwnerFixture& f, const AvoidancePhaseInput* avoidance = nullptr) {
     if (f.plan)
-        return f.execution->propose(f.host.current, tick);
-    return f.session->propose(f.host.current, tick).value();
+        return f.execution->propose(f.host.current, tick, avoidance);
+    return f.session->propose(f.host.current, tick, avoidance).value();
 }
 
 void independentArc(bool persistent) {
@@ -1068,6 +1084,199 @@ void adaptiveRefusals() {
         blocked.step(ExecutionEvent::interrupted);
         require(!host.current.owner, "only the stop receipt releases the engaged body");
     }
+}
+
+AvoidancePopulation avoidancePopulation(OwnerFixture& f,
+                                        std::optional<MovementObservation> peer = {},
+                                        double coverageRadius = 32) {
+    const auto& self = f.host.current;
+    const auto box = [](Vec3 position, Vec3 extent) {
+        return *Aabb::fromCorners(position - extent, position + extent);
+    };
+    std::array<NeighborObservation, 2> actors{{
+        {self, box(self.state.position, {1, 1, 1}), NeighborKnowledge::linearVelocity, {}},
+        {peer.value_or(self),
+         box(peer ? peer->state.position : Vec3{}, {.2, .2, .2}),
+         NeighborKnowledge::linearVelocity,
+         {}},
+    }};
+    const Vec3 extent{coverageRadius, coverageRadius, coverageRadius};
+    const auto snapshot =
+        NeighborPopulationBuilder()
+            .observations(std::span(actors).first(peer ? 2 : 1))
+            .build(
+                {{50, self.version}, frame, self.time, self.time, box(self.state.position, extent)},
+                {2, 2, 8192},
+                f.work,
+                f.memory);
+    require(snapshot.status == NeighborStatus::ready, "build the observed avoidance population");
+    auto result = AvoidancePopulation::prepare(
+        snapshot.source, {interval, 4, 2, .05, radial, 1e-8, 1e-8, 1e-9}, f.work);
+    require(result.status == NeighborStatus::ready, "prepare the bounded avoidance population");
+    return std::move(*result.population);
+}
+
+constexpr PathAvoidanceSettings facingAvoidance{frame, 0, 2, 5};
+
+void adaptiveAvoidance(bool persistent) {
+    OwnerFixture f(persistent, true, 8192, FacingCase::adaptive, {}, facingAvoidance);
+    OwnerFixture alone(persistent, true, 8192, FacingCase::adaptive);
+    for (auto* route : {&f, &alone}) {
+        auto& host = route->host;
+        host.facingTarget =
+            PathSteeringTargetObservation{host.center - cross(host.normal, radial) * 2.0};
+        require(route->follow(route->input(route->prepared()->revision())).committed,
+                "admit the configured follow policy");
+    }
+    const auto unprojected = propose(alone);
+    require(unprojected.command.has_value(), "comparison without a peer");
+    const auto forward = cross(f.host.normal, radial);
+    const auto initialTime = f.host.current.time;
+    for (std::size_t phase = 1; phase < f.states.size(); ++phase) {
+        const auto& self = f.host.current;
+        const MovementObservation peer{
+            {9},
+            source,
+            self.version,
+            self.time,
+            {f.states.front().position + forward * (4.96 + 2 * (self.time - initialTime)),
+             forward * 2,
+             self.state.support,
+             {}},
+            {}};
+        const auto population = avoidancePopulation(f, peer);
+        const AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+        const auto proposed = propose(f, &input);
+        require(proposed.command.has_value(), "oriented and neighbor sweeps admit the command");
+        if (phase == 1) {
+            const auto velocity = proposed.command->candidate().request().terminal.velocity;
+            const auto baseline = unprojected.command->candidate().request().terminal.velocity;
+            require(dot(velocity, forward) < dot(baseline, forward) - 1e-4,
+                    "the neighbor constrains speed before the oriented phase is prepared");
+        }
+        f.settle(*proposed.command, ExecutionEvent::began);
+        f.step(ExecutionEvent::advanced, &input);
+        const bool final = phase + 1 == f.states.size();
+        f.step(final ? ExecutionEvent::completed : ExecutionEvent::advanced, &input);
+        require((self.state.position - f.states[phase].position).length() < error
+                    && self.owner == (final ? std::nullopt : std::optional{grant}),
+                "the projected and oriented movement follows the guide");
+        if (phase == 1)
+            require(decode(self.state.hostState).angle > .36,
+                    "the look target still turns the body");
+    }
+}
+
+void adaptiveAvoidanceRefusals() {
+    OwnerFixture f(false, true, 8192, FacingCase::adaptive, {}, facingAvoidance);
+    f.host.facingTarget =
+        PathSteeringTargetObservation{f.host.center - cross(f.host.normal, radial) * 2.0};
+    require(f.follow(f.input(f.prepared()->revision())).committed, "admit oriented avoidance");
+    const auto population = avoidancePopulation(f);
+    const AvoidancePhaseInput first{population, 0, {}, nullptr, true};
+    f.step(ExecutionEvent::began, &first);
+    f.step(ExecutionEvent::advanced, &first);
+    f.step(ExecutionEvent::advanced, &first);
+    const auto before = f.host.current;
+    const auto fresh = avoidancePopulation(f);
+    const AvoidancePhaseInput uncovered{fresh, 0};
+    const auto refused = propose(f, &uncovered);
+    require(!refused.command
+                && refused.update.report.problem.movement == MovementStatus::unsupported
+                && refused.update.report.problem.refusal == MovementRefusal::coverage
+                && f.host.current.owner == grant && f.host.current.version == before.version
+                && f.host.observations == 1,
+            "a sampled shape alone cannot authorize the next turning phase");
+    f.step(ExecutionEvent::interrupted);
+    require(!f.host.current.owner, "the observed stop releases authority");
+
+    OwnerFixture limited(true, true, 8192, FacingCase::adaptive, {}, facingAvoidance);
+    limited.host.facingTarget = PathSteeringTargetObservation{limited.host.center};
+    require(limited.follow(limited.input(limited.prepared()->revision())).committed,
+            "admit the profile with a later limited snapshot");
+    const auto narrow = avoidancePopulation(limited, {}, 1);
+    const AvoidancePhaseInput input{narrow, 0, {}, nullptr, true};
+    const auto outside = propose(limited, &input);
+    require(!outside.command
+                && outside.update.report.problem.movement == MovementStatus::unsupported
+                && outside.update.report.problem.refusal == MovementRefusal::coverage
+                && limited.host.resolutions == 0 && !limited.host.current.owner,
+            "a covered turning body still needs a complete neighbor query");
+}
+
+void adaptiveAvoidancePermit(bool fresh) {
+    OwnerFixture f(false, true, 8192, FacingCase::adaptive, {}, facingAvoidance);
+    auto& host = f.host;
+    host.facingTarget =
+        PathSteeringTargetObservation{host.center - cross(host.normal, radial) * 2.0};
+    require(f.follow(f.input(f.prepared()->revision())).committed, "admit coordinated facing");
+
+    const auto& self = host.current;
+    const SourceRevision peerGrant{51, 1};
+    MovementObservation peer{{9},
+                             source,
+                             1,
+                             self.time,
+                             {self.state.position + cross(host.normal, radial) * 8,
+                              {},
+                              self.state.support,
+                              self.state.hostState},
+                             {}};
+    const auto candidate = prepareMovement(*f.models.front(),
+                                           {peer.state, peer.state, peer.body, interval},
+                                           host,
+                                           f.checks,
+                                           f.work,
+                                           f.memory);
+    require(candidate.candidate.has_value(), "prepare a peer holding its observed pose");
+    MovementExecution peerExecution(f.models.front(),
+                                    *candidate.candidate,
+                                    host,
+                                    f.executionSettings,
+                                    peerGrant,
+                                    f.work,
+                                    f.memory);
+    const auto beginPeer = peerExecution.propose(peer, tick);
+    require(beginPeer.command.has_value(), "publish the peer's hold");
+    peer.owner = peerGrant;
+    ++peer.version;
+    const ExecutionReceipt observedHold{
+        peerGrant, beginPeer.command->sequence(), ExecutionReceiptStatus::applied, {}, peer};
+    require(peerExecution.acknowledge(observedHold).event == ExecutionEvent::began,
+            "the stationary peer observes the claimed hold");
+    const auto engagement = peerExecution.engagement();
+    require(engagement.has_value(), "the peer commitment is backed by the hold receipt");
+
+    const auto population = avoidancePopulation(f, peer);
+    const std::array commitments{AvoidanceCommitment{1, *engagement, 0}};
+    const std::array peers{
+        MovementPhasePeer{peer.body, peerGrant, peer.version, engagement->receiptSequence(), 0}};
+    const SourceRevision permitRevision{52, 1};
+    const MovementPhasePermit permit{permitRevision,
+                                     population.source()->description().revision,
+                                     frame,
+                                     self.body,
+                                     self.version + !fresh,
+                                     self.time,
+                                     interval,
+                                     peers};
+    const AvoidancePhaseInput input{population, 0, commitments, &permit, true};
+    const auto proposal = propose(f, &input);
+    if (!fresh) {
+        require(!proposal.command
+                    && proposal.update.report.problem.movement == MovementStatus::stale
+                    && host.observations == 0 && !self.owner,
+                "a permit for another body version refuses before steering or publication");
+        return;
+    }
+    require(proposal.command && proposal.command->coordination() == permitRevision,
+            "the checked permit is carried by the oriented command");
+    f.settle(*proposal.command, ExecutionEvent::began);
+    f.step(ExecutionEvent::advanced, &input);
+    f.step(ExecutionEvent::advanced, &input);
+    require(host.receipt->coordination == permitRevision && host.sweeps == 2
+                && decode(self.state.hostState).angle > .36 && self.owner == grant,
+            "oriented trial and command use the commitment and echo the same permit");
 }
 
 void ownerArc(bool persistent, bool velocityFacing = false) {
@@ -1300,7 +1509,16 @@ int main(int argc, char** argv) {
             adaptiveArc(true);
         else if (category == "adaptive-facing-refusals")
             adaptiveRefusals();
-        else
+        else if (category == "adaptive-avoidance-plan")
+            adaptiveAvoidance(false);
+        else if (category == "adaptive-avoidance-session")
+            adaptiveAvoidance(true);
+        else if (category == "adaptive-avoidance-refusals")
+            adaptiveAvoidanceRefusals();
+        else if (category == "adaptive-avoidance-permits") {
+            adaptiveAvoidancePermit(true);
+            adaptiveAvoidancePermit(false);
+        } else
             require(false, "unknown contract");
         return 0;
     } catch (const std::exception& e) {

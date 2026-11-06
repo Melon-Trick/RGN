@@ -5993,8 +5993,8 @@ Le profil associe la stratégie linéaire et ses poids habituels à
 un axe de regard indépendant. Les clés d'axes et les poids sont
 possédés dans le même bloc immuable sous quota. Une combinaison
 avec des axes radial ou tangentiel ajouterait un second producteur
-de vitesse. Le profil la refuse, ainsi que la combinaison avec
-l'évitement, dont l'admission coordonnée garde son propre contrat.
+de vitesse. Le profil la refuse. Le [raccord d'évitement T24c](#oriented-following-avoidance)
+étend ensuite ce profil avec une preuve de voisinage.
 
 À une jonction éditable, le suivi choisit son point sur le guide
 et calcule la préférence linéaire. Le même suivi lit un instantané
@@ -6028,6 +6028,62 @@ tournant avec conservation de l'autorité jusqu'au reçu d'arrêt.
 Le corpus couvre le suivi d'un guide fourni. Une cible de translation
 mobile qui impose une nouvelle route relève du replanning de
 l'hôte. Le lot ne qualifie pas l'interface Studio.
+
+<a id="oriented-following-avoidance"></a>
+
+## Évitement pendant le suivi orienté — T24c
+
+Le profil de suivi adaptatif accepte les sections de regard
+indépendant et d'évitement dans le même repère. L'hôte active
+`AvoidancePhaseInput::selfHullCoversPhase` lorsqu'il peut
+garantir que la sphère dérivée de son enveloppe observée
+contient le corps relatif à sa référence pendant toute phase
+proposée. Une rotation rigide autour de la référence conserve
+le rayon. Une forme variable doit rester dans la même sphère.
+En l'absence de cette garantie, le suivi combiné rend
+`unsupported/coverage` avant la résolution. La garantie de
+population sur la géométrie et le déplacement des voisins
+reste applicable. L'attestation du corps est empruntée pour
+l'appel et n'ajoute aucun champ par acteur au snapshot.
+
+Les poids explicites du suivi passent par la projection ORCA.
+Chaque essai orienté utilise le même adaptateur que
+l'autorité. Le balayage hôte puis le contrôle de séparation
+portent sur une seule trajectoire et le même budget. La
+continuation depuis la jonction est préparée par le monde
+physique. Elle sera contrôlée contre un nouveau snapshot avant
+d'être commandée. Les phases verrouillées restent soumises
+au contrôle du voisinage.
+
+Pour W poids, K voisins et B intervalles du balayage,
+l'ajout de la preuve dans la sélection coûte au plus
+O(WBK) comparaisons de séparation. Les plans ORCA restent
+construits une fois. Le scratch par essai est borné sous le
+pool existant et aucune trajectoire d'essai n'est conservée.
+Les bornes du modèle, requêtes d'index et coûts de projection
+s'ajoutent séparément. Le voisin sans engagement garde la
+borne de déplacement indépendante. Un engagement doit
+correspondre à un reçu et à un permis valable. La commande
+orientée porte alors la révision du permis et le reçu
+appliqué doit restituer cette révision. Le raccord ne crée pas de permis.
+[ORCA, hypothèses de réciprocité](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[PhysX, formes dans le repère du corps](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyCollision.html) ·
+[LaValle, validation du mouvement](https://lavalle.pl/planning/ch5.pdf)
+
+Les 61 tests ciblés passent sur Windows et Linux. Les quatre
+catégories de la combinaison passent aussi sous ASan/UBSan.
+Le formatage et le nommage des sept fichiers C++ modifiés
+sont vérifiés. Les parcours
+Ground via Plan et Volume via Session vérifient qu'un voisin
+indépendant réduit la composante de vitesse vers lui et que
+le corps conserve sa cible de regard. Un refus de couverture
+en cours de trajet garde l'autorité jusqu'au reçu d'arrêt.
+Le corpus exerce aussi un permis Ground valide avec un
+voisin engagé et refuse un permis d'une autre version avant
+la résolution de la phase. Il qualifie des guides fournis,
+des enveloppes conservatrices et des voisins couverts par
+le modèle du test. La génération de routes et l'interface
+Studio restent distinctes de cette preuve.
 
 <a id="compound-body-search"></a>
 

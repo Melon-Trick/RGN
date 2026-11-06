@@ -132,5 +132,9 @@ struct AvoidancePhaseInput {
     // Strictly increasing neighbor indices. Borrowed for this attempt only.
     std::span<const AvoidanceCommitment> commitments{};
     const MovementPhasePermit* permit{};
+    // The sphere derived from this self observation's envelope contains the
+    // body relative to its reference point throughout every proposed phase,
+    // including rotated or changing shapes. Required with oriented following.
+    bool selfHullCoversPhase{};
 };
 } // namespace rgn

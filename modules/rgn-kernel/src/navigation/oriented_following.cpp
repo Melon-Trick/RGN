@@ -12,11 +12,11 @@ bool validOrientedFollowing(const PathFollowingSettings& settings,
     const bool validSelection =
         settings.strategy.empty()
             ? settings.lookAheadDistance == 0 && !settings.maximumLookAheadPhases && weights.empty()
-                  && std::isfinite(settings.maximumPhaseCost) && settings.maximumPhaseCost >= 0
+                  && !settings.avoidance && std::isfinite(settings.maximumPhaseCost)
+                  && settings.maximumPhaseCost >= 0
             : validPathFollowingSettings(settings) && !weights.empty() && axes.radial.empty()
                   && !hasTangent && axes.facingTarget == PathFacingTarget::independent;
-    return validSelection && !settings.avoidance && !axes.facing.empty()
-           && hasTangent == axes.tangentNormal.has_value()
+    return validSelection && !axes.facing.empty() && hasTangent == axes.tangentNormal.has_value()
            && (axes.facingTarget == PathFacingTarget::translation
                || axes.facingTarget == PathFacingTarget::independent)
            && (!axes.tangentNormal || axes.tangentNormal->unit())

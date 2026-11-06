@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/path_following.h>
 #include "detail/oriented_following.h"
-#include "detail/steering_world.h"
+#include "detail/phase_world.h"
 #include "phase_semantics.h"
 #include "steering_status.h"
 #include "../motion/avoidance/detail/orca_population.h"
@@ -141,6 +141,11 @@ public:
         if (!c.avoidance)
             return finish(MovementStatus::missingData);
         const auto& input = *c.avoidance;
+        if (oriented_ && !input.selfHullCoversPhase)
+            return {MovementStatus::unsupported,
+                    MovementRefusal::coverage,
+                    MovementCoverage::wholeMovement,
+                    candidate.sourceRevision()};
         const auto matched =
             avoidance_detail::matchAvoidanceObservation(input, avoidance_->frame, c.observation);
         if (matched != MovementStatus::ready)
@@ -221,6 +226,8 @@ public:
                 const auto matched = avoidance_detail::matchAvoidanceObservation(
                     input, avoidance_->frame, c.observation);
                 require(matched == MovementStatus::ready, matched);
+                if (oriented_ && !input.selfHullCoversPhase)
+                    throw Failure{MovementStatus::unsupported, MovementRefusal::coverage};
                 const auto duration = current.candidate.request().duration;
                 if (duration > input.population.settings().horizon)
                     throw Failure{MovementStatus::unsupported, MovementRefusal::duration};
@@ -255,7 +262,7 @@ public:
                 return !fence && allowed(phases[index].model.get())
                        && allowed(phases[index + 1].model.get());
             };
-            if (oriented_)
+            if (oriented_ && !avoidance_)
                 require(!c.avoidance, MovementStatus::unsupported);
             const bool adaptive = !key_.empty();
             const bool poseEditable =
@@ -378,7 +385,7 @@ public:
                             throw avoidanceFailure(constraints->status);
                         health();
                     }
-                    MovementRefusal refusal = MovementRefusal::capability;
+                    Failure rejected{MovementStatus::refused, MovementRefusal::capability};
                     bool found = false;
                     const auto trial = [&](const PreparedMovementPhase& base,
                                            MovementState initial,
@@ -400,7 +407,9 @@ public:
                                 MovementStatus::invalidInput);
                         if (result.status == MovementStatus::refused
                             || result.status == MovementStatus::unsupported) {
-                            refusal = result.refusal;
+                            rejected = {facing && avoidance_ ? result.status
+                                                             : MovementStatus::refused,
+                                        result.refusal};
                             return false;
                         }
                         if (result.status != MovementStatus::ready)
@@ -412,7 +421,7 @@ public:
                         require(detail::preservesPhaseEvents(base.candidate, *result.candidate),
                                 MovementStatus::invalidInput);
                         if (result.candidate->program().cost > cost_) {
-                            refusal = MovementRefusal::capability;
+                            rejected = {MovementStatus::refused, MovementRefusal::capability};
                             return false;
                         }
                         return true;
@@ -421,7 +430,9 @@ public:
                     // feasible pair wins. An oriented selection reads once,
                     // then resolves at most K coupled endpoints. O(K) arithmetic and
                     // O(1) local states, plus physics/validation callbacks and
-                    // pool chunks under scratch cap. No retained trials, zero
+                    // pool chunks under scratch cap. Oriented avoidance checks
+                    // the neighbors on each current trial, not on a hypothetical
+                    // next observation. No retained trials, zero
                     // budget renewal or implicit extra weight/guide fallback.
                     for (const auto weight : weights_) {
                         charge();
@@ -469,7 +480,7 @@ public:
                                     MovementStatus::invalidInput);
                             if (resolved.status == MovementStatus::refused
                                 || resolved.status == MovementStatus::unsupported) {
-                                refusal = resolved.refusal;
+                                rejected = {MovementStatus::refused, resolved.refusal};
                                 continue;
                             }
                             require(resolved.status == MovementStatus::ready, resolved.status);
@@ -480,12 +491,12 @@ public:
                                     MovementStatus::invalidInput);
                             if ((resolved.state->velocity - candidate.velocity).length()
                                 > checks_.velocityTolerance) {
-                                refusal = MovementRefusal::velocity;
+                                rejected = {MovementStatus::refused, MovementRefusal::velocity};
                                 continue;
                             }
                             candidate = *resolved.state;
-                            navigation_detail::SteeringWorldView view(*facing->world, input);
-                            selected = feasible(view);
+                            navigation_detail::PhaseWorld checked(world_, *this, c, &*facing);
+                            selected = feasible(checked);
                             require(facing->world->steeringFrame() == facing->epoch.frame,
                                     MovementStatus::stale);
                         } else {
@@ -499,7 +510,7 @@ public:
                         }
                     }
                     if (!found)
-                        throw Failure{MovementStatus::refused, refusal};
+                        throw rejected;
                     if (facing) {
                         out.target.endpoint = {
                             MovementStatus::ready, MovementRefusal::none, endpoint};
@@ -680,6 +691,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         if (orientedWorld_) {
             frame = orientedWorld_->steeringFrame();
             require(frame->identity && frame->revision, MovementStatus::unsupported);
+            require(!s.avoidance || s.avoidance->frame == *frame, MovementStatus::invalidSettings);
             const auto status = navigation_detail::validateFollowingAxes(
                 axes_, *steering_, s.maximumKeyBytes, work);
             require(status == MovementStatus::ready, status);

@@ -299,6 +299,12 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
+T24c couvre le [suivi orienté avec évitement](../../docs/kernel.md#oriented-following-avoidance). Cibler
+`^rgn[.](oriented-following-|steering-execution-|path-following-|navigation-(following|avoidance)-|coordination-(crossing|geometry|receipts|epochs|resources|permit|permit-receipt|protected-stop)$)`.
+Rejouer les quatre cas `adaptive-avoidance-*` sous ASan/UBSan.
+Vérifier l'effet d'un voisin indépendant, la couverture du corps
+tournant, la couverture du voisinage et le reçu avec permis.
+
 T24b couvre le [suivi adaptatif avec regard indépendant](../../docs/kernel.md#adaptive-independent-facing).
 Cibler `^rgn[.](oriented-following-|steering-(axes|execution)-|path-following-|navigation-(following|avoidance)-)`.
 Rejouer `adaptive-facing-plan`, `adaptive-facing-session` et

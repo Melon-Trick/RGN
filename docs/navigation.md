@@ -384,6 +384,9 @@ restent communs au suivi d'un arc guidé.
 la cible de regard indépendante au suivi de chemin avec choix
 de vitesse. Le corps et sa continuation sont vérifiés ensemble
 avant la commande.
+Le [suivi orienté avec évitement](kernel.md#oriented-following-avoidance)
+réutilise ce raccord avec une attestation de sphère pour la phase
+et les preuves de voisinage et de permis existantes.
 
 ### Première tranche de préférences
 

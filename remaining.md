@@ -218,8 +218,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   trajectoire linéaire de l'arc fourni et contrôle le corps tournant.
   [T24b](docs/kernel.md#adaptive-independent-facing) raccorde le regard
   indépendant au choix de vitesse du suivi adaptatif. Le guide fourni
-  est qualifié en Ground et Volume. Le replanning de la cible de
-  translation et la combinaison avec l'évitement restent ouverts.
+  est qualifié en Ground et Volume. [T24c](docs/kernel.md#oriented-following-avoidance)
+  combine l'évitement avec ce suivi sous attestation de couverture du
+  corps tournant et contrôle des permis. Le replanning de la cible de
+  translation reste ouvert.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

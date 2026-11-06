@@ -19,7 +19,8 @@ struct NavigationIncrementalResources {
 // borrow the immutable block owned/shared by their NavigationConfiguration.
 // Without a linear strategy, oriented following selects one proposal and no
 // weights. With a linear strategy, its weighted trials use an independent
-// facing target and no additional linear axes or avoidance settings.
+// facing target and no additional linear axes. Optional avoidance uses the
+// same frame and requires a phase-wide sphere for the observed body.
 struct NavigationFollowingSettings {
     PathFollowingSettings selection;
     std::span<const double> weights;

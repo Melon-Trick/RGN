@@ -244,7 +244,8 @@ if(BUILD_TESTING)
             owner-plan owner-session owner-profile owner-capability owner-epochs
             velocity-plan velocity-session velocity-stop look-ahead-plan look-ahead-session look-ahead-epochs
             independent-plan independent-session independent-observations independent-collision independent-limits
-            adaptive-facing-plan adaptive-facing-session adaptive-facing-refusals)
+            adaptive-facing-plan adaptive-facing-session adaptive-facing-refusals
+            adaptive-avoidance-plan adaptive-avoidance-session adaptive-avoidance-refusals adaptive-avoidance-permits)
         add_test(NAME "rgn.oriented-following-${category}" COMMAND rgn.oriented-following-contracts "${category}")
         set_tests_properties("rgn.oriented-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
