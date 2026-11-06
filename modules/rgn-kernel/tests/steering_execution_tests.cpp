@@ -734,6 +734,72 @@ void accelerationRealization() {
     }
 }
 
+void brakeRealization() {
+    for (const auto ground : {true, false}) {
+        Fixture f(ground);
+        const Vec3 direction = ground ? Vec3{1, 0, 0} : Vec3{0, 0, -1};
+        f.host.current.state.velocity = direction * 2;
+        const auto initial = f.host.current;
+        for (const auto rate : {2., 8.}) {
+            const auto before = f.host.current;
+            selectDrive(f, steeringAlgorithms::brake, SteeringBrakeTarget{rate});
+            const auto built = f.build(.5, {grant.identity, before.version});
+            require(built.status == MovementStatus::ready && f.execution
+                        && f.host.current.state == before.state
+                        && f.host.current.version == before.version && !f.host.current.owner,
+                    "brake preparation leaves the observed state intact");
+            f.tick(ExecutionEvent::began);
+            f.tick(ExecutionEvent::advanced);
+            f.tick(ExecutionEvent::completed);
+            const auto observed = f.host.current;
+            const auto speed = rate == 2 ? 1. : 0.;
+            require(observed.time == before.time + .5
+                        && observed.state.velocity == direction * speed
+                        && dot(observed.state.position - before.state.position, direction) > 0
+                        && bool(observed.state.support) == ground && !observed.owner,
+                    "physical braking advances along the initial direction until confirmed rest");
+            f.execution.reset();
+        }
+        require(f.host.current.state.position == initial.state.position + direction,
+                "the independently integrated two-phase stopping distance is one unit");
+    }
+}
+
+void brakeConstraint() {
+    Fixture wall;
+    wall.host.current.state.velocity = {2, 0, 0};
+    wall.host.wall = .375;
+    selectDrive(wall, steeringAlgorithms::brake, SteeringBrakeTarget{4});
+    const auto before = wall.host.current;
+    const auto blocked = wall.build();
+    require(blocked.status == MovementStatus::refused
+                && blocked.refusal == MovementRefusal::collision && !wall.execution
+                && wall.host.sweeps == 1 && !wall.host.current.owner
+                && wall.host.current.state == before.state
+                && wall.host.current.version == before.version,
+            "the body sweep refuses a wall inside the braking distance");
+
+    Fixture crossing;
+    crossing.host.current.state.velocity = {4, 0, 0};
+    crossing.configure(8192, 2, {4, 6, 8, 1}, .75, localAvoidance(crossing));
+    selectDrive(crossing, steeringAlgorithms::brake, SteeringBrakeTarget{2});
+    require(crossing.build().status == MovementStatus::missingData
+                && crossing.host.resolutions == 0,
+            "the brake cannot bypass configured neighbor observations");
+    const auto population = localPopulation(
+        crossing, externalAt(crossing, {6.5, 0, 0}), NeighborKnowledge::positionOnly);
+    const AvoidancePhaseInput input{population, 0, {}, nullptr, true};
+    const auto start = crossing.host.current;
+    const auto unsafe = crossing.build(.5, grant, &input);
+    require(unsafe.status == MovementStatus::unsupported
+                && unsafe.refusal == MovementRefusal::coverage
+                && unsafe.preference.velocity == Vec3{3, 0, 0} && !unsafe.avoidedVelocity
+                && crossing.host.resolutions == 1 && crossing.host.sweeps == 1
+                && !crossing.execution && crossing.host.current.state == start.state
+                && crossing.host.current.version == start.version && !crossing.host.current.owner,
+            "a projected end velocity still needs a continuous separation proof");
+}
+
 void verifyDirectAvoidance(Fixture& f, Vec3 direction, bool ground) {
     const auto settings = localAvoidance(f);
     f.configure(8192, 2, {4, 6, 8, 1}, .75, settings);
@@ -1696,6 +1762,10 @@ int main(int argc, char** argv) {
             accelerationRealization();
         else if (category == "acceleration-constraint")
             accelerationConstraint();
+        else if (category == "brake-realization")
+            brakeRealization();
+        else if (category == "brake-constraint")
+            brakeConstraint();
         else if (category == "direct-avoidance-ground")
             directAvoidance(true);
         else if (category == "direct-avoidance-volume")

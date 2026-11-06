@@ -251,6 +251,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [T24n](docs/kernel.md#steering-acceleration) compose les consignes
   d'accélération dirigées et vectorielles avec les autres axes, puis
   vérifie leur réalisation, le maintien de vitesse et les refus.
+  [T24o](docs/kernel.md#steering-brake) ajoute une décélération de
+  steering, avec repos observé et refus avant effet en cas de collision
+  ou de couverture insuffisante.
   [Shortcuts physiques T16b](docs/kernel.md#physical-shortcuts) qualifiés :
   permissions/version d'entrée, passages obligatoires, corps/dynamique/coût exact,
   quatre parcours natifs et cinq régressions Studio Volume.

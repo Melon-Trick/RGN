@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+T24o reprend le filtre noyau de T24l et les quatre régressions
+CPU Studio du steering local. Sous ASan/UBSan, exécuter
+`brake-input`, `brake-composition` et `brake-validity` dans
+`rgn.steering-axes-sanitized`, puis `brake-realization` et
+`brake-constraint` dans `rgn.steering-execution-sanitized`.
+Vérifier la distance de freinage observée, le refus au mur et
+la couverture de la trajectoire en présence d'un voisin.
+
 T24n reprend le filtre noyau de T24l et les quatre régressions
 CPU Studio du steering local. Sous ASan/UBSan, exécuter
 `acceleration-input`, `acceleration-composition` et

@@ -139,6 +139,10 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::matchAcceleration,
         steering_detail::validateAccelerationTarget,
         SteeringAxis::drive);
+    add(std::string(steeringAlgorithms::brake),
+        steering_detail::brake,
+        steering_detail::validateBrakeTarget,
+        SteeringAxis::drive);
 }
 bool SteeringRegistry::add(std::string key,
                            SteeringFunction function,

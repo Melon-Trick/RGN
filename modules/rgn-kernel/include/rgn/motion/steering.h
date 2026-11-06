@@ -23,6 +23,7 @@ inline constexpr std::string_view moveDirection = "rgn.move-direction",
                                   moveVelocity = "rgn.move-velocity";
 inline constexpr std::string_view accelerate = "rgn.accelerate",
                                   matchAcceleration = "rgn.match-acceleration";
+inline constexpr std::string_view brake = "rgn.brake";
 }
 struct FleeSettings {
     double safeDistance;
@@ -157,10 +158,14 @@ struct SteeringDirectedAccelerationTarget {
 struct SteeringAccelerationTarget {
     Vec3 acceleration; // World length/time squared.
 };
+struct SteeringBrakeTarget {
+    double deceleration; // Nonnegative world length/time squared.
+};
 using SteeringDriveTarget = std::variant<SteeringDirectionTarget,
                                          SteeringVelocityTarget,
                                          SteeringDirectedAccelerationTarget,
-                                         SteeringAccelerationTarget>;
+                                         SteeringAccelerationTarget,
+                                         SteeringBrakeTarget>;
 // The host expresses the vector in the body's world frame and supplies a fresh
 // epoch for each evaluation. Scalar magnitudes are nonnegative.
 struct SteeringDriveRequest {

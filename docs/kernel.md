@@ -6601,6 +6601,60 @@ de nommage couvre 39 fichiers sur 259 via les unités ciblées.
 Les 220 autres sont hors de ce contrôle.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
 
+<a id="steering-brake"></a>
+
+## Freinage à décélération explicite — T24o
+
+`rgn.brake` reçoit un `SteeringBrakeTarget` dans
+`SteeringDriveRequest`. La décélération est finie, non
+négative et exprimée en longueur par temps carré. La
+consigne utilise l'epoch exact du corps. Le mode multiplie
+la vitesse observée par le rapport entre la norme souhaitée
+`max(0, |v| - décélération × intervalle)` et la norme observée.
+Au repos, la base reste nulle. Le mode préserve le sens du
+mouvement jusqu'au repos. Une décélération nulle
+prend la vitesse observée comme base. STOP prend zéro dès
+le calcul de préférence, puis passe par la même régulation.
+
+Le mode occupe la base de translation du registre. Les
+autres axes peuvent la modifier, puis les limites du profil
+bornent la composition entière. Un plafond de vitesse peut
+demander une réduction plus forte. L'évitement et l'hôte
+vérifient la trajectoire proposée. Une intégration sans
+plancher pourrait inverser la vitesse. Un amortissement
+supposerait une dynamique hôte. Le freinage d'urgence
+s'appuie sur sa propre preuve et sur l'autorité engagée.
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Fox, Burgard et Thrun, arrêt admissible](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf) ·
+[Box2D, amortissement du corps](https://box2d.org/documentation/md_simulation.html)
+
+Le calcul emploie une norme et une réduction scalaire en
+O(1) temps et mémoire locale, sans allocation. Une réduction
+qui dépasse la plage vers −∞ se sature aussi à zéro. Le mode
+seul utilise trois crédits du registre. Les autres axes et
+les contrôles physiques ont leurs coûts propres.
+
+Le mode fixe une préférence de vitesse terminale. Le modèle
+physique détermine l'instant et la distance d'arrêt, qui
+se vérifient sur la trajectoire et les reçus.
+
+Sur le banc analytique, le corps passe de 2 à 1 unité par
+unité de temps pendant la première phase de 0,5 s. Il
+atteint le repos à 1 s après une unité de déplacement,
+sur support comme en volume. Les reçus libèrent l'autorité.
+Le balayage refuse un mur dans la distance de freinage.
+Une observation de voisin manquante refuse avant résolution.
+Dans un second cas, l'évitement projette la vitesse terminale,
+puis le contrôle continu refuse la couverture de la trajectoire.
+Les deux refus de trajectoire laissent la pose et l'autorité intactes.
+
+Les 85 tests ciblés du noyau et quatre régressions CPU Studio
+passent sur Windows et Linux. Les cinq nouvelles catégories
+passent sous ASan/UBSan Linux. Le formatage et le nommage des
+six fichiers C++ modifiés sont vérifiés. Le contrôle de nommage
+couvre 37 fichiers sur 260. Les 223 autres sont hors de ce
+contrôle ciblé. [Portée des tests](../tools/test/DEVELOPMENT.md)
+
 <a id="compound-body-search"></a>
 
 ## Corps composés en translation — T18a/D73

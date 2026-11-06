@@ -42,6 +42,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/t
     src/motion/steering/algorithms/maintain_plane.cpp
     src/motion/steering/algorithms/move_direction.cpp src/motion/steering/algorithms/move_velocity.cpp
     src/motion/steering/algorithms/accelerate.cpp src/motion/steering/algorithms/match_acceleration.cpp
+    src/motion/steering/algorithms/brake.cpp
     src/motion/steering/detail/facing_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
@@ -228,7 +229,8 @@ if(BUILD_TESTING)
     foreach(category axes composition configuration validity resources velocity-heading velocity-validity
             look-ahead-heading look-ahead-validity relative-pose relative-pose-validity linear-base
             plane-distance plane-composition plane-validity drive-input drive-composition drive-validity
-            acceleration-input acceleration-composition acceleration-validity)
+            acceleration-input acceleration-composition acceleration-validity
+            brake-input brake-composition brake-validity)
         add_test(NAME "rgn.steering-axes-${category}" COMMAND rgn.steering-axes-contracts "${category}")
         set_tests_properties("rgn.steering-axes-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -242,7 +244,7 @@ if(BUILD_TESTING)
             reachable-ground reachable-volume reachable-endpoint continuation-ground
             continuation-volume continuation-refusals continuation-receipts continuation-permits
             plane-realization plane-capability drive-realization drive-constraint
-            acceleration-realization acceleration-constraint)
+            acceleration-realization acceleration-constraint brake-realization brake-constraint)
         add_test(NAME "rgn.steering-execution-${category}" COMMAND rgn.steering-execution-contracts "${category}")
         set_tests_properties("rgn.steering-execution-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

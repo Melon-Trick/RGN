@@ -737,6 +737,80 @@ void accelerationValidity() {
             "integrating an acceleration uses the ordinary registry credits and no scratch");
 }
 
+void brakeInput() {
+    Fixture f;
+    f.body.velocity = {3, 4, 0};
+    selectDrive(f, steeringAlgorithms::brake, SteeringBrakeTarget{4});
+    require(near(f.compose(.5).velocity, {1.8, 2.4, 0}),
+            "the requested rate reduces speed while preserving its direction");
+    require(near(f.compose(2).velocity, {}), "a long interval saturates at rest");
+    f.intent.drive->target = SteeringBrakeTarget{std::numeric_limits<double>::max()};
+    require(near(f.compose(2).velocity, {}), "an overflowing reduction still saturates at rest");
+    f.intent.drive->target = SteeringBrakeTarget{0};
+    require(near(f.compose().velocity, f.body.velocity), "zero requested braking keeps the base");
+    f.body.velocity = {-3, -4, 0};
+    f.intent.drive->target = SteeringBrakeTarget{4};
+    require(near(f.compose(.5).velocity, {-1.8, -2.4, 0}),
+            "braking also preserves a negative direction");
+    f.body.velocity = {};
+    require(near(f.compose().velocity, {}), "a resting body remains at rest");
+    f.body.velocity = {3, 4, 0};
+    f.intent.drive.reset();
+    f.intent.linear = steeringAlgorithms::stop;
+    require(near(f.compose(.5).velocity, {}),
+            "stop requests zero without a separate deceleration rate");
+}
+
+void brakeComposition() {
+    Fixture f;
+    f.body.velocity = {4, 0, 0};
+    selectDrive(f, steeringAlgorithms::brake, SteeringBrakeTarget{8});
+    f.settings.maximumAcceleration = 4;
+    require(near(f.compose().velocity, {3, 0, 0}), "the profile bounds the change due to braking");
+    f.settings.maximumAcceleration = 100;
+    f.settings.maximumSpeed = 1;
+    f.intent.drive->target = SteeringBrakeTarget{0};
+    require(near(f.compose().velocity, {1, 0, 0}),
+            "the speed ceiling also applies to zero braking");
+    f.settings.maximumSpeed = 10;
+    f.settings.maximumTerms = 4;
+    f.settings.plane = SteeringPlaneSettings{2};
+    f.intent.drive->target = SteeringBrakeTarget{4};
+    f.intent.target = {{4, 0, 0}};
+    f.intent.tangential = steeringAlgorithms::strafe;
+    f.intent.tangentNormal = Vec3{0, 1, 0};
+    f.intent.normal =
+        SteeringPlaneRequest{steeringAlgorithms::maintainPlane, {{}, {0, 1, 0}, 2, f.epoch}};
+    f.intent.facing =
+        SteeringFacingRequest{steeringAlgorithms::faceTarget, &f.facing, Vec3{0, 1, 0}};
+    const auto result = f.compose();
+    require(near(result.velocity, {3, 1, -2.5})
+                && near(result.angularVelocity, {0, quarterTurn / 2, 0}),
+            "braking supplies the base while the other axes keep their roles");
+}
+
+void brakeValidity() {
+    Fixture f;
+    f.body.velocity = {2, 0, 0};
+    selectDrive(f, steeringAlgorithms::brake, SteeringBrakeTarget{-1});
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->target = SteeringBrakeTarget{std::numeric_limits<double>::infinity()};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->target = SteeringVelocityTarget{{}};
+    rejected(f.compose(), SteeringStatus::invalidInput);
+    f.intent.drive->target = SteeringBrakeTarget{2};
+    f.intent.drive->epoch.time -= .25;
+    rejected(f.compose(), SteeringStatus::staleTarget);
+    f.intent.drive->epoch = f.epoch;
+    WorkBudget insufficient(2);
+    rejected(f.registry.compose(f.intent, f.body, .25, f.settings, insufficient, f.memory, f.epoch),
+             SteeringStatus::workLimit);
+    const auto result = f.compose();
+    require(result.status == SteeringStatus::ready && result.statistics.work == 3
+                && result.statistics.peakBytes == 0,
+            "the brake uses the ordinary registry credits and no scratch allocation");
+}
+
 void relativePoseValidity() {
     Fixture f;
     const SteeringFrameObservation reference{{}, {1, 0, 0}, {0, 0, 1}, {}, {}, f.epoch, {2, 1}};
@@ -819,6 +893,12 @@ int main(int argc, char** argv) {
             accelerationComposition();
         else if (mode == "acceleration-validity")
             accelerationValidity();
+        else if (mode == "brake-input")
+            brakeInput();
+        else if (mode == "brake-composition")
+            brakeComposition();
+        else if (mode == "brake-validity")
+            brakeValidity();
         else
             return 2;
         std::printf("steering composition %s passed\n", argv[1]);
