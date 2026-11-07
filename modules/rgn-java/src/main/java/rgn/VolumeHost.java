@@ -15,6 +15,12 @@ public interface VolumeHost {
     /** READY certifies the whole body/contact trajectory. Bounds enclose its reference point. */
     Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
 
+    @FunctionalInterface
+    interface Classifier {
+        /** Classify the whole closed region in the Volume-local frame. */
+        Classification classify(Bounds bounds, long availableWork);
+    }
+
     enum Region {
         FREE(RgnNative.rgnVolumeFree()),
         BLOCKED(RgnNative.rgnVolumeBlocked()),

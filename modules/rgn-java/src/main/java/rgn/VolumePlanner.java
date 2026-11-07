@@ -12,6 +12,7 @@ import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.NavigationSession.Strategy;
+import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeClassify;
@@ -72,15 +73,18 @@ public final class VolumePlanner {
     private static MemorySegment volumeHost(Arena call, Arena validatorLifetime, HostCallbacks callback,
                                              VolumeHost host) {
         var output = RgnVolumeHost.allocate(call);
-        var classifier = RgnVolumeClassify.allocate(
-            (user, bounds, region, available, work) ->
-                classify(host, callback, bounds, region, available, work), call);
-        RgnVolumeHost.classify(output, classifier);
+        RgnVolumeHost.classify(output, classifier(call, callback, host::classify));
         RgnVolumeHost.validate(output, callback.validator(host::validate, validatorLifetime));
         return output;
     }
 
-    private static int classify(VolumeHost host, HostCallbacks callback, MemorySegment bounds,
+    static MemorySegment classifier(Arena call, HostCallbacks callback, Classifier host) {
+        return RgnVolumeClassify.allocate(
+            (user, bounds, region, available, work) ->
+                classify(host, callback, bounds, region, available, work), call);
+    }
+
+    private static int classify(Classifier host, HostCallbacks callback, MemorySegment bounds,
                                 MemorySegment region, long available, MemorySegment work) {
         try {
             var result = host.classify(GroundWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), available);

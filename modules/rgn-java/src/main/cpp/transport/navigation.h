@@ -258,6 +258,28 @@ typedef struct RgnVolumeHost {
     RgnValidatePhase validate;
     void* user;
 } RgnVolumeHost;
+typedef struct RgnVolumeRegionInput {
+    RgnVec3 origin;
+    RgnBounds localBounds;
+    uint32_t maximumDepth, reserved;
+    uint64_t temporaryBytes, retainedBytes, cells;
+    uint64_t sourceBytes, sourceScratchBytes, proposalsPerState;
+} RgnVolumeRegionInput;
+typedef struct RgnMixedPort {
+    RgnState ground, volume;
+    RgnMove transfer;
+} RgnMixedPort;
+typedef struct RgnMixedInput {
+    RgnGroundInput ground;
+    RgnVolumeRegionInput volume;
+    RgnMixedPort departure, arrival;
+} RgnMixedInput;
+typedef struct RgnMixedHost {
+    RgnGroundSample sample;
+    RgnVolumeClassify classify;
+    RgnValidatePhase validate;
+    void* user;
+} RgnMixedHost;
 
 // ABI v1. Triangles are world-space; localBounds uses the mesh frame.
 // Callbacks and user must remain valid until the plan is destroyed.
@@ -288,6 +310,25 @@ RGN_JAVA_API RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
                                      const RgnVolumeHost* host,
                                      RgnPlan** plan,
                                      RgnPlanReport* report);
+// Ground supplies the shared world, request, body, work and planning settings.
+// Ground states, sampling and phase validation use world coordinates; Volume
+// anchors and classification use local coordinates. Gravity and axes are shared.
+// Only the declared directed ports join domains. Each transfer uses its declared
+// duration (generationDistance is unused). The validator covers every phase.
+// Arrays, sampler and classifier are borrowed for construction. The validator
+// and its user remain live until destruction. The usual plan/receipt API applies.
+RGN_JAVA_API RgnStatus rgnMixedPlan(const RgnMixedInput* input,
+                                    const RgnTriangle* triangles,
+                                    uint64_t triangleCount,
+                                    const RgnMove* groundMoves,
+                                    uint64_t groundMoveCount,
+                                    const RgnVolumeVariant* variants,
+                                    uint64_t variantCount,
+                                    const RgnVolumeMove* volumeMoves,
+                                    uint64_t volumeMoveCount,
+                                    const RgnMixedHost* host,
+                                    RgnPlan** plan,
+                                    RgnPlanReport* report);
 // Fixed canonical Ground source. The nested strategy field uses the
 // incremental strategy catalogue for this entry point.
 // The initial planning snapshot supplies both callbacks; the live world only

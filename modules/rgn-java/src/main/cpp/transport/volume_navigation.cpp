@@ -103,27 +103,23 @@ private:
     SourceRevision revision_;
 };
 
-struct VolumeInputs {
-    std::vector<VolumeMovementVariant> variants;
-    std::vector<MovementChoice> choices;
-};
-
 bool withinLimits(const RgnVolumeInput& input, uint64_t variants, uint64_t moves) noexcept {
     constexpr auto variantBytes = sizeof(VolumeMovementVariant);
     return moves <= input.movementChoices && variants <= input.inputBytes / variantBytes
            && moves <= (input.inputBytes - variants * variantBytes) / sizeof(MovementChoice);
 }
+} // namespace
 
-RgnStatus buildInputs(RgnPlan& plan,
-                      const RgnVolumeInput& input,
-                      const RgnVolumeHost& host,
-                      std::span<const RgnVolumeVariant> variants,
-                      std::span<const RgnVolumeMove> moves,
-                      VolumeInputs& data) {
+RgnStatus rgn_java::buildVolumeInputs(RgnPlan& plan,
+                                      const RgnVolumeRegionInput& input,
+                                      RgnVolumeClassify classify,
+                                      void* user,
+                                      std::span<const RgnVolumeVariant> variants,
+                                      std::span<const RgnVolumeMove> moves,
+                                      VolumeInputs& data) {
     const auto bounds =
         Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
-    if (!bounds || !valid(input.initial) || !valid(input.terminal) || input.initial.hasSupport
-        || input.terminal.hasSupport || !plan.world.gravity().finite())
+    if (!bounds || input.reserved || !plan.world.gravity().finite())
         return rgnInvalid;
 
     // O(V + M) time and temporary conversion payload for V variants and M
@@ -143,19 +139,42 @@ RgnStatus buildInputs(RgnPlan& plan,
         data.choices.push_back({model.model, move.generationDistance, {&move.duration, 1}});
     }
 
-    const auto source = revision(input.world);
-    HostVolumeGeometry geometry(host.classify, host.user, source);
-    auto volume = SparseVolumeBuilder().build(
-        geometry,
-        {*bounds, vector(input.origin), source},
-        VolumeSettings(input.maximumDepth),
-        {input.volumeTemporaryBytes, input.volumeRetainedBytes, input.volumeCells},
-        plan.work,
-        *std::pmr::new_delete_resource());
+    const auto source = plan.world.revision();
+    HostVolumeGeometry geometry(classify, user, source);
+    auto volume =
+        SparseVolumeBuilder().build(geometry,
+                                    {*bounds, vector(input.origin), source},
+                                    VolumeSettings(input.maximumDepth),
+                                    {input.temporaryBytes, input.retainedBytes, input.cells},
+                                    plan.work,
+                                    *std::pmr::new_delete_resource());
     if (!volume.volume)
         return buildStatus(volume.status);
     plan.volume = std::move(volume.volume);
     return rgnReady;
+}
+
+namespace {
+RgnStatus buildInputs(RgnPlan& plan,
+                      const RgnVolumeInput& input,
+                      const RgnVolumeHost& host,
+                      std::span<const RgnVolumeVariant> variants,
+                      std::span<const RgnVolumeMove> moves,
+                      VolumeInputs& data) {
+    if (!valid(input.initial) || !valid(input.terminal) || input.initial.hasSupport
+        || input.terminal.hasSupport)
+        return rgnInvalid;
+    const RgnVolumeRegionInput region{input.origin,
+                                      input.localBounds,
+                                      input.maximumDepth,
+                                      0,
+                                      input.volumeTemporaryBytes,
+                                      input.volumeRetainedBytes,
+                                      input.volumeCells,
+                                      input.sourceBytes,
+                                      input.sourceScratchBytes,
+                                      input.proposalsPerState};
+    return buildVolumeInputs(plan, region, host.classify, host.user, variants, moves, data);
 }
 
 NavigationSettings

@@ -46,6 +46,7 @@ RgnState wire(const rgn::MovementState& value) noexcept;
 RgnPhase wire(const rgn::MovementCandidate& value) noexcept;
 RgnStatus wire(rgn::MovementStatus value) noexcept;
 RgnStatus wire(rgn::SearchStatus value) noexcept;
+RgnStatus wire(rgn::SearchSourceStatus value) noexcept;
 RgnStatus wire(const rgn::NavigationProblem& value) noexcept;
 RgnStatus wire(const rgn::NavigationSessionReport& value) noexcept;
 rgn::MovementCreation makeModel(const RgnMove&,
@@ -61,6 +62,17 @@ RgnStatus buildGroundInputs(RgnPlan&,
                             std::span<const RgnTriangle>,
                             std::span<const RgnMove>,
                             std::vector<rgn::MovementChoice>&);
+struct VolumeInputs {
+    std::vector<rgn::VolumeMovementVariant> variants;
+    std::vector<rgn::MovementChoice> choices;
+};
+RgnStatus buildVolumeInputs(RgnPlan&,
+                            const RgnVolumeRegionInput&,
+                            RgnVolumeClassify,
+                            void*,
+                            std::span<const RgnVolumeVariant>,
+                            std::span<const RgnVolumeMove>,
+                            VolumeInputs&);
 rgn::NavigationSettings groundSettings(const RgnPlan&, const RgnGroundInput&, std::string_view);
 RgnStatus finishPlanning(RgnPlan&,
                          rgn::NavigationBuilder&,

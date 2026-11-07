@@ -1567,6 +1567,62 @@ et sept cas natifs de départ, ressources et autorité passent sur Windows
 et Linux x64. Le [banc Paper T75](#minecraft-ground-terrain-repair)
 exerce ensuite la réparation à départ fixe sur un changement de terrain.
 
+<a id="mixed-navigation-binding"></a>
+
+## Trajet sol–vol–sol depuis C et Java — T90
+
+`rgnMixedPlan` et `MixedPlanner.open` raccordent le maillage Ground et le
+volume sparse par deux ports dirigés décrits par l'hôte. Chaque port
+déclare son état sur support, son état Volume local et son modèle de
+transfert avec durée. Les phases gardent le modèle et l'identité du corps
+pendant toute l'exécution. Le handle, le protocole de reçus et l'autorité
+sont les mêmes que pour les trajets statiques Ground et Volume.
+
+Le transport reprend les réglages communs de Ground et les limites de
+construction et de source propres au Volume. Le travail est cumulatif.
+Le transport prévalide les octets et les choix des deux providers, ports
+compris, avant d'interroger l'hôte. Le classificateur Volume reçoit une
+boîte locale. Les phases et leurs enveloppes arrivent au validateur dans
+le repère du monde. Le validateur certifie le balayage du corps et les
+contacts. Le graphe joint possède les deux sources et ses liens. Le
+classificateur et le sampler Java vivent dans l'arène d'ouverture. Le
+validateur reste dans l'arène confinée du plan jusqu'à sa fermeture.
+
+Deux plans séparés auraient imposé une jonction gérée par l'hôte sans la
+même preuve physique ni le même propriétaire. Une copie du planificateur
+en Java aurait également doublé les contrôles. L'ajout de l'entrée mixte
+conserve le layout des entrées Ground et Volume existantes. Le volume
+est translaté avec axes communs. La recherche peut retenir un trajet au
+sol si celui-ci est accessible et préférable. Les rotations, la réparation
+mixte et l'admission de groupe restent à qualifier dans les bindings.
+[OpenJDK jextract](https://raw.githubusercontent.com/openjdk/jextract/master/README.md) ·
+[Java 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[Microsoft x64 ABI](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
+[System V AMD64 ABI](https://gitlab.com/x86-psABIs/x86-64-ABI)
+
+Les contrats C et Java exercent cinq catégories sur Windows et Linux x64.
+
+1. Deux plateformes séparées et un Volume translaté donnent les mêmes cinq
+   phases, dix unités de temps et dix unités de coût dans les deux transports.
+2. L'hôte intègre les références, observe les quatre jonctions et confirme
+   l'arrivée sur le second support sous le même grant.
+3. Un reçu inconnu en vol garde l'autorité et suspend l'arrêt jusqu'au
+   règlement. Aucun effet n'est renvoyé pendant l'attente. L'observation de
+   freinage libère le corps sans publier d'arrivée.
+4. Port incohérent, transfert bloqué et révision périmée donnent des refus
+   explicites. Le contrat C refuse un classificateur absent. Le contrat Java
+   propage la cause d'une exception de classification.
+5. Les plafonds d'octets, de choix et de travail refusent avant les callbacks.
+   Les requêtes de construction cessent à l'ouverture, tandis que le
+   validateur reste utilisable à la recherche et à l'exécution.
+
+Les trois contrats C et les quatre contrats Java ciblés passent sur les deux
+plateformes. Deux générations jextract 25 donnent les mêmes fichiers Java
+sur chaque plateforme. clang-format 22.1.8 est conforme. L'audit clang-tidy
+Linux couvre les dix unités de compilation du transport et des contrats,
+ainsi que leurs en-têtes, sans diagnostic. Les autres produits sont hors de
+cet audit ciblé. [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-ground-terrain-repair"></a>
 
 ## Réparation de terrain Ground sur Paper

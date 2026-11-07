@@ -1,0 +1,331 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "navigation.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+static const RgnTriangle platforms[] = {{{0, 0, -3}, {0, 0, 3}, {4, 0, 3}},
+                                        {{0, 0, -3}, {4, 0, 3}, {4, 0, -3}},
+                                        {{12, 0, -3}, {12, 0, 3}, {16, 0, 3}},
+                                        {{12, 0, -3}, {16, 0, 3}, {16, 0, -3}}};
+static const RgnVolumeVariant variant = {{0, 0, 0}, 0};
+
+static RgnMove motion(uint64_t id, uint32_t contact, uint32_t endpoints, double range) {
+    return (RgnMove){.model = {id, 1},
+                     .speed = 20,
+                     .acceleration = 40,
+                     .range = range,
+                     .maximumDuration = 2,
+                     .generationDistance = range,
+                     .duration = 2,
+                     .costPerSecond = 1,
+                     .metric = rgnSpatial,
+                     .contact = contact,
+                     .endpoints = endpoints};
+}
+
+static RgnMixedInput fixture(void) {
+    return (RgnMixedInput){
+        .ground = {.world = {1, 1},
+                   .request = {2, 1},
+                   .gravity = {0, -10, 0},
+                   .localBounds = {{-1, -1, -4}, {17, 4, 4}},
+                   .initial = {.position = {1, .5, 0}, .support = 1, .hasSupport = 1},
+                   .terminal = {.position = {15, .5, 0}, .support = 2, .hasSupport = 1},
+                   .body = 42,
+                   .up = rgnPositiveY,
+                   .strategy = rgnAStar,
+                   .cellSize = .25,
+                   .cellHeight = .125,
+                   .bodyHeight = 1,
+                   .bodyRadius = .125,
+                   .climb = .25,
+                   .inputError = 1e-5,
+                   .slopeDegrees = 45,
+                   .contourErrorCells = 1.3F,
+                   .edgeLengthCells = 12,
+                   .verticesPerPolygon = 6,
+                   .edgeSpacing = 1,
+                   .projectionDistance = 1,
+                   .positionError = 1e-6,
+                   .velocityError = 1e-6,
+                   .timeError = 1e-6,
+                   .maximumStep = .125,
+                   .work = 4000000,
+                   .inputBytes = 4096,
+                   .meshTemporaryBytes = 1 << 24,
+                   .meshRetainedBytes = 1 << 22,
+                   .meshCells = 1 << 20,
+                   .sourceStates = 1024,
+                   .sourceBytes = 1 << 22,
+                   .searchStates = 1024,
+                   .queueEntries = 2048,
+                   .searchBytes = 1 << 22,
+                   .pathBytes = 1 << 20,
+                   .checkBytes = 1 << 18,
+                   .sequencePhases = 16,
+                   .sequenceScratchBytes = 1 << 20,
+                   .sequenceBytes = 1 << 20,
+                   .samplingBytes = 1 << 18,
+                   .movementChoices = 4},
+        .volume = {.origin = {3, 2, -2},
+                   .localBounds = {{0, 0, 0}, {10, 4, 4}},
+                   .maximumDepth = 3,
+                   .temporaryBytes = 1 << 20,
+                   .retainedBytes = 1 << 20,
+                   .cells = 1024,
+                   .sourceBytes = 1 << 20,
+                   .sourceScratchBytes = 1 << 20,
+                   .proposalsPerState = 64},
+        .departure = {.ground = {.position = {3, .5, 0}, .support = 1, .hasSupport = 1},
+                      .volume = {.position = {1, 1, 2}},
+                      .transfer = motion(4, rgnEndpointSupport, rgnSupportAny, 5)},
+        .arrival = {.ground = {.position = {13, .5, 0}, .support = 2, .hasSupport = 1},
+                    .volume = {.position = {9, 1, 2}},
+                    .transfer = motion(6, rgnEndpointSupport, rgnSupportAny, 5)}};
+}
+
+typedef struct Host {
+    unsigned samples, classifications, validations;
+    RgnStatus classification;
+    int refuseTransfer;
+} Host;
+
+static void require(int condition, const char* message) {
+    if (!condition) {
+        fprintf(stderr, "%s\n", message);
+        exit(1);
+    }
+}
+
+static RgnStatus sample(void* user,
+                        uint32_t polygon,
+                        const RgnVec3* point,
+                        RgnState* state,
+                        uint64_t available,
+                        uint64_t* work) {
+    Host* host = user;
+    ++host->samples;
+    (void)polygon;
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    *state = (RgnState){
+        .position = {point->x, .5, point->z}, .support = point->x < 8 ? 1 : 2, .hasSupport = 1};
+    return rgnReady;
+}
+
+static RgnStatus classify(
+    void* user, const RgnBounds* bounds, uint32_t* region, uint64_t available, uint64_t* work) {
+    Host* host = user;
+    ++host->classifications;
+    require(bounds->minimum.x == 0 && bounds->maximum.x == 10,
+            "classifier uses Volume-local bounds");
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    *region = rgnVolumeFree;
+    return host->classification;
+}
+
+static RgnStatus validate(void* user,
+                          uint64_t body,
+                          const RgnPhase* phase,
+                          const RgnBounds* bounds,
+                          uint64_t available,
+                          uint64_t* work) {
+    Host* host = user;
+    ++host->validations;
+    require(body == 42 && rgnPlanDestroy(NULL) == rgnReentrant, "shared body and callback guard");
+    if (!available)
+        return rgnWorkLimit;
+    *work = 1;
+    switch (phase->model.identity) {
+        case 3:
+            return phase->initial.support == phase->terminal.support ? rgnReady : rgnCollision;
+        case 4:
+        case 6:
+            require(phase->initial.hasSupport != phase->terminal.hasSupport,
+                    "transfer bridges support semantics");
+            return host->refuseTransfer ? rgnCollision : rgnReady;
+        case 5:
+            require(bounds->minimum.x >= 3 && bounds->minimum.y >= 2,
+                    "swept validator sees world-space Volume trajectory");
+            return rgnReady;
+        default:
+            require(0, "host receives only declared models");
+            return rgnCallbackFailure;
+    }
+}
+
+static RgnStatus prepare(const RgnMixedInput* input,
+                         const RgnMixedHost* host,
+                         RgnPlan** plan,
+                         RgnPlanReport* report) {
+    const RgnMove ground = motion(3, rgnContinuousSupport, rgnSupportRequired, 4);
+    const RgnVolumeMove volume = {motion(5, rgnEndpointSupport, rgnSupportForbidden, 10), 40};
+    return rgnMixedPlan(
+        input, platforms, 4, &ground, 1, &variant, 1, &volume, 1, host, plan, report);
+}
+
+static RgnStatus finish(RgnPlan* plan, RgnPlanReport* report, RgnStatus status) {
+    for (unsigned i = 0; status == rgnPlanning && i < 128; ++i)
+        status = rgnPlanAdvance(plan, 32, report);
+    return status;
+}
+
+static int near(RgnVec3 left, RgnVec3 right) {
+    return fabs(left.x - right.x) < 1e-6 && fabs(left.y - right.y) < 1e-6
+           && fabs(left.z - right.z) < 1e-6;
+}
+
+static void advance(RgnPlan* plan, const RgnExecutionCommand* command, RgnObservation* observed) {
+    RgnExecutionSamples samples;
+    require(rgnExecutionSample(plan, command->sequence, &observed->source, 16, &samples)
+                == rgnReady,
+            "one plan supplies references in every phase");
+    const double dt = command->end - command->begin;
+    const RgnVec3 a = samples.begin.acceleration, b = samples.end.acceleration;
+    RgnVec3* p = &observed->state.position;
+    RgnVec3* v = &observed->state.velocity;
+    *p = (RgnVec3){p->x + v->x * dt + (2 * a.x + b.x) * dt * dt / 6,
+                   p->y + v->y * dt + (2 * a.y + b.y) * dt * dt / 6,
+                   p->z + v->z * dt + (2 * a.z + b.z) * dt * dt / 6};
+    *v = (RgnVec3){
+        v->x + (a.x + b.x) * dt / 2, v->y + (a.y + b.y) * dt / 2, v->z + (a.z + b.z) * dt / 2};
+    observed->time += dt;
+    observed->state.hasSupport = fabs(p->y - .5) < 1e-6;
+    observed->state.support = observed->state.hasSupport ? (p->x < 8 ? 1 : 2) : 0;
+    if (command->phaseFinal && command->releasesAtPhaseEnd)
+        observed->hasOwner = 0;
+}
+
+static void journey(int interrupt) {
+    Host host = {0};
+    const RgnMixedHost callbacks = {sample, classify, validate, &host};
+    RgnMixedInput input = fixture();
+    RgnPlan* plan = NULL;
+    RgnPlanReport planning;
+    RgnStatus status = prepare(&input, &callbacks, &plan, &planning);
+    require(plan && host.classifications && host.samples, "both child sources constructed");
+    const unsigned samples = host.samples, classifications = host.classifications;
+    // Construction borrows the request and geometry arrays only for the call.
+    input.departure.transfer.model.identity = 0;
+    status = finish(plan, &planning, status);
+    if (status != rgnReady)
+        fprintf(stderr, "mixed status=%u work=%llu\n", status, (unsigned long long)planning.work);
+    require(status == rgnReady && planning.phases == 5 && planning.duration == 10
+                && planning.cost == 10,
+            "five exact mixed phases");
+    for (uint64_t i = 0; i < planning.phases; ++i) {
+        RgnPhase phase;
+        require(rgnPlanPhase(plan, i, &phase) == rgnReady
+                    && phase.model.identity == (i == 4 ? 3 : i + 3),
+                "path uses ground, both declared ports, and Volume in order");
+    }
+
+    const RgnRevision grant = {10, 1};
+    RgnObservation observed = {.source = input.ground.world,
+                               .state = input.ground.initial,
+                               .body = input.ground.body,
+                               .version = 1};
+    RgnExecutionReport report;
+    require(rgnExecutionAdmit(plan, &grant, &report) == rgnReady, "admit one mixed authority");
+    unsigned transitions = 0;
+    for (unsigned i = 0; i < 128; ++i) {
+        RgnExecutionCommand command;
+        require(rgnExecutionPropose(plan, &observed, .125, &command, &report) == rgnReady
+                    && command.sequence && command.execution.identity == grant.identity
+                    && report.authority == rgnAuthorityUnknown,
+                "one execution grant and command at a time");
+        if (command.kind == rgnCommandBegin) {
+            observed.owner = grant;
+            observed.hasOwner = 1;
+        } else if (command.kind == rgnCommandAdvance) {
+            advance(plan, &command, &observed);
+        } else if (command.kind == rgnCommandTransition) {
+            ++transitions;
+            require(observed.hasOwner
+                        && near(observed.state.position, command.phase.initial.position),
+                    "junction preserves physical state and ownership");
+        } else {
+            require(interrupt && command.kind == rgnCommandInterrupt, "explicit interruption only");
+            const double brakingTime = .125;
+            observed.state.position.x += observed.state.velocity.x * brakingTime / 2;
+            observed.state.position.y += observed.state.velocity.y * brakingTime / 2;
+            observed.state.position.z += observed.state.velocity.z * brakingTime / 2;
+            observed.state.velocity = (RgnVec3){0};
+            observed.time += brakingTime;
+            observed.hasOwner = 0;
+        }
+        ++observed.version;
+        if (interrupt && command.kind == rgnCommandAdvance && command.phase.model.identity == 5) {
+            const RgnExecutionReceipt unknown = {
+                .execution = grant, .sequence = command.sequence, .disposition = rgnReceiptUnknown};
+            require(rgnExecutionAcknowledge(plan, &unknown, &report) == rgnReady
+                        && report.authority == rgnAuthorityUnknown
+                        && rgnPlanDestroy(plan) == rgnAuthorityUnresolved
+                        && rgnExecutionInterrupt(plan, &report) == rgnReady,
+                    "unknown Volume receipt pins the mixed authority until reconciliation");
+            RgnExecutionCommand deferred;
+            require(rgnExecutionPropose(plan, &observed, .125, &deferred, &report) == rgnReady
+                        && !deferred.sequence,
+                    "unknown effect is never replayed");
+        }
+        const RgnExecutionReceipt receipt = {.observation = observed,
+                                             .execution = grant,
+                                             .sequence = command.sequence,
+                                             .disposition = rgnReceiptApplied,
+                                             .hasObservation = 1};
+        require(rgnExecutionAcknowledge(plan, &receipt, &report) == rgnReady, "observed receipt");
+        if (report.phase == rgnExecCompleted || report.phase == rgnExecInterrupted)
+            break;
+    }
+    require(report.authority == rgnAuthorityFree && !observed.hasOwner && host.samples == samples
+                && host.classifications == classifications,
+            "released authority uses retained planning data");
+    if (interrupt)
+        require(report.phase == rgnExecInterrupted && !report.hasArrival && transitions == 2,
+                "stop reconciles while airborne");
+    else
+        require(report.phase == rgnExecCompleted && report.hasArrival && transitions == 4
+                    && near(report.arrival.state.position, input.ground.terminal.position)
+                    && report.arrival.state.support == input.ground.terminal.support,
+                "arrival confirmed after observed landing");
+    require(rgnPlanDestroy(plan) == rgnReady, "destroy released mixed plan");
+}
+
+static void reject(RgnMixedInput input, Host host, int missingClassifier, RgnStatus expected) {
+    RgnMixedHost callbacks = {sample, missingClassifier ? NULL : classify, validate, &host};
+    RgnPlan* plan = NULL;
+    RgnPlanReport report;
+    RgnStatus status = prepare(&input, &callbacks, &plan, &report);
+    status = finish(plan, &report, status);
+    if (status != expected)
+        fprintf(stderr, "mixed rejection expected=%u got=%u\n", expected, status);
+    require(status == expected && report.status == status && report.work <= input.ground.work,
+            "explicit bounded mixed refusal");
+    if (plan)
+        require(rgnPlanDestroy(plan) == rgnReady, "refused plan has no execution authority");
+}
+
+int main(void) {
+    journey(0);
+    journey(1);
+    reject(fixture(), (Host){0}, 1, rgnInvalid);
+    reject(fixture(), (Host){.classification = rgnStale}, 0, rgnStale);
+    reject(fixture(), (Host){.refuseTransfer = 1}, 0, rgnNoPath);
+    RgnMixedInput input = fixture();
+    input.departure.volume.hasSupport = 1;
+    reject(input, (Host){0}, 0, rgnInvalid);
+    input = fixture();
+    input.ground.movementChoices = 3;
+    reject(input, (Host){0}, 0, rgnMemoryLimit);
+    input = fixture();
+    input.ground.inputBytes = 1;
+    reject(input, (Host){0}, 0, rgnMemoryLimit);
+    input = fixture();
+    input.ground.work = 4;
+    reject(input, (Host){0}, 0, rgnWorkLimit);
+    puts("mixed C: arrival, airborne receipt reconciliation, callbacks, ports, quotas");
+}

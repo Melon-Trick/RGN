@@ -4,7 +4,8 @@ project(RGNJavaNative LANGUAGES C CXX)
 find_package(RGNKernel CONFIG REQUIRED)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/declared_sequence.cpp
-    src/main/cpp/transport/volume_navigation.cpp src/main/cpp/transport/incremental_navigation.cpp)
+    src/main/cpp/transport/volume_navigation.cpp src/main/cpp/transport/incremental_navigation.cpp
+    src/main/cpp/transport/mixed_navigation.cpp)
 target_link_libraries(rgn_java PRIVATE RGN::Kernel)
 target_compile_definitions(rgn_java PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java PUBLIC src/main/cpp/transport)
@@ -64,4 +65,8 @@ if(BUILD_TESTING)
     target_compile_features(rgn_java_volume_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_volume_contract PRIVATE rgn_java)
     add_test(NAME rgn.java-volume-contract COMMAND rgn_java_volume_contract)
+    add_executable(rgn_java_mixed_contract src/test/c/mixed_contract.c)
+    target_compile_features(rgn_java_mixed_contract PRIVATE c_std_11)
+    target_link_libraries(rgn_java_mixed_contract PRIVATE rgn_java)
+    add_test(NAME rgn.java-mixed-contract COMMAND rgn_java_mixed_contract)
 endif()

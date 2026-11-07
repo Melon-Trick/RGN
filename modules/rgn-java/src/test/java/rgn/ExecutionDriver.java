@@ -2,6 +2,7 @@
 package rgn;
 
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
@@ -38,6 +39,10 @@ final class ExecutionDriver {
     }
 
     Receipt apply(Command command, References references) {
+        return apply(command, references, UnaryOperator.identity());
+    }
+
+    Receipt apply(Command command, References references, UnaryOperator<State> observeContact) {
         if (command.kind() != CommandKind.INTERRUPT
             && !command.before().source().equals(current.source())) {
             return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
@@ -68,7 +73,7 @@ final class ExecutionDriver {
                 var position = add(add(state.position(), scale(state.velocity(), dt)),
                     scale(add(scale(a, 2), b), dt * dt / 6));
                 var velocity = add(state.velocity(), scale(add(a, b), dt / 2));
-                state = new State(position, velocity, state.support(), state.hostState());
+                state = observeContact.apply(new State(position, velocity, state.support(), state.hostState()));
                 time += dt;
                 if (command.finalAdvance()) {
                     owner = Optional.empty();

@@ -14,21 +14,25 @@ final class VolumeWire {
     private VolumeWire() {}
 
     static Inputs inputs(VolumeRequest request) {
-        var variants = request.variants();
-        var moves = request.moves();
-        int variantCount = variants.size();
-        int moveCount = moves.size();
+        var inputs = inputs(request.variants(), request.moves());
         var limits = request.limits().preparation();
-        long wireBytes = RgnVolumeVariant.sizeof() * variantCount + RgnVolumeMove.sizeof() * moveCount;
-        if (wireBytes > limits.inputBytes() || moveCount > limits.movementChoices()) {
+        if (inputs.wireBytes() > limits.inputBytes() || inputs.moveCount() > limits.movementChoices()) {
             throw GroundPlanner.inputLimit();
         }
-        return new Inputs(variants, moves, variantCount, moveCount);
+        return inputs;
+    }
+
+    static Inputs inputs(List<Variant> variants, List<Move> moves) {
+        return new Inputs(variants, moves, variants.size(), moves.size());
     }
 
     // Copy V variants and M choices in O(V + M) time and temporary arena bytes.
     // Native conversion and retained source data have separate accounting.
     record Inputs(List<Variant> variants, List<Move> moves, int variantCount, int moveCount) {
+        long wireBytes() {
+            return RgnVolumeVariant.sizeof() * variantCount + RgnVolumeMove.sizeof() * moveCount;
+        }
+
         MemorySegment variants(Arena call) {
             var output = RgnVolumeVariant.allocateArray(variantCount, call);
             int index = 0;

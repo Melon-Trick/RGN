@@ -46,7 +46,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
-        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnVolumePlan", "rgnPrepareGroundSequence",
+        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnVolumePlan", "rgnMixedPlan", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange",
             "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair", "rgnSessionRepairFrom",
             "rgnSessionCopyPath", "rgnSessionReanchor",
@@ -57,6 +57,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
+            "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
             "RgnVolumeSessionInput",
             "RgnSessionPath", "RgnSessionDeparture",
@@ -97,7 +98,7 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/VolumeContract.java", "rgn/GroundSessionContract.java", "rgn/BindingPackageContract.java")
+    "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroundSessionContract.java", "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -209,6 +210,7 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
 val testGroundJava = bindingTest("testGroundJava", "rgn.GroundContract",
     providers.gradleProperty("rgn.measureGround"))
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
+val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
-tasks.named("check") { dependsOn(testGroundJava, testVolumeJava, testGroundSessionJava) }
+tasks.named("check") { dependsOn(testGroundJava, testVolumeJava, testMixedJava, testGroundSessionJava) }

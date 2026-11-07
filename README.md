@@ -199,6 +199,8 @@ ou l'arrêt observé.
 La [préparation Volume en Java](docs/build.md#java-volume-preparation)
 et son [exécution observée](docs/build.md#java-volume-execution) réutilisent
 le propriétaire Ground et passent les contrats C/Java sur Windows et Linux x64.
+Le [trajet sol–vol–sol en C et Java](docs/build.md#mixed-navigation-binding)
+compose deux ports déclarés sous une seule autorité native.
 Le [paquet Java local](docs/build.md#java-local-package) rassemble le JAR,
 la bibliothèque native et leurs notices pour chacune de ces plateformes.
 

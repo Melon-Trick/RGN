@@ -5,7 +5,8 @@ The READY file marks a completed package.
 Put lib/rgn-java-<platform>-x64.jar on the application's classpath.
 Launch with --enable-native-access=ALL-UNNAMED for a classpath consumer.
 Pass the explicit path to native/rgn_java.dll on Windows or
-native/librgn_java.so on Linux to GroundPlanner.load or VolumePlanner.load.
+native/librgn_java.so on Linux to GroundPlanner.load, VolumePlanner.load
+or MixedPlanner.load.
 The application owns this location and keeps the JAR and library paired.
 
 The qualified Windows build links the GNU/MinGW runtimes into the DLL.

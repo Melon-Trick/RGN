@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour le binding mixte T90, cibler `:rgn-java:testNative`,
+`:rgn-java:testMixedJava`, `:rgn-java:testGroundJava`,
+`:rgn-java:testVolumeJava` et `:rgn-java:testGroundSessionJava` sur
+Windows et Linux x64 avec jextract 25 local. Comparer une seconde
+génération `:rgn-java:generateFfm --rerun` dans chaque arbre existant.
+Le contrat mixte couvre les ports et repères, l'arrivée observée,
+l'arrêt avec reçu incertain, les refus hôtes et les quotas d'entrée.
+
 Pour les bornes de trajectoire intégrée T89, reconstruire
 `rgn.studio-force`, `rgn.studio-coordinated` et
 `rgn.studio-force-regional` dans les arbres Studio Windows et Linux.

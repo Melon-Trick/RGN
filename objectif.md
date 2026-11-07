@@ -37,7 +37,27 @@ avant tout transfert d'autorité.
 [OpenJDK jextract](https://raw.githubusercontent.com/openjdk/jextract/master/README.md) ·
 [Java 25 FFM et arènes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/package-summary.html) ·
 [Microsoft x64 ABI](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
-[System V AMD64 ABI](https://refspecs.linuxfoundation.org/elf/x86_64-abi-0.99.pdf)
+[System V AMD64 ABI](https://gitlab.com/x86-psABIs/x86-64-ABI)
+
+### P02 — Deux ports dirigés et un seul budget
+
+`RgnMixedInput` et `MixedRequest` reprennent l'entrée Ground comme
+propriétaire des réglages et ajoutent les paramètres de la région Volume
+et deux ports dirigés déclarés. L'origine du volume translate les états
+aériens vers le repère commun. L'échantillonnage Ground et la classification
+Volume s'arrêtent à la construction. Le validateur balayé reste disponible
+en repère monde, y compris pour les deux liens et à l'exécution.
+
+Les deux providers conservent leurs quotas propres. Le transport vérifie
+ensemble octets d'entrée, choix et crédits de construction. Le graphe natif
+possède les sources et le tableau fixe des liens. Le handle et les reçus
+existants portent l'autorité. Exposer deux requêtes complètes aurait créé
+deux réglages concurrents pour le corps, la gravité et le travail. Des ports
+génériques en nombre arbitraire demanderaient un protocole d'identité et de
+quotas de connexion plus large que cette tranche.
+Cette API statique accepte une translation du Volume avec axes communs.
+Les rotations, la réparation mixte et l'admission de groupe restent à qualifier.
+Les références ABI et FFM de P01 gouvernent le passage et la durée des données.
 
 ### Critères de fin
 
@@ -51,6 +71,7 @@ avant tout transfert d'autorité.
 
 ### Prochaine action
 
-Identifier dans l'ABI et les wrappers la frontière de composition
-commune. Écrire les contrats de géométrie et de callback du guide
-mixte avant d'ajouter son premier test C.
+Les contrats mixtes C et Java, leurs régressions directes et la seconde
+génération FFM passent sur Windows et Linux x64. Les résultats sont
+[consignés dans la documentation](docs/build.md#mixed-navigation-binding).
+Clore le lot puis ouvrir la prochaine tâche du backlog.

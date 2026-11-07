@@ -36,16 +36,19 @@ final class GroundWire {
     static Geometry geometry(GroundRequest request) {
         var triangles = request.mesh().triangles();
         var moves = request.moves();
-        int triangleCount = triangles.size();
-        int moveCount = moves.size();
-        long wireBytes = RgnTriangle.sizeof() * triangleCount + RgnMove.sizeof() * moveCount;
-        if (wireBytes > request.limits().inputBytes() || moveCount > request.limits().movementChoices()) {
+        var geometry = new Geometry(triangles, moves, triangles.size(), moves.size());
+        if (geometry.wireBytes() > request.limits().inputBytes()
+            || geometry.moveCount() > request.limits().movementChoices()) {
             throw GroundPlanner.inputLimit();
         }
-        return new Geometry(triangles, moves, triangleCount, moveCount);
+        return geometry;
     }
 
     record Geometry(List<Triangle> triangles, List<Move> moves, int triangleCount, int moveCount) {
+        long wireBytes() {
+            return RgnTriangle.sizeof() * triangleCount + RgnMove.sizeof() * moveCount;
+        }
+
         MemorySegment triangles(Arena call) {
             var output = RgnTriangle.allocateArray(triangleCount, call);
             int index = 0;
