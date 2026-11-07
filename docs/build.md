@@ -1668,6 +1668,53 @@ groupe et d'autorité passent sur Windows et Linux x64. clang-format
 transport et de ses contrats sans diagnostic. Les autres unités du
 dépôt restent hors de cet audit ciblé. [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="group-stop-binding"></a>
+
+## Freinage coordonné depuis C et Java — T92
+
+`rgnVerifyGroupStop` et `GroupStop.verify` empruntent les engagements
+réglés des autorités. Le groupe doit partager une horloge et un monde.
+Chaque membre fournit sa dernière clé appliquée, un état final au repos
+et un callback synchrone qui borne le point de référence sur les
+intervalles fermés demandés. La preuve utilise l'état initial confirmé
+par l'autorité. Elle contrôle les corps entre eux et les voisins
+indépendants avec le format de snapshot, les quotas et le vérificateur
+du départ groupé.
+Les bornes doivent inclure les extrémités sur les intervalles concernés.
+Une borne manquante, inversée ou incohérente est refusée.
+
+La preuve précède la demande d'arrêt, car la commande en attente ferme
+l'accès à l'engagement. L'hôte vérifie la géométrie, les contacts et les
+forces des trajectoires réelles. Il compare ensuite le snapshot, les
+commandes à la séquence suivante et la frontière exacte, puis publie
+ensemble le freinage et le maintien jusqu'à la même échéance. Les
+observations au repos libèrent les autorités via leurs reçus individuels.
+Le règlement d'un reçu inconnu réutilise la clé de la publication.
+
+Les callbacks Java partagent un seul stub FFM pendant la vérification.
+Pour G membres, les références et les indices occupent O(G) en scratch,
+avec sélection en O(1) par appel. Le coût des bornes et du balayage est
+compté séparément dans le même grant natif. Le banc utilise des traces
+de freinage déclarées et un hôte sérialisé. Les arrêts asynchrones et les
+branches concurrentes demandent un contrat de preuve distinct.
+[Ali et Yakovlev](https://arxiv.org/abs/2302.00776) ·
+[Kondo et al.](https://arxiv.org/abs/2303.06222) ·
+[Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
+
+Les contrats C et Java couvrent cinq catégories. Deux corps mobiles
+freinent depuis la même frontière réglée. Un corps déjà au repos garde
+son emplacement jusqu'à l'échéance commune. Les observations et clés
+périmées, les états finaux en mouvement et les bornes invalides sont
+refusés avant publication. Le voisin indépendant, la couverture et le
+quota de travail donnent des refus distincts de la réussite. Un reçu
+inconnu bloque la libération jusqu'au règlement du même effet.
+
+Les quatre contrats C, cinq contrats Java et 27 régressions natives de
+groupe et d'autorité passent sur Windows et Linux x64. clang-format
+22.1.8 est conforme. L'audit clang-tidy Linux couvre les 14 unités et les
+en-têtes du transport sans diagnostic. Les autres produits sont hors de
+cet audit ciblé. [Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-ground-terrain-repair"></a>
 
 ## Réparation de terrain Ground sur Paper

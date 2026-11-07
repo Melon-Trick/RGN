@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+Pour le freinage groupé T92, reprendre les contrats C et Java de T91
+et les catégories natives `rgn.coordination-group-` et `rgn.execution-`
+sur Windows et Linux x64. Le banc groupe couvre le freinage de deux
+corps, le maintien d'un corps déjà au repos, les refus avant effet,
+les limites des callbacks et le règlement des reçus inconnus.
+
 Pour l'admission groupée T91, cibler `:rgn-java:testNative`,
 `:rgn-java:testGroupJava`, `:rgn-java:testGroundJava`,
 `:rgn-java:testVolumeJava`, `:rgn-java:testMixedJava` et

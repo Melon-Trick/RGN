@@ -589,6 +589,32 @@ RGN_JAVA_API RgnStatus rgnVerifyGroupStart(const RgnGroupStartInput* input,
                                            uint64_t memberCount,
                                            RgnGroupStartReport* report);
 
+// Bounds enclose the reference point over the entire closed interval in world
+// coordinates, including the hold. Times are relative to the applied receipt.
+// Callback data are borrowed synchronously. READY writes the complete bounds.
+typedef RgnStatus (*RgnGroupStopBounds)(
+    void* user, double begin, double end, RgnBounds* bounds, uint64_t available, uint64_t* work);
+typedef struct RgnGroupStopMember {
+    RgnPlan* plan;
+    RgnRevision execution;
+    uint64_t receiptSequence, actorIndex;
+    double trackingError;
+    RgnState terminal;
+    RgnGroupStopBounds bounds;
+    void* user;
+} RgnGroupStopMember;
+// Verify at a settled boundary, before requesting interruption. The host
+// validates static physics and publishes only the proved traces atomically.
+// Each interrupt must name the same execution, exact observation and
+// receiptSequence + 1. The host also compares the snapshot and deadline.
+RGN_JAVA_API RgnStatus rgnVerifyGroupStop(const RgnGroupStartInput* input,
+                                          const RgnGroupStartActor* actors,
+                                          uint64_t actorCount,
+                                          const RgnGroupStopMember* members,
+                                          uint64_t memberCount,
+                                          double duration,
+                                          RgnGroupStartReport* report);
+
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,

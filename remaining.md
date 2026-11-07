@@ -111,6 +111,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   exécute les deux ports et la traversée Volume sous une autorité en C
   et Java. [T91](docs/build.md#group-start-binding) qualifie la preuve de
   départ d'un groupe synchrone et le règlement de ses reçus individuels.
+  [T92](docs/build.md#group-stop-binding) qualifie le freinage et le
+  maintien groupés depuis une frontière réglée en C et Java.
   La parité des autres capacités du kernel et le raccord Minecraft restent
   à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements

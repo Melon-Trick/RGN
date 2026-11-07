@@ -214,7 +214,7 @@ public final class GroundExecution {
         return report;
     }
 
-    MemorySegment groupStartHandle() {
+    MemorySegment groupProofHandle() {
         plan.requireOpen();
         return handle;
     }

@@ -40,6 +40,24 @@ communiquées. L'effet atomique reste une responsabilité de l'hôte.
 [Kondo et al.](https://arxiv.org/abs/2303.06222) ·
 [Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
 
+### P02 — Prouver avant de demander l'interruption
+
+`MovementExecution::engagement()` expose une frontière réglée seulement
+avant la demande d'arrêt. Le transport emprunte cette frontière et lie
+chaque trace à son corps, sa révision d'autorité et sa dernière séquence
+appliquée. La preuve réutilise le snapshot et le grant de T91. L'hôte
+fournit la pose finale au repos et les bornes fermées sur demande. Le
+départ provient de l'observation native. L'hôte reste responsable des
+forces, contacts et obstacles de la trace qu'il sait appliquer.
+
+Après la preuve, l'hôte demande les interruptions. Avant publication,
+il compare chaque commande au même état et à la séquence suivante. Il
+compare aussi le snapshot et l'échéance commune. Une avance intercalée
+invalide cette preuve. Retenir une copie d'engagement après une demande
+d'arrêt étendrait sa durée de validité au-delà de son contrat natif.
+Échantillonner à fréquence fixe laisserait des intervalles sans preuve.
+Les sources de P01 gouvernent la frontière et le contrôle continu.
+
 ### Critères de fin
 
 1. En C et Java, prouver les traces de freinage d'au moins deux autorités
@@ -55,6 +73,6 @@ communiquées. L'effet atomique reste une responsabilité de l'hôte.
 
 ### Prochaine action
 
-Tracer les accès à `MovementEngagement` et à la clé d'interruption du
-handle. Déterminer comment transporter les preuves de trace et les
-observations avec le snapshot existant et un seul grant de vérification.
+Les contrats ciblés sont qualifiés sur Windows et Linux x64.
+[Résultats](docs/build.md#group-stop-binding). Clore T92 puis ouvrir
+la qualification des parcours 2D et 2,5D dans les bindings.

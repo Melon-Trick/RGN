@@ -15,6 +15,7 @@ import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundPlanner;
+import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
@@ -38,6 +39,7 @@ public final class GroupContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final double STEP = .125;
     private static final double ERROR = 1e-6;
+    private static final double BRAKE = .25, STOP_DURATION = .5;
     private static final Snapshot SNAPSHOT = new Snapshot(WORLD, new Revision(2, 1), new Revision(3, 1),
         new Bounds(new Vec3(-32, -32, -32), new Vec3(32, 32, 32)), 0, 0);
     private static final Separation SEPARATION = new Separation(2, 4, 1, .125);
@@ -45,11 +47,14 @@ public final class GroupContract {
 
     private GroupContract() {}
 
+    private enum Scenario { ARRIVAL, CROSSING, BRAKING, HOLDING }
+
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
-        journey(planner, false);
-        journey(planner, true);
-        System.out.println("group Java: continuous proof, observed arrivals, receipts, external actors and quotas");
+        for (var scenario : Scenario.values()) {
+            journey(planner, scenario);
+        }
+        System.out.println("group Java: continuous proof, arrivals, braking, holds, receipts and quotas");
     }
 
     private static GroundSequenceRequest request(long body, double start, double goal, double lane) {
@@ -88,9 +93,11 @@ public final class GroupContract {
             && result.peakBytes() <= limits.maximumBytes(), "expected group proof " + expected + " got " + result);
     }
 
-    private static void journey(GroundPlanner planner, boolean crossing) {
+    private static void journey(GroundPlanner planner, Scenario scenario) {
+        boolean crossing = scenario == Scenario.CROSSING;
+        boolean held = scenario == Scenario.HOLDING;
         var first = request(1, -2, 2, crossing ? 0 : -2);
-        var second = request(2, 2, -2, crossing ? 0 : 2);
+        var second = request(2, 2, held ? 2 : -2, crossing ? 0 : 2);
         GroundHost validator = new GroundHost() {
             @Override
             public Sample sample(int polygon, Vec3 point, long available) {
@@ -144,20 +151,12 @@ public final class GroupContract {
             verify(actors, members, LIMITS, Status.REFUSED);
             settle(owners, commands, current);
 
-            for (int tick = 0; tick < 16; ++tick) {
-                commands.clear();
-                var staged = new ArrayList<Observation>(owners.size());
-                for (int i = 0; i < owners.size(); ++i) {
-                    var owner = owners.get(i);
-                    var command = owner.propose(current.get(i), STEP).command().orElseThrow();
-                    require(command.kind() == CommandKind.ADVANCE, "common-clock advance");
-                    commands.add(command);
-                    staged.add(advance(owner, command, current.get(i)));
-                }
-                require(staged.get(0).time() == staged.get(1).time(), "same observed clock");
-                current = List.copyOf(staged);
-                settle(owners, commands, current);
+            if (scenario == Scenario.BRAKING || held) {
+                current = drive(owners, commands, current, 4);
+                stop(owners, commands, current, left, held);
+                return;
             }
+            current = drive(owners, commands, current, 16);
             for (int i = 0; i < owners.size(); ++i) {
                 var report = owners.get(i).report();
                 var end = report.arrival().orElseThrow();
@@ -167,6 +166,132 @@ public final class GroupContract {
                     "receipt-backed arrival for both bodies");
             }
         }
+    }
+
+    private static List<Observation> drive(List<GroundExecution> owners, List<Command> commands,
+                                           List<Observation> current, int ticks) {
+        for (int tick = 0; tick < ticks; ++tick) {
+            commands.clear();
+            var staged = new ArrayList<Observation>(owners.size());
+            for (int i = 0; i < owners.size(); ++i) {
+                var owner = owners.get(i);
+                var command = owner.propose(current.get(i), STEP).command().orElseThrow();
+                require(command.kind() == CommandKind.ADVANCE, "common-clock advance");
+                commands.add(command);
+                staged.add(advance(owner, command, current.get(i)));
+            }
+            require(staged.get(0).time() == staged.get(1).time(), "same observed clock");
+            current = List.copyOf(staged);
+            settle(owners, commands, current);
+        }
+        return current;
+    }
+
+    private static Vec3 brakePosition(State state, double time) {
+        var p = state.position();
+        double moving = Math.min(time, BRAKE);
+        return new Vec3(p.x() + state.velocity().x() * moving * (1 - moving / (2 * BRAKE)), p.y(), p.z());
+    }
+
+    private static State applyBraking(State initial) {
+        var position = initial.position();
+        double x = position.x();
+        double velocity = initial.velocity().x();
+        for (double time = STEP; time <= STOP_DURATION; time += STEP) {
+            double next = time < BRAKE ? initial.velocity().x() * (1 - time / BRAKE) : 0;
+            x += (velocity + next) * STEP / 2;
+            velocity = next;
+        }
+        return new State(new Vec3(x, position.y(), position.z()), new Vec3(velocity, 0, 0),
+            initial.support(), initial.hostState());
+    }
+
+    private static GroupStop.Member brakeMember(GroundExecution owner, Command applied,
+                                                Observation observation, int index) {
+        var initial = observation.state();
+        var terminal = new State(brakePosition(initial, STOP_DURATION), ZERO, initial.support(), initial.hostState());
+        return new GroupStop.Member(owner, applied.execution(), applied.sequence(), index, ERROR, terminal,
+            (begin, end, work) -> {
+                require(begin >= 0 && begin <= end && end <= STOP_DURATION, "closed trace interval");
+                var a = brakePosition(initial, begin);
+                var b = brakePosition(initial, end);
+                return new GroupStop.BoundsResult(Status.READY, a.x() <= b.x() ? new Bounds(a, b) : new Bounds(b, a), 1);
+            });
+    }
+
+    private static void verifyStop(Snapshot snapshot, List<Actor> actors, List<GroupStop.Member> members,
+                                   Limits limits, Status expected) {
+        var proof = GroupStop.verify(snapshot, actors, members, STOP_DURATION, SEPARATION, limits);
+        require(proof.status() == expected && proof.work() <= limits.work() && proof.peakBytes() <= limits.maximumBytes(),
+            "expected bounded stop proof " + expected + " got " + proof);
+    }
+
+    private static void stop(List<GroundExecution> owners, List<Command> commands, List<Observation> current,
+                             Plan left, boolean held) {
+        var time = current.getFirst().time();
+        var snapshot = new Snapshot(WORLD, new Revision(2, 2), SNAPSHOT.frame(), SNAPSHOT.coverage(), time, time);
+        var actors = List.of(actor(current.get(0), true), actor(current.get(1), true));
+        var first = brakeMember(owners.get(0), commands.get(0), current.get(0), 0);
+        var second = brakeMember(owners.get(1), commands.get(1), current.get(1), 1);
+        var members = List.of(first, second);
+        require(current.getFirst().state().velocity().x() > 0
+            && (held ? current.get(1).state().velocity().equals(ZERO) : current.get(1).state().velocity().x() < 0),
+            "physical boundary includes a moving or held second actor");
+        if (!held) {
+            var old = current.getFirst();
+            var revised = new Observation(old.body(), old.source(), old.version() + 1, time, old.state(), old.owner());
+            verifyStop(snapshot, List.of(actor(revised, true), actors.get(1)), members, LIMITS, Status.STALE);
+            verifyStop(snapshot, actors, members, limits(1, LIMITS.maximumBytes()), Status.WORK_LIMIT);
+            var narrow = new Snapshot(WORLD, snapshot.population(), snapshot.frame(),
+                new Bounds(new Vec3(-2, -1, -3), new Vec3(2, 1, 3)), time, time);
+            verifyStop(narrow, actors, members, LIMITS, Status.UNSUPPORTED);
+            var outsider = new Observation(3, WORLD, 1, time, first.terminal(), Optional.empty());
+            verifyStop(snapshot, List.of(actors.get(0), actors.get(1), actor(outsider, false)), members,
+                LIMITS, Status.UNSUPPORTED);
+            var invalid = new State(first.terminal().position(), new Vec3(1, 0, 0), first.terminal().support(), 0);
+            var movingTerminal = new GroupStop.Member(first.owner(), first.execution(), first.receiptSequence(),
+                first.actorIndex(), first.trackingError(), invalid, first.trace());
+            verifyStop(snapshot, actors, List.of(movingTerminal, second), LIMITS, Status.INVALID);
+            var marker = new IllegalStateException("missing trace interval");
+            var failing = new GroupStop.Member(first.owner(), first.execution(), first.receiptSequence(),
+                first.actorIndex(), first.trackingError(), first.terminal(), (begin, end, work) -> { throw marker; });
+            try {
+                GroupStop.verify(snapshot, actors, List.of(failing, second), STOP_DURATION, SEPARATION, LIMITS);
+                throw new AssertionError("Expected callback failure");
+            } catch (IllegalStateException failure) {
+                require(failure.getCause() == marker, "native callback failure preserves its cause");
+            }
+        }
+        verifyStop(snapshot, actors, members, LIMITS, Status.READY);
+        commands.clear();
+        var staged = new ArrayList<Observation>(owners.size());
+        for (int i = 0; i < owners.size(); ++i) {
+            var owner = owners.get(i);
+            var before = current.get(i);
+            var member = members.get(i);
+            require(owner.requestInterruption().interruptionRequested(), "explicit stop request");
+            var command = owner.propose(before, STEP).command().orElseThrow();
+            require(command.kind() == CommandKind.INTERRUPT && command.sequence() == member.receiptSequence() + 1
+                && command.before().equals(before) && command.execution().equals(member.execution()),
+                "publish only the stop belonging to the proved boundary");
+            commands.add(command);
+            var stopped = applyBraking(before.state());
+            require(stopped.equals(member.terminal()), "host integrates the proved braking and hold");
+            staged.add(new Observation(before.body(), before.source(), before.version() + 1, time + STOP_DURATION,
+                stopped, Optional.empty()));
+        }
+        var observed = List.copyOf(staged);
+        var unknown = receipt(commands.getFirst(), Disposition.UNKNOWN, Optional.empty());
+        require(owners.getFirst().acknowledge(unknown).authority() == Authority.UNKNOWN, "unknown stop pins owner");
+        expectRetained(left);
+        require(owners.getFirst().propose(observed.getFirst(), STEP).command().isEmpty(), "no duplicate stop effect");
+        settle(owners, commands, observed);
+        for (var owner : owners) {
+            require(owner.report().phase() == Phase.INTERRUPTED && owner.report().authority() == Authority.FREE
+                && owner.report().arrival().isEmpty(), "observed stop releases the individual authority");
+        }
+        require(observed.getFirst().time() == 1 && observed.get(1).time() == 1
+            && (!held || observed.get(1).state().equals(current.get(1).state())), "common rest deadline and held body");
     }
 
     private static void settle(List<GroundExecution> owners, List<Command> commands, List<Observation> current) {

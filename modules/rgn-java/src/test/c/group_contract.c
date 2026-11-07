@@ -155,10 +155,174 @@ static void stageAdvance(RgnPlan* plan, const RgnExecutionCommand* command, RgnO
         state->hasOwner = 0;
 }
 
-static void journey(int crossing) {
+typedef struct StopTrace {
+    RgnState initial;
+    int overspend, omitBounds;
+} StopTrace;
+
+static const double brakingTime = .25, stopDuration = .5;
+
+static RgnVec3 stopPosition(const StopTrace* trace, double time) {
+    const double moving = time < brakingTime ? time : brakingTime;
+    RgnVec3 position = trace->initial.position;
+    position.x += trace->initial.velocity.x * moving * (1 - moving / (2 * brakingTime));
+    return position;
+}
+
+static RgnState applyBraking(RgnState initial) {
+    RgnState observed = initial;
+    for (double time = step; time <= stopDuration; time += step) {
+        const double fraction = time < brakingTime ? time / brakingTime : 1;
+        const double next = initial.velocity.x * (1 - fraction);
+        observed.position.x += (observed.velocity.x + next) * step / 2;
+        observed.velocity.x = next;
+    }
+    return observed;
+}
+
+static RgnStatus stopBounds(
+    void* user, double begin, double end, RgnBounds* output, uint64_t available, uint64_t* work) {
+    const StopTrace* trace = user;
+    require(begin >= 0 && begin <= end && end <= stopDuration
+                && rgnPlanDestroy(NULL) == rgnReentrant,
+            "closed host interval and callback guard");
+    *work = trace->overspend ? available + 1 : 1;
+    if (!trace->omitBounds) {
+        const RgnVec3 a = stopPosition(trace, begin), b = stopPosition(trace, end);
+        *output = a.x <= b.x ? (RgnBounds){a, b} : (RgnBounds){b, a};
+    }
+    return rgnReady;
+}
+
+static void verifyStop(const RgnGroupStartInput* input,
+                       const RgnGroupStartActor* actors,
+                       unsigned actorCount,
+                       const RgnGroupStopMember* members,
+                       RgnStatus expected) {
+    RgnGroupStartReport report;
+    const RgnStatus status =
+        rgnVerifyGroupStop(input, actors, actorCount, members, memberCount, stopDuration, &report);
+    if (status != expected)
+        fprintf(stderr, "group stop status=%u expected=%u\n", status, expected);
+    require(status == expected && report.status == status && report.work <= input->work
+                && report.peakBytes <= input->maximumBytes,
+            "bounded stop proof");
+}
+
+static void stopGroup(Host* host,
+                      RgnPlan** plans,
+                      RgnExecutionCommand* commands,
+                      RgnExecutionReport* reports,
+                      int held) {
+    RgnGroupStartInput snapshot = settings;
+    ++snapshot.population.revision;
+    snapshot.sampledAt = snapshot.validUntil = host->observations[0].time;
+    RgnGroupStartActor actors[3];
+    RgnGroupStopMember members[memberCount];
+    StopTrace traces[memberCount];
+    for (unsigned i = 0; i < memberCount; ++i) {
+        actors[i] = actor(host->observations[i]);
+        traces[i] = (StopTrace){.initial = host->observations[i].state};
+        RgnState terminal = traces[i].initial;
+        terminal.position = stopPosition(&traces[i], stopDuration);
+        terminal.velocity = (RgnVec3){0};
+        members[i] = (RgnGroupStopMember){plans[i],
+                                          commands[i].execution,
+                                          commands[i].sequence,
+                                          i,
+                                          1e-6,
+                                          terminal,
+                                          stopBounds,
+                                          &traces[i]};
+    }
+    require(traces[0].initial.velocity.x > 0
+                && (held ? traces[1].initial.velocity.x == 0 : traces[1].initial.velocity.x < 0),
+            "observed moving and held boundaries");
+    if (!held) {
+        ++actors[0].observation.version;
+        verifyStop(&snapshot, actors, memberCount, members, rgnStale);
+        --actors[0].observation.version;
+        ++members[0].receiptSequence;
+        verifyStop(&snapshot, actors, memberCount, members, rgnStale);
+        --members[0].receiptSequence;
+        members[0].terminal.velocity.x = 1;
+        verifyStop(&snapshot, actors, memberCount, members, rgnInvalid);
+        members[0].terminal.velocity.x = 0;
+        traces[0].omitBounds = 1;
+        verifyStop(&snapshot, actors, memberCount, members, rgnCallbackFailure);
+        traces[0].omitBounds = 0;
+        traces[0].overspend = 1;
+        verifyStop(&snapshot, actors, memberCount, members, rgnWorkLimit);
+        traces[0].overspend = 0;
+        RgnGroupStartInput narrow = snapshot;
+        narrow.coverage = (RgnBounds){{-2, -1, -3}, {2, 1, 3}};
+        verifyStop(&narrow, actors, memberCount, members, rgnUnsupported);
+        RgnObservation outsider = {.source = world,
+                                   .body = 3,
+                                   .version = 1,
+                                   .time = snapshot.sampledAt,
+                                   .state = {.position = members[0].terminal.position}};
+        actors[2] = actor(outsider);
+        actors[2].hasVelocity = 0;
+        verifyStop(&snapshot, actors, 3, members, rgnUnsupported);
+    }
+    verifyStop(&snapshot, actors, memberCount, members, rgnReady);
+    const unsigned beforeStop = host->published;
+    Host staged = *host;
+    for (unsigned i = 0; i < memberCount; ++i) {
+        require(rgnExecutionInterrupt(plans[i], &reports[i]) == rgnReady
+                    && rgnExecutionPropose(
+                           plans[i], &host->observations[i], step, &commands[i], &reports[i])
+                           == rgnReady
+                    && commands[i].kind == rgnCommandInterrupt
+                    && commands[i].sequence == members[i].receiptSequence + 1
+                    && commands[i].before.version == host->observations[i].version
+                    && commands[i].before.time == snapshot.sampledAt,
+                "stop matches proved observation and next key");
+        staged.observations[i].state = applyBraking(host->observations[i].state);
+        require(staged.observations[i].state.position.x == members[i].terminal.position.x
+                    && staged.observations[i].state.velocity.x == 0,
+                "host integrates the proved braking and hold");
+        staged.observations[i].time += stopDuration;
+        staged.observations[i].hasOwner = 0;
+        ++staged.observations[i].version;
+    }
+    ++staged.published;
+    *host = staged;
+    receipt(plans[0], &commands[0], NULL, rgnReceiptUnknown, &reports[0]);
+    require(rgnPlanDestroy(plans[0]) == rgnAuthorityUnresolved, "unknown stop retains owner");
+    RgnExecutionCommand deferred;
+    require(rgnExecutionPropose(plans[0], &host->observations[0], step, &deferred, &reports[0])
+                    == rgnReady
+                && !deferred.sequence,
+            "unknown stop never reissues its command");
+    for (unsigned i = 0; i < memberCount; ++i) {
+        receipt(plans[i], &commands[i], &host->observations[i], rgnReceiptApplied, &reports[i]);
+        require(reports[i].phase == rgnExecInterrupted && reports[i].authority == rgnAuthorityFree
+                    && !reports[i].hasArrival && host->observations[i].time == 1
+                    && rgnPlanDestroy(plans[i]) == rgnReady,
+                "individual release at common deadline");
+    }
+    require(host->published == beforeStop + 1
+                && (!held || host->observations[1].state.position.x == 2),
+            "one publication and the stationary body holds position");
+}
+
+enum Scenario {
+    arrival,
+    conflict,
+    braking,
+    holding
+};
+
+static void journey(enum Scenario scenario) {
+    const int crossing = scenario == conflict;
+    const int held = scenario == holding;
+    const int brake = scenario == braking || held;
     Host host = {0};
-    RgnPlan* plans[memberCount] = {prepare(1, -2, 2, crossing ? 0 : -2, &host.observations[0]),
-                                   prepare(2, 2, -2, crossing ? 0 : 2, &host.observations[1])};
+    RgnPlan* plans[memberCount] = {
+        prepare(1, -2, 2, crossing ? 0 : -2, &host.observations[0]),
+        prepare(2, 2, held ? 2 : -2, crossing ? 0 : 2, &host.observations[1])};
     RgnGroupStartActor actors[3] = {actor(host.observations[0]), actor(host.observations[1])};
     RgnGroupStartMember members[memberCount];
     RgnExecutionCommand commands[memberCount];
@@ -213,7 +377,7 @@ static void journey(int crossing) {
         receipt(plans[i], &commands[i], &host.observations[i], rgnReceiptApplied, &reports[i]);
     require(host.published == 1, "reconciliation does not replay publication");
 
-    for (unsigned tick = 0; tick < 16; ++tick) {
+    for (unsigned tick = 0; tick < (brake ? 4U : 16U); ++tick) {
         staged = host;
         for (unsigned i = 0; i < memberCount; ++i) {
             require(rgnExecutionPropose(
@@ -231,6 +395,10 @@ static void journey(int crossing) {
         for (unsigned i = 0; i < memberCount; ++i)
             receipt(plans[i], &commands[i], &host.observations[i], rgnReceiptApplied, &reports[i]);
     }
+    if (brake) {
+        stopGroup(&host, plans, commands, reports, held);
+        return;
+    }
     for (unsigned i = 0; i < memberCount; ++i)
         require(reports[i].phase == rgnExecCompleted && reports[i].authority == rgnAuthorityFree
                     && reports[i].hasArrival && reports[i].arrival.time == 2
@@ -241,7 +409,9 @@ static void journey(int crossing) {
 }
 
 int main(void) {
-    journey(0);
-    journey(1);
-    puts("group C: continuous proof, observed arrivals, receipts, external actors and quotas");
+    journey(arrival);
+    journey(conflict);
+    journey(braking);
+    journey(holding);
+    puts("group C: continuous proof, arrivals, braking, holds, receipts and quotas");
 }

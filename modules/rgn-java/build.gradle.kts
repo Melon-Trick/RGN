@@ -53,7 +53,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSessionCopyPathSteps", "rgnSessionReanchorFromStop",
             "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
-            "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart"))
+            "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
+            "rgnVerifyGroupStop"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
@@ -66,10 +67,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
-            "RgnGroupStartInput", "RgnGroupStartReport")) {
+            "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
-        for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase"))
+        for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",

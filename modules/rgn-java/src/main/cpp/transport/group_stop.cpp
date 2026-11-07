@@ -1,0 +1,166 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "group_proof.h"
+#include <limits>
+
+namespace {
+using namespace rgn;
+using namespace rgn_java;
+
+MovementStatus boundsStatus(RgnStatus status) noexcept {
+    switch (status) {
+        case rgnReady:
+            return MovementStatus::ready;
+        case rgnStale:
+            return MovementStatus::stale;
+        case rgnWorkLimit:
+            return MovementStatus::workLimit;
+        case rgnMissingData:
+            return MovementStatus::missingData;
+        case rgnUnsupported:
+            return MovementStatus::unsupported;
+        case rgnRefused:
+            return MovementStatus::refused;
+        default:
+            return MovementStatus::callbackFailure;
+    }
+}
+
+class StopTrajectory final : public MovementTrajectory {
+public:
+    StopTrajectory(const RgnGroupStopMember& member,
+                   const MovementState& initial,
+                   double duration,
+                   WorkBudget& work) noexcept
+        : member_(member), initial_(initial), terminal_(state(member.terminal)),
+          duration_(duration), work_(work) {}
+
+    double duration() const noexcept override {
+        return duration_;
+    }
+
+    MovementSampleResult sample(double elapsed) override {
+        if (elapsed != 0 && elapsed != duration_)
+            return {MovementStatus::unsupported, {}};
+        const auto& endpoint = elapsed == 0 ? initial_ : terminal_;
+        return {MovementStatus::ready,
+                {endpoint.position,
+                 endpoint.velocity,
+                 {},
+                 endpoint.hostState,
+                 MovementSampleContact{endpoint.support}}};
+    }
+
+    MovementBoundsResult bounds(double begin, double end) override {
+        if (!work_.consume(1))
+            return {MovementStatus::workLimit, {}};
+        const auto unset = std::numeric_limits<double>::quiet_NaN();
+        RgnBounds output{{unset, unset, unset}, {unset, unset, unset}};
+        uint64_t work{};
+        const auto status = boundsStatus(
+            member_.bounds(member_.user, begin, end, &output, work_.limit() - work_.used(), &work));
+        if (!work_.consume(work))
+            return {MovementStatus::workLimit, {}};
+        if (status != MovementStatus::ready)
+            return {status, {}};
+        const auto low = vector(output.minimum);
+        const auto high = vector(output.maximum);
+        const auto box = Aabb::fromCorners(low, high);
+        if (!box || box->minimum() != low || box->maximum() != high
+            || (begin == 0 && box->classify(initial_.position) == PointRelation::outside)
+            || (end == duration_ && box->classify(terminal_.position) == PointRelation::outside))
+            return {MovementStatus::callbackFailure, {}};
+        return {MovementStatus::ready, box};
+    }
+
+private:
+    const RgnGroupStopMember& member_;
+    const MovementState& initial_;
+    const MovementState terminal_;
+    const double duration_;
+    WorkBudget& work_;
+};
+
+RgnStatus
+checkMember(const RgnGroupStopMember& member, SourceRevision world, double duration) noexcept {
+    if (!member.bounds || !member.receiptSequence || !valid(member.terminal))
+        return rgnInvalid;
+    if (member.receiptSequence == std::numeric_limits<uint64_t>::max())
+        return rgnNumericRange;
+    if (const auto status = access(member.plan); status != rgnReady)
+        return status;
+    const auto& owner = member.plan->execution;
+    if (!owner)
+        return rgnAbsent;
+    if (owner->executionRevision() != revision(member.execution)
+        || member.plan->world.revision() != world)
+        return rgnStale;
+    const auto engagement = owner->engagement();
+    if (!engagement)
+        return rgnRefused;
+    if (engagement->receiptSequence() != member.receiptSequence
+        || engagement->observation().source != world)
+        return rgnStale;
+    if (duration >= engagement->remaining())
+        return rgnUnsupported;
+    const auto terminal = state(member.terminal);
+    return terminal.position.finite() && terminal.velocity == Vec3{} ? rgnReady : rgnInvalid;
+}
+
+RgnStatus prove(const RgnGroupStartInput& input,
+                std::span<const RgnGroupStopMember> members,
+                const AvoidancePopulation& population,
+                double duration,
+                WorkContext& context) {
+    // G settled engagements and trace views take O(G) time and scratch.
+    // Members borrow their bounds callbacks. Their interval work and the
+    // continuous separation proof charge the same grant independently.
+    std::pmr::vector<MovementEngagement> engagements(&context.memory);
+    std::pmr::vector<StopTrajectory> trajectories(&context.memory);
+    std::pmr::vector<CoordinatedContinuation> continuations(&context.memory);
+    engagements.reserve(members.size());
+    trajectories.reserve(members.size());
+    continuations.reserve(members.size());
+    for (const auto& member : members) {
+        const auto current = member.plan->execution->engagement();
+        if (!current || current->receiptSequence() != member.receiptSequence)
+            return rgnStale;
+        const auto& engagement = engagements.emplace_back(*current);
+        auto& trace = trajectories.emplace_back(
+            member, engagement.observation().state, duration, context.work);
+        continuations.push_back({member.actorIndex, engagement, trace, member.trackingError});
+    }
+    return wire(
+        verifyCoordinatedContinuations(population, continuations, groupLimits(input), context)
+            .status);
+}
+} // namespace
+
+RgnStatus rgnVerifyGroupStop(const RgnGroupStartInput* input,
+                             const RgnGroupStartActor* actors,
+                             uint64_t actorCount,
+                             const RgnGroupStopMember* members,
+                             uint64_t memberCount,
+                             double duration,
+                             RgnGroupStartReport* output) {
+    return verifyGroupProof(
+        input,
+        actors,
+        actorCount,
+        members,
+        memberCount,
+        output,
+        [&](const RgnGroupStopMember& member, SourceRevision world) {
+            if (!std::isfinite(duration) || duration <= 0 || !std::isfinite(input->sampledAt))
+                return RgnStatus{rgnInvalid};
+            const auto deadline = input->sampledAt + duration;
+            if (!std::isfinite(deadline) || deadline - input->sampledAt != duration)
+                return RgnStatus{rgnNumericRange};
+            return checkMember(member, world, duration);
+        },
+        [&](const RgnGroupStartInput& settings,
+            auto group,
+            const AvoidancePopulation& population,
+            WorkContext& context) {
+            return prove(settings, group, population, duration, context);
+        });
+}
