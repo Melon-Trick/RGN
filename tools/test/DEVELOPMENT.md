@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T38 reconstruit les cibles Studio `coordinated`, `following`, `journey`,
+`settings` et le desktop sur les deux OS.
+Cibler `^rgn[.]studio-(coordinated-|following-recovery-|journey-(journeys|controls)$|settings$|help$)`.
+Recompiler `rgn.coordination-group-contracts` et cibler
+`^rgn[.]coordination-group-(rotation|epochs|receipts|mixed-.*)$`.
+Sous ASan/UBSan, lancer les cinq modes `recovery-*` dans
+`rgn.studio-coordinated-sanitized`. Pour le desktop, lancer Ground et Volume
+avec `--coordination on --scenario recovery --recovery-impulse 0.25
+--simulation-delta 0.05 --frames 520`.
+
 T37 reconstruit `rgn.studio-coordinated`, `rgn.studio-journey`,
 `rgn.studio-settings` et `rgn.studio` sous Windows et Linux.
 Cibler `^rgn[.]studio-(coordinated-|journey-(journeys|controls)$|settings$|help$)`

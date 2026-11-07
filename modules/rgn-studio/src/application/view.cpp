@@ -467,6 +467,12 @@ ViewCommand Workspace::draw(const Frame& frame) {
                            other.state.velocity.length(),
                            other.owner ? "tenu" : "libre");
         ImGui::Text("Creneaux confirmes : %zu", coordination->settledSlots);
+        if (coordination->recovery) {
+            const auto& recovery = *coordination->recovery;
+            ImGui::TextUnformatted(journeyRecoveryPhaseName(recovery.phase));
+            if (recovery.stop)
+                ImGui::Text("Arret commun observe a %.3f s", recovery.stop->front().time);
+        }
         if (coordination->movingMember)
             ImGui::Text("Avance : %s", *coordination->movingMember ? "orange" : "vert");
         if (coordination->calendar.status == SearchStatus::noPath)
@@ -642,7 +648,10 @@ ViewCommand Workspace::draw(const Frame& frame) {
                             draftSettings_.generationDistances[2],
                             draftSettings_.dash.limits.maximumRange);
         }
-        if (!report.coordination) {
+        if (report.coordination) {
+            ImGui::Checkbox("Reprendre le groupe apres deviation",
+                            &draftSettings_.resumeAfterDeviation);
+        } else {
             ImGui::BeginDisabled(mixed);
             smoothingInput(draftSettings_.smoothing, journey_.configuration());
             ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);

@@ -152,6 +152,26 @@ int main() {
                      "--recovery-impulse",
                      "-.25"})
         || !refuses({"--scenario", "recovery", "--frames", "20"})
+        || !accepts({"--domain",
+                     "ground",
+                     "--coordination",
+                     "on",
+                     "--scenario",
+                     "recovery",
+                     "--frames",
+                     "20",
+                     "--recovery-impulse",
+                     ".25"})
+        || !refuses({"--domain",
+                     "volume",
+                     "--coordination",
+                     "on",
+                     "--scenario",
+                     "regional-recovery",
+                     "--frames",
+                     "20",
+                     "--recovery-impulse",
+                     ".25"})
         || !refuses({"--scenario", "recovery", "--frames", "20", "--recovery-impulse", "0"})
         || !refuses({"--domain",
                      "mixed",

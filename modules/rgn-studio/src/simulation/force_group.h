@@ -414,14 +414,23 @@ private:
             // retained plans, hidden heap fallback or callback during publish.
             std::pmr::vector<ForceHost> staged(&memory);
             staged.reserve(hosts_.size());
+            // Mixed braking may start from a newer observation than its
+            // command. Retain G observed versions in O(G) scratch and time
+            // to bind publication to the checked snapshot. Sweep and callback
+            // costs are charged separately under the transaction grant.
+            std::pmr::vector<std::uint64_t> checkedVersions(&memory);
+            if (mixed)
+                checkedVersions.reserve(hosts_.size());
             const auto clock = hosts_.front()->state_.clock;
             for (std::size_t i = 0; i < hosts_.size(); ++i) {
                 if (!work.consume(1))
                     return failure(MovementStatus::workLimit);
                 const auto& command = commands[i].command;
                 const auto& host = *hosts_[i];
-                if (!matches(host, command, clock, step))
+                if (!matches(host, command, clock, step, mixed))
                     return {ExecutionIssue::staleObservation};
+                if (mixed)
+                    checkedVersions.push_back(host.state_.version);
                 auto& shadow = staged.emplace_back(host);
                 shadow.group_ = nullptr;
                 if (!mixed && host.state_.brake)
@@ -455,7 +464,8 @@ private:
             for (std::size_t i = 0; i < hosts_.size(); ++i) {
                 if (!work.consume(1))
                     return failure(MovementStatus::workLimit);
-                if (!matches(*hosts_[i], commands[i].command, clock, step))
+                if ((mixed && hosts_[i]->state_.version != checkedVersions[i])
+                    || !matches(*hosts_[i], commands[i].command, clock, step, mixed))
                     return {ExecutionIssue::staleObservation};
             }
             for (std::size_t i = 0; i < hosts_.size(); ++i)
@@ -573,15 +583,18 @@ private:
     static bool matches(const ForceHost& host,
                         const MovementCommand& command,
                         double clock,
-                        std::optional<ForceGroupStep> step) {
+                        std::optional<ForceGroupStep> step,
+                        bool mixed) {
         const auto current = host.snapshot();
         const auto& receipt = host.state_.receipt;
         const bool continuing = host.state_.stop.has_value();
+        const bool brakeFromCurrent =
+            mixed && !continuing && command.kind() == MovementCommandKind::interrupt;
         if (step) {
             if (!host.state_.active || host.state_.active->model() != command.model()
                 || host.state_.elapsed != step->begin || !receipt || !receipt->observation
                 || receipt->execution != command.execution()
-                || receipt->observation->version != current.version)
+                || (!brakeFromCurrent && receipt->observation->version != current.version))
                 return false;
             if (continuing ? command.kind() != MovementCommandKind::interrupt
                                  || !sameReceipt(receipt, command)
@@ -591,12 +604,15 @@ private:
         } else if (continuing || command.before().version <= host.state_.settledBeginVersion)
             return false;
         const auto& before = continuing ? *receipt->observation : command.before();
-        return current.source == before.source
+        const bool observationMatches =
+            brakeFromCurrent ? current.version >= before.version
+                                   && force_detail::sameObservation(*receipt->observation, before)
+                             : current.version == before.version && current.state == before.state;
+        return observationMatches && current.source == before.source
                && current.source == command.candidate().sourceRevision()
-               && current.version == before.version
                && current.version != std::numeric_limits<std::uint64_t>::max()
                && current.time == clock && current.time == before.time
-               && current.owner == before.owner && current.state == before.state
+               && current.owner == before.owner
                && command.model()->revision() == command.candidate().modelRevision();
     }
     static ExecutionProblem stage(ForceHost& shadow,

@@ -41,6 +41,39 @@ les contraintes d'appui restent validés par RGN et son hôte.
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
 [Koenig et Likhachev](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
 
+### P02 — Arrêt groupé depuis une observation plus récente
+
+Le groupe possède déjà une transaction de freinage validée à partir
+du snapshot courant. En cas d'impulsion, l'ordre d'interruption du noyau
+désigne la dernière observation acquittée, alors que la version hôte
+a changé. Authentifier l'ordre contre le reçu existant. Accepter une
+version plus récente uniquement pour le premier freinage sous preuve
+groupée, au même temps, sous la même révision et la même autorité.
+Revalider les versions au moment de publier. Les avances nominales
+et les reçus d'arrêt en cours gardent leur appariement exact.
+
+Le conducteur détecte l'écart avant de demander une avance nominale.
+Il draine les reçus d'arrêt sous le même grant physique et conserve les
+destinations et les budgets de l'intention. Après l'arrêt confirmé, il
+retire l'ancien espace de travail avant de reconstruire les routes.
+L'annulation interrompt la reprise tout en laissant les reçus se régler.
+Ce protocole applique les sources de P01 à la transaction existante.
+Continuer le créneau nominal après divergence laisserait sa preuve
+initiale dépendre d'un état périmé.
+
+### P03 — Pas de simulation de la démonstration
+
+Le pas de 0,05 s hérité du parcours solo peut produire deux intervalles
+binaires distincts entre les horloges locale et absolue. La transaction
+de freinage refuse cette différence. Ground et Volume coordonnés
+partagent le pas de 0,125 s configuré par Studio. Ce choix conserve
+la vérification exacte du temps et permet d'activer la reprise pendant
+une édition de profil. Un assouplissement par tolérance demanderait
+une preuve conservatrice de couverture des intervalles arrondis.
+[Goldberg](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
+[Shewchuk](https://www.cs.cmu.edu/~quake/robust.html) ·
+[Ogita, Rump et Oishi](https://epubs.siam.org/doi/10.1137/030601818)
+
 ### Critères de fin
 
 1. Après un préfixe exécuté, observer un écart et reprendre vers les deux

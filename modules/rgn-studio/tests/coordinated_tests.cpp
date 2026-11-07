@@ -71,7 +71,7 @@ struct GroundScene {
     SparseVolumeBuilder volume;
     PreviewDefinition definition = defaultCoordinatedGroundPreview();
     CoordinatedJourneySettings options = defaultGroundCoordinationSettings();
-    JourneySettings profile = defaultCoordinatedGroundJourneySettings();
+    JourneySettings profile = coordinatedJourneySettings(defaultJourneySettings());
     PreviewScene scene{definition, {ground, volume}, {1, 1}, *std::pmr::new_delete_resource()};
     QuotaResource memory{8 * 1024 * 1024, *std::pmr::new_delete_resource()};
 };
@@ -234,6 +234,141 @@ void groundEdits() {
                 && published.observation.time == initial.observation.time
                 && published.companion->time == initial.companion->time,
             "publication retains the physical poses, supports and common clock");
+}
+
+enum class RecoveryCase {
+    arrival,
+    cancelled,
+    refused,
+    quota
+};
+
+void recovery(PreviewScene& scene,
+              JourneySettings profile,
+              const CoordinatedJourneySettings& options,
+              RecoveryCase test) {
+    QuotaResource memory{8 * 1024 * 1024, *std::pmr::new_delete_resource()};
+    profile.resumeAfterDeviation = true;
+    profile = coordinatedJourneySettings(std::move(profile));
+    if (test == RecoveryCase::quota) {
+        CoordinatedJourney reference(scene, profile, options, memory);
+        prepare(reference);
+        require(reference.phase() == JourneyPhase::ready, "measure initial planning grant");
+        profile.navigationWork = reference.report().planningWork;
+    }
+    CoordinatedJourney journey(scene, profile, options, memory);
+    prepare(journey);
+    require(journey.phase() == JourneyPhase::ready, "initial coordination is admitted");
+    const auto beforePlan = journey.report().planningWork;
+    // Execute one full slot and then one real step in the next slot.
+    const auto stepLimit = 1000;
+    for (int step = 0; step < stepLimit && journey.report().settledSlots == 0; ++step)
+        journey.step();
+    journey.step();
+    journey.step();
+    const auto prefix = journey.report();
+    require(prefix.phase == JourneyPhase::executing && prefix.settledSlots == 1
+                && prefix.movingMember && prefix.physicalWork > 0,
+            "disturb a moving body after a settled prefix");
+    const auto member = *prefix.movingMember;
+    const auto impulse = test == RecoveryCase::refused ? Vec3{0, 0, -18} : Vec3{0, 0, .25};
+    require(journey.disturb(member, impulse), "disturb the observed host without advancing time");
+    const auto disturbed = journey.observations();
+    require(disturbed[member].version > prefix.observations[member].version
+                && disturbed[member].state.velocity
+                       == prefix.observations[member].state.velocity + impulse,
+            "the physical observation has changed since its last receipt");
+    journey.step();
+    auto report = journey.report();
+    if (test == RecoveryCase::refused) {
+        require(report.phase == JourneyPhase::failed && report.recovery
+                    && report.recovery->phase == JourneyRecoveryPhase::refused
+                    && report.execution.issue == ExecutionIssue::movementFailure
+                    && (report.execution.refusal == MovementRefusal::coverage
+                        || report.execution.refusal == MovementRefusal::duration)
+                    && report.observations[0].owner && report.observations[1].owner
+                    && report.observations[0].version == disturbed[0].version
+                    && report.observations[1].version == disturbed[1].version,
+                "an unproved brake neither moves nor releases either body");
+        return;
+    }
+    if (report.phase != JourneyPhase::stopping)
+        std::fprintf(stderr,
+                     "recovery stop refused issue=%u movement=%u refusal=%u\n",
+                     static_cast<unsigned>(report.execution.issue),
+                     static_cast<unsigned>(report.execution.movement),
+                     static_cast<unsigned>(report.execution.refusal));
+    require(report.phase == JourneyPhase::stopping && report.recovery
+                && report.recovery->phase == JourneyRecoveryPhase::braking && report.receipts[0]
+                && report.receipts[1]
+                && report.receipts[0]->status == ExecutionReceiptStatus::unknown
+                && report.receipts[1]->status == ExecutionReceiptStatus::unknown
+                && report.observations[0].owner == prefix.observations[0].owner
+                && report.observations[1].owner == prefix.observations[1].owner,
+            "both brakes are pending under their original owners");
+    const auto& definition = scene.definition();
+    const auto bounds = definition.body.envelope();
+    const auto extent = bounds.maximum() - bounds.minimum();
+    if (test == RecoveryCase::cancelled)
+        journey.interrupt();
+    bool sawRestart = false;
+    for (int step = 0; step < stepLimit; ++step) {
+        const auto previous = report.observations;
+        journey.step();
+        report = journey.report();
+        const auto& first = report.observations[0];
+        const auto& second = report.observations[1];
+        const auto gap = first.state.position - second.state.position;
+        require(first.time == second.time && first.time >= previous[0].time
+                    && (std::abs(gap.x) > extent.x || std::abs(gap.y) > extent.y
+                        || std::abs(gap.z) > extent.z),
+                "the recovery stays synchronized and separated");
+        if (report.phase == JourneyPhase::planning && !sawRestart) {
+            require(report.recovery->stop
+                        && (*report.recovery->stop)[member].state.position
+                               != disturbed[member].state.position
+                        && journey.released() && !journey.prepared(0) && !journey.prepared(1),
+                    "both observations are settled before planning any replacement");
+            sawRestart = true;
+        }
+        if (report.phase == JourneyPhase::arrived || report.phase == JourneyPhase::stopped
+            || report.phase == JourneyPhase::failed)
+            break;
+    }
+    require(journey.released() && report.recovery, "both stopped bodies release their owners");
+    for (const auto& receipt : report.receipts)
+        require(receipt && receipt->status == ExecutionReceiptStatus::applied,
+                "both terminal receipts are applied");
+    if (test == RecoveryCase::cancelled) {
+        require(report.phase == JourneyPhase::stopped
+                    && report.recovery->phase == JourneyRecoveryPhase::cancelled
+                    && report.planningWork == beforePlan,
+                "explicit cancellation drains the brakes without starting another query");
+        return;
+    }
+    if (test == RecoveryCase::quota) {
+        require(report.phase == JourneyPhase::failed
+                    && report.execution.movement == MovementStatus::workLimit
+                    && report.planningWork == beforePlan && report.recovery->stop,
+                "replanning reports the exhausted original budget");
+        return;
+    }
+    const auto offset = definition.domain == SceneDomain::ground ? definition.origin : Vec3{};
+    require(sawRestart && report.phase == JourneyPhase::arrived
+                && report.recovery->phase == JourneyRecoveryPhase::arrived && report.recovery->stop
+                && report.observations[0].state.position == definition.goal + offset
+                && report.observations[1].state.position == options.secondGoal + offset
+                && report.planningWork > beforePlan && report.physicalWork > prefix.physicalWork,
+            "the recovered group reaches both original goals under cumulative budgets");
+    for (std::size_t i = 0; i < report.observations.size(); ++i)
+        require(journey.prepared(i)->request().initial == (*report.recovery->stop)[i].state,
+                "each replacement route starts at its confirmed stop");
+    std::printf("Group recovery stop=%.3f arrival=%.3f planning=%llu physical=%llu peak=%zu\n",
+                report.recovery->stop->front().time,
+                report.observations.front().time,
+                static_cast<unsigned long long>(report.planningWork),
+                static_cast<unsigned long long>(report.physicalWork),
+                memory.peak());
 }
 
 void crossing() {
@@ -554,7 +689,18 @@ int main(int argc, char** argv) {
             groundRefusals();
         else if (mode == "ground-edits")
             groundEdits();
-        else
+        else if (mode == "recovery-volume") {
+            Scene scene;
+            recovery(scene.scene, scene.profile, scene.settings, RecoveryCase::arrival);
+        } else if (mode == "recovery-ground" || mode == "recovery-cancelled"
+                   || mode == "recovery-refused" || mode == "recovery-quota") {
+            GroundScene scene;
+            const auto test = mode == "recovery-cancelled" ? RecoveryCase::cancelled
+                              : mode == "recovery-refused" ? RecoveryCase::refused
+                              : mode == "recovery-quota"   ? RecoveryCase::quota
+                                                           : RecoveryCase::arrival;
+            recovery(scene.scene, scene.profile, scene.options, test);
+        } else
             return 2;
         return 0;
     } catch (const std::exception& error) {

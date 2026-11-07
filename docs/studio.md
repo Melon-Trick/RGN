@@ -2585,8 +2585,64 @@ libérées. L'édition publie la révision 2 et le nouvel itinéraire mène
 aux mêmes arrivées en `(23, 2, -7)` et `(20, 2, -4)` au temps 10.
 
 Ce lot couvre deux corps sur des appuis horizontaux coplanaires. La reprise
-coordonnée après un écart observé, les phases hétérogènes et les autres
-hôtes restent au backlog.
+coordonnée après un écart observé a sa qualification séparée. Les phases
+hétérogènes et les autres hôtes restent au backlog.
+
+<a id="coordinated-deviation-recovery"></a>
+
+### Reprise coordonnée après déviation — T38
+
+Une nouvelle observation invalide la preuve nominale du créneau. Le
+conducteur demande alors un freinage des deux corps. La transaction
+authentifie l'interruption contre le dernier reçu, prépare et sépare les
+freinages depuis les états actuels, puis vérifie leurs versions avant
+publication. Chaque propriétaire reste engagé jusqu'au reçu d'arrêt.
+Le freinage doit pouvoir tenir dans le créneau courant. Quand la
+couverture, la séparation ou la durée ne peut être prouvée, le refus
+précède l'effet et l'autorité est conservée.
+
+L'option « Reprendre le groupe après déviation » conserve les deux buts.
+Elle retire le calendrier et les routes précédentes, puis reconstruit
+depuis les deux arrêts confirmés sous les grants restants. L'annulation
+pendant les reçus règle les arrêts et abandonne la reprise. Un raccord
+local direct demanderait une nouvelle preuve conjointe du mouvement.
+[Detour](https://recastnav.com/classdtPathCorridor.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Koenig et Likhachev](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+
+| Domaine | Arrêt (s) | Arrivée (s) | Crédits de planification | Crédits physiques | Pic PMR (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | 2 | 11 | 255 456 | 4 800 | 137 232 |
+| Volume | 4 | 6 | 1 175 | 2 435 | 133 520 |
+
+Le banc injecte une impulsion de 0,25 unité de vitesse après un créneau
+réglé et un pas physique du suivant. Les crédits cumulent les deux plans
+et les transactions physiques réellement exécutées. Le pic PMR concerne
+le conducteur et exclut la scène, les allocations hors PMR et le rendu.
+Les deux routes de remplacement partent des observations d'arrêt.
+Les cas de refus vérifient l'absence d'effet quand le freinage sort
+de la couverture, ainsi que l'épuisement du budget de planification
+après un arrêt effectivement appliqué.
+
+Le desktop peut injecter la même impulsion avec `--coordination on
+--scenario recovery --recovery-impulse 0.25 --frames 520 --simulation-delta
+0.05`. Les deux scènes arrivent sous Windows/D3D11 et Linux/Xvfb,
+avec un arrêt intermédiaire à 1 s pour Ground et 2 s pour Volume,
+puis une arrivée à 11 s et 14 s respectivement. Les 22 tests Studio
+et huit contrats ForceGroup passent par OS. Les cinq cas de reprise
+passent sous ASan/UBSan, les 12 fichiers C++ modifiés sont couverts
+par le contrôle de nommage et le formateur épinglé est conforme.
+
+Le pas physique coordonné de 0,125 s est configuré par Studio.
+Le pas de rendu est indépendant. Les intervalles du freinage doivent
+être représentables dans les deux repères de temps. Le pas physique
+de 0,05 s a exercé le refus numérique en Volume. La qualification
+reste limitée aux créneaux homogènes sur support horizontal ou en
+espace libre et à la reprise après un arrêt confirmé. La prise en
+charge de pas physiques décimaux usuels reste ouverte.
+[Goldberg](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
+[Shewchuk](https://www.cs.cmu.edu/~quake/robust.html) ·
+[Ogita, Rump et Oishi](https://epubs.siam.org/doi/10.1137/030601818)
 
 La scène utilise deux hôtes de test Volume, des durées communes,
 des avances sérialisées et un profil partagé. Les points de

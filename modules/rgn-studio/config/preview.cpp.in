@@ -29,8 +29,7 @@ PreviewDefinition defaultCoordinatedGroundPreview() {
     value.localBounds = @coordinationBounds@;
     return value;
 }
-JourneySettings defaultCoordinatedGroundJourneySettings() {
-    auto value = defaultJourneySettings();
+JourneySettings coordinatedJourneySettings(JourneySettings value) {
     value.physicalStep = @coordination_physicalStep@;
     value.execution.maximumStep = value.physicalStep;
     value.smoothing.enabled = false;

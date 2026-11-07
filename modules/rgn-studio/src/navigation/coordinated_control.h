@@ -6,7 +6,7 @@ namespace rgn::studio {
 PreviewDefinition defaultCoordinatedPreview();
 CoordinatedJourneySettings defaultCoordinationSettings();
 PreviewDefinition defaultCoordinatedGroundPreview();
-JourneySettings defaultCoordinatedGroundJourneySettings();
+JourneySettings coordinatedJourneySettings(JourneySettings);
 CoordinatedJourneySettings defaultGroundCoordinationSettings();
 
 // Adapts window intents to the existing coordinated owner. A frame is the
@@ -20,6 +20,7 @@ public:
                        std::pmr::memory_resource&);
     bool request(JourneyAction) noexcept override;
     void frame(double elapsed);
+    bool disturb(std::size_t member, Vec3 impulse);
     JourneyReport report() const noexcept override;
     JourneyView view() const noexcept override;
     bool requestEdit(const PreviewDefinition&, const JourneySettings&) override;

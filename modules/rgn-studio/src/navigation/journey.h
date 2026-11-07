@@ -161,13 +161,6 @@ struct JourneyCommand {
     Vec3 initialVelocity, terminalVelocity; // physical frame; no applied-effect claim
     bool phaseFinal{};
 };
-struct CoordinationInspection {
-    std::array<SearchReport, 2> routes;
-    SearchReport calendar;
-    std::size_t settledSlots{};
-    std::optional<std::size_t> movingMember;
-    std::array<std::optional<ExecutionReceipt>, 2> receipts;
-};
 struct ExternalInspection {
     bool sampled, boundsValid;
     std::optional<ExecutionReceipt> receipt;
@@ -192,6 +185,19 @@ struct JourneyRecoveryInspection {
     std::size_t connections{};
     std::optional<MovementObservation> stop;
     ExecutionProblem trigger;
+};
+struct CoordinatedRecoveryInspection {
+    JourneyRecoveryPhase phase;
+    ExecutionProblem trigger;
+    std::optional<std::array<MovementObservation, 2>> stop;
+};
+struct CoordinationInspection {
+    std::array<SearchReport, 2> routes;
+    SearchReport calendar;
+    std::size_t settledSlots{};
+    std::optional<std::size_t> movingMember;
+    std::array<std::optional<ExecutionReceipt>, 2> receipts;
+    std::optional<CoordinatedRecoveryInspection> recovery;
 };
 struct RegionalJourneyInspection {
     bool directClosed{}, alternateSelected{}, alternateObserved{};

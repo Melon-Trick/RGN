@@ -22,7 +22,8 @@ public:
     }
 
     bool finished() const noexcept {
-        const auto phase = journey_.report().phase;
+        const auto report = journey_.report();
+        const auto phase = report.phase;
         switch (settings_.scenario) {
             case Scenario::none:
                 return phase != JourneyPhase::failed;
@@ -38,6 +39,8 @@ public:
             case Scenario::resume:
                 return resumed_ && phase == JourneyPhase::arrived;
             case Scenario::recovery:
+                return disturbed_ && phase == JourneyPhase::arrived && report.coordination->recovery
+                       && report.coordination->recovery->phase == JourneyRecoveryPhase::arrived;
             case Scenario::regionalRecovery:
             case Scenario::regionalPassage:
             case Scenario::regionalPassageUnknown:
@@ -63,6 +66,12 @@ public:
             static_cast<unsigned>(coordination.calendar.status),
             static_cast<unsigned long long>(edit.revision.revision),
             editPhaseName(edit.phase));
+        if (coordination.recovery) {
+            const auto& recovery = *coordination.recovery;
+            std::printf("RGN Coordination recovery: phase=%s stop=%.17g\n",
+                        journeyRecoveryPhaseName(recovery.phase),
+                        recovery.stop ? recovery.stop->front().time : -1.);
+        }
         const std::array bodies{view.observation, *view.companion};
         for (std::size_t i = 0; i < bodies.size(); ++i) {
             const auto& body = bodies[i];
@@ -110,6 +119,11 @@ private:
                 && !interrupted_) {
                 request(JourneyAction::interrupt);
                 interrupted_ = true;
+            } else if (settings_.scenario == Scenario::recovery && !disturbed_) {
+                const auto member = journey_.report().coordination->movingMember;
+                if (!member || !journey_.disturb(*member, {0, 0, *settings_.recoveryImpulse}))
+                    throw std::runtime_error("Coordinated Studio disturbance refused");
+                disturbed_ = true;
             } else if (settings_.scenario == Scenario::edit && !edited_) {
                 auto draft = scene_.definition();
                 draft.obstacles.clear();
@@ -123,6 +137,6 @@ private:
     const Settings& settings_;
     const PreviewScene& scene_;
     CoordinatedControl& journey_;
-    bool returning_{}, interrupted_{}, edited_{}, resumed_{};
+    bool returning_{}, interrupted_{}, edited_{}, resumed_{}, disturbed_{};
 };
 } // namespace rgn::studio

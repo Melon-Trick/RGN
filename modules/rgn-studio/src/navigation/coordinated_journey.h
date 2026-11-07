@@ -35,6 +35,8 @@ public:
     bool plan(bool reverse = false); // Start from the observed poses and shared clock.
     void step();
     void interrupt() noexcept;
+    // Explicit development disturbance applied by the engaged physical host.
+    bool disturb(std::size_t member, Vec3 impulse);
     bool released() const noexcept;
     EditIssue replaceScene(PreviewScene&&, JourneySettings);
     const JourneySettings& settings() const noexcept;

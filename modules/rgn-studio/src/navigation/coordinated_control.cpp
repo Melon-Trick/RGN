@@ -84,6 +84,8 @@ void CoordinatedControl::frame(double elapsed) {
         case JourneyAction::step:
             playing_ = false;
             journey_.step();
+            if (journey_.phase() == JourneyPhase::planning)
+                clearGuide();
             return;
         case JourneyAction::interrupt:
             journey_.interrupt();
@@ -107,7 +109,9 @@ void CoordinatedControl::frame(double elapsed) {
             [&] { return journey_.observations()[0].time; },
             [&] { journey_.step(); });
     }
-    if (invalidClock_ || !physical(journey_.phase()))
+    if (journey_.phase() == JourneyPhase::planning)
+        clearGuide();
+    else if (invalidClock_ || !physical(journey_.phase()))
         playing_ = false;
     if (edit_) {
         if (journey_.released())
@@ -117,13 +121,17 @@ void CoordinatedControl::frame(double elapsed) {
     }
 }
 
+bool CoordinatedControl::disturb(std::size_t member, Vec3 impulse) {
+    return !edit_ && action_ == JourneyAction::none && journey_.disturb(member, impulse);
+}
+
 bool CoordinatedControl::requestEdit(const PreviewDefinition& definition,
                                      const JourneySettings& draft) {
     if (edit_ || action_ != JourneyAction::none)
         return false;
     if (definition.domain != scene_.definition().domain || definition.domain == SceneDomain::mixed
         || bool(draft.volume) != (definition.domain == SceneDomain::volume) || draft.mixed
-        || draft.smoothing.enabled || draft.following.enabled || draft.resumeAfterDeviation
+        || draft.smoothing.enabled || draft.following.enabled
         || draft.strategy.size() > draft.maximumStrategyKeyLength
         || (draft.volume
             && draft.volume->variants.size()

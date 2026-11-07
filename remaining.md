@@ -459,7 +459,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [fenêtre coordonnée D107](docs/studio.md#coordinated-volume-desktop)
   qualifie T21a sur deux agents Volume. Le [parcours Ground T37](docs/studio.md#coordinated-ground-desktop)
   raccorde deux routes avec appuis observés au même conducteur et qualifie
-  le maintien, l'arrêt de créneau, les refus avant effet et l'édition. La
+  le maintien, l'arrêt de créneau, les refus avant effet et l'édition.
+  La [reprise T38](docs/studio.md#coordinated-deviation-recovery) exerce
+  le freinage groupé et le nouveau calendrier depuis les arrêts observés
+  sous crédits cumulés. Les autres horloges et les raccords en mouvement
+  restent ouverts. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)

@@ -106,8 +106,6 @@ int main(int argc, char* argv[]) {
             {1, 1},
             memory);
         auto journeySettings = external ? rgn::studio::defaultExternalJourneySettings()
-                               : coordinatedGround
-                                   ? rgn::studio::defaultCoordinatedGroundJourneySettings()
                                : mixed  ? rgn::studio::defaultMixedJourneySettings()
                                : volume ? rgn::studio::defaultVolumeJourneySettings()
                                         : rgn::studio::defaultJourneySettings();
@@ -119,8 +117,7 @@ int main(int argc, char* argv[]) {
             neighbor == rgn::studio::ExternalNeighborScene::detour
             || neighbor == rgn::studio::ExternalNeighborScene::transitionDetour;
         if (parsed.settings->coordinated) {
-            journeySettings.smoothing.enabled = false;
-            journeySettings.following.enabled = false;
+            journeySettings = rgn::studio::coordinatedJourneySettings(std::move(journeySettings));
             rgn::studio::CoordinatedControl journey(
                 scene,
                 builders,
