@@ -73,6 +73,11 @@ final class TickContract {
                     require(execution.report().authority() == Authority.UNKNOWN
                         && execution.report().issue() == Issue.OUTCOME_UNKNOWN,
                         "host write may have taken effect");
+                } else if (step == 0) {
+                    var staged = journey.prepare(tick);
+                    require(body.writes == 0 && !journey.awaitingTick() && terrain.covers(staged.sweep()),
+                        "prepare returns a checked sweep without a physical effect");
+                    journey.publish(staged);
                 } else {
                     journey.start(tick);
                 }

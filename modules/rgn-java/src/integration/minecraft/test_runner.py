@@ -5,7 +5,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 import unittest
 
-from run import SERVER_EVENTS, consume_server_output
+from run import GROUP_EVENTS, SERVER_EVENTS, consume_server_output
 
 
 def line(message, *, logger="RGNGroundProbe", level="INFO"):
@@ -24,8 +24,8 @@ MESSAGES = (
 
 
 class ConsoleContract(unittest.TestCase):
-    def events(self, lines):
-        observed = deque(maxlen=len(SERVER_EVENTS) + 1)
+    def events(self, lines, expected=SERVER_EVENTS):
+        observed = deque(maxlen=len(expected) + 1)
         with redirect_stdout(StringIO()):
             consume_server_output(lines, observed, deque(maxlen=80))
         return tuple(observed)
@@ -33,6 +33,14 @@ class ConsoleContract(unittest.TestCase):
     def test_complete_ordered_stream(self):
         ordinary = "[12:00:00 INFO]: Starting minecraft server\n"
         self.assertEqual(self.events([ordinary, *map(line, MESSAGES)]), SERVER_EVENTS)
+
+    def test_group_stream_is_ordered_and_distinct(self):
+        messages = tuple(f"PASS {event} tick=0.0 position=Vec3[x=4.5, y=80.0, z=5.5]"
+                         for event in GROUP_EVENTS[:-1]) + ("DONE",)
+        self.assertEqual(self.events(map(line, messages), GROUP_EVENTS), GROUP_EVENTS)
+        self.assertNotEqual(self.events(map(line, messages), SERVER_EVENTS), SERVER_EVENTS)
+        duplicate = (messages[0], *messages)
+        self.assertNotEqual(self.events(map(line, duplicate), GROUP_EVENTS), GROUP_EVENTS)
 
     def test_missing_or_misordered_event(self):
         for messages in (MESSAGES[:-1], (*MESSAGES[:3], *MESSAGES[4:]), (*MESSAGES[:-2], MESSAGES[-1]),

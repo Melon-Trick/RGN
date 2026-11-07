@@ -33,6 +33,7 @@ final class TickJourney {
 
     record Reading(long identity, Vec3 position, Bounds shape, Vec3 velocity,
                    boolean supported, boolean valid) {}
+    record Prepared(Command command, Vec3 delta, Bounds sweep) {}
 
     private final GroundExecution execution;
     private final Body body;
@@ -90,31 +91,61 @@ final class TickJourney {
     }
 
     void start(int tick) {
+        publish(prepare(tick));
+    }
+
+    Command proposeBegin(int tick) {
+        beforeTick(tick);
+        var command = propose();
+        require(command.kind() == CommandKind.BEGIN && command.before().equals(observed),
+            "group start needs an exact begin");
+        return command;
+    }
+
+    void confirmBegin(Command command) {
+        claim(command, checkedReading());
+    }
+
+    void decline(Command command) {
+        receipt(command, Disposition.DECLINED, Optional.of(observed));
+    }
+
+    private Reading beforeTick(int tick) {
         require(pending == null, "prior tick did not settle its command");
         require(timeAt(tick) == observed.time() && observed.time() - timeOrigin < duration,
             "unexpected start tick");
         var before = checkedReading();
         require(before.position().equals(observed.state().position()),
             "body moved outside the observed tick");
+        return before;
+    }
+
+    Prepared prepare(int tick) {
+        var before = beforeTick(tick);
         var command = propose();
         require(collisionSource.equals(observed.source()) || command.kind() == CommandKind.INTERRUPT,
             "a revised collision snapshot only permits the stop");
         if (command.kind() == CommandKind.BEGIN || command.kind() == CommandKind.TRANSITION) {
-            boolean begin = command.kind() == CommandKind.BEGIN;
-            var owner = Optional.of(command.execution());
-            require(command.before().equals(observed)
-                && (begin ? observed.owner().isEmpty() : observed.owner().equals(owner)),
-                "phase authority does not match observed body");
-            var claimed = next(before, observed.time(), observed.state().velocity(), owner);
-            require(receipt(command, Disposition.APPLIED, Optional.of(claimed)).phase() == Phase.ACTIVE,
-                "phase receipt refused");
-            if (!begin) {
-                ++transitions;
-            }
-            observed = claimed;
+            claim(command, before);
             command = propose();
         }
-        dispatch(command);
+        return prepareEffect(command);
+    }
+
+    private void claim(Command command, Reading before) {
+        boolean begin = command.kind() == CommandKind.BEGIN;
+        var owner = Optional.of(command.execution());
+        require((begin || command.kind() == CommandKind.TRANSITION)
+            && command.before().equals(observed) && before.position().equals(observed.state().position())
+            && (begin ? observed.owner().isEmpty() : observed.owner().equals(owner)),
+            "phase authority does not match observed body");
+        var claimed = next(before, observed.time(), observed.state().velocity(), owner);
+        require(receipt(command, Disposition.APPLIED, Optional.of(claimed)).phase() == Phase.ACTIVE,
+            "phase receipt refused");
+        if (!begin) {
+            ++transitions;
+        }
+        observed = claimed;
     }
 
     GroundExecution.Report end(int tick) {
@@ -155,8 +186,7 @@ final class TickJourney {
         return proposal.command().orElseThrow(() -> new IllegalStateException("No command: " + proposal.report()));
     }
 
-    private void dispatch(Command command) {
-        Vec3 delta;
+    private Prepared prepareEffect(Command command) {
         try {
             require(command.before().equals(observed) && observed.owner().equals(Optional.of(command.execution())),
                 "command does not match the observation and owner");
@@ -171,12 +201,14 @@ final class TickJourney {
             } else {
                 require(command.kind() == CommandKind.INTERRUPT, "unexpected physical command");
             }
-            var clearance = terrain.swept(Terrain.between(current, target, terrain.shape()), terrain.cellCount());
+            var sweep = Terrain.between(current, target, terrain.shape());
+            var clearance = terrain.swept(sweep, terrain.cellCount());
             require(clearance.status() == Status.READY, "tick sweep: " + clearance.status());
             hostWork += clearance.work();
-            delta = subtract(target, current);
+            var delta = subtract(target, current);
             require(command.end() - command.begin() <= 1 && Math.abs(delta.y()) <= POSITION_ERROR,
                 "unsupported controller step");
+            return new Prepared(command, delta, sweep);
         } catch (RuntimeException | Error error) {
             try {
                 receipt(command, Disposition.DECLINED, Optional.of(observed));
@@ -185,9 +217,14 @@ final class TickJourney {
             }
             throw error;
         }
+    }
+
+    void publish(Prepared prepared) {
+        var command = prepared.command();
+        require(pending == null && command.before().equals(observed), "staged command is stale");
         pending = command;
         try {
-            body.drive(delta.x(), delta.z());
+            body.drive(prepared.delta().x(), prepared.delta().z());
         } catch (RuntimeException | Error error) {
             unknown(command, error);
             throw error;

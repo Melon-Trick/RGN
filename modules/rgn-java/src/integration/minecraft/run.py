@@ -47,8 +47,9 @@ PROPERTIES = (
 )
 SPIGOT_FIXTURE = "world-settings:\n  default:\n    entity-activation-range:\n      misc: 0\n"
 SERVER_EVENTS = ("ARRIVAL", "BLOCKED", "STOP", "REPAIRED", "CLOSED_IN_MOTION", "RESUMED", "DONE")
+GROUP_EVENTS = ("GROUP_ARRIVAL", "GROUP_CROSSING", "GROUP_NEIGHBOR", "GROUP_STALE", "GROUP_QUOTA", "DONE")
 PROBE_LOG = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] RGN_MINECRAFT_(.*)")
-PASS_EVENT = re.compile(rf"PASS ({'|'.join(SERVER_EVENTS[:-1])}) tick=[0-9]+(?:\.[0-9]+)? position=.+")
+PASS_EVENT = re.compile(rf"PASS ({'|'.join((*SERVER_EVENTS[:-1], *GROUP_EVENTS[:-1]))}) tick=[0-9]+(?:\.[0-9]+)? position=.+")
 
 
 def digest(path):
@@ -303,7 +304,7 @@ def check_contract(java, javac, plugin, dependencies, native):
                         "rgn.minecraft.probe.PlayerWindowContract"], check=True, timeout=30)
 
 
-def run_server(java, paper, native, plugin):
+def run_server(java, paper, native, plugin, *, group=False):
     server = BUILD / "server"
     eula = server / "eula.txt"
     properties = server / "server.properties"
@@ -318,7 +319,7 @@ def run_server(java, paper, native, plugin):
         runtime, entries = runtime_manifest(paper)
         with fixture_lock(runtime / ".rgn-paperclip.lock"):
             verify_runtime(entries)
-            run_isolated(java, paper, native, plugin, server, properties, plugins, runtime)
+            run_isolated(java, paper, native, plugin, server, properties, plugins, runtime, group=group)
 
 
 def consume_server_output(pipe, observed, tail):
@@ -339,7 +340,7 @@ def consume_server_output(pipe, observed, tail):
         print(line, flush=True)
 
 
-def run_isolated(java, paper, native, plugin, server, properties, plugins, runtime):
+def run_isolated(java, paper, native, plugin, server, properties, plugins, runtime, *, group=False):
     if properties.exists():
         settings = dict(line.split("=", 1) for line in properties.read_text().splitlines()
                         if line and not line.startswith("#") and "=" in line)
@@ -360,10 +361,14 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins, runti
     shutil.copyfile(plugin, plugins / plugin.name)
     command = [java, "--enable-native-access=ALL-UNNAMED", "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false",
                f"-Duser.home={server}", f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true",
-               f"-Drgn.minecraft.native={native}", "-jar", paper, "nogui", "--noconsole"]
+               f"-Drgn.minecraft.native={native}"]
+    if group:
+        command.append("-Drgn.minecraft.group.probe=true")
+    command.extend(("-jar", paper, "nogui", "--noconsole"))
     # Keep one extra slot so even an arbitrarily long stream of duplicate
     # events cannot be mistaken for exactly one complete run.
-    observed = deque(maxlen=len(SERVER_EVENTS) + 1)
+    events = GROUP_EVENTS if group else SERVER_EVENTS
+    observed = deque(maxlen=len(events) + 1)
     tail = deque(maxlen=80)
 
     with subprocess.Popen(command, cwd=server, env=java_environment(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -383,7 +388,7 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins, runti
             raise
         finally:
             reader.join()
-        if code or tuple(observed) != SERVER_EVENTS:
+        if code or tuple(observed) != events:
             raise RuntimeError("Minecraft qualification failed\n" + "\n".join(tail))
 
 
@@ -394,8 +399,11 @@ def main():
     parser.add_argument("--check-contract", action="store_true")
     parser.add_argument("--check-client-input", action="store_true")
     parser.add_argument("--build-player-adapters", action="store_true")
-    parser.add_argument("--run-server", action="store_true")
+    server_mode = parser.add_mutually_exclusive_group()
+    server_mode.add_argument("--run-server", action="store_true")
+    server_mode.add_argument("--run-group-server", action="store_true")
     args = parser.parse_args()
+    run_probe = args.run_server or args.run_group_server
     tools = args.jdk.resolve(strict=True) / "bin"
     suffix = ".exe" if os.name == "nt" else ""
     paper = BUILD / PAPER_NAME
@@ -406,7 +414,7 @@ def main():
     java, javac = (tools / (name + suffix) for name in ("java", "javac"))
     if args.prepare_runtime:
         prepare_runtime(java, paper)
-        if not (args.check_contract or args.run_server or args.check_client_input
+        if not (args.check_contract or run_probe or args.check_client_input
                 or args.build_player_adapters):
             return
     rgn_jar, native = artifact_paths()
@@ -414,7 +422,7 @@ def main():
         parser.error("Build :rgn-java:assemble for this platform first")
     if args.check_client_input:
         check_client_input(java, javac, paper, rgn_jar, native)
-        if not (args.check_contract or args.run_server or args.build_player_adapters):
+        if not (args.check_contract or run_probe or args.build_player_adapters):
             return
     plugin, dependencies = compile_probe(javac, paper, rgn_jar)
     print(f"Built {plugin}", flush=True)
@@ -423,8 +431,8 @@ def main():
         print(f"Built {mod}", flush=True)
     if args.check_contract:
         check_contract(java, javac, plugin, dependencies, native)
-    if args.run_server:
-        run_server(java, paper, native, plugin)
+    if run_probe:
+        run_server(java, paper, native, plugin, group=args.run_group_server)
 
 
 if __name__ == "__main__":

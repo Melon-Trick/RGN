@@ -1898,6 +1898,48 @@ deux plateformes. Le cas natif inter-révisions exerce aussi les refus
 pour version réutilisée, état modifié, connecteur absent, collision,
 couverture manquante et grant trop court.
 
+<a id="minecraft-coordinated-ground"></a>
+
+## Départ coordonné de deux corps sur Paper — T95
+
+Le banc fait avancer deux ArmorStands à partir de leurs hitboxes et de
+leurs états observés sur le serveur Paper 26.1.2 build 74. Un propriétaire
+natif par corps fournit les commandes. `GroupStart.verify` contrôle la
+séparation des trajectoires sur une horloge commune et la compatibilité
+avec l'inventaire observé. Le banc compare de nouveau cet inventaire,
+les états et le terrain avant d'engager les propriétaires.
+
+Deux pilotes indépendants pourraient déplacer un corps avant le refus
+de l'autre. Le pilote commun prépare donc les deux commandes du tick
+sans effet physique, vérifie l'intervalle et le dégagement des volumes
+balayés avec leurs marges de suivi, puis applique les deux vitesses sur
+le thread serveur. Il règle les deux reçus à partir des observations de
+fin de tick. Ce protocole qualifie un serveur de test sérialisé, avec
+une couverture chargée explicitement et un voisin de test immobile.
+Les appels de vitesse restent distincts. Un setter défaillant ou un
+plugin tiers qui modifie le monde exige une qualification propre.
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[Andreychuk et al.](https://arxiv.org/abs/1901.05506) ·
+[Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
+
+Le trajet cubique de six blocs prend 240 ticks pour garder ses bornes
+de vitesse dans la déclaration. L'enveloppe chargée inclut le rayon du
+corps et deux fois le rayon maximal du voisin, afin de couvrir aussi
+le décalage de sa boîte observée par rapport à son point de référence.
+Le banc réutilise le même serveur local, en série, avec les modes
+`--check-contract --run-group-server` et `--run-server`.
+
+Sous Windows et Linux x64, les deux corps avancent pendant 240 ticks chacun,
+avec 4,5 blocs de dégagement minimal entre hitboxes observées. Les deux
+arrivées au repos libèrent leurs propriétaires. Un croisement et un
+voisin indépendant sont refusés (`UNSUPPORTED`), comme une observation
+périmée (`STALE`) et un quota insuffisant (`WORK_LIMIT`). Les quatre
+refus publient zéro commande physique et libèrent les deux propriétaires.
+Les contrats Java hors serveur et les six parcours individuels Ground
+passent sur les deux plateformes. Les six tests du lanceur couvrent
+aussi l'ordre exact des marqueurs, dont le flux groupé distinct.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

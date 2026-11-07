@@ -715,8 +715,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [reprise T77](docs/build.md#minecraft-ground-resumption-after-reopening)
   confirme le raccord depuis cet arrêt hors graphe et l'arrivée
   après réouverture sur les serveurs Windows et Linux.
-  Les autres mouvements, domaines, gabarits en serveur et scénarios
-  multi-agent restent à qualifier.
+  Le [départ coordonné T95](docs/build.md#minecraft-coordinated-ground)
+  qualifie deux corps sur support, avec refus avant effet sur croisement,
+  voisin indépendant, observation périmée et quota. Le freinage groupé,
+  les autres mouvements, domaines et gabarits restent à qualifier.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec

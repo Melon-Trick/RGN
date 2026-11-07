@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+Pour le groupe Paper T95, lancer `python -B -m unittest discover -s
+modules/rgn-java/src/integration/minecraft -p test_runner.py`, puis lancer
+le plugin avec `run.py --check-contract --run-group-server` dans le serveur
+isolé existant. Rejouer `run.py --run-server` pour les six parcours Ground
+directement touchés. Qualifier Windows et Linux x64 en série, sous le
+verrou de la fixture et avec les JAR et runtimes épinglés déjà présents.
+
 Pour les repères mixtes T94, cibler `:rgn-java:testNative`,
 `:rgn-java:testMixedJava`, `:rgn-java:testGroundJava` et
 `:rgn-java:testVolumeJava` sur Windows et Linux x64. Rejouer

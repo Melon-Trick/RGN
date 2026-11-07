@@ -24,6 +24,7 @@ final class Fixture {
     static final Vec3 START = new Vec3(4.5, 80, 8.5);
     static final Vec3 GOAL = new Vec3(10.5, 80, 8.5);
     static final Vec3 ZERO = new Vec3(0, 0, 0);
+    static final Vec3 GRAVITY = new Vec3(0, -.08, 0);
     static final int DURATION = 120;
     static final double POSITION_ERROR = .015;
     static final double VELOCITY_ERROR = .012;
@@ -32,6 +33,11 @@ final class Fixture {
         1 << 22, 1024, 2048, 1 << 22, 1 << 20, 1 << 18, 64, 1 << 20, 1 << 20, 1 << 18, 4);
 
     private Fixture() {}
+
+    static Move motion(int duration) {
+        return new Move(new Revision(1, 1), .10, .01, 12, duration, 12, duration,
+            1, 0, 0, Metric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
+    }
 
     static GroundRequest request(Terrain terrain, Observation observed) {
         var frame = new Vec3(REGION.minX(), REGION.floor() + 1, REGION.minZ());
@@ -43,11 +49,9 @@ final class Fixture {
             Math.max(shape.maximum().x() - shape.minimum().x(),
                 shape.maximum().z() - shape.minimum().z()) / 2,
             .25, 1e-5, 45, 1.3F, 12, 0, 0, 6);
-        var move = new Move(new Revision(1, 1), .10, .01, 12, DURATION, 12, DURATION,
-            1, 0, 0, Metric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         var settings = new Settings(Strategy.A_STAR, 1, 1, POSITION_ERROR, VELOCITY_ERROR, 0, 1);
         return new GroundRequest(observed.source(), new Revision(2, observed.source().revision()),
-            observed.body(), mesh, new Vec3(0, -.08, 0), observed.state(),
-            new State(GOAL, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), List.of(move), settings, LIMITS);
+            observed.body(), mesh, GRAVITY, observed.state(),
+            new State(GOAL, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), List.of(motion(DURATION)), settings, LIMITS);
     }
 }

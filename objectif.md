@@ -38,6 +38,22 @@ Réutiliser les installations et répertoires de test existants.
 [Andreychuk et al.](https://arxiv.org/abs/1901.05506) ·
 [Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
 
+### P02 — Partager la préparation de tick
+
+Le pilote individuel sépare la préparation du déplacement de son effet.
+Le banc groupé emprunte ces deux opérations pour préparer toutes les
+commandes avant publication. Il garde les reçus individuels. Il compare
+les volumes balayés sur le tick en plus de la preuve native au départ.
+L'arène charge les chunks couverts et vérifie les entités de la zone de
+couverture. Les sources de P01 gouvernent les frontières et les preuves.
+
+Le premier essai a refusé le trajet direct de six blocs à 120 ticks.
+La borne des vitesses dérivées de la cubique dépassait le plafond de
+la déclaration. Le banc utilise 240 ticks et conserve ce plafond.
+La couverture de voisinage inclut l'enveloppe complète de requête,
+qui cumule le rayon du corps, deux rayons du voisin jusqu'à sa boîte
+observée, la marge et le dégagement.
+
 ### Critères de fin
 
 1. Préparer et exécuter deux phases sur support, avec deux hitboxes Paper,
@@ -53,6 +69,7 @@ Réutiliser les installations et répertoires de test existants.
 
 ### Prochaine action
 
-Identifier ce que les pilotes Paper existants peuvent préparer sans effet
-et ce que le propriétaire du lot doit comparer au même tick. Écrire le
-contrat du banc groupé avant de raccorder ses deux premiers corps.
+Vérifier les cinq scénarios groupés, les contrats hors serveur et les
+six régressions Ground sur les deux plateformes. Conserver les mesures
+et les limites dans `docs/build.md`, puis ouvrir la qualification du
+freinage sous les mêmes autorités.

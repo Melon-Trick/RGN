@@ -88,6 +88,10 @@ public final class PaperProbe extends JavaPlugin implements Listener {
                 new PlayerProbe(this);
                 return;
             }
+            if (Boolean.getBoolean("rgn.minecraft.group.probe")) {
+                new PaperGroupProbe(this);
+                return;
+            }
             planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
             getServer().getPluginManager().registerEvents(this, this);
         } catch (Exception | LinkageError error) {
@@ -187,26 +191,34 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         require(world.getPlayers().isEmpty(), "the test arena requires an empty server");
         requireMiscActivation(world);
         world.setChunkForceLoaded(0, 0, true);
+        buildArena(world, currentCase() == Case.BLOCKED);
+        body = spawnBody(world, START);
+        setupTick = tick;
+    }
+
+    static void buildArena(World world, boolean blocked) {
         for (int y = REGION.floor(); y < REGION.ceiling(); ++y) {
             for (int x = REGION.minX(); x < REGION.maxX(); ++x) {
                 for (int z = REGION.minZ(); z < REGION.maxZ(); ++z) {
-                    boolean wall = currentCase() == Case.BLOCKED && x == WALL_X && y <= WALL_TOP;
+                    boolean wall = blocked && x == WALL_X && y <= WALL_TOP;
                     world.getBlockAt(x, y, z).setType(y == REGION.floor() || wall ? SOLID
                         : Material.AIR, false);
                 }
             }
         }
-        body = world.spawn(new Location(world, START.x(), START.y(), START.z()), ArmorStand.class,
+    }
+
+    static ArmorStand spawnBody(World world, Vec3 point) {
+        return world.spawn(new Location(world, point.x(), point.y(), point.z()), ArmorStand.class,
             stand -> {
                 stand.setPersistent(false);
                 stand.setInvulnerable(true);
                 stand.setCanTick(true);
             });
-        setupTick = tick;
     }
 
     @SuppressWarnings("removal")
-    private static void requireMiscActivation(World world) {
+    static void requireMiscActivation(World world) {
         // Paper 26.1.2 can throttle an older ArmorStand without nearby
         // players even in a force-loaded chunk. Read the pinned fixture's
         // effective per-world setting before constructing the arena.
@@ -461,18 +473,26 @@ public final class PaperProbe extends JavaPlugin implements Listener {
     private final class PaperBody implements TickJourney.Body {
         @Override
         public Reading read() {
-            var location = body.getLocation();
-            var point = new Vec3(location.getX(), location.getY(), location.getZ());
-            var motion = body.getVelocity();
-            var velocity = new Vec3(motion.getX(), motion.getY(), motion.getZ());
-            return new Reading(body.getEntityId(), point, Terrain.relative(body.getBoundingBox(), point),
-                velocity, body.isOnGround(), body.isValid() && body.getWorld().equals(world));
+            return readBody(world, body);
         }
 
         @Override
         public void drive(double x, double z) {
-            body.setVelocity(new Vector(x, body.getVelocity().getY(), z));
+            driveBody(body, x, z);
         }
+    }
+
+    static Reading readBody(World world, ArmorStand body) {
+        var location = body.getLocation();
+        var point = new Vec3(location.getX(), location.getY(), location.getZ());
+        var motion = body.getVelocity();
+        var velocity = new Vec3(motion.getX(), motion.getY(), motion.getZ());
+        return new Reading(body.getEntityId(), point, Terrain.relative(body.getBoundingBox(), point),
+            velocity, body.isOnGround(), body.isValid() && body.getWorld().equals(world));
+    }
+
+    static void driveBody(ArmorStand body, double x, double z) {
+        body.setVelocity(new Vector(x, body.getVelocity().getY(), z));
     }
 
     private static void require(boolean condition, String message) {

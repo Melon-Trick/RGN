@@ -1,0 +1,367 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.minecraft.probe;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.logging.Level;
+import com.destroystokyo.paper.event.server.ServerTickEndEvent;
+import com.destroystokyo.paper.event.server.ServerTickStartEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.util.BoundingBox;
+import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.Observation;
+import rgn.GroundExecution.Phase;
+import rgn.GroundPlanner;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
+import rgn.GroundSequenceRequest;
+import rgn.GroupStart;
+import rgn.GroupStart.Actor;
+import rgn.GroupStart.Limits;
+import rgn.GroupStart.Member;
+import rgn.GroupStart.Separation;
+import rgn.GroupStart.Snapshot;
+import rgn.minecraft.probe.TickJourney.Prepared;
+import rgn.minecraft.probe.TickJourney.Reading;
+
+import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
+import static rgn.minecraft.probe.Fixture.REGION;
+import static rgn.minecraft.probe.Fixture.STOP_ERROR;
+import static rgn.minecraft.probe.Fixture.VELOCITY_ERROR;
+import static rgn.minecraft.probe.Fixture.ZERO;
+import static rgn.minecraft.probe.TickJourney.horizontal;
+import static rgn.minecraft.probe.TickJourney.length;
+import static rgn.minecraft.probe.TickJourney.subtract;
+
+/** Real server fixture. Its force-loaded arena and tick listener own the two bodies. */
+final class PaperGroupProbe implements Listener {
+    private enum Scenario { GROUP_ARRIVAL, GROUP_CROSSING, GROUP_NEIGHBOR, GROUP_STALE, GROUP_QUOTA }
+
+    private static final Scenario[] CASES = Scenario.values();
+    private static final Material SOLID = Material.STONE;
+    // The direct six-block cubic uses twice the single-leg fixture time so
+    // its derivative control hull stays within the same declared speed limit.
+    private static final int DURATION = 2 * Fixture.DURATION;
+    // The native query adds one self radius and two peer radii to reach
+    // each peer's observed box. Cover all intersected chunks, not only the floor.
+    private static final Bounds COVERAGE = new Bounds(new Vec3(-3, 73, -3), new Vec3(18, 87, 18));
+    private static final Separation SEPARATION = new Separation(DURATION, 0, 2.125, .125);
+    private static final Limits PROOF = new Limits(65536, 1 << 18, 3, 2, 2, 3, 16);
+    private static final Limits EXHAUSTED = new Limits(1, 1 << 18, 3, 2, 2, 3, 16);
+    private static final int SETTLE_TICKS = 20;
+
+    private final PaperProbe plugin;
+    private final GroundPlanner planner;
+    private final World world;
+    private final List<Chunk> forced = new ArrayList<>();
+    private List<PaperBody> bodies;
+    private PaperBody outsider;
+    private List<Plan> plans;
+    private List<TickJourney> journeys;
+    private int scenario;
+    private int setupTick;
+    private double minimumGap;
+    private boolean done;
+
+    private record Chunk(int x, int z) {}
+
+    PaperGroupProbe(PaperProbe plugin) throws IOException {
+        this.plugin = plugin;
+        this.planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
+        this.world = Bukkit.getWorlds().getFirst();
+        PaperProbe.requireMiscActivation(world);
+        require(world.getPlayers().isEmpty(), "group arena requires an empty server");
+        for (int x = chunk(COVERAGE.minimum().x()); x <= chunk(COVERAGE.maximum().x()); ++x) {
+            for (int z = chunk(COVERAGE.minimum().z()); z <= chunk(COVERAGE.maximum().z()); ++z) {
+                if (!world.isChunkForceLoaded(x, z)) {
+                    world.setChunkForceLoaded(x, z, true);
+                    forced.add(new Chunk(x, z));
+                }
+            }
+        }
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    @EventHandler
+    public void start(ServerTickStartEvent event) {
+        if (done) {
+            return;
+        }
+        try {
+            require(Bukkit.isPrimaryThread(), "group start outside server thread");
+            int tick = event.getTickNumber();
+            if (bodies == null) {
+                setup(tick);
+                return;
+            }
+            if (journeys == null && !begin(tick)) {
+                return;
+            }
+            publishTick(tick);
+        } catch (RuntimeException | Error error) {
+            fail(error);
+        }
+    }
+
+    @EventHandler
+    public void end(ServerTickEndEvent event) {
+        if (done || journeys == null || !journeys.getFirst().awaitingTick()) {
+            return;
+        }
+        try {
+            require(Bukkit.isPrimaryThread(), "group receipt outside server thread");
+            var first = journeys.get(0).end(event.getTickNumber());
+            var second = journeys.get(1).end(event.getTickNumber());
+            var left = journeys.get(0).observed();
+            var right = journeys.get(1).observed();
+            require(left.time() == right.time(), "observations share the Paper tick");
+            minimumGap = Math.min(minimumGap, gap(absolute(bodies.get(0).read()), absolute(bodies.get(1).read())));
+            require(minimumGap >= SEPARATION.clearance(), "observed boxes lost their separation");
+            if (first.phase() == Phase.COMPLETED && second.phase() == Phase.COMPLETED) {
+                require(first.authority() == Authority.FREE && second.authority() == Authority.FREE
+                    && first.arrival().orElseThrow().equals(left) && second.arrival().orElseThrow().equals(right)
+                    && left.time() == DURATION && length(subtract(left.state().position(), goal(0))) <= POSITION_ERROR
+                    && length(subtract(right.state().position(), goal(1))) <= POSITION_ERROR
+                    && bodies.get(0).drives == DURATION && bodies.get(1).drives == DURATION,
+                    "both physical arrivals release their native owners");
+                finish(left.time(), left.state().position(), " peer=" + right.state().position()
+                    + " min_gap=" + minimumGap + " advances=" + journeys.getFirst().advances());
+            } else {
+                require(first.phase() == Phase.ACTIVE && second.phase() == Phase.ACTIVE,
+                    "post-tick group receipts did not settle together");
+            }
+        } catch (RuntimeException | Error error) {
+            fail(error);
+        }
+    }
+
+    private void setup(int tick) {
+        PaperProbe.buildArena(world, false);
+        bodies = List.of(spawn(start(0)), spawn(start(1)));
+        outsider = currentCase() == Scenario.GROUP_NEIGHBOR ? spawn(new Vec3(7.5, 80, 5.5)) : null;
+        setupTick = tick;
+        minimumGap = Double.POSITIVE_INFINITY;
+    }
+
+    private boolean begin(int tick) {
+        var left = bodies.get(0).read();
+        var right = bodies.get(1).read();
+        var other = outsider == null ? null : outsider.read();
+        if (!left.supported() || !right.supported() || other != null && !other.supported()) {
+            require(tick - setupTick <= SETTLE_TICKS, "group did not settle on support");
+            return false;
+        }
+        require(left.position().equals(start(0)) && right.position().equals(start(1)), "actors moved before admission");
+        var revision = new Revision(1, scenario + 1);
+        var first = observe(left, revision);
+        var second = observe(right, revision);
+        var leftTerrain = Terrain.capture(world, REGION, SOLID, left.shape(), left.identity());
+        var rightTerrain = Terrain.capture(world, REGION, SOLID, right.shape(), right.identity());
+        plans = List.of(prepare(leftTerrain, first, goal(0)), prepare(rightTerrain, second, goal(1)));
+        var leftOwner = plans.get(0).admit(new Revision(2, 1));
+        var rightOwner = plans.get(1).admit(new Revision(2, 2));
+        var leftJourney = new TickJourney(leftOwner, leftTerrain, bodies.get(0), t -> t.current(world), first, tick, DURATION);
+        var rightJourney = new TickJourney(rightOwner, rightTerrain, bodies.get(1), t -> t.current(world), second, tick, DURATION);
+        var leftBegin = leftJourney.proposeBegin(tick);
+        var rightBegin = rightJourney.proposeBegin(tick);
+
+        require(completeInventory(), "incomplete actor inventory");
+        var snapshot = new Snapshot(revision, new Revision(3, scenario + 1), new Revision(4, 1), COVERAGE, 0, 0);
+        var rightObserved = currentCase() == Scenario.GROUP_STALE
+            ? new Observation(second.body(), second.source(), 2, second.time(), second.state(), second.owner()) : second;
+        var actors = other == null ? List.of(actor(left, first, true), actor(right, rightObserved, true))
+            : List.of(actor(left, first, true), actor(right, rightObserved, true), actor(other, observe(other, revision), false));
+        var members = List.of(new Member(leftOwner, leftBegin.execution(), leftBegin.sequence(), 0, POSITION_ERROR),
+            new Member(rightOwner, rightBegin.execution(), rightBegin.sequence(), 1, POSITION_ERROR));
+        var report = GroupStart.verify(snapshot, actors, members, SEPARATION,
+            currentCase() == Scenario.GROUP_QUOTA ? EXHAUSTED : PROOF);
+        var expected = switch (currentCase()) {
+            case GROUP_ARRIVAL -> Status.READY;
+            case GROUP_CROSSING, GROUP_NEIGHBOR -> Status.UNSUPPORTED;
+            case GROUP_STALE -> Status.STALE;
+            case GROUP_QUOTA -> Status.WORK_LIMIT;
+        };
+        require(report.status() == expected, "unexpected Paper group proof " + report + " wanted " + expected);
+        require(completeInventory() && bodies.get(0).read().equals(left) && bodies.get(1).read().equals(right)
+            && (other == null || outsider.read().equals(other))
+            && leftTerrain.current(world) && rightTerrain.current(world), "proof inputs changed before publication");
+        if (expected != Status.READY) {
+            leftJourney.decline(leftBegin);
+            rightJourney.decline(rightBegin);
+            require(leftOwner.report().authority() == Authority.FREE && rightOwner.report().authority() == Authority.FREE
+                && bodies.get(0).drives == 0 && bodies.get(1).drives == 0, "refusal cannot partially move a body");
+            finish(0, left.position(), " refusal=" + expected + " proof_work=" + report.work() + " effects=0");
+            return false;
+        }
+        leftJourney.confirmBegin(leftBegin);
+        rightJourney.confirmBegin(rightBegin);
+        journeys = List.of(leftJourney, rightJourney);
+        return true;
+    }
+
+    private void publishTick(int tick) {
+        var left = journeys.get(0).prepare(tick);
+        Prepared right;
+        try {
+            right = journeys.get(1).prepare(tick);
+        } catch (RuntimeException | Error error) {
+            journeys.get(0).decline(left.command());
+            throw error;
+        }
+        // Two fixed swept boxes in O(1) time and scratch. Terrain and native
+        // reference queries were charged separately during preparation.
+        if (!completeInventory() || left.command().begin() != right.command().begin()
+            || left.command().end() != right.command().end()
+            || gap(left.sweep(), right.sweep()) < SEPARATION.clearance() + 2 * POSITION_ERROR) {
+            journeys.get(0).decline(left.command());
+            journeys.get(1).decline(right.command());
+            throw new IllegalStateException("staged tick has no common clear interval");
+        }
+        journeys.get(0).publish(left);
+        journeys.get(1).publish(right);
+    }
+
+    private Plan prepare(Terrain terrain, Observation observed, Vec3 goal) {
+        var terminal = new State(goal, ZERO, OptionalLong.of(Terrain.SUPPORT), 0);
+        var request = new GroundSequenceRequest(observed.source(), new Revision(observed.body(), 1), observed.body(),
+            Fixture.GRAVITY, observed.state(), terminal, List.of(Fixture.motion(DURATION)),
+            List.of(new GroundSequenceRequest.Phase(0, terminal, DURATION)),
+            new GroundSequenceRequest.Settings(POSITION_ERROR, VELOCITY_ERROR, 0, 1),
+            new GroundSequenceRequest.Limits(Fixture.LIMITS.work(), Fixture.LIMITS.inputBytes(), 1, 1,
+                Fixture.LIMITS.checkBytes(), Fixture.LIMITS.sequenceScratchBytes(), Fixture.LIMITS.sequenceBytes(),
+                Fixture.LIMITS.samplingBytes()));
+        return planner.prepare(request, terrain);
+    }
+
+    private Vec3 start(int index) {
+        if (currentCase() == Scenario.GROUP_CROSSING) {
+            return new Vec3(index == 0 ? 4.5 : 10.5, 80, 8.5);
+        }
+        return new Vec3(4.5, 80, index == 0 ? 5.5 : 10.5);
+    }
+
+    private Vec3 goal(int index) {
+        var from = start(index);
+        return new Vec3(currentCase() == Scenario.GROUP_CROSSING && index == 1 ? 4.5 : 10.5, from.y(), from.z());
+    }
+
+    private static Observation observe(Reading reading, Revision revision) {
+        require(reading.valid() && reading.supported() && horizontal(reading.velocity()) <= STOP_ERROR,
+            "group actors must have settled observations");
+        return new Observation(reading.identity(), revision, 1, 0,
+            new State(reading.position(), ZERO, OptionalLong.of(Terrain.SUPPORT), 0), Optional.empty());
+    }
+
+    private static Actor actor(Reading reading, Observation observed, boolean velocity) {
+        return new Actor(observed, absolute(reading), velocity);
+    }
+
+    private static Bounds absolute(Reading reading) {
+        return Terrain.between(reading.position(), reading.position(), reading.shape());
+    }
+
+    private static BoundingBox box(Bounds bounds) {
+        var a = bounds.minimum();
+        var b = bounds.maximum();
+        return new BoundingBox(a.x(), a.y(), a.z(), b.x(), b.y(), b.z());
+    }
+
+    private boolean completeInventory() {
+        var found = world.getNearbyEntities(box(COVERAGE));
+        return found.size() == (outsider == null ? 2 : 3)
+            && found.contains(bodies.get(0).entity) && found.contains(bodies.get(1).entity)
+            && (outsider == null || found.contains(outsider.entity));
+    }
+
+    private static int chunk(double coordinate) {
+        return Math.floorDiv((int) Math.floor(coordinate), 16);
+    }
+
+    private void releaseChunks() {
+        forced.forEach(chunk -> world.setChunkForceLoaded(chunk.x(), chunk.z(), false));
+        forced.clear();
+    }
+
+    private static double gap(Bounds a, Bounds b) {
+        return length(new Vec3(gap(a.minimum().x(), a.maximum().x(), b.minimum().x(), b.maximum().x()),
+            gap(a.minimum().y(), a.maximum().y(), b.minimum().y(), b.maximum().y()),
+            gap(a.minimum().z(), a.maximum().z(), b.minimum().z(), b.maximum().z())));
+    }
+
+    private static double gap(double a, double b, double c, double d) {
+        return Math.max(0, Math.max(c - b, a - d));
+    }
+
+    private PaperBody spawn(Vec3 position) {
+        return new PaperBody(PaperProbe.spawnBody(world, position));
+    }
+
+    private Scenario currentCase() {
+        return CASES[scenario];
+    }
+
+    private void finish(double tick, Vec3 position, String evidence) {
+        plans.forEach(Plan::close);
+        bodies.forEach(body -> body.entity.remove());
+        if (outsider != null) {
+            outsider.entity.remove();
+        }
+        plugin.getLogger().info("RGN_MINECRAFT_PASS " + currentCase() + " tick=" + tick + " position=" + position + evidence);
+        plans = null;
+        bodies = null;
+        outsider = null;
+        journeys = null;
+        if (++scenario == CASES.length) {
+            done = true;
+            releaseChunks();
+            plugin.getLogger().info("RGN_MINECRAFT_DONE");
+            Bukkit.shutdown();
+        }
+    }
+
+    private void fail(Throwable error) {
+        done = true;
+        plugin.getLogger().log(Level.SEVERE, "RGN_MINECRAFT_FAIL", error);
+        releaseChunks();
+        Bukkit.shutdown();
+    }
+
+    private final class PaperBody implements TickJourney.Body {
+        private final ArmorStand entity;
+        private int drives;
+
+        PaperBody(ArmorStand entity) {
+            this.entity = entity;
+        }
+
+        @Override
+        public Reading read() {
+            return PaperProbe.readBody(world, entity);
+        }
+
+        @Override
+        public void drive(double x, double z) {
+            PaperProbe.driveBody(entity, x, z);
+            ++drives;
+        }
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) {
+            throw new IllegalStateException(message);
+        }
+    }
+}
