@@ -2,6 +2,7 @@
 #pragma once
 #include "settings.h"
 #include "navigation/journey.h"
+#include "navigation/regional_journey.h"
 #include "simulation/movement_descriptions.h"
 #include <algorithm>
 #include <cstdio>
@@ -16,6 +17,8 @@ inline constexpr auto editSummary = "RGN Edit: phase=%s revision=%llu issue=%u r
 inline constexpr auto resumeSummary = "RGN Resume: time=%.17g position=%.17g,%.17g,%.17g\n";
 inline constexpr auto recoverySummary =
     "RGN Recovery: impulse=%s phase=%u connections=%zu stop=%s time=%.17g\n";
+inline constexpr auto regionalRecoverySummary =
+    "RGN Regional Recovery: finished=%s direct=%s alternate=%s stop=%s stop_time=%.17g position=%.17g,%.17g,%.17g owner=%s nav=%llu host=%llu windows=%zu peak_windows=%zu problem=%.*s\n";
 inline constexpr auto proposalSummary =
     "RGN Prepared: revision=%llu:%llu search_cost=%.17g proposal_cost=%.17g phases=%zu smoothing=%s attempts=%zu shortcuts=%zu\n";
 inline constexpr auto followingSummary =
@@ -298,5 +301,40 @@ private:
     SceneJourney& journey_;
     bool returning_{}, interrupted_{}, edited_{}, replanned_{}, resumed_{};
     bool disturbed_{};
+};
+class RegionalRecoveryScenario {
+public:
+    RegionalRecoveryScenario(const Settings& settings, RegionalJourney& journey) noexcept
+        : settings_(settings), journey_(journey) {}
+    void advance(double elapsed) {
+        journey_.frame(settings_.simulationDelta.value_or(elapsed));
+    }
+    void summary() const {
+        const auto report = journey_.report();
+        const auto observation = journey_.view().observation;
+        const auto& regional = *report.regional;
+        const auto& recovery = *report.recovery;
+        const auto point = observation.state.position;
+        std::printf(scenario_format::regionalRecoverySummary,
+                    journey_.finished() ? "yes" : "no",
+                    regional.directClosed ? "closed" : "open",
+                    regional.alternateObserved ? "observed" : "absent",
+                    recovery.stop ? "confirmed" : "absent",
+                    recovery.stop ? recovery.stop->time : -1,
+                    point.x,
+                    point.y,
+                    point.z,
+                    observation.owner ? "held" : "free",
+                    static_cast<unsigned long long>(report.navigationWork),
+                    static_cast<unsigned long long>(report.physicalWork),
+                    regional.residentBytes,
+                    regional.peakResidentBytes,
+                    static_cast<int>(report.problem.size()),
+                    report.problem.empty() ? "" : report.problem.data());
+    }
+
+private:
+    const Settings& settings_;
+    RegionalJourney& journey_;
 };
 } // namespace rgn::studio

@@ -391,7 +391,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie le raccord, le freinage et la relance Ground et Volume.
   Le [banc régional de forces](docs/studio.md#studio-regional-force-handoff)
   qualifie le permis, le repli et le détour physique après l'arrêt.
-  Le scénario régional et son inspection dans la fenêtre Studio restent ouverts.
+  Le [scénario régional Studio](docs/studio.md#studio-regional-recovery-desktop)
+  qualifie sous Windows et Linux la fermeture, l'arrêt, le détour physique
+  vers le même but, l'annulation et le plafond de résidence. T28e est close
+  pour les parcours de développement décrits.
   Autres stratégies d'orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

@@ -111,6 +111,7 @@ struct JourneyView {
     std::optional<SteeringTargetView> steeringTarget{};
     std::optional<GazeCue> gaze{};
     bool gazeUnavailable{};
+    std::span<const PredictionSegment> closedRegionalGuide{};
 };
 enum class JourneyAction {
     none,
@@ -189,6 +190,11 @@ struct JourneyRecoveryInspection {
     std::optional<MovementObservation> stop;
     ExecutionProblem trigger;
 };
+struct RegionalJourneyInspection {
+    bool directClosed{}, alternateSelected{}, alternateObserved{};
+    std::size_t residentBytes{}, peakResidentBytes{};
+    std::optional<ExecutionReceiptStatus> lastReceipt;
+};
 struct JourneyReport {
     JourneyPhase phase;
     bool playing, pending;
@@ -211,6 +217,7 @@ struct JourneyReport {
     std::optional<ExternalInspection> external{};
     std::optional<LocalSteeringInspection> localSteering{};
     std::optional<JourneyRecoveryInspection> recovery{};
+    std::optional<RegionalJourneyInspection> regional{};
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.

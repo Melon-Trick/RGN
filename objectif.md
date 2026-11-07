@@ -88,6 +88,26 @@ contrats et nécessitent une preuve conjointe.
 [Birrell et Nelson, reçus et réexécution](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
 [Goldberg, arrondis du calcul flottant](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)
 
+### P04 — Rendre le passage régional observable dans Studio
+
+Le scénario de développement Volume sélectionne un port direct,
+puis ferme ce port à la frontière observée après l'impulsion
+explicitement demandée. Le même `ForceHost` règle l'arrêt.
+La reprise affine l'itinéraire vers la même destination en
+chargeant seulement les deux fenêtres autorisées par le quota.
+Le contrôleur expose les observations et les segments préparés
+à l'inspecteur. Le tracé fermé reste un repère distinct du guide
+nouveau. Le marqueur de repos vient du reçu physique.
+
+Écarter une animation qui avancerait le corps depuis le graphe
+abstrait et une seconde implémentation du scénario dans les tests.
+Le banc pilote le `JourneyControl` utilisé par la fenêtre. La
+scène bornée vérifie l'enchaînement et l'affichage. Les mesures
+natives de portée et de résidence qualifient leur corpus propre.
+[Detour, corridor et position physique](https://recastnav.com/classdtPathCorridor.html) ·
+[OMPL, validité de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
+
 ### Critères de fin
 
 1. Rejouer en Ground et Volume une perturbation récupérable et

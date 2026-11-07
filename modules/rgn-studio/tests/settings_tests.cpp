@@ -160,6 +160,33 @@ int main() {
                      ".25"})
         || !refuses({"--scenario", "forward", "--frames", "20", "--recovery-impulse", ".25"}))
         return 13;
+    if (!accepts({"--domain",
+                  "volume",
+                  "--scenario",
+                  "regional-recovery",
+                  "--frames",
+                  "20",
+                  "--recovery-impulse",
+                  ".25"})
+        || !refuses({"--domain",
+                     "ground",
+                     "--scenario",
+                     "regional-recovery",
+                     "--frames",
+                     "20",
+                     "--recovery-impulse",
+                     ".25"})
+        || !refuses({"--domain",
+                     "volume",
+                     "--scenario",
+                     "regional-recovery",
+                     "--frames",
+                     "20",
+                     "--recovery-impulse",
+                     ".25",
+                     "--following",
+                     "on"}))
+        return 14;
     std::puts("5 settings categories passed; parsing performs no IO or graphics initialization.");
     return 0;
 }

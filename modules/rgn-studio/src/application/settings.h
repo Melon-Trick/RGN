@@ -18,7 +18,8 @@ enum class Scenario {
     interrupt,
     edit,
     resume,
-    recovery
+    recovery,
+    regionalRecovery
 };
 struct Settings {
     int width{};

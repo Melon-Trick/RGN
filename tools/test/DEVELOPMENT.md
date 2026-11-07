@@ -1190,6 +1190,17 @@ Pour le relais de l'hôte T28e, reconstruire `rgn.studio`,
 Rejouer `handoff`, `revoked`, `brake-refusal`, `drift` et `restart`
 avec `rgn.studio-force_regional-sanitized` sous Linux.
 
+Pour la scène régionale desktop T28e, reconstruire `rgn.studio`,
+`rgn.studio-settings`, `rgn.studio-force-regional`, `rgn.studio-following`,
+`rgn.studio-coordinated`, `rgn.studio-local-steering` et `rgn.studio-preview`.
+Sélectionner
+`^rgn[.]studio-(force-regional-|settings$|help$|following-recovery-|coordinated-controls$|local-steering-(ground|volume)$|preview-(geometry|admission)$)`.
+Lancer le binaire avec `--domain volume --scenario regional-recovery
+--recovery-impulse 0.25 --frames 144 --simulation-delta 0.125
+--width 1280 --height 900 --inspector-share 0.4`. Ajouter
+`--capture <répertoire-de-validation>/regional.ppm --capture-bytes 6000000`
+pour inspecter le port fermé, l'arrêt confirmé et le détour observé.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

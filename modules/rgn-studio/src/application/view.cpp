@@ -261,6 +261,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                            : report.localSteering
                                ? (volume ? "Volume | steering local" : "Ground | steering local")
                            : report.external ? "Volume | voisin independant"
+                           : report.regional ? "Volume | reprise regionale"
                            : mixed           ? "Ground et Volume | trajet physique mixte"
                            : volume          ? "Volume | espace libre 3D et obstacles"
                                              : "Ground | geometrie physique et topologie");
@@ -273,7 +274,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::SameLine();
         ImGui::Checkbox("Vue joueur", &playerView_);
     }
-    if (report.localSteering) {
+    if (report.localSteering || report.regional) {
         ImGui::TextUnformatted("Scenario automatique");
     } else {
         ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
@@ -342,6 +343,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
             ? "Vert : corps observe. Orange : dernier echantillon du voisin. Croix : cible."
         : report.external
             ? "Vert : corps pilote. Orange : dernier echantillon du voisin independant."
+        : report.regional
+            ? "Vert | corps observe. Orange | guide prepare. Gris | passage ferme. Violet | arret confirme."
         : playerPerspective
             ? "Vue depuis le corps observe. Lignes colorees : guide de reference prepare, avant suivi."
             : "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
@@ -399,6 +402,18 @@ ViewCommand Workspace::draw(const Frame& frame) {
                             static_cast<unsigned>(receipt->problem.movement),
                             static_cast<unsigned>(receipt->problem.refusal));
         }
+    }
+    if (const auto& regional = report.regional) {
+        ImGui::Text("Port direct | %s", regional->directClosed ? "ferme" : "ouvert");
+        ImGui::Text("Passage alternatif | %s",
+                    regional->alternateObserved   ? "observe"
+                    : regional->alternateSelected ? "prepare"
+                                                  : "en attente");
+        ImGui::Text("Fenetre(s) | %zu octets, pic %zu",
+                    regional->residentBytes,
+                    regional->peakResidentBytes);
+        if (regional->lastReceipt)
+            ImGui::Text("Dernier recu regional | %s", receiptName(*regional->lastReceipt));
     }
     if (const auto& coordination = report.coordination; coordination && motion.companion) {
         const auto& other = *motion.companion;
@@ -548,7 +563,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::TextWrapped("%s", editIssueName(edit.issue));
     if (settings_.scenario == Scenario::edit)
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-    if (!report.external && ImGui::TreeNode("Editer scene / profil")) {
+    if (!report.external && !report.regional && ImGui::TreeNode("Editer scene / profil")) {
         ImGui::TextWrapped(
             "%s",
             report.coordination

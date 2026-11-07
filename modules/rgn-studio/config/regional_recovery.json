@@ -1,0 +1,15 @@
+{
+  "spawn": [2, 4, 4],
+  "frontier": [4, 4, 4],
+  "destination": [6, 4, 4],
+  "alternate": [6, 4, 6],
+  "departureVelocity": [1, 0, 0],
+  "bounds": [[0, 2, 2], [8, 6, 8]],
+  "obstacle": [[4.5, 2.25, 4.5], [5.25, 3, 5.25]],
+  "physicalStep": 0.125,
+  "maximumBrakeDuration": 1,
+  "stopMarkerRadius": 0.18,
+  "maximumLookupBytes": 65536,
+  "maximumWindowBytes": 65536,
+  "maximumJointBytes": 131072
+}

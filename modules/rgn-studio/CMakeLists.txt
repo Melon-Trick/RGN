@@ -34,15 +34,32 @@ function(configureLocalSteering)
     configure_file(config/local_steering.cpp.in generated/local_steering.cpp @ONLY)
 endfunction()
 configureLocalSteering()
+function(configureRegionalRecovery)
+    set(path "${CMAKE_CURRENT_SOURCE_DIR}/config/regional_recovery.json")
+    file(READ "${path}" previewSettings)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+    foreach(field spawn frontier destination alternate departureVelocity)
+        previewVector(regional_${field} ${field})
+    endforeach()
+    previewBox(regional_bounds bounds)
+    previewBox(regional_obstacle obstacle)
+    foreach(field physicalStep maximumBrakeDuration stopMarkerRadius maximumLookupBytes maximumWindowBytes maximumJointBytes)
+        string(JSON regional_${field} GET "${previewSettings}" ${field})
+    endforeach()
+    configure_file(config/regional_recovery.cpp.in generated/regional_recovery.cpp @ONLY)
+endfunction()
+configureRegionalRecovery()
 set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp src/presentation/player_gaze.cpp
     src/graphics/viewport_limits.cpp src/scene/preview.cpp src/navigation/journey.cpp
     src/simulation/player_input.cpp src/simulation/force_player_input.cpp
     src/navigation/local_steering.cpp
+    src/navigation/regional_journey.cpp
     src/navigation/coordinated_journey.cpp src/navigation/coordinated_control.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/generated/defaults.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/preview.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/journey.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/volume.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/mixed.cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}/generated/local_steering.cpp")
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/local_steering.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/regional_recovery.cpp")
 add_library(rgn_studio_model STATIC ${studioModelSources})
 target_include_directories(rgn_studio_model PUBLIC src)
 target_link_libraries(rgn_studio_model PUBLIC RGN::Kernel)

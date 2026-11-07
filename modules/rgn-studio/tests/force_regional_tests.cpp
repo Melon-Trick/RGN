@@ -1,9 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "simulation/scene_world.h"
 #include "simulation/movement_descriptions.h"
+#include "navigation/regional_journey.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
-#include <rgn/navigation/regional_route.h>
 #include <array>
 #include <cstdio>
 #include <string_view>
@@ -25,9 +25,7 @@ void require(bool value, const char* message) {
 struct Coverage final : ForceRegionalCoverage {
     bool secondCurrent{true};
     bool current(SourceRevision revision) const noexcept override {
-        return revision.identity == firstWindow.identity
-               && revision.revision >= firstWindow.revision && revision.revision <= 4
-               && (secondCurrent || revision != secondWindow);
+        return revision == firstWindow || (secondCurrent && revision == secondWindow);
     }
 };
 
@@ -61,8 +59,6 @@ struct Provider final : RegionalMovementProvider {
                               index >= 2 ? Vec3{} : Vec3{1, 0, 0},
                               supported ? std::optional{MovementSupport{1}} : std::nullopt,
                               0};
-        anchors[3].position.x = anchors[2].position.x;
-        anchors[3].position.z = 2;
     }
     static SourceRevision revision(std::size_t index) noexcept {
         return {204 + index, 1};
@@ -85,7 +81,7 @@ struct Provider final : RegionalMovementProvider {
         }
         return {SearchSourceStatus::missingData, {}};
     }
-    std::array<MovementState, 4> anchors;
+    std::array<MovementState, 3> anchors;
 };
 
 NavigationConfiguration configuration() {
@@ -354,174 +350,91 @@ void drift() {
     fixture.stop();
 }
 
-class BranchTopology final : public RegionalRouteTopology {
-public:
-    explicit BranchTopology(std::shared_ptr<const MovementModel> model)
-        : model_(std::move(model)) {}
-    void closeDirect() noexcept {
-        ++revision_.revision;
-    }
-    SourceRevision revision() const noexcept override {
-        return revision_;
-    }
-    SearchEvaluation evaluate(SearchState state, WorkContext&) override {
-        return {state.value < 4 ? SearchSourceStatus::ready : SearchSourceStatus::invalid,
-                state == SearchState{2},
-                0};
-    }
-    SearchSourceStatus expand(SearchState from, SearchTransitionSink& sink, WorkContext&) override {
-        for (const auto& arc : arcs)
-            if (arc.from == from && available(arc) && !sink.offer({arc.to, arc.action, 1, 0}))
-                break;
-        return SearchSourceStatus::ready;
-    }
-    RegionalRouteAnchor anchor(SearchState state, WorkContext&) override {
-        return state.value < 4 ? RegionalRouteAnchor{SearchSourceStatus::ready,
-                                                     RegionalMovementAnchor{
-                                                         Provider::revision(state.value), {0}}}
-                               : RegionalRouteAnchor{SearchSourceStatus::invalid, {}};
-    }
-    RegionalRouteLink
-    link(SearchState from, SearchState to, SearchAction action, WorkContext&) override {
-        for (const auto& arc : arcs)
-            if (arc.from == from && arc.to == to && arc.action == action && available(arc))
-                return {SearchSourceStatus::ready,
-                        RegionalMovementPort{{0}, {0}, model_, phaseDuration}};
-        return {SearchSourceStatus::invalid, {}};
-    }
-
-private:
-    struct Arc {
-        SearchState from, to;
-        SearchAction action;
-    };
-    static constexpr std::array arcs{Arc{{1}, {2}, {1}}, Arc{{1}, {3}, {2}}, Arc{{3}, {2}, {3}}};
-    bool available(const Arc& arc) const noexcept {
-        return arc.action.value != 1 || revision_.revision == 1;
-    }
-    SourceRevision revision_{214, 1};
-    std::shared_ptr<const MovementModel> model_;
-};
-
 void restart() {
-    Fixture fixture(false);
-    const auto config = configuration();
-    SearchRegistry registry;
-    const auto builder =
-        NavigationBuilder().body(body, fixture.world).configuration(config).search(registry);
-    BranchTopology topology(fixture.model);
-    std::array<SearchPathStep, 4> path;
-    const auto select = [&](RegionalRouteTopology& space) {
-        auto search = registry.create(searchAlgorithms::aStar,
-                                      space,
-                                      {1},
-                                      fixture.navigation,
-                                      {16, 32, bytes},
-                                      fixture.memory);
-        require(bool(search.query), "select a regional suffix");
-        const auto result = search.query->advance(16);
-        require(result.status == SearchStatus::found && result.pathSize <= path.size()
-                    && search.query->copyPath(std::span(path).first(result.pathSize))
-                           == SearchCopyStatus::copied,
-                "bounded search returns a complete abstract path");
-        return result;
-    };
-    require(select(topology).pathSize == 2 && path[1].state == SearchState{2},
-            "original itinerary selects the direct passage");
-    require(fixture.submit(fixture.closingAdvance()).status == ExecutionReceiptStatus::applied,
-            "the original owner reaches the real frontier");
-    fixture.host.impulse({.25, 0, 0});
-    require(fixture.host.revokeRegionalContinuation(firstPermit), "withdraw the direct permit");
-    const auto refused = fixture.execution->propose(fixture.host.snapshot(), step);
-    require(!refused.command && refused.update.report.interruptionRequested,
-            "the old token cannot authorize a transition from the changed observation");
-    fixture.stop();
-
-    topology.closeDirect();
-    fixture.coverage.secondCurrent = false;
-    std::array<RegionalRouteEdge, 1> exclusions;
-    RegionalRouteRepair repair(
-        topology, fixture.world, body, config, {215, 1}, exclusions, fixture.navigation);
-    const auto route = select(repair);
-    const auto suffix = std::span(path).first(route.pathSize);
-    require(route.pathSize == 3 && path[1].state == SearchState{3}
-                && path[2].state == SearchState{2},
-            "recompute through a physically distinct port to the original destination");
-    const SourceRevision alternateWindow{firstWindow.identity, 3},
-        finalWindow{firstWindow.identity, 4};
-    const SourceRevision replacement{216, 1};
-    const RegionalStoppedDeparture departure{*fixture.execution,
-                                             fixture.host.snapshot(),
-                                             {1},
-                                             {2},
-                                             RegionalStopConnector{fixture.model, phaseDuration}};
-    auto first = builder.refineRegional(repair,
-                                        route,
-                                        suffix,
-                                        0,
-                                        fixture.provider,
-                                        alternateWindow,
-                                        {bytes, bytes},
-                                        fixture.memory,
-                                        &departure);
-    auto second = builder.refineRegional(
-        repair, route, suffix, 1, fixture.provider, finalWindow, {bytes, bytes}, fixture.memory);
-    require(first.advance(16).phase == NavigationPhase::ready
-                && second.advance(16).phase == NavigationPhase::ready,
-            "physically refine the alternate suffix and the observed stop connector");
-    auto firstPlan = first.takePlan(), secondPlan = second.takePlan();
-    std::optional<MovementExecution> execution;
-    require(firstPlan->execution(execution, replacement)
-                && secondPlan->stageRegional(*execution, renewedPermit, 2 * bytes)
-                       == MovementStatus::ready,
-            "the new route stages both windows under a distinct authority");
-    auto permit = ForceRegionalPassage{
-        renewedPermit, replacement, alternateWindow, finalWindow, fixture.provider.anchors[3]};
-    require(fixture.host.offerRegionalContinuation(permit, fixture.context).issue
-                == ExecutionIssue::none,
-            "the host registers the alternate moving passage");
-    const auto joint = execution->regionalResidentBytes();
-    bool visited = false;
-    for (unsigned tick = 0; tick < 96 && !execution->arrival(); ++tick) {
-        const auto observed = fixture.host.snapshot();
-        auto next = [&] {
-            if (visited && observed.state != permit.frontier
-                && execution->regionalResidentBytes() == joint) {
-                ++permit.permit.revision;
-                permit.frontier = observed.state;
-                require(fixture.host.offerRegionalContinuation(permit, fixture.context).issue
-                            == ExecutionIssue::none,
-                        "renew the alternate frontier from its actual state");
-                return execution->proposeRegionalContinuation(observed, permit.permit);
+    const rgn::RecastGroundBuilder ground;
+    const rgn::SparseVolumeBuilder volume;
+    auto& memory = *std::pmr::new_delete_resource();
+    const rgn::studio::PreviewScene scene(
+        rgn::studio::regionalRecoveryPreview(), {ground, volume}, {1, 1}, memory);
+    const auto demo = rgn::studio::regionalRecoverySettings();
+    auto narrow = demo;
+    narrow.maximumJointBytes = 1;
+    rgn::studio::RegionalJourney limited(scene, narrow, .25, memory);
+    limited.frame(demo.physicalStep);
+    require(limited.report().phase == rgn::studio::JourneyPhase::failed
+                && limited.report().source == SearchSourceStatus::memoryLimit
+                && limited.report().physicalWork == 0 && !limited.view().observation.owner,
+            "a tiny window quota refuses the development route before effects");
+    for (const bool cancel : {false, true}) {
+        rgn::studio::RegionalJourney journey(scene, demo, .25, memory);
+        std::optional<SourceRevision> original;
+        bool queued = false, sawConfirmedStop = false, sawReplacement = false;
+        std::uint64_t navigation = 0, physical = 0;
+        for (unsigned frame = 0; frame < 256; ++frame) {
+            journey.frame(demo.physicalStep);
+            const auto report = journey.report();
+            const auto view = journey.view();
+            require(report.regional && report.recovery && report.navigationWork >= navigation
+                        && report.physicalWork >= physical,
+                    "the shared Studio control retains both cumulative grants");
+            navigation = report.navigationWork;
+            physical = report.physicalWork;
+            if (report.regional->directClosed) {
+                require(view.closedRegionalGuide.size() == 1, "closed direct guide stays visible");
+                if (cancel && !queued) {
+                    require(journey.request(rgn::studio::JourneyAction::interrupt),
+                            "cancel the regional intent at the observed frontier");
+                    queued = true;
+                }
             }
-            return execution->propose(observed, step);
-        }();
-        require(bool(next.command), "the replacement execution supplies a physical command");
-        const auto receipt = fixture.host.submit(*next.command, fixture.context);
-        require(receipt.status == ExecutionReceiptStatus::applied,
-                "the replacement command applies");
-        execution->acknowledge(receipt);
-        if (next.command->kind() == MovementCommandKind::advance
-            && next.command->regionalContinuation()) {
-            visited = true;
-            require((receipt.observation->state.position - fixture.provider.anchors[3].position)
-                                .length()
-                            <= 1e-7
-                        && receipt.observation->owner == replacement,
-                    "observe the detour portal at its own position under the new authority");
+            if (view.observation.owner && !original)
+                original = view.observation.owner;
+            if (report.recovery->stop) {
+                require(view.steeringTarget
+                            && view.steeringTarget->position
+                                   == report.recovery->stop->state.position,
+                        "the stop marker uses the physical observation");
+                if (!view.observation.owner && report.phase == rgn::studio::JourneyPhase::planning)
+                    sawConfirmedStop = true;
+            }
+            if (view.observation.owner && view.observation.owner != original) {
+                require(sawConfirmedStop && report.regional->alternateSelected,
+                        "the replacement owner follows the confirmed stop and alternate plan");
+                sawReplacement = true;
+            }
+            if (report.phase == rgn::studio::JourneyPhase::failed
+                || report.phase == rgn::studio::JourneyPhase::stopped || journey.finished())
+                break;
+        }
+        const auto report = journey.report();
+        const auto observed = journey.view().observation;
+        if (report.phase == rgn::studio::JourneyPhase::failed)
+            std::fprintf(stderr,
+                         "regional journey: %.*s, issue=%d movement=%d source=%d\n",
+                         static_cast<int>(report.problem.size()),
+                         report.problem.data(),
+                         static_cast<int>(report.execution.issue),
+                         static_cast<int>(report.execution.movement),
+                         static_cast<int>(report.source));
+        require(!observed.owner && report.regional->residentBytes == 0
+                    && report.regional->peakResidentBytes > 0,
+                "physical release retires the bounded windows");
+        if (cancel) {
+            require(queued && report.phase == rgn::studio::JourneyPhase::stopped
+                        && report.recovery->phase == rgn::studio::JourneyRecoveryPhase::cancelled
+                        && !report.regional->alternateSelected && !journey.finished(),
+                    "cancelled regional intent settles without publishing arrival");
+        } else {
+            require(
+                journey.finished() && sawReplacement && report.regional->alternateObserved
+                    && (observed.state.position - scene.definition().goal).length() <= 1e-7,
+                "the window controller traverses the distinct port and reaches the original goal");
+            std::printf("studio-regional-restart navigation=%llu physical=%llu peak_windows=%zu\n",
+                        static_cast<unsigned long long>(navigation),
+                        static_cast<unsigned long long>(physical),
+                        report.regional->peakResidentBytes);
         }
     }
-    require(visited && execution->arrival() && !fixture.host.snapshot().owner
-                && (execution->arrival()->state.position - fixture.provider.anchors[2].position)
-                           .length()
-                       <= 1e-7
-                && execution->regionalResidentBytes() == 0,
-            "the real body arrives after braking and selecting the distinct portal");
-    std::printf("regional-force-restart navigation=%llu physical=%llu windows=%zu control=%zu\n",
-                static_cast<unsigned long long>(fixture.navigation.used()),
-                static_cast<unsigned long long>(fixture.physics.used()),
-                joint,
-                sizeof(ForceRegionalControl));
 }
 }
 

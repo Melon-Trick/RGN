@@ -73,7 +73,8 @@ public:
         if (triangles.size() > (maximumVertices - bodyVertices) / 3)
             throw std::length_error("Viewport vertex limit");
         std::size_t vertices = triangles.size() * 3 + bodyVertices;
-        for (const auto guide : {motion.prediction, motion.companionPrediction}) {
+        for (const auto guide :
+             {motion.prediction, motion.companionPrediction, motion.closedRegionalGuide}) {
             if (guide.size() > (maximumVertices - vertices) / 2)
                 throw std::length_error("Prediction vertex limit");
             vertices += guide.size() * 2;
@@ -159,6 +160,15 @@ public:
             sgl_begin_lines();
             sgl_c3f(1.F, .65F, .25F);
             for (const auto& segment : motion.companionPrediction) {
+                vertex(segment.from);
+                vertex(segment.to);
+            }
+            sgl_end();
+        }
+        if (!motion.closedRegionalGuide.empty()) {
+            sgl_begin_lines();
+            sgl_c3f(.65F, .65F, .65F);
+            for (const auto& segment : motion.closedRegionalGuide) {
                 vertex(segment.from);
                 vertex(segment.to);
             }

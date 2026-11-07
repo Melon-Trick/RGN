@@ -34,8 +34,13 @@ bool validNeighbor(const Settings& settings) noexcept {
     return false;
 }
 bool validRecovery(const Settings& settings) noexcept {
-    if (settings.scenario != Scenario::recovery)
+    const bool regional = settings.scenario == Scenario::regionalRecovery;
+    if (!regional && settings.scenario != Scenario::recovery)
         return !settings.recoveryImpulse;
+    if (regional
+        && (settings.domain != SceneDomain::volume || settings.following == true
+            || settings.playerView))
+        return false;
     return settings.domain != SceneDomain::mixed && !settings.coordinated
            && settings.recoveryImpulse && std::isfinite(*settings.recoveryImpulse)
            && *settings.recoveryImpulse != 0;
@@ -163,6 +168,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.scenario = Scenario::resume;
             else if (value == "recovery")
                 settings.scenario = Scenario::recovery;
+            else if (value == "regional-recovery")
+                settings.scenario = Scenario::regionalRecovery;
             else
                 accepted = false;
         } else if (option == "--capture") {
@@ -185,7 +192,7 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
     if (!validRecovery(settings))
         return {
             .error =
-                "Le scenario recovery exige Ground ou Volume seul et --recovery-impulse non nul"};
+                "Les scenarios de reprise exigent --recovery-impulse non nul. regional-recovery utilise Volume seul"};
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
     return {.settings = std::move(settings)};

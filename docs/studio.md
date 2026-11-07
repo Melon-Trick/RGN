@@ -1635,8 +1635,45 @@ OS. Ces mesures excluent le RSS, le rendu et le monde de test.
 Les 24 tests ciblés passent sous Windows et Linux, ainsi que les
 cinq bancs régionaux sous ASan et UBSan. Formatage et nommage des
 trois fichiers C++ modifiés vérifiés.
-Le scénario de fenêtre et son inspection restent à raccorder à ce
-banc physique.
+Ces mesures décrivent le banc de forces initial. Le scénario de
+fenêtre reprend son protocole et le même hôte.
+
+<a id="studio-regional-recovery-desktop"></a>
+
+### Détour régional dans la fenêtre — T28e
+
+Le parcours Volume de développement passe par `JourneyControl` et
+`NavigationBuilder::refineRegional`. À la frontière, l'impulsion
+demandée au lancement perturbe le corps et la scène ferme le port
+direct. Le même `ForceHost` règle l'arrêt. Le plan suivant part de
+la pose effectivement arrêtée et vise la destination initiale par
+un autre port, à deux unités latérales. Le scénario charge au plus
+deux fenêtres à la fois et partage les budgets cumulés de navigation
+et d'actuation. Un plafond joint insuffisant refuse le départ avant
+toute commande. Une annulation pendant le freinage retire l'intention
+et laisse le reçu physique se régler.
+
+La vue affiche le passage fermé en gris, le guide de remplacement
+en orange, l'arrêt confirmé en violet et le corps observé en vert.
+Les captures Windows et Linux montrent l'arrivée en `(6, 4, 4)`
+au temps physique 8,0625 s, après un arrêt confirmé à 2,0625 s.
+Les deux exécutions libèrent le corps et les fenêtres. Elles
+consomment 882 crédits de navigation et 657 crédits hôte. Le pic
+des fenêtres est de 480 octets, hors monde, rendu et autres
+allocations. La scène est fixe, avec un agent en vol. Les
+[bancs de portée Ground et Volume](kernel.md#regional-route-scale)
+mesurent séparément les trajets à plus grande échelle.
+
+Les 15 tests ciblés passent sous Windows et Linux, dont les refus
+de réglage du lanceur, le transfert, sa révocation, le refus de
+freinage, l'écart physique, le détour, l'annulation et le plafond
+de mémoire. Les cinq bancs de forces passent aussi sous ASan et
+UBSan. Le formatage et le nommage des 13 fichiers C++ touchés
+passent. Le template généré est compilé sur les deux systèmes.
+[Commandes de reproduction](../tools/test/DEVELOPMENT.md).
+[Detour, correction du corridor](https://recastnav.com/classdtPathCorridor.html) ·
+[OMPL, validité du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
 
 ## Pilotage directionnel relatif à la caméra — T27a
 
