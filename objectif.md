@@ -5,63 +5,54 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T94 — Raccorder les repères mixtes tournés aux bindings
+## Tâche courante — T95 — Qualifier deux corps coordonnés sur Paper
 
 ### Contexte et exigences
 
-U18 à U22 demandent de composer sol, relief et espace libre en gardant
-un contrat de mouvement commun. [T93](docs/build.md#dimensional-ground-binding)
-qualifie les repères Ground cardinaux en C et Java. Le [guide mixte T90](docs/build.md#mixed-navigation-binding)
-utilise un Volume translaté et une seule autorité. Le [raccord natif T60](docs/kernel.md#noncardinal-movement-frames)
-qualifie les rotations propres, les vitesses et deux bornes distinctes
-d'erreur d'aller-retour. Le [backlog](remaining.md) garde cette parité ouverte.
+Le [backlog](remaining.md) demande une intégration Minecraft observée
+et une coordination sous une autorité par corps. [T91](docs/build.md#group-start-binding)
+qualifie le départ groupé C et Java dans un hôte sérialisé de test.
+Le [banc Paper](docs/build.md#minecraft-ground-server) utilise déjà les
+lectures physiques du serveur, les hitboxes et les reçus d'un corps.
+Les contrats doivent se rencontrer dans le serveur isolé existant.
 
-### P01 — Passer une rotation rigide au graphe joint
+### P01 — Un lot par tick Paper et des observations individuelles
 
-Inventorier la construction du volume et des ports dans les bindings.
-Transporter une rotation finie et non nulle avec une convention
-explicite de quaternion scalaire d'abord. Déléguer son interprétation à
-`RigidRotation` et le raccord à `JoinedMovementSource`. Conserver
-les bornes distinctes de position et vitesse du raccord, le contrat
-de classification en Volume local et la validation balayée en repère
-monde. La rotation du repère n'implique aucune orientation de corps.
+Tracer `TickJourney`, les lectures de terrain et le cycle de vie des
+commandes du plugin. Séparer la préparation des effets et leur
+publication sur le tick serveur, en réutilisant la validation du
+terrain. Construire le snapshot de voisinage à partir des hitboxes
+observées. Employer `GroupStart.verify` pour les phases du groupe,
+comparer les observations et la révision du terrain avant l'effet,
+puis régler chaque reçu depuis la lecture Paper de fin de tick.
 
-Un changement du layout C déjà consommé imposerait une rupture de
-transport. Une API additive peut partager le même assembleur et garder
-la translation comme cas existant. Des matrices arbitraires devraient
-exclure réflexions, échelle et cisaillement. Une rotation calculée côté
-Java dupliquerait la convention et les contrôles numériques. Les sources
-ci-dessous décrivent les conventions de rotation et d'ordre des composantes.
-[NASA NAIF](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/rotation.html) ·
-[SciPy Rotation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.from_quat.html) ·
-[Eigen QuaternionBase](https://libeigen.gitlab.io/eigen/docs-nightly/classEigen_1_1QuaternionBase.html)
-
-### P02 — Ajouter un descripteur de repère emprunté
-
-L'entrée additive accepte un quaternion et deux bornes d'erreur dans
-un descripteur fixe. L'origine reste celle de la région Volume. Le
-budget d'entrée couvre ce descripteur et le grant charge sa conversion.
-L'assembleur mixte partage la construction des sources, des ports et
-du plan avec l'entrée translatée. `JoinedMovementSource` vérifie les
-aller-retours des états transportés. Les sources de P01 motivent un
-quaternion sans échelle géométrique et une conversion dans un seul
-propriétaire natif.
+Des pilotes indépendants pourraient appliquer le premier mouvement
+avant le refus du second. Un pilote simulé ne donnerait aucune mesure
+de la physique Paper. La tranche cible des phases sur support, un
+serveur de test sérialisé et un monde dont la couverture et les bornes
+de déplacement sont contrôlées par le banc. Vérifier les hypothèses de
+suivi de la preuve continue à l'échelle du tick. Les trajectoires
+asynchrones et les plugins tiers exigent des garanties distinctes.
+Réutiliser les installations et répertoires de test existants.
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[Andreychuk et al.](https://arxiv.org/abs/1901.05506) ·
+[Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
 
 ### Critères de fin
 
-1. En C et Java, retrouver les mêmes états et vitesses mondiales dans
-   des trajets sol–vol–sol avec rotations cardinale et non cardinale.
-2. Confirmer l'arrivée observée et le règlement de l'autorité native
-   sur les deux liaisons, avec des vitesses non nulles aux ports.
-3. Refuser le quaternion invalide, les erreurs distinctes de conversion
-   et les incompatibilités d'entrée avant transfert d'autorité.
-4. Vérifier la classification locale, la preuve monde et les limites
-   d'entrée et de travail.
-5. Vérifier Windows et Linux x64, le transport généré et les régressions
-   directes des guides mixtes translatés et des repères natifs.
+1. Préparer et exécuter deux phases sur support, avec deux hitboxes Paper,
+   une horloge commune et un seul propriétaire natif par corps.
+2. Mesurer la séparation, la progression et les deux arrivées au repos
+   à partir des observations réelles de fin de tick.
+3. Refuser avant effet un croisement incompatible et un voisin
+   indépendant qui empêche de prouver la séparation.
+4. Refuser un snapshot périmé ou une limite dépassée sans publication
+   partielle et vérifier la libération de chaque propriétaire.
+5. Rejouer le contrat du plugin et le serveur Paper épinglé sous Windows
+   et Linux x64, avec les régressions Ground directement touchées.
 
 ### Prochaine action
 
-Les contrats ciblés sont qualifiés sur Windows et Linux x64.
-[Résultats](docs/build.md#rotated-mixed-binding). Clore T94 puis ouvrir
-la qualification de deux corps coordonnés sur Paper.
+Identifier ce que les pilotes Paper existants peuvent préparer sans effet
+et ce que le propriétaire du lot doit comparer au même tick. Écrire le
+contrat du banc groupé avant de raccorder ses deux premiers corps.
