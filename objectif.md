@@ -5,74 +5,57 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T28d — Recalculer l'itinéraire après un arrêt régional
+## Tâche courante — T28e — Piloter la reprise après déviation dans Studio
 
 ### Contexte et exigences
 
-Le [raccord régional T28c](docs/kernel.md#regional-frontier-recovery)
-conserve l'autorité si le premier mouvement du guide suivant peut être
-repréparé depuis une frontière déviée et couvert par un permis renouvelé.
-En cas de refus, l'hôte peut confirmer un arrêt en dehors de l'ancre
-canonique. La [reprise locale T28b](docs/kernel.md#stop-replanning)
-sait repartir d'un tel état dans une vue résidente. La
-[réparation d'itinéraire D94](docs/kernel.md#regional-route-repair)
-sait changer de port après un refus de raffinement depuis une ancre
-confirmée. Relier ces contrats pour reprendre jusqu'à la destination
-distante, tout en conservant le préfixe observé comme preuve de progression.
+Les [raccords locaux](docs/kernel.md#guide-recovery) et
+[régionaux](docs/kernel.md#regional-frontier-recovery) savent continuer
+sous la même autorité depuis une observation valide. La
+[replanification locale](docs/kernel.md#stop-replanning) et le
+[recalcul régional](docs/kernel.md#regional-stop-replanning) savent
+repartir après un arrêt confirmé. Ces capacités natives laissent à
+l'hôte la décision de les enchaîner. Studio doit permettre de vérifier
+leur effet sur un corps réellement déplacé, avec les diagnostics et
+les budgets visibles. Le cadre s'applique aux parcours Ground et Volume
+et prépare la navigation très longue distance demandée en U08.
 
-### P01 — Confirmer le nouveau départ avant d'adopter le suffixe
+### P01 — Conserver l'intention, laisser l'autorité régler l'arrêt
 
-Réutiliser la preuve d'arrêt et l'admission physique existantes.
-À partir du corps observé et libéré, confirmer l'ancre abstraite
-dans la topologie courante. Si l'état est hors ancre, valider un
-raccord fourni par l'hôte avec le gabarit, le modèle autorisé et
-la couverture du monde. Rechercher vers la destination existante,
-puis raffiner localement. La nouvelle admission vérifie encore la
-fraîcheur du départ et engage une identité distincte sous quota explicite.
+Brancher le pilotage au propriétaire du parcours existant. Une
+politique opt-in peut continuer par un raccord local valide puis,
+en cas de déviation irrécupérable, reprendre une fois depuis un arrêt
+confirmé vers la destination courante. Un reçu inconnu suspend
+l'admission et conserve l'autorité en cours de règlement. Une
+annulation explicite arrête l'intention. Un changement de destination
+ou de révision exige une décision distincte. L'hôte fournit les
+mouvements, la couverture et les budgets. Afficher le raccord,
+l'arrêt, la nouvelle recherche et leur résultat dans l'inspecteur.
 
-Écarter la projection géométrique seule, qui ne démontre ni l'appui
-ni le passage du corps. Le détail du préfixe doit pouvoir être évincé
-après l'arrêt. Réutiliser les résumés et la sélection régionale sous
-leurs révisions propres. La réutilisation incrémentale suppose une
-identité de graphe stable et un départ canonique. La couverture
-manquante reste distincte d'un trajet impossible ou d'une arrivée.
-[Botea, Müller et Schaeffer, abstraction et raffinement](https://webdocs.cs.ualberta.ca/~games/pathfind/) ·
-[Koenig et Likhachev, replanification depuis un nouveau départ](https://publications.ri.cmu.edu/d-lite) ·
-[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
-[Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
-
-### P02 — Préfixer le premier guide physique
-
-Le raffinement accepte un départ arrêté uniquement au premier pas
-du suffixe sélectionné. La topologie résout l'ancre et le monde
-valide un seul mouvement fourni par l'hôte vers son état canonique.
-La préparation commune préfixe ce raccord au guide physique et
-vérifie les coûts du suffixe indépendamment. L'admission garde
-l'observation et interdit l'identité de l'exécution interrompue.
-Les fenêtres suivantes reprennent le protocole existant.
-
-Ajouter un sommet temporaire au graphe abstrait mêlerait un coût
-physique local à la sélection régionale et imposerait des mutations
-ou une seconde vue. Un préfixe physique évite cette duplication. Sa
-jonction reste exacte. La combinaison avec un suivi ou un lissage
-qui modifierait cette jonction demande une protection explicite.
-[Botea, Müller et Schaeffer, raffinement local](https://webdocs.cs.ualberta.ca/~jonathan/publications/ai_publications/jogd.pdf) ·
-[Koenig et Likhachev, identité du départ dans le graphe](https://publications.ri.cmu.edu/d-lite) ·
-[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html)
+Un recalcul déclenché à chaque écart gaspillerait les raccords
+locaux valides. Forcer le suivi jusqu'à la destination malgré un
+refus pourrait violer la couverture ou la physique de l'hôte.
+Réutiliser les primitives, rapports et contrôles existants. Les
+perturbations reproductibles et leurs enregistrements relèvent de
+Studio et du mode développement.
+[Detour, correction et limites du corridor](https://recastnav.com/classdtPathCorridor.html) ·
+[Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
+[Koenig et Likhachev, replanification depuis un nouveau départ](https://publications.ri.cmu.edu/d-lite)
 
 ### Critères de fin
 
-1. Après un freinage hors ancre, rejoindre la destination initiale
-   en Ground et Volume. Exercer un changement de port à la reprise.
-2. Refuser une observation périmée, un arrêt inconnu ou une
-   réutilisation d'identité. La préparation n'engage aucun mouvement.
-3. Distinguer couverture absente, raccord physique refusé et
-   trajet impossible. Conserver le préfixe confirmé sans publier d'arrivée.
-4. Mesurer les crédits et la mémoire sur des trajets de plusieurs
-   longueurs. Garder la résidence du détail bornée pendant le recalcul.
+1. Rejouer en Ground et Volume une perturbation récupérable et
+   une perturbation qui exige un arrêt puis un nouveau départ.
+2. Vérifier annulation, reçu inconnu, destination modifiée et
+   couverture perdue. Seule l'arrivée observée règle la destination.
+3. Exercer le même enchaînement sur un trajet régional de développement
+   et observer le recalcul vers la destination avec un passage différent.
+4. Inspecter les décisions dans Studio et mesurer le travail et la
+   résidence des parcours touchés avec les arbres de test existants.
 
 ### Prochaine action
 
-Repérer où composer la preuve d'arrêt et le premier raccord avec le
-raffinement régional. Exercer un départ hors ancre dans le banc natif
-avant de brancher la sélection d'un autre port.
+Auditer le point d'intégration dans `SceneJourney` et le traitement
+actuel du départ observé. Raccorder d'abord un banc Ground avec
+perturbation reproductible, puis exercer l'arrêt et le nouveau départ.
