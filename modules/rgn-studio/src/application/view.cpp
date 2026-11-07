@@ -479,6 +479,16 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                policy.targetChanged ? "modifiee" : "conservee",
                                static_cast<int>(policy.status));
         }
+        if (const auto& recovery = report.recovery) {
+            ImGui::TextWrapped("Reprise | %s", journeyRecoveryPhaseName(recovery->phase));
+            ImGui::TextWrapped("Raccords appliques | %zu", recovery->connections);
+            if (recovery->stop)
+                ImGui::TextWrapped("Arret confirme au temps %.6g", recovery->stop->time);
+            if (recovery->trigger.issue != ExecutionIssue::none)
+                ImGui::TextWrapped("Declencheur | %d / %d",
+                                   static_cast<int>(recovery->trigger.issue),
+                                   static_cast<int>(recovery->trigger.movement));
+        }
         if (report.command) {
             const auto& command = *report.command;
             ImGui::TextWrapped("Derniere commande : %s, %llu, phase %zu",
@@ -577,6 +587,9 @@ ViewCommand Workspace::draw(const Frame& frame) {
             ImGui::BeginDisabled(mixed);
             smoothingInput(draftSettings_.smoothing, journey_.configuration());
             ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
+            ImGui::BeginDisabled(report.external.has_value());
+            ImGui::Checkbox("Reprendre apres deviation", &draftSettings_.resumeAfterDeviation);
+            ImGui::EndDisabled();
             auto& following = draftSettings_.following;
             ImGui::TextUnformatted("Preference");
             ImGui::SetNextItemWidth(-FLT_MIN);
@@ -606,6 +619,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
                 journey_.configuration(), "Autoriser au suivi", following.models);
             if (ImGui::TreeNode("Quotas du suivi")) {
                 countInput("Phases anticipees", following.settings.maximumLookAheadPhases);
+                countInput("Phases de raccord apres deviation (0 = desactive)",
+                           following.settings.maximumRecoveryPhases);
                 countInput("Candidats maximaux", following.settings.maximumCandidates);
                 countInput("Octets temporaires de suivi", following.settings.maximumScratchBytes);
                 countInput("Octets retenus de policy", following.maximumPolicyBytes);

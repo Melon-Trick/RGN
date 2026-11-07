@@ -33,6 +33,13 @@ bool validNeighbor(const Settings& settings) noexcept {
     }
     return false;
 }
+bool validRecovery(const Settings& settings) noexcept {
+    if (settings.scenario != Scenario::recovery)
+        return !settings.recoveryImpulse;
+    return settings.domain != SceneDomain::mixed && !settings.coordinated
+           && settings.recoveryImpulse && std::isfinite(*settings.recoveryImpulse)
+           && *settings.recoveryImpulse != 0;
+}
 }
 bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
@@ -43,7 +50,7 @@ bool Settings::valid() const noexcept {
                || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0)
            && (!coordinated || (domain == SceneDomain::volume && following != true))
-           && validNeighbor(*this) && validLocalSteering(*this)
+           && validNeighbor(*this) && validLocalSteering(*this) && validRecovery(*this)
            && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
            && (!simulationDelta
                || ((scenario != Scenario::none || localSteering != LocalSteeringScene::none)
@@ -95,6 +102,11 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             accepted = parse(value, delta);
             if (accepted)
                 settings.simulationDelta = delta;
+        } else if (option == "--recovery-impulse") {
+            double speed{};
+            accepted = parse(value, speed);
+            if (accepted)
+                settings.recoveryImpulse = speed;
         } else if (option == "--following") {
             accepted = value == "on" || value == "off";
             if (accepted)
@@ -149,6 +161,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.scenario = Scenario::edit;
             else if (value == "resume")
                 settings.scenario = Scenario::resume;
+            else if (value == "recovery")
+                settings.scenario = Scenario::recovery;
             else
                 accepted = false;
         } else if (option == "--capture") {
@@ -168,6 +182,10 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
     if (!validLocalSteering(settings))
         return {.error =
                     "Le steering local exige Ground ou Volume seul, sans suivi ni autre scenario"};
+    if (!validRecovery(settings))
+        return {
+            .error =
+                "Le scenario recovery exige Ground ou Volume seul et --recovery-impulse non nul"};
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
     return {.settings = std::move(settings)};

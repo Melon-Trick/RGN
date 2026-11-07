@@ -1173,6 +1173,16 @@ Pour T28d, reconstruire `rgn.native-regional-contracts`,
 Rejouer `restart-ground`, `restart-volume` et `restart-refusals` avec
 `rgn.native-regional-sanitized` dans l'arbre Linux existant.
 
+Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
+`rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
+`rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner
+`^rgn[.]studio-(following-|settings$|resume-refusals$|journey-(journeys|controls|clock|resources)$|edit-(admission|publication)$|volume-(journeys|interruption|external-loss)$|coordinated-controls$)`.
+Rejouer les trois catégories `recovery-*` avec `rgn.studio-following-sanitized`
+et `resume-refusals` avec `rgn.studio-journey-sanitized` sous Linux.
+Le scénario desktop borné `--scenario recovery --recovery-impulse 0.25`
+vérifie la branche arrêt et relance. Les bancs CPU exercent aussi le
+raccord sous la même autorité, l'annulation et la perte de couverture.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

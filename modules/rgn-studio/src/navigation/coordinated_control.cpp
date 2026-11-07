@@ -122,7 +122,7 @@ bool CoordinatedControl::requestEdit(const PreviewDefinition& definition,
     if (edit_ || action_ != JourneyAction::none)
         return false;
     if (!draft.volume || draft.mixed || draft.smoothing.enabled || draft.following.enabled
-        || definition.domain != SceneDomain::volume
+        || draft.resumeAfterDeviation || definition.domain != SceneDomain::volume
         || draft.strategy.size() > draft.maximumStrategyKeyLength
         || draft.volume->variants.size()
                > draft.volume->source.maximumRetainedBytes / sizeof(VolumeMovementVariant)) {

@@ -71,6 +71,7 @@ struct JourneySettings {
     std::array<std::optional<double>, 3> generationDistances;
     std::optional<MixedJourneySettings> mixed{};
     std::optional<GazeSettings> gaze{};
+    bool resumeAfterDeviation{};
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
@@ -155,6 +156,7 @@ struct JourneyCommand {
     MovementCommandKind kind;
     std::size_t phase;
     Vec3 initialVelocity, terminalVelocity; // physical frame; no applied-effect claim
+    bool phaseFinal{};
 };
 struct CoordinationInspection {
     std::array<SearchReport, 2> routes;
@@ -170,6 +172,22 @@ struct ExternalInspection {
 struct LocalSteeringInspection {
     bool targetChanged, proofRevoked;
     std::optional<MovementObservation> boundary;
+};
+enum class JourneyRecoveryPhase {
+    tracking,
+    connecting,
+    braking,
+    replanning,
+    restarted,
+    arrived,
+    refused,
+    cancelled
+};
+struct JourneyRecoveryInspection {
+    JourneyRecoveryPhase phase{JourneyRecoveryPhase::tracking};
+    std::size_t connections{};
+    std::optional<MovementObservation> stop;
+    ExecutionProblem trigger;
 };
 struct JourneyReport {
     JourneyPhase phase;
@@ -192,6 +210,7 @@ struct JourneyReport {
     std::optional<CoordinationInspection> coordination{};
     std::optional<ExternalInspection> external{};
     std::optional<LocalSteeringInspection> localSteering{};
+    std::optional<JourneyRecoveryInspection> recovery{};
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.
@@ -224,6 +243,9 @@ public:
         simulationRunning_ = false;
     }
     void interrupt() noexcept;
+    // Development input on an engaged body. The host publishes the impulse
+    // as a new physical observation without changing the execution owner.
+    bool disturb(Vec3 impulse);
     void step();
     void frame(double elapsedSeconds);
     JourneyView view() const noexcept override;
@@ -297,6 +319,12 @@ private:
     };
     struct EditCandidate;
     struct MixedSource;
+    struct RecoveryIntent {
+        SourceRevision source;
+        bool reverse;
+        JourneyRecoveryInspection inspection{};
+    };
+    bool planAttempt(bool reverse, bool restarting);
     NavigationBuild planMixed(NavigationBuilder&, MovementState, MovementState, bool reverse);
     void retirePlanner() noexcept;
     void stageEdit();
@@ -305,6 +333,7 @@ private:
     void advance();
     void found();
     void synchronize();
+    void settleCommand(const ExecutionReceipt&);
     void refreshNeighbor() noexcept;
     std::size_t allowedModels(std::span<const std::string>,
                               std::span<std::shared_ptr<const MovementModel>>) const;
@@ -334,6 +363,7 @@ private:
     std::optional<NavigationAdmission> following_;
     std::optional<MovementPhasePolicyReport> policy_;
     std::optional<JourneyCommand> command_;
+    std::optional<RecoveryIntent> recovery_;
     JourneyPhase phase_{JourneyPhase::idle};
     bool playing_{}, simulationRunning_{};
     bool gazeUnavailable_{};
@@ -349,6 +379,7 @@ private:
     EditIssue editIssue_{EditIssue::none};
 };
 const char* journeyPhaseName(JourneyPhase) noexcept;
+const char* journeyRecoveryPhaseName(JourneyRecoveryPhase) noexcept;
 const char* editPhaseName(EditPhase) noexcept;
 const char* editIssueName(EditIssue) noexcept;
 } // namespace rgn::studio

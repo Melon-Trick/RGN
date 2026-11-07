@@ -17,7 +17,8 @@ enum class Scenario {
     roundtrip,
     interrupt,
     edit,
-    resume
+    resume,
+    recovery
 };
 struct Settings {
     int width{};
@@ -35,6 +36,7 @@ struct Settings {
     SceneDomain domain;
     Scenario scenario{Scenario::none};
     std::optional<double> simulationDelta;
+    std::optional<double> recoveryImpulse;
     // Presence overrides the journey's compiled configuration; false is explicit.
     std::optional<bool> following;
     bool playerView{};

@@ -1531,6 +1531,63 @@ parcours de développement**, pas toutes les familles de steering, le multi-agen
 toutes dimensions, Minecraft ou la navigation longue distance.
 <a id="player-directional-input"></a>
 
+<a id="studio-deviation-recovery"></a>
+
+## Reprise locale après déviation dans Studio — T28e
+
+Dans les parcours Ground et Volume, « Reprendre après déviation »
+arme une relance par intention. Le nombre de phases de raccord du
+suivi reste une option indépendante. Une impulsion à une jonction
+peut déclencher un raccord de la primitive native, sous la même
+autorité. Un raccord refusé ou une déviation en cours de phase peut
+déclencher le freinage. Tant que le reçu d'interruption est inconnu,
+Studio continue de régler la commande en cours.
+
+La relance part de l'état arrêté complet, confirmé dans la même
+révision physique. Le builder statique existant compose le nouveau
+plan vers la même destination sous les crédits de navigation et de
+physique restants. Les données du premier plan sont retirées avant
+le nouveau chargement. Le seul état supplémentaire est de taille
+O(1). Une nouvelle autorité est engagée après validation du départ.
+Une annulation explicite règle l'intention. Une destination choisie
+ensuite ouvre un autre épisode. Un refus de couverture après l'arrêt
+reste visible comme tel dans l'inspecteur et l'arrivée est confirmée
+par l'exécution physique.
+
+En développement, `--scenario recovery --recovery-impulse 0.25`
+injecte une impulsion latérale explicite au premier déplacement
+observé en cours de phase. La valeur est fournie au lancement.
+L'inspecteur indique l'état de la reprise, le nombre de raccords
+appliqués et le temps de l'arrêt confirmé. Le scénario borne ses
+frames et la capture reste opt-in sous le quota existant.
+[Detour, correction locale](https://recastnav.com/classdtPathCorridor.html) ·
+[Fraichard et Asama, issue physique](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, réconciliation](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
+
+| Domaine | Perturbation | Crédits navigation | Crédits hôte | Pic PMR du parcours (o) |
+| --- | --- | ---: | ---: | ---: |
+| Ground | Fin de phase | 356 354 | 1 378 | 67 616 |
+| Ground | En cours de phase | 710 547 | 1 397 | 67 616 |
+| Volume | Fin de phase | 849 | 332 | 3 512 |
+| Volume | En cours de phase | 1 213 | 352 | 3 512 |
+
+Les 20 tests ciblés passent sous Windows et Linux avec les mêmes
+compteurs. Les quatre catégories de reprise et de refus passent
+sous ASan et UBSan. Le pic PMR exclut la scène construite en amont,
+les données hors PMR et le rendu. Les refus couvrent la commande
+d'arrêt encore inconnue, l'annulation suivie d'une autre destination
+et la perte de couverture du planning après un arrêt physique.
+Le nommage des 13 fichiers C++ modifiés et le formatage passent.
+
+Sous Linux Xvfb, le scénario opté arrive en Ground et en Volume
+après une impulsion latérale de 0,25 unité de vitesse. Ground
+confirme l'arrêt à 0,133 s et arrive en `(16, 0, 0)`. Volume confirme
+l'arrêt à 0,113 s et atteint `(14, 4, 4)`. Les deux corps sont libérés.
+La capture Volume à 150 frames montre le corps en déplacement,
+« Reprise engagée » et le temps de l'arrêt confirmé. Le parcours
+Volume arrive dans la fenêtre de validation de 650 frames.
+Le relais régional Studio reste à raccorder.
+
 ## Pilotage directionnel relatif à la caméra — T27a
 
 Pour U23, `PlanarPlayerInput` prend la direction monde et la vue

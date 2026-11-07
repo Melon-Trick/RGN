@@ -1102,7 +1102,7 @@ void mixedResume(StopLocation location) {
 }
 
 struct LocateFault {
-    Vec3 position;
+    std::optional<Vec3> position;
     VolumeStatus status;
 };
 
@@ -1129,7 +1129,7 @@ public:
         return base_->statistics();
     }
     VolumeCellResult locate(Vec3 position, WorkContext& context) const override {
-        if (!fault_ || position != fault_->position)
+        if (!fault_ || (fault_->position && position != *fault_->position))
             return base_->locate(position, context);
         if (fault_->status == VolumeStatus::workLimit) {
             static_cast<void>(context.work.consume(context.work.limit() - context.work.used()));
@@ -1184,6 +1184,31 @@ void checkHeld(SceneJourney& journey, const AirborneStop& stop) {
     require(still.state == refused.state && still.time > refused.time
                 && journey.physicalUsed() > stop.physicalWork,
             "holding keeps using the previous grant after a planning refusal");
+}
+
+void recoveryCoverage() {
+    FaultVolumeBuilder volume;
+    auto& memory = *std::pmr::new_delete_resource();
+    PreviewScene geometry(defaultVolumePreview(), {builder, volume}, {1, 1}, memory);
+    auto options = defaultVolumeJourneySettings();
+    options.resumeAfterDeviation = true;
+    SceneJourney journey(geometry, {builder, volume}, options, {1}, memory);
+    require(journey.plan(), "initial route uses available Volume data");
+    ready(journey);
+    journey.step();
+    const auto before = journey.view().observation;
+    require(before.owner && journey.disturb({0, 0, .25}), "disturb the moving Volume body");
+    journey.step();
+    require(journey.phase() == JourneyPhase::stopping, "the disturbance requests a brake");
+    volume.fault = LocateFault{{}, VolumeStatus::missingData};
+    finish(journey);
+    const auto report = journey.report();
+    const auto actual = journey.view().observation;
+    require(report.phase == JourneyPhase::failed && report.source == SearchSourceStatus::missingData
+                && report.recovery && report.recovery->phase == JourneyRecoveryPhase::refused
+                && report.recovery->stop && !actual.owner
+                && actual.state == report.recovery->stop->state && actual.time > before.time,
+            "missing planning coverage keeps the observed stop and refuses arrival");
 }
 
 void mixedResumeRefusals() {
@@ -1301,9 +1326,10 @@ int main(int argc, char** argv) {
             mixedResume(StopLocation::cruise);
         else if (category == "resume-entry")
             mixedResume(StopLocation::takeoff);
-        else if (category == "resume-refusals")
+        else if (category == "resume-refusals") {
             mixedResumeRefusals();
-        else if (category == "resume-publication")
+            recoveryCoverage();
+        } else if (category == "resume-publication")
             mixedResumePublication();
         else if (category == "edit-admission")
             editAdmission();

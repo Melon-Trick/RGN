@@ -43,6 +43,25 @@ Studio et du mode développement.
 [Birrell et Nelson, effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
 [Koenig et Likhachev, replanification depuis un nouveau départ](https://publications.ri.cmu.edu/d-lite)
 
+### P02 — Relancer un plan Studio avec les crédits restants
+
+Pour les parcours locaux Ground et Volume, conserver la direction,
+la révision du monde et la preuve d'arrêt dans `SceneJourney`.
+Un raccord appliqué conserve l'exécution. Un refus de raccord ou
+une déviation en cours de phase peut mener à un nouvel épisode
+après le reçu d'arrêt. Réutiliser le builder statique déjà consommé
+par Studio, depuis l'état complet, sous les deux grants cumulés.
+La relance ne réinitialise ni la physique ni les crédits. Une
+action explicite de l'utilisateur possède son propre cycle de vie.
+
+Écarter un second pilote et le remplacement de la pose par une
+projection sur le guide. Les bancs injectent une impulsion bornée
+dans le même hôte et vérifient le reçu avant tout changement de
+propriétaire. L'inspecteur expose les décisions du parcours.
+[Detour, correction locale](https://recastnav.com/classdtPathCorridor.html) ·
+[Fraichard et Asama, issue physique](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, réconciliation](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
+
 ### Critères de fin
 
 1. Rejouer en Ground et Volume une perturbation récupérable et
@@ -56,6 +75,11 @@ Studio et du mode développement.
 
 ### Prochaine action
 
-Auditer le point d'intégration dans `SceneJourney` et le traitement
-actuel du départ observé. Raccorder d'abord un banc Ground avec
-perturbation reproductible, puis exercer l'arrêt et le nouveau départ.
+La [tranche locale](docs/studio.md#studio-deviation-recovery) couvre
+Ground et Volume, annulation, reçu inconnu, autre destination et
+couverture manquante. Poursuivre le critère régional. `ForceHost`
+refuse actuellement toute commande munie d'une révision régionale.
+Identifier comment lier le permis de frontière et son repli à la
+transaction de mouvement réelle. Exercer le parcours régional
+dans un scénario Studio avec deux passages physiquement distincts,
+en réutilisant le raffinement et le recalcul depuis arrêt du noyau.

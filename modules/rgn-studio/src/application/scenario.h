@@ -14,6 +14,8 @@ inline constexpr auto summary =
     "RGN Journey: phase=%s time=%.17g position=%.17g,%.17g,%.17g owner=%s nav=%llu host=%llu velocity=%.17g,%.17g,%.17g\n";
 inline constexpr auto editSummary = "RGN Edit: phase=%s revision=%llu issue=%u replanned=%s\n";
 inline constexpr auto resumeSummary = "RGN Resume: time=%.17g position=%.17g,%.17g,%.17g\n";
+inline constexpr auto recoverySummary =
+    "RGN Recovery: impulse=%s phase=%u connections=%zu stop=%s time=%.17g\n";
 inline constexpr auto proposalSummary =
     "RGN Prepared: revision=%llu:%llu search_cost=%.17g proposal_cost=%.17g phases=%zu smoothing=%s attempts=%zu shortcuts=%zu\n";
 inline constexpr auto followingSummary =
@@ -35,6 +37,16 @@ public:
     ScenarioDriver(const Settings& settings, const PreviewScene& scene, SceneJourney& journey)
         : settings_(settings), scene_(scene), journey_(journey) {}
     void advance(double elapsed) {
+        if (settings_.scenario == Scenario::recovery && !disturbed_) {
+            const auto report = journey_.report();
+            if (report.phase == JourneyPhase::executing && report.command
+                && report.command->kind == MovementCommandKind::advance
+                && !report.command->phaseFinal) {
+                if (!journey_.disturb({0, 0, *settings_.recoveryImpulse}))
+                    throw std::runtime_error("Scenario impulse refused");
+                disturbed_ = true;
+            }
+        }
         if (settings_.scenario != Scenario::none) {
             const auto phase = journey_.phase();
             if (phase == JourneyPhase::idle) {
@@ -86,6 +98,10 @@ public:
     }
     bool finished() const noexcept {
         const auto phase = journey_.phase();
+        if (settings_.scenario == Scenario::recovery) {
+            const auto recovery = journey_.report().recovery;
+            return disturbed_ && phase == JourneyPhase::arrived && recovery && recovery->stop;
+        }
         if (settings_.scenario == Scenario::none
             || settings_.neighbor == ExternalNeighborScene::none)
             return phase != JourneyPhase::failed;
@@ -160,6 +176,15 @@ public:
                     observation.state.velocity.y,
                     observation.state.velocity.z);
         const auto prepared = journey_.report();
+        if (settings_.scenario == Scenario::recovery && prepared.recovery) {
+            const auto& recovery = *prepared.recovery;
+            std::printf(scenario_format::recoverySummary,
+                        disturbed_ ? "applied" : "absent",
+                        static_cast<unsigned>(recovery.phase),
+                        recovery.connections,
+                        recovery.stop ? "confirmed" : "absent",
+                        recovery.stop ? recovery.stop->time : -1);
+        }
         if (const auto& external = prepared.external) {
             const auto peer = journey_.view().companion;
             std::printf(
@@ -272,5 +297,6 @@ private:
     const PreviewScene& scene_;
     SceneJourney& journey_;
     bool returning_{}, interrupted_{}, edited_{}, replanned_{}, resumed_{};
+    bool disturbed_{};
 };
 } // namespace rgn::studio

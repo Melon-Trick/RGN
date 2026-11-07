@@ -387,8 +387,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie le renouvellement du permis sous la même autorité.
   Le [recalcul régional T28d](docs/kernel.md#regional-stop-replanning)
   reprend après un arrêt dévié jusqu'à la destination initiale par
-  un autre port. Le pilotage de ces décisions chez l'hôte et leur
-  qualification dans Studio restent ouverts.
+  un autre port. La [reprise locale Studio T28e](docs/studio.md#studio-deviation-recovery)
+  qualifie le raccord, le freinage et la relance Ground et Volume.
+  Le pilotage des relais régionaux dans Studio reste ouvert.
   Autres stratégies d'orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

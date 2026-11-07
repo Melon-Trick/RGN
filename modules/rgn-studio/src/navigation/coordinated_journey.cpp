@@ -155,6 +155,7 @@ struct CoordinatedJourney::Host {
     bool compatible(const PreviewScene& source, const JourneySettings& profile) const noexcept {
         return source.definition().domain == SceneDomain::volume && source.volume().volume
                && profile.volume && !profile.smoothing.enabled && !profile.following.enabled
+               && !profile.resumeAfterDeviation
                && profile.volume->duration <= options.population.horizon && boundGroup;
     }
 };

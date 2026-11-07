@@ -41,7 +41,9 @@ bool validModels(const JourneySettings& settings, std::span<const std::string> m
 bool validStages(const JourneySettings& settings) noexcept {
     const auto& smoothing = settings.smoothing;
     const auto& following = settings.following;
-    if (settings.mixed && (!settings.volume || smoothing.enabled || following.enabled))
+    if (settings.mixed
+        && (!settings.volume || smoothing.enabled || following.enabled
+            || settings.resumeAfterDeviation))
         return false;
     if (settings.gaze && !settings.gaze->valid())
         return false;
@@ -80,6 +82,10 @@ MovementState supported(const simulation::SceneWorld& world, Vec3 position) {
     if (!support && !world.platforms.empty())
         throw std::invalid_argument("Position outside supported development surfaces");
     return {position, {}, support, 0};
+}
+bool sameStop(const MovementObservation& a, const MovementObservation& b) noexcept {
+    return !a.owner && !b.owner && a.body.value == b.body.value && a.source == b.source
+           && a.state == b.state && a.version == b.version && a.time == b.time;
 }
 }
 simulation::SceneWorld makeSceneWorld(const PreviewScene& scene,
@@ -283,7 +289,9 @@ SceneJourney::SceneJourney(PreviewScene& scene,
             nullptr,
             neighbor_ ? &*neighbor_ : nullptr),
       gaze_(memory) {
-    if (neighbor_ && (!settings_.volume || settings_.mixed || settings_.following.enabled))
+    if (neighbor_
+        && (!settings_.volume || settings_.mixed || settings_.following.enabled
+            || settings_.resumeAfterDeviation))
         throw std::invalid_argument(
             "External neighbor requires a Volume profile with rest endpoints");
     refreshNeighbor();
@@ -551,11 +559,14 @@ void SceneJourney::publishEdit() {
     problem_.clear();
     executionProblem_ = {};
     navigationReport_ = {};
+    recovery_.reset();
     editPhase_ = EditPhase::published;
     editIssue_ = EditIssue::none;
 }
 void SceneJourney::fail(const char* message) {
     retirePlanner();
+    if (recovery_ && recovery_->inspection.phase != JourneyRecoveryPhase::cancelled)
+        recovery_->inspection.phase = JourneyRecoveryPhase::refused;
     problem_ = message;
     phase_ = JourneyPhase::failed;
     playing_ = false;
@@ -710,6 +721,9 @@ NavigationBuild SceneJourney::planMixed(NavigationBuilder& composer,
     return result;
 }
 bool SceneJourney::plan(bool reverse) {
+    return planAttempt(reverse, false);
+}
+bool SceneJourney::planAttempt(bool reverse, bool restarting) {
     if (requestedEdit_ || pendingEdit_ || host_.snapshot().owner
         || (execution_ && execution_->pending()))
         return false;
@@ -717,14 +731,20 @@ bool SceneJourney::plan(bool reverse) {
         fail("Attempt identity exhausted");
         return false;
     }
-    // Explicit user action creates ONE new attempt/grants. advance/frame never
-    // renew them. Destroy borrowers before replacing their source or budgets.
+    // Explicit plans open their grants. A recovery replaces only the plan
+    // and execution identity, with the same cumulative grants. Retiring the
+    // old route releases its search/preview payload before another is built.
     const auto initial = host_.snapshot().state;
     const bool resume = settings_.mixed && !initial.support;
     retireRoute();
-    navigation_.emplace(settings_.navigationWork);
-    if (!resume)
-        physical_.emplace(settings_.physicalWork);
+    if (!restarting) {
+        recovery_.reset();
+        if (settings_.resumeAfterDeviation)
+            recovery_.emplace(RecoveryIntent{scene_.revision(), reverse});
+        navigation_.emplace(settings_.navigationWork);
+        if (!resume)
+            physical_.emplace(settings_.physicalWork);
+    }
     problem_.clear();
     executionProblem_ = {};
     navigationReport_ = {};
@@ -793,6 +813,12 @@ SceneJourney::allowedModels(std::span<const std::string> keys,
     return count;
 }
 void SceneJourney::found() {
+    if (recovery_ && recovery_->inspection.phase == JourneyRecoveryPhase::replanning
+        && (!recovery_->inspection.stop || !sameStop(*recovery_->inspection.stop, host_.snapshot())
+            || recovery_->source != scene_.revision())) {
+        fail("Observed recovery start changed during planning");
+        return;
+    }
     const auto* sequence = plan_->prepared();
     if (!sequence)
         throw std::runtime_error("Complete prepared sequence missing");
@@ -887,12 +913,54 @@ void SceneJourney::synchronize() {
     policy_ = report.policy;
     executionProblem_ = report.problem;
     next_ = report.movementIndex + 1;
+    if (recovery_ && recovery_->inspection.phase != JourneyRecoveryPhase::cancelled) {
+        auto& recovery = recovery_->inspection;
+        const auto issue = report.problem.issue;
+        const auto movement = report.problem.movement;
+        const bool refusedConnection =
+            report.recoveryNeeded && issue == ExecutionIssue::movementFailure
+            && (movement == MovementStatus::refused || movement == MovementStatus::unsupported
+                || movement == MovementStatus::missingData);
+        if (report.interruptionRequested && recovery.phase != JourneyRecoveryPhase::braking
+            && (issue == ExecutionIssue::deviation || refusedConnection)) {
+            recovery.phase = JourneyRecoveryPhase::braking;
+            recovery.trigger = report.problem;
+        } else if (report.recoveryNeeded && !report.interruptionRequested)
+            recovery.phase = JourneyRecoveryPhase::connecting;
+    }
     if (report.phase == ExecutionPhase::completed) {
+        if (!execution_->arrival()) {
+            fail("Missing observed navigation arrival");
+            return;
+        }
         execution_.reset();
         ++next_;
         phase_ = JourneyPhase::arrived;
         playing_ = false;
+        if (recovery_ && recovery_->inspection.phase != JourneyRecoveryPhase::cancelled)
+            recovery_->inspection.phase = JourneyRecoveryPhase::arrived;
     } else if (report.phase == ExecutionPhase::interrupted) {
+        if (recovery_ && !recovery_->inspection.stop
+            && recovery_->inspection.phase == JourneyRecoveryPhase::braking) {
+            const auto stopped = execution_->stopped();
+            if (stopped && sameStop(*stopped, host_.snapshot())
+                && recovery_->source == scene_.revision() && !requestedEdit_ && !pendingEdit_
+                && !navigation_->exhausted() && !physical_->exhausted()) {
+                const bool playing = playing_;
+                const bool simulating = simulationRunning_;
+                recovery_->inspection.stop = stopped;
+                recovery_->inspection.phase = JourneyRecoveryPhase::replanning;
+                if (planAttempt(recovery_->reverse, true)) {
+                    playing_ = playing;
+                    simulationRunning_ = simulating;
+                    return;
+                }
+                if (phase_ == JourneyPhase::failed)
+                    return;
+            }
+        }
+        if (recovery_ && recovery_->inspection.phase != JourneyRecoveryPhase::cancelled)
+            recovery_->inspection.phase = JourneyRecoveryPhase::refused;
         execution_.reset();
         phase_ = JourneyPhase::stopped;
         playing_ = false;
@@ -901,6 +969,23 @@ void SceneJourney::synchronize() {
     else if (report.interruptionRequested) {
         phase_ = JourneyPhase::stopping;
     }
+}
+void SceneJourney::settleCommand(const ExecutionReceipt& receipt) {
+    const auto kind = execution_->pending()->kind();
+    const bool connecting =
+        kind == MovementCommandKind::transition && execution_->report().recoveryNeeded;
+    const auto update = execution_->acknowledge(receipt);
+    if (!recovery_ || recovery_->inspection.phase == JourneyRecoveryPhase::cancelled
+        || update.event != ExecutionEvent::began)
+        return;
+    auto& recovery = recovery_->inspection;
+    if (connecting) {
+        ++recovery.connections;
+        recovery.phase =
+            recovery.stop ? JourneyRecoveryPhase::restarted : JourneyRecoveryPhase::tracking;
+    } else if (kind == MovementCommandKind::begin
+               && recovery.phase == JourneyRecoveryPhase::replanning)
+        recovery.phase = JourneyRecoveryPhase::restarted;
 }
 void SceneJourney::advance() {
     if (plan_) {
@@ -928,8 +1013,7 @@ void SceneJourney::advance() {
             if (host_.stopping())
                 host_.safetyTick(settings_.physicalStep, physical);
             const auto pending = *execution_->pending();
-            execution_->acknowledge(
-                host_.reconcile(pending.execution(), pending.sequence(), physical));
+            settleCommand(host_.reconcile(pending.execution(), pending.sequence(), physical));
             synchronize();
             break;
         }
@@ -948,8 +1032,9 @@ void SceneJourney::advance() {
                                   proposal.update.report.movementIndex
                                       + (command.kind() == MovementCommandKind::transition ? 1 : 0),
                                   command.candidate().request().initial.velocity,
-                                  command.candidate().request().terminal.velocity};
-        execution_->acknowledge(host_.submit(*proposal.command, physical));
+                                  command.candidate().request().terminal.velocity,
+                                  command.phaseFinal()};
+        settleCommand(host_.submit(*proposal.command, physical));
         const auto began = proposal.command->kind() == MovementCommandKind::begin
                            || proposal.command->kind() == MovementCommandKind::transition;
         if (phase_ == JourneyPhase::ready)
@@ -965,7 +1050,8 @@ void SceneJourney::step() {
         if (pendingEdit_ && !host_.snapshot().owner)
             publishEdit();
     } catch (const std::exception& e) {
-        if (neighbor_ && host_.physicsProblem().issue != ExecutionIssue::none)
+        if ((neighbor_ || (recovery_ && phase_ == JourneyPhase::stopping))
+            && host_.physicsProblem().issue != ExecutionIssue::none)
             executionProblem_ = host_.physicsProblem();
         fail(e.what());
     }
@@ -979,6 +1065,8 @@ void SceneJourney::play() noexcept {
     }
 }
 void SceneJourney::interrupt() noexcept {
+    if (recovery_ && (plan_ || execution_))
+        recovery_->inspection.phase = JourneyRecoveryPhase::cancelled;
     if (plan_) {
         plan_->cancel();
         navigationReport_ = plan_->report();
@@ -994,6 +1082,20 @@ void SceneJourney::interrupt() noexcept {
         phase_ = JourneyPhase::stopped;
         playing_ = false;
     }
+}
+bool SceneJourney::disturb(Vec3 impulse) {
+    if (!execution_ || execution_->pending() || neighbor_ || requestedEdit_ || pendingEdit_
+        || execution_->report().phase != ExecutionPhase::active || !impulse.finite()
+        || impulse.length() > settings_.physics.maximumImpulseSpeed)
+        return false;
+    const auto observed = host_.snapshot();
+    if (observed.owner != execution_->executionRevision()
+        || observed.version == std::numeric_limits<std::uint64_t>::max()
+        || (observed.state.support && impulse.y != 0)
+        || !(observed.state.velocity + impulse).finite())
+        return false;
+    host_.impulse(impulse);
+    return true;
 }
 void SceneJourney::frame(double elapsed) {
     if (requestedEdit_)
@@ -1071,7 +1173,30 @@ JourneyReport SceneJourney::report() const noexcept {
             policy_,
             command_,
             {},
-            external};
+            external,
+            {},
+            recovery_ ? std::optional{recovery_->inspection} : std::nullopt};
+}
+const char* journeyRecoveryPhaseName(JourneyRecoveryPhase phase) noexcept {
+    switch (phase) {
+        case JourneyRecoveryPhase::tracking:
+            return "Surveillance";
+        case JourneyRecoveryPhase::connecting:
+            return "Raccord en cours";
+        case JourneyRecoveryPhase::braking:
+            return "Freinage";
+        case JourneyRecoveryPhase::replanning:
+            return "Recalcul";
+        case JourneyRecoveryPhase::restarted:
+            return "Reprise engagee";
+        case JourneyRecoveryPhase::arrived:
+            return "Arrivee confirmee";
+        case JourneyRecoveryPhase::refused:
+            return "Reprise refusee";
+        case JourneyRecoveryPhase::cancelled:
+            return "Intention annulee";
+    }
+    return "Inconnu";
 }
 const char* journeyPhaseName(JourneyPhase phase) noexcept {
     switch (phase) {

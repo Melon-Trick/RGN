@@ -132,6 +132,34 @@ int main() {
         || !refuses({"--scenario", "forward"}) || !refuses({"--simulation-delta", "0.05"})
         || !refuses({"--scenario", "unknown", "--frames", "20"}))
         return 7;
+    if (!accepts({"--domain",
+                  "ground",
+                  "--scenario",
+                  "recovery",
+                  "--frames",
+                  "20",
+                  "--recovery-impulse",
+                  ".25"})
+        || !accepts({"--domain",
+                     "volume",
+                     "--scenario",
+                     "recovery",
+                     "--frames",
+                     "20",
+                     "--recovery-impulse",
+                     "-.25"})
+        || !refuses({"--scenario", "recovery", "--frames", "20"})
+        || !refuses({"--scenario", "recovery", "--frames", "20", "--recovery-impulse", "0"})
+        || !refuses({"--domain",
+                     "mixed",
+                     "--scenario",
+                     "recovery",
+                     "--frames",
+                     "20",
+                     "--recovery-impulse",
+                     ".25"})
+        || !refuses({"--scenario", "forward", "--frames", "20", "--recovery-impulse", ".25"}))
+        return 13;
     std::puts("5 settings categories passed; parsing performs no IO or graphics initialization.");
     return 0;
 }

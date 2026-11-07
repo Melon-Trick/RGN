@@ -506,6 +506,135 @@ void profile(bool flight, unsigned count) {
         peak);
 }
 
+SourceRevision disturbJourney(SceneJourney& journey, bool boundary) {
+    require(journey.plan(), "prepare a route with opted-in recovery");
+    ready(journey);
+    for (unsigned tick = 0; tick < 1000 && journey.phase() != JourneyPhase::failed; ++tick) {
+        journey.step();
+        const auto report = journey.report();
+        const auto before = journey.view().observation;
+        if (!before.owner || !report.command || report.command->kind != MovementCommandKind::advance
+            || report.command->phaseFinal != boundary)
+            continue;
+        const Vec3 impulse{0, 0, boundary ? .015625 : .25};
+        require(journey.disturb(impulse), "inject an explicit physical impulse in Studio");
+        const auto after = journey.view().observation;
+        require(after.owner == before.owner && after.version == before.version + 1
+                    && after.state.position == before.state.position
+                    && after.state.velocity == before.state.velocity + impulse,
+                "the impulse changes the physical observation under the same owner");
+        return *before.owner;
+    }
+    throw std::runtime_error("Could not reach the requested Studio phase boundary");
+}
+
+void recoveryJourneys(bool flight) {
+    for (const bool boundary : {true, false}) {
+        auto d = definition(flight, true);
+        auto geometry = scene(d);
+        auto options = settings(flight, false);
+        options.resumeAfterDeviation = true;
+        options.following.settings.maximumRecoveryPhases = 2;
+        if (flight)
+            options.volume->generationDistance = 9;
+        else
+            options.generationDistances[0] = 1.5;
+        Memory memory;
+        {
+            SceneJourney journey(geometry, {ground, volume}, options, {1}, memory);
+            const auto original = disturbJourney(journey, boundary);
+            bool otherOwner = false, sawBrake = false, sawSearch = false;
+            auto previousNavigation = journey.navigationUsed(),
+                 previousPhysical = journey.physicalUsed();
+            for (unsigned tick = 0; tick < 10000 && journey.phase() != JourneyPhase::arrived
+                                    && journey.phase() != JourneyPhase::failed
+                                    && journey.phase() != JourneyPhase::stopped;
+                 ++tick) {
+                journey.step();
+                const auto observation = journey.view().observation;
+                const auto report = journey.report();
+                actualClearance(d, observation);
+                require(report.recovery && report.navigationWork >= previousNavigation
+                            && report.physicalWork >= previousPhysical,
+                        "automatic recovery never resets either cumulative grant");
+                previousNavigation = report.navigationWork;
+                previousPhysical = report.physicalWork;
+                sawBrake |= report.recovery->phase == JourneyRecoveryPhase::braking;
+                sawSearch |= report.recovery->phase == JourneyRecoveryPhase::replanning;
+                if (observation.owner && observation.owner != original) {
+                    otherOwner = true;
+                    require(sawBrake && sawSearch && report.recovery->stop
+                                && !report.recovery->stop->owner,
+                            "the new owner follows the observed stop and a new search");
+                }
+            }
+            const auto report = journey.report();
+            const auto observed = journey.view().observation;
+            if (report.phase != JourneyPhase::arrived)
+                std::fprintf(
+                    stderr,
+                    "recovery flight=%d boundary=%d phase=%d recovery=%d issue=%d movement=%d cause=%.*s\n",
+                    flight,
+                    boundary,
+                    int(report.phase),
+                    int(report.recovery->phase),
+                    int(report.execution.issue),
+                    int(report.execution.movement),
+                    int(report.problem.size()),
+                    report.problem.data());
+            require(report.phase == JourneyPhase::arrived
+                        && report.recovery->phase == JourneyRecoveryPhase::arrived
+                        && !observed.owner
+                        && (observed.state.position - (d.goal + d.origin)).length()
+                               <= options.execution.positionTolerance,
+                    "the physically perturbed body arrives at the original destination");
+            require(
+                boundary
+                    ? report.recovery->connections == 1 && !otherOwner && !sawBrake && !sawSearch
+                    : otherOwner && sawBrake && sawSearch && report.recovery->stop.has_value(),
+                "the phase boundary reconnects while the mid-phase deviation replans after braking");
+            std::printf(
+                "studio-recovery domain=%s boundary=%d navigation=%llu physical=%llu peak=%zu\n",
+                flight ? "volume" : "ground",
+                boundary,
+                static_cast<unsigned long long>(report.navigationWork),
+                static_cast<unsigned long long>(report.physicalWork),
+                memory.peak);
+        }
+        require(memory.live == 0, "all counted recovery allocations retire");
+    }
+}
+
+void recoveryCancellation() {
+    auto d = definition(false, true);
+    auto geometry = scene(d);
+    auto options = settings(false, false);
+    options.resumeAfterDeviation = true;
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    const auto original = disturbJourney(journey, false);
+    journey.step();
+    require(journey.phase() == JourneyPhase::stopping, "the deviation requests physical braking");
+    journey.step();
+    require(journey.phase() == JourneyPhase::stopping
+                && journey.view().observation.owner == original
+                && journey.report().command->kind == MovementCommandKind::interrupt
+                && !journey.report().recovery->stop,
+            "the unknown interrupt receipt retains the owner and cannot authorize planning");
+    journey.interrupt();
+    finish(journey);
+    require(journey.phase() == JourneyPhase::stopped && !journey.view().observation.owner
+                && journey.report().recovery->phase == JourneyRecoveryPhase::cancelled
+                && !journey.report().recovery->stop,
+            "explicit cancellation during braking suppresses the automatic restart");
+    require(journey.plan(true), "an explicit new destination is still accepted after release");
+    ready(journey);
+    finish(journey);
+    require(journey.phase() == JourneyPhase::arrived
+                && (journey.view().observation.state.position - (d.spawn + d.origin)).length()
+                       <= options.execution.positionTolerance,
+            "the explicit replacement intent owns the destination after cancellation");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -531,6 +660,12 @@ int main(int argc, char** argv) {
             edits();
         else if (name == "resources")
             resources();
+        else if (name == "recovery-ground")
+            recoveryJourneys(false);
+        else if (name == "recovery-volume")
+            recoveryJourneys(true);
+        else if (name == "recovery-cancellation")
+            recoveryCancellation();
         else
             return 2;
         std::printf("Studio following %s passed\n", argv[1]);
