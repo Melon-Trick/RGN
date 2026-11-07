@@ -448,6 +448,8 @@ static void exactSessionAnchors(RgnPlan* plan, const RgnSessionReport* report) {
             "incremental phases keep exact local anchors");
 }
 
+static const RgnState center = {.position = {8, 8, 8}, .velocity = {0, 0, 0}, .hostState = 11};
+
 static void mobileVolume(RgnPlan* plan,
                          uint32_t strategy,
                          const Driver* host,
@@ -460,8 +462,9 @@ static void mobileVolume(RgnPlan* plan,
     require(rgnSessionCopyPath(plan, states, 3, 0, &path) == rgnMemoryLimit
                 && states[0] == UINT64_MAX,
             "temporary-byte refusal leaves path output untouched");
+    const int fixed = strategy == rgnLpaStar;
     require(rgnSessionCopyPath(plan, states, 3, 1 << 20, &path) == rgnReady && path.states == 2
-                && states[0] == 0 && states[1] == 1 && states[2] == UINT64_MAX
+                && states[0] == (fixed ? 0U : 2U) && states[1] == 1 && states[2] == UINT64_MAX
                 && equalRevision(path.source, settled->source)
                 && equalRevision(path.graph, settled->graph)
                 && equalRevision(path.request, settled->request),
@@ -470,14 +473,14 @@ static void mobileVolume(RgnPlan* plan,
                                      .graph = path.graph,
                                      .fromRequest = path.request,
                                      .request = {fixture.request.identity, 4},
-                                     .initial = 2,
+                                     .initial = fixed ? 2U : 0U,
                                      .work = fixture.work};
     RgnRepairReport update;
     --departure.graph.revision;
     require(rgnSessionReanchor(plan, &departure, &update) == rgnStale && !update.committed,
             "stale departure provenance");
     departure.graph = path.graph;
-    if (strategy == rgnLpaStar) {
+    if (fixed) {
         require(rgnSessionReanchor(plan, &departure, &update) == rgnUnsupported && !update.committed
                     && update.disposition == rgnRepairRestartRequired,
                 "fixed strategy requires explicit restart");
@@ -486,7 +489,7 @@ static void mobileVolume(RgnPlan* plan,
     departure.initial = UINT64_MAX;
     require(rgnSessionReanchor(plan, &departure, &update) != rgnReady && !update.committed,
             "absent canonical ID cannot become a departure");
-    departure.initial = 2;
+    departure.initial = 0;
     departure.work = 0;
     require(rgnSessionReanchor(plan, &departure, &update) == rgnWorkLimit && !update.committed,
             "mobile work cap preserves previous episode");
@@ -498,17 +501,15 @@ static void mobileVolume(RgnPlan* plan,
     RgnSessionReport report;
     settleSession(plan, rgnReady, &report);
     require(rgnSessionCopyPath(plan, states, 3, 1 << 20, &path) == rgnReady && path.states > 0
-                && states[0] == 2 && states[path.states - 1] == 1,
+                && states[0] == 0 && states[path.states - 1] == 1,
             "new path originates at selected canonical ID");
     RgnPhase first, last;
-    const RgnState canonical = {
-        .position = {8, 8, 8}, .velocity = variant.velocity, .hostState = variant.hostState};
-    require(rgnPlanPhase(plan, 0, &first) == rgnReady && equalState(first.initial, canonical)
+    require(rgnPlanPhase(plan, 0, &first) == rgnReady && equalState(first.initial, fixture.initial)
                 && rgnPlanPhase(plan, report.plan.phases - 1, &last) == rgnReady
                 && equalState(last.terminal, fixture.terminal),
             "reanchor retains complete physical state");
     RgnSessionAdmissionReport admission;
-    const RgnRevision replacement = {execution.identity, execution.revision + 1};
+    const RgnRevision replacement = {host->grant.identity, host->grant.revision + 1};
     require(rgnSessionAdmit(plan, &replacement, fixture.work, &admission) == rgnReady
                 && admission.committed,
             "new departure can be admitted");
@@ -516,6 +517,48 @@ static void mobileVolume(RgnPlan* plan,
     require(propose(plan, host, &active).sequence == 0 && active.authority == rgnAuthorityFree
                 && !active.hasArrival,
             "noncanonical physical observation cannot begin moved route");
+}
+
+static void unchangedRepair(const RgnRepairReport* attempt, const RgnSessionReport* before) {
+    require(!attempt->committed && attempt->session.episode == before->episode
+                && attempt->session.plan.work == before->plan.work
+                && equalRevision(attempt->session.graph, before->graph)
+                && equalRevision(attempt->session.request, before->request)
+                && equalRevision(attempt->session.snapshotWorld, before->snapshotWorld),
+            "refusal leaves the original episode, grant and snapshot");
+}
+
+static void
+combinedDeparture(RgnPlan* plan, const RgnSessionReport* report, Driver* host, int wrong) {
+    RgnPhase first, last;
+    require(rgnPlanPhase(plan, 0, &first) == rgnReady && equalState(first.initial, center)
+                && rgnPlanPhase(plan, report->plan.phases - 1, &last) == rgnReady
+                && equalState(last.terminal, fixture.terminal),
+            "ordinary reopening preserves the exact combined departure");
+    RgnSessionAdmissionReport admission;
+    RgnExecutionReport active;
+    ++host->grant.revision;
+    host->lastEffect = 0;
+    require(rgnSessionAdmit(plan, &host->grant, fixture.work, &admission) == rgnReady
+                && admission.committed,
+            "new authority for the combined plan");
+    if (wrong) {
+        require(!propose(plan, host, &active).sequence && active.authority == rgnAuthorityFree,
+                "wrong physical state cannot engage combined departure");
+        return;
+    }
+    // A separate host observation places the released body at the canonical point.
+    host->observed.state = center;
+    ++host->observed.version;
+    const RgnExecutionCommand begin = propose(plan, host, &active);
+    require(begin.sequence && begin.kind == rgnCommandBegin
+                && equalState(begin.before.state, center),
+            "exact observed state starts the combined route");
+    acknowledge(plan, apply(plan, host, begin), &active);
+    require(rgnExecutionInterrupt(plan, &active) == rgnReady, "release combined execution");
+    acknowledge(plan, apply(plan, host, propose(plan, host, &active)), &active);
+    require(active.phase == rgnExecInterrupted && active.authority == rgnAuthorityFree,
+            "new authority releases on its own receipt");
 }
 
 static void incrementalVolume(uint32_t strategy) {
@@ -564,9 +607,9 @@ static void incrementalVolume(uint32_t strategy) {
             "replacement tree needs restart");
     change.source = input.source;
     ++change.fromGraph.revision;
-    require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnStale
-                && !update.committed,
+    require(rgnSessionRepairFrom(plan, &change, 2, ids, 3, validate, &blocked, &update) == rgnStale,
             "old graph identity cannot be bypassed");
+    unchangedRepair(&update, &report);
     change.fromGraph = input.graph;
     change.inputBytes = 1;
     require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnMemoryLimit
@@ -574,10 +617,25 @@ static void incrementalVolume(uint32_t strategy) {
             "repair quota preserves current grant");
     change.inputBytes = 1 << 20;
     change.work = 0;
-    require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnWorkLimit
-                && !update.committed && !blocked.validations,
+    require(rgnSessionRepairFrom(plan, &change, 2, ids, 3, validate, &blocked, &update)
+                    == rgnWorkLimit
+                && !blocked.validations,
             "work refusal does not call the replacement snapshot");
+    unchangedRepair(&update, &report);
     change.work = fixture.work;
+    Host rejected = {0};
+    require(rgnSessionRepairFrom(plan, &change, UINT64_MAX, ids, 3, validate, &rejected, &update)
+                != rgnReady,
+            "unknown canonical departure is refused");
+    unchangedRepair(&update, &report);
+    if (strategy == rgnLpaStar) {
+        require(rgnSessionRepairFrom(plan, &change, 2, ids, 3, validate, &rejected, &update)
+                        == rgnUnsupported
+                    && update.disposition == rgnRepairRestartRequired,
+                "fixed strategy cannot adopt a different departure");
+        unchangedRepair(&update, &report);
+    }
+    const uint64_t rejectedValidations = rejected.validations;
 
     Driver host = driver();
     RgnSessionAdmissionReport admission;
@@ -591,9 +649,13 @@ static void incrementalVolume(uint32_t strategy) {
     const RgnExecutionReceipt applied = apply(plan, &host, command);
     const uint64_t executionWork = active.work;
 
-    require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnReady
+    const uint64_t departure = strategy == rgnLpaStar ? 0 : 2;
+    require(rgnSessionRepairFrom(plan, &change, departure, ids, 3, validate, &blocked, &update)
+                    == rgnReady
                 && update.committed && update.disposition == rgnRepairAccepted
-                && update.session.episode > firstEpisode
+                && update.session.episode == firstEpisode + 1
+                && equalRevision(update.session.graph, change.toGraph)
+                && equalRevision(update.session.request, change.request)
                 && update.session.snapshotWorld.revision == 2
                 && update.session.liveWorld.revision == 1,
             "repair adopts snapshot independently of the live world");
@@ -633,13 +695,17 @@ static void incrementalVolume(uint32_t strategy) {
                 && update.committed,
             "reopen blocked passage on same tree");
     settleSession(plan, rgnReady, &report);
-    exactSessionAnchors(plan, &report);
     require(report.graph.revision == 3 && report.request.revision == 3 && reopened.validations
                 && initial.classifications == classified
-                && initial.validations == initialValidations,
+                && initial.validations == initialValidations
+                && rejected.validations == rejectedValidations,
             "reopening never reclassifies or revisits retired validators");
     host.observed.source = change.world;
     ++host.observed.version;
+    if (strategy == rgnLpaStar)
+        exactSessionAnchors(plan, &report);
+    else
+        combinedDeparture(plan, &report, &host, strategy == rgnDStarLite);
     mobileVolume(plan, strategy, &host, &report);
     require(rgnPlanDestroy(plan) == rgnReady, "destroy settled session");
     printf("Volume strategy %u repaired, settled receipt, and checked canonical departure\n",

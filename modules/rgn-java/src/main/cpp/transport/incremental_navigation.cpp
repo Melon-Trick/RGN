@@ -294,13 +294,15 @@ RgnStatus rgnGroundSessionRepair(RgnPlan* plan,
                             output);
 }
 
-RgnStatus rgnSessionRepair(RgnPlan* plan,
-                           const RgnSessionChange* change,
-                           const uint64_t* changed,
-                           uint64_t changedCount,
-                           RgnValidatePhase validate,
-                           void* user,
-                           RgnRepairReport* output) {
+namespace {
+RgnStatus repair(RgnPlan* plan,
+                 const RgnSessionChange* change,
+                 const uint64_t* changed,
+                 uint64_t changedCount,
+                 std::optional<SearchState> initial,
+                 RgnValidatePhase validate,
+                 void* user,
+                 RgnRepairReport* output) {
     const auto accessStatus = access(plan);
     if (accessStatus != rgnReady)
         return accessStatus;
@@ -349,8 +351,11 @@ RgnStatus rgnSessionRepair(RgnPlan* plan,
             return wireChangeBuild(batch.status);
         auto planning = std::make_shared<HostWorld>(
             RgnGroundHost{nullptr, validate, user}, change->world, wire(owner.live->gravity()));
-        const auto update = owner.session->update(
-            std::move(planning), *batch.changes, revision(change->request), *work);
+        const auto request = revision(change->request);
+        const auto update =
+            initial ? owner.session->update(
+                          std::move(planning), *batch.changes, *initial, request, *work)
+                    : owner.session->update(std::move(planning), *batch.changes, request, *work);
         return completeUpdate(*output, *plan, update, std::move(work), change->world);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
@@ -359,7 +364,6 @@ RgnStatus rgnSessionRepair(RgnPlan* plan,
     }
 }
 
-namespace {
 template <class Output, class Encode>
 RgnStatus copyPath(RgnPlan* plan,
                    Output* steps,
@@ -457,6 +461,28 @@ RgnStatus reanchor(RgnPlan* plan,
     }
 }
 } // namespace
+
+RgnStatus rgnSessionRepair(RgnPlan* plan,
+                           const RgnSessionChange* change,
+                           const uint64_t* changed,
+                           uint64_t changedCount,
+                           RgnValidatePhase validate,
+                           void* user,
+                           RgnRepairReport* output) {
+    return repair(plan, change, changed, changedCount, std::nullopt, validate, user, output);
+}
+
+RgnStatus rgnSessionRepairFrom(RgnPlan* plan,
+                               const RgnSessionChange* change,
+                               uint64_t initial,
+                               const uint64_t* changed,
+                               uint64_t changedCount,
+                               RgnValidatePhase validate,
+                               void* user,
+                               RgnRepairReport* output) {
+    return repair(
+        plan, change, changed, changedCount, SearchState{initial}, validate, user, output);
+}
 
 RgnStatus rgnSessionCopyPath(RgnPlan* plan,
                              uint64_t* states,

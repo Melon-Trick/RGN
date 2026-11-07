@@ -334,6 +334,16 @@ RGN_JAVA_API RgnStatus rgnSessionRepair(RgnPlan* plan,
                                         RgnValidatePhase validate,
                                         void* user,
                                         RgnRepairReport* report);
+// Adopt the changes and resolve initial in change.source in one episode.
+// The snapshot and grant follow the same adoption rules as rgnSessionRepair.
+RGN_JAVA_API RgnStatus rgnSessionRepairFrom(RgnPlan* plan,
+                                            const RgnSessionChange* change,
+                                            uint64_t initial,
+                                            const uint64_t* changed,
+                                            uint64_t changedCount,
+                                            RgnValidatePhase validate,
+                                            void* user,
+                                            RgnRepairReport* report);
 // Copies the complete canonical path IDs under the current planning grant.
 // A short output or temporary-byte limit leaves the array untouched and
 // reports its required count and revisions. No new work grant is created.
