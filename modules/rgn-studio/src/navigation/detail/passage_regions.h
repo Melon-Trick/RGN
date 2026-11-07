@@ -9,6 +9,7 @@ namespace rgn::studio::navigation_detail {
 struct PassageDetail {
     Aabb bounds;
     std::unique_ptr<GroundMesh> ground;
+    std::shared_ptr<const GroundSampleSet> groundSamples;
     std::unique_ptr<Volume> volume;
 };
 struct PassageDetailLoad {
@@ -22,6 +23,7 @@ class PassageMap {
 public:
     PassageMap(const PreviewScene&,
                const RegionalPassageSettings&,
+               const JourneySettings&,
                std::pmr::memory_resource&,
                std::optional<std::size_t> deferredRegion = {});
     Vec3 point(std::size_t member, std::size_t node) const noexcept;
@@ -62,6 +64,8 @@ private:
     };
     const PreviewScene& scene_;
     const RegionalPassageSettings& settings_;
+    const JourneySettings& profile_;
+    std::optional<simulation::SceneWorld> groundSampler_;
     const BoxIndex* obstacleIndex_{};
     QuotaResource memory_;
     std::optional<SourceRevision> deferredDetail_;

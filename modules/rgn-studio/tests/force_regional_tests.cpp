@@ -2192,6 +2192,10 @@ void compareScaledCourses(rgn::studio::SceneDomain domain) {
                 && three.peakResidentBytes < eight.peakResidentBytes
                 && eight.peakResidentBytes < sixteen.peakResidentBytes,
             "shared tile detail remains stable while the live body windows grow");
+    if (domain == rgn::studio::SceneDomain::ground)
+        require(sixteen.peakResidentBytes <= 16 * 1024
+                    && sixteen.peakRegionalBytes <= 230'000,
+                "shared Ground samples stay under the reference window and aggregate ceilings");
     scaledCourse(domain, 16, eight.peakResidentBytes);
 }
 
@@ -2928,7 +2932,8 @@ void nativeDetails() {
     auto demo = regionalPassageSettings();
     demo.passages = 3;
     QuotaResource aggregate(demo.maximumRegionalBytes, memory);
-    PassageMap map(scene, demo, aggregate);
+    const auto profile = rgn::studio::defaultVolumeJourneySettings();
+    PassageMap map(scene, demo, profile, aggregate);
     WorkBudget work(defaultVolumeJourneySettings().navigationWork);
     auto first = map.load(PassageMap::at(0), work);
     auto shared = map.load(PassageMap::at(0), work);
@@ -2961,7 +2966,7 @@ void nativeDetails() {
             "a released slot accepts a new immutable regional identity");
     next.detail.reset();
     map.retireExpired();
-    PassageMap deferred(scene, demo, aggregate, 1);
+    PassageMap deferred(scene, demo, profile, aggregate, 1);
     const auto unpublished = PassageMap::at(1);
     const auto beforePublication = work.used();
     require(deferred.missingDetail(1) == unpublished
@@ -2980,7 +2985,7 @@ void nativeDetails() {
     deferred.retireExpired();
     auto limited = demo;
     limited.maximumDetailBytes = retained - 1;
-    PassageMap narrow(scene, limited, aggregate);
+    PassageMap narrow(scene, limited, profile, aggregate);
     const auto refused = narrow.load(PassageMap::at(0), work);
     narrow.retireExpired();
     require(!refused.detail && refused.status == SearchSourceStatus::memoryLimit

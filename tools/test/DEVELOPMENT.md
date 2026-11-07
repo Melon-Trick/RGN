@@ -793,6 +793,16 @@ et `ground`/`repair` avec `rgn.movement-graph-sanitized`. Comparer les compteurs
 du pilote D85 par provider et par portée, avec trois répétitions par timing.
 Les captures optées D86 résident dans `build/gradle/validation/long-distance-index`.
 
+Pour T65, construire `rgn.ground-proposal-contracts`, `rgn.journey-contracts`,
+`rgn.ground-levels-contracts` et `rgn.long-distance-contracts`, puis cibler
+`^rgn[.](ground-proposal-|ground-levels-|long-distance-|journey-composition$)`.
+Dans Studio, construire `rgn.studio-force-regional` et cibler
+`^rgn[.]studio-force-regional-(passage-|course-|joint-course-|joint-brake-|partial-brake-course$|ground-course-|native-details$|course-locality$|course-index-quota$|closure-|external-course$|availability-|rolling-detail-|handoff-detail-quota$|bound-regional-group$)`.
+Sous Linux, rejouer `shared`, `boundaries`, `resources` et `revisions`
+dans `rgn.ground-proposal-sanitized`. Rejouer `joint-course-scale-ground`,
+`ground-course-residence`, `rolling-detail-ground` et
+`joint-course-scale-volume` dans `rgn.studio-force_regional-sanitized`.
+
 T19a/D85 couvre le banc de longue distance à portes alternées.
 Cibler `^rgn[.](long-distance-|ground-levels-(frame|relief)$|volume-movement-(routes|validity)$|navigation-(journeys|snapshot-admission)$)`
 sur Windows et Linux. Rejouer `ground`, `volume`, `coverage` et `resources`

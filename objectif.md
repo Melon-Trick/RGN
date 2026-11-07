@@ -36,6 +36,28 @@ de choisir l'implémentation.
 [Botea et al., HPA*](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
 [Pivtoraiko et al.](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
 
+### P02 — Partager l'index des échantillons avec des vues ancrées
+
+Le noyau peut publier une table immuable et son index sous quota.
+Chaque vue ajoute ses ancres avant les échantillons, conserve
+les mêmes identités d'actions et vérifie à la fois la révision
+de la table et celle du sampler du corps. Les mouvements et
+les coûts restent propres à la vue. L'ordre des offres est
+préservé, y compris lorsque la portée numérique impose un
+parcours sans élagage.
+
+Studio construit un seul sampler de tuile selon le même profil
+et la même scène que les corps régionaux. Le sampler ne lit
+pas leur identité, leur pose courante ni leurs commandes.
+La table suit le bail du détail et le plafond de détail déjà
+existant. La vue possède le contrôle de révision par corps.
+Conserver les baux évite de dissocier les preuves de révision
+de leurs données. Cette optimisation concerne les offres
+identiques déclarées par l'hôte, avec un graphe intact.
+[Detour, contexte de requête](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Botea et al., HPA*](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[Pivtoraiko et al.](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
+
 ### Critères de fin
 
 1. Attribuer le coût par corps aux données de source et aux
@@ -47,9 +69,15 @@ de choisir l'implémentation.
 4. Rejouer les cas Ground, Volume et les régressions directes
    de révision et de transfert sous Windows et Linux.
 
-### Prochaine action
+### Validation et prochaine action
 
-Instrumenter la composition de la source Ground dans la fenêtre
-et vérifier quels états et index sont effectivement identiques
-entre corps sous le même détail natif. Isoler les données dont
-la révision doit rester consultable après le transfert.
+L'[oracle natif](docs/kernel.md#ground-shared-sample-set) conserve
+l'ordre des états et des actions, les refus, les révisions
+et les deux quotas. Le [raccord Studio](docs/studio.md#studio-ground-shared-samples)
+réduit les fenêtres à 672 octets par corps et mesure le coût
+du détail partagé. Soixante contrôles ciblés passent par OS
+et huit cas passent sous ASan/UBSan Linux. Format et nommage
+vérifiés sur les sept fichiers C++.
+
+Consigner T65 et reprendre la parité de préparation
+Volume dans le binding généré.

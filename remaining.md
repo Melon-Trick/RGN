@@ -527,6 +527,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   exécute 3, 8 et 16 corps sur Ground et Volume et isole les
   crédits de séparation. Le détail reste partagé. Les fenêtres
   individuelles Ground représentent la plus forte résidence mesurée.
+  Le [partage Ground T65](docs/studio.md#studio-ground-shared-samples)
+  réduit les fenêtres de 1 955 328 à 10 752 octets à 16 corps
+  dans le même banc, avec la table et l'index sous le quota partagé.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)

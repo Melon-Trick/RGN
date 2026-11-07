@@ -4368,6 +4368,54 @@ et Linux et quatre catégories passent sous ASan/UBSan Linux.
 [Turpin et al.](https://roboticsproceedings.org/rss09/p30.pdf) ·
 [Kalibera et Jones](https://kar.kent.ac.uk/33611/)
 
+<a id="studio-ground-shared-samples"></a>
+
+### Échantillons Ground partagés entre fenêtres — T65
+
+Le détail Ground construit une seule table immuable des offres
+et son index par tuile. Les fenêtres gardent les ancres exactes,
+leurs choix de mouvement, leur identité de corps et le bail
+du détail. La vue contrôle séparément la révision du sampler
+du corps et celle de la table. Le sampler partagé du provider
+utilise les mêmes plateformes, repère et profil que les corps
+de la scène. La géométrie, les contacts et les preuves physiques
+restent évalués sous les contrats existants.
+
+Pour G corps, N offres et H ancres par vue, le stockage des
+états passe de O(G × (N + H)) à O(N + G × H), hors choix
+de mouvement et contrôles fixes. La construction de l'index est
+partagée. À la requête, les H ancres précèdent les offres
+échantillonnées. La vue garde le même encodage des actions.
+Une étendue combinée hors borne impose le parcours sans
+élagage pour conserver le refus numérique.
+
+| Corps | Fenêtres Ground avant → après (o) | Pic PMR hôte avant → après (o) | Navigation avant → après (crédits) |
+| ---: | ---: | ---: | ---: |
+| 3 | 366 624 → 2 016 | 555 808 → 366 520 | 2 945 980 → 2 920 145 |
+| 8 | 977 664 → 5 376 | 1 217 408 → 414 120 | 3 147 199 → 3 068 614 |
+| 16 | 1 955 328 → 10 752 | 2 276 000 → 490 312 | 3 437 303 → 3 275 798 |
+
+Les deux fenêtres retiennent 672 octets par corps dans ce
+corpus. Le pic du détail Ground passe de 157 928 à 198 600
+octets, avec la table mutualisée sous le plafond du détail
+existant. Le pic de préparation régionale est de 199 048
+octets aux trois tailles. Les crédits physiques et les
+compteurs des deux preuves de séparation restent identiques
+au [banc T64](#studio-regional-population-scale).
+
+En Volume, les fenêtres et les crédits gardent les valeurs
+T64. Le détail augmente de 32 octets pour les deux tuiles, dus à
+la place du handle optionnel dans leur structure commune.
+Les chiffres portent sur les octets demandés au PMR.
+Les 15 contrôles natifs et les 45 contrôles Studio passent
+sur Windows et Linux. Huit cas passent sous ASan/UBSan Linux.
+Format et nommage vérifiés.
+[Oracle natif et attribution des octets](kernel.md#ground-shared-sample-set) ·
+[Périmètre des tests](../tools/test/DEVELOPMENT.md) ·
+[Detour, contexte de requête](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Botea et al., HPA*](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[Pivtoraiko et al.](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
+
 <a id="studio-regional-partial-course"></a>
 
 ### Traversées par sous-groupe avec maintien local — fin de T57

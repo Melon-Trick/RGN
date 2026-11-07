@@ -329,6 +329,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
           indexMemory(this->demo.maximumIndexBytes, memory),
           regions(scene,
                   this->demo,
+                  profile,
                   regionalMemory,
                   delivery == RegionalPassageDelivery::awaitDetail
                       ? std::optional{this->demo.faultPassage + 1}

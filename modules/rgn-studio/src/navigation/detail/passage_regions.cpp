@@ -75,9 +75,14 @@ Status buildGround(PassageDetail& detail,
 
 PassageMap::PassageMap(const PreviewScene& scene,
                        const RegionalPassageSettings& settings,
+                       const JourneySettings& profile,
                        std::pmr::memory_resource& upstream,
                        std::optional<std::size_t> deferredRegion)
-    : scene_(scene), settings_(settings), memory_(settings.maximumDetailBytes, upstream),
+    : scene_(scene), settings_(settings), profile_(profile),
+      groundSampler_(scene.definition().domain == SceneDomain::ground
+                         ? std::optional{makeSceneWorld(scene, profile, {1}, true)}
+                         : std::nullopt),
+      memory_(settings.maximumDetailBytes, upstream),
       deferredDetail_(deferredRegion ? std::optional{at(*deferredRegion)} : std::nullopt) {}
 
 Vec3 PassageMap::point(std::size_t member, std::size_t node) const noexcept {
@@ -158,11 +163,24 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
         if (!bounds)
             return {Status::numericRange, {}};
         const auto& definition = scene_.definition();
-        PassageDetail detail{*bounds, {}, {}};
+        PassageDetail detail{*bounds, {}, {}, {}};
         auto status = Status::ready;
         if (definition.domain == SceneDomain::ground) {
             status =
                 buildGround(detail, definition, obstacleIndex_, offset, revision, work, memory_);
+            if (status == Status::ready) {
+                // Same immutable state-offer policy as every actor built
+                // from this scene/profile. Build O(N) samples once per live
+                // tile instead of retaining O(G*N) for G body windows.
+                auto samples = buildGroundSampleSet(*detail.ground,
+                                                    *groundSampler_,
+                                                    profile_.generation,
+                                                    profile_.sourceLimits,
+                                                    work,
+                                                    memory_);
+                status = memory_.exhausted() ? Status::memoryLimit : samples.status;
+                detail.groundSamples = std::move(samples.samples);
+            }
         } else if (definition.volume) {
             BoxVolumeGeometry geometry(
                 definition.platforms, definition.obstacles, revision, obstacleIndex_);
@@ -263,16 +281,15 @@ PassageRegions::load(SourceRevision revision, WorkBudget& work, std::pmr::memory
         if (!initial.support || !terminal.support)
             return {Status::missingData, {}};
         const std::array anchors{initial, terminal};
-        auto built = buildGroundMovementSource(*detail.detail->ground,
-                                               world_,
-                                               choices,
-                                               {member_ + 1},
-                                               profile_.generation,
-                                               profile_.sourceLimits,
-                                               revision,
-                                               work,
-                                               memory,
-                                               anchors);
+        auto built = buildGroundMovementView(detail.detail->groundSamples,
+                                             world_,
+                                             choices,
+                                             {member_ + 1},
+                                             profile_.sourceLimits,
+                                             revision,
+                                             work,
+                                             memory,
+                                             anchors);
         if (!built.source)
             return {built.status, {}};
         source = std::move(built.source);
