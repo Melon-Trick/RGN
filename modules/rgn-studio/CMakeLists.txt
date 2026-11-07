@@ -194,7 +194,8 @@ if(BUILD_TESTING)
                      passage-fallback passage-fallback-refused course-residence course-fallback course-quota
                      native-details course-locality course-index-quota box-index
                      ground-course-residence ground-course-unknown ground-course-fallback ground-course-quota
-                     closure-ground closure-volume closure-unavailable closure-stale)
+                     closure-ground closure-volume closure-unavailable closure-stale
+                     joint-regional-ground joint-regional-volume joint-regional-conflict)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

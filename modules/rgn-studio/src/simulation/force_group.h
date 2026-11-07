@@ -354,18 +354,23 @@ private:
             return problem;
         const auto& first = commands.front().command;
         const bool starting = first.kind() == MovementCommandKind::begin;
-        const bool mixed = !starting && !brake && population;
+        const bool regional = first.regionalRevision().has_value();
+        const bool entering =
+            starting || (regional && first.kind() == MovementCommandKind::transition);
+        const bool mixed = !entering && !brake && population;
         const auto mode = brake ? Mode::earlyStop : mixed ? Mode::mixed : Mode::nominal;
+        if (regional && (brake || continuation || mixed))
+            return unsupported();
         if (brake ? first.kind() != MovementCommandKind::interrupt
                         || brake->engagements.size() != commands.size()
-                  : (!starting && first.kind() != MovementCommandKind::advance
+                  : (!entering && first.kind() != MovementCommandKind::advance
                      && first.kind() != MovementCommandKind::interrupt)
-                        || (starting && (!population || continuation)) || (mixed && !continuation)
+                        || (entering && (!population || continuation)) || (mixed && !continuation)
                         || (first.kind() == MovementCommandKind::interrupt && !continuation))
             return unsupported();
         const auto duration = first.candidate().request().duration;
         const auto step =
-            starting
+            entering
                 ? std::nullopt
                 : std::optional(
                       brake ? ForceGroupStep{first.begin(), first.begin() + brake->duration}
@@ -386,16 +391,27 @@ private:
             allStopping = allStopping && kind == MovementCommandKind::interrupt;
             const bool fits =
                 brake ? kind == MovementCommandKind::interrupt && command.begin() == step->begin
-                : starting ? kind == MovementCommandKind::begin
+                : entering ? kind == first.kind()
                            : (kind == MovementCommandKind::advance && command.begin() == step->begin
                               && command.end() == step->end)
                                  || (kind == MovementCommandKind::interrupt && continuation);
-            if (!fits || !command.releasesAtPhaseEnd()
+            if (!fits || (!regional && !command.releasesAtPhaseEnd())
+                || command.regionalRevision().has_value() != regional
                 || command.candidate().request().duration != duration || command.coordination())
                 return {ExecutionIssue::invalidInput};
+            const auto& request = command.candidate().request();
             const auto& program = command.candidate().program();
             if (program.initialVelocityChange != Vec3{} || program.terminalVelocityChange != Vec3{}
                 || program.contact == MovementContact::takeoffAndLanding)
+                return unsupported();
+            if (regional
+                && (!hosts_[i]->regionalAvailable() || !hosts_[i]->regionalRest(request.initial)
+                    || !hosts_[i]->regionalRest(request.terminal)
+                    || !hosts_[i]->regionalContact(program.contact)
+                    || command.phaseFinal() != first.phaseFinal()
+                    || command.final() != first.final()
+                    || command.regionalContinuation().has_value()
+                           != first.regionalContinuation().has_value()))
                 return unsupported();
             const auto& receipt = hosts_[i]->state_.receipt;
             repeated = repeated && sameReceipt(receipt, command)
@@ -435,19 +451,23 @@ private:
                     checkedVersions.push_back(host.state_.version);
                 auto& shadow = staged.emplace_back(host);
                 shadow.group_ = nullptr;
-                if (!mixed && host.state_.brake)
+                if (!mixed && host.state_.brake
+                    && !(regional && command.kind() == MovementCommandKind::transition))
                     return unsupported();
                 if (mode == Mode::nominal) {
                     const auto prepared = stage(shadow, command, step, context);
                     if (prepared.issue != ExecutionIssue::none)
                         return prepared;
+                    if (regional && !entering && command.phaseFinal()
+                        && shadow.state_.body != command.candidate().request().terminal)
+                        return {ExecutionIssue::deviation};
                     if (shadow.state_.clock != staged.front().state_.clock)
                         return {ExecutionIssue::invalidInput};
                 } else if (brake && host.state_.stop) {
                     return unsupported();
                 }
             }
-            if (starting) {
+            if (entering) {
                 const auto checked = verifyStart(commands, staged, *population, context);
                 if (checked.issue != ExecutionIssue::none)
                     return checked;
@@ -469,6 +489,11 @@ private:
                 if ((mixed && hosts_[i]->state_.version != checkedVersions[i])
                     || !matches(*hosts_[i], commands[i].command, clock, step, mixed))
                     return {ExecutionIssue::staleObservation};
+                if (regional) {
+                    const auto problem = hosts_[i]->regionalCommandProblem(commands[i].command);
+                    if (problem.issue != ExecutionIssue::none)
+                        return problem;
+                }
             }
             for (std::size_t i = 0; i < hosts_.size(); ++i)
                 publish(*hosts_[i], staged[i]);
@@ -670,7 +695,19 @@ private:
             auto& host = staged[i];
             const auto& entry = commands[i];
             const auto& candidate = entry.command.candidate();
-            auto& path = paths.emplace_back(host.state_.motion, 0, candidate.request().duration);
+            const auto& request = candidate.request();
+            if (entry.command.regionalRevision()) {
+                // One analytic endpoint per body, O(1) scratch. The whole
+                // swept proof and contact query costs are separate.
+                const auto end = host.state_.motion.sample(request.duration);
+                const MovementState terminal{end.position,
+                                             end.velocity,
+                                             host.support(end.position, end.velocity),
+                                             end.hostState};
+                if (host.state_.body != request.initial || terminal != request.terminal)
+                    return {ExecutionIssue::deviation};
+            }
+            auto& path = paths.emplace_back(host.state_.motion, 0, request.duration);
             if (!host.checkTrace(path, &candidate, context))
                 return host.state_.lastPhysicsProblem;
             phases.push_back({entry.neighborIndex,

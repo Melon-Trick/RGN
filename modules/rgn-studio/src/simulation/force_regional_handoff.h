@@ -24,10 +24,9 @@ inline bool ForceHost::regionalAvailable() const noexcept {
            && std::isfinite(regional_->frontierPositionTolerance)
            && regional_->frontierPositionTolerance >= 0
            && std::isfinite(regional_->frontierVelocityTolerance)
-           && regional_->frontierVelocityTolerance >= 0 && !local_ && !group_ && !traceGuard_
-           && !playerInput_ && settings_.valid()
-           && settings_.constraint != ForceConstraint::mixedContacts
-           && coordinatedRegional() == bool(coordination_);
+           && regional_->frontierVelocityTolerance >= 0 && !local_ && !traceGuard_ && !playerInput_
+           && settings_.valid() && settings_.constraint != ForceConstraint::mixedContacts
+           && (!group_ || !coordinatedRegional()) && coordinatedRegional() == bool(coordination_);
 }
 
 inline bool ForceHost::regionalRest(const MovementState& state) const noexcept {

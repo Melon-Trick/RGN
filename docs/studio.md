@@ -2862,6 +2862,37 @@ Le formateur épinglé et l'audit des douze fichiers C++ modifiés passent.
 .\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-closure','--simulation-delta','0.125','--frames','288'
 ```
 
+<a id="studio-regional-joint-transaction"></a>
+
+### Transaction physique d'une jonction régionale commune — T44
+
+`ForceGroup` prépare les commandes des deux propriétaires sur
+des copies privées, au départ et à la jonction suivante. Il vérifie
+les états aux extrémités, les appuis et la séparation continue
+sur les trajectoires produites par l'hôte. Avant publication,
+il revalide les observations, les modèles et les baux régionaux.
+Une commande individuelle soumise directement à un hôte lié au
+groupe est refusée sans effet.
+
+La préparation conserve O(G) états et vues de trajectoire pour
+G corps, avec le scratch et le travail de séparation déjà bornés.
+L'avance nominale utilise la même horloge de phase. Les reçus
+restent individuels. Un reçu retardé conserve le bail sortant de
+son propriétaire et empêche sa commande suivante. Le rejeu de
+la même transaction ne produit aucun effet supplémentaire.
+[Silver](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+[Detour](https://recastnav.com/classdtNavMesh.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+Le banc relie deux fenêtres du noyau par corps, avec appui
+continu au sol et déplacement libre en volume. Les refus de
+scratch, de bail révoqué, de jonction déviée et de séparation
+laissent les deux états et reçus précédents en place. Le
+calendrier régional de Studio doit encore sélectionner cette
+transaction et mesurer sa résidence sur plusieurs passages.
+Les 60 tests ciblés passent sur Windows et Linux. Les trois
+catégories de transaction régionale passent sous ASan/UBSan.
+
 <a id="studio-rolling-coordination"></a>
 
 ### Coordination par fenêtres successives — T41

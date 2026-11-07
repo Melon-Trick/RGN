@@ -42,6 +42,21 @@ restent nécessaires à chaque admission.
 [Detour](https://recastnav.com/classdtNavMesh.html) ·
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P02 — Étendre la transaction physique de groupe
+
+Le transfert sérialisé engage la protection d'un pair immobile.
+Pour un créneau commun, utiliser deux permis régionaux locaux dans
+la transaction `ForceGroup`, sans engager ces protections l'une
+après l'autre. Le groupe prépare les deux effets sur ses copies
+privées, vérifie les traces entières à l'entrée de la phase et
+revalide les révisions des baux avant de publier.
+
+Une publication séquentielle rendrait possible un effet sur un
+corps avant le refus du second. La transaction conserve les
+reçus individuels et les autorités existantes. L'horizon borné de
+Silver, le cycle des tuiles de Detour et le règlement observé de
+Hönig et al. motivent le raccord à la planification de P01.
+
 ### Critères de fin
 
 1. Deux agents franchissent une jonction régionale dans un créneau
@@ -55,6 +70,12 @@ restent nécessaires à chaque admission.
 
 ### Prochaine action
 
-Comparer les transactions `ForceGroup` simultanées et régionales.
-Identifier les vérifications propres au pair immobile et les
-reçus qui conditionnent la publication d'une jonction simultanée.
+La [transaction conjointe](docs/studio.md#studio-regional-joint-transaction)
+est raccordée au banc des fenêtres du noyau. L'intégrer au
+calendrier de `RegionalPassage` sous les mêmes quotas. Sélectionner
+le créneau commun à partir des deux traces préparées, puis
+garder le créneau individuel pour les cas de séparation refusée.
+Exercer les passages successifs avec le détail Ground et Volume.
+Vérifier comment choisir le mode avant d'engager les deux
+propriétaires. Aujourd'hui la transaction conjointe lie ses hôtes
+à un groupe et le mode sérialisé utilise les permis du pair.

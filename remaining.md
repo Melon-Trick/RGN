@@ -552,6 +552,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Ground partagé sous quota et exerce le reçu retardé et le freinage.
   La [reprise T43](docs/studio.md#studio-regional-closure) exerce une
   fermeture de port avec arrêt conjoint et détour Ground ou Volume.
+  La [transaction conjointe T44](docs/studio.md#studio-regional-joint-transaction)
+  exerce le franchissement simultané de deux fenêtres du noyau.
+  Son intégration au calendrier régional et la mesure en parcours restent ouvertes.
   L'échelle multi-agent,
   le monde hôte dynamique et les objectifs de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
