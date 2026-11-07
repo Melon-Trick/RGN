@@ -1411,6 +1411,15 @@ Lancer le binaire avec `--domain volume --scenario regional-recovery
 `--capture <répertoire-de-validation>/regional.ppm --capture-bytes 6000000`
 pour inspecter le port fermé, l'arrêt confirmé et le détour observé.
 
+Pour T47, reconstruire `rgn.studio`, `rgn.studio-settings`,
+`rgn.studio-force-regional` et `rgn.studio-coordinated`. Cibler
+`^rgn[.]studio-(force-regional-|coordinated-|settings$|help$)`.
+Rejouer les quatre catégories `availability-*` dans
+`rgn.studio-force_regional-sanitized` sous Linux. Lancer Studio avec
+`--domain volume --scenario regional-availability --recovery-impulse 0.25
+--simulation-delta 0.125 --frames 144`. À 32 images, l'arrêt est confirmé
+et le scénario attend encore l'événement, avec un code de sortie 1.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

@@ -20,6 +20,7 @@ enum class Scenario {
     resume,
     recovery,
     regionalRecovery,
+    regionalAvailability,
     regionalPassage,
     regionalPassageUnknown,
     regionalPassageRevoked,
@@ -28,6 +29,9 @@ enum class Scenario {
     regionalPassageJoint,
     regionalPassageJointBrake
 };
+constexpr bool isRegionalRecovery(Scenario scenario) noexcept {
+    return scenario == Scenario::regionalRecovery || scenario == Scenario::regionalAvailability;
+}
 constexpr bool isRegionalPassage(Scenario scenario) noexcept {
     return scenario == Scenario::regionalPassage || scenario == Scenario::regionalPassageUnknown
            || scenario == Scenario::regionalPassageRevoked

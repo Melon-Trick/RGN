@@ -1674,6 +1674,50 @@ passent. Le template généré est compilé sur les deux systèmes.
 [OMPL, validité du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
 [Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
 
+<a id="studio-regional-availability"></a>
+
+### Attente du détail régional puis reprise — T47
+
+`regional-availability` reprend le scénario Volume de détour.
+À la fermeture du port direct, le détail de repli manque.
+Le pilote expose `missingData`, demande le freinage à l'autorité
+engagée et règle son reçu. L'inspecteur distingue le freinage,
+l'attente, le recalcul et la reprise. Pendant l'attente, le
+corps est libre et arrêté. Studio rend les fenêtres et
+suspend l'horloge du déplacement sans accumuler de retard.
+Le préfixe visible est borné et la séquence périmée est rendue.
+
+Le fournisseur accepte une publication qui désigne la révision
+indisponible exacte. La publication change uniquement la
+disponibilité du détail. Le pilote traite le signal après le
+reçu d'arrêt, rafraîchit sa vue avec `refreshTopology`, puis
+valide le nouveau départ depuis l'observation courante. Le
+signal précoce, sa répétition, les révisions périmées et
+l'annulation avant le recalcul sont exercés dans le banc.
+Un budget épuisé donne `workLimit` avant le chargement.
+[Detour](https://recastnav.com/classdtNavMesh.html) ·
+[LaValle](https://lavalle.pl/planning/ch7.pdf) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+La démonstration desktop publie après 24 images d'attente,
+depuis son pilote de scénario. Cette attente ajoute zéro
+crédit de navigation et d'hôte, avec zéro octet de fenêtre
+résidente. L'arrêt est confirmé à 2,0625 s et l'arrivée
+à la destination initiale `(6, 4, 4)`. Le parcours complet
+consomme 882 crédits de navigation et 656 crédits hôte,
+avec un pic de fenêtres de 480 octets. Les valeurs excluent
+le monde, le rendu et la mémoire du pilote.
+
+Les 74 tests ciblés passent sous Windows et Linux. Les quatre
+cas T47 passent sous ASan et UBSan. Le desktop D3D11 et Xvfb
+confirme l'arrivée pour le scénario immédiat et celui avec attente.
+Le formatage et le nommage des treize fichiers C++ modifiés passent.
+
+Le desktop exerce un agent Volume sous physique de Studio.
+Le chargement depuis un monde dynamique externe et la
+reprise pendant un parcours coordonné à fenêtres glissantes
+restent des validations distinctes.
+
 <a id="studio-coordinated-regional-force"></a>
 
 ## Transfert régional coordonné sous forces — T31a

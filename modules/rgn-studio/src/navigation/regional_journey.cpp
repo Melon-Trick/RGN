@@ -42,11 +42,22 @@ public:
     const MovementState& anchor(Node node) const noexcept {
         return anchors_[stateId(node).value];
     }
-    void closeDirect() noexcept {
+    void closeDirect(bool awaitDetail) noexcept {
+        alternateAvailable_ = !awaitDetail;
         ++revision_.revision;
+    }
+    Status restoreAlternate(SourceRevision missing) noexcept {
+        if (missing != revision_ || alternateAvailable_)
+            return Status::stale;
+        ++revision_.revision;
+        alternateAvailable_ = true;
+        return Status::ready;
     }
     SourceRevision revision() const noexcept override {
         return revision_;
+    }
+    Status exhaustionStatus() const noexcept override {
+        return alternateAvailable_ ? Status::ready : Status::missingData;
     }
     SearchEvaluation evaluate(SearchState state, WorkContext&) override {
         return {state.value < anchors_.size() ? Status::ready : Status::invalid,
@@ -77,6 +88,8 @@ public:
     load(SourceRevision requested, WorkBudget& work, std::pmr::memory_resource& memory) override {
         if (!work.consume(1))
             return {Status::workLimit, {}};
+        if (!alternateAvailable_ && requested == region(stateId(Node::alternate)))
+            return {Status::missingData, {}};
         for (std::size_t index = 0; index < anchors_.size(); ++index)
             if (requested == region({index}))
                 return {
@@ -103,13 +116,16 @@ private:
         return {30 + state.value, 1};
     }
     bool available(const Arc& arc) const noexcept {
-        return arc.action != direct || revision_.revision == 1;
+        if (arc.action == direct)
+            return revision_.revision == 1;
+        return alternateAvailable_ || (arc.from != Node::alternate && arc.to != Node::alternate);
     }
     std::array<MovementState, nodeCount> anchors_;
     Aabb bounds_;
     std::shared_ptr<const MovementModel> model_;
     double duration_;
     SourceRevision revision_{40, 1};
+    bool alternateAvailable_{true};
 };
 
 struct WindowCoverage final : ForceRegionalCoverage {
@@ -126,6 +142,8 @@ JourneySettings configureJourney(const RegionalRecoverySettings& demo) {
     settings.resumeAfterDeviation = true;
     settings.physicalStep = demo.physicalStep;
     settings.execution.maximumStep = demo.physicalStep;
+    if (demo.navigationWork)
+        settings.navigationWork = *demo.navigationWork;
     return settings;
 }
 }
@@ -134,8 +152,10 @@ struct RegionalJourney::Attempt {
     Attempt(const PreviewScene& scene,
             RegionalRecoverySettings demo,
             double impulse,
-            std::pmr::memory_resource& memory)
-        : demo(demo), impulse(impulse), memory(memory), settings(configureJourney(demo)),
+            std::pmr::memory_resource& memory,
+            RegionalRecoveryMode mode)
+        : demo(demo), impulse(impulse), mode(mode), memory(memory),
+          settings(configureJourney(demo)),
           configuration(navigation_detail::regionalConfiguration(settings, scene.revision())),
           world(makeSceneWorld(scene, settings, body, true)),
           model(MovementBuilder(settings.volume->movement).build({41, 1}).model),
@@ -156,7 +176,8 @@ struct RegionalJourney::Attempt {
                                      settings.execution.positionTolerance,
                                      settings.execution.velocityTolerance}),
           navigation(settings.navigationWork), physics(settings.physicalWork),
-          physical{physics, memory} {
+          physical{physics, memory},
+          repair(route, world, body, configuration, {42, 1}, {}, navigation) {
         const auto positive = [](double value) { return std::isfinite(value) && value > 0; };
         if (scene.definition().domain != SceneDomain::volume || scene.definition().origin != Vec3{}
             || !model || !positive(demo.physicalStep) || !positive(demo.maximumBrakeDuration)
@@ -188,9 +209,17 @@ struct RegionalJourney::Attempt {
         const SourceRevision owner{firstOwnerIdentity + episode, 1};
         const SourceRevision firstWindow{windowIdentity, 2 * episode - 1},
             secondWindow{windowIdentity, 2 * episode};
-        std::array<RegionalRouteEdge, 1> exclusions;
-        RegionalRouteRepair repair(
-            route, world, body, configuration, {42, episode}, exclusions, navigation);
+        if (restart) {
+            const auto refreshed = repair.refreshTopology(route.revision());
+            if (refreshed != Status::ready) {
+                navigationProblem = {refreshed == Status::workLimit ? NavigationIssue::workLimit
+                                                                    : NavigationIssue::source,
+                                     refreshed};
+                fail("Revision regionale refusee");
+                return;
+            }
+            navigationProblem = {};
+        }
         SearchRegistry registry;
         const auto builder =
             NavigationBuilder().body(body, world).configuration(configuration).search(registry);
@@ -220,7 +249,7 @@ struct RegionalJourney::Attempt {
         const auto departure = restart
                                    ? std::optional{RegionalStoppedDeparture{
                                          *execution,
-                                         *recovery.stop,
+                                         host.snapshot(),
                                          start,
                                          destination,
                                          RegionalStopConnector{model, settings.volume->duration}}}
@@ -309,7 +338,14 @@ struct RegionalJourney::Attempt {
         host.impulse(delta);
         host.revokeRegionalContinuation(passage.permit);
         coverage.windows.back() = {};
-        route.closeDirect();
+        route.closeDirect(mode == RegionalRecoveryMode::awaitAvailability);
+        if (route.exhaustionStatus() == Status::missingData) {
+            inspection.missingDetail = route.revision();
+            navigationProblem = {NavigationIssue::source, Status::missingData};
+            executionProblem = {ExecutionIssue::movementFailure, MovementStatus::missingData};
+            execution->requestInterruption();
+            braking();
+        }
         inspection.directClosed = true;
         closed.front() = {route.anchor(Node::frontier).position,
                           route.anchor(Node::destination).position,
@@ -346,8 +382,12 @@ struct RegionalJourney::Attempt {
                 && recovery.phase != JourneyRecoveryPhase::cancelled
                 && recovery.phase != JourneyRecoveryPhase::refused) {
                 recovery.stop = stopped;
-                recovery.phase = JourneyRecoveryPhase::replanning;
-                phase = JourneyPhase::planning;
+                const bool waits = inspection.missingDetail.has_value();
+                recovery.phase = waits ? JourneyRecoveryPhase::waitingForDetail
+                                       : JourneyRecoveryPhase::replanning;
+                phase = waits ? JourneyPhase::stopped : JourneyPhase::planning;
+                if (waits)
+                    backlog = 0;
             } else {
                 phase = JourneyPhase::stopped;
             }
@@ -412,11 +452,22 @@ struct RegionalJourney::Attempt {
         return phase == JourneyPhase::ready || phase == JourneyPhase::executing
                || phase == JourneyPhase::stopping;
     }
+    Status publishAvailability(SourceRevision missing) noexcept {
+        if (cancel || !inspection.missingDetail
+            || (!running() && recovery.phase != JourneyRecoveryPhase::waitingForDetail))
+            return Status::stale;
+        const auto status = route.restoreAlternate(missing);
+        if (status == Status::ready)
+            detailPublished = true;
+        return status;
+    }
     void frame(double elapsed) {
         try {
             if (cancel) {
                 cancel = false;
                 recovery.phase = JourneyRecoveryPhase::cancelled;
+                inspection.missingDetail.reset();
+                detailPublished = false;
                 if (execution && (host.snapshot().owner || execution->pending())) {
                     execution->requestInterruption();
                     braking();
@@ -425,6 +476,17 @@ struct RegionalJourney::Attempt {
                     coverage.windows = {};
                     phase = JourneyPhase::stopped;
                 }
+            }
+            if (recovery.phase == JourneyRecoveryPhase::waitingForDetail) {
+                // O(1) wait state. An idle frame neither acquires detail nor
+                // adds to the movement clock backlog.
+                if (detailPublished) {
+                    inspection.missingDetail.reset();
+                    detailPublished = false;
+                    recovery.phase = JourneyRecoveryPhase::replanning;
+                    phase = JourneyPhase::planning;
+                }
+                return;
             }
             if (phase == JourneyPhase::idle || phase == JourneyPhase::planning) {
                 plan();
@@ -446,6 +508,7 @@ struct RegionalJourney::Attempt {
 
     const RegionalRecoverySettings demo;
     const double impulse;
+    const RegionalRecoveryMode mode;
     std::pmr::memory_resource& memory;
     const JourneySettings settings;
     const NavigationConfiguration configuration;
@@ -456,6 +519,7 @@ struct RegionalJourney::Attempt {
     ForceHost host;
     WorkBudget navigation, physics;
     WorkContext physical;
+    RegionalRouteRepair repair;
     std::optional<MovementExecution> execution;
     ForceRegionalPassage passage{};
     SearchReport search{};
@@ -472,17 +536,21 @@ struct RegionalJourney::Attempt {
     std::string_view problem;
     JourneyPhase phase{JourneyPhase::idle};
     double backlog{};
-    bool frontierReady{}, cancel{};
+    bool frontierReady{}, cancel{}, detailPublished{};
 };
 
 RegionalJourney::RegionalJourney(const PreviewScene& scene,
                                  RegionalRecoverySettings demo,
                                  double impulse,
-                                 std::pmr::memory_resource& memory)
-    : attempt_(std::make_unique<Attempt>(scene, demo, impulse, memory)) {}
+                                 std::pmr::memory_resource& memory,
+                                 RegionalRecoveryMode mode)
+    : attempt_(std::make_unique<Attempt>(scene, demo, impulse, memory, mode)) {}
 RegionalJourney::~RegionalJourney() = default;
 void RegionalJourney::frame(double elapsed) {
     attempt_->frame(elapsed);
+}
+SearchSourceStatus RegionalJourney::publishAvailability(SourceRevision missing) noexcept {
+    return attempt_->publishAvailability(missing);
 }
 bool RegionalJourney::finished() const noexcept {
     const auto& a = *attempt_;
@@ -492,7 +560,8 @@ bool RegionalJourney::finished() const noexcept {
 bool RegionalJourney::request(JourneyAction action) noexcept {
     auto& a = *attempt_;
     if (action != JourneyAction::interrupt || a.cancel
-        || (!a.running() && a.phase != JourneyPhase::planning))
+        || (!a.running() && a.phase != JourneyPhase::planning
+            && a.recovery.phase != JourneyRecoveryPhase::waitingForDetail))
         return false;
     a.cancel = true;
     return true;

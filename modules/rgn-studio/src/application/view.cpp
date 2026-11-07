@@ -278,6 +278,10 @@ ViewCommand Workspace::draw(const Frame& frame) {
     }
     if (report.localSteering || report.regional || report.passage) {
         ImGui::TextUnformatted("Scenario automatique");
+        if (report.regional && report.recovery
+            && report.recovery->phase == JourneyRecoveryPhase::waitingForDetail
+            && ImGui::Button("Annuler la reprise"))
+            journey_.request(JourneyAction::interrupt);
     } else {
         ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
         if (ImGui::Button("Planifier"))

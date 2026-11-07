@@ -20,6 +20,8 @@ inline constexpr auto recoverySummary =
     "RGN Recovery: impulse=%s phase=%u connections=%zu stop=%s time=%.17g\n";
 inline constexpr auto regionalRecoverySummary =
     "RGN Regional Recovery: finished=%s direct=%s alternate=%s stop=%s stop_time=%.17g position=%.17g,%.17g,%.17g owner=%s nav=%llu host=%llu windows=%zu peak_windows=%zu problem=%.*s\n";
+inline constexpr auto regionalAvailabilitySummary =
+    "RGN Regional Availability: wait_frames=%zu published=%s\n";
 inline constexpr auto proposalSummary =
     "RGN Prepared: revision=%llu:%llu search_cost=%.17g proposal_cost=%.17g phases=%zu smoothing=%s attempts=%zu shortcuts=%zu\n";
 inline constexpr auto followingSummary =
@@ -310,10 +312,20 @@ private:
 };
 class RegionalRecoveryScenario {
 public:
-    RegionalRecoveryScenario(const Settings& settings, RegionalJourney& journey) noexcept
-        : settings_(settings), journey_(journey) {}
+    RegionalRecoveryScenario(const Settings& settings,
+                             RegionalJourney& journey,
+                             std::size_t availabilityWaitFrames) noexcept
+        : settings_(settings), journey_(journey), availabilityWaitFrames_(availabilityWaitFrames) {}
     void advance(double elapsed) {
         journey_.frame(settings_.simulationDelta.value_or(elapsed));
+        const auto report = journey_.report();
+        if (report.recovery->phase == JourneyRecoveryPhase::waitingForDetail
+            && !availabilityPublished_ && ++waitingFrames_ >= availabilityWaitFrames_) {
+            if (journey_.publishAvailability(*report.regional->missingDetail)
+                != SearchSourceStatus::ready)
+                throw std::runtime_error("Regional detail publication refused");
+            availabilityPublished_ = true;
+        }
     }
     void summary() const {
         const auto report = journey_.report();
@@ -337,11 +349,18 @@ public:
                     regional.peakResidentBytes,
                     static_cast<int>(report.problem.size()),
                     report.problem.empty() ? "" : report.problem.data());
+        if (settings_.scenario == Scenario::regionalAvailability)
+            std::printf(scenario_format::regionalAvailabilitySummary,
+                        waitingFrames_,
+                        availabilityPublished_ ? "yes" : "no");
     }
 
 private:
     const Settings& settings_;
     RegionalJourney& journey_;
+    const std::size_t availabilityWaitFrames_;
+    std::size_t waitingFrames_{};
+    bool availabilityPublished_{};
 };
 class RegionalPassageScenario {
 public:

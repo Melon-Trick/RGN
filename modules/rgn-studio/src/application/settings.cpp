@@ -36,7 +36,7 @@ bool validNeighbor(const Settings& settings) noexcept {
     return false;
 }
 bool validRecovery(const Settings& settings) noexcept {
-    const bool regional = settings.scenario == Scenario::regionalRecovery;
+    const bool regional = isRegionalRecovery(settings.scenario);
     if (!regional && settings.scenario != Scenario::recovery)
         return !settings.recoveryImpulse;
     if (regional
@@ -189,6 +189,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.scenario = Scenario::recovery;
             else if (value == "regional-recovery")
                 settings.scenario = Scenario::regionalRecovery;
+            else if (value == "regional-availability")
+                settings.scenario = Scenario::regionalAvailability;
             else if (value == "regional-passage")
                 settings.scenario = Scenario::regionalPassage;
             else if (value == "regional-passage-unknown")
@@ -227,7 +229,7 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
     if (!validRecovery(settings))
         return {
             .error =
-                "Les scenarios de reprise exigent --recovery-impulse non nul. regional-recovery utilise Volume seul"};
+                "Les scenarios de reprise exigent --recovery-impulse non nul. La reprise regionale utilise Volume seul"};
     if (!validPassage(settings))
         return {
             .error =

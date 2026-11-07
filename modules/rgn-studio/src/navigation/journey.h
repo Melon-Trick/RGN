@@ -178,7 +178,8 @@ enum class JourneyRecoveryPhase {
     restarted,
     arrived,
     refused,
-    cancelled
+    cancelled,
+    waitingForDetail
 };
 struct JourneyRecoveryInspection {
     JourneyRecoveryPhase phase{JourneyRecoveryPhase::tracking};
@@ -205,6 +206,7 @@ struct RegionalJourneyInspection {
     bool directClosed{}, alternateSelected{}, alternateObserved{};
     std::size_t residentBytes{}, peakResidentBytes{};
     std::optional<ExecutionReceiptStatus> lastReceipt;
+    std::optional<SourceRevision> missingDetail;
 };
 struct RegionalPassageInspection {
     std::array<std::optional<std::size_t>, 2> order;

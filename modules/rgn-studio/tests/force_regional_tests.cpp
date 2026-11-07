@@ -2125,6 +2125,117 @@ void restart() {
         }
     }
 }
+
+void regionalAvailability(std::string_view scenario) {
+    using namespace rgn::studio;
+    const RecastGroundBuilder ground;
+    const SparseVolumeBuilder volume;
+    auto& memory = *std::pmr::new_delete_resource();
+    const PreviewScene scene(regionalRecoveryPreview(), {ground, volume}, {1, 1}, memory);
+    auto demo = regionalRecoverySettings();
+    const auto reachWait = [&](RegionalJourney& journey, bool early) {
+        bool published{}, braking{};
+        for (std::size_t frame = 0; frame < 256; ++frame) {
+            journey.frame(demo.physicalStep);
+            const auto report = journey.report();
+            const auto observed = journey.view().observation;
+            if (report.recovery->phase == JourneyRecoveryPhase::braking)
+                braking = true;
+            if (early && !published && report.regional->missingDetail && observed.owner) {
+                const auto revision = *report.regional->missingDetail;
+                require(journey.publishAvailability(revision) == SearchSourceStatus::ready
+                            && journey.publishAvailability(revision) == SearchSourceStatus::stale
+                            && force_detail::sameObservation(observed, journey.view().observation)
+                            && journey.report().navigationWork == report.navigationWork,
+                        "early publication changes no physical observation or search");
+                published = true;
+            }
+            if (report.recovery->phase == JourneyRecoveryPhase::waitingForDetail) {
+                require(braking && published == early && report.regional->missingDetail
+                            && report.source == SearchSourceStatus::missingData
+                            && report.recovery->stop && !observed.owner
+                            && observed.state.velocity == Vec3{} && !report.regional->residentBytes
+                            && !report.backlog,
+                        "the confirmed stop releases both windows before waiting");
+                return report;
+            }
+            require(report.phase != JourneyPhase::failed, "reach the explicit regional wait");
+        }
+        throw std::runtime_error("regional wait was never reached");
+    };
+    if (scenario == "availability-budget") {
+        RegionalJourney measured(scene, demo, .25, memory, RegionalRecoveryMode::awaitAvailability);
+        demo.navigationWork = reachWait(measured, false).navigationWork;
+    }
+    RegionalJourney journey(scene, demo, .25, memory, RegionalRecoveryMode::awaitAvailability);
+    const bool early = scenario == "availability-early";
+    const auto waiting = reachWait(journey, early);
+    const auto stopped = journey.view().observation;
+    const auto missing = *waiting.regional->missingDetail;
+    if (!early) {
+        auto stale = missing;
+        --stale.revision;
+        for (std::size_t frame = 0; frame < demo.availabilityWaitFrames; ++frame) {
+            require(journey.publishAvailability(stale) == SearchSourceStatus::stale,
+                    "ignore a notification for an old missing revision");
+            journey.frame(demo.physicalStep);
+        }
+        const auto unchanged = journey.report();
+        require(unchanged.recovery->phase == JourneyRecoveryPhase::waitingForDetail
+                    && unchanged.navigationWork == waiting.navigationWork
+                    && unchanged.physicalWork == waiting.physicalWork && !unchanged.backlog
+                    && !unchanged.regional->residentBytes
+                    && force_detail::sameObservation(stopped, journey.view().observation),
+                "waiting spends no credits, retains no window and adds no catch-up time");
+        require(journey.publishAvailability(missing) == SearchSourceStatus::ready
+                    && journey.publishAvailability(missing) == SearchSourceStatus::stale,
+                "only the first matching publication makes the source available");
+    }
+    if (scenario == "availability-cancel") {
+        require(journey.request(JourneyAction::interrupt), "cancel the stopped intent");
+        journey.frame(demo.physicalStep);
+        require(journey.report().recovery->phase == JourneyRecoveryPhase::cancelled
+                    && journey.report().navigationWork == waiting.navigationWork
+                    && !journey.report().regional->missingDetail
+                    && journey.publishAvailability(missing) == SearchSourceStatus::stale
+                    && force_detail::sameObservation(stopped, journey.view().observation),
+                "cancellation wins even after the publication was queued");
+        return;
+    }
+    journey.frame(demo.physicalStep);
+    require(journey.report().recovery->phase == JourneyRecoveryPhase::replanning
+                && journey.report().navigationWork == waiting.navigationWork
+                && force_detail::sameObservation(stopped, journey.view().observation),
+            "dispatch the event only after the observation and receipts have settled");
+    journey.frame(demo.physicalStep);
+    if (scenario == "availability-budget") {
+        const auto refused = journey.report();
+        require(refused.phase == JourneyPhase::failed
+                    && refused.source == SearchSourceStatus::workLimit
+                    && refused.navigation.issue == NavigationIssue::workLimit
+                    && refused.navigationWork == waiting.navigationWork
+                    && !refused.regional->residentBytes
+                    && force_detail::sameObservation(stopped, journey.view().observation),
+                "the exhausted original grant refuses the refresh before loading or movement");
+        return;
+    }
+    for (std::size_t frame = 0;
+         frame < 256 && !journey.finished() && journey.report().phase != JourneyPhase::failed;
+         ++frame)
+        journey.frame(demo.physicalStep);
+    const auto arrived = journey.report();
+    const auto final = journey.view().observation;
+    require(journey.finished() && !final.owner && !arrived.regional->residentBytes
+                && (final.state.position - scene.definition().goal).length() <= 1e-7,
+            "the returned detail allows physical arrival at the same destination");
+    std::printf(
+        "studio-regional-availability nav_wait=%llu host_wait=%llu nav=%llu host=%llu peak=%zu\n",
+        static_cast<unsigned long long>(waiting.navigationWork),
+        static_cast<unsigned long long>(waiting.physicalWork),
+        static_cast<unsigned long long>(arrived.navigationWork),
+        static_cast<unsigned long long>(arrived.physicalWork),
+        arrived.regional->peakResidentBytes);
+}
 }
 
 int main(int argc, char** argv) {
@@ -2186,6 +2297,8 @@ int main(int argc, char** argv) {
             jointBrakeCourse(rgn::studio::SceneDomain::ground, true);
         else if (name == "joint-brake-coverage")
             jointRegional(false, false, true);
+        else if (name.starts_with("availability-"))
+            regionalAvailability(name);
         else if (name == "passage-fallback")
             passageFallback(false);
         else if (name == "passage-fallback-refused")

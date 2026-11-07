@@ -1255,6 +1255,8 @@ const char* journeyRecoveryPhaseName(JourneyRecoveryPhase phase) noexcept {
             return "Reprise refusee";
         case JourneyRecoveryPhase::cancelled:
             return "Intention annulee";
+        case JourneyRecoveryPhase::waitingForDetail:
+            return "Attente du detail regional";
     }
     return "Inconnu";
 }

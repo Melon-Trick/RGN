@@ -518,6 +518,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   après 32 passages confirmés. La [reprise T46](docs/kernel.md#regional-availability-recovery)
   exerce le retour d'une région Ground ou Volume sur une nouvelle
   révision, sans fenêtre ni recherche résidente pendant l'attente.
+  Le [pilote Studio T47](docs/studio.md#studio-regional-availability)
+  attend cette publication après le reçu d'arrêt et reprend vers
+  le même but dans le scénario Volume.
   Le [banc intercalé T29](docs/kernel.md#shared-regional-residence)
   mesure la résidence de deux corps sur 12 fenêtres chacun, avec
   détail commun, arrêt sélectif et refus sous plafond. Les objectifs

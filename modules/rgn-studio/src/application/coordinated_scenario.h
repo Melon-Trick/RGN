@@ -42,6 +42,7 @@ public:
                 return disturbed_ && phase == JourneyPhase::arrived && report.coordination->recovery
                        && report.coordination->recovery->phase == JourneyRecoveryPhase::arrived;
             case Scenario::regionalRecovery:
+            case Scenario::regionalAvailability:
             case Scenario::regionalPassage:
             case Scenario::regionalPassageUnknown:
             case Scenario::regionalPassageRevoked:

@@ -23,6 +23,7 @@ PreviewDefinition regionalRecoveryPreview() {
 RegionalRecoverySettings regionalRecoverySettings() noexcept {
     return {Vec3@regional_frontier@, Vec3@regional_alternate@, Vec3@regional_departureVelocity@,
             @regional_physicalStep@, @regional_maximumBrakeDuration@, @regional_stopMarkerRadius@,
-            @regional_maximumLookupBytes@, @regional_maximumWindowBytes@, @regional_maximumJointBytes@};
+            @regional_maximumLookupBytes@, @regional_maximumWindowBytes@, @regional_maximumJointBytes@,
+            @regional_availabilityWaitFrames@};
 }
 }

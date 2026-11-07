@@ -11,5 +11,6 @@
   "stopMarkerRadius": 0.18,
   "maximumLookupBytes": 65536,
   "maximumWindowBytes": 65536,
-  "maximumJointBytes": 131072
+  "maximumJointBytes": 131072,
+  "availabilityWaitFrames": 24
 }
