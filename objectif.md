@@ -5,84 +5,49 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T66 — Qualifier la préparation Volume depuis le binding généré
+## Tâche courante — T67 — Qualifier l'exécution Volume observée depuis C et Java
 
 ### Contexte et exigences
 
-U05, U18, U19 et U21 demandent une API de navigation commune,
-avec des bindings Java vérifiables et des mondes sur support
-ou en volume. La [préparation Ground en Java](docs/build.md#java-ground-preparation)
-utilise déjà le contrat C et les appels FFM générés. Le
-[provider Volume](docs/kernel.md#volume-provider) et sa
-[recherche de mouvements](docs/kernel.md#volume-movement)
-ont leurs contrats C++ qualifiés.
+U05, U18, U19 et U21 demandent une API commune, un hôte propriétaire
+de la physique et des bindings vérifiables. La [préparation Volume](docs/build.md#java-volume-preparation)
+conserve les ancres locales et les phases à travers C et Java.
+Le [trajet Ground observé](docs/build.md#java-ground-execution) exerce
+déjà l'admission, les commandes et les reçus dans le même transport.
+Il reste à vérifier l'exécution après admission d'un plan Volume.
 
-### P01 — Réutiliser le noyau et le transport existants
+### P01 — Vérifier l'autorité commune avec un corps sans support
 
-Auditer les champs, les callbacks et la propriété de la
-préparation Ground avant de proposer la frontière Volume.
-Réutiliser le contrat généré pour les éléments communs.
-Les régions, ancres et variantes Volume restent explicites
-et les opérations physiques restent dans le noyau et l'hôte.
+Auditer la portée des appels existants avant d'ajouter une API.
+Le banc doit soumettre les observations et reçus du corps et vérifier
+l'arrivée ou l'arrêt à partir de ceux-ci. Les références calculées
+servent au pilotage ; la confirmation vient de l'hôte. Les révisions
+et les crédits de prélèvement restent explicites, y compris lors d'une
+jonction ou quand un reçu manque. La session garde son thread et le
+plan reste propriétaire de ses ressources jusqu'à résolution.
 
-Un solveur Java dupliquerait les décisions physiques et les
-limites numériques. Une façade qui masquerait les paramètres
-Volume derrière ceux de Ground perdrait les distinctions de
-couverture et d'occupation. Une API C avec des records
-versionnés et des arènes bornées doit conserver ces
-distinctions et les échecs observables.
-[OpenJDK, guide jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
-[Oracle, arènes Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
-[Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
-
-### P02 — Transport explicite du Volume
-
-Ajouter une entrée C compatible avec l'ABI existante. Le classificateur
-d'AABB locales est emprunté pendant la construction ; le validateur
-de corps reste sous la durée de vie du plan commun. Les ancres, leurs
-vitesses, les variantes, la gravité et les phases restent en coordonnées
-locales. L'origine situe le domaine et l'hôte gère ses conversions.
-Un état de couverture incertain ne certifie jamais un espace libre.
-Les quotas bornent séparément la conversion, l'arbre, la source et la
-recherche. La limite d'accélération de contrôle reste une donnée du modèle.
-
-Transférer une grille dense imposerait le coût du domaine entier à
-l'hôte. Réutiliser le sampler Ground masquerait la couverture et
-inventerait des supports. Le classificateur conserve les distinctions
-de l'arbre, avec une responsabilité hôte sur les régions fermées et
-la stabilité de la révision pendant ses callbacks.
-[Museth, volumes hiérarchiques](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
-[LaValle, planning avec contraintes différentielles](https://lavalle.pl/planning/ch14.pdf) ·
-[OpenJDK, upcalls générés](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
-
-### P03 — Un propriétaire Java et deux durées de vie
-
-Ajouter la requête et l'hôte Volume avec les records générés depuis
-le même en-tête. Le classificateur et les buffers de transfert vivent
-dans l'arène d'ouverture ; le validateur vit dans l'arène du plan.
-Le plan, ses statuts et ses phases réutilisent les types de la façade
-Ground pour garder la compatibilité des consommateurs existants.
-Un second propriétaire Java dupliquerait les règles de fermeture,
-de thread et de traitement des exceptions. Le nom qualifié du type
-partagé reste lié à la façade historique pendant cette tranche.
-[OpenJDK, upcalls jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
-[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
-[Microsoft, passage des records x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
+Un exécuteur Java séparé multiplierait les règles de transition.
+L'application directe des références en tant que reçus masquerait
+les écarts et les effets incertains. Utiliser un banc déterministe
+avec effets hôtes, observations et refus contrôlés ; la qualification
+porte sur le contrat de transport et l'autorité, avec la physique
+spécifique de chaque hôte toujours à qualifier.
+[LaValle, planning avec retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Birrell et Nelson, identifiants et résultat incertain d'un appel](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
 
 ### Critères de fin
 
-1. Préparer depuis C et Java un trajet Volume avec le même
-   noyau, en conservant les ancres, les phases et le statut.
-2. Vérifier la parité sur un trajet direct, un détour et un
-   refus de couverture, de quota ou de données invalides.
-3. Prouver les limites et durées de vie des données hôtes
-   et des callbacks, y compris après fermeture ou révision.
-4. Générer et rejouer les tests ciblés Windows et Linux x64,
-   avec les régressions directes de préparation Ground.
+1. Admettre et exécuter un plan Volume multi-phase depuis C et Java.
+   Vérifier la continuité de l'état et l'arrivée réellement observée.
+2. Vérifier l'interruption, la révision périmée et la limite de travail
+   des références sur un monde et un corps Volume.
+3. Vérifier qu'un reçu différé ou inconnu ne republie pas une commande
+   et que la fermeture respecte l'autorité encore engagée.
+4. Rejouer les contrats ciblés et les régressions directes Ground
+   sur Windows et Linux x64.
 
 ### Prochaine action
 
-Le [raccord C](docs/build.md#c-volume-preparation) passe avec la
-régression C Ground sous Windows et Linux x64. Générer les types et
-les upcalls Volume, brancher la façade Java sur le propriétaire de
-plan existant, puis qualifier la parité et le rejet après fermeture.
+Auditer les bancs d'exécution Ground, les contrats natifs Volume et
+la représentation locale des commandes avant d'adapter le banc hôte.
