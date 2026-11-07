@@ -37,6 +37,23 @@ avec une qualification propre aux horloges et trajectoires de RGN.
 [Ogita, Rump et Oishi](https://epubs.siam.org/doi/10.1137/030601818) ·
 [Shewchuk](https://www.cs.cmu.edu/~quake/robust.html)
 
+### P02 — Intervalle appliqué après interruption de tous les membres
+
+Le test Volume T38 à 0,05 s reproduit `numericRange` avant le
+premier freinage. Quand tous les membres s'arrêtent, borner le
+prochain instant par addition dirigée sur l'horloge observée.
+Vérifier la différence exacte de ce pas, puis employer le même
+intervalle pour le freinage et l'application. Le suffixe prouvé
+reste borné par le créneau et la preuve est refaite avant chaque effet.
+Les bornes existantes de la trajectoire couvrent l'arrondi du suffixe.
+
+Un pair qui poursuit son mouvement nominal doit conserver la
+correspondance exacte entre son polynôme et son pas physique.
+Le cas mixte garde donc le contrôle existant. Le passage à une grille
+entière modifierait la représentation de tous les modèles et la
+tolérance seule ne bornerait pas l'effet. Les trois sources de P01
+motivent le calcul dirigé et la vérification de la différence.
+
 ### Critères de fin
 
 1. Reproduire le refus à 0,05 s puis qualifier le freinage et la reprise

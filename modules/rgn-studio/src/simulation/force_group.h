@@ -377,11 +377,13 @@ private:
         if (brake && (step->end >= duration || step->end - step->begin != brake->duration))
             return failure(MovementStatus::invalidInput);
         bool repeated = lastStep_ == step && lastMode_ == mode;
+        bool allStopping = true;
         for (std::size_t i = 0; i < commands.size(); ++i) {
             if (!work.consume(1))
                 return failure(MovementStatus::workLimit);
             const auto& command = commands[i].command;
             const auto kind = command.kind();
+            allStopping = allStopping && kind == MovementCommandKind::interrupt;
             const bool fits =
                 brake ? kind == MovementCommandKind::interrupt && command.begin() == step->begin
                 : starting ? kind == MovementCommandKind::begin
@@ -456,8 +458,8 @@ private:
                     return checked;
             }
             if (mixed) {
-                const auto checked =
-                    stageMixed(commands, staged, *population, *step, duration, context);
+                const auto checked = stageMixed(
+                    commands, staged, *population, *step, duration, allStopping, context);
                 if (checked.issue != ExecutionIssue::none)
                     return checked;
             }
@@ -787,19 +789,51 @@ private:
         return {};
     }
 
+    struct StopInterval {
+        double increment, remaining, next;
+    };
+
+    static std::optional<StopInterval>
+    stopInterval(double clock, ForceGroupStep step, double duration, bool allStopping) {
+        const auto increment = step.end - step.begin;
+        const auto remaining = duration - step.begin;
+        if (!allStopping) {
+            const auto next = clock + increment;
+            const auto deadline = clock + remaining;
+            if (!std::isfinite(deadline) || next - clock != increment
+                || deadline - clock != remaining)
+                return {};
+            return StopInterval{increment, remaining, next};
+        }
+        // O(1) directed binary64 arithmetic and scratch. Round the nominal
+        // limits down onto the observed clock and recover the exact applied
+        // difference. No proof or force integration uses the nominal delta
+        // if the two clocks round it differently.
+        using body_detail::sumBounds;
+        const auto maximumStep = sumBounds(step.end, -step.begin).lo;
+        const auto maximumRemaining = sumBounds(duration, -step.begin).lo;
+        const auto next = sumBounds(clock, maximumStep).lo;
+        const auto deadline = sumBounds(clock, maximumRemaining).lo;
+        const auto applied = sumBounds(next, -clock);
+        const auto coverage = sumBounds(deadline, -clock).lo;
+        if (!std::isfinite(coverage) || !(applied.lo > 0) || applied.lo != applied.hi
+            || applied.lo > maximumStep || coverage < applied.lo)
+            return {};
+        return StopInterval{applied.lo, coverage, next};
+    }
+
     ExecutionProblem stageMixed(std::span<const ForceGroupCommand> commands,
                                 std::span<ForceHost> staged,
                                 const AvoidancePopulation& population,
                                 ForceGroupStep step,
                                 double duration,
+                                bool allStopping,
                                 WorkContext& context) const {
         const auto clock = staged.front().state_.clock;
-        const auto increment = step.end - step.begin;
-        const auto remaining = duration - step.begin;
-        const auto next = clock + increment;
-        const auto deadline = clock + remaining;
-        if (!std::isfinite(deadline) || next - clock != increment || deadline - clock != remaining)
+        const auto interval = stopInterval(clock, step, duration, allStopping);
+        if (!interval)
             return failure(MovementStatus::numericRange);
+        const auto [increment, remaining, next] = *interval;
         const bool final = step.end == duration;
         // One suffix view per member, O(G) scratch excluding the shared sweep
         // and callbacks. Brake coefficients are retained in the existing host
@@ -818,12 +852,13 @@ private:
             if (entry.command.kind() == MovementCommandKind::interrupt) {
                 if (final && observed.version >= std::numeric_limits<std::uint64_t>::max() - 1)
                     return failure(MovementStatus::numericRange);
-                const auto prepared = prepareMixedBrake(host, observed, remaining, context);
+                const auto prepared =
+                    prepareMixedBrake(host, observed, remaining, context, allStopping);
                 if (prepared.issue != ExecutionIssue::none)
                     return prepared;
                 const auto& brake = *host.state_.brake;
                 const auto end = brake.elapsed + remaining;
-                if (!std::isfinite(end) || end - brake.elapsed != remaining)
+                if (!std::isfinite(end) || (!allStopping && end - brake.elapsed != remaining))
                     return failure(MovementStatus::numericRange);
                 paths.emplace_back(std::in_place_type<ForceStop::Window>,
                                    brake.motion,
@@ -857,7 +892,9 @@ private:
             }
             const auto& brake = *host.state_.brake;
             const auto end = brake.elapsed + increment;
-            if (!std::isfinite(end) || end - brake.elapsed != increment)
+            const auto bounds = allStopping ? body_detail::sumBounds(brake.elapsed, increment)
+                                            : interval_detail::Interval{end, end};
+            if (!std::isfinite(end) || bounds.lo != bounds.hi || end - brake.elapsed != increment)
                 return failure(MovementStatus::numericRange);
             ForceStop::Window path(brake.motion, brake.duration, brake.elapsed, end, increment);
             const auto applied =
@@ -876,11 +913,14 @@ private:
     static ExecutionProblem prepareMixedBrake(ForceHost& host,
                                               const MovementObservation& observed,
                                               double remaining,
-                                              WorkContext& context) {
+                                              WorkContext& context,
+                                              bool conservative = false) {
         if (const auto& brake = host.state_.brake) {
             if (brake->source != observed.source || brake->version != observed.version)
                 return {ExecutionIssue::staleObservation};
-            if (brake->duration > brake->elapsed + remaining)
+            const auto end = conservative ? body_detail::sumBounds(brake->elapsed, remaining).lo
+                                          : brake->elapsed + remaining;
+            if (brake->duration > end)
                 return unsupported();
             return {};
         }

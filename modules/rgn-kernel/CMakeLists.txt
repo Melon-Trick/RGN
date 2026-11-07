@@ -211,7 +211,8 @@ if(BUILD_TESTING)
     target_include_directories(rgn.coordination-group-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
     foreach(category rotation conflicts epochs receipts resources abandon deferred-stop all-stop stop-epochs stop-resources
                      early-brake brake-refusals brake-separation brake-epochs brake-resources
-                     mixed-braking mixed-conflict mixed-coverage mixed-receipts mixed-resources)
+                     mixed-braking mixed-conflict mixed-coverage mixed-receipts mixed-resources
+                     brake-clock brake-clock-range)
         add_test(NAME "rgn.coordination-group-${category}" COMMAND rgn.coordination-group-contracts "${category}")
         set_tests_properties("rgn.coordination-group-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

@@ -462,7 +462,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   le maintien, l'arrêt de créneau, les refus avant effet et l'édition.
   La [reprise T38](docs/studio.md#coordinated-deviation-recovery) exerce
   le freinage groupé et le nouveau calendrier depuis les arrêts observés
-  sous crédits cumulés. Les autres horloges et les raccords en mouvement
+  sous crédits cumulés. [T39](docs/studio.md#coordinated-braking-clock)
+  qualifie le pas décimal pour l'arrêt de tous les corps, y compris
+  près de la fin d'un créneau sur une horloge translatée. Le freinage
+  décimal avec un pair en avance nominale et les raccords en mouvement
   restent ouverts. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le

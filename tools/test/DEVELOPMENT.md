@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T39 reconstruit `rgn.coordination-group-contracts` et
+`rgn.studio-coordinated` sur Windows et Linux. Cibler
+`^rgn[.]coordination-group-(all-stop|stop-.*|early-brake|brake-.*|mixed-.*)$`
+et `^rgn[.]studio-coordinated-`.
+Sous ASan/UBSan, lancer `brake-clock`, `brake-clock-range` et
+`mixed-braking` avec `rgn.coordination-group-sanitized`, puis
+`recovery-decimal` et `recovery-refused` avec
+`rgn.studio-coordinated-sanitized`.
+
 T38 reconstruit les cibles Studio `coordinated`, `following`, `journey`,
 `settings` et le desktop sur les deux OS.
 Cibler `^rgn[.]studio-(coordinated-|following-recovery-|journey-(journeys|controls)$|settings$|help$)`.

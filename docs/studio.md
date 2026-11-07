@@ -2639,10 +2639,52 @@ Le pas de rendu est indépendant. Les intervalles du freinage doivent
 de 0,05 s a exercé le refus numérique en Volume. La qualification
 reste limitée aux créneaux homogènes sur support horizontal ou en
 espace libre et à la reprise après un arrêt confirmé. La prise en
-charge de pas physiques décimaux usuels reste ouverte.
+charge des pas physiques décimaux pour un arrêt groupé est qualifiée
+séparément dans T39.
 [Goldberg](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
 [Shewchuk](https://www.cs.cmu.edu/~quake/robust.html) ·
 [Ogita, Rump et Oishi](https://epubs.siam.org/doi/10.1137/030601818)
+
+<a id="coordinated-braking-clock"></a>
+
+### Horloge du freinage coordonné — T39
+
+Le parcours Volume de T38 à 0,05 s reproduisait un refus numérique
+avant le premier pas de freinage. Quand tous les corps s'arrêtent,
+l'hôte groupé arrondit le prochain instant vers le bas depuis
+l'horloge observée. La différence exacte fixe l'intervalle physique
+commun. Le suffixe à vérifier est borné par le temps restant au
+créneau. Les bornes de trajectoire couvrent l'arrondi du suffixe.
+Chaque pas effectivement appliqué conserve un intervalle exact dans
+le repère du freinage. Une différence inexacte ou un pas arrondi à
+zéro est refusé. La preuve de séparation et les reçus passent
+par la même transaction que les pas binaires.
+
+Le calcul d'horloge coûte O(1) en temps et en mémoire par
+transaction, sans allocation supplémentaire. Le coût des preuves,
+des callbacks et de la publication dépend toujours des corps.
+Le cas où un pair poursuit son mouvement nominal garde le contrôle
+exact de son polynôme. Son raccord à un pas décimal doit encore être
+qualifié. La grille de ticks entière impliquerait une conversion des
+durées de tous les modèles. Une comparaison par tolérance seule
+laisserait une partie de l'intervalle sans borne de preuve.
+[Goldberg](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
+[Ogita, Rump et Oishi](https://epubs.siam.org/doi/10.1137/030601818) ·
+[Shewchuk](https://www.cs.cmu.edu/~quake/robust.html)
+
+Le parcours Volume à 0,05 s repart après l'arrêt affiché à 4 s et
+arrive à 6 s aux deux buts d'origine. Il consomme 1 175 crédits de
+planification et 5 465 crédits physiques. Son pic PMR de 133 520
+octets compte le même périmètre que T38. Le banc natif règle deux
+intervalles près de la fin du créneau à partir d'une horloge
+translatée de 2²⁰ s. À 2⁵² s, le pas trop petit est refusé avant
+effet. Ground conserve le refus physique du freinage hors appui
+avec les deux pas testés.
+
+Les 16 tests Studio et les 15 contrats natifs de freinage passent
+sur Windows et Linux. Les cinq cas ciblés passent sous ASan/UBSan.
+Le formateur épinglé et le nommage des trois fichiers C++ modifiés
+sont conformes.
 
 La scène utilise deux hôtes de test Volume, des durées communes,
 des avances sérialisées et un profil partagé. Les points de

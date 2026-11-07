@@ -850,6 +850,61 @@ void mixedBraking() {
     }
 }
 
+void brakeClock(bool unrepresentable) {
+    Triangle group(false);
+    const double origin = unrepresentable ? 0x1p52 : 0x1p20;
+    for (auto& actor : group.actors)
+        actor.idleTick(origin, group.context);
+    group.begin();
+    if (!unrepresentable)
+        for (unsigned i = 0; i + 1 < steps; ++i)
+            group.advance();
+    for (auto& execution : group.executions)
+        execution->requestInterruption();
+    group.propose();
+    const auto before = observations(group);
+    const double begin = unrepresentable ? 0. : duration - step;
+    const auto intermediate = begin + .05;
+    auto population = group.population();
+    const auto first = group.group.apply(group.entries(),
+                                         group.scratch,
+                                         group.work,
+                                         &population,
+                                         ForceGroupStep{begin, intermediate});
+    if (unrepresentable) {
+        require(first.movement == MovementStatus::numericRange && unchanged(group, before),
+                "a rounded-away physical tick refuses before publishing any member");
+        return;
+    }
+    require(first.issue == ExecutionIssue::none, "decimal step at a translated clock");
+    const auto after = observations(group);
+    for (std::size_t i = 0; i < after.size(); ++i)
+        require(after[i].time == after[0].time && after[i].time > before[i].time
+                    && after[i].time - before[i].time <= intermediate - begin
+                    && after[i].owner == before[i].owner,
+                "all stop paths consume the same bounded physical interval");
+    acknowledgeMixed(group, false);
+    group.propose();
+    population = group.population();
+    require(group.group
+                    .apply(group.entries(),
+                           group.scratch,
+                           group.work,
+                           &population,
+                           ForceGroupStep{intermediate, duration})
+                    .issue
+                == ExecutionIssue::none,
+            "last decimal interval settles the common stop");
+    acknowledgeMixed(group, true);
+    const auto stopped = observations(group);
+    for (std::size_t i = 0; i < stopped.size(); ++i)
+        require(!stopped[i].owner && stopped[i].state.velocity == Vec3{}
+                    && stopped[i].time == stopped[0].time && stopped[i].time > after[i].time
+                    && stopped[i].time <= origin + duration
+                    && group.executions[i]->stopped().has_value(),
+                "near-deadline braking settles each receipt within the original slot");
+}
+
 void mixedConflict() {
     Triangle group;
     group.nominateStates({state({3.45, 0, 0}, true), state({3.87, 0, 0}, true), group.vertices[2]});
@@ -996,6 +1051,8 @@ int main(int argc, char** argv) {
             brakeResources();
         else if (mode == "mixed-braking")
             mixedBraking();
+        else if (mode == "brake-clock" || mode == "brake-clock-range")
+            brakeClock(mode == "brake-clock-range");
         else if (mode == "mixed-conflict")
             mixedConflict();
         else if (mode == "mixed-coverage")

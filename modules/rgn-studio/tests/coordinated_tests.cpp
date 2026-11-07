@@ -246,10 +246,15 @@ enum class RecoveryCase {
 void recovery(PreviewScene& scene,
               JourneySettings profile,
               const CoordinatedJourneySettings& options,
-              RecoveryCase test) {
+              RecoveryCase test,
+              std::optional<double> physicalStep = {}) {
     QuotaResource memory{8 * 1024 * 1024, *std::pmr::new_delete_resource()};
     profile.resumeAfterDeviation = true;
     profile = coordinatedJourneySettings(std::move(profile));
+    if (physicalStep) {
+        profile.physicalStep = *physicalStep;
+        profile.execution.maximumStep = *physicalStep;
+    }
     if (test == RecoveryCase::quota) {
         CoordinatedJourney reference(scene, profile, options, memory);
         prepare(reference);
@@ -689,9 +694,13 @@ int main(int argc, char** argv) {
             groundRefusals();
         else if (mode == "ground-edits")
             groundEdits();
-        else if (mode == "recovery-volume") {
+        else if (mode == "recovery-volume" || mode == "recovery-decimal") {
             Scene scene;
-            recovery(scene.scene, scene.profile, scene.settings, RecoveryCase::arrival);
+            recovery(scene.scene,
+                     scene.profile,
+                     scene.settings,
+                     RecoveryCase::arrival,
+                     mode == "recovery-decimal" ? std::optional{.05} : std::nullopt);
         } else if (mode == "recovery-ground" || mode == "recovery-cancelled"
                    || mode == "recovery-refused" || mode == "recovery-quota") {
             GroundScene scene;
@@ -700,6 +709,8 @@ int main(int argc, char** argv) {
                               : mode == "recovery-quota"   ? RecoveryCase::quota
                                                            : RecoveryCase::arrival;
             recovery(scene.scene, scene.profile, scene.options, test);
+            if (test == RecoveryCase::refused)
+                recovery(scene.scene, scene.profile, scene.options, test, .05);
         } else
             return 2;
         return 0;
