@@ -2804,8 +2804,51 @@ la première transaction. Les 51 CTests ciblés passent sur Windows
 et Linux x64. Les cinq nouvelles catégories et deux régressions
 mixtes passent sous ASan et UBSan Linux. Le scénario graphique
 d'aller-retour avec lissage passe sur les deux plateformes avec
-le profil existant à un seul corps mobile. Les chevauchements en
-vol restent à qualifier. [Portée des tests](../tools/test/DEVELOPMENT.md)
+le profil existant à un seul corps mobile. Le
+[départ simultané T86](#studio-joint-mixed-itineraries) prolonge cette
+qualification. [Portée des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="studio-joint-mixed-itineraries"></a>
+
+### Départ mixte simultané — T86
+
+Les ports sont résolus par corps et les valeurs communes servent de
+défaut. La paire effective est utilisée pour le sens de traversée, les
+ancres Ground/Volume et la validation des appuis. Le lissage conserve
+les jonctions de transfert préparées pour ce guide. L'édition coordonnée
+publie à l'arrêt sur des appuis valides, avec le même plan de contact.
+La nouvelle recherche réutilise les ports déclarés par corps et les
+valide sur la nouvelle révision.
+[Detour, liens déclarés par l'hôte](https://recastnav.com/structdtOffMeshConnection.html) ·
+[OMPL, validation des états et mouvements](https://ompl.kavrakilab.org/stateValidation.html) ·
+[LaValle, espace des configurations](https://www.lavalle.pl/planning/)
+
+Le calendrier commun propose un départ simultané qui termine tous les
+guides mobiles. Leur grille est comparée exactement en O(G×P) pour
+G corps et P phases, avec O(1) de mémoire supplémentaire. Les preuves
+balayent chaque phase sur le même temps physique et réutilisent O(G)
+données temporaires. Elles incluent les corps en maintien, sous leurs
+quotas existants. Un croisement ou des grilles incompatibles laissent
+le calendrier chercher un ordre individuel. Le coût des balayages et
+des requêtes de voisinage reste facturé séparément.
+
+Les deux autorités sont conservées jusqu'à la réception de leurs
+reçus. Un reçu inconnu bloque les commandes et les jonctions suivantes.
+La transaction initiale peut refuser avant tout effet si son espace
+temporaire est insuffisant. Le banc couvre le passage parallèle avec
+reçu différé, le croisement en vol, le repli sur durées différentes,
+le quota de publication et l'édition des ports communs. Ce périmètre
+utilise des phases alignées et une scène fermée. Un chevauchement à
+bornes distinctes demande un contrôle temporel supplémentaire.
+[Hönig et al., calendrier cinématique](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
+[Andreychuk et al., conflits en temps continu](https://www.ijcai.org/proceedings/2019/0006.pdf) ·
+[Čáp et al., limites de l'ordre prioritaire](https://arxiv.org/abs/1409.2399)
+
+59 CTests ciblés passent sur chacun des deux OS Windows et Linux x64.
+Les cinq catégories T86 et deux régressions passent sous ASan et UBSan
+Linux. Le contrôle graphique direct rejoue l'aller-retour avec lissage
+du profil historique à un corps mobile, sur les deux OS.
+[Commandes de validation](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-mixed-resume"></a>
 

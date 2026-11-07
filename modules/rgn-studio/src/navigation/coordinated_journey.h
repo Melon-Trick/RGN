@@ -25,6 +25,8 @@ struct CoordinatedJourneySettings {
     std::vector<CoordinationSubgroup> subgroups{};
     std::uint64_t maximumAutomaticSubgroups{};
     bool reuseSlotInputs{true};
+    // Indexed by body in the group. Missing entries use the scene profile's ports.
+    std::vector<std::optional<std::array<MixedPort, 2>>> mixedPorts{};
 };
 
 struct CoordinationCheckWork {

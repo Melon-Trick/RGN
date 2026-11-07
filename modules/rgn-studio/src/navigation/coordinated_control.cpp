@@ -130,10 +130,11 @@ bool CoordinatedControl::requestEdit(const PreviewDefinition& definition,
                                      const JourneySettings& draft) {
     if (edit_ || action_ != JourneyAction::none)
         return false;
-    if (definition.domain != scene_.definition().domain || definition.domain == SceneDomain::mixed
-        || bool(draft.volume) != (definition.domain == SceneDomain::volume) || draft.mixed
-        || draft.smoothing.enabled || draft.following.enabled
-        || draft.strategy.size() > draft.maximumStrategyKeyLength
+    const bool mixed = definition.domain == SceneDomain::mixed;
+    if (definition.domain != scene_.definition().domain
+        || bool(draft.volume) != (definition.domain == SceneDomain::volume || mixed)
+        || bool(draft.mixed) != mixed || (draft.smoothing.enabled && !mixed)
+        || draft.following.enabled || draft.strategy.size() > draft.maximumStrategyKeyLength
         || (draft.volume
             && draft.volume->variants.size()
                    > draft.volume->source.maximumRetainedBytes / sizeof(VolumeMovementVariant))) {

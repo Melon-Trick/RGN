@@ -61,15 +61,15 @@ NavigationBuild planMixedRoute(NavigationBuilder& composer,
                                const NavigationConfiguration& configuration,
                                const MixedRouteRequest& request,
                                WorkContext& context) {
-    const auto& [body, initial, terminal, reverse, revision] = request;
+    const auto& [body, initial, terminal, reverse, revision, ports] = request;
     if (!settings.mixed || !settings.volume || !scene.ground().mesh || !scene.volume().volume)
         return {{NavigationIssue::invalidSettings}, {}};
     if (world.revision() != scene.revision())
         return {{NavigationIssue::stale}, {}};
     if (!terminal.support)
         return {{NavigationIssue::unsupported}, {}};
-    const auto& departure = settings.mixed->ports[reverse ? 1 : 0];
-    const auto& arrival = settings.mixed->ports[reverse ? 0 : 1];
+    const auto& departure = ports[reverse ? 1 : 0];
+    const auto& arrival = ports[reverse ? 0 : 1];
     const auto origin = scene.definition().origin;
     const auto& volumeGeometry = *scene.volume().volume;
     MovementState volumeStart{departure.airborne, departure.departureVelocity, {}, 0};

@@ -20,6 +20,9 @@ struct VolumeJourneySettings {
 };
 struct MixedPort {
     Vec3 supported, airborne, departureVelocity;
+    bool valid() const noexcept {
+        return supported.finite() && airborne.finite() && departureVelocity.finite();
+    }
 };
 struct MixedJourneySettings {
     std::array<MixedPort, 2> ports;

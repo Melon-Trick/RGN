@@ -27,6 +27,16 @@ La recherche, le lissage et la validation des appuis doivent employer la
 même paire effective, y compris après une édition de la scène. Le choix
 de ports ne doit ajouter aucune capacité de mouvement.
 
+Conserver les ancres par corps en entrée du planificateur et repasser par
+la validation de mouvement. Répliquer un graphe ou un profil physique
+pour chaque paire dupliquerait le monde et les réglages communs. Une
+édition mixte coordonnée ne publie qu'à l'arrêt, avec tous les corps sur
+des appuis valides et un plan de contact inchangé. La prochaine recherche
+revalide les ports sur la nouvelle révision.
+[Detour, liens déclarés par l'hôte](https://recastnav.com/structdtOffMeshConnection.html) ·
+[OMPL, validité des états et mouvements](https://ompl.kavrakilab.org/stateValidation.html) ·
+[LaValle, espace des configurations](https://www.lavalle.pl/planning/)
+
 ### P02 — Créneau simultané sur les bornes physiques communes
 
 Laisser le calendrier proposer un départ groupé avec les deux itinéraires
@@ -69,8 +79,11 @@ calendrier borné.
 4. Un reçu différé ou un refus de transaction confirme la protection
    des deux corps et de l'horloge, avec les régressions T85.
 
-### Prochaine action
+### Validation et prochaine action
 
-Raccorder les ports déclarés par corps à la préparation et construire
-un banc dont les guides ont des phases alignées. Utiliser le même
-descripteur de créneau pour les preuves de calendrier et la publication.
+Les cinq catégories T86 sont qualifiées dans les 59 CTests ciblés
+sur chaque plateforme Windows et Linux x64. Les cinq catégories et
+deux régressions passent sous ASan et UBSan Linux. Le profil
+graphique historique à un corps mobile termine son aller-retour
+avec lissage sur les deux plateformes. Archiver T86, puis traiter
+le pas commun entre des bornes de phase distinctes.

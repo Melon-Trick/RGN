@@ -8,6 +8,7 @@ struct MixedRouteRequest {
     MovementState initial, terminal;
     bool reverse;
     SourceRevision revision;
+    std::span<const MixedPort, 2> ports;
 };
 
 // The returned plan owns its joined source and children. The scene, world,

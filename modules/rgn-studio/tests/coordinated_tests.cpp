@@ -279,6 +279,178 @@ enum class MixedItinerariesCase {
     transaction
 };
 
+enum class JointMixedCase {
+    travel,
+    crossing,
+    timing,
+    transaction,
+    edit
+};
+
+void jointMixed(JointMixedCase scenario) {
+    using simulation::force_detail::sameObservation;
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto& memory = *std::pmr::new_delete_resource();
+    auto definition = defaultMixedPreview();
+    auto settings = defaultMixedJourneySettings();
+    auto options = defaultMixedCoordinationSettings(settings);
+    const bool crossing = scenario == JointMixedCase::crossing;
+    const bool sequential = crossing || scenario == JointMixedCase::timing;
+    const auto secondGoalZ = crossing ? -1. : 1.;
+    definition.spawn.z = -1.;
+    definition.goal.z = -secondGoalZ;
+    options.secondSpawn = {definition.spawn.x, 0, 1};
+    options.secondGoal = {definition.goal.x, 0, secondGoalZ};
+    options.simultaneous = true;
+    options.maximumSlots = sequential ? 2 : 1;
+    if (scenario == JointMixedCase::timing)
+        options.secondSpawn.x = .75;
+    if (scenario == JointMixedCase::transaction)
+        options.transactionBytes = 1;
+    const auto ports = [&](double departure, double arrival) {
+        auto pair = settings.mixed->ports;
+        pair.front().supported.z = pair.front().airborne.z = departure;
+        pair.back().supported.z = pair.back().airborne.z = arrival;
+        return pair;
+    };
+    options.mixedPorts = {ports(-1., -secondGoalZ), ports(1., secondGoalZ)};
+    PreviewScene scene(definition, {ground, volume}, {1, 1}, memory);
+    CoordinatedJourney journey(scene, settings, options, memory);
+    if (scenario == JointMixedCase::edit) {
+        const auto before = journey.observations();
+        // The common port loses support. Both bodies keep their own ports.
+        settings.mixed->ports.front().supported = {8, 0, 0};
+        PreviewScene edited(definition, {ground, volume}, {1, 2}, memory);
+        require(journey.replaceScene(std::move(edited), settings) == EditIssue::none
+                    && scene.revision() == SourceRevision{1, 2},
+                "publish a compatible mixed revision at rest");
+        const auto after = journey.observations();
+        for (std::size_t member = 0; member < after.size(); ++member)
+            require(after[member].state == before[member].state
+                        && after[member].time == before[member].time
+                        && after[member].version == before[member].version + 1,
+                    "the mixed edit preserves both poses and their clock");
+    }
+    const auto initial = journey.observations();
+    require(journey.plan(), "request both configured mixed routes");
+    for (unsigned step = 0; step < 4000 && journey.phase() == JourneyPhase::planning; ++step)
+        journey.step();
+    const auto planned = journey.report();
+    const std::array routes{journey.prepared(0), journey.prepared(1)};
+    if (planned.phase != JourneyPhase::ready || !routes[0] || !routes[1]
+        || planned.calendar.pathSize != (sequential ? 3 : 2))
+        std::fprintf(
+            stderr,
+            "joint mixed phase=%u routes=%u/%u calendar=%u path=%zu status=%u refusal=%u\n",
+            unsigned(planned.phase),
+            unsigned(planned.routes[0].status),
+            unsigned(planned.routes[1].status),
+            unsigned(planned.calendar.status),
+            planned.calendar.pathSize,
+            unsigned(planned.execution.movement),
+            unsigned(planned.execution.refusal));
+    require(planned.phase == JourneyPhase::ready && routes[0] && routes[1]
+                && planned.calendar.pathSize == (sequential ? 3 : 2),
+            "the calendar admits the expected complete route set");
+    const std::array durations{routes[0]->duration(), routes[1]->duration()};
+    const std::array counts{routes[0]->phases().size(), routes[1]->phases().size()};
+    const auto sameGrid = std::ranges::equal(
+        routes[0]->phases(), routes[1]->phases(), [](const auto& a, const auto& b) {
+            return a.begin == b.begin && a.end == b.end
+                   && a.candidate.request().duration == b.candidate.request().duration;
+        });
+    require(sameGrid == (scenario != JointMixedCase::timing),
+            "the fixture isolates a geometric conflict from incompatible phase times");
+    for (std::size_t member = 0; member < routes.size(); ++member) {
+        const auto& pair = *options.mixedPorts[member];
+        const auto hasPort = [&](const MixedPort& port) {
+            return std::ranges::any_of(routes[member]->phases(), [&](const auto& phase) {
+                const auto& request = phase.candidate.request();
+                const auto anchor = definition.origin + port.airborne;
+                return request.initial.position == anchor || request.terminal.position == anchor;
+            });
+        };
+        require(hasPort(pair.front()) && hasPort(pair.back()),
+                "each guide visits both of its own airborne ports");
+    }
+    if (scenario == JointMixedCase::transaction) {
+        journey.step();
+        const auto refused = journey.report();
+        require(refused.phase == JourneyPhase::failed
+                    && refused.execution.movement == MovementStatus::memoryLimit
+                    && !refused.receipts[0] && !refused.receipts[1]
+                    && sameObservation(initial[0], refused.observations[0])
+                    && sameObservation(initial[1], refused.observations[1]),
+                "the joint transaction can refuse before either authority takes effect");
+        return;
+    }
+    bool bothAirborne = false, deferred = false;
+    std::array<std::optional<SourceRevision>, 2> grants;
+    const auto& envelope = definition.body.envelope();
+    const auto extent = envelope.maximum() - envelope.minimum();
+    for (unsigned step = 0; step < 2000 && journey.phase() != JourneyPhase::arrived
+                            && journey.phase() != JourneyPhase::failed;
+         ++step) {
+        journey.step();
+        const auto report = journey.report();
+        const auto actual = journey.observations();
+        const auto delta = actual[0].state.position - actual[1].state.position;
+        require(actual[0].time == actual[1].time
+                    && (std::abs(delta.x) > extent.x || std::abs(delta.y) > extent.y
+                        || std::abs(delta.z) > extent.z),
+                "observed group shares a clock and remains separated");
+        if (report.phase != JourneyPhase::executing)
+            continue;
+        require(sequential ? report.moving[0] != report.moving[1]
+                           : report.moving[0] && report.moving[1],
+                "the selected schedule advances exactly its planned members");
+        if (sequential)
+            continue;
+        for (std::size_t member = 0; member < actual.size(); ++member) {
+            if (!grants[member])
+                grants[member] = actual[member].owner;
+            require(grants[member] && actual[member].owner == grants[member],
+                    "both bodies keep their own authority at phase boundaries");
+        }
+        bothAirborne |= !actual[0].state.support && !actual[1].state.support;
+        if (scenario == JointMixedCase::travel && bothAirborne && !deferred) {
+            require(journey.deferNextReceipt(1), "withhold the second mover's receipt");
+            journey.step();
+            const auto applied = journey.observations();
+            const auto pending = journey.report();
+            journey.step();
+            const auto held = journey.observations();
+            require(!journey.released() && sameObservation(applied[0], held[0])
+                        && sameObservation(applied[1], held[1])
+                        && journey.report().completedPhases == pending.completedPhases
+                        && journey.deliverDeferredReceipt(),
+                    "a withheld receipt freezes the group before the next command");
+            deferred = true;
+        }
+    }
+    const auto final = journey.report();
+    const auto duration = durations[0] + (sequential ? durations[1] : 0.);
+    require(final.phase == JourneyPhase::arrived && journey.released()
+                && final.settledSlots == (sequential ? 2 : 1) && bothAirborne == !sequential
+                && (scenario != JointMixedCase::travel || deferred)
+                && std::abs(final.observations[0].time - initial[0].time - duration)
+                       <= settings.execution.timeTolerance,
+            "both routes reach their destinations on their certified calendar");
+    const std::array goals{definition.goal, options.secondGoal};
+    for (std::size_t member = 0; member < goals.size(); ++member) {
+        const auto& arrival = final.observations[member];
+        const auto& receipt = final.receipts[member];
+        require(final.completedPhases[member] == counts[member] && arrival.state.support
+                    && (arrival.state.position - definition.origin - goals[member]).length()
+                           <= settings.execution.positionTolerance
+                    && receipt && receipt->observation
+                    && sameObservation(*receipt->observation, arrival)
+                    && (sequential || receipt->execution == grants[member]),
+                "each terminal receipt belongs to the observed destination");
+    }
+}
+
 void mixedItineraries(MixedItinerariesCase scenario) {
     using simulation::force_detail::sameObservation;
     RecastGroundBuilder ground;
@@ -2156,6 +2328,16 @@ int main(int argc, char** argv) {
             mixedItineraries(MixedItinerariesCase::slots);
         else if (mode == "mixed-itineraries-transaction")
             mixedItineraries(MixedItinerariesCase::transaction);
+        else if (mode == "mixed-joint")
+            jointMixed(JointMixedCase::travel);
+        else if (mode == "mixed-joint-crossing")
+            jointMixed(JointMixedCase::crossing);
+        else if (mode == "mixed-joint-timing")
+            jointMixed(JointMixedCase::timing);
+        else if (mode == "mixed-joint-transaction")
+            jointMixed(JointMixedCase::transaction);
+        else if (mode == "mixed-joint-edit")
+            jointMixed(JointMixedCase::edit);
         else if (mode == "blocked")
             blocked();
         else if (mode == "simultaneous-crossing")

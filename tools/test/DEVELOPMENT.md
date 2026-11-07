@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour les départs mixtes simultanés T86, reconstruire
+`rgn.studio-coordinated`, `rgn.studio-journey`, `rgn.studio-force`,
+`rgn.studio-settings` et `rgn.studio`. Cibler
+`^rgn[.]studio-(coordinated-|force-mixed-|mixed-|settings$)` sur
+Windows et Linux. Sous ASan et UBSan Linux, rejouer les cinq catégories
+`mixed-joint*` ainsi que `mixed-itineraries-reorder` et `mixed-smoothing`
+avec `rgn.studio-coordinated-sanitized`. Le contrôle graphique direct
+rejoue le profil historique mixte avec lissage et un corps mobile.
+
 Pour les itinéraires mixtes T85, reconstruire `rgn.studio-coordinated`,
 `rgn.studio-force`, `rgn.studio-settings` et `rgn.studio`.
 Cibler `^rgn[.]studio-(coordinated-|force-mixed-|settings$)` sous

@@ -175,6 +175,8 @@ if(BUILD_TESTING)
                      mixed-smoothing mixed-smoothing-conflict mixed-smoothing-quota mixed-smoothing-horizon
                      mixed-itineraries mixed-itineraries-reorder mixed-itineraries-blocked
                      mixed-itineraries-slots mixed-itineraries-transaction
+                     mixed-joint mixed-joint-crossing mixed-joint-timing
+                     mixed-joint-transaction mixed-joint-edit
                      ground-crossing ground-interruption ground-refusals ground-edits
                      recovery-ground recovery-volume recovery-cancelled recovery-refused recovery-quota
                      recovery-decimal simultaneous-crossing simultaneous-fallback simultaneous-blocked

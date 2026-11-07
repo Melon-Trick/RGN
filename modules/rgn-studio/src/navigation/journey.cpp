@@ -263,8 +263,7 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
         if (!positive(mixed.duration))
             throw std::invalid_argument("Invalid mixed transfer duration");
         for (const auto& port : mixed.ports)
-            if (!port.supported.finite() || !port.airborne.finite()
-                || !port.departureVelocity.finite())
+            if (!port.valid())
                 throw std::invalid_argument("Invalid mixed navigation port");
         declarations[count++] = {
             modelKeys[4],
@@ -657,13 +656,14 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
         WorkContext context{*navigation_, memory_};
         auto built =
             settings_.mixed
-                ? navigation_detail::planMixedRoute(composer,
-                                                    scene_,
-                                                    settings_,
-                                                    world_,
-                                                    configured_,
-                                                    {body_, initial, terminal, reverse, revision},
-                                                    context)
+                ? navigation_detail::planMixedRoute(
+                      composer,
+                      scene_,
+                      settings_,
+                      world_,
+                      configured_,
+                      {body_, initial, terminal, reverse, revision, settings_.mixed->ports},
+                      context)
                 : composer.build(initial, terminal, revision, *navigation_, memory_);
         navigationReport_.problem = built.problem;
         if (!built.plan) {
