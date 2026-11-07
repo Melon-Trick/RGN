@@ -284,6 +284,8 @@ enum class JointMixedCase {
     travel,
     crossing,
     timing,
+    timingDecimal,
+    holdConflict,
     transaction,
     edit
 };
@@ -513,16 +515,21 @@ void jointMixed(JointMixedCase scenario) {
     auto settings = defaultMixedJourneySettings();
     auto options = defaultMixedCoordinationSettings(settings);
     const bool crossing = scenario == JointMixedCase::crossing;
-    const bool sequential = crossing || scenario == JointMixedCase::timing;
-    const auto secondGoalZ = crossing ? -1. : 1.;
+    const bool holdConflict = scenario == JointMixedCase::holdConflict;
+    const bool staggered = scenario == JointMixedCase::timing
+                           || scenario == JointMixedCase::timingDecimal || holdConflict;
+    const bool sequential = crossing || holdConflict;
+    const auto secondGoalZ = sequential ? -1. : 1.;
     definition.spawn.z = -1.;
-    definition.goal.z = -secondGoalZ;
+    definition.goal.z = holdConflict ? -1. : -secondGoalZ;
     options.secondSpawn = {definition.spawn.x, 0, 1};
-    options.secondGoal = {definition.goal.x, 0, secondGoalZ};
+    options.secondGoal = {holdConflict ? 15.5 : definition.goal.x, 0, secondGoalZ};
     options.simultaneous = true;
     options.maximumSlots = sequential ? 2 : 1;
-    if (scenario == JointMixedCase::timing)
+    if (staggered)
         options.secondSpawn.x = .75;
+    if (scenario == JointMixedCase::timingDecimal)
+        settings.execution.maximumStep = settings.physicalStep = .05;
     if (scenario == JointMixedCase::transaction)
         options.transactionBytes = 1;
     const auto ports = [&](double departure, double arrival) {
@@ -531,7 +538,7 @@ void jointMixed(JointMixedCase scenario) {
         pair.back().supported.z = pair.back().airborne.z = arrival;
         return pair;
     };
-    options.mixedPorts = {ports(-1., -secondGoalZ), ports(1., secondGoalZ)};
+    options.mixedPorts = {ports(-1., definition.goal.z), ports(1., secondGoalZ)};
     PreviewScene scene(definition, {ground, volume}, {1, 1}, memory);
     CoordinatedJourney journey(scene, settings, options, memory);
     if (scenario == JointMixedCase::edit) {
@@ -577,7 +584,7 @@ void jointMixed(JointMixedCase scenario) {
             return a.begin == b.begin && a.end == b.end
                    && a.candidate.request().duration == b.candidate.request().duration;
         });
-    require(sameGrid == (scenario != JointMixedCase::timing),
+    require(sameGrid == !staggered && (!staggered || durations[0] != durations[1]),
             "the fixture isolates a geometric conflict from incompatible phase times");
     for (std::size_t member = 0; member < routes.size(); ++member) {
         const auto& pair = *options.mixedPorts[member];
@@ -602,8 +609,12 @@ void jointMixed(JointMixedCase scenario) {
                 "the joint transaction can refuse before either authority takes effect");
         return;
     }
-    bool bothAirborne = false, deferred = false;
+    bool bothAirborne = false, deferred = false, heldAfterArrival = false;
+    std::array<std::uint64_t, 2> completed{};
     std::array<std::optional<SourceRevision>, 2> grants;
+    const std::array goals{definition.goal, options.secondGoal};
+    const auto shorter = durations[0] < durations[1] ? 0U : 1U;
+    const auto longer = 1U - shorter;
     const auto& envelope = definition.body.envelope();
     const auto extent = envelope.maximum() - envelope.minimum();
     for (unsigned step = 0; step < 2000 && journey.phase() != JourneyPhase::arrived
@@ -622,8 +633,12 @@ void jointMixed(JointMixedCase scenario) {
         require(sequential ? report.moving[0] != report.moving[1]
                            : report.moving[0] && report.moving[1],
                 "the selected schedule advances exactly its planned members");
-        if (sequential)
+        if (sequential) {
+            if (holdConflict && report.settledSlots == 0)
+                require(report.moving[1],
+                        "the later route must pass before the first body's terminal hold");
             continue;
+        }
         for (std::size_t member = 0; member < actual.size(); ++member) {
             if (!grants[member])
                 grants[member] = actual[member].owner;
@@ -631,8 +646,21 @@ void jointMixed(JointMixedCase scenario) {
                     "both bodies keep their own authority at phase boundaries");
         }
         bothAirborne |= !actual[0].state.support && !actual[1].state.support;
-        if (scenario == JointMixedCase::travel && bothAirborne && !deferred) {
-            require(journey.deferNextReceipt(1), "withhold the second mover's receipt");
+        if (staggered && actual[shorter].time >= initial[shorter].time + durations[shorter]) {
+            require(actual[shorter].state.support && actual[shorter].state.velocity == Vec3{}
+                        && (actual[shorter].state.position - definition.origin - goals[shorter])
+                                   .length()
+                               <= settings.execution.positionTolerance,
+                    "the earlier arrival retains a proved hold at its destination");
+            heldAfterArrival |= report.completedPhases[longer] < counts[longer];
+        }
+        const auto firstChanged = report.completedPhases[0] != completed[0];
+        const auto secondChanged = report.completedPhases[1] != completed[1];
+        completed = {report.completedPhases[0], report.completedPhases[1]};
+        const bool junction = staggered && firstChanged != secondChanged;
+        if (!deferred && ((scenario == JointMixedCase::travel && bothAirborne) || junction)) {
+            const auto member = junction && firstChanged ? 0U : 1U;
+            require(journey.deferNextReceipt(member), "withhold the selected mover's receipt");
             journey.step();
             const auto applied = journey.observations();
             const auto pending = journey.report();
@@ -641,20 +669,31 @@ void jointMixed(JointMixedCase scenario) {
             require(!journey.released() && sameObservation(applied[0], held[0])
                         && sameObservation(applied[1], held[1])
                         && journey.report().completedPhases == pending.completedPhases
+                        && (!junction
+                            || (sameObservation(actual[1 - member], applied[1 - member])
+                                && applied[member].time == actual[member].time))
                         && journey.deliverDeferredReceipt(),
                     "a withheld receipt freezes the group before the next command");
             deferred = true;
         }
     }
     const auto final = journey.report();
-    const auto duration = durations[0] + (sequential ? durations[1] : 0.);
+    const auto duration = sequential ? durations[0] + durations[1] : durations[longer];
+    if (final.phase != JourneyPhase::arrived)
+        std::fprintf(stderr,
+                     "joint execution phase=%u issue=%u movement=%u refusal=%u time=%g\n",
+                     unsigned(final.phase),
+                     unsigned(final.execution.issue),
+                     unsigned(final.execution.movement),
+                     unsigned(final.execution.refusal),
+                     final.observations[0].time);
     require(final.phase == JourneyPhase::arrived && journey.released()
                 && final.settledSlots == (sequential ? 2 : 1) && bothAirborne == !sequential
                 && (scenario != JointMixedCase::travel || deferred)
+                && (!staggered || sequential || (heldAfterArrival && deferred))
                 && std::abs(final.observations[0].time - initial[0].time - duration)
                        <= settings.execution.timeTolerance,
             "both routes reach their destinations on their certified calendar");
-    const std::array goals{definition.goal, options.secondGoal};
     for (std::size_t member = 0; member < goals.size(); ++member) {
         const auto& arrival = final.observations[member];
         const auto& receipt = final.receipts[member];
@@ -2551,6 +2590,10 @@ int main(int argc, char** argv) {
             jointMixed(JointMixedCase::crossing);
         else if (mode == "mixed-joint-timing")
             jointMixed(JointMixedCase::timing);
+        else if (mode == "mixed-joint-decimal")
+            jointMixed(JointMixedCase::timingDecimal);
+        else if (mode == "mixed-joint-hold-conflict")
+            jointMixed(JointMixedCase::holdConflict);
         else if (mode == "mixed-joint-transaction")
             jointMixed(JointMixedCase::transaction);
         else if (mode == "mixed-joint-edit")

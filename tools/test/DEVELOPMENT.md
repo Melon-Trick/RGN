@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour le calendrier des guides mixtes décalés T87, reconstruire
+`rgn.studio-coordinated`, `rgn.studio-force-regional`,
+`rgn.studio-journey`, `rgn.studio-force` et `rgn.studio-settings`.
+Cibler
+`^rgn[.]studio-(coordinated-|force-regional-(joint-regional-|joint-brake-|bound-regional-group$|paired-stop$)|force-mixed-|mixed-|settings$)`
+sur Windows et Linux. Sous ASan et UBSan Linux, rejouer
+`mixed-joint-timing`, `mixed-joint-decimal`, `mixed-joint-hold-conflict`,
+`mixed-joint-transaction`, `timeline-conflict`, `mixed-itineraries-reorder`
+et `mixed-joint-crossing` avec `rgn.studio-coordinated-sanitized`.
+
 Pour la transaction physique aux jonctions décalées T87, reconstruire
 `rgn.studio-coordinated` et `rgn.studio-force-regional`, puis cibler
 `^rgn[.]studio-(coordinated-|force-regional-(joint-regional-|joint-brake-|bound-regional-group$|paired-stop$))`

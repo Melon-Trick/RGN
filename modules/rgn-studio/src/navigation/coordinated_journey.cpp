@@ -261,6 +261,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     std::pmr::vector<MovementState> goals;
     std::pmr::vector<MovementObservation> starts, observationBuffer;
     std::pmr::vector<std::unique_ptr<MovementSequence>> routes;
+    // One slot's alternate sequences, including waits after early arrival.
     std::pmr::vector<std::unique_ptr<MovementSequence>> mixedHolds;
     std::pmr::vector<double> mixedDurations;
     std::shared_ptr<const MovementModel> model;
@@ -289,7 +290,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     std::optional<std::size_t> deferredMember;
     std::optional<ExecutionReceipt> deferredReceipt;
     bool deliverDeferred{}, interruptAfterReceipt{};
-    bool mixedJunction{};
+    bool mixedJunction{}, timelineSlot{};
 
     Attempt(Host& host, bool reverse)
         : host(host), scene(host.scene), epoch(scene.revision()), settings(host.settings),
@@ -491,35 +492,38 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             return mover;
         if (slot.holds() || slot.index != 0 || !work.consume(members))
             return {};
-        // The only joint proposal ends all mobile routes. Compare P exact
-        // physical intervals per mover, O(G*P) work and O(1) scratch.
+        // The terminal joint slot lasts as long as its longest route.
+        // Finding the horizon takes O(G) work and O(1) extra memory.
         std::optional<std::size_t> timing;
         for (std::size_t member = 0; member < members; ++member) {
             if (!slot.moves(member))
                 continue;
-            if (!timing) {
+            if (!timing || mixedDurations[member] > mixedDurations[*timing])
                 timing = member;
-                continue;
-            }
-            const auto grid = routes[*timing]->phases();
-            const auto phases = routes[member]->phases();
-            if (phases.size() != grid.size() || !work.consume(phases.size()))
-                return {};
-            for (std::size_t i = 0; i < phases.size(); ++i)
-                if (phases[i].begin != grid[i].begin || phases[i].end != grid[i].end
-                    || phases[i].candidate.request().duration
-                           != grid[i].candidate.request().duration)
-                    return {};
         }
         return timing;
     }
-    std::unique_ptr<MovementSequence>& mixedSequence(const CoordinationSlot& slot,
-                                                     std::size_t member) noexcept {
-        return slot.moves(member) ? routes[member] : mixedHolds[member];
+    std::unique_ptr<MovementSequence>& mixedSequence(std::size_t member) noexcept {
+        return mixedHolds[member] ? mixedHolds[member] : routes[member];
+    }
+    bool mixedGridAligned(std::size_t timingMember, WorkBudget& work) {
+        // The existing equal-grid path tolerates world-clock rounding.
+        // O(G*P) comparisons for G bodies with up to P phases, O(1) scratch.
+        const auto grid = routes[timingMember]->phases();
+        for (std::size_t member = 0; member < members; ++member) {
+            const auto phases = mixedSequence(member)->phases();
+            if (phases.size() != grid.size() || !work.consume(phases.size()))
+                return false;
+            if (!std::ranges::equal(phases, grid, [](const auto& a, const auto& b) {
+                    return a.begin == b.begin && a.end == b.end
+                           && a.candidate.request().duration == b.candidate.request().duration;
+                }))
+                return false;
+        }
+        return true;
     }
 
-    ExecutionProblem verifyMixedSlot(const CoordinationSlot& slot,
-                                     std::size_t timingMember,
+    ExecutionProblem verifyMixedSlot(std::size_t timingMember,
                                      std::span<MovementObservation> before,
                                      double startTime,
                                      WorkContext& context) {
@@ -537,7 +541,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                        > settings.execution.timeTolerance)
                 return {ExecutionIssue::movementFailure, MovementStatus::numericRange};
             for (std::size_t member = 0; member < members; ++member) {
-                const auto& phase = mixedSequence(slot, member)->phases()[index];
+                const auto& phase = mixedSequence(member)->phases()[index];
                 before[member].state = phase.candidate.request().initial;
                 before[member].time = time;
                 candidates[member] = &phase.candidate;
@@ -548,12 +552,84 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             if (!snapshot.population)
                 return {ExecutionIssue::movementFailure, populationStatus(snapshot.status)};
             for (std::size_t member = 0; member < members; ++member)
-                traces[member].emplace(*mixedSequence(slot, member)->phases()[index].model,
-                                       *candidates[member],
-                                       context);
+                traces[member].emplace(
+                    *mixedSequence(member)->phases()[index].model, *candidates[member], context);
             const auto proof = verifySlot(*snapshot.population, before, context);
             if (proof.status != MovementStatus::ready)
                 return {ExecutionIssue::movementFailure, proof.status, proof.refusal};
+        }
+        return {};
+    }
+    ExecutionProblem verifyMixedTimeline(std::span<MovementObservation> before,
+                                         double startTime,
+                                         double horizon,
+                                         WorkContext& context) {
+        // One cursor and view per body. For G bodies and B distinct
+        // boundaries this visits O(G*B) entries with O(G) scratch.
+        // Sampling and swept separation are charged by their own calls.
+        std::pmr::vector<std::size_t> cursor(members, &context.memory);
+        std::pmr::vector<CoordinatedTrace> windows(&context.memory);
+        std::pmr::vector<CandidateTrace> paths(&context.memory);
+        windows.reserve(members);
+        paths.reserve(members);
+        double elapsed = 0;
+        while (elapsed < horizon) {
+            if (!context.work.consume(members))
+                return {ExecutionIssue::movementFailure, MovementStatus::workLimit};
+            auto end = horizon;
+            for (std::size_t member = 0; member < members; ++member) {
+                const auto phases = mixedSequence(member)->phases();
+                if (phases[cursor[member]].end == elapsed)
+                    ++cursor[member];
+                if (cursor[member] == phases.size())
+                    return {ExecutionIssue::movementFailure, MovementStatus::numericRange};
+                end = std::min(end, phases[cursor[member]].end);
+            }
+            const auto time = startTime + elapsed;
+            const auto duration = end - elapsed;
+            if (!(duration > 0) || !std::isfinite(time) || (startTime + end) - time != duration)
+                return {ExecutionIssue::movementFailure,
+                        MovementStatus::unsupported,
+                        MovementRefusal::duration};
+            windows.clear();
+            paths.clear();
+            for (std::size_t member = 0; member < members; ++member) {
+                const auto& phase = mixedSequence(member)->phases()[cursor[member]];
+                const auto begin = elapsed - phase.begin;
+                const auto stop = end - phase.begin;
+                if (begin < 0 || stop - begin != duration
+                    || stop > phase.candidate.request().duration)
+                    return {ExecutionIssue::movementFailure,
+                            MovementStatus::unsupported,
+                            MovementRefusal::duration};
+                auto& trace =
+                    paths.emplace_back(*phase.model, phase.candidate, context, begin, stop);
+                before[member].time = time;
+                before[member].state = phase.candidate.request().initial;
+                if (begin != 0) {
+                    const auto sample = trace.sample(0);
+                    if (sample.status != MovementStatus::ready)
+                        return {ExecutionIssue::movementFailure, sample.status};
+                    before[member].state = {sample.sample.position,
+                                            sample.sample.velocity,
+                                            sample.sample.contact ? sample.sample.contact->support
+                                                                  : std::nullopt,
+                                            sample.sample.hostState};
+                }
+                windows.push_back({member, before[member], trace, options.trackingError});
+            }
+            const auto work = context.work.used();
+            const auto snapshot = population(before, context);
+            state.checkWork.snapshot += context.work.used() - work;
+            if (!snapshot.population)
+                return {ExecutionIssue::movementFailure, populationStatus(snapshot.status)};
+            const auto beforeSweep = context.work.used();
+            const auto proof =
+                verifyCoordinatedTraces(*snapshot.population, windows, options.separation, context);
+            state.checkWork.separation += context.work.used() - beforeSweep;
+            if (proof.status != MovementStatus::ready)
+                return {ExecutionIssue::movementFailure, proof.status, proof.refusal};
+            elapsed = end;
         }
         return {};
     }
@@ -573,11 +649,18 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         for (std::size_t member = 0; member < members; ++member)
             before[member].state = at(member, slot.progress[member]);
         auto problem = prepareMixedHolds(slot, *timing, before, context);
-        if (problem.issue == ExecutionIssue::none)
-            problem = verifyMixedSlot(slot, *timing, before, *begin, context);
+        if (problem.issue == ExecutionIssue::none) {
+            const bool aligned = slot.movingMember() || mixedGridAligned(*timing, context.work);
+            if (context.work.exhausted())
+                return {SearchSourceStatus::workLimit, false};
+            problem = aligned
+                          ? verifyMixedSlot(*timing, before, *begin, context)
+                          : verifyMixedTimeline(before, *begin, mixedDurations[*timing], context);
+        }
         if (problem.movement == MovementStatus::refused
             || (problem.movement == MovementStatus::unsupported
-                && problem.refusal == MovementRefusal::coverage))
+                && (problem.refusal == MovementRefusal::coverage
+                    || (!slot.movingMember() && problem.refusal == MovementRefusal::duration))))
             return {SearchSourceStatus::ready, false};
         return {sourceStatus(problem.movement), problem.issue == ExecutionIssue::none};
     }
@@ -823,32 +906,57 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         if (host.holds == std::numeric_limits<std::uint64_t>::max())
             return {ExecutionIssue::movementFailure, MovementStatus::numericRange};
         const auto revision = ++host.holds;
-        const auto phases = routes[timing]->phases();
-        // One hold set at a time. P phase descriptors are reused across
-        // G bodies: O(P) scratch, O(G*P) retained candidates, independent
-        // of the number of calendar states. Sequence builder quotas also apply.
-        std::pmr::vector<MovementPhase> holds(phases.size(), &context.memory);
+        const auto grid = routes[timing]->phases();
+        const auto horizon = mixedDurations[timing];
+        // Retain one slot's waits and extended guides. Reuse a bounded
+        // descriptor buffer for each body, independent of search state count.
+        // For P phases per guide and G bodies: O(P) descriptor scratch and
+        // O(G*P) retained phases. Each preparation and sweep is charged apart.
+        QuotaResource descriptors(settings.sequenceLimits.maximumScratchBytes, context.memory);
+        std::pmr::vector<MovementPhase> holds(&descriptors);
         const auto choices = host.configuration.movements();
         for (std::size_t member = 0; member < members; ++member) {
-            if (slot.moves(member))
+            const bool moving = slot.moves(member);
+            const auto duration = moving ? mixedDurations[member] : 0.;
+            if (duration == horizon)
                 continue;
-            if (!context.work.consume(holds.size()))
+            const auto prefix =
+                moving ? routes[member]->phases() : std::span<const PreparedMovementPhase>{};
+            if (!context.work.consume(prefix.size()) || !context.work.consume(grid.size()))
                 return {ExecutionIssue::movementFailure, MovementStatus::workLimit};
             const auto& observed = before[member];
+            const auto terminal = moving ? routes[member]->request().terminal : observed.state;
             const auto key =
-                observed.state.support ? demonstration::keys::walk : demonstration::keys::flight;
+                terminal.support ? demonstration::keys::walk : demonstration::keys::flight;
             const auto selected = std::ranges::find_if(
                 choices, [key](const auto& entry) { return entry.entry->key() == key; });
             if (selected == choices.end())
                 return {ExecutionIssue::movementFailure, MovementStatus::invalidSettings};
             const auto hold = selected->entry->choice().model;
-            for (std::size_t i = 0; i < holds.size(); ++i)
-                holds[i] = {hold, {}, phases[i].candidate.request().duration};
+            holds.clear();
+            try {
+                for (const auto& phase : prefix)
+                    holds.push_back({phase.model,
+                                     {},
+                                     phase.candidate.request().duration,
+                                     phase.candidate.request().terminal});
+                for (const auto& phase : grid)
+                    if (phase.end > duration)
+                        holds.push_back({hold,
+                                         {},
+                                         duration <= phase.begin
+                                             ? phase.candidate.request().duration
+                                             : phase.end - duration});
+            } catch (const std::bad_alloc&) {
+                return {ExecutionIssue::movementFailure,
+                        descriptors.exhausted() ? MovementStatus::memoryLimit
+                                                : MovementStatus::allocationFailure};
+            }
             auto prepared = MovementSequenceBuilder()
                                 .phases(holds)
                                 .checks(settings.checks)
                                 .limits(settings.sequenceLimits)
-                                .prepare({observed.state, observed.state, observed.body},
+                                .prepare({observed.state, terminal, observed.body},
                                          host.worlds[member],
                                          nullptr,
                                          {routeIdentity(member) + 3, revision},
@@ -857,6 +965,10 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             state.checkWork.preparation += prepared.statistics.work;
             if (!prepared.sequence)
                 return {ExecutionIssue::movementFailure, prepared.status, prepared.refusal};
+            if (prepared.sequence->duration() != horizon)
+                return {ExecutionIssue::movementFailure,
+                        MovementStatus::unsupported,
+                        MovementRefusal::duration};
             if (!legs[member])
                 state.routeBytes[member] = prepared.statistics.residentBytes;
             mixedHolds[member] = std::move(prepared.sequence);
@@ -1052,7 +1164,9 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
         for (std::size_t i = 0; i < members; ++i)
             entries.push_back({*commands[i], i, options.trackingError});
-        const auto result = host.group.apply(entries, scratch, physical, snapshot, interval);
+        const auto result = timelineSlot
+                                ? host.group.applyTimeline(entries, scratch, physical, snapshot)
+                                : host.group.apply(entries, scratch, physical, snapshot, interval);
         entries.clear();
         if (result.issue != ExecutionIssue::none) {
             fail(result);
@@ -1062,6 +1176,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         WorkContext receipts{reserved, memory};
         std::optional<ExecutionProblem> failed;
         for (std::size_t i = 0; i < members; ++i) {
+            if (timelineSlot && snapshot && commands[i]->kind() == MovementCommandKind::advance)
+                continue; // An incumbent witnessed the junction with its existing receipt.
             auto result = host.hosts[i].reconcile(
                 commands[i]->execution(), commands[i]->sequence(), receipts);
             const bool withheld =
@@ -1126,17 +1242,26 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             }
         }
         WorkContext context{physical, memory};
+        timelineSlot = false;
         if (timing) {
             const auto prepared = prepareMixedHolds(*selected.slot, *timing, before, context);
             if (prepared.issue != ExecutionIssue::none) {
                 fail(prepared);
                 return;
             }
+            timelineSlot = !selected.slot->movingMember() && !mixedGridAligned(*timing, physical);
+            if (physical.exhausted()) {
+                fail(MovementStatus::workLimit);
+                return;
+            }
             if (mixedProofChanged) {
                 auto& forecast = slotInputs.before;
                 std::ranges::copy(before, forecast.begin());
-                const auto proof = verifyMixedSlot(
-                    *selected.slot, *timing, forecast, before.front().time, context);
+                const auto proof =
+                    timelineSlot
+                        ? verifyMixedTimeline(
+                              forecast, before.front().time, mixedDurations[*timing], context)
+                        : verifyMixedSlot(*timing, forecast, before.front().time, context);
                 if (proof.issue != ExecutionIssue::none) {
                     fail(proof);
                     return;
@@ -1156,7 +1281,11 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         for (std::size_t i = 0; i < members; ++i) {
             const SourceRevision grant{routeIdentity(i) + 1, execution};
             if (timing) {
-                owners[i].emplace(std::move(mixedSequence(*selected.slot, i)),
+                auto sequence = std::move(mixedSequence(i));
+                // The admitted guide replaces its shorter prefix at once.
+                if (selected.slot->moves(i))
+                    routes[i].reset();
+                owners[i].emplace(std::move(sequence),
                                   host.worlds[i],
                                   nullptr,
                                   settings.execution,
@@ -1190,8 +1319,12 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             state.phase = JourneyPhase::executing;
         }
     }
-    bool proposeCommands(std::span<const MovementObservation> observed, double increment) {
+    bool proposeCommands(std::span<const MovementObservation> observed,
+                         double increment,
+                         bool junction = false) {
         for (std::size_t i = 0; i < members; ++i) {
+            if (timelineSlot && junction && !commands[i]->phaseFinal())
+                continue;
             if (stopMode != StopMode::none && owners[i]->pending())
                 commands[i] = owners[i]->pending();
             else {
@@ -1213,7 +1346,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             fail(populationStatus(snapshot.status));
             return;
         }
-        if (proposeCommands(observed, settings.physicalStep)
+        if (proposeCommands(observed, settings.physicalStep, true)
             && publish(&*snapshot.population, {})) {
             elapsed = 0;
             mixedJunction = false;
@@ -1282,7 +1415,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 if (result.report.phase == ExecutionPhase::failed
                     || result.report.phase == ExecutionPhase::awaitingReceipt)
                     fail(result.report.problem);
-                else
+                else if (commands[member]->kind() == MovementCommandKind::advance
+                         || commands[member]->kind() == MovementCommandKind::interrupt)
                     settleSlot();
             }
             return;
@@ -1320,7 +1454,37 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             }
             brakingPopulation = std::move(snapshot.population);
         }
-        const auto increment = std::min(settings.physicalStep, settings.execution.maximumStep);
+        auto increment = std::min(settings.physicalStep, settings.execution.maximumStep);
+        if (timelineSlot) {
+            // O(G) scan over existing commands, no phase copies. The earliest
+            // local boundary caps the physical step for every member. Choose
+            // a representable world endpoint and check that each local
+            // clock can advance by that same exact increment.
+            if (!physical.consume(members)) {
+                fail(MovementStatus::workLimit);
+                return;
+            }
+            for (const auto& command : commands)
+                increment =
+                    std::min(increment, command->candidate().request().duration - command->end());
+            const auto time = observed.front().time;
+            const auto next = body_detail::sumBounds(time, increment).lo;
+            const auto applied = body_detail::sumBounds(next, -time);
+            if (!std::isfinite(next) || !(applied.lo > 0) || applied.lo != applied.hi) {
+                fail(MovementStatus::numericRange);
+                return;
+            }
+            increment = applied.lo;
+            for (const auto& command : commands) {
+                const auto local = command->end();
+                const auto deadline = body_detail::sumBounds(local, increment);
+                if (deadline.lo != deadline.hi
+                    || deadline.hi > command->candidate().request().duration) {
+                    fail(MovementStatus::numericRange);
+                    return;
+                }
+            }
+        }
         if (!proposeCommands(observed, increment))
             return;
         const auto interval =
@@ -1334,19 +1498,20 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     }
 
     void settleSlot() {
-        const auto duration =
-            settings.mixed ? commands.front()->candidate().request().duration : slotDuration;
-        if (elapsed != duration)
-            return;
         if (settings.mixed) {
             // The next junction opens only after every previous receipt is
-            // settled. All moving sequences have the same remaining phase count.
-            for (std::size_t member = 0; member < members; ++member)
-                if (state.moving[member])
-                    mixedJunction |= ++state.completedPhases[member] < legs[member];
-            if (mixedJunction)
+            // settled. Appended holds do not count as itinerary phases.
+            for (std::size_t member = 0; member < members; ++member) {
+                if (!commands[member]->phaseFinal())
+                    continue;
+                if (state.moving[member] && state.completedPhases[member] < legs[member])
+                    ++state.completedPhases[member];
+                mixedJunction |= !commands[member]->final();
+            }
+            if (mixedJunction || !commands.front()->final())
                 return;
-        }
+        } else if (elapsed != slotDuration)
+            return;
         const auto stopped = stopMode != StopMode::none;
         const bool stopAtEnd = settings.mixed && state.phase == JourneyPhase::stopping;
         for (const auto& owner : owners)

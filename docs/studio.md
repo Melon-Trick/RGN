@@ -2838,8 +2838,9 @@ La transaction initiale peut refuser avant tout effet si son espace
 temporaire est insuffisant. Le banc couvre le passage parallèle avec
 reçu différé, le croisement en vol, le repli sur durées différentes,
 le quota de publication et l'édition des ports communs. Ce périmètre
-utilise des phases alignées et une scène fermée. Un chevauchement à
-bornes distinctes demande un contrôle temporel supplémentaire.
+utilise des phases alignées et une scène fermée. La
+[coordination T87](#studio-staggered-mixed-calendar) traite les
+bornes distinctes.
 [Hönig et al., calendrier cinématique](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
 [Andreychuk et al., conflits en temps continu](https://www.ijcai.org/proceedings/2019/0006.pdf) ·
 [Čáp et al., limites de l'ordre prioritaire](https://arxiv.org/abs/1409.2399)
@@ -2880,9 +2881,44 @@ passent sur Windows et Linux x64. Les quatre catégories et deux
 régressions T85/T86 passent sous ASan et UBSan Linux.
 [Commandes de validation](../tools/test/DEVELOPMENT.md)
 
-Cette unité exerce la transaction directement. Le calendrier des
-guides mixtes doit encore produire ces jonctions et préparer le
-maintien physique d'un corps qui arrive avant les autres.
+<a id="studio-staggered-mixed-calendar"></a>
+
+### Calendrier mixte aux jonctions décalées — T87
+
+Le calendrier considère un départ commun qui termine les guides mobiles.
+Le plus long fixe la durée du créneau. Un guide court reçoit un maintien
+préparé sur son état terminal par le modèle hôte autorisé. Les autres
+guides conservent leurs phases. Les séquences étendues remplacent leur
+préfixe à l'admission. Le coût de la preuve est borné par les crédits du
+calendrier. Pour G corps et B bornes distinctes, le balayage de la grille
+visite O(G×B) entrées avec O(G) données temporaires. La préparation des
+maintiens et les contrôles de géométrie, de voisinage et de séparation
+sont facturés séparément. Le calendrier garde un seul jeu de maintiens
+ou de séquences étendues.
+
+Le plan vérifie des fenêtres de trajectoire dont les offsets restent dans
+leurs phases déclarées. La conversion des bornes intermédiaires englobe
+l'arrondi des temps locaux. À l'exécution, le prochain pas reste sous
+la borne la plus proche. Il est représentable dans l'horloge monde et
+dans chaque phase locale. Les phases qui se terminent demandent une
+transition sous l'autorité existante. Un reçu différé à cette jonction
+empêche le pas suivant. Les guides aux grilles identiques gardent leur
+chemin d'exécution commun.
+
+Les catégories couvrent une arrivée anticipée avec maintien, le pas
+décimal, un maintien qui force l'autre ordre, un refus de transaction
+et un croisement à la jonction physique. Les trajectoires restent celles
+des guides préparés. Le calendrier essaie aussi les ordres séquentiels
+admissibles. Ce périmètre est celui des scènes Studio fermées et d'un
+départ commun. Les décalages libres de départ relèvent d'un calendrier
+plus général.
+[Hönig et al., calendrier cinématique](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
+[Andreychuk et al., actions de durée indépendante](https://www.ijcai.org/proceedings/2019/0006.pdf) ·
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf)
+
+Les 74 CTests ciblés passent sur Windows et Linux x64. Les cinq
+catégories de qualification et deux régressions T85/T86 passent sous
+ASan et UBSan Linux. [Commandes de validation](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-mixed-resume"></a>
 

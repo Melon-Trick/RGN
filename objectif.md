@@ -72,6 +72,22 @@ donc le maintien des corps qui arrivent plus tôt. Les preuves de
 P02 motivent le contrôle de l'intervalle continu. La réutilisation
 des reçus existants évite un second propriétaire des phases.
 
+### P04 — Fenêtres de vérification et maintiens terminaux
+
+Le plus long guide fixe la fin du créneau. Préparer les maintiens avec
+le modèle hôte autorisé, sur l'état terminal du guide court. Conserver
+les durées et les jonctions du préfixe et remplacer ce préfixe à
+l'admission. Une hypothèse d'occupation statique après la dernière
+commande laisserait le corps sans autorité ni preuve de maintien.
+
+Un curseur par corps balaie les bornes, et les vues bornent la conversion
+des temps locaux. Le rejeu choisit un pas représentable qui reste sous
+le pas configuré et sous la prochaine borne. Un reçu différé à une
+transition bloque le pas suivant sans recompter la phase terminée.
+Conserver l'exécution existante pour les grilles identiques. Les sources
+de P02 justifient le contrôle d'intervalle, les attentes et la séparation
+des mouvements de durées différentes.
+
 ### Critères de fin
 
 1. Deux guides mixtes dont les bornes diffèrent traversent ensemble.
@@ -83,16 +99,13 @@ des reçus existants évite un second propriétaire des phases.
 4. Un refus de transaction ou un reçu différé à une jonction
    conserve l'atomicité. Rejouer les catégories T85 et T86.
 
-### Prochaine action
+### Validation et prochaine action
 
-La transaction P03 passe les quatre catégories directes dans
-65 CTests ciblés sur Windows et Linux x64. Les quatre catégories
-et deux régressions passent aussi sous ASan et UBSan Linux.
-[Périmètre qualifié](docs/studio.md#studio-staggered-phase-transaction)
+Les 74 CTests ciblés passent sur chaque plateforme Windows et Linux x64.
+Les cinq catégories de qualification et deux régressions passent sous
+ASan et UBSan Linux. Les corps terminent en un créneau quand les
+fenêtres sont compatibles. Un maintien qui obstrue l'autre guide
+impose le passage séquentiel dans l'ordre admissible.
+[Périmètre qualifié](docs/studio.md#studio-staggered-mixed-calendar)
 
-Raccorder la transaction de P03 aux guides. Balayer les prochaines
-bornes avec un curseur par corps et vérifier les traces en décalant
-leurs temps locaux. Construire le maintien terminal à partir de
-l'état et du modèle autorisés, sous le quota commun. Le rejeu doit
-proposer les transitions aux seules autorités qui ont atteint leur
-borne et attendre tous les reçus avant d'avancer l'horloge.
+Archiver T87 et ouvrir l'enveloppe mesurée de la première tranche.
