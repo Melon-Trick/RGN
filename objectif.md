@@ -5,79 +5,49 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T65 — Réduire la résidence des fenêtres Ground par corps
+## Tâche courante — T66 — Qualifier la préparation Volume depuis le binding généré
 
 ### Contexte et exigences
 
-U02, U07 et U08 demandent une navigation multi-agent et régionale
-sobre. Le [banc T64](docs/studio.md#studio-regional-population-scale)
-mesure 122 208 octets de fenêtres vivantes par corps Ground et
-384 en Volume, avec un pic de détail partagé stable. À 16 corps,
-les fenêtres Ground retiennent 1 955 328 octets.
+U05, U18, U19 et U21 demandent une API de navigation commune,
+avec des bindings Java vérifiables et des mondes sur support
+ou en volume. La [préparation Ground en Java](docs/build.md#java-ground-preparation)
+utilise déjà le contrat C et les appels FFM générés. Le
+[provider Volume](docs/kernel.md#volume-provider) et sa
+[recherche de mouvements](docs/kernel.md#volume-movement)
+ont leurs contrats C++ qualifiés.
 
-### P01 — Auditer la frontière entre échantillons, vues et baux
+### P01 — Réutiliser le noyau et le transport existants
 
-Le provider de Studio partage le maillage par tuile et construit
-une source Ground pour chaque fenêtre et corps. La fenêtre native
-garde ces sources avec le graphe joint, qui contrôle encore leurs
-révisions pendant l'exécution. Distinguer la table des états
-échantillonnés, son index, les ancres, le modèle, les données de
-recherche et les garanties nécessaires à l'autorité.
+Auditer les champs, les callbacks et la propriété de la
+préparation Ground avant de proposer la frontière Volume.
+Réutiliser le contrat généré pour les éléments communs.
+Les régions, ancres et variantes Volume restent explicites
+et les opérations physiques restent dans le noyau et l'hôte.
 
-Une vue sur des états immuables pourrait amortir la construction
-pour les corps compatibles. Elle doit préserver les identités,
-les variantes offertes, les modèles et la révision du sampler.
-Une libération après préparation demanderait une preuve distincte
-de validité et de durée de vie. Réduire le nombre d'échantillons
-changerait le graphe et pourrait retirer un chemin. Comparer
-ces options sur les mêmes mouvements et les mêmes refus avant
-de choisir l'implémentation.
-[Detour, contexte de requête](https://recastnav.com/classdtNavMeshQuery.html) ·
-[Botea et al., HPA*](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
-[Pivtoraiko et al.](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
-
-### P02 — Partager l'index des échantillons avec des vues ancrées
-
-Le noyau peut publier une table immuable et son index sous quota.
-Chaque vue ajoute ses ancres avant les échantillons, conserve
-les mêmes identités d'actions et vérifie à la fois la révision
-de la table et celle du sampler du corps. Les mouvements et
-les coûts restent propres à la vue. L'ordre des offres est
-préservé, y compris lorsque la portée numérique impose un
-parcours sans élagage.
-
-Studio construit un seul sampler de tuile selon le même profil
-et la même scène que les corps régionaux. Le sampler ne lit
-pas leur identité, leur pose courante ni leurs commandes.
-La table suit le bail du détail et le plafond de détail déjà
-existant. La vue possède le contrôle de révision par corps.
-Conserver les baux évite de dissocier les preuves de révision
-de leurs données. Cette optimisation concerne les offres
-identiques déclarées par l'hôte, avec un graphe intact.
-[Detour, contexte de requête](https://recastnav.com/classdtNavMeshQuery.html) ·
-[Botea et al., HPA*](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
-[Pivtoraiko et al.](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
+Un solveur Java dupliquerait les décisions physiques et les
+limites numériques. Une façade qui masquerait les paramètres
+Volume derrière ceux de Ground perdrait les distinctions de
+couverture et d'occupation. Une API C avec des records
+versionnés et des arènes bornées doit conserver ces
+distinctions et les échecs observables.
+[OpenJDK, guide jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Oracle, arènes Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
 
 ### Critères de fin
 
-1. Attribuer le coût par corps aux données de source et aux
-   baux, puis mesurer la réduction sur 3, 8 et 16 corps Ground.
-2. Préserver les chemins et reçus, les identités des ancres,
-   les variantes, l'expiration et les refus de quota.
-3. Mesurer les pics individuels et partagés, ainsi que le
-   coût de construction et de recherche avant et après.
-4. Rejouer les cas Ground, Volume et les régressions directes
-   de révision et de transfert sous Windows et Linux.
+1. Préparer depuis C et Java un trajet Volume avec le même
+   noyau, en conservant les ancres, les phases et le statut.
+2. Vérifier la parité sur un trajet direct, un détour et un
+   refus de couverture, de quota ou de données invalides.
+3. Prouver les limites et durées de vie des données hôtes
+   et des callbacks, y compris après fermeture ou révision.
+4. Générer et rejouer les tests ciblés Windows et Linux x64,
+   avec les régressions directes de préparation Ground.
 
-### Validation et prochaine action
+### Prochaine action
 
-L'[oracle natif](docs/kernel.md#ground-shared-sample-set) conserve
-l'ordre des états et des actions, les refus, les révisions
-et les deux quotas. Le [raccord Studio](docs/studio.md#studio-ground-shared-samples)
-réduit les fenêtres à 672 octets par corps et mesure le coût
-du détail partagé. Soixante contrôles ciblés passent par OS
-et huit cas passent sous ASan/UBSan Linux. Format et nommage
-vérifiés sur les sept fichiers C++.
-
-Consigner T65 et reprendre la parité de préparation
-Volume dans le binding généré.
+Auditer l'en-tête C, le générateur Gradle et le propriétaire
+du plan Ground. Suivre les données du provider Volume et
+identifier les représentations communes réutilisables.
