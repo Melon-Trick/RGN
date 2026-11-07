@@ -200,6 +200,23 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         nominal,
         observed
     };
+    // One immutable search state, with at most two inputs per member
+    // (hold/advance). Inline storage is O(G) for G members, bounded by the
+    // Studio host capacity. The snapshot uses the existing search byte quota.
+    struct SlotInputs {
+        std::optional<std::uint64_t> index;
+        double begin{}, end{};
+        std::array<std::uint64_t, capacity> progress{};
+        Observations before{};
+        std::array<std::array<std::optional<MovementCandidate>, 2>, capacity> candidates{};
+        std::optional<AvoidancePopulation> snapshot;
+
+        bool matches(const CoordinationSlot& slot) const noexcept {
+            return index == slot.index && begin == slot.begin && end == slot.end
+                   && std::ranges::equal(slot.progress,
+                                         std::span(progress).first(slot.progress.size()));
+        }
+    };
     Host& host;
     const PreviewScene& scene;
     const SourceRevision epoch;
@@ -218,6 +235,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     std::optional<CoordinationSchedule> schedule;
     std::unique_ptr<NavigationPlan> routePlan;
     std::unique_ptr<SearchQuery> calendarQuery;
+    SlotInputs* slotInputs{};
     std::size_t routeMember{};
     std::size_t windowSlot{};
     std::pmr::vector<SearchPathStep> path;
@@ -333,39 +351,94 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 MovementStatus::unsupported, MovementRefusal::capability, {}, prepared.statistics};
         return prepared;
     }
-    CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
-        auto before = host.observed();
-        std::array<std::optional<MovementCandidate>, capacity> candidates;
-        for (std::size_t i = 0; i < members; ++i) {
-            before[i].time = slot.begin;
-            before[i].state = at(i, slot.progress[i]);
-            const auto target = at(i, slot.progress[i] + slot.moves(i));
-            auto prepared = prepare(i, before[i].state, target, context);
-            if (!prepared.candidate)
-                return prepared.status == MovementStatus::refused
-                               || (prepared.status == MovementStatus::unsupported
-                                   && prepared.refusal == MovementRefusal::coverage)
-                           ? CoordinationSlotCheck{SearchSourceStatus::ready, false}
-                           : CoordinationSlotCheck{sourceStatus(prepared.status), false};
-            candidates[i] = std::move(prepared.candidate);
+    CoordinationSlotCheck
+    checkInputs(const CoordinationSlot& slot, WorkContext& context, SlotInputs& inputs) {
+        // O(G) key check, initialization and lookups per proposal. Fresh
+        // preparation is lazy, at most once per successful choice in this
+        // state. Neither preparation costs nor separation are included here.
+        if (!inputs.matches(slot)) {
+            inputs = {};
+            inputs.index = slot.index;
+            inputs.begin = slot.begin;
+            inputs.end = slot.end;
+            std::ranges::copy(slot.progress, inputs.progress.begin());
+            inputs.before = host.observed();
+            for (std::size_t i = 0; i < members; ++i) {
+                inputs.before[i].time = slot.begin;
+                inputs.before[i].state = at(i, slot.progress[i]);
+            }
         }
-        const auto snapshot = population(before, context);
-        if (!snapshot.population)
-            return {sourceStatus(populationStatus(snapshot.status)), false};
+        std::array<const MovementCandidate*, capacity> candidates{};
+        for (std::size_t i = 0; i < members; ++i) {
+            const auto advance = slot.moves(i);
+            auto& choice = inputs.candidates[i][advance];
+            if (!choice) {
+                const auto target = at(i, slot.progress[i] + advance);
+                const auto start = context.work.used();
+                auto prepared = prepare(i, inputs.before[i].state, target, context);
+                state.checkWork.preparation += context.work.used() - start;
+                if (!prepared.candidate)
+                    return prepared.status == MovementStatus::refused
+                                   || (prepared.status == MovementStatus::unsupported
+                                       && prepared.refusal == MovementRefusal::coverage)
+                               ? CoordinationSlotCheck{SearchSourceStatus::ready, false}
+                               : CoordinationSlotCheck{sourceStatus(prepared.status), false};
+                choice = std::move(prepared.candidate);
+            }
+            candidates[i] = &*choice;
+        }
+        if (!inputs.snapshot) {
+            const auto beforeSnapshot = context.work.used();
+            auto snapshot = population(inputs.before, context);
+            state.checkWork.snapshot += context.work.used() - beforeSnapshot;
+            if (!snapshot.population)
+                return {sourceStatus(populationStatus(snapshot.status)), false};
+            inputs.snapshot = std::move(snapshot.population);
+        }
         std::array<std::optional<CandidateTrace>, capacity> traces;
         for (std::size_t i = 0; i < members; ++i)
             traces[i].emplace(*model, *candidates[i], context);
         const auto phases = memberRecords(members, [&](std::size_t i) {
             return CoordinatedPhase{
-                i, before[i], *candidates[i], *traces[i], options.trackingError};
+                i, inputs.before[i], *candidates[i], *traces[i], options.trackingError};
         });
+        const auto beforeSeparation = context.work.used();
         const auto proof = verifyCoordinatedPhases(
-            *snapshot.population, std::span(phases).first(members), options.separation, context);
+            *inputs.snapshot, std::span(phases).first(members), options.separation, context);
+        state.checkWork.separation += context.work.used() - beforeSeparation;
         if (proof.status == MovementStatus::unsupported
             && proof.refusal == MovementRefusal::coverage)
             return {SearchSourceStatus::ready,
                     false}; // Complete population; this slot was not proved.
         return {sourceStatus(proof.status), proof.status == MovementStatus::ready};
+    }
+    CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
+        if (slotInputs) {
+            if (!context.work.consume(members))
+                return {SearchSourceStatus::workLimit, false};
+            return checkInputs(slot, context, *slotInputs);
+        }
+        SlotInputs local;
+        return checkInputs(slot, context, local);
+    }
+
+    SearchReport advanceCalendar() {
+        if (!options.reuseSlotInputs)
+            return calendarQuery->advance(settings.searchExpansionsPerTick);
+        SlotInputs inputs;
+        // The search is synchronous on the Studio owner thread. The model,
+        // hosts, routes and physical world stay fixed during this call; the
+        // schedule checks scene revision around every callback. The snapshot
+        // is released while its search allocator is still alive, even on failure.
+        struct Reset {
+            SlotInputs*& active;
+            ~Reset() {
+                active = nullptr;
+            }
+        };
+        slotInputs = &inputs;
+        const Reset reset{slotInputs};
+        return calendarQuery->advance(settings.searchExpansionsPerTick);
     }
 
     void plan() {
@@ -528,7 +601,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             buildCalendar();
             return;
         }
-        state.calendar = calendarQuery->advance(settings.searchExpansionsPerTick);
+        state.calendar = advanceCalendar();
         if (state.calendar.status == SearchStatus::inProgress)
             return;
         if (state.calendar.status != SearchStatus::found) {

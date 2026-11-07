@@ -1437,6 +1437,17 @@ Le banc Studio compare les créneaux, le travail et la mémoire
 des modes individuel, standard, déclaré et automatique sur la
 même scène.
 
+Pour T53, garder le filtre Studio de T47. Comparer `subgroup`,
+`simultaneous-crossing`, `simultaneous-fallback` et
+`simultaneous-unshared` sur `rgn.studio-coordinated`.
+Rejouer `subgroup`, `simultaneous-crossing`,
+`simultaneous-fallback`, `resources` et `planning` sous
+ASan/UBSan.
+Pour isoler le coût CPU, les modes `subgroup-shared N` et
+`subgroup-unshared N` répètent seulement le même parcours
+automatique. Ils écrivent les compteurs sur stdout. Une
+capture perf reste optée et bornée dans l'arbre de test.
+
 Pour T50, garder le filtre et les cibles Studio de T47.
 Rejouer les cinq catégories `three-*` dans
 `rgn.studio-coordinated-sanitized` sous Linux. Les scénarios

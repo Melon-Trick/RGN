@@ -3,6 +3,7 @@
 #include "navigation/coordinated_control.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
@@ -585,7 +586,7 @@ void crossing() {
     }
 }
 
-void simultaneousCrossing(bool conflict) {
+void simultaneousCrossing(bool conflict, bool reuse = true) {
     Scene scene;
     if (conflict) {
         scene.definition.spawn.z = 8;
@@ -598,6 +599,7 @@ void simultaneousCrossing(bool conflict) {
     }
     auto options = scene.settings;
     options.maximumSlots = 2;
+    options.reuseSlotInputs = reuse;
     for (const bool simultaneous : {false, true}) {
         options.simultaneous = simultaneous;
         QuotaResource memory{8 * 1024 * 1024, scene.memory};
@@ -627,6 +629,10 @@ void simultaneousCrossing(bool conflict) {
             static_cast<unsigned long long>(arrived.planningWork),
             static_cast<unsigned long long>(arrived.physicalWork),
             memory.peak());
+        std::printf("slot_work prep=%llu snapshot=%llu separation=%llu\n",
+                    static_cast<unsigned long long>(arrived.checkWork.preparation),
+                    static_cast<unsigned long long>(arrived.checkWork.snapshot),
+                    static_cast<unsigned long long>(arrived.checkWork.separation));
     }
     options.maximumSlots = 1;
     CoordinatedJourney tight(scene.scene, scene.profile, options, scene.memory);
@@ -818,7 +824,7 @@ void threeAgents(std::string_view mode) {
     require(memory.resident() == sceneBytes, "settled pilot returns its tracked allocations");
 }
 
-void subgroupJourney() {
+void subgroupJourney(std::optional<bool> profileReuse = {}) {
     Scene fixture;
     fixture.definition.spawn = {4, 4, 8};
     fixture.definition.goal = {12, 4, 8};
@@ -842,17 +848,28 @@ void subgroupJourney() {
         standard,
         declared,
         automatic,
-        individual
+        individual,
+        automaticUnshared
     };
-    for (const auto policy :
-         {Policy::standard, Policy::declared, Policy::automatic, Policy::individual}) {
-        const bool subgroup = policy == Policy::declared || policy == Policy::automatic;
+    CoordinatedJourneyReport shared{};
+    std::uint64_t sharedPlanning{};
+    for (const auto policy : {Policy::standard,
+                              Policy::declared,
+                              Policy::automatic,
+                              Policy::individual,
+                              Policy::automaticUnshared}) {
+        const bool automatic = policy == Policy::automatic || policy == Policy::automaticUnshared;
+        if (profileReuse
+            && policy != (*profileReuse ? Policy::automatic : Policy::automaticUnshared))
+            continue;
+        const bool subgroup = policy == Policy::declared || automatic;
         const bool individual = policy == Policy::individual;
         options.maximumSlots = individual ? 4 : 3;
         options.simultaneous = !individual;
         options.subgroups = policy == Policy::declared ? std::vector<CoordinationSubgroup>{{0b101}}
                                                        : std::vector<CoordinationSubgroup>{};
-        options.maximumAutomaticSubgroups = policy == Policy::automatic ? 3 : 0;
+        options.maximumAutomaticSubgroups = automatic ? 3 : 0;
+        options.reuseSlotInputs = policy != Policy::automaticUnshared;
         QuotaResource memory{8 * 1024 * 1024, fixture.memory};
         CoordinatedJourney journey(fixture.scene, fixture.profile, options, memory);
         prepare(journey);
@@ -920,14 +937,48 @@ void subgroupJourney() {
                     && result.observations[0].state.position == fixture.definition.goal
                     && result.observations[1].state.position == options.secondGoal
                     && result.observations[2].state.position == options.third->goal,
-                "the four policies confirm the same goals with their expected slot counts");
-        std::printf("subgroup_policy=%d slots=%zu nav=%llu host=%llu peak_window=%zu peak=%zu\n",
-                    static_cast<int>(policy),
-                    result.settledSlots,
-                    static_cast<unsigned long long>(result.planningWork),
-                    static_cast<unsigned long long>(result.physicalWork),
-                    result.peakWindowBytes,
-                    memory.peak());
+                "the policies confirm the same goals with their expected slot counts");
+        if (policy == Policy::automatic) {
+            shared = result;
+            sharedPlanning = planned.planningWork;
+        }
+        if (policy == Policy::automaticUnshared && !profileReuse) {
+            require(shared.planningWork < result.planningWork
+                        && shared.checkWork.preparation < result.checkWork.preparation
+                        && shared.checkWork.snapshot < result.checkWork.snapshot
+                        && shared.checkWork.separation == result.checkWork.separation
+                        && shared.physicalWork == result.physicalWork
+                        && shared.peakWindowBytes <= result.peakWindowBytes,
+                    "state-local sharing saves preparation without reusing group proofs");
+        }
+        std::printf(
+            "subgroup_policy=%d slots=%zu nav=%llu host=%llu peak_search=%zu peak_window=%zu peak=%zu\n",
+            static_cast<int>(policy),
+            result.settledSlots,
+            static_cast<unsigned long long>(result.planningWork),
+            static_cast<unsigned long long>(result.physicalWork),
+            result.calendar.statistics.peakBytes,
+            result.peakWindowBytes,
+            memory.peak());
+        std::printf("slot_work prep=%llu snapshot=%llu separation=%llu\n",
+                    static_cast<unsigned long long>(result.checkWork.preparation),
+                    static_cast<unsigned long long>(result.checkWork.snapshot),
+                    static_cast<unsigned long long>(result.checkWork.separation));
+    }
+    if (profileReuse)
+        return;
+    auto tightProfile = fixture.profile;
+    tightProfile.navigationWork = sharedPlanning;
+    for (const bool reuse : {false, true}) {
+        options.reuseSlotInputs = reuse;
+        CoordinatedJourney journey(fixture.scene, tightProfile, options, fixture.memory);
+        prepare(journey);
+        const auto result = journey.report();
+        require(result.physicalWork == 0
+                    && (reuse ? result.phase == JourneyPhase::ready
+                              : result.phase == JourneyPhase::failed
+                                    && result.execution.movement == MovementStatus::workLimit),
+                "sharing respects the same grant and a quota refusal cannot publish a command");
     }
 }
 
@@ -1088,15 +1139,20 @@ void planningSlices() {
     require(journey.report().phase == JourneyPhase::ready && calendarAdvanced,
             "the window can observe calendar progress before a complete proposal");
 
+    const auto beginCalendar = [](CoordinatedJourney& subject) {
+        subject.plan();
+        for (unsigned i = 0; i < 1000 && subject.report().phase == JourneyPhase::planning
+                             && subject.report().calendar.statistics.expansions == 0;
+             ++i)
+            subject.step();
+        const auto report = subject.report();
+        require(report.phase == JourneyPhase::planning
+                    && report.calendar.statistics.expansions == 1,
+                "a live calendar has completed its first expansion");
+        return report;
+    };
     CoordinatedJourney cancelled(scene.scene, scene.profile, scene.settings, scene.memory);
-    cancelled.plan();
-    for (unsigned i = 0; i < 1000 && cancelled.report().phase == JourneyPhase::planning
-                         && cancelled.report().calendar.statistics.expansions == 0;
-         ++i)
-        cancelled.step();
-    const auto before = cancelled.report();
-    require(before.phase == JourneyPhase::planning && before.calendar.statistics.expansions == 1,
-            "a live calendar exists before cancellation");
+    const auto before = beginCalendar(cancelled);
     cancelled.interrupt();
     cancelled.step();
     const auto after = cancelled.report();
@@ -1113,6 +1169,8 @@ void planningSlices() {
             "cancelling a route reports the terminal status of the active search");
 
     CoordinatedJourney stale(scene.scene, scene.profile, scene.settings, scene.memory);
+    CoordinatedJourney staleCalendar(scene.scene, scene.profile, scene.settings, scene.memory);
+    const auto oldCalendar = beginCalendar(staleCalendar);
     stale.plan();
     stale.step();
     require(stale.report().routes[0].status == SearchStatus::inProgress
@@ -1121,11 +1179,16 @@ void planningSlices() {
     scene.scene =
         PreviewScene(scene.definition, {scene.ground, scene.volume}, {1, 2}, scene.memory);
     stale.step();
+    staleCalendar.step();
     require(stale.report().phase == JourneyPhase::failed
                 && stale.report().execution.movement == MovementStatus::stale
                 && stale.report().routes[0].status == SearchStatus::stale
                 && stale.report().physicalWork == 0,
             "revision fences a live provider query before the next search slice");
+    const auto expired = staleCalendar.report();
+    require(expired.phase == JourneyPhase::failed && expired.calendar.status == SearchStatus::stale
+                && expired.planningWork == oldCalendar.planningWork && expired.physicalWork == 0,
+            "revision retires a live calendar before it can reuse prepared inputs");
 }
 
 void windowControls() {
@@ -1182,7 +1245,23 @@ void windowControls() {
 
 int main(int argc, char** argv) {
     try {
-        const std::string_view mode = argc == 2 ? argv[1] : "";
+        const std::string_view mode = argc >= 2 ? argv[1] : "";
+        if (mode == "subgroup-shared" || mode == "subgroup-unshared") {
+            unsigned repetitions{};
+            if (argc != 3)
+                return 2;
+            const std::string_view input(argv[2]);
+            const auto parsed =
+                std::from_chars(input.data(), input.data() + input.size(), repetitions);
+            if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size()
+                || !repetitions)
+                return 2;
+            for (unsigned trial = 0; trial < repetitions; ++trial)
+                subgroupJourney(mode == "subgroup-shared");
+            return 0;
+        }
+        if (argc != 2)
+            return 2;
         if (mode == "crossing")
             crossing();
         else if (mode == "blocked")
@@ -1191,7 +1270,10 @@ int main(int argc, char** argv) {
             simultaneousCrossing(false);
         else if (mode == "simultaneous-fallback")
             simultaneousCrossing(true);
-        else if (mode == "simultaneous-blocked")
+        else if (mode == "simultaneous-unshared") {
+            simultaneousCrossing(false, false);
+            simultaneousCrossing(true, false);
+        } else if (mode == "simultaneous-blocked")
             blocked(true);
         else if (mode == "interruption")
             interruption();

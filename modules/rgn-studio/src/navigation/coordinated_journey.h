@@ -24,6 +24,11 @@ struct CoordinatedJourneySettings {
     std::optional<CoordinationEndpoints> third{};
     std::vector<CoordinationSubgroup> subgroups{};
     std::uint64_t maximumAutomaticSubgroups{};
+    bool reuseSlotInputs{true};
+};
+
+struct CoordinationCheckWork {
+    std::uint64_t preparation{}, snapshot{}, separation{};
 };
 
 struct CoordinatedJourneyReport : CoordinationInspection {
@@ -31,6 +36,7 @@ struct CoordinatedJourneyReport : CoordinationInspection {
     std::array<MovementObservation, studioCoordinationCapacity> observations;
     ExecutionProblem execution;
     std::uint64_t planningWork, physicalWork;
+    CoordinationCheckWork checkWork{};
     std::array<std::size_t, studioCoordinationCapacity> routeBytes{};
     std::size_t peakWindowBytes{};
 };

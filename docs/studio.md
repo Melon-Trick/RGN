@@ -3357,6 +3357,84 @@ le rejeu sous quota et révision. Formatage et nommage des
 sept fichiers C++ modifiés vérifiés. La qualification physique
 reste celle du pilote Volume à trois membres.
 
+<a id="studio-slot-input-reuse"></a>
+
+### Préparation partagée dans un état du calendrier — T53
+
+Le pilote garde un seul ensemble d'entrées de créneau pendant
+un appel synchrone à la recherche. La clé comprend l'indice,
+l'intervalle et toute la progression. Le corps, le modèle,
+le monde et la révision restent fixes pendant cet appel du
+propriétaire Studio. Le calendrier vérifie la révision
+autour des callbacks. Un autre état ou le retour au pilote
+libère l'instantané avant de rendre l'allocateur de recherche.
+
+La préparation paresseuse réutilise les phases réussies
+d'avance et de maintien par membre et le même instantané
+d'observations. Les refus restent des résultats de l'appel
+qui les a produits. Chaque combinaison garde ses traces et
+sa preuve de séparation. L'exécution reconstruit ses preuves
+sur les observations courantes et règle toujours les reçus.
+La préparation anticipée paierait des choix inutilisés.
+Une table multi-états étendrait la résidence et l'invalidation.
+[Standley](https://trevorstandley.com/papers/Standley_AAAI10.pdf) ·
+[Bohlin et Kavraki](https://kavrakilab.rice.edu/publications/bohlin-kavraki2000path-planning-using.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+Pour G membres et P propositions consécutives dans un état,
+le partage ajoute O(P × G) travail de clé et de consultation.
+Il retient O(G) entrées en ligne, bornées par la capacité
+Studio, et un instantané alloué sous le quota d'octets de
+recherche existant. Au plus 2G choix réussis sont préparés
+par état visité, hors refus. Les coûts du modèle, de
+l'instantané et des preuves de séparation restent distincts.
+Le mode partagé est le défaut du pilote et se désactive par
+`reuseSlotInputs` pour comparer exactement les mêmes choix.
+
+| Volume, politique | Partage | Préparation | Instantané | Séparation | Navigation totale | Physique | Créneaux |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Automatique, trois membres | Désactivé | 1 008 | 432 | 2 088 | 4 182 | 4 008 | 2 |
+| Automatique, trois membres | Activé | 308 | 72 | 2 088 | 3 194 | 4 008 | 2 |
+| Simultané, paire séparée | Désactivé | 112 | 48 | 140 | 597 | 1 317 | 1 |
+| Simultané, paire séparée | Activé | 56 | 12 | 140 | 513 | 1 317 | 1 |
+| Simultané, paire en conflit | Désactivé | 196 | 84 | 415 | 1 017 | 2 596 | 2 |
+| Simultané, paire en conflit | Activé | 140 | 48 | 415 | 939 | 2 596 | 2 |
+
+Les trois premières colonnes de travail sont des parties du
+grant navigation. Les crédits physiques couvrent l'admission,
+l'avance et les reçus. Le pic PMR global du banc à trois
+reste à 144 004 octets, celui de la fenêtre à 131 168 octets
+et celui du calendrier à 4 116 octets. Ces compteurs
+excluent la pile, le RSS et le rendu.
+
+Les compteurs concordent sous Windows et Linux. Dans le
+banc à trois, le grant exact du mode partagé admet le plan.
+Le même grant échoue sans partage avant tout effet physique.
+Une révision publiée entre deux tranches arrête le calendrier
+en cours sans préparation supplémentaire. Les 85 régressions
+Studio ciblées passent sur les deux systèmes. Les cinq cas
+ASan/UBSan couvrent les sous-groupes, la paire séparée, la
+paire en conflit, les ressources et la recherche par tranches.
+Clang-format et clang-tidy couvrent les trois fichiers C++
+modifiés.
+
+Sous WSL, GCC 13.3 Debug, cinq passages intercalés de 96
+répétitions donnent une médiane de CPU utilisateur de
+811,69 ms sans partage et 777,13 ms avec partage (−4,3 %).
+Les plages se recouvrent (783,80–841,59 et 716,12–796,97 ms).
+Ces temps incluent la scène, la recherche et l'exécution.
+Ils ne qualifient pas une performance Release.
+
+Deux captures optées de 160 répétitions utilisent
+`perf record` avec `cpu-clock:u`, 199 Hz, piles DWARF de
+4 096 octets et limite de 4 Mio par capture. La présence
+inclusive de `prepareMovement` passe de 8,3 % à 2,7 % du
+poids échantillonné. Celle de `verifyGroup` est de 14,2 %
+sans partage et 14,1 % avec partage. Ces poids couvrent
+le parcours entier et peuvent se recouvrir. Les mesures
+et les FlameGraphs locaux occupent 2,6 Mo dans
+`build/gradle/products/rgn-studio/native/Linux/t53-slot-inputs`.
+
 <a id="external-force-admission"></a>
 
 ### Commandes physiques face à un voisin indépendant — T21b/D109
