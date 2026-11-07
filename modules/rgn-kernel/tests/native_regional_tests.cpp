@@ -1652,7 +1652,8 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
     };
     const auto refine = [&](std::size_t index,
                             std::size_t cap,
-                            const RegionalStoppedDeparture* departure = nullptr) {
+                            const RegionalStoppedDeparture* departure = nullptr,
+                            std::pmr::memory_resource* windowMemory = nullptr) {
         return builder.refineRegional(*repair,
                                       route,
                                       path,
@@ -1661,7 +1662,8 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
                                       {65, ++windowRevision},
                                       {windowBytes, cap},
                                       memory,
-                                      departure);
+                                      departure,
+                                      windowMemory);
     };
     const auto prepare = [&](std::size_t index,
                              std::size_t cap,
@@ -1779,6 +1781,36 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
         ++topology.version.revision;
         require(select(departure.anchor) == SearchStatus::found,
                 "restore covered alternate suffix");
+
+        TrackingResource windows;
+        {
+            auto partitioned = refine(0, windowBytes, &departure, &windows);
+            require(partitioned.report().phase == NavigationPhase::planning
+                        && partitioned.regionalResidentBytes() != 0
+                        && windows.live == partitioned.regionalResidentBytes() && memory.live == 0,
+                    "stopped refinement keeps its regional lease separate from search records");
+            require(partitioned.advance(1).phase != NavigationPhase::failed && memory.live > 0
+                        && windows.live == partitioned.regionalResidentBytes(),
+                    "the first slice charges search records to the planning resource");
+            ++topology.version.revision;
+            require(partitioned.advance(1).problem.issue == NavigationIssue::stale
+                        && !partitioned.takePlan() && partitioned.regionalResidentBytes() == 0
+                        && windows.live == 0 && memory.live == 0,
+                    "a changed topology retires the unpublished window and search together");
+        }
+        require(select(departure.anchor) == SearchStatus::found,
+                "select the same destination in the current revision after invalidation");
+        auto separatePlan = refine(0, windowBytes, &departure, &windows);
+        require(separatePlan.advance(4096).phase == NavigationPhase::ready,
+                "finish a stopped refinement with separate window storage");
+        const auto bytes = separatePlan.regionalResidentBytes();
+        auto taken = separatePlan.takePlan();
+        require(taken && bytes > 0 && windows.live == bytes
+                    && separatePlan.regionalResidentBytes() == 0,
+                "transferring the plan moves its lease without duplicating it");
+        taken.reset();
+        require(windows.live == 0 && memory.live == 0,
+                "retiring the transferred plan releases both allocations");
     }
 
     auto restart = prepare(0, windowBytes, &departure);

@@ -177,6 +177,10 @@ RegionalRouteRefinement::RegionalRouteRefinement(RegionalRouteRepair& repair,
                                                  NavigationBuild build) noexcept
     : repair_(repair), revision_(revision), edge_(edge), build_(std::move(build)) {}
 
+std::size_t RegionalRouteRefinement::regionalResidentBytes() const noexcept {
+    return build_.plan ? build_.plan->regionalResidentBytes() : 0;
+}
+
 NavigationReport RegionalRouteRefinement::report() const noexcept {
     if (!build_.plan)
         return failed(build_.problem.issue == NavigationIssue::none
@@ -209,7 +213,8 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                                   SourceRevision windowRevision,
                                   RegionalRefinementLimits limits,
                                   std::pmr::memory_resource& memory,
-                                  const RegionalStoppedDeparture* departure) const {
+                                  const RegionalStoppedDeparture* departure,
+                                  std::pmr::memory_resource* windowMemory) const {
     const auto failure = [&](NavigationProblem problem) {
         return RegionalRouteRefinement(repair, search.revision, {}, {problem, {}});
     };
@@ -259,8 +264,11 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
             return failure({NavigationIssue::invalidInput});
         if (step.status != Status::ready)
             return failure(sourceProblem(step.status));
-        auto loaded = RegionalMovementWindow::build(
-            provider, *step.request, limits.maximumLoadBytes, repair.work_, memory);
+        auto loaded = RegionalMovementWindow::build(provider,
+                                                    *step.request,
+                                                    limits.maximumLoadBytes,
+                                                    repair.work_,
+                                                    windowMemory ? *windowMemory : memory);
         if (fault_)
             return failure({NavigationIssue::invalidInput});
         if (repair.revision() != search.revision)

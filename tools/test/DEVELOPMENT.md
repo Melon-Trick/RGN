@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour le raccord de raffinement T43, reconstruire
+`rgn.native-regional-contracts` et `rgn.studio-force-regional` sur
+Windows et Linux. Cibler `^rgn[.]native-regional-(restart-|repair-)`
+et `^rgn[.]studio-force-regional-(ground-course-|course-|passage-|native-details$)`.
+Sous ASan/UBSan, lancer `restart-refusals` dans
+`rgn.native-regional-sanitized` et `ground-course-residence`,
+`ground-course-unknown` dans `rgn.studio-force_regional-sanitized`.
+
 T42 reconstruit `rgn.studio-force-regional`, `rgn.studio-coordinated`,
 `rgn.studio-settings` et `rgn.studio` dans les arbres Windows et Linux.
 Cibler `^rgn[.]studio-(force-regional-|coordinated-|settings$|help$)`.

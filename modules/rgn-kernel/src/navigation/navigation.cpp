@@ -136,6 +136,9 @@ public:
     NavigationReport report() const noexcept override {
         return report_;
     }
+    std::size_t regionalResidentBytes() const noexcept override {
+        return regional_ ? regional_->residentBytes() : 0;
+    }
     bool current() const noexcept {
         return world_.revision() == worldRevision_ && source_->revision() == sourceRevision_;
     }

@@ -39,6 +39,24 @@ engagés continuent à s'appliquer sur les deux suffixes.
 [Detour](https://recastnav.com/classdtNavMesh.html) ·
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P02 — Conserver la preuve d'itinéraire et les quotas distincts
+
+Studio résout actuellement les étapes puis construit directement
+leurs plans régionaux. Le départ arrêté du noyau appartient au
+raffinement qui vérifie aussi la révision de la topologie. Raccorder
+les passages existants à ce raffinement avant de lui confier les
+deux arrêts. Il accepte la ressource des fenêtres séparément de
+celle de la recherche. La fenêtre en préparation garde son bail
+et sa mesure jusqu'au transfert ou au refus.
+
+Un quota unique changerait la pression exercée par la recherche
+sur la résidence régionale. Un départ arrêté ajouté directement
+à la construction d'une fenêtre perdrait la preuve du suffixe.
+Le choix reprend les trois références de P01 pour la durée de
+vie des tuiles, l'invalidation des plans et le maintien des
+autorisations pendant les reçus. Le corpus T42 vérifie la parité
+de résidence et T28d exerce la séparation des ressources.
+
 ### Critères de fin
 
 1. Ground et Volume règlent l'arrêt commun, prennent un passage
@@ -51,6 +69,8 @@ engagés continuent à s'appliquer sur les deux suffixes.
 
 ### Prochaine action
 
-Auditer les entrées de `RegionalStoppedDeparture` et les reçus
-exposés par le repli coordonné. Identifier les ancres et le
-calendrier nécessaires au premier suffixe alternatif.
+Le [raccord au raffinement révisé](docs/studio.md#studio-regional-versioned-refinement)
+est en place. Garder les deux exécutions interrompues jusqu'à la
+capture de leurs départs validés. Relier les états arrêtés au
+premier passage alternatif avec des ancres déclarées par l'hôte,
+puis engager un nouveau calendrier une fois les deux plans prêts.

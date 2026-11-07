@@ -81,6 +81,8 @@ public:
 
     NavigationReport report() const noexcept;
     NavigationReport advance(std::uint64_t maximumExpansions);
+    // Retained window payload while the refinement owns its plan.
+    std::size_t regionalResidentBytes() const noexcept;
     [[nodiscard]] std::unique_ptr<NavigationPlan> takePlan() noexcept;
 
 private:

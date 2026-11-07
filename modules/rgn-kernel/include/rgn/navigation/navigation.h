@@ -109,6 +109,10 @@ public:
     // failed noncommitted attempts preserve the previous proposal, unless the
     // owner is cancelled, stale or reentered. No host effects or implicit retry.
     virtual const MovementSequence* prepared() const noexcept = 0;
+    // Live bytes of the regional window while owned by this plan.
+    virtual std::size_t regionalResidentBytes() const noexcept {
+        return 0;
+    }
     virtual NavigationSmoothing
     smooth(const SmoothingRegistry&, SmoothingPermissions, SourceRevision, WorkBudget&) = 0;
     // Regional plans keep the sequence and window together through execution.
@@ -397,6 +401,8 @@ public:
     // plan. Use the same body/world and cumulative grant as the repair view.
     // With a stopped departure, index must be zero. The first plan binds a
     // fresh host admission to the observed stop and a distinct execution ID.
+    // When supplied, windowMemory backs the lease and outlives its last owner.
+    // The primary resource still serves lookup and the physical search/plan.
     // No search advance, exclusion, retry or actuation is implicit.
     [[nodiscard]] RegionalRouteRefinement
     refineRegional(RegionalRouteRepair&,
@@ -407,7 +413,8 @@ public:
                    SourceRevision windowRevision,
                    RegionalRefinementLimits,
                    std::pmr::memory_resource&,
-                   const RegionalStoppedDeparture* = nullptr) const;
+                   const RegionalStoppedDeparture* = nullptr,
+                   std::pmr::memory_resource* windowMemory = nullptr) const;
     // Requires real owners for current world, snapshot and retained native/source
     // inputs. No default quotas/registry fallback. Common/profile config is copied.
     NavigationSessionBuild buildSession(MovementState initial,

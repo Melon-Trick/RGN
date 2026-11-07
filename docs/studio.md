@@ -2743,6 +2743,22 @@ Le mode régional
 de l'aperçu réserve la géométrie complète au rendu et à la physique.
 Il charge uniquement le détail de navigation emprunté par les fenêtres.
 
+<a id="studio-regional-versioned-refinement"></a>
+
+Le conducteur passe les deux itinéraires et leurs étapes au
+raffinement régional du noyau. Une vue par agent lie chaque étape
+au graphe et au monde utilisés par la recherche. Les fenêtres ont
+leur propre ressource PMR et leur résidence est comptée pendant la
+préparation. Avant d'engager les deux propriétaires d'un créneau,
+le conducteur revalide les deux vues. Le même chemin de préparation
+pourra recevoir les départs arrêtés du lot T43. Les sept tests du
+noyau et les seize régressions Studio passent sur Windows et Linux.
+Les trois cas ciblés passent sous ASan/UBSan. Le pic régional du
+banc Ground reste à 53 760 octets sur deux et huit passages.
+Le scénario desktop avec reçu retardé confirme les deux arrivées
+sur Windows et Linux. L'audit de nommage couvre les six fichiers
+C++ modifiés sans diagnostic.
+
 Une requête locale peut rester en cours après une tranche
 d'expansions. Le conducteur garde une requête active et son bail,
 sous le budget cumulé, pendant que les deux corps restent au repos.

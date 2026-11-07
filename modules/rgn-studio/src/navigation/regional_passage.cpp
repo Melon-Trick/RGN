@@ -7,7 +7,8 @@
 #include "frame_clock.h"
 #include "simulation/force_permit_coordination.h"
 #include <rgn/planning/coordination_schedule.h>
-#include <rgn/planning/regional_route.h>
+#include <rgn/navigation/regional_route.h>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -56,6 +57,27 @@ Status proofFailure(MovementStatus status) noexcept {
         default:
             return Status::invalid;
     }
+}
+
+ExecutionProblem refinementFailure(const NavigationReport& report) noexcept {
+    const auto& issue = report.problem;
+    if (issue.movement != MovementStatus::ready)
+        return failed(issue.movement, issue.refusal);
+    if (issue.issue == NavigationIssue::stale || issue.source == Status::stale
+        || report.search.status == SearchStatus::stale)
+        return failed(MovementStatus::stale);
+    if (issue.issue == NavigationIssue::workLimit || issue.source == Status::workLimit
+        || report.search.status == SearchStatus::workLimit)
+        return failed(MovementStatus::workLimit);
+    if (issue.issue == NavigationIssue::memoryLimit || issue.source == Status::memoryLimit
+        || report.search.status == SearchStatus::memoryLimit)
+        return failed(MovementStatus::memoryLimit);
+    if (issue.source == Status::missingData || report.search.status == SearchStatus::missingData)
+        return failed(MovementStatus::missingData);
+    if (issue.issue == NavigationIssue::allocationFailure
+        || issue.source == Status::allocationFailure)
+        return failed(MovementStatus::allocationFailure);
+    return failed(MovementStatus::refused);
 }
 
 JourneySettings passageProfile(const RegionalPassageSettings& demo, SceneDomain domain) {
@@ -155,6 +177,7 @@ struct Actor {
     std::optional<MovementExecution> route, hold;
     std::array<std::optional<MovementCandidate>, legsPerBody> candidates;
     PassageRoute topology;
+    std::optional<RegionalRouteRepair> repair;
     std::pmr::vector<SearchPathStep> path;
     std::unique_ptr<SearchQuery> search;
     SearchReport itinerary{};
@@ -237,7 +260,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
         return {actors[0].host.snapshot(), actors[1].host.snapshot()};
     }
     std::size_t resident() const noexcept {
-        std::size_t total = planningWindowBytes;
+        std::size_t total = refinement ? refinement->regionalResidentBytes() : 0;
         for (const auto& actor : actors)
             if (actor.route)
                 total += actor.route->regionalResidentBytes();
@@ -378,8 +401,8 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::array<Actor, members> actors;
     WorkBudget navigation, physics, fallback, receiptWork;
     WorkContext physical;
-    std::unique_ptr<NavigationPlan> passagePlan;
-    std::size_t plannedLegs{}, planningWindowBytes{};
+    std::optional<RegionalRouteRefinement> refinement;
+    std::size_t plannedLegs{};
     std::pmr::vector<std::byte> scratch;
     std::optional<AvoidancePopulation> snapshot;
     std::optional<ForceRegionalPeerProof> regionalProof;
@@ -443,9 +466,16 @@ bool RegionalPassage::Run::selectItinerary(std::size_t member) {
     // Keep the same bounded search and cumulative grant across frame slices.
     // O(1) control state per actor; the shared search owns its capped records.
     if (!actor.search) {
+        actor.repair.emplace(actor.topology,
+                             actor.world,
+                             actor.host.snapshot().body,
+                             config,
+                             SourceRevision{113 + member, 1},
+                             std::span<RegionalRouteEdge>{},
+                             navigation);
         SearchRegistry registry;
         auto query = registry.create(
-            profile.strategy, actor.topology, {0}, navigation, profile.searchLimits, memory);
+            profile.strategy, *actor.repair, {0}, navigation, profile.searchLimits, memory);
         if (!query.query) {
             refuse(navigation.exhausted() ? MovementStatus::workLimit : MovementStatus::refused);
             return false;
@@ -501,8 +531,7 @@ void RegionalPassage::Run::planPassage() {
 }
 
 void RegionalPassage::Run::discardPlans() noexcept {
-    passagePlan.reset();
-    planningWindowBytes = 0;
+    refinement.reset();
     for (auto& actor : actors) {
         actor.route.reset(); // Only called before either planned route owns a body.
         actor.candidates = {};
@@ -530,78 +559,58 @@ bool RegionalPassage::Run::loadLeg(std::size_t member, std::size_t leg) {
         refuse(MovementStatus::memoryLimit);
         return false;
     }
-    const auto input = resolveRegionalStep(actor.topology,
-                                           actor.itinerary,
-                                           actor.path,
-                                           first + leg,
-                                           body,
-                                           window(member, first + leg),
-                                           profile.checks.maximumBytes,
-                                           navigation,
-                                           memory);
-    if (!input.request) {
-        refuse(input.status == Status::workLimit     ? MovementStatus::workLimit
-               : input.status == Status::memoryLimit ? MovementStatus::memoryLimit
-                                                     : MovementStatus::stale);
+    refinement.emplace(builder.refineRegional(
+        *actor.repair,
+        actor.itinerary,
+        actor.path,
+        first + leg,
+        actor.regions,
+        window(member, first + leg),
+        {profile.checks.maximumBytes, std::min(remaining, demo.maximumWindowBytes)},
+        memory,
+        nullptr,
+        &regionalMemory));
+    const auto report = refinement->report();
+    if (report.phase == NavigationPhase::failed) {
+        fail(regionalMemory.exhausted() && !regionalMemory.allocationFailed()
+                 ? failed(MovementStatus::memoryLimit)
+                 : refinementFailure(report));
         return false;
     }
-    auto loaded = RegionalMovementWindow::build(actor.regions,
-                                                *input.request,
-                                                std::min(remaining, demo.maximumWindowBytes),
-                                                navigation,
-                                                regionalMemory);
-    if (!loaded.window) {
-        refuse(loaded.status == Status::memoryLimit
-                       || (regionalMemory.exhausted() && !regionalMemory.allocationFailed())
-                   ? MovementStatus::memoryLimit
-               : loaded.status == Status::workLimit ? MovementStatus::workLimit
-                                                    : MovementStatus::refused);
-        return false;
-    }
-    const auto bytes = loaded.window->residentBytes();
-    auto built = builder.buildRegional(std::move(*loaded.window), navigation, memory);
-    if (!built.plan) {
-        refuse(navigation.exhausted() ? MovementStatus::workLimit : MovementStatus::refused);
-        return false;
-    }
-    passagePlan = std::move(built.plan);
-    planningWindowBytes = bytes;
     peakResident = std::max(peakResident, resident());
     return true;
 }
 
 bool RegionalPassage::Run::planLeg(std::size_t member, std::size_t leg) {
-    if (!passagePlan && !loadLeg(member, leg))
+    if (!refinement && !loadLeg(member, leg))
         return false;
-    const auto report = passagePlan->advance(profile.searchExpansionsPerTick);
+    const auto report = refinement->advance(profile.searchExpansionsPerTick);
+    peakResident = std::max(peakResident, resident());
     if (report.phase == NavigationPhase::planning)
         return false;
-    if (report.phase != NavigationPhase::ready || passagePlan->prepared()->phases().size() != 1) {
-        fail(report.problem.movement != MovementStatus::ready
-                 ? failed(report.problem.movement, report.problem.refusal)
-                 : failed(navigation.exhausted() ? MovementStatus::workLimit
-                                                 : MovementStatus::refused));
+    auto plan = refinement->takePlan();
+    refinement.reset();
+    if (!plan || plan->prepared()->phases().size() != 1) {
+        fail(refinementFailure(report));
         return false;
     }
     auto& actor = actors[member];
-    actor.candidates[leg] = passagePlan->prepared()->phases().front().candidate;
+    actor.candidates[leg] = plan->prepared()->phases().front().candidate;
     const auto& prepared = actor.candidates[leg]->request();
     guides[member][leg] = {prepared.initial.position, prepared.terminal.position, volumeStyle};
     if (leg == 0) {
-        if (!passagePlan->execution(actor.route, owner(member, crossing))) {
+        if (!plan->execution(actor.route, owner(member, crossing))) {
             refuse(MovementStatus::refused);
             return false;
         }
     } else {
-        const auto status = passagePlan->stageCoordinatedRegional(
+        const auto status = plan->stageCoordinatedRegional(
             *actor.route, port(member, crossing), demo.maximumJointBytes);
         if (status != MovementStatus::ready) {
             refuse(status);
             return false;
         }
     }
-    passagePlan.reset();
-    planningWindowBytes = 0;
     return true;
 }
 
@@ -658,6 +667,15 @@ void RegionalPassage::Run::startSlot() {
         || before[peer].state.velocity != Vec3{}
         || slots[0].state() != CoordinationPermitState::idle
         || slots[1].state() != CoordinationPermitState::idle) {
+        refuse(MovementStatus::stale);
+        return;
+    }
+    // One version check per member before either owner receives a command.
+    // The prepared plan no longer borrows the topology after transfer.
+    if (!std::ranges::all_of(actors, [](const Actor& actor) {
+            return actor.repair && actor.repair->revision() == actor.itinerary.revision;
+        })) {
+        discardPlans();
         refuse(MovementStatus::stale);
         return;
     }

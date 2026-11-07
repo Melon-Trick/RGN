@@ -4752,6 +4752,12 @@ admission par une politique de suivi restent à composer.
 [Koenig et Likhachev, départ dans le graphe](https://publications.ri.cmu.edu/d-lite) ·
 [OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
 
+Le raffinement peut recevoir une ressource dédiée aux fenêtres.
+La résolution de l'étape, les données de recherche et la préparation
+restent sur la ressource du plan. La mesure de la fenêtre suit son
+propriétaire, y compris après transfert du plan ou invalidation
+par une révision de la topologie.
+
 | Domaine | Fenêtres de l'itinéraire initial | Crédits totaux | Crédits depuis la nouvelle sélection | Pic physique PMR (o) | Deux fenêtres (o) | Pic des résumés (o) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Ground | 4 | 3 199 555 | 1 782 903 | 94 184 | 48 800 | 800 |
