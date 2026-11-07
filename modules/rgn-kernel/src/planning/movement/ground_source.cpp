@@ -36,9 +36,16 @@ public:
         // Even the diagonal stays finite inside this component-wise bound.
         // Otherwise scan in canonical order to preserve an overflow status
         // that a remote pruned subtree could have produced.
-        constexpr auto safeSpan = std::numeric_limits<double>::max() / 4;
-        const auto extent = bounds_.front().maximum() - bounds_.front().minimum();
-        canPrune_ = std::max({extent.x, extent.y, extent.z}) <= safeSpan;
+        canPrune_ = safeExtent(bounds_.front());
+    }
+
+    bool canPruneWith(std::span<const MovementState> anchors) const noexcept {
+        if (!canPrune_)
+            return false;
+        auto bounds = bounds_.front();
+        for (const auto& anchor : anchors)
+            bounds = bounds.merged(pointBounds(anchor.position));
+        return safeExtent(bounds);
     }
 
     template <class Offer>
@@ -57,6 +64,11 @@ public:
 private:
     static constexpr std::size_t leafSize = 8;
 
+    static bool safeExtent(const Aabb& bounds) noexcept {
+        constexpr auto safeSpan = std::numeric_limits<double>::max() / 4;
+        const auto extent = bounds.maximum() - bounds.minimum();
+        return std::max({extent.x, extent.y, extent.z}) <= safeSpan;
+    }
     static std::size_t leafCount(std::size_t count) noexcept {
         return (count - 1) / leafSize + 1;
     }
@@ -127,41 +139,74 @@ private:
     std::pmr::vector<Aabb> bounds_;
     bool canPrune_{};
 };
-class Source final : public GroundMovementSource {
+} // namespace
+
+class GroundSampleSet {
+public:
+    GroundSampleSet(const GroundMesh& mesh,
+                    GroundStateSampler& sampler,
+                    GroundMovementLimits limits,
+                    std::pmr::memory_resource& upstream)
+        : mesh(mesh), sampler(sampler), meshRevision(mesh.revision()),
+          samplerRevision(sampler.revision()), memory(limits.maximumBytes, upstream),
+          states(&memory), index(memory) {}
+    bool current() const noexcept {
+        return mesh.revision() == meshRevision && sampler.revision() == samplerRevision;
+    }
+    GroundMovementStatistics statistics(std::uint64_t work) const noexcept {
+        return {work, states.size(), 0, memory.resident(), memory.peak(), sizeof(GroundSampleSet)};
+    }
+    const GroundMesh& mesh;
+    GroundStateSampler& sampler;
+    const SourceRevision meshRevision, samplerRevision;
+    QuotaResource memory;
+    std::pmr::vector<MovementState> states;
+    ProposalIndex index;
+};
+
+namespace {
+template <class Interface>
+class Source : public Interface {
 public:
     Source(const GroundMesh& mesh,
            GroundStateSampler& sampler,
            MovementBody body,
            GroundMovementLimits limits,
            SourceRevision revision,
-           std::pmr::memory_resource& upstream)
-        : mesh_(mesh), sampler_(sampler), body_(body), limits_(limits), revision_(revision),
+           std::pmr::memory_resource& upstream,
+           std::shared_ptr<const GroundSampleSet> samples = {})
+        : mesh_(mesh), sampler_(sampler), body_(body), revision_(revision),
           meshRevision_(mesh.revision()), samplerRevision_(sampler.revision()),
-          memory(limits.maximumBytes, upstream), nodes(&memory), choices(&memory), index_(memory) {}
+          samples_(std::move(samples)), memory(limits.maximumBytes, upstream), nodes(&memory),
+          choices(&memory), index_(memory) {}
     bool current() const noexcept {
-        return mesh_.revision() == meshRevision_ && sampler_.revision() == samplerRevision_;
+        return mesh_.revision() == meshRevision_ && sampler_.revision() == samplerRevision_
+               && (!samples_ || samples_->current());
     }
     SourceRevision revision() const noexcept override {
         return current() ? revision_ : SourceRevision{revision_.identity, revision_.revision ^ 1};
     }
-    std::span<const MovementState> states() const noexcept override {
-        return nodes;
+    std::size_t stateCount() const noexcept {
+        return nodes.size() + (samples_ ? samples_->states.size() : 0);
+    }
+    const MovementState& nodeAt(std::size_t index) const noexcept {
+        return index < nodes.size() ? nodes[index] : samples_->states[index - nodes.size()];
     }
     MovementNodeResult state(SearchState id, WorkContext& context) override {
         if (!current())
             return {SearchSourceStatus::stale, {}};
         if (!context.work.consume(1))
             return {SearchSourceStatus::workLimit, {}};
-        if (id.value >= nodes.size())
+        if (id.value >= stateCount())
             return {SearchSourceStatus::invalid, {}};
-        return {SearchSourceStatus::ready, nodes[static_cast<std::size_t>(id.value)]};
+        return {SearchSourceStatus::ready, nodeAt(static_cast<std::size_t>(id.value))};
     }
     SearchPresence presence(SearchState id, WorkContext& context) override {
         if (!current())
             return {SearchSourceStatus::stale, false};
         if (!context.work.consume(1))
             return {SearchSourceStatus::workLimit, false};
-        return {SearchSourceStatus::ready, id.value < nodes.size()};
+        return {SearchSourceStatus::ready, id.value < stateCount()};
     }
     SearchSourceStatus
     expand(SearchState id, MovementTransitionSink& sink, WorkContext& context) override {
@@ -175,9 +220,10 @@ public:
     incident(SearchState id, bool incoming, MovementTransitionSink& sink, WorkContext& context) {
         if (!current())
             return SearchSourceStatus::stale;
-        if (id.value >= nodes.size())
+        const auto count = stateCount();
+        if (id.value >= count)
             return SearchSourceStatus::invalid;
-        const auto origin = nodes[id.value].position;
+        const auto origin = nodeAt(id.value).position;
         // V visited bounds, S states in selected leaves, R states in maximum
         // reach and C model/duration choices. O(V+S+R*C) time excluding sink,
         // validation and allocation costs. Worst case O(N*C+N), O(log N) stack,
@@ -188,7 +234,7 @@ public:
                 return SearchSourceStatus::workLimit;
             if (target == id.value)
                 return SearchSourceStatus::ready;
-            const auto distance = (nodes[target].position - origin).length();
+            const auto distance = (nodeAt(target).position - origin).length();
             if (!std::isfinite(distance))
                 return SearchSourceStatus::numericRange;
             if (distance > maximumDistance_)
@@ -199,7 +245,7 @@ public:
                 if (distance > choices[option].distance)
                     continue;
                 const auto from = incoming ? target : id.value, to = incoming ? id.value : target;
-                const SearchAction action{(from * nodes.size() + to) * choices.size() + option};
+                const SearchAction action{(from * count + to) * choices.size() + option};
                 if (!sink.offer(transition(from, to, option, action)))
                     return SearchSourceStatus::invalid;
                 if (!current())
@@ -207,20 +253,35 @@ public:
             }
             return SearchSourceStatus::ready;
         };
-        return index_.visit(nodes.size(), origin, maximumDistance_, context.work, offer);
+        if (!samples_ || !pruneSamples_)
+            return index_.visit(count, origin, maximumDistance_, context.work, offer);
+        // H anchors are visited first, followed by the immutable index over
+        // N samples. O(H) added traversal, O(1) storage, identical ID order.
+        for (std::size_t anchor = 0; anchor < nodes.size(); ++anchor) {
+            const auto status = offer(anchor);
+            if (status != SearchSourceStatus::ready)
+                return status;
+        }
+        return samples_->index.visit(
+            samples_->states.size(),
+            origin,
+            maximumDistance_,
+            context.work,
+            [&](std::size_t sample) { return offer(nodes.size() + sample); });
     }
     MovementLookup describe(SearchAction action, WorkContext& context) override {
         if (!current())
             return {SearchSourceStatus::stale, {}};
         if (!context.work.consume(1))
             return {SearchSourceStatus::workLimit, {}};
-        if (nodes.empty() || choices.empty())
+        const auto count = stateCount();
+        if (!count || choices.empty())
             return {SearchSourceStatus::invalid, {}};
         const auto option = action.value % choices.size(), pair = action.value / choices.size();
-        const auto from = pair / nodes.size(), target = pair % nodes.size();
-        if (from >= nodes.size() || from == target)
+        const auto from = pair / count, target = pair % count;
+        if (from >= count || from == target)
             return {SearchSourceStatus::invalid, {}};
-        const auto distance = (nodes[target].position - nodes[from].position).length();
+        const auto distance = (nodeAt(target).position - nodeAt(from).position).length();
         if (!std::isfinite(distance))
             return {SearchSourceStatus::numericRange, {}};
         if (distance > choices[option].distance)
@@ -229,14 +290,16 @@ public:
     }
     GroundMovementStatistics statistics(std::uint64_t work) const noexcept {
         return {
-            work, nodes.size(), choices.size(), memory.resident(), memory.peak(), sizeof(Source)};
-    }
-    std::size_t maximumStates() const noexcept {
-        return limits_.maximumStates;
+            work, stateCount(), choices.size(), memory.resident(), memory.peak(), sizeof(Source)};
     }
     void buildIndex(double maximumDistance, WorkBudget& work) {
         maximumDistance_ = maximumDistance;
-        if (!choices.empty())
+        if (samples_) {
+            // Only a combined finite extent can exclude a remote sampled
+            // norm overflow. O(H) charged work, no copied sample bounds.
+            require(work.consume(nodes.size()), SearchSourceStatus::workLimit);
+            pruneSamples_ = samples_->index.canPruneWith(nodes);
+        } else if (!choices.empty())
             index_.build(nodes, work);
     }
 
@@ -249,13 +312,13 @@ private:
                 {target},
                 action,
                 choices[option].model,
-                {nodes[from], nodes[target], body_, choices[option].duration}};
+                {nodeAt(from), nodeAt(target), body_, choices[option].duration}};
     }
     const GroundMesh& mesh_;
     GroundStateSampler& sampler_;
     MovementBody body_;
-    GroundMovementLimits limits_;
     SourceRevision revision_, meshRevision_, samplerRevision_;
+    std::shared_ptr<const GroundSampleSet> samples_;
 
 public:
     QuotaResource memory;
@@ -265,11 +328,25 @@ public:
 private:
     ProposalIndex index_;
     double maximumDistance_{};
+    bool pruneSamples_{};
+};
+
+class OwnedSource final : public Source<GroundMovementSource> {
+public:
+    using Source<GroundMovementSource>::Source;
+    std::span<const MovementState> states() const noexcept override {
+        return nodes;
+    }
 };
 class StateSink final : public GroundStateSink {
 public:
-    StateSink(Source& source, Vec3 point, double distance, WorkBudget& work)
-        : source_(source), point_(point), distance_(distance), work_(work) {}
+    StateSink(std::pmr::vector<MovementState>& states,
+              std::size_t maximumStates,
+              Vec3 point,
+              double distance,
+              WorkBudget& work)
+        : states_(states), maximumStates_(maximumStates), point_(point), distance_(distance),
+          work_(work) {}
     bool offer(const MovementState& state) override {
         if (status_ != SearchSourceStatus::ready)
             return false;
@@ -282,9 +359,9 @@ public:
             return fail(SearchSourceStatus::numericRange);
         if (distance > distance_)
             return fail(SearchSourceStatus::invalid);
-        if (source_.nodes.size() >= source_.maximumStates())
+        if (states_.size() >= maximumStates_)
             return fail(SearchSourceStatus::stateLimit);
-        source_.nodes.push_back(state);
+        states_.push_back(state);
         return true;
     }
     SearchSourceStatus status() const noexcept {
@@ -296,17 +373,164 @@ private:
         status_ = status;
         return false;
     }
-    Source& source_;
+    std::pmr::vector<MovementState>& states_;
+    std::size_t maximumStates_;
     Vec3 point_;
     double distance_;
     WorkBudget& work_;
     SearchSourceStatus status_{SearchSourceStatus::ready};
 };
-void healthy(const Source& source, const WorkBudget& work) {
+template <class Owner>
+void healthy(const Owner& source, const WorkBudget& work) {
     require(!work.exhausted(), SearchSourceStatus::workLimit);
     require(!source.memory.exhausted(), SearchSourceStatus::memoryLimit);
     require(!source.memory.allocationFailed(), SearchSourceStatus::allocationFailure);
     require(source.current(), SearchSourceStatus::stale);
+}
+
+void checkSettings(GroundMovementSettings settings) {
+    require(std::isfinite(settings.edgeSpacing) && settings.edgeSpacing > 0
+                && std::isfinite(settings.maximumProjectionDistance)
+                && settings.maximumProjectionDistance >= 0,
+            SearchSourceStatus::invalid);
+}
+
+template <class Owner>
+void sampleStates(Owner& owner,
+                  const GroundMesh& mesh,
+                  GroundStateSampler& sampler,
+                  GroundMovementSettings settings,
+                  std::size_t maximumStates,
+                  std::pmr::vector<MovementState>& states,
+                  WorkBudget& work) {
+    const auto charge = [&] { require(work.consume(1), SearchSourceStatus::workLimit); };
+    const auto polygons = mesh.polygons();
+    const auto corners = mesh.corners();
+    const auto vertices = mesh.vertices();
+    require(polygons.size() <= std::numeric_limits<std::uint32_t>::max(),
+            SearchSourceStatus::numericRange);
+    // Scratch is distinct from retained node/option vectors but shares the
+    // same construction byte cap. Standard arena cleanup handles callbacks
+    // throwing after allocating; release at every completed sample.
+    std::pmr::monotonic_buffer_resource scratch(&owner.memory);
+    WorkContext context{work, scratch};
+    const auto sample = [&](std::uint32_t polygon, Vec3 point) {
+        charge();
+        healthy(owner, work);
+        const auto world = mesh.frame().toWorld(point);
+        require(bool(world), SearchSourceStatus::numericRange);
+        StateSink sink(states, maximumStates, *world, settings.maximumProjectionDistance, work);
+        const auto status = sampler.sample(mesh, polygon, point, sink, context);
+        healthy(owner, work);
+        require(sink.status() == SearchSourceStatus::ready, sink.status());
+        require(status == SearchSourceStatus::ready, status);
+        scratch.release();
+    };
+    // P polygons, E directed corners, S generated geometry locations and N
+    // accepted state variants: O(P+E+S+N) plus callbacks/allocations; retained
+    // O(N+C), arena transient overhead explicitly quota-accounted. No eager
+    // edge graph, deduplication tolerance, or automatic coarsening at limits.
+    for (std::size_t index = 0; index < polygons.size(); ++index) {
+        charge();
+        const auto& polygon = polygons[index];
+        require(polygon.center.finite() && polygon.cornerCount >= 3
+                    && polygon.firstCorner <= corners.size()
+                    && polygon.cornerCount <= corners.size() - polygon.firstCorner,
+                SearchSourceStatus::invalid);
+        sample(static_cast<std::uint32_t>(index), polygon.center);
+        for (std::size_t edge = 0; edge < polygon.cornerCount; ++edge) {
+            charge();
+            const auto a = corners[polygon.firstCorner + edge].vertex;
+            const auto b = corners[polygon.firstCorner + (edge + 1) % polygon.cornerCount].vertex;
+            require(a < vertices.size() && b < vertices.size() && vertices[a].finite()
+                        && vertices[b].finite(),
+                    SearchSourceStatus::invalid);
+            const auto delta = vertices[b] - vertices[a];
+            const auto length = delta.length();
+            require(std::isfinite(length) && length > 0, SearchSourceStatus::numericRange);
+            const auto steps = std::max(1., std::ceil(length / settings.edgeSpacing));
+            require(std::isfinite(steps)
+                        && steps < std::ldexp(1., std::numeric_limits<std::size_t>::digits),
+                    SearchSourceStatus::numericRange);
+            const auto count = static_cast<std::size_t>(steps);
+            for (std::size_t step = 0; step < count; ++step) {
+                const auto point =
+                    vertices[a] + delta * (static_cast<double>(step) / static_cast<double>(count));
+                require(point.finite(), SearchSourceStatus::numericRange);
+                sample(static_cast<std::uint32_t>(index), point);
+            }
+        }
+    }
+}
+
+template <class Interface>
+double appendChoices(Source<Interface>& source,
+                     std::span<const MovementChoice> choices,
+                     WorkBudget& work) {
+    const auto charge = [&]() { require(work.consume(1), SearchSourceStatus::workLimit); };
+    double maximumDistance{};
+    for (const auto& choice : choices) {
+        charge();
+        require(bool(choice.model) && std::isfinite(choice.maximumDistance)
+                    && choice.maximumDistance >= 0 && !choice.durations.empty(),
+                SearchSourceStatus::invalid);
+        maximumDistance = std::max(maximumDistance, choice.maximumDistance);
+        for (const auto duration : choice.durations) {
+            charge();
+            require(std::isfinite(duration) && duration > 0, SearchSourceStatus::invalid);
+            source.choices.push_back({choice.model, choice.maximumDistance, duration});
+        }
+    }
+    return maximumDistance;
+}
+
+template <class Interface>
+void appendAnchors(Source<Interface>& source,
+                   std::span<const MovementState> anchors,
+                   std::size_t maximumAnchors,
+                   WorkBudget& work) {
+    // H exact anchors add O(H) time/storage under the source quota.
+    // Their states still need the same physical validation as sampled states.
+    for (const auto& anchor : anchors) {
+        healthy(source, work);
+        StateSink sink(source.nodes, maximumAnchors, anchor.position, 0, work);
+        const auto accepted = sink.offer(anchor);
+        require(accepted, sink.status());
+    }
+}
+
+template <class Interface>
+void finalizeSource(Source<Interface>& source, double maximumDistance, WorkBudget& work) {
+    // Action IDs encode (from,target,option), including sparse unused pairs.
+    // Refuse overflow rather than alias states/actions. Integer identities
+    // are structural, not a behavioral coordinate quantization.
+    const auto n = static_cast<std::uint64_t>(source.stateCount()),
+               c = static_cast<std::uint64_t>(source.choices.size());
+    const auto maximum = std::numeric_limits<std::uint64_t>::max();
+    require(n == 0 || n <= maximum / n, SearchSourceStatus::numericRange);
+    require(c == 0 || n * n <= maximum / c, SearchSourceStatus::numericRange);
+    source.buildIndex(maximumDistance, work);
+}
+
+template <class Owner>
+GroundMovementStatistics finishBuild(const Owner* owner,
+                                     WorkBudget& work,
+                                     std::uint64_t before,
+                                     SearchSourceStatus& status) {
+    GroundMovementStatistics statistics{work.used() - before};
+    if (!owner)
+        return statistics;
+    try {
+        healthy(*owner, work);
+    } catch (const Failure& failure) {
+        status = failure.status;
+    }
+    statistics = owner->statistics(work.used() - before);
+    if (status != SearchSourceStatus::ready) {
+        statistics.residentBytes = 0;
+        statistics.controlBytes = 0;
+    }
+    return statistics;
 }
 }
 GroundMovementBuild buildGroundMovementSource(const GroundMesh& mesh,
@@ -321,104 +545,14 @@ GroundMovementBuild buildGroundMovementSource(const GroundMesh& mesh,
                                               std::span<const MovementState> anchors) {
     GroundMovementBuild result{SearchSourceStatus::invalid, {}, {}};
     const auto before = work.used();
-    std::unique_ptr<Source> source;
+    std::unique_ptr<OwnedSource> source;
     try {
-        require(std::isfinite(settings.edgeSpacing) && settings.edgeSpacing > 0
-                    && std::isfinite(settings.maximumProjectionDistance)
-                    && settings.maximumProjectionDistance >= 0,
-                SearchSourceStatus::invalid);
-        source = std::make_unique<Source>(mesh, sampler, body, limits, revision, upstream);
-        const auto charge = [&]() { require(work.consume(1), SearchSourceStatus::workLimit); };
-        double maximumDistance{};
-        for (const auto& choice : choices) {
-            charge();
-            require(bool(choice.model) && std::isfinite(choice.maximumDistance)
-                        && choice.maximumDistance >= 0 && !choice.durations.empty(),
-                    SearchSourceStatus::invalid);
-            maximumDistance = std::max(maximumDistance, choice.maximumDistance);
-            for (const auto duration : choice.durations) {
-                charge();
-                require(std::isfinite(duration) && duration > 0, SearchSourceStatus::invalid);
-                source->choices.push_back({choice.model, choice.maximumDistance, duration});
-            }
-        }
-        // H host anchors add O(H) time/storage, under the SAME state/byte/work
-        // quotas as geometry sampling. Exact states are retained; this neither
-        // certifies reachability nor constructs a special edge or endpoint snap.
-        for (const auto& anchor : anchors) {
-            healthy(*source, work);
-            StateSink sink(*source, anchor.position, 0, work);
-            const auto accepted = sink.offer(anchor);
-            require(accepted, sink.status());
-        }
-        const auto polygons = mesh.polygons();
-        const auto corners = mesh.corners();
-        const auto vertices = mesh.vertices();
-        require(polygons.size() <= std::numeric_limits<std::uint32_t>::max(),
-                SearchSourceStatus::numericRange);
-        // Scratch is distinct from retained node/option vectors but shares the
-        // same construction byte cap. Standard arena cleanup handles callbacks
-        // throwing after allocating; release at every completed sample.
-        std::pmr::monotonic_buffer_resource scratch(&source->memory);
-        WorkContext context{work, scratch};
-        const auto sample = [&](std::uint32_t polygon, Vec3 point) {
-            charge();
-            healthy(*source, work);
-            const auto world = mesh.frame().toWorld(point);
-            require(bool(world), SearchSourceStatus::numericRange);
-            StateSink sink(*source, *world, settings.maximumProjectionDistance, work);
-            const auto status = sampler.sample(mesh, polygon, point, sink, context);
-            healthy(*source, work);
-            require(sink.status() == SearchSourceStatus::ready, sink.status());
-            require(status == SearchSourceStatus::ready, status);
-            scratch.release();
-        };
-        // P polygons, E directed corners, S generated geometry locations and N
-        // accepted state variants: O(P+E+S+N) plus callbacks/allocations; retained
-        // O(N+C), arena transient overhead explicitly quota-accounted. No eager
-        // edge graph, deduplication tolerance, or automatic coarsening at limits.
-        for (std::size_t index = 0; index < polygons.size(); ++index) {
-            charge();
-            const auto& polygon = polygons[index];
-            require(polygon.center.finite() && polygon.cornerCount >= 3
-                        && polygon.firstCorner <= corners.size()
-                        && polygon.cornerCount <= corners.size() - polygon.firstCorner,
-                    SearchSourceStatus::invalid);
-            sample(static_cast<std::uint32_t>(index), polygon.center);
-            for (std::size_t edge = 0; edge < polygon.cornerCount; ++edge) {
-                charge();
-                const auto a = corners[polygon.firstCorner + edge].vertex;
-                const auto b =
-                    corners[polygon.firstCorner + (edge + 1) % polygon.cornerCount].vertex;
-                require(a < vertices.size() && b < vertices.size() && vertices[a].finite()
-                            && vertices[b].finite(),
-                        SearchSourceStatus::invalid);
-                const auto delta = vertices[b] - vertices[a];
-                const auto length = delta.length();
-                require(std::isfinite(length) && length > 0, SearchSourceStatus::numericRange);
-                const auto steps = std::max(1., std::ceil(length / settings.edgeSpacing));
-                require(std::isfinite(steps)
-                            && steps < std::ldexp(1., std::numeric_limits<std::size_t>::digits),
-                        SearchSourceStatus::numericRange);
-                const auto count = static_cast<std::size_t>(steps);
-                for (std::size_t step = 0; step < count; ++step) {
-                    const auto point =
-                        vertices[a]
-                        + delta * (static_cast<double>(step) / static_cast<double>(count));
-                    require(point.finite(), SearchSourceStatus::numericRange);
-                    sample(static_cast<std::uint32_t>(index), point);
-                }
-            }
-        }
-        // Action IDs encode (from,target,option), including sparse unused pairs.
-        // Refuse overflow rather than alias states/actions. Integer identities
-        // are structural, not a behavioral coordinate quantization.
-        const auto n = static_cast<std::uint64_t>(source->nodes.size()),
-                   c = static_cast<std::uint64_t>(source->choices.size());
-        const auto maximum = std::numeric_limits<std::uint64_t>::max();
-        require(n == 0 || n <= maximum / n, SearchSourceStatus::numericRange);
-        require(c == 0 || n * n <= maximum / c, SearchSourceStatus::numericRange);
-        source->buildIndex(maximumDistance, work);
+        checkSettings(settings);
+        source = std::make_unique<OwnedSource>(mesh, sampler, body, limits, revision, upstream);
+        const auto maximumDistance = appendChoices(*source, choices, work);
+        appendAnchors(*source, anchors, limits.maximumStates, work);
+        sampleStates(*source, mesh, sampler, settings, limits.maximumStates, source->nodes, work);
+        finalizeSource(*source, maximumDistance, work);
         healthy(*source, work);
         result.status = SearchSourceStatus::ready;
     } catch (const Failure& failure) {
@@ -430,21 +564,74 @@ GroundMovementBuild buildGroundMovementSource(const GroundMesh& mesh,
     } catch (...) {
         result.status = SearchSourceStatus::callbackFailure;
     }
-    if (source) {
-        try {
-            healthy(*source, work);
-        } catch (const Failure& failure) {
-            result.status = failure.status;
-        }
-        result.statistics = source->statistics(work.used() - before);
-    } else
-        result.statistics.work = work.used() - before;
+    result.statistics = finishBuild(source.get(), work, before, result.status);
     if (result.status == SearchSourceStatus::ready)
         result.source = std::move(source);
-    else {
-        result.statistics.residentBytes = 0;
-        result.statistics.controlBytes = 0;
+    return result;
+}
+
+GroundSampleBuild buildGroundSampleSet(const GroundMesh& mesh,
+                                       GroundStateSampler& sampler,
+                                       GroundMovementSettings settings,
+                                       GroundMovementLimits limits,
+                                       WorkBudget& work,
+                                       std::pmr::memory_resource& upstream) {
+    GroundSampleBuild result{SearchSourceStatus::invalid, {}, {}};
+    const auto before = work.used();
+    std::shared_ptr<GroundSampleSet> samples;
+    try {
+        checkSettings(settings);
+        samples = std::make_shared<GroundSampleSet>(mesh, sampler, limits, upstream);
+        sampleStates(
+            *samples, mesh, sampler, settings, limits.maximumStates, samples->states, work);
+        samples->index.build(samples->states, work);
+        result.status = SearchSourceStatus::ready;
+    } catch (const Failure& failure) {
+        result.status = failure.status;
+    } catch (const std::bad_alloc&) {
+        result.status = SearchSourceStatus::allocationFailure;
+    } catch (...) {
+        result.status = SearchSourceStatus::callbackFailure;
     }
+    result.statistics = finishBuild(samples.get(), work, before, result.status);
+    if (result.status == SearchSourceStatus::ready)
+        result.samples = std::move(samples);
+    return result;
+}
+
+GroundMovementViewBuild buildGroundMovementView(std::shared_ptr<const GroundSampleSet> samples,
+                                                GroundStateSampler& bodySampler,
+                                                std::span<const MovementChoice> choices,
+                                                MovementBody body,
+                                                GroundMovementLimits limits,
+                                                SourceRevision revision,
+                                                WorkBudget& work,
+                                                std::pmr::memory_resource& upstream,
+                                                std::span<const MovementState> anchors) {
+    GroundMovementViewBuild result{SearchSourceStatus::invalid, {}, {}};
+    const auto before = work.used();
+    std::unique_ptr<Source<MovementSource>> source;
+    try {
+        require(bool(samples), SearchSourceStatus::invalid);
+        require(samples->current(), SearchSourceStatus::stale);
+        require(samples->states.size() <= limits.maximumStates, SearchSourceStatus::stateLimit);
+        const auto maximumAnchors = limits.maximumStates - samples->states.size();
+        source = std::make_unique<Source<MovementSource>>(
+            samples->mesh, bodySampler, body, limits, revision, upstream, samples);
+        const auto maximumDistance = appendChoices(*source, choices, work);
+        appendAnchors(*source, anchors, maximumAnchors, work);
+        finalizeSource(*source, maximumDistance, work);
+        result.status = SearchSourceStatus::ready;
+    } catch (const Failure& failure) {
+        result.status = failure.status;
+    } catch (const std::bad_alloc&) {
+        result.status = SearchSourceStatus::allocationFailure;
+    } catch (...) {
+        result.status = SearchSourceStatus::callbackFailure;
+    }
+    result.statistics = finishBuild(source.get(), work, before, result.status);
+    if (result.status == SearchSourceStatus::ready)
+        result.source = std::move(source);
     return result;
 }
 } // namespace rgn

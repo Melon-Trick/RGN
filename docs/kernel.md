@@ -9643,6 +9643,36 @@ Formatage et nommage sont vérifiés. Le banc utilise un monde déjà fourni
 et prépare encore tout le chemin. Le chargement régional et le
 raffinement restent à qualifier. Voir les [commandes](../tools/test/DEVELOPMENT.md).
 
+<a id="ground-shared-sample-set"></a>
+
+### Table Ground immuable et vues ancrées — T65
+
+`buildGroundSampleSet` échantillonne les variantes et construit
+l'index sous quota partagé. `buildGroundMovementView` possède les
+ancres exactes, les choix de mouvement et l'identité du corps.
+L'hôte atteste la compatibilité des politiques d'offre. Chaque
+vue garde le contrôle de révision de son propre sampler et
+de la table. La limite d'états couvre l'ensemble. Les octets
+privés et ceux de la table relèvent de deux propriétaires.
+
+L'oracle compare tous les états, les propositions ordonnées,
+les actions entrantes et leur décodage. Il exerce les variantes
+au même point, les quotas, les révisions distinctes et le
+refus numérique dans le même ordre avec des ancres extrêmes.
+La dernière vue libère la table.
+
+Sur 134 offres échantillonnées et deux ancres, la source
+individuelle demande 20 144 octets et 365 crédits à construire.
+La table demande 20 016 octets et 356 crédits. Chaque vue
+demande 272 octets et 9 crédits. Les mêmes consultations
+consomment 56 208 crédits avec la source individuelle et
+55 604 avec la vue. Le gain de résidence commence à deux vues.
+Les octets correspondent aux allocations demandées au PMR.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md) ·
+[Detour](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Botea et al.](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[Pivtoraiko et al.](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
+
 <a id="regional-movement-window"></a>
 
 ## Fenêtre de chargement pour un passage — T19c/D87

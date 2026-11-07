@@ -2,6 +2,7 @@
 #include <rgn/movement/movement_builder.h>
 #include <rgn/planning/ground_movement.h>
 #include "support/tracking_resource.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -24,7 +25,7 @@ void require(bool condition, const char* message) {
         throw std::runtime_error(message);
 }
 
-struct AnchorWorld final : GroundMesh, GroundStateSampler {
+struct AnchorWorld : GroundMesh, GroundStateSampler {
     SourceRevision version{13, 1};
     std::span<const Vec3> vertices() const noexcept override {
         return {};
@@ -256,6 +257,166 @@ void revisions() {
                 == Status::stale,
             "issued action cannot be described under stale inputs");
 }
+
+struct SampleWorld final : AnchorWorld {
+    const std::array<Vec3, 4> points{{{0, 0, 0}, {32, 0, 0}, {32, 0, 1}, {0, 0, 1}}};
+    const std::array<GroundCorner, 4> edges{{{0, {}}, {1, {}}, {2, {}}, {3, {}}}};
+    const std::array<GroundPolygon, 1> faces{{{0, 4, {16, 0, .5}}}};
+    std::size_t samples{};
+    std::span<const Vec3> vertices() const noexcept override {
+        return points;
+    }
+    std::span<const GroundPolygon> polygons() const noexcept override {
+        return faces;
+    }
+    std::span<const GroundCorner> corners() const noexcept override {
+        return edges;
+    }
+    Status sample(const GroundMesh&,
+                  std::uint32_t,
+                  Vec3 point,
+                  GroundStateSink& sink,
+                  WorkContext&) override {
+        ++samples;
+        if (!sink.offer(anchor(point, 0)) || !sink.offer(anchor(point, 1)))
+            return Status::invalid;
+        return Status::ready;
+    }
+};
+
+void shared() {
+    Fixture fixture(1, 3);
+    SampleWorld geometry, policy, actor, peer;
+    TrackingResource sharedMemory, actorMemory, peerMemory;
+    WorkBudget work(credits);
+    const GroundMovementSettings settings{1, 0};
+    const GroundMovementLimits limits{512, bytes};
+    const std::array anchors{anchor({1, 0, 0}, 2), anchor({25, 0, 0}, 3)};
+    const auto buildOwned = [&](std::span<const MovementState> exact) {
+        return buildGroundMovementSource(geometry,
+                                         actor,
+                                         fixture.choices,
+                                         body,
+                                         settings,
+                                         limits,
+                                         sourceRevision,
+                                         work,
+                                         fixture.memory,
+                                         exact);
+    };
+    auto table = buildGroundSampleSet(geometry, policy, settings, limits, work, sharedMemory);
+    auto owned = buildOwned(anchors);
+    require(table.samples && owned.source && table.statistics.states > 8,
+            "both paths sample and index the same geometry");
+    const auto buildView = [&](GroundStateSampler& sampler,
+                               MovementBody identity,
+                               TrackingResource& memory,
+                               GroundMovementLimits budget,
+                               std::span<const MovementState> exact) {
+        return buildGroundMovementView(table.samples,
+                                       sampler,
+                                       fixture.choices,
+                                       identity,
+                                       budget,
+                                       sourceRevision,
+                                       work,
+                                       memory,
+                                       exact);
+    };
+    auto view = buildView(actor, body, actorMemory, limits, anchors);
+    auto other = buildView(peer, {body.value + 1}, peerMemory, limits, anchors);
+    require(view.source && other.source && peer.samples == 0
+                && view.statistics.work < owned.statistics.work
+                && view.statistics.residentBytes < owned.statistics.residentBytes / 8
+                && view.statistics.residentBytes == actorMemory.live
+                && view.statistics.states == owned.statistics.states
+                && table.statistics.residentBytes == sharedMemory.live,
+            "two views reuse one table and keep their own bounded payloads");
+    WorkBudget ownedQuery(credits), viewQuery(credits);
+    WorkContext ownedContext{ownedQuery, *std::pmr::null_memory_resource()};
+    WorkContext viewContext{viewQuery, *std::pmr::null_memory_resource()};
+    for (std::size_t id = 0; id < owned.source->states().size(); ++id) {
+        require(view.source->state({id}, viewContext).state
+                    == owned.source->state({id}, ownedContext).state,
+                "the shared view preserves exact anchors and ordered state variants");
+        for (const bool incoming : {false, true}) {
+            Collector a, b;
+            const auto collect =
+                [&](MovementSource& source, Collector& output, WorkContext& context) {
+                    return incoming ? source.incoming({id}, output, context)
+                                    : source.expand({id}, output, context);
+                };
+            require(collect(*owned.source, a, ownedContext) == Status::ready
+                        && collect(*view.source, b, viewContext) == Status::ready
+                        && std::ranges::equal(a.transitions, b.transitions, same),
+                    "the same ordered actions are available in both directions");
+            for (const auto& offered : b.transitions) {
+                const auto before = owned.source->describe(offered.action, ownedContext);
+                const auto after = view.source->describe(offered.action, viewContext);
+                require(before.transition && after.transition
+                            && same(*before.transition, *after.transition)
+                            && same(*after.transition, offered),
+                        "shared action decoding preserves the exact movement request");
+            }
+        }
+    }
+    WorkContext context{work, *std::pmr::null_memory_resource()};
+    const auto maximum = std::numeric_limits<double>::max();
+    const std::array extreme{
+        anchor({-maximum, 0, 0}, 0), anchor({-maximum, 0, 0}, 1), anchor({maximum, 0, 0}, 2)};
+    auto extremeOwned = buildOwned(extreme);
+    auto extremeView = buildView(actor, body, actorMemory, limits, extreme);
+    Collector oldPrefix, newPrefix;
+    require(extremeOwned.source && extremeView.source
+                && extremeOwned.source->expand({0}, oldPrefix, context) == Status::numericRange
+                && extremeView.source->expand({0}, newPrefix, context) == Status::numericRange
+                && !oldPrefix.transitions.empty()
+                && std::ranges::equal(oldPrefix.transitions, newPrefix.transitions, same),
+            "unsafe combined extents retain the same ordered prefix and numeric refusal");
+    extremeView.source.reset();
+    Collector peerMoves;
+    require(other.source->expand({0}, peerMoves, context) == Status::ready
+                && !peerMoves.transitions.empty()
+                && peerMoves.transitions.front().request.body.value == body.value + 1,
+            "each request retains its own body identity");
+    auto limited = buildView(actor, body, actorMemory, {table.statistics.states, bytes}, anchors);
+    require(limited.status == Status::stateLimit && !limited.source,
+            "the view state quota includes the shared table and its anchors");
+    limited = buildView(actor, body, actorMemory, {512, 0}, anchors);
+    require(limited.status == Status::memoryLimit && !limited.source,
+            "private byte exhaustion preserves the existing views");
+    auto refusedTable =
+        buildGroundSampleSet(geometry, policy, settings, {512, 0}, work, sharedMemory);
+    require(refusedTable.status == Status::memoryLimit && !refusedTable.samples
+                && sharedMemory.live == table.statistics.residentBytes,
+            "table quota failure publishes no new table");
+
+    table.samples.reset();
+    require(other.source->state({2}, context).status == Status::ready,
+            "the view pins the table after the publishing handle is released");
+    ++actor.version.revision;
+    require(view.source->state({0}, context).status == Status::stale
+                && other.source->state({0}, context).status == Status::ready,
+            "one body revision invalidates only its own view");
+    ++policy.version.revision;
+    require(other.source->state({0}, context).status == Status::stale,
+            "the shared policy revision invalidates all its views");
+    view.source.reset();
+    other.source.reset();
+    require(!sharedMemory.live && !actorMemory.live && !peerMemory.live,
+            "the last view releases its table and private allocations");
+    std::printf(
+        "ground sample set states=%zu shared=%zu owned=%zu view=%zu build=%llu/%llu/%llu query=%llu/%llu\n",
+        table.statistics.states,
+        table.statistics.residentBytes,
+        owned.statistics.residentBytes,
+        view.statistics.residentBytes,
+        static_cast<unsigned long long>(table.statistics.work),
+        static_cast<unsigned long long>(owned.statistics.work),
+        static_cast<unsigned long long>(view.statistics.work),
+        static_cast<unsigned long long>(ownedQuery.used()),
+        static_cast<unsigned long long>(viewQuery.used()));
+}
 }
 
 int main(int argc, char** argv) {
@@ -271,6 +432,8 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "revisions")
             revisions();
+        else if (category == "shared")
+            shared();
         else
             return 2;
     } catch (const std::exception& error) {

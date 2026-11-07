@@ -69,4 +69,39 @@ GroundMovementBuild buildGroundMovementSource(const GroundMesh&,
                                               WorkBudget&,
                                               std::pmr::memory_resource&,
                                               std::span<const MovementState> anchors = {});
+
+class GroundSampleSet;
+struct GroundSampleBuild {
+    SearchSourceStatus status;
+    std::shared_ptr<const GroundSampleSet> samples;
+    GroundMovementStatistics statistics;
+};
+// An immutable table and spatial index under one explicit shared quota.
+// Mesh, sampling policy and resource outlive every borrowing source.
+GroundSampleBuild buildGroundSampleSet(const GroundMesh&,
+                                       GroundStateSampler&,
+                                       GroundMovementSettings,
+                                       GroundMovementLimits,
+                                       WorkBudget&,
+                                       std::pmr::memory_resource&);
+
+struct GroundMovementViewBuild {
+    SearchSourceStatus status;
+    std::unique_ptr<MovementSource> source;
+    GroundMovementStatistics statistics;
+};
+// Opt in only when the per-body sampler has the same state-offer policy
+// as the table. Its revision remains an independent validity guard.
+// Anchors precede samples in the same canonical IDs as an owned source.
+// The view's state limit includes shared states, while its byte limit
+// covers only private allocations. The table has its own byte limit.
+GroundMovementViewBuild buildGroundMovementView(std::shared_ptr<const GroundSampleSet>,
+                                                GroundStateSampler& bodySampler,
+                                                std::span<const MovementChoice>,
+                                                MovementBody,
+                                                GroundMovementLimits,
+                                                SourceRevision,
+                                                WorkBudget&,
+                                                std::pmr::memory_resource&,
+                                                std::span<const MovementState> anchors = {});
 } // namespace rgn
