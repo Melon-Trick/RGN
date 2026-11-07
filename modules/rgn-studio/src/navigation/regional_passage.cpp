@@ -558,7 +558,7 @@ void RegionalPassage::Run::plan() {
     regions.useObstacleIndex(*obstacleIndex);
     for (auto& actor : actors)
         actor.world.physics.obstacleIndex = &*obstacleIndex;
-    if (options.transactionBytes < ForceGroup::regionalStagingBytes()) {
+    if (options.transactionBytes < ForceGroup::regionalPairStagingBytes()) {
         refuse(MovementStatus::memoryLimit);
         return;
     }
@@ -996,9 +996,10 @@ void RegionalPassage::Run::stepJoint() {
     if (stage == Stage::start) {
         if (!validateSlotStart())
             return;
-        if (!group.bindRegionalSlot(groupHosts)) {
+        if (const auto bound = group.bindRegionalSlot(groupHosts, coordination, physics);
+            bound != MovementStatus::ready) {
             discardPlans();
-            refuse(MovementStatus::unsupported);
+            refuse(bound);
             return;
         }
         for (std::size_t member = 0; member < members; ++member)

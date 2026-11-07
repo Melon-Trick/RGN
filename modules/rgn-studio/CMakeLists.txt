@@ -204,7 +204,7 @@ if(BUILD_TESTING)
                      native-details course-locality course-index-quota box-index
                      ground-course-residence ground-course-unknown ground-course-fallback ground-course-quota
                      closure-ground closure-volume closure-unavailable closure-stale
-                     joint-regional-ground joint-regional-volume joint-regional-conflict
+                     joint-regional-ground joint-regional-volume joint-regional-conflict bound-regional-group
                      joint-course-ground joint-course-volume joint-course-conflict joint-course-quota
                      joint-brake-ground joint-brake-volume joint-brake-quota joint-brake-coverage
                      availability-wait availability-early availability-cancel availability-budget

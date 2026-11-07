@@ -50,30 +50,45 @@ public:
         return true;
     }
 
-    // Attach a settled regional slot before either execution starts. The
-    // caller retains the host list and settles both receipts before release.
-    bool bindRegionalSlot(std::span<ForceHost* const> hosts) noexcept {
-        if (!hosts_.empty() || hosts.size() != 2 || hosts.size() > limits_.maximumMembers
-            || !hosts.front() || !hosts.back()
-            || hosts.front()->identity_.value == hosts.back()->identity_.value)
-            return false;
-        auto* serial = hosts.front()->coordination_;
-        if (!serial)
-            return false;
-        for (const auto* host : hosts)
-            if (!host || host->group_ || host->coordination_ != serial
+    // The caller retains the ordered host list through every receipt. For G
+    // hosts, distinct identities take O(G²) charged comparisons and O(1)
+    // scratch. Permit checks have their own charged scan. Reserve the O(G)
+    // publication before moving any host to the direct group authority.
+    MovementStatus bindRegionalSlot(std::span<ForceHost* const> hosts,
+                                    ForcePermitCoordination& serial,
+                                    WorkBudget& work) noexcept {
+        if (!hosts_.empty() || hosts.size() < 2)
+            return MovementStatus::invalidInput;
+        if (hosts.size() > limits_.maximumMembers)
+            return MovementStatus::phaseLimit;
+        for (std::size_t i = 0; i < hosts.size(); ++i) {
+            if (!work.consume(1))
+                return MovementStatus::workLimit;
+            const auto* host = hosts[i];
+            if (!host || host->group_ || host->coordination_ != &serial
                 || !host->coordinatedRegional() || !host->regionalAvailable()
-                || !regionalIdle(*host) || host->protection()
-                || !host->regionalRest(host->state_.body))
-                return false;
-        regionalCoordination_ = serial;
+                || !regionalIdle(*host) || !host->regionalRest(host->state_.body))
+                return MovementStatus::invalidInput;
+            for (const auto* previous : hosts.first(i)) {
+                if (!work.consume(1))
+                    return MovementStatus::workLimit;
+                if (host->identity_.value == previous->identity_.value)
+                    return MovementStatus::invalidInput;
+            }
+        }
+        if (const auto status = serial.verifyRegionalDetach(hosts, work);
+            status != MovementStatus::ready)
+            return status;
+        if (!work.consume(hosts.size()))
+            return MovementStatus::workLimit;
+        regionalCoordination_ = &serial;
         hosts_ = hosts;
         for (auto* host : hosts_) {
             host->group_ = this;
             host->coordination_ = nullptr;
             host->regional_->mode = ForceRegionalSettings::Mode::direct;
         }
-        return true;
+        return MovementStatus::ready;
     }
 
     bool releaseRegionalSlot() noexcept {
@@ -203,7 +218,7 @@ public:
         }
     }
 
-    static constexpr std::size_t regionalStagingBytes() noexcept {
+    static constexpr std::size_t regionalPairStagingBytes() noexcept {
         return 2 * sizeof(ForceHost);
     }
 

@@ -59,13 +59,19 @@ private:
 };
 
 struct Provider final : RegionalMovementProvider {
-    explicit Provider(bool supported, bool resting = false, double lane = 0, Vec3 exitOffset = {}) {
+    explicit Provider(bool supported,
+                      bool resting = false,
+                      double lane = 0,
+                      Vec3 exitOffset = {},
+                      bool holdFirst = false) {
         for (std::size_t index = 0; index < anchors.size(); ++index)
             anchors[index] = {{2. * index, supported ? 0. : 5., lane},
                               resting || index >= 2 ? Vec3{} : Vec3{1, 0, 0},
                               supported ? std::optional{MovementSupport{1}} : std::nullopt,
                               0};
         anchors.back().position = anchors.back().position + exitOffset;
+        if (holdFirst)
+            anchors[1] = anchors.front();
     }
     static SourceRevision revision(std::size_t index) noexcept {
         return {204 + index, 1};
@@ -114,8 +120,10 @@ struct Fixture {
             MovementBody member = body,
             SourceRevision executionId = owner,
             double lane = 0,
-            Vec3 exitOffset = {})
-        : provider(supported, coordination || group, lane, exitOffset), member(member),
+            Vec3 exitOffset = {},
+            bool bindBeforeOffer = false,
+            bool holdFirst = false)
+        : provider(supported, coordination || group, lane, exitOffset, holdFirst), member(member),
           world(BoxBodyWorld(member, {210, 1}, {0, -8, 0}, {.125, .125, .125}, false, 0, 16),
                 supported ? std::vector<Platform>{{-2, 8, -3, 3}} : std::vector<Platform>{}),
           host(world,
@@ -157,13 +165,21 @@ struct Fixture {
         auto second = prepare(builder, 1, secondWindow);
         require(first->execution(execution, executionId), "acquire original execution");
         const auto staged =
-            coordination ? second->stageCoordinatedRegional(*execution, firstPermit, 2 * bytes)
-                         : second->stageRegional(*execution, firstPermit, 2 * bytes);
+            coordination && !bindBeforeOffer
+                ? second->stageCoordinatedRegional(*execution, firstPermit, 2 * bytes)
+                : second->stageRegional(*execution, firstPermit, 2 * bytes);
         require(staged == MovementStatus::ready,
                 "stage both real kernel windows under one execution");
-        require(host.offerRegionalContinuation(
-                        {firstPermit, executionId, firstWindow, secondWindow, provider.anchors[1]},
-                        context)
+        if (!bindBeforeOffer)
+            offerWindow();
+    }
+    void offerWindow() {
+        require(host.offerRegionalContinuation({firstPermit,
+                                                execution->executionRevision(),
+                                                firstWindow,
+                                                secondWindow,
+                                                provider.anchors[1]},
+                                               context)
                         .issue
                     == ExecutionIssue::none,
                 "register a bounded host permit for the upcoming frontier");
@@ -459,6 +475,235 @@ void jointRegional(bool supported, bool conflict = false, bool brake = false) {
             "both regional trajectories arrive under the same clock and return their leases");
 }
 
+void boundRegionalGroup(bool withHold) {
+    std::array slots{ForcePermitSlot(245), ForcePermitSlot(246), ForcePermitSlot(247)};
+    ForcePermitCoordination serial(slots, 2, 1e-7, 1e-7);
+    const std::size_t members = withHold ? 3 : 2;
+    ForceGroup group({members, members - 1, bytes, 12});
+    Fixture first(false, 1, &serial, nullptr, {1}, owner, -2, {}, true);
+    Fixture second(false, 1, &serial, nullptr, {2}, {241, 1}, 0, {}, true);
+    std::optional<Fixture> holding;
+    if (withHold)
+        holding.emplace(false,
+                        1,
+                        &serial,
+                        nullptr,
+                        MovementBody{3},
+                        SourceRevision{244, 1},
+                        2,
+                        Vec3{},
+                        true,
+                        true);
+    const std::array fixtures{&first, &second, withHold ? &*holding : nullptr};
+    const std::array hostStorage{&first.host, &second.host, withHold ? &holding->host : nullptr};
+    const auto hosts = std::span(hostStorage).first(members);
+    if (withHold) {
+        ForceGroup pairOnly({2, 1, bytes, 12});
+        require(pairOnly.bindRegionalSlot(hosts, serial, first.physics)
+                    == MovementStatus::phaseLimit,
+                "the group limit refuses before changing any host");
+        const std::array repeated{hosts[0], hosts[1], hosts[0]};
+        require(group.bindRegionalSlot(repeated, serial, first.physics)
+                        == MovementStatus::invalidInput
+                    && !group.regionalSlotBound(),
+                "duplicate body identities cannot detach part of the group");
+        const auto dependent = first.host.snapshot();
+        const auto peer = holding->host.snapshot();
+        const std::array proofs{MovementPhasePeer{
+            peer.body, holding->execution->executionRevision(), peer.version, 1, 1e-7}};
+        const std::array peers{ForcePermitPeer{holding->host, *holding->execution, peer.source}};
+        const MovementPhasePermit offered{{245, 1},
+                                          {242, 1},
+                                          {243, 1},
+                                          dependent.body,
+                                          dependent.version,
+                                          dependent.time,
+                                          phaseDuration,
+                                          proofs};
+        require(serial.offer(offered, first.host, peers, first.physics) == MovementStatus::ready,
+                "retain a serial offer before the group attempts to detach");
+        require(group.bindRegionalSlot(hosts.subspan(1), serial, first.physics)
+                        == MovementStatus::refused
+                    && !group.regionalSlotBound()
+                    && slots.front().state() == CoordinationPermitState::offered
+                    && serial.revoke(offered.revision) == MovementStatus::ready,
+                "a retained peer alone fences the detach without changing the offered permit");
+    }
+    WorkBudget shortBind(members);
+    require(group.bindRegionalSlot(hosts, serial, shortBind) == MovementStatus::workLimit
+                && !group.regionalSlotBound(),
+            "a short bind grant leaves all hosts with the serial coordinator");
+    const auto bindStart = first.physics.used();
+    require(group.bindRegionalSlot(hosts, serial, first.physics) == MovementStatus::ready,
+            "attach the complete settled group before offering regional windows");
+    const auto bindWork = first.physics.used() - bindStart;
+    for (auto* fixture : std::span(fixtures).first(members))
+        fixture->offerWindow();
+    const auto transactionStart = first.physics.used();
+
+    alignas(ForceHost) std::array<std::byte, bytes> scratch;
+    std::array<std::optional<MovementCommand>, 3> prepared;
+    std::vector<ForceGroupCommand> commands;
+    commands.reserve(members);
+    std::vector<NeighborObservation> neighbors;
+    neighbors.reserve(members);
+    const auto population = [&](std::uint64_t revision) {
+        neighbors.clear();
+        for (const auto& entry : commands) {
+            constexpr Vec3 half{.125, .125, .125};
+            const auto before = entry.command.before();
+            neighbors.push_back(
+                {before,
+                 *Aabb::fromCorners(before.state.position - half, before.state.position + half),
+                 NeighborKnowledge::linearVelocity,
+                 {}});
+        }
+        const auto time = neighbors.front().observation.time;
+        const auto built = NeighborPopulationBuilder().observations(neighbors).build(
+            {{242, revision},
+             {243, 1},
+             time,
+             time,
+             Aabb::fromCorners({-32, -32, -32}, {32, 32, 32})},
+            {members, members, bytes},
+            first.physics,
+            first.memory);
+        require(bool(built.source), "capture the entire regional group");
+        return AvoidancePopulation::prepare(
+            built.source,
+            {phaseDuration, 8, .25, .125, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
+            first.physics);
+    };
+    std::size_t peakWindows{}, pendingWindows{};
+    bool sawHold{}, transferred{};
+    for (unsigned tick = 0; tick < 2 * phaseDuration / step + 2; ++tick) {
+        commands.clear();
+        std::size_t resident{};
+        std::array<std::size_t, 3> memberBytes{};
+        for (std::size_t i = 0; i < members; ++i) {
+            prepared[i] = fixtures[i]->next();
+            commands.push_back({*prepared[i], i, 1e-7});
+            memberBytes[i] = fixtures[i]->execution->regionalResidentBytes();
+            resident += memberBytes[i];
+            require(prepared[i]->kind() == prepared.front()->kind(),
+                    "every regional member proposes on the common slot clock");
+        }
+        peakWindows = std::max(peakWindows, resident);
+        const bool transfer = prepared.front()->kind() == MovementCommandKind::transition;
+        std::optional<AvoidancePopulation> proof;
+        if (prepared.front()->kind() == MovementCommandKind::begin || transfer) {
+            auto captured = population(tick + 1);
+            require(captured.population.has_value(), "prepare complete group coverage");
+            proof = std::move(captured.population);
+        }
+        if (transfer) {
+            const auto unchanged = [&] {
+                for (std::size_t i = 0; i < members; ++i)
+                    if (!force_detail::sameObservation(fixtures[i]->host.snapshot(),
+                                                       prepared[i]->before())
+                        || fixtures[i]->host.latestReceipt()->sequence + 1
+                               != prepared[i]->sequence()
+                        || fixtures[i]->execution->regionalResidentBytes() != memberBytes[i])
+                        return false;
+                return true;
+            };
+            require(group.apply(commands, {}, first.physics, &*proof).movement
+                            == MovementStatus::memoryLimit
+                        && unchanged(),
+                    "scratch refusal commits none of the regional commands");
+            auto& last = *fixtures[members - 1];
+            last.coverage.secondCurrent = false;
+            require(group.apply(commands, scratch, first.physics, &*proof).movement
+                            == MovementStatus::stale
+                        && unchanged(),
+                    "the last member's stale lease refuses the whole transfer");
+            last.coverage.secondCurrent = true;
+        }
+        const auto applied =
+            group.apply(commands, scratch, first.physics, proof ? &*proof : nullptr);
+        if (applied.issue != ExecutionIssue::none)
+            std::fprintf(stderr,
+                         "bound regional group=%zu kind=%u issue=%u movement=%u refusal=%u\n",
+                         members,
+                         unsigned(prepared.front()->kind()),
+                         unsigned(applied.issue),
+                         unsigned(applied.movement),
+                         unsigned(applied.refusal));
+        require(applied.issue == ExecutionIssue::none, "publish the regional group atomically");
+        if (withHold && !transferred && !transfer) {
+            const auto last = holding->host.snapshot();
+            require(last.state == holding->provider.anchors.front()
+                        && last.time == first.host.snapshot().time,
+                    "the stationary member holds its real state on the common clock");
+            sawHold = sawHold || first.host.snapshot().state.velocity != Vec3{};
+        }
+        if (transfer) {
+            auto& last = *fixtures[members - 1];
+            const auto& command = *prepared[members - 1];
+            pendingWindows = last.execution->regionalResidentBytes();
+            require(last.execution
+                                ->acknowledge({command.execution(),
+                                               command.sequence(),
+                                               ExecutionReceiptStatus::unknown})
+                                .event
+                            == ExecutionEvent::awaitingReceipt
+                        && last.execution->regionalResidentBytes() == pendingWindows
+                        && !last.execution->propose(last.host.snapshot(), step).command
+                        && !group.releaseRegionalSlot(),
+                    "an unknown receipt retains the member's outgoing window and group authority");
+            std::array<MovementObservation, 3> after{};
+            for (std::size_t i = 0; i < members; ++i)
+                after[i] = fixtures[i]->host.snapshot();
+            require(group.apply(commands, scratch, first.physics, &*proof).issue
+                        == ExecutionIssue::none,
+                    "the exact regional group replay is acknowledged");
+            for (std::size_t i = 0; i < members; ++i)
+                require(force_detail::sameObservation(fixtures[i]->host.snapshot(), after[i]),
+                        "replay does not move or republish any body");
+            transferred = true;
+        }
+        for (std::size_t i = 0; i < members; ++i) {
+            auto& fixture = *fixtures[i];
+            const auto& command = *prepared[i];
+            const auto receipt =
+                fixture.host.reconcile(command.execution(), command.sequence(), first.context);
+            require(receipt.status == ExecutionReceiptStatus::applied
+                        && fixture.execution->acknowledge(receipt).report.problem.issue
+                               == ExecutionIssue::none,
+                    "settle each applied receipt independently");
+        }
+        if (transfer)
+            require(fixtures[members - 1]->execution->regionalResidentBytes() < pendingWindows,
+                    "the outgoing lease retires only on applied settlement");
+        if (first.execution->arrival())
+            break;
+    }
+    require(transferred && (!withHold || sawHold),
+            "observe the transfer and optional physical hold");
+    for (auto* fixture : std::span(fixtures).first(members))
+        require(fixture->execution->arrival()
+                    && fixture->host.snapshot().state == fixture->provider.anchors.back()
+                    && fixture->host.snapshot().time == 2 * phaseDuration
+                    && !fixture->execution->regionalResidentBytes(),
+                "each member arrives physically and releases its two leases");
+    const auto transactionWork = first.physics.used() - transactionStart;
+    require(group.releaseRegionalSlot()
+                && group.bindRegionalSlot(hosts, serial, first.physics) == MovementStatus::ready
+                && group.releaseRegionalSlot(),
+            "release restores the original serial coordinator for every member");
+    std::uint64_t navigation{};
+    for (const auto* fixture : std::span(fixtures).first(members))
+        navigation += fixture->navigation.used();
+    std::printf(
+        "bound_regional_group members=%zu peak_windows=%zu pending_member=%zu navigation=%llu bind=%llu host=%llu\n",
+        members,
+        peakWindows,
+        pendingWindows,
+        static_cast<unsigned long long>(navigation),
+        static_cast<unsigned long long>(bindWork),
+        static_cast<unsigned long long>(transactionWork));
+}
+
 enum class CoordinatedPassage {
     applied,
     unknown,
@@ -519,7 +764,7 @@ std::uint64_t pairedFrontier(std::optional<std::uint64_t> refusalBudget = {}) {
             "begin the frontier hold at the observed common clock");
     const auto hold = holding.propose(peer.snapshot(), step);
     require(bool(hold.command), "the holding authority proposes its final advance");
-    alignas(ForceHost) std::array<std::byte, ForceGroup::regionalStagingBytes()> scratch;
+    alignas(ForceHost) std::array<std::byte, ForceGroup::regionalPairStagingBytes()> scratch;
     if (refusalBudget) {
         const auto commands = fixture.host.appliedCommands;
         const auto steps = fixture.host.physicsSteps;
@@ -752,7 +997,7 @@ void coordinatedPassage(CoordinatedPassage scenario) {
     require(fixture.execution->acknowledge(settled).event == ExecutionEvent::began
                 && fixture.execution->regionalResidentBytes() < resident,
             "reconcile actual cached outcome before retiring outgoing window");
-    alignas(ForceHost) std::array<std::byte, ForceGroup::regionalStagingBytes()> scratch;
+    alignas(ForceHost) std::array<std::byte, ForceGroup::regionalPairStagingBytes()> scratch;
     std::uint64_t pairedWork{};
     for (unsigned tick = 0; tick < phaseDuration / step; ++tick) {
         if (paired) {
@@ -1508,7 +1753,7 @@ rgn::studio::RegionalPassageReport jointCourse(rgn::studio::SceneDomain domain,
     auto coordination = defaultCoordinationSettings();
     coordination.simultaneous = true;
     if (quota)
-        coordination.transactionBytes = ForceGroup::regionalStagingBytes();
+        coordination.transactionBytes = ForceGroup::regionalPairStagingBytes();
     coordination.population.horizon = demo.phaseDuration;
     RegionalPassage journey(scene,
                             demo,
@@ -2457,7 +2702,10 @@ int main(int argc, char** argv) {
             jointRegional(false);
         else if (name == "joint-regional-conflict")
             jointRegional(false, true);
-        else if (name == "joint-course-ground")
+        else if (name == "bound-regional-group") {
+            boundRegionalGroup(false);
+            boundRegionalGroup(true);
+        } else if (name == "joint-course-ground")
             compareJointCourses(rgn::studio::SceneDomain::ground);
         else if (name == "joint-course-volume")
             compareJointCourses(rgn::studio::SceneDomain::volume);

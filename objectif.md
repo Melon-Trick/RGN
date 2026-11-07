@@ -37,6 +37,25 @@ doivent être mesurés séparément.
 [Detour, maillage tuilé](https://recastnav.com/classdtNavMesh.html) ·
 [Hönig et al., règlement observé](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P02 — Qualifier la frontière de transaction avant le pilote
+
+La transaction ForceGroup parcourt déjà tous ses membres,
+avec préparation des hôtes dans le scratch et publication
+après vérification. Le rattachement régional et le pilote
+de passage supposaient une paire. Le rattachement accepte
+désormais une liste ordonnée sous les limites du groupe.
+Le propriétaire des permis vérifie les offres et dépendances
+avant de céder l'autorité. Le grant réserve aussi toutes les
+écritures du rattachement avant le premier changement.
+
+Une transaction par paire isolerait des interactions du
+groupe. Retenir la route physique entière sortirait du
+contrat de résidence régionale. Le banc de frontière utilise
+le même ForceGroup et deux fenêtres par corps. Il compare
+deux hôtes à trois, avec un maintien au premier segment.
+Les sources de P01 motivent l'horizon borné, la rétention
+du détail et le règlement séparé des reçus.
+
 ### Critères de fin
 
 1. Faire traverser plusieurs fenêtres à plus de deux corps
@@ -52,7 +71,10 @@ doivent être mesurés séparément.
 
 ### Prochaine action
 
-Lister les invariants de paire du pilote régional, de
-`ForceGroup::bindRegionalSlot` et des permis. Distinguer
-le choix d'ordre, la preuve de maintien et le propriétaire
-qui peut publier une transaction de plus de deux membres.
+Étendre le pilote de passage et son fournisseur de détail
+au-delà de la paire. Dimensionner le calendrier, les
+observations et les reçus sur la liste configurée. Composer
+le maintien des membres hors mouvement avec leur région
+courante. Rejouer plusieurs passages sur la même scène et
+mesurer le plafond agrégé, puis vérifier les quatre critères
+de fin. Le banc de frontière ne qualifie pas ce parcours.

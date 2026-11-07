@@ -581,6 +581,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [transaction conjointe T44](docs/studio.md#studio-regional-joint-transaction)
   exerce le calendrier régional simultané sur deux et huit passages
   Ground et Volume, avec retour à l'ordre individuel en cas de conflit.
+  Le [rattachement T57](docs/studio.md#studio-regional-group-binding)
+  qualifie une transaction physique à trois sur deux fenêtres par
+  corps, avec maintien et reçu inconnu. Le pilote de passage à
+  cardinalité variable et son détail partagé restent ouverts.
   Le [freinage régional T45](docs/studio.md#studio-regional-joint-brake)
   qualifie l'arrêt des deux corps pendant le créneau commun, le
   règlement des baux et la reprise depuis les deux états observés.

@@ -3611,6 +3611,58 @@ Les trois nouveaux cas et deux régressions Ground passent
 sous ASan/UBSan Linux. Le formatage et le nommage de
 l'unité de tests sont vérifiés.
 
+<a id="studio-regional-group-binding"></a>
+
+### Rattachement d'un groupe régional — première unité de T57
+
+La transaction ForceGroup vérifie déjà les commandes, prépare
+les effets dans des hôtes temporaires et publie le groupe
+entier. Le rattachement régional accepte désormais la liste
+ordonnée des hôtes d'un même coordinateur, sous le plafond
+de membres. Les hôtes doivent être au repos et disponibles.
+Les identités sont distinctes. Le coordinateur refuse aussi
+la cession d'un hôte dépendant ou pair dans une offre
+encore enregistrée. Le grant réserve les écritures de tous
+les membres avant de changer leur autorité.
+
+Pour G membres, P slots de permis et E références de pairs,
+le rattachement coûte O(G² + P + G × (P+E)) crédits et O(1)
+scratch. Le groupe emprunte la liste. Après règlement des
+reçus par l'appelant, le retour au coordinateur d'origine
+coûte O(G) et ne crée aucune allocation. Une décomposition
+en transactions par paire laisserait à prouver la séparation
+entre elles. La conservation de routes physiques complètes
+étendrait la résidence au-delà de la fenêtre utile.
+[Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Detour](https://recastnav.com/classdtNavMesh.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Banc Volume à deux fenêtres par corps | Pic fenêtres (o) | Fenêtres du membre au reçu inconnu (o) | Navigation | Rattachement | Travail hôte après offres |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Deux membres | 960 | 480 | 704 | 8 | 627 |
+| Trois membres, maintien initial du dernier | 1 440 | 480 | 1 056 | 12 | 1 038 |
+
+Les deux essais utilisent les mêmes fournisseurs et modèles.
+Dans le trio, le dernier membre tient sa pose pendant la
+première phase et avance dans la seconde. Les refus de scratch
+et de révision laissent tous les hôtes et leurs fenêtres
+intacts. Un reçu de transfert inconnu garde les deux fenêtres
+du membre et empêche sa prochaine proposition. Un rejeu
+de la transaction ne change aucune observation. Chaque
+arrivée confirmée libère ses fenêtres. Les crédits hôte
+incluent les refus et le rejeu, qui suivent le même protocole
+dans les deux essais. Le pic mesure les fenêtres d'exécution
+et exclut le scratch de transaction, le RSS et le détail
+partagé d'un parcours régional complet.
+
+Les mesures concordent sur Windows et Linux. Les 55 tests
+régionaux ciblés passent sur les deux systèmes et quatre
+cas ciblés passent sous ASan/UBSan Linux. Le formatage et
+le nommage couvrent les quatre fichiers C++ modifiés.
+Le pilote de passage enchaîne toujours ses régions pour
+une paire. La généralisation de son calendrier, des maintiens
+et du détail partagé reste dans T57.
+
 <a id="external-force-admission"></a>
 
 ### Commandes physiques face à un voisin indépendant — T21b/D109

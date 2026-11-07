@@ -166,6 +166,32 @@ public:
 private:
     friend class ForceGroup;
 
+    MovementStatus verifyRegionalDetach(std::span<ForceHost* const> hosts,
+                                        WorkBudget& work) const noexcept {
+        // G hosts, P slots and E retained peer records. The slots remain
+        // borrowed throughout admission. O(P+G*(P+E)) charged work,
+        // O(1) scratch and no mutation, including on a refused offer.
+        for (const auto& slot : slots_) {
+            if (!work.consume(1))
+                return MovementStatus::workLimit;
+            if (!slot.permit_)
+                continue;
+            for (const auto* host : hosts) {
+                if (!work.consume(1))
+                    return MovementStatus::workLimit;
+                if (slot.permit_->body.value == host->identity_.value)
+                    return MovementStatus::refused;
+                for (const auto& peer : slot.permit_->peers) {
+                    if (!work.consume(1))
+                        return MovementStatus::workLimit;
+                    if (peer.body.value == host->identity_.value)
+                        return MovementStatus::refused;
+                }
+            }
+        }
+        return MovementStatus::ready;
+    }
+
     ExecutionProblem verifyRegionalStop(const ForceHost& waiting,
                                         const ForceHost& moving,
                                         const MovementCommand& interrupt,
