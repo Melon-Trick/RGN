@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "regional_passage.h"
+#include "simulation/force_group.h"
 #include "detail/candidate_trace.h"
 #include "detail/regional_scene.h"
 #include "frame_clock.h"
@@ -115,7 +116,6 @@ struct PassageCoverage final : ForceRegionalCoverage {
 struct Actor {
     SceneWorld world;
     PassageCoverage coverage;
-    ForceRegionalControl regional;
     ForceHost host;
     std::optional<MovementExecution> route, hold;
     std::array<std::optional<MovementCandidate>, legsPerBody> candidates;
@@ -126,12 +126,6 @@ struct Actor {
           std::size_t member,
           ForcePermitCoordination& coordination)
         : world(makeSceneWorld(scene, profile, {member + 1}, true)), coverage(member),
-          regional({coverage,
-                    port(member).identity,
-                    demo.maximumBrakeDuration,
-                    profile.execution.positionTolerance,
-                    profile.execution.velocityTolerance,
-                    ForceRegionalSettings::Mode::coordinatedRest}),
           host(world,
                world,
                {member + 1},
@@ -142,7 +136,12 @@ struct Actor {
                nullptr,
                {},
                nullptr,
-               &regional) {}
+               ForceRegionalSettings{coverage,
+                                     port(member).identity,
+                                     demo.maximumBrakeDuration,
+                                     profile.execution.positionTolerance,
+                                     profile.execution.velocityTolerance,
+                                     ForceRegionalSettings::Mode::coordinatedRest}) {}
 };
 
 enum class Stage {
@@ -171,7 +170,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
           actors{Actor(scene, profile, demo, 0, coordination),
                  Actor(scene, profile, demo, 1, coordination)},
           navigation(profile.navigationWork), physics(profile.physicalWork),
-          physical{physics, memory} {
+          physical{physics, memory}, scratch(&memory) {
         if (scene.definition().domain != SceneDomain::volume || scene.definition().origin != Vec3{}
             || !model || !options.maximumSlots || options.population.horizon < demo.phaseDuration)
             throw std::invalid_argument("Regional passage requires a bounded Volume scene");
@@ -315,6 +314,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::array<Actor, members> actors;
     WorkBudget navigation, physics;
     WorkContext physical;
+    std::pmr::vector<std::byte> scratch;
     std::optional<AvoidancePopulation> snapshot;
     std::optional<ForceRegionalPeerProof> regionalProof;
     std::optional<MovementPhasePeer> phasePeer;
@@ -333,6 +333,15 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
 
 void RegionalPassage::Run::plan() {
     phase = JourneyPhase::planning;
+    if (options.transactionBytes < ForceGroup::regionalStagingBytes()) {
+        refuse(MovementStatus::memoryLimit);
+        return;
+    }
+    scratch.resize(options.transactionBytes);
+    if (scratch.capacity() > options.transactionBytes) {
+        refuse(MovementStatus::memoryLimit);
+        return;
+    }
     if (profile.maximumPreviewBytes < sizeof(guides)) {
         refuse(MovementStatus::memoryLimit);
         return;
@@ -510,14 +519,27 @@ void RegionalPassage::Run::tick() {
         refuse(MovementStatus::stale);
         return;
     }
-    // The existing serial permit protocol checks the peer first at the
-    // old clock, then the dependent against the peer at the new clock.
-    const auto waited = waiting.hold->acknowledge(waiting.host.submit(*hold.command, physical));
+    // Reserve both reads before publication, including the final hold receipt.
+    if (!physics.consume(members)) {
+        refuse(MovementStatus::workLimit);
+        return;
+    }
+    const auto committed = ForceGroup::advanceRegionalPair(
+        waiting.host, *hold.command, mover.host, *travel.command, scratch, physics);
+    if (committed.issue != ExecutionIssue::none) {
+        fail(committed);
+        return;
+    }
+    WorkBudget reserved(members);
+    WorkContext receipts{reserved, memory};
+    const auto waited = waiting.hold->acknowledge(
+        waiting.host.reconcile(hold.command->execution(), hold.command->sequence(), receipts));
+    const auto moved = mover.route->acknowledge(
+        mover.host.reconcile(travel.command->execution(), travel.command->sequence(), receipts));
     if (waited.event != ExecutionEvent::advanced && waited.event != ExecutionEvent::completed) {
         fail(waited.report.problem);
         return;
     }
-    const auto moved = mover.route->acknowledge(mover.host.submit(*travel.command, physical));
     if (moved.event != ExecutionEvent::advanced && moved.event != ExecutionEvent::completed) {
         fail(moved.report.problem);
         return;

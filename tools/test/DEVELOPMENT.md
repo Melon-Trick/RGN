@@ -1213,6 +1213,16 @@ arrêter le deuxième scénario à 33 frames. Le code de sortie 1
 signale cette exécution volontairement incomplète. Les captures
 restent explicites et plafonnées avec `--capture-bytes`.
 
+Pour T32, reconstruire `rgn.studio`, `rgn.studio-force-regional`,
+`rgn.studio-coordinated` et `rgn.studio-force`. Sous Windows et Linux,
+cibler
+`^rgn[.]studio-(force-regional-|coordinated-|force-(stopping|maintenance|capabilities|validity|resources|mixed-interruption|external-stopping|local-ground|local-volume|local-revoked)$)`.
+Sous ASan/UBSan, rejouer `paired-frontier`, `paired-refusals`,
+`paired-unknown`, `passage-order` et `passage-unknown` avec
+`rgn.studio-force_regional-sanitized`, puis `interruption` avec
+`rgn.studio-coordinated-sanitized`. Rejouer les trois scénarios
+desktop T31b sur le même corpus.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

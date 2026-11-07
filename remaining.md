@@ -511,8 +511,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   deux permis. Le [scénario Studio T31b](docs/studio.md#studio-regional-passage)
   qualifie les deux traversées sous forces avec l'ordre déterminé
   par le calendrier, et le règlement du reçu inconnu et du retrait.
-  La publication d'un pas commun en cas de refus partiel et
-  l'échelle de production restent ouvertes.
+  Le [pas régional commun T32](docs/studio.md#studio-regional-pair-step)
+  conserve les deux corps, leurs reçus et les protections après un
+  refus de préparation. Le repli coordonné en cours de traversée et
+  l'échelle de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

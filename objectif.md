@@ -38,6 +38,43 @@ qualification porte sur les deux corps Volume de T31.
 [Birrell et Nelson, effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
 [Hönig et al., exécution à partir d'observations](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P02 — État régional privé et observation préparée du pair
+
+L'audit trouve les écritures dans `ForceRegionalControl` emprunté
+et l'appel à `completed` à la fin de chaque avance. Déplacer
+l'offre, la frontière et leur version dans l'état de `ForceHost`
+rend ces données privées à sa copie de préparation. La
+configuration régionale reste une valeur qui emprunte la couverture.
+Retirer le contrôle externe et ses trois propriétaires consommateurs.
+
+`ForceGroup::advanceRegionalPair` réutilise l'intégration et
+la publication des états hôtes. Il prépare le maintien puis le
+voyageur sous le plafond de transaction existant. Le registre
+vérifie l'observation préparée du maintien pendant cette seconde
+préparation. Différer la complétion des permis jusqu'à la publication
+des deux états, en conservant l'observation encore propriétaire.
+Revalider les sources, modèles et observations avant publication.
+Réserver les deux lectures des reçus avant l'effet.
+
+La première composition est une paire Volume sérialisée, avec
+un maintien au repos et des pas physiques égaux. Les temps
+locaux de phase peuvent différer. Le transfert à durée nulle
+garde l'admission commune déjà qualifiée et le pair au même
+instant. Un reçu inconnu conserve la commande et les fenêtres.
+Le staging et sa publication coûtent O(1) temps et mémoire pour
+la paire fixe. La validation physique et les scans des permis
+gardent leurs propres coûts et le même grant cumulatif.
+
+Écarter la restauration du maintien après un refus tardif, la
+libération anticipée de sa protection et une seconde trajectoire
+calculée pour la publication. Cette décision applique au banc
+sérialisé le point de publication, la séparation effets/réponses
+et les dépendances d'exécution des trois travaux consultés.
+Elle ne qualifie pas un hôte concurrent ou des groupes arbitraires.
+[Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Birrell et Nelson](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
 ### Critères de fin
 
 1. La paire publie les pas et reçus sous une horloge commune,
@@ -51,8 +88,8 @@ qualification porte sur les deux corps Volume de T31.
 
 ### Prochaine action
 
-Tracer les écritures dans `ForceHost::applyTrace`,
-`ForceGroup::transact` et le registre coordonné. Introduire le
-plus petit point de préparation réutilisable qui garde les
-protections empruntées sans effet. Ajouter le cas de refus
-tardif sur les deux corps du scénario existant.
+La [qualification T32](docs/studio.md#studio-regional-pair-step)
+regroupe les mesures et les refus injectés. Les tests ciblés
+Windows et Linux, les sanitizers, les trois scénarios Studio
+et le contrôle du nommage passent. Commiter et passer au
+règlement du repli physique commun.

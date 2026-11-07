@@ -1593,9 +1593,8 @@ hôte physique dans son banc de développement.
 
 ### Relais régional dans l'hôte de forces — T28e
 
-Un hôte opt-in emprunte un seul `ForceRegionalControl`. Le contrôle
-possède un permis et l'observation liée au freinage. Il n'acquiert
-aucune région. La vue de couverture de l'hôte vérifie les révisions
+Un hôte opt-in possède un permis et l'observation liée au freinage
+dans son état de contrôle. La vue de couverture empruntée vérifie les révisions
 de fenêtres et les requêtes du monde valident le corps. L'hôte
 facture la preuve de freinage à son budget physique existant.
 
@@ -1755,10 +1754,10 @@ deux poses, l'ordre, les transferts, le maintien protégé, les reçus
 inconnus, les arrivées et la résidence. Le pic des fenêtres est
 mesuré hors scène, contrôles fixes, calendrier, guides et scratch
 de preuve. Le travail hôte comprend les pas et leur admission.
-Les pas du pair et du voyageur sont appliqués successivement.
-Un refus du voyageur après l'effet du pair peut donc séparer
-les horloges. La qualification couvre le retrait avant transfert
-et le reçu inconnu dans ce scénario à deux corps.
+Dans T31, les deux pas étaient appliqués successivement. T32 remplace
+cette séquence par la [publication commune](#studio-regional-pair-step).
+La qualification T31 couvre le retrait avant transfert et le reçu
+inconnu dans ce scénario à deux corps.
 
 Les 17 tests ciblés passent sur Windows et Linux. Les quatre
 nouvelles catégories passent sous ASan et UBSan. Le formatage
@@ -1770,6 +1769,69 @@ résidents. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
 [Silver, recherche coopérative sous horizon](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
 [Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
 [Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+<a id="studio-regional-pair-step"></a>
+
+## Pas régional commun du voyageur et du maintien — T32
+
+Le groupe de forces prépare les deux avancées depuis la même
+horloge physique. Les durées locales de phase restent propres à
+chaque commande. L'offre régionale, le freinage et le témoin de
+frontière appartiennent à l'état de l'hôte, copié dans le scratch
+de transaction. La couverture, le monde et les preuves du registre
+sont empruntés en lecture. La copie du maintien produit
+l'observation que vérifie le permis du voyageur. Elle peut inclure
+la fin du maintien au même instant que la fin du passage.
+
+Le groupe vérifie les deux corps et recontrôle l'actualité de
+leurs commandes avant de publier les deux états, leurs reçus et
+la libération du permis. La publication est sérialisée dans
+l'hôte Studio. Le transfert à la frontière règle les deux
+permis du voyageur au même instant physique, pendant que le pair
+reste engagé. Les deux lectures des reçus d'avance sont réservées
+dans le grant de travail avant publication. Un reçu inconnu
+retient la commande jusqu'à sa réconciliation. La répétition
+d'une avance appliquée est refusée par l'observation périmée.
+
+La copie de deux états et leur publication coûtent O(1) temps
+et mémoire pour cette paire fixe, en plus des contrôles du
+monde et des permis. L'arène de transaction est réutilisée,
+sans allocation de secours. Le banc direct utilise 5 648 octets
+pour les deux copies, avec 12 crédits pour un pas protégé
+nominal et 11 pour la fermeture de la première fenêtre. La scène
+Studio réserve le plafond de transaction configuré de 128 Kio.
+Les deux ordres du banc conservent 2 578
+crédits navigation et 960 octets au pic des fenêtres. Les crédits
+hôte passent de 2 372 à 3 140 pour 128 pas physiques communs,
+soit six crédits supplémentaires par pas pour les vérifications
+et les deux lectures. Les octets de copie et des fenêtres sont
+des compteurs distincts. Ils excluent le rendu et le RSS.
+
+Les 31 tests ciblés passent sous Windows et Linux. Trois nouvelles
+catégories couvrent le refus à la frontière avec un crédit manquant,
+les refus de couverture, collision et quota à la fin du maintien,
+et la réconciliation après une avance dont le reçu est inconnu.
+Six catégories passent sous ASan et UBSan, avec régressions
+du passage et de l'interruption du groupe. Les trois scénarios
+desktop atteignent leur issue attendue sur D3D11 et Xvfb. Les
+arrivées nominales restent à 8 et 16 secondes. Le retrait à la
+frontière ne publie aucune arrivée. Le formatage est conforme.
+Les cinq unités de traduction inspectées couvrent les sept
+fichiers C++ modifiés sans diagnostic de nommage. Les 277
+autres fichiers non analysés sont hors de ce contrôle ciblé.
+[Commandes ciblées](../tools/test/DEVELOPMENT.md).
+
+La publication groupée évite de restaurer un corps après un
+effet déjà observable et conserve une seule intégration par
+commande. Un refus tardif laisse les deux corps et leurs reçus
+au dernier pas confirmé. Dans la scène, le conducteur expose
+l'échec avec les autorités encore détenues. La sélection et le
+règlement d'un repli physique commun en milieu de traversée
+restent ouverts. Le mode est borné à deux corps en espace libre,
+avec un maintien au repos et des callbacks sérialisés en lecture.
+[Herlihy et Wing, point de publication](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Birrell et Nelson, distinction entre effet et reçu](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
+[Hönig et al., dépendances d'exécution](https://assets.amazon.science/f4/73/58deff5d448ea638a347bce22d94/persistent-and-robust-execution-of-mapf-schedules-in-warehouses.pdf)
 
 ## Pilotage directionnel relatif à la caméra — T27a
 

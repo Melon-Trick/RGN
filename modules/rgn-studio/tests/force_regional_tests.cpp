@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "simulation/scene_world.h"
+#include "simulation/force_group.h"
 #include "simulation/force_permit_coordination.h"
 #include "simulation/movement_descriptions.h"
 #include "navigation/regional_journey.h"
@@ -109,13 +110,6 @@ struct Fixture {
         : provider(supported, coordination != nullptr),
           world(BoxBodyWorld(body, {210, 1}, {0, -8, 0}, {.125, .125, .125}, false, 0, 16),
                 supported ? std::vector<Platform>{{-2, 8, -3, 3}} : std::vector<Platform>{}),
-          regional(ForceRegionalSettings{coverage,
-                                         firstPermit.identity,
-                                         brakeDuration,
-                                         1e-7,
-                                         1e-7,
-                                         coordination ? ForceRegionalSettings::Mode::coordinatedRest
-                                                      : ForceRegionalSettings::Mode::direct}),
           host(world,
                world,
                body,
@@ -135,7 +129,13 @@ struct Fixture {
                nullptr,
                {},
                nullptr,
-               &regional),
+               ForceRegionalSettings{coverage,
+                                     firstPermit.identity,
+                                     brakeDuration,
+                                     1e-7,
+                                     1e-7,
+                                     coordination ? ForceRegionalSettings::Mode::coordinatedRest
+                                                  : ForceRegionalSettings::Mode::direct}),
           model(MovementBuilder(supported ? demonstration::walking({32, 64, 16, 4}, {1, 0, 0})
                                           : demonstration::flying({32, 64, 16, 4}, {1, 0, 0}, 64))
                     .build({211, 1})
@@ -236,8 +236,10 @@ struct Fixture {
             execution->acknowledge(host.reconcile(owner, command.sequence(), context));
         }
         const auto after = host.snapshot();
+        const bool settledAtRest = before.state.velocity == Vec3{} && after.state == before.state
+                                   && after.time == before.time;
         require(execution->stopped() && !execution->arrival() && !after.owner
-                    && after.state.velocity == Vec3{} && after.time > before.time
+                    && after.state.velocity == Vec3{} && (settledAtRest || after.time > before.time)
                     && execution->regionalResidentBytes() == 0,
                 "a finite physical brake confirms the stop and retires windows");
     }
@@ -245,7 +247,6 @@ struct Fixture {
     Provider provider;
     SceneWorld world;
     Coverage coverage;
-    ForceRegionalControl regional;
     ForceHost host;
     std::shared_ptr<const MovementModel> model;
     std::pmr::memory_resource& memory = *std::pmr::new_delete_resource();
@@ -259,8 +260,105 @@ enum class CoordinatedPassage {
     unknown,
     revoked,
     conflict,
-    stale
+    stale,
+    pairedRefusals,
+    pairedUnknown
 };
+
+std::uint64_t pairedFrontier(std::optional<std::uint64_t> refusalBudget = {}) {
+    constexpr MovementBody peerBody{2};
+    constexpr SourceRevision peerOwner{231, 1};
+    std::array slots{ForcePermitSlot(232)};
+    ForcePermitCoordination coordination(slots, 1, 1e-7, 1e-7);
+    Fixture fixture(false, 1, &coordination);
+    const auto closing = fixture.closingAdvance();
+    const MovementState rest{{3, 5, 2}, {}, {}, 0};
+    SceneWorld peerWorld(
+        BoxBodyWorld(
+            peerBody, fixture.world.revision(), {0, -8, 0}, {.125, .125, .125}, false, 0, 16),
+        {});
+    ForceHost peer(
+        peerWorld,
+        peerWorld,
+        peerBody,
+        rest,
+        {2, 100, 20, 4, 1e-7, 1e-7, 1e-7, bytes, ForceConstraint::freeSpace, 1e-7},
+        &coordination,
+        nullptr,
+        nullptr,
+        {},
+        nullptr,
+        ForceRegionalSettings{
+            fixture.coverage, 233, 1, 1e-7, 1e-7, ForceRegionalSettings::Mode::coordinatedRest});
+    for (unsigned tick = 0; tick < (phaseDuration - step) / step; ++tick)
+        peer.idleTick(step, fixture.context);
+    const auto candidate = prepareMovement(*fixture.model,
+                                           {rest, rest, peerBody, step},
+                                           peerWorld,
+                                           {bytes, 1e-7, 1e-7},
+                                           fixture.navigation,
+                                           fixture.memory);
+    require(bool(candidate.candidate), "prepare a hold ending at the regional frontier");
+    MovementExecution holding(fixture.model,
+                              *candidate.candidate,
+                              peerWorld,
+                              {1e-7, 1e-7, 0, step, bytes},
+                              peerOwner,
+                              fixture.navigation,
+                              fixture.memory);
+    const auto begin = holding.propose(peer.snapshot(), step);
+    require(begin.command
+                && holding.acknowledge(peer.submit(*begin.command, fixture.context)).event
+                       == ExecutionEvent::began,
+            "begin the frontier hold at the observed common clock");
+    const auto hold = holding.propose(peer.snapshot(), step);
+    require(bool(hold.command), "the holding authority proposes its final advance");
+    alignas(ForceHost) std::array<std::byte, ForceGroup::regionalStagingBytes()> scratch;
+    if (refusalBudget) {
+        const auto commands = fixture.host.appliedCommands;
+        const auto steps = fixture.host.physicsSteps;
+        WorkBudget limited(*refusalBudget);
+        const auto refused = ForceGroup::advanceRegionalPair(
+            peer, *hold.command, fixture.host, closing, scratch, limited);
+        require(refused.movement == MovementStatus::workLimit && limited.exhausted()
+                    && limited.used() == *refusalBudget
+                    && force_detail::sameObservation(peer.snapshot(), hold.command->before())
+                    && force_detail::sameObservation(fixture.host.snapshot(), closing.before())
+                    && fixture.host.appliedCommands == commands
+                    && fixture.host.physicsSteps == steps
+                    && fixture.host.latestReceipt()->sequence + 1 == closing.sequence(),
+                "late rejection keeps the staged brake, frontier and receipts private");
+    }
+    const auto workBefore = fixture.physics.used();
+    require(ForceGroup::advanceRegionalPair(
+                peer, *hold.command, fixture.host, closing, scratch, fixture.physics)
+                    .issue
+                == ExecutionIssue::none,
+            "publish the original frontier command after the rejected preparation");
+    const auto used = fixture.physics.used() - workBefore;
+    require(fixture.execution
+                        ->acknowledge(
+                            fixture.host.reconcile(owner, closing.sequence(), fixture.context))
+                        .event
+                    == ExecutionEvent::advanced
+                && holding.acknowledge(
+                              peer.reconcile(peerOwner, hold.command->sequence(), fixture.context))
+                           .event
+                       == ExecutionEvent::completed
+                && fixture.host.snapshot().time == peer.snapshot().time
+                && fixture.host.snapshot().state == fixture.provider.anchors[1],
+            "publish the resting frontier and final hold at the same clock");
+    require(fixture.host.revokeRegionalContinuation(firstPermit),
+            "the original regional offer still belongs to the actual frontier");
+    fixture.execution->requestInterruption();
+    fixture.stop();
+    require(!peer.snapshot().owner && fixture.execution->regionalResidentBytes() == 0,
+            "the real frontier brake settles and releases both window leases");
+    std::printf("force-regional-paired-frontier step=%llu staged_bytes=%zu\n",
+                static_cast<unsigned long long>(used),
+                scratch.size());
+    return used;
+}
 
 void coordinatedPassage(CoordinatedPassage scenario) {
     constexpr MovementBody peerBody{2};
@@ -270,6 +368,8 @@ void coordinatedPassage(CoordinatedPassage scenario) {
     std::array slots{ForcePermitSlot(proofRevision.identity)};
     ForcePermitCoordination coordination(slots, 1, 1e-7, 1e-7);
     Fixture fixture(false, 1, &coordination);
+    const bool paired = scenario == CoordinatedPassage::pairedRefusals
+                        || scenario == CoordinatedPassage::pairedUnknown;
     const MovementState peerSpawn{
         {3, 5, scenario == CoordinatedPassage::conflict ? 0. : 2.}, {}, {}, 0};
     SceneWorld peerWorld(
@@ -279,7 +379,17 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                    peerBody,
                    peerSpawn,
                    {2, 100, 20, 4, 1e-7, 1e-7, 1e-7, bytes, ForceConstraint::freeSpace, 1e-7},
-                   &coordination);
+                   &coordination,
+                   nullptr,
+                   nullptr,
+                   {},
+                   nullptr,
+                   ForceRegionalSettings{fixture.coverage,
+                                         firstPermit.identity,
+                                         1,
+                                         1e-7,
+                                         1e-7,
+                                         ForceRegionalSettings::Mode::coordinatedRest});
     const auto frontier = fixture.submit(fixture.closingAdvance());
     require(frontier.status == ExecutionReceiptStatus::applied
                 && fixture.host.snapshot().state == fixture.provider.anchors[1],
@@ -289,8 +399,9 @@ void coordinatedPassage(CoordinatedPassage scenario) {
     const auto before = fixture.host.snapshot();
     require(peer.snapshot().time == before.time && peer.snapshot().state == peerSpawn,
             "peer holds physically until the regional frontier");
+    const auto holdDuration = paired ? phaseDuration : 2 * phaseDuration;
     const auto prepared = prepareMovement(*fixture.model,
-                                          {peerSpawn, peerSpawn, peerBody, 2 * phaseDuration},
+                                          {peerSpawn, peerSpawn, peerBody, holdDuration},
                                           peerWorld,
                                           {bytes, 1e-7, 1e-7},
                                           fixture.navigation,
@@ -424,7 +535,90 @@ void coordinatedPassage(CoordinatedPassage scenario) {
     require(fixture.execution->acknowledge(settled).event == ExecutionEvent::began
                 && fixture.execution->regionalResidentBytes() < resident,
             "reconcile actual cached outcome before retiring outgoing window");
+    alignas(ForceHost) std::array<std::byte, ForceGroup::regionalStagingBytes()> scratch;
+    std::uint64_t pairedWork{};
     for (unsigned tick = 0; tick < phaseDuration / step; ++tick) {
+        if (paired) {
+            const auto advance = fixture.next();
+            const auto hold = holding.propose(peer.snapshot(), step);
+            require(hold.command && advance.coordination() == proofRevision,
+                    "prepare the two owned advance commands");
+            const auto apply = [&](std::span<std::byte> storage, WorkBudget& work) {
+                return ForceGroup::advanceRegionalPair(
+                    peer, *hold.command, fixture.host, advance, storage, work);
+            };
+            const auto unchanged = [&] {
+                require(
+                    force_detail::sameObservation(peer.snapshot(), hold.command->before())
+                        && force_detail::sameObservation(fixture.host.snapshot(), advance.before())
+                        && peer.latestReceipt()->sequence + 1 == hold.command->sequence()
+                        && fixture.host.latestReceipt()->sequence + 1 == advance.sequence()
+                        && slots.front().state() == CoordinationPermitState::committed,
+                    "refused pair keeps both observations, receipts and peer protection");
+            };
+            if (scenario == CoordinatedPassage::pairedRefusals && advance.final()) {
+                require(hold.command->final(), "the staged peer will release at this boundary");
+                require(
+                    apply(std::span(scratch).first(scratch.size() - 1), fixture.physics).movement
+                        == MovementStatus::memoryLimit,
+                    "refuse the pair when staging exceeds the scratch cap");
+                unchanged();
+                WorkBudget shortWork(pairedWork - 1);
+                require(apply(scratch, shortWork).movement == MovementStatus::workLimit
+                            && shortWork.exhausted() && shortWork.used() == pairedWork - 1,
+                        "late exhaustion leaves a fully prepared peer unpublished");
+                unchanged();
+                fixture.coverage.secondCurrent = false;
+                require(apply(scratch, fixture.physics).movement == MovementStatus::stale,
+                        "withdraw only the mover's active regional coverage");
+                unchanged();
+                fixture.coverage.secondCurrent = true;
+                const auto target = fixture.provider.anchors.back().position;
+                constexpr Vec3 size{.2, .2, .2};
+                fixture.world.physics.obstacles.push_back(
+                    *Aabb::fromCorners(target - size, target + size));
+                const auto blocked = apply(scratch, fixture.physics);
+                require(blocked.movement == MovementStatus::refused
+                            && blocked.refusal == MovementRefusal::collision,
+                        "late geometry refusal occurs after the peer has prepared its release");
+                unchanged();
+                fixture.world.physics.obstacles.clear();
+            }
+            const auto workBefore = fixture.physics.used();
+            require(apply(scratch, fixture.physics).issue == ExecutionIssue::none,
+                    "publish both advances from the unchanged host observations");
+            pairedWork = fixture.physics.used() - workBefore;
+            const auto at = fixture.host.snapshot().time;
+            require(at == peer.snapshot().time && at > advance.before().time,
+                    "the two applied receipts publish the same forward clock");
+            const auto peerReceipt =
+                peer.reconcile(peerOwner, hold.command->sequence(), fixture.context);
+            holding.acknowledge(peerReceipt);
+            if (scenario == CoordinatedPassage::pairedUnknown && tick == 0) {
+                const auto commands = fixture.host.appliedCommands;
+                const auto steps = fixture.host.physicsSteps;
+                require(
+                    fixture.execution
+                                ->acknowledge(
+                                    {owner, advance.sequence(), ExecutionReceiptStatus::unknown})
+                                .event
+                            == ExecutionEvent::awaitingReceipt
+                        && !fixture.execution->propose(fixture.host.snapshot(), step).command
+                        && slots.front().state() == CoordinationPermitState::committed
+                        && fixture.execution->regionalResidentBytes() > 0,
+                    "an unknown paired receipt prevents another advance from this authority");
+                require(apply(scratch, fixture.physics).issue == ExecutionIssue::staleObservation
+                            && fixture.host.appliedCommands == commands
+                            && fixture.host.physicsSteps == steps && peer.snapshot().time == at
+                            && fixture.host.snapshot().time == at,
+                        "a replay cannot replace the cached receipts or publish another effect");
+            }
+            const auto actual = fixture.host.reconcile(owner, advance.sequence(), fixture.context);
+            require(fixture.execution->acknowledge(actual).event
+                        == (advance.final() ? ExecutionEvent::completed : ExecutionEvent::advanced),
+                    "settle the original receipt under the existing owner");
+            continue;
+        }
         nextPeer();
         const auto advance = fixture.next();
         if (scenario == CoordinatedPassage::unknown && tick == 0) {
@@ -448,6 +642,10 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                 && !coordination.protectUntil(peer.snapshot()),
             "observed arrival settles both authorities' shared passage protection");
     finishPeer();
+    if (paired)
+        std::printf("force-regional-pair last_step=%llu staged_bytes=%zu\n",
+                    static_cast<unsigned long long>(pairedWork),
+                    scratch.size());
     std::printf("force-regional-coordinated navigation=%llu host=%llu submit=%llu windows=%zu\n",
                 static_cast<unsigned long long>(fixture.navigation.used()),
                 static_cast<unsigned long long>(fixture.physics.used()),
@@ -760,6 +958,15 @@ int main(int argc, char** argv) {
                 coordinatedPassage(scenario);
         } else if (name == "revoked")
             revoked();
+        else if (name == "paired-refusals")
+            coordinatedPassage(CoordinatedPassage::pairedRefusals);
+        else if (name == "paired-frontier") {
+            const auto required = pairedFrontier();
+            require(required > 1, "measure the complete frontier staging cost");
+            require(pairedFrontier(required - 1) == required,
+                    "the rejected preparation leaves the original frontier work unchanged");
+        } else if (name == "paired-unknown")
+            coordinatedPassage(CoordinatedPassage::pairedUnknown);
         else if (name == "brake-refusal")
             brakeRefusal();
         else if (name == "drift")

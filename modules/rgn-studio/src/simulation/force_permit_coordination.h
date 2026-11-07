@@ -217,7 +217,8 @@ public:
     ExecutionProblem advance(const MovementCommand& command,
                              const MovementObservation& observation,
                              double next,
-                             WorkContext& context) override {
+                             WorkContext& context,
+                             const MovementObservation* preparedPeer = nullptr) override {
         bool admitted = !command.coordination();
         // P slots, E active peer entries: O(P+E) charged checks, O(1) scratch.
         for (const auto& slot : slots_) {
@@ -230,6 +231,11 @@ public:
             if (dependent) {
                 if (!slot.registration_.matches(command, observation) || next > *deadline)
                     return failure(MovementStatus::stale);
+                if (preparedPeer
+                    && (!slot.regional_ || slot.peers_.size() != 1
+                        || preparedPeer->body.value != slot.permit_->peers.front().body.value
+                        || (command.phaseFinal() && next != *deadline)))
+                    return failure(MovementStatus::stale);
                 admitted = true;
             }
             for (std::size_t i = 0; i < slot.peers_.size(); ++i) {
@@ -238,13 +244,16 @@ public:
                 const auto& peer = slot.peers_[i];
                 const auto& proof = slot.permit_->peers[i];
                 if (dependent) {
-                    const auto observed = peer.host.snapshot();
+                    const auto observed = preparedPeer ? *preparedPeer : peer.host.snapshot();
                     if (observed.source != peer.source || observed.time != next)
                         return failure(MovementStatus::stale);
                     if (!sameRegionalHold(slot, observed))
                         return {ExecutionIssue::deviation};
                 } else if (proof.body.value == observation.body.value) {
                     const auto observed = slot.dependent_->snapshot();
+                    if (preparedPeer
+                        && (!slot.regional_ || preparedPeer->body.value != observed.body.value))
+                        return failure(MovementStatus::stale);
                     if (observation.source != peer.source || observation.owner != proof.execution
                         || next > *deadline || observed.time != observation.time
                         || observed.source != slot.dependentSource_ || !observed.owner)

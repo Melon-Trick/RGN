@@ -140,11 +140,6 @@ struct RegionalJourney::Attempt {
           world(makeSceneWorld(scene, settings, body, true)),
           model(MovementBuilder(settings.volume->movement).build({41, 1}).model),
           route(scene.definition(), demo, model, settings.volume->duration),
-          regional({coverage,
-                    permitIdentity,
-                    demo.maximumBrakeDuration,
-                    settings.execution.positionTolerance,
-                    settings.execution.velocityTolerance}),
           host(world,
                world,
                body,
@@ -155,7 +150,11 @@ struct RegionalJourney::Attempt {
                nullptr,
                {},
                nullptr,
-               &regional),
+               ForceRegionalSettings{coverage,
+                                     permitIdentity,
+                                     demo.maximumBrakeDuration,
+                                     settings.execution.positionTolerance,
+                                     settings.execution.velocityTolerance}),
           navigation(settings.navigationWork), physics(settings.physicalWork),
           physical{physics, memory} {
         const auto positive = [](double value) { return std::isfinite(value) && value > 0; };
@@ -454,7 +453,6 @@ struct RegionalJourney::Attempt {
     const std::shared_ptr<const MovementModel> model;
     RecoveryRoute route;
     WindowCoverage coverage;
-    ForceRegionalControl regional;
     ForceHost host;
     WorkBudget navigation, physics;
     WorkContext physical;

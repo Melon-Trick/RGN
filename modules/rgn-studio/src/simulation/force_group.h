@@ -2,6 +2,7 @@
 #pragma once
 #include "force_host.h"
 #include <rgn/motion/coordination.h>
+#include <array>
 #include <type_traits>
 #include <variant>
 #include <vector>
@@ -71,7 +72,103 @@ public:
         return transact(commands, scratch, work, &population, {}, &brake);
     }
 
+    // A regional phase can use a different local clock from its peer's
+    // longer hold. The host clocks and the physical step must still agree.
+    static ExecutionProblem advanceRegionalPair(ForceHost& waiting,
+                                                const MovementCommand& hold,
+                                                ForceHost& moving,
+                                                const MovementCommand& travel,
+                                                std::span<std::byte> scratch,
+                                                WorkBudget& work) {
+        if (&waiting == &moving || waiting.identity_.value == moving.identity_.value
+            || !waiting.coordination_ || waiting.coordination_ != moving.coordination_
+            || !waiting.coordinatedRegional() || !moving.coordinatedRegional())
+            return unsupported();
+        const std::array hosts{&waiting, &moving};
+        const std::array commands{&hold, &travel};
+        const std::array before{waiting.snapshot(), moving.snapshot()};
+        if (hold.coordination() || hold.regionalRevision() || !travel.regionalRevision()
+            || hold.candidate().request().initial != hold.candidate().request().terminal
+            || before[0].state.velocity != Vec3{} || before[0].time != before[1].time)
+            return {ExecutionIssue::invalidInput};
+
+        const auto current = [&](std::size_t i) {
+            const auto& host = *hosts[i];
+            const auto& command = *commands[i];
+            if (!work.consume(1))
+                return failure(MovementStatus::workLimit);
+            if (host.group_ || host.local_ || host.playerInput_ || host.traceGuard_
+                || host.state_.stop || host.settings_.constraint != ForceConstraint::freeSpace
+                || command.kind() != MovementCommandKind::advance)
+                return unsupported();
+            if (!host.state_.active || !host.state_.receipt
+                || host.state_.receipt->status != ExecutionReceiptStatus::applied
+                || host.state_.receipt->problem.issue != ExecutionIssue::none
+                || !force_detail::sameObservation(command.before(), host.snapshot())
+                || command.model()->revision() != command.candidate().modelRevision())
+                return ExecutionProblem{ExecutionIssue::staleObservation};
+            return host.regionalCommandProblem(command);
+        };
+        std::pmr::monotonic_buffer_resource memory(
+            scratch.data(), scratch.size(), std::pmr::null_memory_resource());
+        WorkContext context{work, memory};
+        try {
+            // Two fixed-size host snapshots and completion records. O(1)
+            // staging time and space, plus charged trace and permit checks.
+            // Neither staging copy writes its shared permit registration.
+            std::pmr::vector<ForceHost> staged(&memory);
+            staged.reserve(hosts.size());
+            std::array<ForceHost::StepPreparation, 2> preparation{};
+            auto preparedPeer = before[1];
+            for (std::size_t i = 0; i < hosts.size(); ++i) {
+                if (const auto problem = current(i); problem.issue != ExecutionIssue::none)
+                    return problem;
+                auto& shadow = staged.emplace_back(*hosts[i]);
+                preparation[i].peer = &preparedPeer;
+                const auto receipt = shadow.dispatch(*commands[i], context, &preparation[i]);
+                if (receipt.problem.issue != ExecutionIssue::none)
+                    return receipt.problem;
+                if (receipt.status != ExecutionReceiptStatus::applied || !receipt.observation)
+                    return {ExecutionIssue::declined};
+                if (i == 0)
+                    preparedPeer = *receipt.observation;
+            }
+            if (preparedPeer.state != before[0].state
+                || staged[0].state_.clock != staged[1].state_.clock
+                || staged[0].state_.clock <= before[0].time
+                || (travel.coordination() && travel.phaseFinal()
+                    && (!preparation[1].completion
+                        || preparation[1].completion->state
+                               != travel.candidate().request().terminal)))
+                return {ExecutionIssue::deviation};
+            for (std::size_t i = 0; i < hosts.size(); ++i)
+                if (const auto problem = current(i); problem.issue != ExecutionIssue::none)
+                    return problem;
+            for (std::size_t i = 0; i < hosts.size(); ++i)
+                publish(*hosts[i], staged[i]);
+            for (std::size_t i = 0; i < hosts.size(); ++i)
+                if (preparation[i].completion)
+                    hosts[i]->coordination_->completed(*commands[i], *preparation[i].completion);
+            return {};
+        } catch (const std::bad_alloc&) {
+            return failure(MovementStatus::memoryLimit);
+        } catch (...) {
+            return failure(MovementStatus::callbackFailure);
+        }
+    }
+
+    static constexpr std::size_t regionalStagingBytes() noexcept {
+        return 2 * sizeof(ForceHost);
+    }
+
 private:
+    static void publish(ForceHost& host, ForceHost& staged) noexcept {
+        host.state_ = std::move(staged.state_);
+        host.appliedCommands = staged.appliedCommands;
+        host.physicsSteps = staged.physicsSteps;
+        host.normalContacts = staged.normalContacts;
+    }
+
     ExecutionProblem transact(std::span<const ForceGroupCommand> commands,
                               std::span<std::byte> scratch,
                               WorkBudget& work,
@@ -187,14 +284,8 @@ private:
                 if (!matches(*hosts_[i], commands[i].command, clock, step))
                     return {ExecutionIssue::staleObservation};
             }
-            for (std::size_t i = 0; i < hosts_.size(); ++i) {
-                auto& host = *hosts_[i];
-                auto& shadow = staged[i];
-                host.state_ = std::move(shadow.state_);
-                host.appliedCommands = shadow.appliedCommands;
-                host.physicsSteps = shadow.physicsSteps;
-                host.normalContacts = shadow.normalContacts;
-            }
+            for (std::size_t i = 0; i < hosts_.size(); ++i)
+                publish(*hosts_[i], staged[i]);
             lastStep_ = step;
             lastMode_ = mode;
             return {};
