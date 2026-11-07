@@ -89,6 +89,14 @@ Vec3 PassageMap::point(std::size_t member, std::size_t node) const noexcept {
            + settings_.passageStride * static_cast<double>(passage);
 }
 
+std::optional<Vec3> PassageMap::alternateFrontier(std::size_t member,
+                                                  std::size_t passage) const noexcept {
+    const auto& lane = settings_.lanes[(member + passage) % settings_.lanes.size()];
+    if (!lane.alternateFrontier || *lane.alternateFrontier == lane.frontier)
+        return {};
+    return *lane.alternateFrontier + settings_.passageStride * static_cast<double>(passage);
+}
+
 PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
     if (revision.identity < at(0).identity || revision.revision != 1)
         return {Status::missingData, {}};
@@ -185,18 +193,27 @@ MovementState PassageRegions::resting(Vec3 position) const {
     return {position, {}, world_.contact(position, {}), 0};
 }
 
+void PassageRegions::replaceAnchors(SourceRevision region,
+                                    MovementState initial,
+                                    MovementState terminal) noexcept {
+    revised_ = RevisedAnchors{region, initial, terminal};
+}
+
 RegionalMovementLoad
 PassageRegions::load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) {
-    const auto detail = map_.load(revision, work);
+    const auto changed = revised_ && revised_->region == revision;
+    const auto detail = map_.load(changed ? SourceRevision{revision.identity, 1} : revision, work);
     if (!detail.detail)
         return {detail.status, {}};
     // At most two O(P) contact lookups over P platform rectangles.
     if (!work.consume(world_.platforms.size()) || !work.consume(world_.platforms.size()))
         return {Status::workLimit, {}};
     const auto region = revision.identity - PassageMap::at(0).identity;
-    const auto initial = resting(map_.point(member_, 2 * region));
-    const auto terminal =
-        region == settings_.passages ? initial : resting(map_.point(member_, 2 * region + 1));
+    const auto initial = changed ? revised_->initial : resting(map_.point(member_, 2 * region));
+    const auto terminal = changed ? revised_->terminal
+                          : region == settings_.passages
+                              ? initial
+                              : resting(map_.point(member_, 2 * region + 1));
     const std::array times{settings_.phaseDuration};
     const auto range = profile_.volume ? profile_.volume->generationDistance
                                        : profile_.generationDistances.front();

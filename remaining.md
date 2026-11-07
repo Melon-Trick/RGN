@@ -550,6 +550,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [parcours Ground T42](docs/studio.md#studio-regional-ground-course)
   enchaîne deux puis huit passages coordonnés au sol, charge le détail
   Ground partagé sous quota et exerce le reçu retardé et le freinage.
+  La [reprise T43](docs/studio.md#studio-regional-closure) exerce une
+  fermeture de port avec arrêt conjoint et détour Ground ou Volume.
   L'échelle multi-agent,
   le monde hôte dynamique et les objectifs de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

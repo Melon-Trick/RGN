@@ -7,6 +7,7 @@
 namespace rgn::studio {
 struct RegionalPassageLane {
     Vec3 spawn, frontier, goal;
+    std::optional<Vec3> alternateFrontier{};
 };
 struct RegionalPassageSettings {
     std::array<RegionalPassageLane, 2> lanes;

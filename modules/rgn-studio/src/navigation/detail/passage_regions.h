@@ -22,6 +22,7 @@ class PassageMap {
 public:
     PassageMap(const PreviewScene&, const RegionalPassageSettings&, std::pmr::memory_resource&);
     Vec3 point(std::size_t member, std::size_t node) const noexcept;
+    std::optional<Vec3> alternateFrontier(std::size_t member, std::size_t passage) const noexcept;
     static SourceRevision at(std::size_t region) noexcept {
         return {101 + region, 1};
     }
@@ -73,6 +74,8 @@ public:
                    const std::shared_ptr<const MovementModel>&) noexcept;
     RegionalMovementLoad load(SourceRevision, WorkBudget&, std::pmr::memory_resource&) override;
     MovementState resting(Vec3 position) const;
+    void
+    replaceAnchors(SourceRevision region, MovementState initial, MovementState terminal) noexcept;
 
 private:
     struct Lease;
@@ -82,5 +85,10 @@ private:
     const JourneySettings& profile_;
     simulation::SceneWorld& world_;
     const std::shared_ptr<const MovementModel>& model_;
+    struct RevisedAnchors {
+        SourceRevision region;
+        MovementState initial, terminal;
+    };
+    std::optional<RevisedAnchors> revised_;
 };
 }

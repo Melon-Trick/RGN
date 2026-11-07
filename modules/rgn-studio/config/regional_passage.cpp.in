@@ -13,8 +13,8 @@ Aabb configuredBox(Vec3 low, Vec3 high) {
 }
 RegionalPassageSettings regionalPassageSettings(SceneDomain domain) noexcept {
     RegionalPassageSettings settings{
-            {RegionalPassageLane{Vec3@passage_0_spawn@, Vec3@passage_0_frontier@, Vec3@passage_0_goal@},
-             RegionalPassageLane{Vec3@passage_1_spawn@, Vec3@passage_1_frontier@, Vec3@passage_1_goal@}},
+            {RegionalPassageLane{Vec3@passage_0_spawn@, Vec3@passage_0_frontier@, Vec3@passage_0_goal@, Vec3@passage_0_alternateFrontier@},
+             RegionalPassageLane{Vec3@passage_1_spawn@, Vec3@passage_1_frontier@, Vec3@passage_1_goal@, Vec3@passage_1_alternateFrontier@}},
             @passage_phaseDuration@, @passage_physicalStep@, @passage_maximumBrakeDuration@,
             @passage_maximumWindowBytes@, @passage_maximumJointBytes@, @passage_fallbackWork@,
             @passage_passages@, @passage_faultPassage@, Vec3@passage_passageStride@,
@@ -22,8 +22,8 @@ RegionalPassageSettings regionalPassageSettings(SceneDomain domain) noexcept {
             @passage_maximumIndexBytes@};
     if (domain == SceneDomain::ground) {
         settings.lanes = {
-            RegionalPassageLane{Vec3@passage_ground_0_spawn@, Vec3@passage_ground_0_frontier@, Vec3@passage_ground_0_goal@},
-            RegionalPassageLane{Vec3@passage_ground_1_spawn@, Vec3@passage_ground_1_frontier@, Vec3@passage_ground_1_goal@}};
+            RegionalPassageLane{Vec3@passage_ground_0_spawn@, Vec3@passage_ground_0_frontier@, Vec3@passage_ground_0_goal@, Vec3@passage_ground_0_alternateFrontier@},
+            RegionalPassageLane{Vec3@passage_ground_1_spawn@, Vec3@passage_ground_1_frontier@, Vec3@passage_ground_1_goal@, Vec3@passage_ground_1_alternateFrontier@}};
         settings.regionBounds = @passage_ground_bounds@;
         settings.passageStride = Vec3@passage_ground_stride@;
         settings.passages = @passage_ground_passages@;

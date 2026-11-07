@@ -8,7 +8,9 @@ enum class RegionalPassageDelivery {
     normal,
     unknownOnce,
     revokeBeforeTransfer,
-    exhaustDuringPassage
+    exhaustDuringPassage,
+    closePort,
+    invalidateRecovery
 };
 
 struct RegionalPassageReport : RegionalPassageInspection {
@@ -16,9 +18,11 @@ struct RegionalPassageReport : RegionalPassageInspection {
     std::array<MovementObservation, 2> observations;
     std::uint64_t navigationWork, physicalWork;
     ExecutionProblem problem;
+    std::optional<std::array<MovementObservation, 2>> recoveryStops;
+    SearchStatus itineraryStatus{SearchStatus::inProgress};
 };
 
-// Fixed two-body Volume scenario. step() advances the one scene clock;
+// Two-body Ground or Volume scenario. step() advances the one scene clock;
 // each physical effect is submitted to the existing owner of that body.
 class RegionalPassage final : public JourneyControl {
 public:

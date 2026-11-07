@@ -2805,6 +2805,63 @@ dans les deux parcours mesurés.
 .\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-unknown','--simulation-delta','0.125','--frames','180'
 ```
 
+<a id="studio-regional-closure"></a>
+
+### Reprise coordonnée après fermeture d'un passage — T43
+
+Studio ferme le port actif une fois le corps engagé dans la
+traversée. La topologie retire le port immédiatement. Le monde
+physique garde sa couverture et les deux propriétaires utilisent
+le freinage conjoint. Tant qu'un reçu est inconnu, les fenêtres
+et la protection du pair restent engagées. Le conducteur ouvre la
+recherche suivante après règlement des deux reçus.
+
+Le départ du corps déplacé est ancré à l'état réellement observé
+à l'arrêt. Le port alternatif a son action et son ancre physique
+déclarées par la scène. Le même détail natif sert aux nouvelles
+ancres sous leur propre révision. Le raffinement lie l'admission
+du corps déplacé à son reçu d'arrêt. Le calendrier le fait partir
+en premier pour préserver cette preuve de version. Le pair a été
+observé à l'arrêt et son maintien est validé avant que le nouveau
+créneau commence. Les deux destinations et le préfixe des passages
+déjà terminés sont conservés.
+
+Le conducteur stocke deux observations et une révision d'ancre
+par corps, en espace constant. Les résumés précédents sont rendus
+avant de chercher les suffixes sous les crédits restants. Le banc
+recherche depuis la nouvelle ancre parce qu'elle modifie le sens
+d'un état. Une réparation incrémentale demanderait une
+correspondance stable. Le banc exerce une fermeture par parcours
+dans un monde physique statique. La fermeture sans issue de
+freinage et les révisions de géométrie pendant la conduite relèvent
+d'un autre périmètre.
+[D* Lite](https://publications.ri.cmu.edu/d-lite) ·
+[Detour](https://recastnav.com/classdtPathCorridor.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+Les variantes sans port alternatif et avec changement de révision
+après préparation refusent avant nouvelle commande. Les compteurs
+séparent les crédits de recherche, de physique nominale et de
+freinage, ainsi que les fenêtres, le détail et les résumés.
+
+| Domaine et passages | Pic fenêtres (o) | Pic détail (o) | Pic régional (o) | Résumés finaux (o) | Navigation | Physique nominale | Freinage et reçus |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground, 2 | 31 296 | 43 328 | 53 760 | 192 | 1 068 594 | 3 285 | 68 |
+| Ground, 8 | 31 296 | 43 328 | 53 760 | 960 | 3 207 932 | 11 787 | 68 |
+| Volume, 1 | 768 | 896 | 1 376 | 192 | 5 573 | 3 974 | 88 |
+
+Les pics du détail et des fenêtres peuvent survenir à des moments
+différents. Les résumés finaux comptent la capacité des deux suffixes.
+Les 39 tests ciblés passent sur Windows et Linux, dont les trois
+contrats de départ arrêté T28d. Les quatre catégories de fermeture
+passent sous ASan/UBSan. Les lancements Studio des deux domaines
+confirment les deux buts et le reçu d'arrêt retardé sur chaque système.
+Le formateur épinglé et l'audit des douze fichiers C++ modifiés passent.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-closure','--simulation-delta','0.125','--frames','288'
+```
+
 <a id="studio-rolling-coordination"></a>
 
 ### Coordination par fenêtres successives — T41

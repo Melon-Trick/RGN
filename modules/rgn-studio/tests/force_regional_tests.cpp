@@ -1174,6 +1174,120 @@ CourseMetrics regionalCourse(std::size_t passages,
             report.indexWork};
 }
 
+void regionalClosure(rgn::studio::SceneDomain domain,
+                     bool unavailable = false,
+                     bool stale = false,
+                     std::optional<std::size_t> passages = {}) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto demo = regionalPassageSettings(domain);
+    if (passages)
+        demo.passages = *passages;
+    if (unavailable)
+        for (auto& lane : demo.lanes)
+            lane.alternateFrontier.reset();
+    const auto definition = domain == SceneDomain::ground ? groundRegionalPassagePreview(demo)
+                                                          : regionalPassagePreview();
+    const PreviewScene scene(
+        definition, {ground, volume}, {1, 1}, memory, PreviewNavigation::regional);
+    auto coordination = defaultCoordinationSettings();
+    coordination.population.horizon = demo.phaseDuration;
+    RegionalPassage journey(scene,
+                            demo,
+                            coordination,
+                            stale ? RegionalPassageDelivery::invalidateRecovery
+                                  : RegionalPassageDelivery::closePort,
+                            memory);
+    bool pending{}, alternate{};
+    std::uint64_t beforeResumeWork{}, stoppedPhysics{};
+    const auto frameLimit = (demo.passages + 1) * 64 * demo.phaseDuration / demo.physicalStep;
+    for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        const auto before = journey.passageReport();
+        journey.frame(demo.physicalStep);
+        const auto report = journey.passageReport();
+        if (report.lastStop == ExecutionReceiptStatus::unknown) {
+            pending = true;
+            beforeResumeWork = report.navigationWork;
+            stoppedPhysics = report.physicalWork;
+            require(report.protectedHold && report.residentBytes && report.detailBytes
+                        && !report.recoveryStops && report.completedPassages == demo.faultPassage
+                        && before.navigationWork == report.navigationWork,
+                    "a delayed stop receipt keeps the old leases and blocks suffix search");
+        }
+        if (report.recoveryStops && !before.recoveryStops) {
+            require(pending && !report.protectedHold && !report.regionalBytes
+                        && report.navigationWork >= beforeResumeWork,
+                    "release the old protection and detail at joint settlement");
+            for (const auto& stop : *report.recoveryStops)
+                require(!stop.owner && stop.state.velocity == Vec3{}
+                            && bool(stop.state.support) == (domain == SceneDomain::ground),
+                        "the confirmed stops preserve the real body state");
+        }
+        if (report.recoveryStops && report.completedPassages == demo.faultPassage) {
+            const auto view = journey.view();
+            const std::array guides{view.prediction, view.companionPrediction};
+            for (std::size_t member = 0; member < guides.size(); ++member) {
+                const auto& lane = demo.lanes[(member + demo.faultPassage) % demo.lanes.size()];
+                const auto offset = demo.passageStride * static_cast<double>(demo.faultPassage);
+                if (lane.alternateFrontier && !guides[member].empty()
+                    && guides[member].front().from == (*report.recoveryStops)[member].state.position
+                    && guides[member].front().to == *lane.alternateFrontier + offset
+                    && guides[member].front().from != lane.frontier + offset)
+                    alternate = true;
+            }
+        }
+        if (journey.finished() || report.phase == JourneyPhase::failed)
+            break;
+    }
+    const auto report = journey.passageReport();
+    require(pending && report.recoveryStops && !report.protectedHold && !report.regionalBytes
+                && report.peakRegionalBytes <= demo.maximumRegionalBytes,
+            "settlement releases regional detail and reports the abstract summaries separately");
+    if (unavailable || stale) {
+        require(report.phase == JourneyPhase::failed && report.physicalWork == stoppedPhysics
+                    && report.completedPassages == demo.faultPassage
+                    && (unavailable ? report.itineraryStatus == SearchStatus::noPath
+                                    : report.problem.movement == MovementStatus::stale),
+                "missing route or obsolete suffix refuses before any new physical effect");
+        return;
+    }
+    if (!journey.finished())
+        std::fprintf(
+            stderr,
+            "closure phase=%u issue=%u movement=%u refusal=%u search=%u transfers=%zu clock=%g\n",
+            unsigned(report.phase),
+            unsigned(report.problem.issue),
+            unsigned(report.problem.movement),
+            unsigned(report.problem.refusal),
+            unsigned(report.itineraryStatus),
+            report.transfers,
+            report.observations[0].time);
+    require(journey.finished() && alternate && report.routeBytes > 0
+                && report.navigationWork > beforeResumeWork && report.physicalWork > stoppedPhysics
+                && report.fallbackWork <= demo.fallbackWork
+                && report.completedPassages == demo.passages,
+            "resume under cumulative budgets and observe both goals");
+    for (std::size_t member = 0; member < demo.lanes.size(); ++member) {
+        const auto& lane = demo.lanes[(member + demo.passages - 1) % demo.lanes.size()];
+        require(report.arrivals[member]
+                    && report.observations[member].state.position
+                           == lane.goal
+                                  + demo.passageStride * static_cast<double>(demo.passages - 1),
+                "recover the original destinations");
+    }
+    std::printf(
+        "closure windows=%zu detail=%zu regional=%zu summaries=%zu nav=%llu host=%llu fallback=%llu\n",
+        report.peakResidentBytes,
+        report.peakDetailBytes,
+        report.peakRegionalBytes,
+        report.routeBytes,
+        static_cast<unsigned long long>(report.navigationWork),
+        static_cast<unsigned long long>(report.physicalWork),
+        static_cast<unsigned long long>(report.fallbackWork));
+}
+
 void groundCourse(std::string_view category) {
     using namespace rgn::studio;
     const auto run = [](std::size_t count, RegionalPassageDelivery delivery, bool quota = false) {
@@ -1651,6 +1765,15 @@ int main(int argc, char** argv) {
             passageFallback(true);
         else if (name.starts_with("ground-course-"))
             groundCourse(name);
+        else if (name == "closure-ground") {
+            regionalClosure(rgn::studio::SceneDomain::ground);
+            regionalClosure(rgn::studio::SceneDomain::ground, false, false, 8);
+        } else if (name == "closure-volume")
+            regionalClosure(rgn::studio::SceneDomain::volume);
+        else if (name == "closure-unavailable")
+            regionalClosure(rgn::studio::SceneDomain::ground, true);
+        else if (name == "closure-stale")
+            regionalClosure(rgn::studio::SceneDomain::volume, false, true);
         else if (name == "course-residence")
             compareCourses();
         else if (name == "course-locality")

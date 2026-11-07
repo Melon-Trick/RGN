@@ -54,7 +54,7 @@ function(configureRegionalPassage)
     file(READ "${path}" previewSettings)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
     foreach(index RANGE 0 1)
-        foreach(field spawn frontier goal)
+        foreach(field spawn frontier goal alternateFrontier)
             previewVector(passage_${index}_${field} lanes ${index} ${field})
             previewVector(passage_ground_${index}_${field} ground lanes ${index} ${field})
         endforeach()
@@ -193,7 +193,8 @@ if(BUILD_TESTING)
                      paired-refusals paired-unknown paired-frontier paired-decline paired-stop
                      passage-fallback passage-fallback-refused course-residence course-fallback course-quota
                      native-details course-locality course-index-quota box-index
-                     ground-course-residence ground-course-unknown ground-course-fallback ground-course-quota)
+                     ground-course-residence ground-course-unknown ground-course-fallback ground-course-quota
+                     closure-ground closure-volume closure-unavailable closure-stale)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

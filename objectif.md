@@ -57,6 +57,23 @@ vie des tuiles, l'invalidation des plans et le maintien des
 autorisations pendant les reçus. Le corpus T42 vérifie la parité
 de résidence et T28d exerce la séparation des ressources.
 
+### P03 — Rechercher un suffixe depuis les deux reçus d'arrêt
+
+La fermeture du port change la topologie pendant que la couverture
+physique permet encore le freinage. Garder les deux exécutions jusqu'à
+validation des départs arrêtés. Le port alternatif possède une ancre
+physique déclarée par l'hôte et un identifiant d'action distinct.
+L'entrée de la région révisée part de l'état arrêté observé. Les
+détails raster ou Volume restent partagés par révision physique.
+
+Repartir d'une recherche bornée quand une ancre change de sens.
+D* Lite peut réutiliser les coûts si les identités et les transitions
+restent stables. Le corpus reconstruit ses ancres à la reprise et
+conserve uniquement le préfixe confirmé, sous les mêmes crédits.
+Detour sépare la validité du corridor de celle du détail, et Hönig
+et al. motivent le maintien des protections jusqu'au reçu des deux
+corps. Références indépendantes en P01.
+
 ### Critères de fin
 
 1. Ground et Volume règlent l'arrêt commun, prennent un passage
@@ -69,8 +86,7 @@ de résidence et T28d exerce la séparation des ressources.
 
 ### Prochaine action
 
-Le [raccord au raffinement révisé](docs/studio.md#studio-regional-versioned-refinement)
-est en place. Garder les deux exécutions interrompues jusqu'à la
-capture de leurs départs validés. Relier les états arrêtés au
-premier passage alternatif avec des ancres déclarées par l'hôte,
-puis engager un nouveau calendrier une fois les deux plans prêts.
+Les [résultats de fermeture](docs/studio.md#studio-regional-closure)
+couvrent la reprise Ground et Volume, le reçu retardé, le refus
+sans port et la révision devenue périmée. Vérifier les contrôles
+de style puis ouvrir le lot de coordination simultanée régionale.

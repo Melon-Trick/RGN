@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour la fermeture T43, reconstruire `rgn.studio-force-regional`,
+`rgn.studio-settings` et `rgn.studio` sur Windows et Linux. Cibler
+`^rgn[.]studio-(force-regional-|settings$|help$)` et rejouer
+`^rgn[.]native-regional-restart-`. Les quatre modes `closure-*`
+du banc Studio sont aussi exécutés sous ASan/UBSan.
+Lancer le desktop en Ground puis Volume avec
+`--scenario regional-passage-closure --simulation-delta 0.125 --frames 288`.
+
 Pour le raccord de raffinement T43, reconstruire
 `rgn.native-regional-contracts` et `rgn.studio-force-regional` sur
 Windows et Linux. Cibler `^rgn[.]native-regional-(restart-|repair-)`
