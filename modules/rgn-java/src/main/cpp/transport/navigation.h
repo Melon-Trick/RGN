@@ -408,6 +408,10 @@ typedef struct RgnExecutionReport {
     RgnStatus movement;
     uint32_t interruptionRequested, hasArrival, reserved;
 } RgnExecutionReport;
+typedef struct RgnSessionAdmissionReport {
+    RgnExecutionReport execution;
+    uint32_t committed, hasExecution;
+} RgnSessionAdmissionReport;
 typedef struct RgnReferenceSample {
     RgnVec3 position, velocity, acceleration;
     uint64_t hostState;
@@ -417,11 +421,19 @@ typedef struct RgnExecutionSamples {
     uint64_t work;
 } RgnExecutionSamples;
 
-// One transfer. A plan with owned or unknown execution authority cannot be
-// destroyed. Once transferred, planning advance and phase inspection are closed.
+// Static plans admit once. Planning advance and phase inspection close after
+// transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,
                                          const RgnRevision* execution,
                                          RgnExecutionReport* report);
+// Session admission retains a separate execution grant only on adoption.
+// committed remains set if the native authority was installed before failure.
+// hasExecution indicates a report, including the old authority on a refusal.
+// The session may keep repairing a future plan while the authority settles.
+RGN_JAVA_API RgnStatus rgnSessionAdmit(RgnPlan* plan,
+                                       const RgnRevision* execution,
+                                       uint64_t executionWork,
+                                       RgnSessionAdmissionReport* report);
 // sequence == 0 means no NEW command was issued. Waiting never republishes a
 // pending command. The host applies it at most once and submits actual receipts.
 RGN_JAVA_API RgnStatus rgnExecutionPropose(RgnPlan* plan,

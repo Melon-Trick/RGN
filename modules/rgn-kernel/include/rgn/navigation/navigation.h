@@ -269,6 +269,9 @@ public:
     virtual NavigationAdmission
     follow(SourceRevision execution, NavigationFollowingInput, WorkBudget&) = 0;
     virtual std::optional<ExecutionReport> execution() const noexcept = 0;
+    virtual std::optional<MovementObservation> arrival() const noexcept {
+        return std::nullopt;
+    }
     virtual std::optional<MovementEngagement> engagement() const noexcept = 0;
     virtual std::optional<ExecutionProposal>
     propose(const MovementObservation&, double step, const AvoidancePhaseInput* = nullptr) = 0;

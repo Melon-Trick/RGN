@@ -71,6 +71,7 @@ RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 struct GroundSession {
     std::shared_ptr<HostWorld> live;
     std::unique_ptr<rgn::WorkBudget> repairWork;
+    std::unique_ptr<rgn::WorkBudget> executionWork;
     uint64_t changedStates{};
     RgnRevision snapshotRevision{};
     std::unique_ptr<rgn::NavigationSession> session;

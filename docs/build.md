@@ -1383,8 +1383,29 @@ le perd après blocage, puis retrouve les ancres exactes après
 réouverture. Il vérifie le refus de la source remplacée, du lot
 périmé et des quotas insuffisants avant adoption. Une panne de
 callback après adoption conserve la révision engagée et termine
-la préparation. L'admission et les reçus d'une session réparée
-restent à qualifier dans T69.
+la préparation.
+
+`rgnSessionAdmit` installe l'autorité de la session avec un grant
+d'exécution distinct et signale l'adoption. Proposition, reçus,
+interruption et références utilisent les mêmes appels C que les
+plans statiques. Le rapport d'arrivée provient de l'observation
+conservée par l'autorité. Le prélèvement vérifie la révision de
+la commande et celle du monde courant.
+[LaValle, retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Birrell et Nelson, résultat et identifiant d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
+Pendant la réparation, l'ancien grant d'exécution et la commande
+en attente restent détenus par la même autorité. La fermeture et
+une autre admission sont refusées tant que l'effet est incertain.
+Le reçu de la commande appliquée avant la révision permet ensuite
+de confirmer l'autorité, de freiner et de constater sa libération.
+L'arrivée est vérifiée dans une session distincte. Les contrats C,
+les régressions Java Ground/Volume et les cas natifs
+`navigation-session-native` et `navigation-session-authority`
+passent sur Windows et Linux x64.
+Cette tranche qualifie le transport C. Les appels Java générés
+pour la session révisable constituent la tranche suivante.
 
 ## Validation T03 — cinq catégories
 

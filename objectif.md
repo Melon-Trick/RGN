@@ -59,6 +59,24 @@ réparation. L'admission et les reçus restent à raccorder et qualifier.
 [LaValle, état observé](https://lavalle.pl/planning/ch8.pdf) ·
 [Oracle, rétention par arène](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
 
+### P03 — Déléguer les reçus à l'autorité détenue par la session
+
+L'admission C d'une session reçoit un grant propre et expose le
+bit d'adoption. Le grant reste possédé jusqu'au remplacement de
+l'autorité, y compris si l'admission échoue après adoption.
+Les appels C de proposition, reçu, prélèvement et interruption
+réutilisent leur encodage et délèguent à NavigationSession. Le
+rapport lit l'arrivée observée depuis l'autorité native.
+La réparation conserve le grant d'exécution et le reçu en attente.
+
+Un second contrôleur dans le transport dupliquerait la transition
+d'autorité et pourrait publier un effet supplémentaire. La
+destruction reste refusée tant qu'un effet attend son reçu ou
+qu'une autorité est engagée.
+[LaValle, retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Birrell et Nelson, identification et résultat d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[Oracle, durée de vie confinée](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
 ### Critères de fin
 
 1. Construire et avancer une session Ground dans le même noyau

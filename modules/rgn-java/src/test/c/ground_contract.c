@@ -111,12 +111,27 @@ static RgnStatus validate(void* user,
     return rgnReady;
 }
 
-static int observeArrival(RgnPlan* plan, RgnGroundInput input) {
-    const RgnRevision grant = {5, 1};
-    RgnExecutionReport report;
+static int
+applyGroundAdvance(RgnPlan* plan, const RgnExecutionCommand* command, RgnObservation* observed) {
+    RgnExecutionSamples references;
+    if (rgnExecutionSample(plan, command->sequence, &observed->source, 16, &references) != rgnReady
+        || !references.work)
+        return 0;
+    const double dt = command->end - command->begin;
+    const double a = references.begin.acceleration.x, b = references.end.acceleration.x;
+    observed->state.position.x += observed->state.velocity.x * dt + (2 * a + b) * dt * dt / 6;
+    observed->state.velocity.x += (a + b) * dt / 2;
+    observed->time += dt;
+    if (command->phaseFinal && command->releasesAtPhaseEnd)
+        observed->hasOwner = 0;
+    return 1;
+}
+
+static int
+driveArrival(RgnPlan* plan, RgnGroundInput input, RgnRevision grant, RgnExecutionReport report) {
     RgnObservation observed = {
         .source = input.world, .state = input.initial, .body = input.body, .version = 1};
-    if (rgnExecutionAdmit(plan, &grant, &report) != rgnReady || report.phase != rgnExecReady)
+    if (report.phase != rgnExecReady)
         return 0;
     for (unsigned step = 0; step < 32 && report.phase != rgnExecCompleted; ++step) {
         RgnExecutionCommand command;
@@ -127,18 +142,8 @@ static int observeArrival(RgnPlan* plan, RgnGroundInput input) {
         observed.owner = grant;
         observed.hasOwner = 1;
         if (command.kind == rgnCommandAdvance) {
-            RgnExecutionSamples references;
-            if (rgnExecutionSample(plan, command.sequence, &observed.source, 16, &references)
-                    != rgnReady
-                || !references.work)
+            if (!applyGroundAdvance(plan, &command, &observed))
                 return 0;
-            const double dt = command.end - command.begin;
-            const double a = references.begin.acceleration.x, b = references.end.acceleration.x;
-            observed.state.position.x += observed.state.velocity.x * dt + (2 * a + b) * dt * dt / 6;
-            observed.state.velocity.x += (a + b) * dt / 2;
-            observed.time += dt;
-            if (command.phaseFinal && command.releasesAtPhaseEnd)
-                observed.hasOwner = 0;
         } else if (command.kind != rgnCommandBegin) {
             return 0;
         }
@@ -154,6 +159,13 @@ static int observeArrival(RgnPlan* plan, RgnGroundInput input) {
     return report.phase == rgnExecCompleted && report.authority == rgnAuthorityFree
            && report.hasArrival && report.arrival.state.position.x == 7
            && report.arrival.state.velocity.x == 0 && report.arrival.time == 2;
+}
+
+static int observeArrival(RgnPlan* plan, RgnGroundInput input) {
+    const RgnRevision grant = {5, 1};
+    RgnExecutionReport report;
+    return rgnExecutionAdmit(plan, &grant, &report) == rgnReady
+           && driveArrival(plan, input, grant, report);
 }
 
 static int exercise(Host* world, RgnGroundInput input, RgnMove move, RgnStatus expected) {
@@ -381,6 +393,88 @@ static int sessionAnchors(RgnPlan* plan, RgnSessionReport report) {
            && last.terminal.support == fixture.terminal.support && last.terminal.hasSupport;
 }
 
+static int
+startPendingAdvance(RgnPlan* plan, RgnExecutionReceipt* applied, uint64_t* executionWork) {
+    const RgnRevision grant = {5, 1};
+    RgnSessionAdmissionReport admission;
+    if (rgnSessionAdmit(plan, &grant, fixture.work, &admission) != rgnReady || !admission.committed
+        || !admission.hasExecution || admission.execution.work != 0)
+        return 0;
+    RgnObservation observed = {
+        .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
+    RgnExecutionCommand command;
+    RgnExecutionReport report;
+    if (rgnExecutionPropose(plan, &observed, .125, &command, &report) != rgnReady
+        || command.kind != rgnCommandBegin || !command.sequence)
+        return 0;
+    observed.owner = grant;
+    observed.hasOwner = 1;
+    ++observed.version;
+    *applied = (RgnExecutionReceipt){.observation = observed,
+                                     .execution = grant,
+                                     .sequence = command.sequence,
+                                     .disposition = rgnReceiptApplied,
+                                     .hasObservation = 1};
+    if (rgnExecutionAcknowledge(plan, applied, &report) != rgnReady
+        || report.authority != rgnAuthorityOwned
+        || rgnExecutionPropose(plan, &observed, .125, &command, &report) != rgnReady
+        || command.kind != rgnCommandAdvance || !command.sequence
+        || !applyGroundAdvance(plan, &command, &observed))
+        return 0;
+    ++observed.version;
+    applied->observation = observed;
+    applied->sequence = command.sequence;
+    *executionWork = report.work;
+    return observed.state.velocity.x > 0;
+}
+
+static int stopAfterRepair(RgnPlan* plan,
+                           const RgnExecutionReceipt* applied,
+                           RgnRevision live,
+                           uint64_t executionWork) {
+    RgnObservation observed = applied->observation;
+    observed.source = live;
+    ++observed.version;
+    RgnExecutionReport report;
+    RgnExecutionCommand command;
+    RgnExecutionSamples references;
+    RgnSessionAdmissionReport refused;
+    const RgnRevision replacement = {5, 2};
+    if (rgnExecutionPropose(plan, &observed, .125, &command, &report) != rgnReady
+        || command.sequence || report.pendingSequence != applied->sequence
+        || report.work != executionWork || rgnPlanDestroy(plan) != rgnAuthorityUnresolved
+        || rgnExecutionSample(
+               plan, applied->sequence, &applied->observation.source, 16, &references)
+               != rgnStale)
+        return 0;
+    const RgnExecutionReceipt unknown = {.execution = applied->execution,
+                                         .sequence = applied->sequence,
+                                         .disposition = rgnReceiptUnknown};
+    if (rgnExecutionAcknowledge(plan, &unknown, &report) != rgnReady
+        || report.authority != rgnAuthorityUnknown
+        || rgnSessionAdmit(plan, &replacement, fixture.work, &refused) != rgnAuthorityUnresolved
+        || refused.committed || !refused.hasExecution
+        || refused.execution.pendingSequence != applied->sequence
+        || rgnExecutionInterrupt(plan, &report) != rgnReady || !report.interruptionRequested
+        || rgnExecutionAcknowledge(plan, applied, &report) != rgnReady
+        || report.authority != rgnAuthorityOwned || rgnPlanDestroy(plan) != rgnAuthorityUnresolved
+        || rgnExecutionPropose(plan, &observed, .125, &command, &report) != rgnReady
+        || !command.sequence || command.kind != rgnCommandInterrupt)
+        return 0;
+    // The fixture brakes under the same owner and then publishes the stopped body.
+    observed.state.position.x += observed.state.velocity.x * .0625;
+    observed.state.velocity.x = 0;
+    observed.time += .125;
+    observed.hasOwner = 0;
+    ++observed.version;
+    RgnExecutionReceipt stopped = *applied;
+    stopped.sequence = command.sequence;
+    stopped.observation = observed;
+    return rgnExecutionAcknowledge(plan, &stopped, &report) == rgnReady
+           && report.phase == rgnExecInterrupted && report.authority == rgnAuthorityFree
+           && !report.pendingSequence && !report.hasArrival;
+}
+
 static int incrementalGround(void) {
     enum {
         canonicalLimit = 128
@@ -447,6 +541,10 @@ static int incrementalGround(void) {
         || update.committed || update.session.plan.work != originalWork || blockedWorld.validations)
         return 0;
     change.work = fixture.work;
+    RgnExecutionReceipt applied;
+    uint64_t executionWork;
+    if (!startPendingAdvance(plan, &applied, &executionWork))
+        return 0;
     if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update) != rgnReady
         || !update.committed || update.disposition != rgnRepairAccepted || update.updateWork == 0
         || update.session.episode <= initialEpisode || update.session.snapshotWorld.revision != 2
@@ -455,7 +553,8 @@ static int incrementalGround(void) {
     liveWorld.bodyTop = blockedWorld.bodyTop;
     if (rgnGroundSessionPublishWorld(plan, change.world) != rgnReady
         || rgnGroundSessionPublishWorld(plan, fixture.world) != rgnStale
-        || !finishSession(plan, rgnNoPath, &report) || !blockedWorld.validations)
+        || !finishSession(plan, rgnNoPath, &report) || !blockedWorld.validations
+        || !stopAfterRepair(plan, &applied, change.world, executionWork))
         return 0;
     RgnPhase phase;
     if (rgnPlanPhase(plan, 0, &phase) != rgnAbsent || report.plan.phases != 0)
@@ -483,7 +582,18 @@ static int incrementalGround(void) {
         || openWorld.validations != originalValidations || !liveWorld.validations
         || rgnPlanDestroy(plan) != rgnReady)
         return 0;
-    printf("Ground LPA* opened, blocked, reopened and reported committed callback failure\n");
+    // A second body instance starts at the original canonical anchor.
+    if (rgnGroundSession(&input, triangles, 2, &motion, 1, &initial, &live, &plan, &report)
+            != rgnPlanning
+        || !finishSession(plan, rgnReady, &report))
+        return 0;
+    const RgnRevision grant = {5, 1};
+    RgnSessionAdmissionReport admission;
+    if (rgnSessionAdmit(plan, &grant, fixture.work, &admission) != rgnReady || !admission.committed
+        || !admission.hasExecution || !driveArrival(plan, fixture, grant, admission.execution)
+        || rgnPlanDestroy(plan) != rgnReady)
+        return 0;
+    printf("Ground LPA* repaired with an outstanding receipt, stopped, and confirmed arrival\n");
     return 1;
 }
 

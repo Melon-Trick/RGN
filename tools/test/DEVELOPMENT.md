@@ -596,6 +596,10 @@ Pour le premier lot de T69, cibler `:rgn-java:testNative` avec
 régressions `:rgn-java:testGroundJava` et `:rgn-java:testVolumeJava`.
 Vérifier le blocage, la réouverture, les refus de révision et de
 budget, et la panne de callback après adoption du snapshot.
+Pour le raccord d'exécution T69, ajouter les cas
+`rgn.navigation-session-native` et `rgn.navigation-session-authority`
+du noyau. Dans le banc C, vérifier que la réparation conserve le
+reçu et le grant d'exécution, puis observer le freinage et l'arrivée.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

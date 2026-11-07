@@ -118,15 +118,27 @@ std::optional<MovementStatus> receiptMovement(RgnStatus status) noexcept {
             return {};
     }
 }
+NavigationSession* session(const RgnPlan& plan) noexcept {
+    return plan.groundSession ? plan.groundSession->session.get() : nullptr;
+}
+
+const MovementCommand* pending(const RgnPlan& plan) noexcept {
+    if (const auto* current = session(plan))
+        return current->pending();
+    return plan.execution && plan.execution->pending() ? &*plan.execution->pending() : nullptr;
+}
+
 void executionReport(RgnExecutionReport& output,
-                     const MovementExecution& execution,
+                     const RgnPlan& plan,
                      ExecutionUpdate update) noexcept {
     const auto& current = update.report;
-    const auto arrival = execution.arrival();
+    const auto* owner = session(plan);
+    const auto arrival = owner ? owner->arrival() : plan.execution->arrival();
+    const auto* command = pending(plan);
     output = {arrival ? wire(*arrival) : RgnObservation{},
               current.work,
               current.movementIndex,
-              execution.pending() ? execution.pending()->sequence() : 0,
+              command ? command->sequence() : 0,
               current.elapsed,
               current.movementElapsed,
               code(update.event, events),
@@ -138,6 +150,21 @@ void executionReport(RgnExecutionReport& output,
               arrival ? 1U : 0U,
               0};
 }
+
+RgnStatus wireAdmission(const NavigationAdmission& admission) noexcept {
+    switch (admission.status) {
+        case NavigationAdmissionStatus::ready:
+            return rgnReady;
+        case NavigationAdmissionStatus::authorityUnresolved:
+            return rgnAuthorityUnresolved;
+        case NavigationAdmissionStatus::notReady:
+            return rgnRefused;
+        case NavigationAdmissionStatus::refused:
+            return admission.problem.issue == NavigationIssue::none ? rgnRefused
+                                                                    : wire(admission.problem);
+    }
+    return rgnNativeFailure;
+}
 } // namespace
 
 RgnStatus
@@ -146,6 +173,8 @@ rgnExecutionAdmit(RgnPlan* plan, const RgnRevision* execution, RgnExecutionRepor
         return status;
     if (!execution || !output || plan->execution)
         return rgnInvalid;
+    if (session(*plan))
+        return rgnUnsupported;
     const CallGuard call;
     try {
         if (plan->declared) {
@@ -162,8 +191,7 @@ rgnExecutionAdmit(RgnPlan* plan, const RgnRevision* execution, RgnExecutionRepor
         } else if (!plan->plan || !plan->plan->execution(plan->execution, revision(*execution))) {
             return rgnRefused;
         }
-        executionReport(
-            *output, *plan->execution, {ExecutionEvent::none, plan->execution->report()});
+        executionReport(*output, *plan, {ExecutionEvent::none, plan->execution->report()});
         return rgnReady;
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
@@ -171,6 +199,39 @@ rgnExecutionAdmit(RgnPlan* plan, const RgnRevision* execution, RgnExecutionRepor
         return rgnNativeFailure;
     }
 }
+
+RgnStatus rgnSessionAdmit(RgnPlan* plan,
+                          const RgnRevision* execution,
+                          uint64_t executionWork,
+                          RgnSessionAdmissionReport* output) {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    auto* owner = session(*plan);
+    if (!owner || !execution || !execution->identity || !execution->revision)
+        return rgnInvalid;
+    const CallGuard call;
+    try {
+        auto work = std::make_unique<WorkBudget>(executionWork);
+        const auto admission = owner->admit(revision(*execution), *work);
+        if (admission.committed) {
+            plan->groundSession->executionWork = std::move(work);
+            output->committed = 1;
+        }
+        if (const auto report = owner->execution()) {
+            executionReport(output->execution, *plan, {ExecutionEvent::none, *report});
+            output->hasExecution = 1;
+        }
+        return wireAdmission(admission);
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
 RgnStatus rgnExecutionPropose(RgnPlan* plan,
                               const RgnObservation* observed,
                               double step,
@@ -178,15 +239,20 @@ RgnStatus rgnExecutionPropose(RgnPlan* plan,
                               RgnExecutionReport* output) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
-    if (!plan->execution || !observed || !valid(*observed) || !command || !output)
+    const auto owner = session(*plan);
+    if ((!owner && !plan->execution) || !observed || !valid(*observed) || !command || !output)
         return rgnInvalid;
     const CallGuard call;
     *command = {};
     try {
-        const auto result = plan->execution->propose(observation(*observed), step);
-        if (result.command)
-            *command = wire(*result.command);
-        executionReport(*output, *plan->execution, result.update);
+        const auto state = observation(*observed);
+        const auto result = owner ? owner->propose(state, step)
+                                  : std::optional{plan->execution->propose(state, step)};
+        if (!result)
+            return rgnInvalid;
+        if (result->command)
+            *command = wire(*result->command);
+        executionReport(*output, *plan, result->update);
         return rgnReady;
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
@@ -199,7 +265,8 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                   RgnExecutionReport* output) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
-    if (!plan->execution || !receipt || !output || receipt->hasObservation > 1
+    const auto owner = session(*plan);
+    if ((!owner && !plan->execution) || !receipt || !output || receipt->hasObservation > 1
         || (receipt->hasObservation && !valid(receipt->observation))
         || receipt->issue >= issues.size() || receipt->disposition >= dispositions.size())
         return rgnInvalid;
@@ -208,14 +275,18 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
         return rgnInvalid;
     const CallGuard call;
     try {
-        const auto update = plan->execution->acknowledge(
-            {revision(receipt->execution),
-             receipt->sequence,
-             dispositions[receipt->disposition],
-             {issues[receipt->issue], *movement},
-             receipt->hasObservation ? std::optional{observation(receipt->observation)}
-                                     : std::nullopt});
-        executionReport(*output, *plan->execution, update);
+        const ExecutionReceipt received{revision(receipt->execution),
+                                        receipt->sequence,
+                                        dispositions[receipt->disposition],
+                                        {issues[receipt->issue], *movement},
+                                        receipt->hasObservation
+                                            ? std::optional{observation(receipt->observation)}
+                                            : std::nullopt};
+        const auto update = owner ? owner->acknowledge(received)
+                                  : std::optional{plan->execution->acknowledge(received)};
+        if (!update)
+            return rgnInvalid;
+        executionReport(*output, *plan, *update);
         return rgnReady;
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
@@ -226,10 +297,15 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
 RgnStatus rgnExecutionInterrupt(RgnPlan* plan, RgnExecutionReport* output) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
-    if (!plan->execution || !output)
+    const auto owner = session(*plan);
+    if ((!owner && !plan->execution) || !output)
         return rgnInvalid;
     const CallGuard call;
-    executionReport(*output, *plan->execution, plan->execution->requestInterruption());
+    const auto update = owner ? owner->requestInterruption()
+                              : std::optional{plan->execution->requestInterruption()};
+    if (!update)
+        return rgnInvalid;
+    executionReport(*output, *plan, *update);
     return rgnReady;
 }
 RgnStatus rgnExecutionSample(RgnPlan* plan,
@@ -239,14 +315,17 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
                              RgnExecutionSamples* output) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
-    if (!plan->execution || !currentSource || !output)
+    const auto owner = session(*plan);
+    if ((!plan->execution && (!owner || !owner->execution())) || !currentSource || !output)
         return rgnInvalid;
     *output = {};
-    const auto& pending = plan->execution->pending();
-    if (!pending || pending->sequence() != sequence
-        || pending->kind() != MovementCommandKind::advance)
+    const auto* command = pending(*plan);
+    if (!command || command->sequence() != sequence
+        || command->kind() != MovementCommandKind::advance)
         return rgnAbsent;
-    if (revision(*currentSource) != pending->candidate().sourceRevision())
+    auto& world = owner ? *plan->groundSession->live : plan->world;
+    if (revision(*currentSource) != command->candidate().sourceRevision()
+        || revision(*currentSource) != world.revision())
         return rgnStale;
     const CallGuard call;
     WorkBudget work(maximumWork);
@@ -254,14 +333,14 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
     auto& memory = *std::pmr::new_delete_resource();
     const auto sample = [&](double time) {
         return sampleMovement(
-            *pending->model(), pending->candidate(), time, plan->world, bytes, work, memory);
+            *command->model(), command->candidate(), time, world, bytes, work, memory);
     };
-    const auto begin = sample(pending->begin());
+    const auto begin = sample(command->begin());
     if (begin.status != MovementStatus::ready) {
         output->work = work.used();
         return wire(begin.status);
     }
-    const auto end = sample(pending->end());
+    const auto end = sample(command->end());
     output->work = work.used();
     if (end.status != MovementStatus::ready)
         return wire(end.status);

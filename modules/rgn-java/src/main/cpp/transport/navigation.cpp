@@ -591,6 +591,12 @@ RgnStatus rgnPlanDestroy(RgnPlan* plan) {
         return status;
     if (plan->execution && plan->execution->report().authority != ExecutionAuthority::notOwned)
         return rgnAuthorityUnresolved;
+    if (plan->groundSession) {
+        const auto& owner = *plan->groundSession->session;
+        const auto report = owner.execution();
+        if (owner.pending() || (report && report->authority != ExecutionAuthority::notOwned))
+            return rgnAuthorityUnresolved;
+    }
     const CallGuard call;
     delete plan;
     return rgnReady;
