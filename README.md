@@ -25,6 +25,9 @@ Fenêtres Windows/D3D11 et [rendu Linux X11/GL sous Xvfb](docs/studio.md#desktop
 vérifiés. Les modèles CPU passent sur Windows et Linux. Le
 [banc Ground sur serveur Paper](docs/build.md#minecraft-ground-server)
 confirme l'arrivée, le refus d'un trajet obstrué et l'arrêt sur Windows x64.
+Le [banc de réparation Paper](docs/build.md#minecraft-ground-terrain-repair)
+confirme aussi la fermeture, la réouverture et l'arrivée dans la même
+session sur Windows et Linux x64.
 La [scène coordonnée](docs/studio.md#coordinated-volume-desktop) montre deux
 corps Volume observés, leurs guides, les reçus et les éditions après arrêt commun.
 La [scène avec voisin indépendant](docs/studio.md#external-volume-desktop)

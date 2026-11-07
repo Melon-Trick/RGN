@@ -659,6 +659,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   vérifie son contrat de terrain hors serveur sur Windows et Linux x64.
   Le [banc Ground sur serveur](docs/build.md#minecraft-ground-server)
   qualifie l'arrivée, le refus sur mur et l'arrêt sous Windows x64.
+  La [réparation Paper T75](docs/build.md#minecraft-ground-terrain-repair)
+  vérifie la fermeture et la réouverture sur la même source D* Lite,
+  puis l'arrivée du corps depuis l'observation du départ.
   Les autres mouvements, domaines, gabarits en serveur et scénarios
   multi-agent restent à qualifier.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un

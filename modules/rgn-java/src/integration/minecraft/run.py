@@ -46,9 +46,9 @@ PROPERTIES = (
     "spawn-protection=0\npause-when-empty-seconds=-1\nenable-rcon=false\nenable-query=false\n"
 )
 SPIGOT_FIXTURE = "world-settings:\n  default:\n    entity-activation-range:\n      misc: 0\n"
-SERVER_EVENTS = ("ARRIVAL", "BLOCKED", "STOP", "DONE")
+SERVER_EVENTS = ("ARRIVAL", "BLOCKED", "STOP", "REPAIRED", "DONE")
 PROBE_LOG = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] RGN_MINECRAFT_(.*)")
-PASS_EVENT = re.compile(r"PASS (ARRIVAL|BLOCKED|STOP) tick=[0-9]+(?:\.[0-9]+)? position=.+")
+PASS_EVENT = re.compile(r"PASS (ARRIVAL|BLOCKED|STOP|REPAIRED) tick=[0-9]+(?:\.[0-9]+)? position=.+")
 
 
 def digest(path):
@@ -362,7 +362,7 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins, runti
                f"-Duser.home={server}", f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true",
                f"-Drgn.minecraft.native={native}", "-jar", paper, "nogui", "--noconsole"]
     # Keep one extra slot so even an arbitrarily long stream of duplicate
-    # events cannot be mistaken for exactly one complete four-event run.
+    # events cannot be mistaken for exactly one complete run.
     observed = deque(maxlen=len(SERVER_EVENTS) + 1)
     tail = deque(maxlen=80)
 

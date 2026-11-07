@@ -16,6 +16,7 @@ MESSAGES = (
     "PASS ARRIVAL tick=240.0 position=Vec3[x=10.5, y=80.0, z=8.5]",
     "PASS BLOCKED tick=0.0 position=Vec3[x=4.5, y=80.0, z=8.5]",
     "PASS STOP tick=33.0 position=Vec3[x=5.0, y=80.0, z=8.5]",
+    "PASS REPAIRED tick=240.0 position=Vec3[x=10.5, y=80.0, z=8.5]",
     "DONE",
 )
 
@@ -32,7 +33,7 @@ class ConsoleContract(unittest.TestCase):
         self.assertEqual(self.events([ordinary, *map(line, MESSAGES)]), SERVER_EVENTS)
 
     def test_missing_or_misordered_event(self):
-        for messages in (MESSAGES[:-1], (MESSAGES[1], MESSAGES[0], *MESSAGES[2:])):
+        for messages in (MESSAGES[:-1], (*MESSAGES[:3], MESSAGES[-1]), (MESSAGES[1], MESSAGES[0], *MESSAGES[2:])):
             with self.subTest(messages=messages):
                 self.assertNotEqual(self.events(map(line, messages)), SERVER_EVENTS)
 

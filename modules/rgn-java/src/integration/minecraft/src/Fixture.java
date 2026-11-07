@@ -28,6 +28,8 @@ final class Fixture {
     static final double POSITION_ERROR = .015;
     static final double VELOCITY_ERROR = .012;
     static final double STOP_ERROR = .003;
+    static final Limits LIMITS = new Limits(8_000_000, 1 << 18, 1 << 24, 1 << 22, 1 << 20, 1024,
+        1 << 22, 1024, 2048, 1 << 22, 1 << 20, 1 << 18, 64, 1 << 20, 1 << 20, 1 << 18, 4);
 
     private Fixture() {}
 
@@ -44,10 +46,8 @@ final class Fixture {
         var move = new Move(new Revision(1, 1), .10, .01, 12, DURATION, 12, DURATION,
             1, 0, 0, Metric.SPATIAL, Contact.CONTINUOUS_SUPPORT, EndpointSupport.REQUIRED);
         var settings = new Settings(Strategy.A_STAR, 1, 1, POSITION_ERROR, VELOCITY_ERROR, 0, 1);
-        var limits = new Limits(8_000_000, 1 << 18, 1 << 24, 1 << 22, 1 << 20, 1024,
-            1 << 22, 1024, 2048, 1 << 22, 1 << 20, 1 << 18, 64, 1 << 20, 1 << 20, 1 << 18, 4);
         return new GroundRequest(observed.source(), new Revision(2, observed.source().revision()),
             observed.body(), mesh, new Vec3(0, -.08, 0), observed.state(),
-            new State(GOAL, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), List.of(move), settings, limits);
+            new State(GOAL, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), List.of(move), settings, LIMITS);
     }
 }

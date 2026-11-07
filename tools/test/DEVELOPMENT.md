@@ -625,6 +625,13 @@ les validateurs retirés et l'engagement depuis l'état observé exact.
 Depuis un même checkout Windows/WSL, exécuter les deux builds Gradle
 Java l'un après l'autre. Ils partagent les sorties de compilation Java,
 même si les arbres natifs et les paquets sont distincts.
+Pour T75, garder les contrats C et Java Ground et Volume ainsi que le
+paquet installé, et cibler
+`^rgn[.]navigation-session-(native|native-dstar|native-original|mobile-native|mobile-original)$`.
+Vérifier la plage dense réelle, son absence pour Volume et les refus de
+quota. Rejouer `test_runner.py` puis le `run.py` Minecraft avec
+`--check-contract --run-server` dans le banc isolé déjà autorisé.
+Vérifier le blocage sur un tick et l'arrivée physique après réouverture.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

@@ -16,19 +16,26 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
+import rgn.GroundExecution;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundPlanner;
 import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.Report;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
+import rgn.GroundSession;
+import rgn.GroundSession.Change;
+import rgn.GroundSession.Input;
+import rgn.NavigationSession.Strategy;
 import rgn.minecraft.probe.TickJourney.Reading;
 
 import static rgn.minecraft.probe.Fixture.DURATION;
 import static rgn.minecraft.probe.Fixture.GOAL;
+import static rgn.minecraft.probe.Fixture.LIMITS;
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.REGION;
 import static rgn.minecraft.probe.Fixture.START;
@@ -40,13 +47,17 @@ import static rgn.minecraft.probe.TickJourney.subtract;
 
 /** Disposable-server harness. Server owns motion and collision. */
 public final class PaperProbe extends JavaPlugin implements Listener {
-    private enum Case { ARRIVAL, BLOCKED, STOP }
+    private enum Case { ARRIVAL, BLOCKED, STOP, REPAIRED }
 
     private static final Case[] CASES = Case.values();
     private static final Material SOLID = Material.STONE;
     private static final int STOP_AFTER = 32;
     private static final int SETTLE_LIMIT = 20;
     private static final int JOURNEY_LIMIT = 3 * DURATION;
+    private static final int WALL_X = 8;
+    private static final int WALL_TOP = REGION.floor() + 2;
+    private static final int PLANNING_SLICES = 128;
+    private static final int PLANNING_STEP = 32;
 
     private final TickJourney.Body physical = new PaperBody();
     private GroundPlanner planner;
@@ -54,6 +65,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
     private ArmorStand body;
     private Terrain terrain;
     private Plan plan;
+    private GroundSession session;
     private TickJourney journey;
     private int scenario;
     private int setupTick;
@@ -118,7 +130,8 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             var report = journey.end(event.getTickNumber());
             var observed = journey.observed();
             if (report.phase() == Phase.COMPLETED) {
-                require(currentCase() == Case.ARRIVAL && report.authority() == Authority.FREE
+                require((currentCase() == Case.ARRIVAL || currentCase() == Case.REPAIRED)
+                    && report.authority() == Authority.FREE
                     && report.arrival().orElseThrow().equals(observed)
                     && length(subtract(observed.state().position(), GOAL)) <= POSITION_ERROR,
                     "arrival receipt mismatch");
@@ -146,8 +159,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         for (int y = REGION.floor(); y < REGION.ceiling(); ++y) {
             for (int x = REGION.minX(); x < REGION.maxX(); ++x) {
                 for (int z = REGION.minZ(); z < REGION.maxZ(); ++z) {
-                    boolean wall = currentCase() == Case.BLOCKED && x == 8
-                        && y <= REGION.floor() + 2;
+                    boolean wall = currentCase() == Case.BLOCKED && x == WALL_X && y <= WALL_TOP;
                     world.getBlockAt(x, y, z).setType(y == REGION.floor() || wall ? SOLID
                         : Material.AIR, false);
                 }
@@ -178,16 +190,18 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         var reading = physical.read();
         require(reading.valid() && reading.supported() && horizontal(reading.velocity()) <= STOP_ERROR
             && reading.position().equals(START), "unexpected start");
-        terrain = Terrain.capture(world, REGION, SOLID, reading.shape(), reading.identity());
+        if (currentCase() == Case.REPAIRED) {
+            return prepareRepair(tick, reading);
+        }
+        terrain = capture(reading);
         require(!terrain.triangles().isEmpty(), "empty collision surface");
         var revision = new Revision(1, scenario + 1);
-        var state = new State(reading.position(), ZERO, OptionalLong.of(Terrain.SUPPORT), 0);
-        var initial = new Observation(reading.identity(), revision, 1, 0, state, Optional.empty());
+        var initial = initial(reading, revision, 1);
         plan = planner.open(Fixture.request(terrain, initial), terrain);
         ++planningCalls;
-        for (int slice = 0; slice < 128 && plan.report().status() == Status.PLANNING; ++slice) {
+        for (int slice = 0; slice < PLANNING_SLICES && plan.report().status() == Status.PLANNING; ++slice) {
             ++planningCalls;
-            plan.advance(32);
+            plan.advance(PLANNING_STEP);
         }
         planWork = plan.report().work();
         if (currentCase() == Case.BLOCKED) {
@@ -197,16 +211,104 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             finish(initial, planWork);
             return false;
         }
-        require(plan.report().status() == Status.READY && plan.report().phases() > 0
-            && plan.report().duration() > 0 && plan.report().duration() <= JOURNEY_LIMIT
-            && plan.report().duration() == Math.rint(plan.report().duration()),
-            "fixture expected a bounded tick-aligned path: " + plan.report());
-        int duration = (int) plan.report().duration();
         ++planningCalls;
         var execution = plan.admit(new Revision(reading.identity(), scenario + 1));
-        journey = new TickJourney(execution, terrain, physical, () -> terrain.current(world),
-            initial, tick, duration);
+        begin(tick, initial, plan.report(), execution);
         return true;
+    }
+
+    private boolean prepareRepair(int tick, Reading reading) {
+        if (session == null) {
+            terrain = capture(reading);
+            var initial = initial(reading, new Revision(1, scenario + 1), 1);
+            var request = Fixture.request(terrain, initial);
+            var input = new Input(request, new Revision(3, 1), new Revision(4, 1),
+                LIMITS.searchBytes(), LIMITS.sourceStates());
+            session = planner.openSession(input, Strategy.D_STAR_LITE, terrain,
+                (id, phase, bounds, work) -> terrain.validate(id, phase, bounds, work));
+            ++planningCalls;
+            require(settleRepair(Status.READY).plan().phases() > 0, "initial passage is open");
+            changeWall(reading, true, Status.NO_PATH);
+            require(session.phase(0).isEmpty(), "closure must retire the open plan");
+            var refused = session.admit(new Revision(reading.identity(), scenario + 1), LIMITS.work());
+            require(!refused.committed() && refused.execution().isEmpty(), "blocked plan cannot admit the body");
+            ++planningCalls;
+            return false;
+        }
+        require(terrain.current(world), "blocked snapshot changed between ticks");
+        // prepare() has already observed the same stationary, supported body on a later tick.
+        var reopened = changeWall(reading, false, Status.READY);
+        var observed = initial(reading, reopened.liveWorld(), reopened.episode());
+        var admission = session.admit(new Revision(reading.identity(), scenario + 1), LIMITS.work());
+        ++planningCalls;
+        require(admission.status() == Status.READY && admission.committed(), "repaired route admission");
+        planWork = reopened.plan().work();
+        begin(tick, observed, reopened.plan(), session.execution());
+        return true;
+    }
+
+    private GroundSession.Report changeWall(Reading reading, boolean closed, Status expected) {
+        var before = session.report();
+        var range = session.canonicalRange().orElseThrow();
+        require(range.source().equals(before.source()) && range.states() > 1
+            && range.states() <= LIMITS.sourceStates()
+            && range.states() <= LIMITS.inputBytes() / Long.BYTES, "bounded canonical source");
+        // O(N) IDs and bytes for N actual states of this small, fixed fixture.
+        // Offering every endpoint covers both the disappearing and returning arcs.
+        var changed = new long[Math.toIntExact(range.states())];
+        for (int index = 0; index < changed.length; index++) {
+            changed[index] = index;
+        }
+        for (int y = REGION.floor() + 1; y <= WALL_TOP; y++) {
+            for (int z = REGION.minZ(); z < REGION.maxZ(); z++) {
+                world.getBlockAt(WALL_X, y, z).setType(closed ? SOLID : Material.AIR, false);
+            }
+        }
+        var replacement = capture(reading);
+        require(replacement.triangles().equals(terrain.triangles()), "repair must preserve the source supports");
+        terrain = replacement;
+        var worldRevision = next(before.liveWorld());
+        require(session.publishWorld(worldRevision) == Status.READY, "publish actual collision revision");
+        var change = new Change(range.source(), before.graph(), next(before.graph()), next(before.request()),
+            worldRevision, LIMITS.work(), LIMITS.inputBytes());
+        var repair = session.repair(change, changed, replacement::validate);
+        planningCalls += 3;
+        require(repair.status() == Status.READY && repair.committed()
+            && repair.session().episode() == before.episode() + 1
+            && repair.session().graph().equals(change.toGraph())
+            && repair.session().snapshotWorld().equals(worldRevision), "repair adoption: " + repair);
+        return settleRepair(expected);
+    }
+
+    private GroundSession.Report settleRepair(Status expected) {
+        var report = session.report();
+        for (int slice = 0; slice < PLANNING_SLICES && report.plan().status() == Status.PLANNING; ++slice) {
+            ++planningCalls;
+            report = session.advance(PLANNING_STEP);
+        }
+        require(report.plan().status() == expected, "expected " + expected + " after repair: " + report);
+        return report;
+    }
+
+    private void begin(int tick, Observation observed, Report prepared, GroundExecution execution) {
+        require(prepared.status() == Status.READY && prepared.phases() > 0 && prepared.duration() > 0
+            && prepared.duration() <= JOURNEY_LIMIT && prepared.duration() == Math.rint(prepared.duration()),
+            "fixture expected a bounded tick-aligned path: " + prepared);
+        journey = new TickJourney(execution, terrain, physical, () -> terrain.current(world),
+            observed, tick, (int) prepared.duration());
+    }
+
+    private Terrain capture(Reading reading) {
+        return Terrain.capture(world, REGION, SOLID, reading.shape(), reading.identity());
+    }
+
+    private static Revision next(Revision revision) {
+        return new Revision(revision.identity(), revision.revision() + 1);
+    }
+
+    private static Observation initial(Reading reading, Revision revision, long version) {
+        var state = new State(reading.position(), ZERO, OptionalLong.of(Terrain.SUPPORT), 0);
+        return new Observation(reading.identity(), revision, version, 0, state, Optional.empty());
     }
 
     private Case currentCase() {
@@ -214,7 +316,14 @@ public final class PaperProbe extends JavaPlugin implements Listener {
     }
 
     private void finish(Observation observed, long work) {
-        plan.close();
+        String repairEvidence = "";
+        if (session == null) {
+            plan.close();
+        } else {
+            repairEvidence = " repair_episode=" + session.report().episode()
+                + " canonical_states=" + session.canonicalRange().orElseThrow().states();
+            session.close();
+        }
         var velocity = physical.read().velocity();
         long calls = planningCalls + 1 + (journey == null ? 0 : journey.calls());
         long hostWork = journey == null ? 0 : journey.hostWork();
@@ -223,10 +332,11 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             + " position=" + observed.state().position() + " box=" + terrain.shape() + " velocity=" + velocity
             + " calls=" + calls + " plan_work=" + planWork + " navigation_work=" + work
             + " host_work=" + hostWork + " live_block_reads=" + liveReads
-            + " checks=" + terrain.validationCalls());
+            + " checks=" + terrain.validationCalls() + repairEvidence);
         body.remove();
         body = null;
         plan = null;
+        session = null;
         journey = null;
         planningCalls = 0;
         if (++scenario == CASES.length) {

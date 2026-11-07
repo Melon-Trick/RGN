@@ -1564,8 +1564,49 @@ plus consultés.
 
 Les deux contrats C, les contrats Java Ground/Volume, le paquet installé
 et sept cas natifs de départ, ressources et autorité passent sur Windows
-et Linux x64. La réparation d'un changement réel de terrain dans Paper
-reste à qualifier.
+et Linux x64. Le [banc Paper T75](#minecraft-ground-terrain-repair)
+exerce ensuite la réparation à départ fixe sur un changement de terrain.
+
+<a id="minecraft-ground-terrain-repair"></a>
+
+## Réparation de terrain Ground sur Paper
+
+T75 expose `rgnSessionCanonicalRange` et
+`NavigationSession.canonicalRange()`. La source Ground générée fournit
+le nombre exact d'états de sa table avec la révision de source. La lecture
+coûte O(1), sans crédit de planification ni copie d'états. Les IDs d'une
+plage dense commencent à zéro. Volume et les sources qui ne déclarent
+pas ce contrat renvoient une absence explicite.
+
+Le banc Paper conserve les mêmes faces d'appui. Il dresse un mur,
+capture les collisions, publie la révision courante et répare avec
+les 137 IDs réels. Leur énumération coûte O(N) en temps et octets pour
+N états, sous les quotas explicites du petit banc. Le solveur D* Lite
+rend le trajet indisponible et refuse l'admission. Le même ArmorStand
+reste à son départ pendant un tick entier. Une nouvelle capture après
+retrait du mur rétablit le trajet à l'épisode 3. La session transmet
+sa façade d'exécution existante à la boucle de ticks, qui confirme la
+libération et l'arrivée physique à (10,499473, 80, 8,498376) après
+240 ticks. Le travail de planification du dernier épisode vaut 552 608
+crédits et le grant d'exécution en consomme 1 466 sur Windows et Linux
+x64 (WSL), avec Paper `26.1.2-74-ver/26.1.2@e4e17fc`.
+[Koenig et Likhachev, réparation des arcs](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) ·
+[Pivtoraiko, Knepper et Kelly, états et arcs physiques](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[Paper, lecture après le tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[Birrell et Nelson, identification d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
+
+Le [lanceur Paper](#minecraft-ground-server) exige désormais la séquence
+`ARRIVAL`, `BLOCKED`, `STOP`, `REPAIRED`, `DONE`. Le lot qualifie
+une obstruction ajoutée avant admission, à appuis et source fixes. Une
+modification des appuis exige une nouvelle source. L'édition pendant
+un déplacement et la sélection spatiale des arcs restent ouvertes.
+
+Les cinq cas de session natifs, les contrats C et Java Ground/Volume,
+le paquet installé et le banc Paper hors serveur et en serveur passent
+sur les deux plateformes. Les tests C et Java utilisent la plage réelle
+pour la fermeture et la réouverture, puis vérifient les refus sous quotas.
+Le protocole du lanceur refuse notamment une séquence privée de
+`REPAIRED`.
 
 ## Validation T03 — cinq catégories
 
