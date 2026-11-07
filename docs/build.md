@@ -1984,6 +1984,64 @@ Java hors serveur, les huit scénarios groupés et les six régressions
 Ground passent sous Windows et Linux x64.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="minecraft-volume-server"></a>
+
+## Parcours Volume observé sur Paper — T97
+
+Le banc Paper 26.1.2 build 74 calibre un mannequin mobile à gravité
+neutralisée. Les consignes de vitesse déplacent réellement le corps de
+0,125 bloc par axe sur un tick. Une consigne horizontale de 0,6 bloc
+contre un mur est limitée à 0,2 bloc par le moteur, qui arrête la
+hitbox de 0,6 × 1,8 × 0,6 bloc sur la face. Le tick de maintien confirme
+une position fixe et une vitesse nulle. Le banc utilise le déplacement
+observé comme vitesse de la phase, car la vitesse Paper de fin de tick
+contient aussi le frottement. Le pilote vérifie les deux mesures avant
+de libérer le corps. Neutraliser la gravité d'un ArmorStand désactive
+sa physique dans le build épinglé. Une téléportation ne permettrait
+pas d'exercer cette réponse au contact.
+[Mannequin Paper](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Mannequin.html) ·
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html).
+
+La capture immuable de blocs pleins et d'air est commune à Ground et
+Volume. Le provider sparse interroge les occupations locales et le
+validateur examine le volume balayé avec la hitbox et sa marge.
+Les faces en contact sont conservées. Les trajectoires à jeu nul
+peuvent être refusées par cette approximation conservative. Le banc
+cherche dans un cube de 16 blocs de côté et capture deux blocs de
+plus par face pour couvrir la hitbox au bord du cube. Quatre chunks
+sont chargés par des tickets du plugin, libérés après le banc.
+Le premier essai de mur étanche avait répondu `MISSING_DATA` faute
+de cette marge. Le scénario de couverture incomplète retire
+explicitement une bande de la capture.
+
+Un scan examine au plus C cellules pour une requête couvrant C
+cellules. Il facture une unité par lecture, utilise O(1) de mémoire
+temporaire et arrête la classification dès que les deux occupations
+sont établies. Ground et Volume réutilisent le pilote de ticks
+et les mêmes reçus natifs. Le pilote Ground conserve les vérifications
+d'appui et la commande horizontale. Volume mesure les trois axes sans
+appui. La qualification cible des blocs pleins et un mannequin sous
+le contrôle d'un serveur isolé. Les formes partielles, les acteurs
+mobiles externes et le vol du joueur connecté ont des qualifications
+distinctes.
+[Hornung et al.](https://www.arminhornung.de/Research/pub/hornung13auro.pdf) ·
+[Hart, Nilsson et Raphael](https://ai.stanford.edu/~nilsson/OnlinePubs-Nils/PublishedPapers/astar.pdf).
+
+Sous Windows et Linux x64, le détour atteint la cote 94,05567 au-dessus du
+mur qui finit à 89. Les neuf phases arrivent à (22,00041, 84,00154,
+16,00165) après 1 080 effets physiques sous une autorité. Le mur
+étanche, la capture incomplète et le plafond de cellules sont
+refusés avec `NO_PATH`, `MISSING_DATA` et `MEMORY_LIMIT`, sans
+effet physique. L'interruption libère l'autorité au tick 31 et la
+position reste fixe pendant trois ticks sans nouvelle consigne.
+Les contrats Java hors serveur vérifient aussi les coordonnées
+locales, l'immuabilité de la capture, les contacts de face et le
+refus sur crédits épuisés. Les sept tests Python vérifient le
+protocole du lanceur, dont la présence des calibrations et du trajet.
+Les six parcours Ground et les huit scénarios groupés qui partagent
+le pilote passent également sous Windows et Linux x64.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

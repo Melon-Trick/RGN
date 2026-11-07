@@ -5,7 +5,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 import unittest
 
-from run import GROUP_EVENTS, SERVER_EVENTS, consume_server_output
+from run import GROUP_EVENTS, SERVER_EVENTS, VOLUME_EVENTS, consume_server_output
 
 
 def line(message, *, logger="RGNGroundProbe", level="INFO"):
@@ -47,6 +47,13 @@ class ConsoleContract(unittest.TestCase):
                          (MESSAGES[1], MESSAGES[0], *MESSAGES[2:])):
             with self.subTest(messages=messages):
                 self.assertNotEqual(self.events(map(line, messages)), SERVER_EVENTS)
+
+    def test_volume_stream_requires_calibration_and_journey(self):
+        messages = tuple(f"PASS {event} tick=1 position=Vec3[x=2.0, y=84.0, z=8.0]"
+                         for event in VOLUME_EVENTS[:-1]) + ("DONE",)
+        self.assertEqual(self.events(map(line, messages), VOLUME_EVENTS), VOLUME_EVENTS)
+        self.assertNotEqual(self.events(map(line, messages[:3] + messages[-1:]), VOLUME_EVENTS), VOLUME_EVENTS)
+        self.assertNotEqual(self.events(map(line, messages[3:]), VOLUME_EVENTS), VOLUME_EVENTS)
 
     def test_duplicate_events_cannot_be_hidden_by_retention(self):
         spam = (MESSAGES[0],) * 16

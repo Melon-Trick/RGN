@@ -41,6 +41,25 @@ l'hôte. Le vol du joueur connecté reste une tranche distincte.
 [Hornung et al.](https://www.arminhornung.de/Research/pub/hornung13auro.pdf) ·
 [Hart, Nilsson et Raphael](https://ai.stanford.edu/~nilsson/OnlinePubs-Nils/PublishedPapers/astar.pdf)
 
+### P02 — Un mannequin physique et une capture partagée
+
+Le mannequin Paper conserve les collisions lorsque le banc neutralise
+sa gravité et le rend mobile. La calibration Windows observe un pas de
+0,125 bloc sur chaque axe, une consigne de 0,6 bloc limitée à environ
+0,2 par le mur réel et un maintien avec vitesse nulle. La vitesse
+relue inclut le frottement du jeu. Le pilote mesure donc l'avance par
+les positions de fin de tick et contrôle séparément la vitesse au repos.
+[Contrat Paper du mannequin](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Mannequin.html)
+
+La capture immuable de blocs pleins et d'air sert aussi à Ground.
+Volume classe les cellules dans son repère local et applique un
+balayage conservatif qui inclut les contacts de face et la marge du
+corps. Le scan facture les cellules inspectées et refuse une couverture
+incomplète. La prudence aux bords peut fermer un passage à jeu nul.
+Le pilote Ground garde l'appui et les axes horizontaux. Le pilote
+Volume conserve les mêmes commandes et reçus en absence d'appui.
+Les alternatives et sources de P01 s'appliquent à ces frontières.
+
 ### Critères de fin
 
 1. Qualifier le déplacement sur trois axes et la collision réelle
@@ -56,6 +75,6 @@ l'hôte. Le vol du joueur connecté reste une tranche distincte.
 
 ### Prochaine action
 
-Tracer les contrats de `VolumeHost`, la capture Paper existante et
-la préparation physique du pilote. Vérifier le comportement réel
-d'un corps libre avant de raccorder le détour au provider natif.
+Relever le détour, les trois refus et l'arrêt dans le serveur Volume.
+Rejouer les contrats hors serveur et les parcours Paper Ground et
+groupés qui partagent la capture et le pilote sur les deux OS.

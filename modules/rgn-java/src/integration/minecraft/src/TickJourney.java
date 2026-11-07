@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Predicate;
 import rgn.GroundExecution;
+import rgn.GroundHost.Validation;
 import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
@@ -28,7 +29,25 @@ final class TickJourney {
 
     interface Body {
         Reading read();
-        void drive(double x, double z);
+        void drive(Vec3 delta);
+    }
+
+    interface Collision {
+        boolean current();
+        int cellCount();
+        Bounds shape();
+        boolean coversShape(Bounds actual);
+        OptionalLong support();
+        Validation swept(Bounds envelope, long work);
+    }
+
+    private record GroundCollision(Terrain terrain, Predicate<Terrain> live) implements Collision {
+        public boolean current() { return live.test(terrain); }
+        public int cellCount() { return terrain.cellCount(); }
+        public Bounds shape() { return terrain.shape(); }
+        public boolean coversShape(Bounds actual) { return terrain.coversShape(actual); }
+        public OptionalLong support() { return OptionalLong.of(Terrain.SUPPORT); }
+        public Validation swept(Bounds envelope, long work) { return terrain.swept(envelope, work); }
     }
 
     record Reading(long identity, Vec3 position, Bounds shape, Vec3 velocity,
@@ -40,11 +59,10 @@ final class TickJourney {
 
     private final GroundExecution execution;
     private final Body body;
-    private final Predicate<Terrain> currentTerrain;
     private final int firstTick;
     private final int duration;
     private final double timeOrigin;
-    private Terrain terrain;
+    private Collision collision;
     private Revision collisionSource;
     private Observation observed;
     private Command pending;
@@ -57,10 +75,14 @@ final class TickJourney {
 
     TickJourney(GroundExecution execution, Terrain terrain, Body body,
                 Predicate<Terrain> currentTerrain, Observation initial, int firstTick, int duration) {
+        this(execution, new GroundCollision(terrain, currentTerrain), body, initial, firstTick, duration);
+    }
+
+    TickJourney(GroundExecution execution, Collision collision, Body body,
+                Observation initial, int firstTick, int duration) {
         this.execution = execution;
-        this.terrain = terrain;
+        this.collision = collision;
         this.body = body;
-        this.currentTerrain = currentTerrain;
         this.observed = initial;
         this.collisionSource = initial.source();
         this.timeOrigin = initial.time();
@@ -122,10 +144,12 @@ final class TickJourney {
 
     void requestStopAfterEdit(Terrain replacement, Revision source) {
         require(pending == null, "prior tick did not settle its command");
+        require(collision instanceof GroundCollision, "only Ground supports terrain replacement");
+        var ground = (GroundCollision) collision;
         require(source.identity() == collisionSource.identity() && source.revision() > collisionSource.revision(),
             "edited collision source must advance the world revision");
         requestStop();
-        terrain = replacement;
+        collision = new GroundCollision(replacement, ground.live());
         collisionSource = source;
     }
 
@@ -196,7 +220,8 @@ final class TickJourney {
             var velocity = subtract(after.position(), observed.state().position());
             boolean release = command.finalAdvance() || command.kind() == CommandKind.INTERRUPT;
             if (release) {
-                require(length(velocity) <= STOP_ERROR && horizontal(after.velocity()) <= STOP_ERROR,
+                double residual = collision.support().isPresent() ? horizontal(after.velocity()) : length(after.velocity());
+                require(length(velocity) <= STOP_ERROR && residual <= STOP_ERROR,
                     "physical motion remains after release request: " + velocity + ", " + after.velocity());
             }
             var result = next(after, observed.time() + 1, velocity,
@@ -242,7 +267,7 @@ final class TickJourney {
             }
             require(command.end() - command.begin() <= 1, "unsupported controller interval");
             var step = step(current, target);
-            var clearance = terrain.swept(step.sweep(), terrain.cellCount());
+            var clearance = collision.swept(step.sweep(), collision.cellCount());
             require(clearance.status() == Status.READY, "tick sweep: " + clearance.status());
             hostWork += clearance.work();
             return new Prepared(command, step);
@@ -265,8 +290,9 @@ final class TickJourney {
 
     Step step(Vec3 current, Vec3 target) {
         var delta = subtract(target, current);
-        require(Math.abs(delta.y()) <= POSITION_ERROR, "unsupported controller step");
-        return new Step(delta, Terrain.between(current, target, terrain.shape()));
+        require(collision.support().isEmpty() || Math.abs(delta.y()) <= POSITION_ERROR,
+            "unsupported Ground controller step");
+        return new Step(delta, Terrain.between(current, target, collision.shape()));
     }
 
     Status brakingClearance(Step step) {
@@ -274,7 +300,7 @@ final class TickJourney {
         var high = step.sweep().maximum();
         var envelope = new Bounds(new Vec3(low.x() - POSITION_ERROR, low.y(), low.z() - POSITION_ERROR),
             new Vec3(high.x() + POSITION_ERROR, high.y(), high.z() + POSITION_ERROR));
-        var clearance = terrain.swept(envelope, terrain.cellCount());
+        var clearance = collision.swept(envelope, collision.cellCount());
         hostWork += clearance.work();
         return clearance.status();
     }
@@ -282,7 +308,7 @@ final class TickJourney {
     void drive(Step step) {
         require(pending != null, "drive without a pending command");
         try {
-            body.drive(step.delta().x(), step.delta().z());
+            body.drive(step.delta());
         } catch (RuntimeException | Error error) {
             unknown(pending, error);
             throw error;
@@ -290,16 +316,17 @@ final class TickJourney {
     }
 
     Reading checkedReading() {
-        require(currentTerrain.test(terrain), "live collision coverage changed");
-        liveReads += terrain.cellCount();
+        require(collision.current(), "live collision coverage changed");
+        liveReads += collision.cellCount();
         var reading = body.read();
-        require(reading.valid() && reading.supported() && reading.identity() == observed.body()
-            && terrain.coversShape(reading.shape()), "live body or support changed");
+        require(reading.valid() && reading.supported() == collision.support().isPresent()
+            && reading.identity() == observed.body() && collision.coversShape(reading.shape()),
+            "live body or support changed");
         return reading;
     }
 
     private Observation next(Reading reading, double time, Vec3 velocity, Optional<Revision> owner) {
-        var state = new State(reading.position(), velocity, OptionalLong.of(Terrain.SUPPORT), 0);
+        var state = new State(reading.position(), velocity, collision.support(), observed.state().hostState());
         // A stop after an edit still compares against the last confirmed command
         // origin. Only the newly read physical outcome carries the new revision.
         return new Observation(reading.identity(), collisionSource, observed.version() + 1, time, state, owner);

@@ -465,8 +465,8 @@ final class PaperGroupProbe implements Listener {
         }
 
         @Override
-        public void drive(double x, double z) {
-            PaperProbe.driveBody(entity, x, z);
+        public void drive(Vec3 delta) {
+            PaperProbe.driveBody(entity, delta.x(), delta.z());
             ++drives;
         }
     }

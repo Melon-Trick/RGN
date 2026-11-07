@@ -720,8 +720,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   voisin indépendant, observation périmée et quota. Le
   [freinage groupé T96](docs/build.md#minecraft-coordinated-braking)
   ajoute l'arrêt progressif, le maintien, le reçu retardé et le refus
-  avant interruption. Les autres mouvements, domaines et gabarits
-  restent à qualifier.
+  avant interruption. Le [parcours Volume T97](docs/build.md#minecraft-volume-server)
+  qualifie le détour, le refus et l'arrêt d'un mannequin à gravité
+  neutralisée sur les deux plateformes. Les transitions entre domaines,
+  les autres gabarits et le vol du joueur restent à qualifier.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec

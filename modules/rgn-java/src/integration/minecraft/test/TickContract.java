@@ -173,9 +173,9 @@ final class TickContract {
         }
 
         @Override
-        public void drive(double x, double z) {
+        public void drive(Vec3 delta) {
             require(command == null, "one physical write per tick");
-            command = new Vec3(x, 0, z);
+            command = new Vec3(delta.x(), 0, delta.z());
             ++writes;
             if (failAfterWrite) {
                 failAfterWrite = false;

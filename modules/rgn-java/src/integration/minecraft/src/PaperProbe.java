@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -90,6 +91,10 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             }
             if (Boolean.getBoolean("rgn.minecraft.group.probe")) {
                 new PaperGroupProbe(this);
+                return;
+            }
+            if (Boolean.getBoolean("rgn.minecraft.volume.probe")) {
+                new PaperVolumeProbe(this);
                 return;
             }
             planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
@@ -477,12 +482,12 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         }
 
         @Override
-        public void drive(double x, double z) {
-            driveBody(body, x, z);
+        public void drive(Vec3 delta) {
+            driveBody(body, delta.x(), delta.z());
         }
     }
 
-    static Reading readBody(World world, ArmorStand body) {
+    static Reading readBody(World world, Entity body) {
         var location = body.getLocation();
         var point = new Vec3(location.getX(), location.getY(), location.getZ());
         var motion = body.getVelocity();

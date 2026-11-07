@@ -30,6 +30,7 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest;
+import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire.Applied;
@@ -80,7 +81,7 @@ final class NativePlayerPhase {
         // The captured grid is bounded before Terrain allocates any snapshot.
         double reach = 2 * motion.maximumStep() + motion.maximumStep() / (1 - retention);
         var box = player.getBoundingBox().expand(reach, 0, reach);
-        var region = new Terrain.Region((int) Math.floor(box.getMinX()), (int) Math.ceil(box.getMaxX()),
+        var region = new Region((int) Math.floor(box.getMinX()), (int) Math.ceil(box.getMaxX()),
             (int) Math.floor(Math.nextDown(box.getMinY())), (int) Math.ceil(box.getMaxY()),
             (int) Math.floor(box.getMinZ()), (int) Math.ceil(box.getMaxZ()));
         long work = Long.getLong("rgn.minecraft.player.phase-work", 0);

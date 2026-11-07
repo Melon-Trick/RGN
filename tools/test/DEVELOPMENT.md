@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+Pour Paper Volume T97, lancer les tests du lanceur et
+`run.py --check-contract --run-volume-server` sous Windows et Linux
+x64. Rejouer `--run-server` et `--run-group-server` sur le même
+serveur isolé en série, car ils partagent la capture et le pilote.
+Vérifier l'actuation, le contact, le détour, les refus et l'arrêt
+en espace libre.
+
 Pour le groupe Paper T95 et T96, lancer `python -B -m unittest discover -s
 modules/rgn-java/src/integration/minecraft -p test_runner.py`, puis lancer
 le plugin avec `run.py --check-contract --run-group-server` dans le serveur

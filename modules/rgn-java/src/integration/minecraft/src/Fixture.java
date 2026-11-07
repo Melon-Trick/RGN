@@ -18,9 +18,10 @@ import rgn.GroundRequest.State;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Up;
 import rgn.GroundRequest.Vec3;
+import rgn.minecraft.probe.BlockSnapshot.Region;
 
 final class Fixture {
-    static final Terrain.Region REGION = new Terrain.Region(2, 14, 79, 84, 3, 13);
+    static final Region REGION = new Region(2, 14, 79, 84, 3, 13);
     static final Vec3 START = new Vec3(4.5, 80, 8.5);
     static final Vec3 GOAL = new Vec3(10.5, 80, 8.5);
     static final Vec3 ZERO = new Vec3(0, 0, 0);

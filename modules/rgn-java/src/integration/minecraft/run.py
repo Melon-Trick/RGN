@@ -52,7 +52,13 @@ GROUP_EVENTS = (
     "GROUP_BRAKE", "GROUP_BRAKE_HOLD", "GROUP_BRAKE_REFUSALS", "DONE",
 )
 PROBE_LOG = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] RGN_MINECRAFT_(.*)")
-PASS_EVENT = re.compile(rf"PASS ({'|'.join((*SERVER_EVENTS[:-1], *GROUP_EVENTS[:-1]))}) tick=[0-9]+(?:\.[0-9]+)? position=.+")
+VOLUME_EVENTS = (
+    "VOLUME_AXES", "VOLUME_CONTACT", "VOLUME_REST", "VOLUME_DETOUR", "VOLUME_BLOCKED",
+    "VOLUME_UNKNOWN", "VOLUME_QUOTA", "VOLUME_STOP", "DONE",
+)
+MODE_EVENTS = {"ground": SERVER_EVENTS, "group": GROUP_EVENTS, "volume": VOLUME_EVENTS}
+PASS_NAMES = "|".join(name for events in MODE_EVENTS.values() for name in events[:-1])
+PASS_EVENT = re.compile(rf"PASS ({PASS_NAMES}) tick=[0-9]+(?:\.[0-9]+)? position=.+")
 
 
 def digest(path):
@@ -307,7 +313,7 @@ def check_contract(java, javac, plugin, dependencies, native):
                         "rgn.minecraft.probe.PlayerWindowContract"], check=True, timeout=30)
 
 
-def run_server(java, paper, native, plugin, *, group=False):
+def run_server(java, paper, native, plugin, *, mode):
     server = BUILD / "server"
     eula = server / "eula.txt"
     properties = server / "server.properties"
@@ -322,7 +328,7 @@ def run_server(java, paper, native, plugin, *, group=False):
         runtime, entries = runtime_manifest(paper)
         with fixture_lock(runtime / ".rgn-paperclip.lock"):
             verify_runtime(entries)
-            run_isolated(java, paper, native, plugin, server, properties, plugins, runtime, group=group)
+            run_isolated(java, paper, native, plugin, server, properties, plugins, runtime, mode=mode)
 
 
 def consume_server_output(pipe, observed, tail):
@@ -343,7 +349,7 @@ def consume_server_output(pipe, observed, tail):
         print(line, flush=True)
 
 
-def run_isolated(java, paper, native, plugin, server, properties, plugins, runtime, *, group=False):
+def run_isolated(java, paper, native, plugin, server, properties, plugins, runtime, *, mode):
     if properties.exists():
         settings = dict(line.split("=", 1) for line in properties.read_text().splitlines()
                         if line and not line.startswith("#") and "=" in line)
@@ -365,12 +371,12 @@ def run_isolated(java, paper, native, plugin, server, properties, plugins, runti
     command = [java, "--enable-native-access=ALL-UNNAMED", "-Xms256m", "-Xmx1g", "-Dterminal.ansi=false",
                f"-Duser.home={server}", f"-DbundlerRepoDir={runtime}", "-Drgn.minecraft.probe=true",
                f"-Drgn.minecraft.native={native}"]
-    if group:
-        command.append("-Drgn.minecraft.group.probe=true")
+    if mode != "ground":
+        command.append(f"-Drgn.minecraft.{mode}.probe=true")
     command.extend(("-jar", paper, "nogui", "--noconsole"))
     # Keep one extra slot so even an arbitrarily long stream of duplicate
     # events cannot be mistaken for exactly one complete run.
-    events = GROUP_EVENTS if group else SERVER_EVENTS
+    events = MODE_EVENTS[mode]
     observed = deque(maxlen=len(events) + 1)
     tail = deque(maxlen=80)
 
@@ -403,10 +409,11 @@ def main():
     parser.add_argument("--check-client-input", action="store_true")
     parser.add_argument("--build-player-adapters", action="store_true")
     server_mode = parser.add_mutually_exclusive_group()
-    server_mode.add_argument("--run-server", action="store_true")
-    server_mode.add_argument("--run-group-server", action="store_true")
+    server_mode.add_argument("--run-server", dest="server_mode", action="store_const", const="ground")
+    server_mode.add_argument("--run-group-server", dest="server_mode", action="store_const", const="group")
+    server_mode.add_argument("--run-volume-server", dest="server_mode", action="store_const", const="volume")
     args = parser.parse_args()
-    run_probe = args.run_server or args.run_group_server
+    run_probe = args.server_mode is not None
     tools = args.jdk.resolve(strict=True) / "bin"
     suffix = ".exe" if os.name == "nt" else ""
     paper = BUILD / PAPER_NAME
@@ -435,7 +442,7 @@ def main():
     if args.check_contract:
         check_contract(java, javac, plugin, dependencies, native)
     if run_probe:
-        run_server(java, paper, native, plugin, group=args.run_group_server)
+        run_server(java, paper, native, plugin, mode=args.server_mode)
 
 
 if __name__ == "__main__":

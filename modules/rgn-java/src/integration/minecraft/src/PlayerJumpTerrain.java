@@ -4,6 +4,7 @@ package rgn.minecraft.probe;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import rgn.minecraft.probe.BlockSnapshot.Region;
 import rgn.minecraft.probe.PlayerJumpPrediction.Trace;
 
 /** Constructs the isolated test scene and captures the geometry for its jump. */
@@ -29,7 +30,7 @@ final class PlayerJumpTerrain {
             .expand(tolerance, 0, tolerance);
         int floor = (int) Math.floor(Math.nextDown(box.getMinY()));
         int lowerFloor = Math.addExact(floor, Math.min(scene.receptionHeight(), 0));
-        var region = new Terrain.Region((int) Math.floor(box.getMinX()), (int) Math.ceil(box.getMaxX()), lowerFloor,
+        var region = new Region((int) Math.floor(box.getMinX()), (int) Math.ceil(box.getMaxX()), lowerFloor,
             (int) Math.ceil(box.getMaxY()), (int) Math.floor(box.getMinZ()), (int) Math.ceil(box.getMaxZ()));
         region.cellCount(maximumCells);
         if (lowerFloor < world.getMinHeight() || region.ceiling() > world.getMaxHeight() || !region.loaded(world)) {
@@ -73,7 +74,7 @@ final class PlayerJumpTerrain {
         return Terrain.capture(world, region, material, shape, player.getEntityId(), maximumCells);
     }
 
-    private static void replaceLayer(World world, Terrain.Region region, int start, int end, int y,
+    private static void replaceLayer(World world, Region region, int start, int end, int y,
                                      Material expected, Material replacement) {
         if (y < region.floor() || y >= region.ceiling()) {
             throw new IllegalStateException("Jump scene edits exceed the captured height");

@@ -27,7 +27,10 @@ import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
+import rgn.VolumeHost;
+import rgn.VolumeHost.Classification;
 import rgn.minecraft.probe.BlockCollision.Axis;
+import rgn.minecraft.probe.BlockSnapshot.Region;
 
 final class TerrainContract {
     static final Bounds SHAPE = shapeAtStart(1.975);
@@ -46,6 +49,7 @@ final class TerrainContract {
         exerciseGap(planner);
         exerciseHeight(planner);
         exerciseCapture();
+        exerciseVolumeCapture();
         var terrain = slab();
         var region = Fixture.REGION;
         var outside = Terrain.between(Fixture.START,
@@ -61,6 +65,26 @@ final class TerrainContract {
         TickContract.run(planner);
     }
 
+    private static void exerciseVolumeCapture() {
+        var region = new Region(20, 22, 80, 82, -2, 0);
+        var cells = new boolean[region.cellCount(8)];
+        cells[2] = true;
+        var snapshot = BlockSnapshot.copy(region, Material.STONE, cells);
+        cells[2] = false;
+        var origin = new Vec3(20, 80, -2);
+        var terrain = new VolumeTerrain(snapshot, () -> true, origin, SHAPE, BODY, Fixture.POSITION_ERROR);
+        var free = new Bounds(new Vec3(.25, .25, .25), new Vec3(.75, .75, .75));
+        var touch = new Bounds(free.minimum(), new Vec3(1, .75, .75));
+        var solid = new Bounds(new Vec3(1.25, .25, .25), new Vec3(1.75, .75, .75));
+        var missing = new Bounds(new Vec3(-.25, .25, .25), free.maximum());
+        require(terrain.classify(free, 1).equals(new Classification(Status.READY, VolumeHost.Region.FREE, 1))
+            && terrain.classify(solid, 1).equals(new Classification(Status.READY, VolumeHost.Region.BLOCKED, 1)),
+            "local cells use the shared immutable capture");
+        require(terrain.swept(touch, 2).status() == Status.COLLISION
+            && terrain.swept(missing, 8).status() == Status.MISSING_DATA
+            && terrain.swept(free, 0).status() == Status.WORK_LIMIT, "closed contact, coverage and grant");
+        System.out.println("PASS Volume local capture, contact, coverage and work");
+    }
     private static void exerciseOverhang(GroundPlanner planner) {
         var tall = slab(Barrier.OVERHANG, SHAPE);
         var shortBody = slab(Barrier.OVERHANG, shapeAtStart(.75));
@@ -187,7 +211,7 @@ final class TerrainContract {
     }
 
     private static Terrain height(int offset, boolean blocked, int reception) {
-        var region = new Terrain.Region(2, 14, 78, 84, 3, 13);
+        var region = new Region(2, 14, 78, 84, 3, 13);
         var cells = new boolean[region.cellCount(1024)];
         fillPlatform(cells, region, 79, region.minX(), 6);
         fillPlatform(cells, region, 79 + offset, reception, region.maxX());
@@ -197,7 +221,7 @@ final class TerrainContract {
         return Terrain.fromSnapshot(region, Material.STONE, SHAPE, BODY, cells);
     }
 
-    private static void fillPlatform(boolean[] cells, Terrain.Region region, int y, int start, int end) {
+    private static void fillPlatform(boolean[] cells, Region region, int y, int start, int end) {
         int layer = (y - region.floor()) * region.area();
         int depth = region.maxZ() - region.minZ();
         Arrays.fill(cells, layer + (start - region.minX()) * depth, layer + (end - region.minX()) * depth, true);
@@ -233,7 +257,7 @@ final class TerrainContract {
     }
 
     private static void exerciseCapture() {
-        var region = new Terrain.Region(0, 2, 79, 80, 0, 1);
+        var region = new Region(0, 2, 79, 80, 0, 1);
         var shape = stub(VoxelShape.class, (self, method, args) -> switch (method.getName()) {
             case "getBoundingBoxes" -> List.of(new BoundingBox(0, 0, 0, 1, 1, 1));
             default -> throw new AssertionError(method);

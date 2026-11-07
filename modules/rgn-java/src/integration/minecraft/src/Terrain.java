@@ -15,106 +15,37 @@ import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Triangle;
 import rgn.GroundRequest.Vec3;
+import rgn.minecraft.probe.BlockSnapshot.Region;
 
 /** One bounded, loaded slab of the fixture's supported block materials. */
 final class Terrain implements GroundHost {
-    record Region(int minX, int maxX, int floor, int ceiling, int minZ, int maxZ) {
-        int area() {
-            return (maxX - minX) * (maxZ - minZ);
-        }
-
-        int cellCount(int maximum) {
-            long width = (long) maxX - minX;
-            long height = (long) ceiling - floor;
-            long depth = (long) maxZ - minZ;
-            if (width <= 0 || height <= 0 || depth <= 0 || width > maximum / height / depth) {
-                throw new IllegalArgumentException("Terrain capture exceeds its cell budget");
-            }
-            return (int) (width * height * depth);
-        }
-
-        boolean loaded(World world) {
-            for (int x = minX >> 4; x <= (maxX - 1) >> 4; ++x) {
-                for (int z = minZ >> 4; z <= (maxZ - 1) >> 4; ++z) {
-                    if (!world.isChunkLoaded(x, z)) {
-                        return false;
-                    }
-                }
-            }
-            return true;
-        }
-    }
-
     record Support(Status status, long id, long work) {}
 
     private static final Vec3 REST = new Vec3(0, 0, 0);
     static final long SUPPORT = 1;
     private final Region region;
-    private final Material solid;
+    private final BlockSnapshot snapshot;
     private final Bounds shape;
     private final Bounds contactShape;
     private final long body;
-    private final boolean[] cells;
     private final FloorSupports supports;
     private final List<Triangle> triangles;
     private final List<Bounds> obstacles;
     private long validationCalls;
 
-    private Terrain(Region region, Material solid, Bounds shape, long body, boolean[] cells,
-                    List<Triangle> triangles, List<Bounds> obstacles) {
-        this.region = region;
-        this.solid = solid;
+    private Terrain(BlockSnapshot snapshot, Bounds shape, long body) {
+        this.snapshot = snapshot;
+        this.region = snapshot.region();
         contactShape = shape;
         this.shape = horizontalEnvelope(region, shape);
         this.body = body;
-        this.cells = cells;
-        supports = new FloorSupports(region.maxX() - region.minX(), region.maxZ() - region.minZ(), cells);
-        this.triangles = List.copyOf(triangles);
-        this.obstacles = List.copyOf(obstacles);
-    }
-
-    static Terrain capture(World world, Region region, Material solid, Bounds shape, long body) {
-        return capture(world, region, solid, shape, body, Integer.MAX_VALUE);
-    }
-
-    static Terrain capture(World world, Region region, Material solid, Bounds shape, long body, int maximumCells) {
-        int count = region.cellCount(maximumCells);
-        if (region.floor() < world.getMinHeight() || region.ceiling() > world.getMaxHeight() || !region.loaded(world)) {
-            throw new IllegalStateException("Terrain coverage requires loaded chunks");
-        }
-        var cells = new boolean[count];
-        int index = 0;
-        for (int y = region.floor(); y < region.ceiling(); ++y) {
-            for (int x = region.minX(); x < region.maxX(); ++x) {
-                for (int z = region.minZ(); z < region.maxZ(); ++z) {
-                    var block = world.getBlockAt(x, y, z);
-                    var type = block.getType();
-                    if (type != solid && !type.isAir()) {
-                        throw new IllegalStateException("Unexpected block material: " + type);
-                    }
-                    var boxes = block.getCollisionShape().getBoundingBoxes();
-                    boolean filled = type == solid;
-                    if (filled ? boxes.size() != 1 || !isUnit(boxes.iterator().next()) : !boxes.isEmpty()) {
-                        throw new IllegalStateException("Unexpected collision shape at " + x + "," + y + "," + z);
-                    }
-                    cells[index++] = filled;
-                }
-            }
-        }
-        return fromSnapshot(region, solid, shape, body, cells);
-    }
-
-    static Terrain fromSnapshot(Region region, Material solid, Bounds shape, long body, boolean[] cells) {
-        if (cells.length != region.cellCount(Integer.MAX_VALUE)) {
-            throw new IllegalArgumentException("Collision snapshot size");
-        }
+        supports = snapshot.floorSupports();
         var triangles = new ArrayList<Triangle>();
         var obstacles = new ArrayList<Bounds>();
-        int index = 0;
         for (int y = region.floor(); y < region.ceiling(); ++y) {
             for (int x = region.minX(); x < region.maxX(); ++x) {
                 for (int z = region.minZ(); z < region.maxZ(); ++z) {
-                    if (!cells[index++]) {
+                    if (!snapshot.filled(x, y, z)) {
                         continue;
                     }
                     if (y == region.floor()) {
@@ -125,12 +56,20 @@ final class Terrain implements GroundHost {
                 }
             }
         }
-        return new Terrain(region, solid, shape, body, cells.clone(), triangles, obstacles);
+        this.triangles = List.copyOf(triangles);
+        this.obstacles = List.copyOf(obstacles);
     }
 
-    private static boolean isUnit(BoundingBox box) {
-        return box.getMinX() == 0 && box.getMinY() == 0 && box.getMinZ() == 0
-            && box.getMaxX() == 1 && box.getMaxY() == 1 && box.getMaxZ() == 1;
+    static Terrain capture(World world, Region region, Material solid, Bounds shape, long body) {
+        return capture(world, region, solid, shape, body, Integer.MAX_VALUE);
+    }
+
+    static Terrain capture(World world, Region region, Material solid, Bounds shape, long body, int maximumCells) {
+        return new Terrain(BlockSnapshot.capture(world, region, solid, maximumCells), shape, body);
+    }
+
+    static Terrain fromSnapshot(Region region, Material solid, Bounds shape, long body, boolean[] cells) {
+        return new Terrain(BlockSnapshot.copy(region, solid, cells), shape, body);
     }
 
     private static void topFace(List<Triangle> triangles, int x, int y, int z) {
@@ -142,25 +81,8 @@ final class Terrain implements GroundHost {
         triangles.add(new Triangle(a, c, d));
     }
 
-    // O(C) world lookups for C cells and O(1) temporary state. Shape
-    // equivalence holds here because the fixture admits a single full-block
-    // material and air.
     boolean current(World world) {
-        if (!region.loaded(world)) {
-            return false;
-        }
-        int index = 0;
-        for (int y = region.floor(); y < region.ceiling(); ++y) {
-            for (int x = region.minX(); x < region.maxX(); ++x) {
-                for (int z = region.minZ(); z < region.maxZ(); ++z) {
-                    var type = world.getBlockAt(x, y, z).getType();
-                    if (cells[index++] ? type != solid : !type.isAir()) {
-                        return false;
-                    }
-                }
-            }
-        }
-        return true;
+        return snapshot.current(world);
     }
 
     Bounds shape() {
@@ -172,15 +94,11 @@ final class Terrain implements GroundHost {
     }
 
     boolean covers(Bounds box) {
-        var low = box.minimum();
-        var high = box.maximum();
-        return low.x() >= region.minX() && high.x() <= region.maxX()
-            && low.y() >= region.floor() && high.y() <= region.ceiling()
-            && low.z() >= region.minZ() && high.z() <= region.maxZ();
+        return snapshot.covers(box);
     }
 
     boolean filled(int x, int y, int z) {
-        return cells[cellIndex(x, y, z)];
+        return snapshot.filled(x, y, z);
     }
 
     boolean coversShape(Bounds actual) {
@@ -212,7 +130,7 @@ final class Terrain implements GroundHost {
     }
 
     int cellCount() {
-        return cells.length;
+        return snapshot.cellCount();
     }
 
     @Override
@@ -236,7 +154,7 @@ final class Terrain implements GroundHost {
     }
 
     long supportAt(Vec3 position) {
-        var support = supportAt(position, cells.length);
+        var support = supportAt(position, snapshot.cellCount());
         if (support.status() != Status.READY && support.status() != Status.ABSENT) {
             throw new IllegalStateException("Cannot resolve sampled ground contact: " + support.status());
         }
@@ -349,7 +267,7 @@ final class Terrain implements GroundHost {
     }
 
     private boolean floorAt(int x, int z) {
-        return cells[floorIndex(x, z)];
+        return snapshot.filled(x, region.floor(), z);
     }
 
     private int cellIndex(int x, int y, int z) {
