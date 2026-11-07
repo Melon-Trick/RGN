@@ -46,6 +46,13 @@ GAP_BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_GAP_BLOCKED reason=(collision|
                               r" clientTicks=\d+ serverTicks=\d+")
 HEIGHT_PASS = re.compile(GAP_PASS.pattern.replace("NATIVE_GAP", "NATIVE_HEIGHT") + r" dy=(-?1\.0)")
 HEIGHT_BLOCKED_PASS = re.compile(r"RGN_PLAYER_NATIVE_HEIGHT_BLOCKED clientTicks=\d+ serverTicks=\d+")
+FLIGHT_PASS = re.compile(r"RGN_PLAYER_FLIGHT_(ASCEND|DESCEND|COMPOSE|NEUTRAL|REVOKE) samples=\d+"
+                         r" clientTicks=\d+ serverTicks=\d+"
+                         r" dx=\S+ dy=\S+ dz=\S+ FlightKinematics\[paired=\d+, moving=\d+, coalesced=\d+,"
+                         r" unmatched=\d+, peakPositionError=\S+, peakStep=\S+, peakVerticalStep=\S+, peakStepChange=\S+,"
+                         r" peakClientSpeed=\S+, peakPaperSpeed=\S+, peakClientVelocityChange=[^\s\]]+\]"
+                         r"( quiet=\d+)?")
+FLIGHT_REFUSED = re.compile(r"RGN_PLAYER_FLIGHT_REFUSED reason=(mode|stale) clientTicks=\d+ serverTicks=\d+")
 HEIGHT_CASES = ("higher", "lower", "higher-blocked")
 SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "blocked": ("NATIVE_BLOCKED", "DONE"), "lost": ("NATIVE_LOST", "DONE"),
@@ -54,14 +61,17 @@ SCENARIOS = {"transport": EXPECTED, "phase": NATIVE_EXPECTED,
              "gap": ("NATIVE_GAP", "DONE"), "gap-blocked": ("GAP_COLLISION", "DONE"),
              "gap-unreachable": ("GAP_UNREACHABLE", "DONE"),
              "higher": ("HIGHER", "DONE"), "lower": ("LOWER", "DONE"),
-             "higher-blocked": ("HEIGHT_BLOCKED", "DONE")}
+             "higher-blocked": ("HEIGHT_BLOCKED", "DONE"),
+             "flight": ("FLIGHT_ASCEND", "FLIGHT_DESCEND", "FLIGHT_COMPOSE", "FLIGHT_NEUTRAL",
+                        "FLIGHT_REVOKE", "FLIGHT_STALE", "DONE"),
+             "flight-mode": ("FLIGHT_MODE", "DONE")}
 TAIL_LINES = 70
 
 
 class Output:
     def __init__(self, process, paper):
         self.tail = deque(maxlen=TAIL_LINES)
-        self.events = deque(maxlen=len(EXPECTED) + 1)
+        self.events = deque(maxlen=max(map(len, SCENARIOS.values())) + 1)
         self.ready = Event()
         self.channels = False
         self.reader = Thread(target=self.read, args=(process.stdout, paper), daemon=True)
@@ -104,6 +114,11 @@ class Output:
                 self.events.append("LOWER" if height[3].startswith("-") else "HIGHER")
             elif level == "INFO" and HEIGHT_BLOCKED_PASS.fullmatch(message):
                 self.events.append("HEIGHT_BLOCKED")
+            elif level == "INFO" and (flight := FLIGHT_PASS.fullmatch(message)) and (
+                    (flight[1] == "REVOKE") == (flight[2] is not None)):
+                self.events.append("FLIGHT_" + flight[1])
+            elif level == "INFO" and (refusal := FLIGHT_REFUSED.fullmatch(message)):
+                self.events.append("FLIGHT_" + refusal[1].upper())
             elif level == "INFO" and (passed := PASS.fullmatch(message)):
                 self.events.append(passed[1])
             else:
@@ -176,6 +191,10 @@ def server_command(java, paper, runtime, server, plugin, native, port, settings,
                  *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["jump"].items())]
     if scenario == "transport":
         case_args = ()
+    elif scenario in ("flight", "flight-mode"):
+        mode = "normal" if scenario == "flight" else "wrong-mode"
+        case_args = [f"-Drgn.minecraft.player.flight={mode}",
+                     *(f"-Drgn.minecraft.player.{key}={value}" for key, value in settings["flight"].items())]
     elif scenario == "jump":
         case_args = jump_args
     elif scenario in ("jump-native", "jump-blocked", "gap", "gap-blocked", "gap-unreachable", *HEIGHT_CASES):
@@ -281,6 +300,8 @@ def main():
     scope.add_argument("--native-jump", action="store_true", help="exercise the admitted jump and obstructed reception")
     scope.add_argument("--native-gap", action="store_true", help="exercise the admitted crossing and two refusals")
     scope.add_argument("--native-height", action="store_true", help="exercise higher and lower landings and a wall")
+    scope.add_argument("--flight", action="store_true", help="calibrate connected flight and refuse an incompatible mode")
+    scope.add_argument("--case", action="append", choices=SCENARIOS, help="repeat to reuse one verified runtime")
     args = parser.parse_args()
     if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64") or not shutil.which("xvfb-run"):
         parser.error("The graphical probe requires Linux x64 and Xvfb")
@@ -319,6 +340,10 @@ def main():
                 scenarios = ("gap", "gap-blocked", "gap-unreachable", "jump-native")
             elif args.native_height:
                 scenarios = (*HEIGHT_CASES, "gap")
+            elif args.flight:
+                scenarios = ("flight", "flight-mode")
+            elif args.case:
+                scenarios = tuple(dict.fromkeys(args.case))
             else:
                 scenarios = ("jump",) if args.jump else ("transport",)
             for scenario in scenarios:

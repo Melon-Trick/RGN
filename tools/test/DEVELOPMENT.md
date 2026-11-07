@@ -722,6 +722,13 @@ et la fin du serveur. Le dernier exerce la révocation pendant une
 avance. `run.py --check-contract` couvre la corrélation de l'ordre,
 la perte de confirmation et les observations périmées ou manquantes.
 Le cas sans joueur reste non résolu.
+Pour T99, ajouter `--flight` au lanceur connecté pour le vol Créatif et
+le refus de mode. Rejouer les régressions ciblées avec
+`--case transport --case phase --case jump-native --case jump-blocked`
+pour partager la compilation et la vue des ressources vérifiées.
+Utiliser `run.py --check-client-input --check-contract` pour les
+contrats hors jeu. Ajouter les caches existants en lecture via
+`--asset-root` et `--library-root` avant d'envisager `--fetch`.
 Pour T27c/P05, les cinq lignes contiennent les mesures des
 [deux horloges](../../docs/build.md#minecraft-player-kinematics).
 Le contrat simule deux applications traitées au même tick Paper,

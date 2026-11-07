@@ -40,6 +40,37 @@ version épinglée, avec géométrie et cadence contrôlées.
 [Paper, entrées appliquées](https://jd.papermc.io/paper/26.1.2/org/bukkit/Input.html) ·
 [Lamport, ordre causal des événements](https://lamport.azurewebsites.net/pubs/time-clocks.pdf)
 
+### P02 — Entrées et mesures bornées
+
+Les canaux de commande et d'application changent de version. Le mode
+est encodé dans les bits réservés des trames de taille fixe. Le vol
+accepte trois états verticaux, montée, neutre et descente, et conserve
+le choix horizontal relatif au regard. Le saut Ground reste ponctuel.
+Le port refuse une nouvelle montée dans la fenêtre de sept ticks du
+double appui du client épinglé. Un appui tenu reste valide. Le rejet
+du mode précède l'application de la caméra et des touches.
+
+Le banc prépare le joueur en Créatif avant de lui confier le port.
+Paper relit les actions et les positions. Seules les paires dont le
+déplacement serveur concorde avec celui du client à l'incertitude
+des paquets près contribuent aux bornes mesurées. Les paires regroupées
+dans un même tick serveur conservent leur ordre client. Le neutre et
+le repos après révocation sont vérifiés sur trois axes. Les refus
+vérifient l'absence de mouvement, de changement de caméra et
+d'application pendant plusieurs ticks observés aux deux horloges.
+Ces mesures qualifient le monde plat et le profil de vol du banc.
+Les sources et alternatives de P01 s'appliquent.
+
+La vitesse de vol Paper est fixée à 0,1. Le bytecode du build épinglé
+divise cette valeur par deux pour l'attribut client. `LocalPlayer.aiStep`
+ajoute trois fois cette vitesse interne sur l'axe vertical. Après le
+déplacement, `Player.travel` conserve 0,6 de la vitesse verticale.
+Depuis le repos, le pas vertical reste donc borné par
+`0,15 / (1 - 0,6)`, soit 0,375 bloc plus l'incertitude numérique.
+La fenêtre composée mesure aussi le déplacement tridimensionnel et
+son changement entre paires consécutives. Le repos est mesuré après
+la décélération induite par le jeu.
+
 ### Critères de fin
 
 1. Observer la montée, la descente et la composition horizontale
@@ -53,6 +84,7 @@ version épinglée, avec géométrie et cadence contrôlées.
 
 ### Prochaine action
 
-Tracer les messages et les actions Fabric/Paper de la fenêtre
-existante. Réutiliser les caches vérifiés et qualifier la
-première montée et la descente avant de déclarer la primitive.
+Le premier passage sous Xvfb confirme les cinq fenêtres de vol et
+les deux refus. Terminer le rejeu avec le contrôle de la borne
+verticale et le transport, l'arrêt natif et le saut sous les
+versions de canaux mises à jour.

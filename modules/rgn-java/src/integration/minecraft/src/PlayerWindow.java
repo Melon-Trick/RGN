@@ -6,6 +6,7 @@ import static rgn.minecraft.transport.PlayerWire.JUMP;
 import java.util.OptionalDouble;
 import rgn.GroundRequest.Vec3;
 import rgn.minecraft.transport.PlayerWire.Applied;
+import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Order;
 
 /**
@@ -36,6 +37,10 @@ final class PlayerWindow {
                       int estimates, int ambiguousEstimates, int outsideEstimateBound,
                       double peakEstimateError, double peakEstimateBound) {}
 
+    record FlightKinematics(int paired, int moving, int coalesced, int unmatched, double peakPositionError,
+                            double peakStep, double peakVerticalStep, double peakStepChange, double peakClientSpeed,
+                            double peakPaperSpeed, double peakClientVelocityChange) {}
+
     private final Order order;
     private final int expectedActions;
     private final long deadline;
@@ -58,6 +63,17 @@ final class PlayerWindow {
     private int outsideEstimateBound;
     private double peakEstimateError;
     private double peakEstimateBound;
+    private int flightPaired;
+    private int flightMoving;
+    private int flightUnmatched;
+    private double flightPositionError;
+    private double flightStep;
+    private double flightVerticalStep;
+    private double flightStepChange;
+    private double flightClientSpeed;
+    private double flightPaperSpeed;
+    private double flightClientVelocityChange;
+    private Vec3 priorFlightStep;
 
     PlayerWindow(Order order, int expectedActions, Sample start, int maximumTicks, PlayerGroundMotion groundMotion) {
         this.order = order;
@@ -76,18 +92,53 @@ final class PlayerWindow {
             || applied.step() != nextStep || nextStep > order.steps()
             || (latest != null && (applied.tick() - 1 != latest.tick()
                 || serverTick < applicationReading.sample().tick()))
-            || applied.actions() != expected || paperActions != expected
-            || (order.jumpStep() == 0 && applied.displacement().y() != 0)) {
+            || applied.mode() != order.mode() || applied.actions() != expected || paperActions != expected
+            || (order.mode() == Mode.GROUND && order.jumpStep() == 0 && applied.displacement().y() != 0)) {
             throw new IllegalStateException("Input application does not match the active order");
         }
-        if (latest != null && order.jumpStep() == 0) {
-            compareApplication(applied, reading);
+        if (latest != null) {
+            if (order.mode() == Mode.FLIGHT) {
+                compareFlight(applied, reading);
+            } else if (order.jumpStep() == 0) {
+                compareApplication(applied, reading);
+            }
         }
         if (!reading.clientGroundFlag()) {
             ++groundDisagreements;
         }
         latest = applied;
         applicationReading = reading;
+    }
+
+    // O(1) per client application. A Paper tick can contain multiple
+    // packets. A pair without corroborating positions contributes no bound.
+    private void compareFlight(Applied applied, Reading reading) {
+        if (applicationReading.sample().tick() == reading.sample().tick()) {
+            ++samePaperTick;
+        }
+        var delta = TickJourney.subtract(reading.sample().position(), applicationReading.sample().position());
+        double error = TickJourney.length(TickJourney.subtract(delta, applied.displacement()));
+        if (error > groundMotion.positionUncertainty()) {
+            ++flightUnmatched;
+            priorFlightStep = null;
+            return;
+        }
+        ++flightPaired;
+        double distance = TickJourney.length(delta);
+        if (distance > groundMotion.positionUncertainty()) {
+            ++flightMoving;
+        }
+        flightPositionError = Math.max(flightPositionError, error);
+        flightStep = Math.max(flightStep, distance);
+        flightVerticalStep = Math.max(flightVerticalStep, Math.abs(delta.y()));
+        if (priorFlightStep != null) {
+            flightStepChange = Math.max(flightStepChange, TickJourney.length(TickJourney.subtract(delta, priorFlightStep)));
+            flightClientVelocityChange = Math.max(flightClientVelocityChange,
+                TickJourney.length(TickJourney.subtract(applied.velocity(), latest.velocity())));
+        }
+        flightClientSpeed = Math.max(flightClientSpeed, TickJourney.length(applied.velocity()));
+        flightPaperSpeed = Math.max(flightPaperSpeed, TickJourney.length(reading.velocity()));
+        priorFlightStep = delta;
     }
 
     // Constant work and storage per application. A displacement spans one client
@@ -161,10 +212,17 @@ final class PlayerWindow {
     Sample observed() { return observed; }
     Reading latestReading() { return applicationReading; }
     int observations() { return observations; }
+    int appliedSteps() { return latest == null ? 0 : latest.step(); }
 
     Kinematics kinematics() {
         return new Kinematics(latest == null ? 0 : latest.step() - 1, samePaperTick, movingWithinTick,
             groundDisagreements, peakPaperError, peakClientError, peakTickEndShift,
             estimates, ambiguousEstimates, outsideEstimateBound, peakEstimateError, peakEstimateBound);
+    }
+
+    FlightKinematics flightKinematics() {
+        return new FlightKinematics(flightPaired, flightMoving, samePaperTick, flightUnmatched, flightPositionError,
+            flightStep, flightVerticalStep, flightStepChange, flightClientSpeed, flightPaperSpeed,
+            flightClientVelocityChange);
     }
 }

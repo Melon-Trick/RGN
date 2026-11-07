@@ -2,6 +2,7 @@
 package rgn.minecraft.probe;
 
 import rgn.minecraft.probe.PlayerWindow.Sample;
+import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 
 /** Confirms rest from consecutive Paper ticks after the authority is revoked. */
@@ -11,16 +12,22 @@ final class PlayerStop {
     private final long deadline;
     private final int requiredTicks;
     private final double tolerance;
+    private final Mode mode;
     private Sample previous;
     private int quietTicks;
     private boolean released;
 
     PlayerStop(Sample start, Revoke expected, int timeoutTicks, int requiredTicks, double tolerance) {
+        this(start, expected, timeoutTicks, requiredTicks, tolerance, Mode.GROUND);
+    }
+
+    PlayerStop(Sample start, Revoke expected, int timeoutTicks, int requiredTicks, double tolerance, Mode mode) {
         this.start = start;
         this.expected = expected;
         this.deadline = Math.addExact(start.tick(), timeoutTicks);
         this.requiredTicks = requiredTicks;
         this.tolerance = tolerance;
+        this.mode = mode;
         previous = start;
     }
 
@@ -39,8 +46,10 @@ final class PlayerStop {
         }
         var before = previous.position();
         var after = sample.position();
-        if (released && neutral && sample.tick() - previous.tick() == 1 && after.y() == start.position().y()
-            && Math.hypot(after.x() - before.x(), after.z() - before.z()) <= tolerance) {
+        var displacement = TickJourney.subtract(after, before);
+        boolean quiet = mode == Mode.FLIGHT ? TickJourney.length(displacement) <= tolerance
+            : after.y() == start.position().y() && TickJourney.horizontal(displacement) <= tolerance;
+        if (released && neutral && sample.tick() - previous.tick() == 1 && quiet) {
             ++quietTicks;
         } else {
             quietTicks = 0;

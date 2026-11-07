@@ -23,6 +23,7 @@ import rgn.PlanarControls.Settings;
 import rgn.minecraft.client.PlayerInputPort.Intent;
 import rgn.minecraft.client.PlayerInputPort.View;
 import rgn.minecraft.transport.PlayerWire;
+import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Applied;
 import rgn.minecraft.transport.PlayerWire.Order;
 import rgn.minecraft.transport.PlayerWire.Revoke;
@@ -148,6 +149,10 @@ public final class ConnectedClient implements ClientModInitializer {
         if (active == null || !eligible(client)) {
             return;
         }
+        if (active.mode() != Mode.observed(client.player.getAbilities().flying)) {
+            invalidate();
+            return;
+        }
         if (port == null) {
             attached = client.player;
             manual = attached.input;
@@ -165,7 +170,7 @@ public final class ConnectedClient implements ClientModInitializer {
         }
         int nextStep = steps + 1;
         var direction = active.drivesAt(nextStep) ? active.direction() : NEUTRAL;
-        if (!port.stage(new Intent(owner, tick, direction, active.jumpsAt(nextStep)))) {
+        if (!port.stage(new Intent(owner, tick, direction, active.jumpsAt(nextStep), active.mode()))) {
             invalidate();
             return;
         }
@@ -178,18 +183,19 @@ public final class ConnectedClient implements ClientModInitializer {
         if (active == null || port == null || port.appliedTick() != tick) {
             return;
         }
-        if (!eligible(client) || client.player != attached || attached.input != port) {
+        if (!eligible(client) || client.player != attached || attached.input != port
+            || active.mode() != Mode.observed(attached.getAbilities().flying)) {
             invalidate();
             return;
         }
         var input = port.keyPresses;
-        int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right(), input.jump());
+        int actions = PlayerWire.actions(input.forward(), input.backward(), input.left(), input.right(), input.jump(), input.shift());
         var velocity = attached.getDeltaMovement();
         ++steps;
         if (!dropAdvance || active.steps() != 1 || actions == 0) {
             ClientPlayNetworking.send(new Application(new Applied(owner, sequence, steps, tick, actions,
                 new Vec3(velocity.x, velocity.y, velocity.z),
-                new Vec3(attached.getX() - startX, attached.getY() - startY, attached.getZ() - startZ))));
+                new Vec3(attached.getX() - startX, attached.getY() - startY, attached.getZ() - startZ), active.mode())));
         }
         if (steps == active.steps()) {
             if (active.release()) {
@@ -207,7 +213,7 @@ public final class ConnectedClient implements ClientModInitializer {
             return null;
         }
         var forward = attached.getViewVector(1);
-        return new View(owner, tick, new Vec3(forward.x, forward.y, forward.z));
+        return new View(owner, tick, new Vec3(forward.x, forward.y, forward.z), Mode.observed(attached.getAbilities().flying));
     }
 
     private boolean eligible(Minecraft client) {

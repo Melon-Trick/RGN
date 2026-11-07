@@ -11,6 +11,7 @@ import rgn.PlanarControls;
 import rgn.PlanarControls.Settings;
 import rgn.minecraft.client.PlayerInputPort.Intent;
 import rgn.minecraft.client.PlayerInputPort.View;
+import rgn.minecraft.transport.PlayerWire.Mode;
 
 public final class PlayerInputContract {
     private static final Revision GRANT = new Revision(12, 1);
@@ -43,6 +44,7 @@ public final class PlayerInputContract {
             case "freshness" -> test.freshness();
             case "release" -> test.release();
             case "refusals" -> test.refusals();
+            case "flight" -> test.flight();
             default -> throw new AssertionError("Unknown client input category");
         }
         System.out.println("Minecraft 26.1.2 client input " + args[1] + " passed");
@@ -103,6 +105,34 @@ public final class PlayerInputContract {
         require(neutral(), "view under a different owner cannot apply input");
         drive(3, ZERO, EAST, false);
         require(neutral() && input.appliedTick() == 3, "a valid stop applies neutral for its tick");
+    }
+
+    private void flight() {
+        require(input.acquire(GRANT), "acquire flight");
+        fly(1, UP, Mode.FLIGHT);
+        require(input.keyPresses.jump() && input.getMoveVector().equals(Vec2.ZERO), "pure ascent");
+        fly(2, new Vec3(1, 1, 0), Mode.FLIGHT);
+        require(input.keyPresses.jump() && input.keyPresses.forward(), "held ascent can compose");
+        fly(3, ZERO, Mode.FLIGHT);
+        require(neutral() && input.appliedTick() == 3, "neutral flight tick");
+        fly(4, UP, Mode.FLIGHT);
+        require(neutral() && input.appliedTick() == 0, "refuse a second ascent within the vanilla toggle horizon");
+        require(!input.stage(new Intent(GRANT, 4, UP, false, Mode.FLIGHT)), "expired ascent cannot replay");
+        fly(9, UP, Mode.FLIGHT);
+        require(input.keyPresses.jump() && input.appliedTick() == 9, "ascent can resume outside the horizon");
+        fly(10, UP, Mode.GROUND);
+        require(neutral() && input.appliedTick() == 0, "flight command with a Ground observation must be neutral");
+        fly(11, new Vec3(1, -1, 0), Mode.FLIGHT);
+        require(input.keyPresses.shift() && !input.keyPresses.jump() && input.keyPresses.forward(),
+            "descent has its own key and can compose");
+        input.release(GRANT);
+        require(neutral(), "release clears vertical inputs");
+    }
+
+    private void fly(long tick, Vec3 direction, Mode observed) {
+        view = new View(GRANT, tick, EAST, observed);
+        require(input.stage(new Intent(GRANT, tick, direction, false, Mode.FLIGHT)), "stage fresh flight");
+        input.tick();
     }
 
     private void drive(long tick, Vec3 direction, Vec3 forward, boolean jump) {

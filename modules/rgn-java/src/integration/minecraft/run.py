@@ -171,9 +171,10 @@ def check_client_input(java, javac, paper, rgn_jar, native):
             raise RuntimeError("Client compiler output outside the owned build")
         subprocess.run([javac, "--release", "25", "-cp", classpath, "-d", classes,
                         *sorted((sources / "src").glob("*.java")),
+                        *sorted((SOURCE / "shared").glob("*.java")),
                         *sorted((sources / "test").glob("*.java"))],
                        cwd=classes, env=java_environment(), check=True, timeout=60)
-        for category in ("directions", "freshness", "release", "refusals"):
+        for category in ("directions", "freshness", "release", "refusals", "flight"):
             subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp",
                             os.pathsep.join((str(classes), classpath)),
                             "rgn.minecraft.client.PlayerInputContract", native, category],

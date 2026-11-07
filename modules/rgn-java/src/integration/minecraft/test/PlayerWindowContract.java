@@ -9,6 +9,7 @@ import rgn.minecraft.probe.PlayerWindow.Reading;
 import rgn.minecraft.probe.PlayerWindow.Sample;
 import rgn.minecraft.transport.PlayerWire;
 import rgn.minecraft.transport.PlayerWire.Applied;
+import rgn.minecraft.transport.PlayerWire.Mode;
 import rgn.minecraft.transport.PlayerWire.Order;
 import rgn.minecraft.transport.PlayerWire.Revoke;
 
@@ -33,6 +34,48 @@ public final class PlayerWindowContract {
         jumpObservation();
         jumpPrediction();
         jumpBrakingObservation();
+        flight();
+    }
+
+    private static void flight() {
+        var up = new Vec3(0, 1, 0);
+        var direction = new Vec3(1, 1, 0);
+        var order = new Order(OWNER, 3, 4, direction, -90, 0, 0, 3, false, Mode.FLIGHT);
+        require(PlayerWire.order(PlayerWire.encode(order)).equals(order), "flight order round trip");
+        refuses(() -> new Order(OWNER, 3, 4, up, -90));
+        refuses(() -> new Order(OWNER, 3, 4, up, -90, 0, 1, 4, false, Mode.FLIGHT));
+        refuses(() -> new Order(OWNER, 3, 4, new Vec3(0, 0.5, 0), -90, 0, 0, 4, false, Mode.FLIGHT));
+        refuses(() -> new Applied(OWNER, 3, 1, 41, PlayerWire.JUMP | PlayerWire.DESCEND, ZERO, ZERO, Mode.FLIGHT));
+        refuses(() -> new Applied(OWNER, 3, 1, 41, PlayerWire.DESCEND, ZERO, ZERO));
+        var start = new Sample(10, ZERO);
+        var window = new PlayerWindow(order, ACTIONS | PlayerWire.JUMP, start, 10, MOTION);
+        var first = new Applied(OWNER, 3, 1, 41, ACTIONS | PlayerWire.JUMP, up, up, Mode.FLIGHT);
+        require(PlayerWire.applied(PlayerWire.encode(first)).equals(first), "flight application round trip");
+        refuses(() -> window.accept(new Applied(OWNER, 3, 1, 41, ACTIONS | PlayerWire.JUMP, up, up),
+            first.actions(), airborne(11, 1)));
+        window.accept(first, first.actions(), airborne(11, 1));
+        window.accept(new Applied(OWNER, 3, 2, 42, first.actions(), up, up, Mode.FLIGHT),
+            first.actions(), airborne(11, 2));
+        window.accept(new Applied(OWNER, 3, 3, 43, first.actions(), up, up, Mode.FLIGHT),
+            first.actions(), airborne(12, 2));
+        window.accept(new Applied(OWNER, 3, 4, 44, 0, ZERO, ZERO, Mode.FLIGHT), 0, airborne(13, 2));
+        window.observe(new Sample(13, new Vec3(0, 2, 0)));
+        var motion = window.flightKinematics();
+        require(window.complete() && motion.paired() == 2 && motion.moving() == 1 && motion.coalesced() == 1
+            && motion.unmatched() == 1 && motion.peakStep() == 1 && motion.peakVerticalStep() == 1
+            && motion.peakStepChange() == 0,
+            "only corroborated samples contribute to flight bounds");
+        var revoke = new Revoke(OWNER, 3);
+        var stop = new PlayerStop(start, revoke, 10, 2, 0.01, Mode.FLIGHT);
+        stop.confirmRelease(revoke);
+        var settled = new Vec3(0, 0.5, 0);
+        require(!stop.observe(new Sample(11, settled), true) && !stop.observe(new Sample(12, settled), true)
+            && stop.observe(new Sample(13, settled), true), "flight rest can settle at a different height");
+        System.out.println("PASS flight wire, matching mode, paired bounds and 3D rest");
+    }
+
+    private static Reading airborne(long tick, double height) {
+        return new Reading(new Sample(tick, new Vec3(0, height, 0)), ZERO, false, OptionalDouble.empty());
     }
 
     private static void codec() {

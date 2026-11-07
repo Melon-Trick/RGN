@@ -52,6 +52,15 @@
     "phase-bytes": 4096,
     "maximum-phase-cells": 256
   },
+  "flight": {
+    "flight-speed": 0.1,
+    "flight-altitude": 80,
+    "flight-arming-ticks": 8,
+    "flight-neutral-steps": 80,
+    "flight-quiet-ticks": 8,
+    "flight-maximum-step": 1.0,
+    "flight-maximum-step-change": 0.45
+  },
   "serverStartupSeconds": 90,
   "clientRunSeconds": 155,
   "cacheBytes": 67108864,

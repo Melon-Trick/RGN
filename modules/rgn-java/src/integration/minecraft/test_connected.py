@@ -117,6 +117,19 @@ class ConnectedContract(unittest.TestCase):
         self.assertEqual(evidence([*ready, higher, probe("DONE")]), (True, SCENARIOS["higher"]))
         self.assertEqual(evidence([*ready, lower, probe("DONE")]), (True, SCENARIOS["lower"]))
         self.assertEqual(evidence([*ready, high_wall, probe("DONE")]), (True, SCENARIOS["higher-blocked"]))
+        flight_motion = ("FlightKinematics[paired=8, moving=5, coalesced=1, unmatched=0, peakPositionError=0,"
+                         " peakStep=0.3, peakVerticalStep=0.25, peakStepChange=0.15, peakClientSpeed=0.18, peakPaperSpeed=0,"
+                         " peakClientVelocityChange=0.1]")
+        flight = [probe(f"{case} samples=8 clientTicks=9 serverTicks=10 dx=0 dy=1 dz=0 {flight_motion}"
+                        + (" quiet=8" if case.endswith("REVOKE") else ""))
+                  for case in SCENARIOS["flight"][:-2]]
+        stale = probe("FLIGHT_REFUSED reason=stale clientTicks=8 serverTicks=8")
+        wrong_mode = probe("FLIGHT_REFUSED reason=mode clientTicks=8 serverTicks=8")
+        self.assertEqual(evidence([*ready, *flight, stale, probe("DONE")]), (True, SCENARIOS["flight"]))
+        self.assertEqual(evidence([*ready, wrong_mode, probe("DONE")]), (True, SCENARIOS["flight-mode"]))
+        self.assertNotEqual(evidence([*ready, *flight[:-1], flight[-1].removesuffix(" quiet=8"), stale, probe("DONE")])[1],
+                            SCENARIOS["flight"])
+        self.assertNotEqual(evidence([*ready, *flight, *flight, stale, probe("DONE")])[1], SCENARIOS["flight"])
 
     @unittest.skipUnless(platform.system() == "Linux", "Linux graphical probe")
     def test_temporary_limit_excludes_borrowed_resources(self):

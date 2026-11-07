@@ -1211,6 +1211,63 @@ pleines avec un déplacement dans le plan Y–X.
 
 <a id="c-volume-preparation"></a>
 
+<a id="minecraft-connected-flight"></a>
+
+### Calibrage du vol du joueur connecté — T99
+
+Le banc loopback Paper/Fabric 26.1.2 prépare le joueur en Créatif
+dans un espace libre avant de lui confier le port d'entrées. Le
+client vérifie le mode avant de modifier la caméra ou d'appliquer
+les actions. Les canaux `player_order_v4` et `player_applied_v5`
+gardent les tailles de trame et ajoutent le mode aux bits réservés.
+La direction de vol combine la projection horizontale native avec
+un axe vertical discret. La montée tenue conserve la touche de saut
+et la descente utilise la touche distincte de descente. Le port
+refuse une seconde pression de montée dans la fenêtre de bascule
+de sept ticks vérifiée dans le client épinglé. Le saut au sol garde
+son étape ponctuelle et ses reçus.
+[Mojang, commandes de vol](https://www.minecraft.net/article/minecraft-controls) ·
+[Paper, actions observables](https://jd.papermc.io/paper/26.1.2/org/bukkit/Input.html) ·
+[Lamport, ordre des événements](https://lamport.azurewebsites.net/pubs/time-clocks.pdf).
+
+Le banc rapproche les déplacements entre positions Paper et les
+applications client par leur ordre et leur incertitude. Les
+applications peuvent partager un tick Paper. Une paire incohérente
+ne contribue à aucune borne. Le rapprochement utilise O(1) de
+temps par application et O(1) d'état retenu. La vitesse brute Paper
+reste nulle dans les mesures du banc, même quand le joueur bouge.
+Les positions Paper et la vitesse client mesurent donc deux
+aspects distincts du déplacement.
+
+Le premier passage sous Linux x64 et Xvfb donne les déplacements
+suivants en blocs.
+
+| Fenêtre | Horizontal | Vertical |
+| --- | ---: | ---: |
+| Montée | 0 | +5,43766 |
+| Descente | 0 | −5,10035 |
+| Avance et montée | +4,42352 | +5,10041 |
+| Retour au neutre | +3,86991 | +0,33168 |
+
+Le pas tridimensionnel maximal apparié atteint 0,56597 bloc par
+tick dans la fenêtre composée. Les limites de qualification du
+profil sont 1 bloc par tick et 0,45 bloc par tick carré entre pas
+appariés consécutifs. Pour l'axe vertical en espace libre, le
+bytecode épinglé donne une impulsion de 0,15 et une rétention de
+0,6 pour une vitesse Paper configurée à 0,1. Depuis le repos,
+`0,15 / (1 - 0,6)` borne le pas vertical à 0,375 bloc hors marge
+numérique. Les mesures du banc distinguent la phase neutre et la
+fin physique du mouvement après la décélération.
+
+La révocation pendant la descente attend la confirmation du
+client puis huit observations consécutives au repos sur trois axes.
+L'ordre périmé et l'ordre Ground envoyé en vol laissent le corps
+au repos, la caméra stable et le port sans application. Ce lot
+calibre le contrôle Créatif du joueur connecté. La primitive
+Volume du noyau et sa validation dans un trajet avec obstacles
+restent des étapes distinctes.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 ## Préparation Volume depuis C
 
 `rgnVolumePlan` ajoute un descripteur et des callbacks à l'ABI v1.

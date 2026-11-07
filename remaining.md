@@ -724,8 +724,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie le détour, le refus et l'arrêt d'un mannequin à gravité
   neutralisée sur les deux plateformes. Le [guide mixte T98](docs/build.md#minecraft-mixed-server)
   qualifie le décollage, la réception et les refus avant effet sur
-  les deux plateformes. Les autres gabarits et le vol du joueur
-  restent à qualifier.
+  les deux plateformes. Le [calibrage T99](docs/build.md#minecraft-connected-flight)
+  mesure les commandes de vol du joueur connecté, le neutre et la
+  révocation. Les autres gabarits et l'exécution Volume du joueur
+  sous le noyau restent à qualifier.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec
@@ -761,8 +763,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie deux appuis coplanaires, le refus sur obstacle et le
   refus hors de portée sur Paper. Les [réceptions T27e](docs/build.md#minecraft-player-native-height)
   qualifient un bloc de différence vers le haut ou le bas et
-  le refus d'une face trop haute. Le vol du joueur connecté,
-  les autres gabarits et formes restent à qualifier.
+  le refus d'une face trop haute. Le raccord du vol calibré à la
+  préparation native, les autres gabarits et formes restent à qualifier.
 - [x] Qualifier le desktop Studio Linux avec ses prérequis X11/GL.
   Le [lanceur Gradle et le binaire produit](docs/studio.md#desktop-linux-t23b)
   passent sous Xvfb avec Mesa logiciel. Dix contrôles de fenêtre et cinq

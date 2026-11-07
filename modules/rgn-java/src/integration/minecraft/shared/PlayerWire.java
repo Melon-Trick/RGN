@@ -8,8 +8,8 @@ import rgn.GroundRequest.Vec3;
 /** Fixed-width messages for the opt-in local player probe. */
 public final class PlayerWire {
     public static final String NAMESPACE = "rgn";
-    public static final String ORDER_PATH = "player_order_v3";
-    public static final String APPLIED_PATH = "player_applied_v4";
+    public static final String ORDER_PATH = "player_order_v4";
+    public static final String APPLIED_PATH = "player_applied_v5";
     public static final String REVOKE_PATH = "player_revoke_v1";
     public static final String ORDER_CHANNEL = NAMESPACE + ":" + ORDER_PATH;
     public static final String APPLIED_CHANNEL = NAMESPACE + ":" + APPLIED_PATH;
@@ -19,15 +19,25 @@ public final class PlayerWire {
     public static final int LEFT = 4;
     public static final int RIGHT = 8;
     public static final int JUMP = 16;
+    public static final int DESCEND = 32;
     public static final int ORDER_BYTES = 72;
     public static final int APPLIED_BYTES = 88;
     public static final int REVOKE_BYTES = 24;
     public static final int MAXIMUM_STEPS = 128;
+    private static final int RELEASE = 1;
+    private static final int ORDER_FLIGHT = 2;
+    private static final int APPLIED_FLIGHT = 64;
 
     private PlayerWire() {}
 
+    public enum Mode {
+        GROUND, FLIGHT;
+
+        public static Mode observed(boolean flying) { return flying ? FLIGHT : GROUND; }
+    }
+
     public record Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw, float pitch,
-                        int jumpStep, int driveSteps, boolean release) {
+                        int jumpStep, int driveSteps, boolean release, Mode mode) {
         public Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw) {
             this(owner, sequence, steps, direction, yaw, 0, 0);
         }
@@ -36,10 +46,14 @@ public final class PlayerWire {
             this(owner, sequence, steps, direction, yaw, pitch, jumpStep, steps, false);
         }
 
+        public Order(Revision owner, long sequence, int steps, Vec3 direction, float yaw, float pitch,
+                     int jumpStep, int driveSteps, boolean release) {
+            this(owner, sequence, steps, direction, yaw, pitch, jumpStep, driveSteps, release, Mode.GROUND);
+        }
+
         public Order {
             header(owner, sequence, steps);
-            if (direction == null || !Double.isFinite(direction.x()) || direction.y() != 0
-                || !Double.isFinite(direction.z()) || !Float.isFinite(yaw)
+            if (!validDirection(direction, mode) || mode == Mode.FLIGHT && jumpStep != 0 || !Float.isFinite(yaw)
                 || !Float.isFinite(pitch) || Math.abs(pitch) > 90 || jumpStep < 0
                 || driveSteps < jumpStep || driveSteps > steps || (release && driveSteps == steps)) {
                 throw new IllegalArgumentException("Invalid player order");
@@ -52,10 +66,15 @@ public final class PlayerWire {
 
     /** An input application on the client. The server still has to observe the body. */
     public record Applied(Revision owner, long sequence, int step, long tick, int actions,
-                          Vec3 velocity, Vec3 displacement) {
+                          Vec3 velocity, Vec3 displacement, Mode mode) {
+        public Applied(Revision owner, long sequence, int step, long tick, int actions,
+                       Vec3 velocity, Vec3 displacement) {
+            this(owner, sequence, step, tick, actions, velocity, displacement, Mode.GROUND);
+        }
+
         public Applied {
             header(owner, sequence, step);
-            if (tick <= 0 || !validActions(actions) || !finite(velocity) || !finite(displacement)) {
+            if (tick <= 0 || mode == null || !validActions(actions, mode) || !finite(velocity) || !finite(displacement)) {
                 throw new IllegalArgumentException("Invalid client application");
             }
         }
@@ -74,12 +93,14 @@ public final class PlayerWire {
         return writeHeader(ORDER_BYTES, order.owner(), order.sequence(), order.steps())
             .putDouble(direction.x()).putDouble(direction.y()).putDouble(direction.z())
             .putFloat(order.yaw()).putFloat(order.pitch()).putInt(order.jumpStep())
-            .putInt(order.driveSteps()).putInt(order.release() ? 1 : 0).array();
+            .putInt(order.driveSteps()).putInt((order.release() ? RELEASE : 0)
+                | (order.mode() == Mode.FLIGHT ? ORDER_FLIGHT : 0)).array();
     }
 
     public static byte[] encode(Applied applied) {
         return writeHeader(APPLIED_BYTES, applied.owner(), applied.sequence(), applied.step())
-            .putLong(applied.tick()).putInt(applied.actions()).putDouble(applied.velocity().x())
+            .putLong(applied.tick()).putInt(applied.actions() | (applied.mode() == Mode.FLIGHT ? APPLIED_FLIGHT : 0))
+            .putDouble(applied.velocity().x())
             .putDouble(applied.velocity().y()).putDouble(applied.velocity().z())
             .putDouble(applied.displacement().x()).putDouble(applied.displacement().y())
             .putDouble(applied.displacement().z()).array();
@@ -92,16 +113,30 @@ public final class PlayerWire {
 
     public static Order order(byte[] bytes) {
         var input = read(bytes, ORDER_BYTES);
-        return new Order(readOwner(input), input.getLong(), input.getInt(),
-            new Vec3(input.getDouble(), input.getDouble(), input.getDouble()), input.getFloat(),
-            input.getFloat(), input.getInt(), input.getInt(), readRelease(input));
+        var owner = readOwner(input);
+        long sequence = input.getLong();
+        int steps = input.getInt();
+        var direction = new Vec3(input.getDouble(), input.getDouble(), input.getDouble());
+        float yaw = input.getFloat(), pitch = input.getFloat();
+        int jumpStep = input.getInt(), driveSteps = input.getInt(), flags = input.getInt();
+        if ((flags & ~(RELEASE | ORDER_FLIGHT)) != 0) {
+            throw new IllegalArgumentException("Invalid player order flags");
+        }
+        return new Order(owner, sequence, steps, direction, yaw, pitch, jumpStep, driveSteps,
+            (flags & RELEASE) != 0, Mode.observed((flags & ORDER_FLIGHT) != 0));
     }
 
     public static Applied applied(byte[] bytes) {
         var input = read(bytes, APPLIED_BYTES);
-        return new Applied(readOwner(input), input.getLong(), input.getInt(), input.getLong(),
-            input.getInt(), new Vec3(input.getDouble(), input.getDouble(), input.getDouble()),
-            new Vec3(input.getDouble(), input.getDouble(), input.getDouble()));
+        var owner = readOwner(input);
+        long sequence = input.getLong();
+        int step = input.getInt();
+        long tick = input.getLong();
+        int flags = input.getInt();
+        return new Applied(owner, sequence, step, tick, flags & ~APPLIED_FLIGHT,
+            new Vec3(input.getDouble(), input.getDouble(), input.getDouble()),
+            new Vec3(input.getDouble(), input.getDouble(), input.getDouble()),
+            Mode.observed((flags & APPLIED_FLIGHT) != 0));
     }
 
     public static Revoke revoke(byte[] bytes) {
@@ -110,15 +145,30 @@ public final class PlayerWire {
     }
 
     public static int actions(boolean forward, boolean backward, boolean left, boolean right, boolean jump) {
-        return (forward ? FORWARD : 0) | (backward ? BACKWARD : 0)
-            | (left ? LEFT : 0) | (right ? RIGHT : 0) | (jump ? JUMP : 0);
+        return actions(forward, backward, left, right, jump, false);
     }
 
-    private static boolean validActions(int actions) {
+    public static int actions(boolean forward, boolean backward, boolean left, boolean right, boolean jump,
+                              boolean descend) {
+        return (forward ? FORWARD : 0) | (backward ? BACKWARD : 0)
+            | (left ? LEFT : 0) | (right ? RIGHT : 0) | (jump ? JUMP : 0) | (descend ? DESCEND : 0);
+    }
+
+    public static boolean validDirection(Vec3 direction, Mode mode) {
+        if (mode == null || !finite(direction)) {
+            return false;
+        }
+        double vertical = direction.y();
+        return vertical == 0 || mode == Mode.FLIGHT && (vertical == 1 || vertical == -1);
+    }
+
+    private static boolean validActions(int actions, Mode mode) {
         int longitudinal = FORWARD | BACKWARD;
         int lateral = LEFT | RIGHT;
-        return (actions & ~(longitudinal | lateral | JUMP)) == 0
-            && (actions & longitudinal) != longitudinal && (actions & lateral) != lateral;
+        int vertical = mode == Mode.FLIGHT ? JUMP | DESCEND : JUMP;
+        return (actions & ~(longitudinal | lateral | vertical)) == 0
+            && (actions & longitudinal) != longitudinal && (actions & lateral) != lateral
+            && (actions & (JUMP | DESCEND)) != (JUMP | DESCEND);
     }
 
     private static boolean finite(Vec3 value) {
@@ -149,11 +199,4 @@ public final class PlayerWire {
         return new Revision(input.getLong(), input.getLong());
     }
 
-    private static boolean readRelease(ByteBuffer input) {
-        int release = input.getInt();
-        if (release != 0 && release != 1) {
-            throw new IllegalArgumentException("Invalid player release flag");
-        }
-        return release != 0;
-    }
 }

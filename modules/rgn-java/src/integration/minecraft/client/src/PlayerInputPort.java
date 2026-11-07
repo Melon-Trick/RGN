@@ -10,11 +10,22 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Vec3;
 import rgn.PlanarControls;
 import rgn.PlanarControls.Settings;
+import rgn.minecraft.transport.PlayerWire;
+import rgn.minecraft.transport.PlayerWire.Mode;
 
 /** Client-thread input port. An applied action is independent of any physical receipt. */
 final class PlayerInputPort extends ClientInput {
-    record View(Revision owner, long tick, Vec3 forward) {}
-    record Intent(Revision owner, long tick, Vec3 direction, boolean jump) {}
+    // LocalPlayer in the pinned client retains its double-tap timer for seven ticks.
+    private static final int FLIGHT_TOGGLE_TICKS = 7;
+
+    record View(Revision owner, long tick, Vec3 forward, Mode mode) {
+        View(Revision owner, long tick, Vec3 forward) { this(owner, tick, forward, Mode.GROUND); }
+    }
+    record Intent(Revision owner, long tick, Vec3 direction, boolean jump, Mode mode) {
+        Intent(Revision owner, long tick, Vec3 direction, boolean jump) {
+            this(owner, tick, direction, jump, Mode.GROUND);
+        }
+    }
 
     private final ClientInput manual;
     private final PlanarControls controls;
@@ -24,6 +35,7 @@ final class PlayerInputPort extends ClientInput {
     private Intent pending;
     private long consumedTick;
     private long appliedTick;
+    private long lastAscentPress;
 
     PlayerInputPort(ClientInput manual, PlanarControls controls, Settings settings, Supplier<View> observe) {
         this.manual = manual;
@@ -41,7 +53,8 @@ final class PlayerInputPort extends ClientInput {
     }
 
     boolean stage(Intent intent) {
-        if (owner == null || !owner.equals(intent.owner()) || pending != null || intent.tick() <= consumedTick) {
+        if (owner == null || !owner.equals(intent.owner()) || pending != null || intent.tick() <= consumedTick
+            || !PlayerWire.validDirection(intent.direction(), intent.mode()) || intent.mode() == Mode.FLIGHT && intent.jump()) {
             return false;
         }
         pending = intent;
@@ -68,6 +81,7 @@ final class PlayerInputPort extends ClientInput {
             moveVector = manual.getMoveVector();
             return;
         }
+        boolean previouslyAscending = keyPresses.jump();
         neutral();
         var intent = pending;
         pending = null;
@@ -76,18 +90,28 @@ final class PlayerInputPort extends ClientInput {
             return;
         }
         consumedTick = view.tick();
-        if (intent == null || intent.tick() != consumedTick) {
+        if (intent == null || intent.tick() != consumedTick || intent.mode() != view.mode()) {
             return;
         }
-        var selected = controls.select(intent.direction(), view.forward(), settings);
+        var direction = intent.direction();
+        boolean ascent = intent.mode() == Mode.FLIGHT && direction.y() > 0;
+        if (ascent && !previouslyAscending && lastAscentPress != 0
+            && consumedTick - lastAscentPress <= FLIGHT_TOGGLE_TICKS) {
+            return;
+        }
+        var planar = direction.y() == 0 ? direction : new Vec3(direction.x(), 0, direction.z());
+        var selected = controls.select(planar, view.forward(), settings);
         if (selected.status() != Status.READY && selected.status() != Status.ABSENT) {
             return;
         }
         var longitudinal = selected.longitudinal();
         var lateral = selected.lateral();
         keyPresses = new Input(longitudinal > 0, longitudinal < 0, lateral < 0, lateral > 0,
-            intent.jump(), false, false);
+            intent.jump() || ascent, intent.mode() == Mode.FLIGHT && direction.y() < 0, false);
         moveVector = new Vec2(-lateral, longitudinal).normalized();
+        if (ascent && !previouslyAscending) {
+            lastAscentPress = consumedTick;
+        }
         appliedTick = consumedTick;
     }
 
