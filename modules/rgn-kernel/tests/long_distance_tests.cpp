@@ -272,6 +272,35 @@ struct Measurement {
     double distance{}, geometryMs{}, generationMs{}, searchAndPreparationMs{};
 };
 
+struct ReferenceLimit {
+    std::uint64_t work;
+    std::size_t resident, peak;
+
+    bool admits(std::uint64_t used, std::size_t retained, std::size_t highWater) const noexcept {
+        return used <= work && retained <= resident && highWater <= peak;
+    }
+};
+
+void checkReference(Domain domain, const Measurement& measured) {
+    // Regression ceilings for the 512-unit fixture, rounded above the measured
+    // x64 Debug counters. Each group observes an existing resource owner.
+    const bool ground = domain == Domain::ground;
+    const ReferenceLimit geometry = ground ? ReferenceLimit{5'750'000, 38'000, 1'000'000}
+                                           : ReferenceLimit{53'000, 27'000, 42'000};
+    const ReferenceLimit source =
+        ground ? ReferenceLimit{12'000, 190'000, 250'000} : ReferenceLimit{32, 96, 96};
+    const ReferenceLimit query = ground ? ReferenceLimit{2'900'000, 16'500, 390'000}
+                                        : ReferenceLimit{900'000, 64'000, 100'000};
+    const auto& report = measured.report;
+    require(geometry.admits(measured.geometryWork, measured.geometryBytes, measured.geometryPeak),
+            "512-unit reference exceeded its geometry work, residence or peak ceiling");
+    require(
+        source.admits(measured.generationWork, report.sourceResidentBytes, report.sourcePeakBytes),
+        "512-unit reference exceeded its source work, residence or peak ceiling");
+    require(query.admits(measured.totalWork, report.sequence.residentBytes, measured.queryPeak),
+            "512-unit reference exceeded its query work, sequence residence or peak ceiling");
+}
+
 double milliseconds(Clock::time_point first, Clock::time_point last) {
     return std::chrono::duration<double, std::milli>(last - first).count();
 }
@@ -418,8 +447,7 @@ void metrics(Domain domain, unsigned length, const Measurement& m) {
 
 void routes(Domain domain, unsigned repetitions) {
     double previous = 0;
-    const auto count = repetitions > 1 ? lengths.size() : lengths.size() - 1;
-    for (const auto length : std::span(lengths).first(count)) {
+    for (const auto length : lengths) {
         double distance = 0;
         for (unsigned repetition = 0; repetition < repetitions; ++repetition) {
             const auto measured = run(domain, length);
@@ -433,6 +461,8 @@ void routes(Domain domain, unsigned repetitions) {
                              static_cast<unsigned long long>(measured.totalWork));
             require(measured.report.phase == NavigationPhase::ready && measured.phases > 0,
                     "native physical route ready");
+            if (length == lengths.back())
+                checkReference(domain, measured);
             require(!repetition || measured.distance == distance, "repeatable route oracle");
             distance = measured.distance;
             if (repetitions > 1)

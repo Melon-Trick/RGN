@@ -2008,6 +2008,13 @@ void compareTripleCourses() {
                 && shorter.routeBytes < longer.routeBytes && shorter.detailBuilds == 3
                 && longer.detailBuilds == 9,
             "detail and live windows stay bounded while the route summaries grow");
+    // Three bodies over eight passages. Absolute fixture ceilings complement
+    // the two-length comparison without gating on machine-dependent timings.
+    require(longer.navigationWork <= 22'000 && longer.physicalWork <= 23'000,
+            "three-body reference exceeded its navigation or physical work ceiling");
+    require(longer.peakResidentBytes <= 1'280 && longer.peakDetailBytes <= 920
+                && longer.peakRegionalBytes <= 1'900 && longer.routeBytes <= 1'850,
+            "three-body reference exceeded its window, detail, preparation or summary ceiling");
     const auto quota = tripleCourse(2, TripleCourse::quota, pair.peakResidentBytes);
     require(quota.peakResidentBytes > 0 && quota.peakResidentBytes <= pair.peakResidentBytes,
             "the pair-sized quota refuses during bounded preparation");

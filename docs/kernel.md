@@ -10166,6 +10166,116 @@ deux OS. Les durées incluent le processus du banc et caractérisent ce
 build Debug. Formatage et nommage vérifiés. Voir les
 [commandes](../tools/test/DEVELOPMENT.md).
 
+<a id="reference-performance-thresholds"></a>
+
+## Seuils de régression du corpus de navigation — T63
+
+Les bancs vérifient leur verdict physique avant le plafond de
+coût. Les valeurs sont exprimées en crédits de travail et en
+octets demandés. Les nombres de cette section définissent la
+première référence de régression, limitée aux cartes, aux
+corps, aux réglages et aux hôtes déclarés.
+
+### Préparation d'un corridor de portée 512
+
+Le [corridor D85](#long-distance-baseline) impose le passage par
+chaque ouverture avec le corps déclaré. Ground prépare 49
+phases pour une distance de 551,363. Volume prépare 193 phases
+pour 766,828. La destination, les passages et le coût de la
+séquence sont comparés à l'oracle du banc. Le test de parcours
+inclut désormais la portée 512 en plus des trois portées courtes.
+
+Chaque cellule contient **mesure / plafond**.
+
+| Domaine et propriétaire | Travail (crédits) | Résidence (o) | Pic (o) |
+| --- | ---: | ---: | ---: |
+| Ground, géométrie | 5 227 395 / 5 750 000 | 34 240 / 38 000 | 878 764 / 1 000 000 |
+| Ground, génération et source | 10 445 / 12 000 | 169 328 / 190 000 | 221 216 / 250 000 |
+| Ground, requête et séquence | 2 592 987 / 2 900 000 | 14 504 / 16 500 | 344 168 / 390 000 |
+| Volume, géométrie | 47 404 / 53 000 | 24 360 / 27 000 | 37 136 / 42 000 |
+| Volume, génération et source | 23 / 32 | 80 / 96 | 80 / 96 |
+| Volume, requête et séquence | 816 894 / 900 000 | 57 128 / 64 000 | 89 664 / 100 000 |
+
+Le travail de requête inclut celui de génération et le pic de
+requête peut recouvrir le pic de la source. La colonne de
+résidence de requête porte sur la séquence préparée. Les
+résultats excluent le RSS, les entrées géométriques du monde et
+le scratch de l'oracle. Les cas négatifs distinguent la porte
+fermée, la donnée manquante, le quota de travail et le quota
+mémoire.
+
+### Exécution régionale et coordination
+
+| Banc | Travail (crédits) | Résidence des fenêtres (o) | Autres pics et plafonds (o) |
+| --- | ---: | ---: | --- |
+| Ground, 128 régions | 90 330 095 / 100 000 000 | 48 800 / 54 000 | Physique 93 888 / 104 000 |
+| Volume, 128 régions | 4 067 607 / 4 500 000 | 2 272 / 2 600 | Physique 12 136 / 13 500 |
+| Studio Volume, 3 corps, 8 passages | Navigation 19 483 / 22 000, hôte 20 678 / 23 000 | 1 152 / 1 280 | Détail 812 / 920, préparation régionale 1 712 / 1 900 |
+
+Les deux trajets régionaux couvrent 2 044 unités. Le chemin
+abstrait retient 4 128 octets, plafonnés à 4 600. Le pic des
+résumés est de 16 640 octets, plafonné à 18 500. La comparaison
+entre 12, 32 et 128 régions vérifie la stabilité du pic
+physique et des fenêtres. Le cas de grande translation
+conserve une tolérance de 1e-7 unité pour l'ancre et refuse
+une hauteur effacée par l'arrondi binaire64.
+
+Dans Studio, les résumés retiennent 1 632 octets, plafonnés à
+1 850. Les trois corps arrivent au repos après 24 transferts
+et rendent leurs fenêtres. Le quota dimensionné pour deux
+corps refuse le troisième sans mouvement. Les pics des
+différents propriétaires peuvent se recouvrir. L'échelle
+qualifiée ici couvre trois corps sur les parcours régionaux
+du banc, avec les conflits et la progression partielle de ses
+cas dédiés.
+
+### Temps observés
+
+Les répétitions séquentielles sont séparées de la capture.
+Les compteurs ci-dessus sont identiques aux trois passages sur
+les deux OS. Même Ryzen 7 7735HS x64, builds Debug, Windows 11
+build 26200 avec MinGW GCC 13.1.0, Linux sous WSL2 6.6.87.2
+avec GCC 13.3.0.
+
+| Mesure | Windows, trois passages | Linux, trois passages |
+| --- | --- | --- |
+| Ground 512, recherche et préparation (ms) | 1 310,824 / 1 323,826 / 1 342,243 | 1 125,467 / 1 114,058 / 1 107,275 |
+| Volume 512, recherche et préparation (ms) | 142,506 / 145,267 / 147,067 | 141,164 / 143,073 / 180,352 |
+| Régional Ground, 128 (s) | 10,718 / 10,746 / 10,855 | 8,358 / 8,625 / 8,963 |
+| Régional Volume, 128 (s) | 1,156 / 1,156 / 1,155 | 1,211 / 1,131 / 1,157 |
+| Studio, cas triple complet (s) | 0,087 / 0,070 / 0,070 | 0,106 / 0,106 / 0,101 |
+
+Les mesures régionales et Studio incluent le processus de test.
+Le cas triple complet inclut les deux tailles, la comparaison
+avec une paire et les refus. Les mesures 512 isolent recherche
+et préparation. Les plafonds du corpus portent sur les
+compteurs déterministes. Les temps caractérisent ces exécutions
+Debug et leurs variations sur la machine décrite.
+[Mytkowicz et al.](https://sape.inf.usi.ch/publications/asplos09.html) ·
+[Kalibera et Jones](https://kar.kent.ac.uk/33611/) ·
+[Gregg](https://www.usenix.org/conference/atc17/program/presentation/gregg-flame)
+
+### Capture CPU symbolisée
+
+Le trajet Ground de 128 régions est capturé séparément avec
+`perf` 6.8.12, `cpu-clock:u` à 199 Hz et piles DWARF de
+4 096 octets. La capture contient 2 086 échantillons et
+10,482 s de poids CPU échantillonné. Aucun événement de
+perte n'a été signalé. Les piles contenant `prepareMovement`
+représentent 64,29 % du poids. Celles contenant
+`RecastGroundBuilder::build` représentent 5,99 %. Ces
+poids inclusifs peuvent se recouvrir et la profondeur DWARF
+peut tronquer des ancêtres.
+
+Le [FlameGraph et son manifeste](evidence/t63-ground-regional.zip)
+occupent 62 049 octets. La collecte optée applique une limite
+`perf` de 16 Mio, un plafond de fichier temporaire de 32 Mio
+et une limite d'archive de 256 Kio. Les fichiers bruts et les
+piles intermédiaires sont retirés à la fin. Le format épinglé
+et le nommage des trois fichiers C++ passent. Les 14 contrôles
+ciblés passent sur Windows et Linux. [Commande et périmètre](../tools/test/DEVELOPMENT.md)
+· [manuel perf record](https://www.man7.org/linux/man-pages/man1/perf-record.1.html).
+
 <a id="regional-mixed-coverage"></a>
 
 ## Relais régional entre domaines et couverture perdue — T19e/D96

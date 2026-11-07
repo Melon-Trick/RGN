@@ -710,6 +710,20 @@ Pour une mesure isolée, appeler `rgn.native-regional-contracts profile
 budgets, le tableau de mesures et la capture bornée sont décrits dans
 [D95](../../docs/kernel.md#regional-route-scale).
 
+Pour T63, reconstruire les cibles `rgn.long-distance-contracts`,
+`rgn.native-regional-contracts` et `rgn.studio-force-regional`.
+Sur les deux OS, cibler
+`^rgn[.](long-distance-|native-regional-(scale-(ground|volume)|far-(precision|refused)|resources)$)`
+et `^rgn[.]studio-force-regional-joint-course-(ground|volume|triple|quota|partial)$`.
+Pour les répétitions hors profilage, lancer `rgn.long-distance-contracts
+profile <ground|volume> 3` et lancer trois fois chacun des deux
+`rgn.native-regional-contracts profile <ground|volume> 128` ainsi que
+`rgn.studio-force-regional joint-course-triple`. Chronométrer ces trois
+derniers cas autour du processus. Le corridor chronomètre ses phases
+internes. Exécuter les mesures séquentiellement hors compilation.
+Les [seuils et la capture optée](../../docs/kernel.md#reference-performance-thresholds)
+sont propres à ces bancs.
+
 T19d/D94 couvre le recalcul régional après un refus physique établi.
 Cibler `^rgn[.](kernel-build-contract$|native-regional-|regional-movement-|joined-movement-)`
 sous Windows et Linux. Rejouer `repair-ground`, `repair-volume`,

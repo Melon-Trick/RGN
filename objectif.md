@@ -57,8 +57,32 @@ compteurs avant de fixer les seuils.
 4. Rejouer le lot ciblé sur les hôtes disponibles et retenir
    un FlameGraph symbolisé d'un cas représentatif.
 
-### Prochaine action
+### P02 — Vérifier les plafonds dans les propriétaires du corpus
 
-Recenser les commandes et compteurs réellement disponibles dans
-les bancs Ground, Volume, régional et multi-agent. Vérifier lesquels
-partagent un verdict physique et une mesure attribuable par propriétaire.
+Les répétitions Windows et Linux concordent sur les compteurs
+déterministes. Les contrôles s'appliquent dans les trois bancs
+existants, après leurs verdicts physiques. Le corridor à 512
+sépare géométrie, source et requête. Le trajet régional sépare
+résumés, fenêtres et pic physique à 128 régions. La scène Studio
+fixe la référence à trois corps et huit passages. Les mesures
+arrondies au-dessus des baselines sont des seuils de régression
+du corpus. Les quotas de production et les temps de machine
+gardent leur propre contrat.
+
+Un seuil relatif à une baseline recalculée sur chaque exécution
+pourrait suivre la régression. Un seuil global d'allocations
+pourrait masquer le déplacement d'un coût vers un autre
+propriétaire. On garde des plafonds absolus dans les bancs qui
+produisent les compteurs, avec les essais de refus existants.
+[Mytkowicz et al.](https://sape.inf.usi.ch/publications/asplos09.html) ·
+[Kalibera et Jones](https://kar.kent.ac.uk/33611/) ·
+[Gregg](https://www.usenix.org/conference/atc17/program/presentation/gregg-flame)
+
+### Validation et prochaine action
+
+Les [seuils et mesures T63](docs/kernel.md#reference-performance-thresholds)
+sont documentés. Quatorze contrôles passent par OS, y compris
+les refus de quota, de couverture et de précision. Le FlameGraph
+Ground couvre 2 086 échantillons symbolisés dans une archive de
+62 049 octets. Format et nommage contrôlés. Consigner T63
+puis étendre la mesure multi-agent au-delà de trois corps.

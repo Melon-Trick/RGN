@@ -519,6 +519,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de pose ou d'heure et les autres hôtes restent à qualifier.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
+  Les [seuils T63](docs/kernel.md#reference-performance-thresholds)
+  vérifient les coûts par propriétaire du corridor à 512, de deux trajets
+  régionaux à 2 044 unités et de trois corps sur huit passages.
+  Les temps répétés et les cas de refus accompagnent ces seuils de corpus.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)

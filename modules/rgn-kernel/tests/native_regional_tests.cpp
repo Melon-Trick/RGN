@@ -1969,9 +1969,19 @@ void routedArrival(Domain domain, std::string_view strategy) {
 constexpr MovingRouteSettings scaleSettings{120'000'000, {256, 512, windowBytes}};
 
 MovingMetrics scaledRun(Domain domain, std::uint64_t count) {
-    const auto strategy =
-        domain == Domain::ground ? searchAlgorithms::aStar : searchAlgorithms::dijkstra;
-    return movingRoute(domain, count, RouteEnd::local, strategy, false, scaleSettings);
+    const bool ground = domain == Domain::ground;
+    const auto strategy = ground ? searchAlgorithms::aStar : searchAlgorithms::dijkstra;
+    const auto result = movingRoute(domain, count, RouteEnd::local, strategy, false, scaleSettings);
+    // Absolute ceilings complement the invariant peak across route lengths.
+    // The abstract summary, live windows and aggregate physical PMR are distinct.
+    require(result.work <= (ground ? 100'000'000U : 4'500'000U),
+            "regional reference exceeded its cumulative work ceiling");
+    require(result.summaryPeak <= 18'500 && result.pathBytes <= 4'600,
+            "regional reference exceeded its summary or retained path ceiling");
+    require(result.peak <= (ground ? 104'000U : 13'500U)
+                && result.jointResidence <= (ground ? 54'000U : 2'600U),
+            "regional reference exceeded its physical peak or live window ceiling");
+    return result;
 }
 
 void scaledRoute(Domain domain) {

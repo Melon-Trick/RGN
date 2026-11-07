@@ -35,6 +35,14 @@ explicitement. Sous Linux/WSL, `perf record` capture l’exécutable sélectionn
 [instructions officielles de FlameGraph](https://github.com/brendangregg/FlameGraph).
 La disponibilité des compteurs et droits `perf` doit être vérifiée sur l’hôte.
 
+La [référence T63](../../docs/kernel.md#reference-performance-thresholds)
+capture `rgn.native-regional-contracts profile ground 128` sous WSL.
+Son manifeste conserve la commande et les versions. La collecte utilise
+un dossier temporaire possédé, `perf record --max-size=16M` et un
+plafond de taille de fichier. La résolution des symboles peut prendre
+plus d'une minute sur un arbre monté depuis Windows. Le SVG et le
+manifeste sont conservés sous 256 Kio, les traces brutes sont retirées.
+
 Le futur profilage mesure aussi allocations, mémoire retenue et pic ; le kit
 conserve notamment heaptrack, Tracy, Bloaty et les outils complémentaires.
 Une flamme n’est pas une mesure de mémoire ou une preuve de gain de bout en bout.
