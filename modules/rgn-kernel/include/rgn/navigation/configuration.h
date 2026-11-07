@@ -169,6 +169,18 @@ public:
     FollowingConfigurationStatistics followingStatistics() const noexcept {
         return followingStatistics_;
     }
+    // Advanced sources already own their model selection. Preserve the
+    // navigation revision and its immutable following table while omitting
+    // movement selection and movement request policy from the builder input.
+    // O(K) copying for K bytes of owned navigation keys, O(1) shared handles.
+    NavigationConfiguration withoutMovementSelection() const {
+        auto result = *this;
+        result.movements_.reset();
+        result.movementPolicy_.reset();
+        result.movementProvenance_.reset();
+        result.movementStatistics_ = {};
+        return result;
+    }
 
 private:
     friend class NavigationConfigurationBuilder;

@@ -223,16 +223,11 @@ NavigationBuild planMixedRoute(NavigationBuilder& composer,
     if (!joined.source)
         return {{NavigationIssue::source, joined.status}, {}};
     source->joined.emplace(std::move(*joined.source));
-    // The host has already consumed the profile selection in its sources.
-    // Give the advanced-source builder the same navigation values only.
-    const auto searchSettings = NavigationConfigurationBuilder()
-                                    .common(configuration.values(), scene.revision())
-                                    .requestPolicy({})
-                                    .resolve(revision, settings.maximumStrategyKeyLength);
-    if (!searchSettings.configuration)
-        return {{NavigationIssue::invalidSettings}, {}};
+    // The sources already own their selected movement models. Keep the
+    // resolved navigation provenance and shared following configuration.
+    const auto navigation = configuration.withoutMovementSelection();
     std::shared_ptr<MovementSource> graph(source, &*source->joined);
-    return composer.configuration(*searchSettings.configuration)
+    return composer.configuration(navigation)
         .source(std::move(graph), start, initial == terminal ? start : goal)
         .build(initial, terminal, revision, context.work, context.memory);
 }

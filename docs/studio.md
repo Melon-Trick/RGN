@@ -2590,12 +2590,56 @@ mesurées. [Baraff, contact et non-pénétration](https://www.cs.cmu.edu/~baraff
 [Catto, contraintes de contact](https://box2d.org/files/ErinCatto_IterativeDynamicsSlides_GDC2005.pdf) ·
 [MuJoCo, modèle de contact](https://mujoco.readthedocs.io/en/stable/computation/#contact)
 
-Le lissage d'un calendrier coordonné et le suivi actif des tronçons
-mixtes relèvent de qualifications distinctes. Les 28 tests ciblés
+Le lissage d'un calendrier coordonné relève d'une qualification distincte.
+Le [suivi des tronçons mixtes](#studio-mixed-following) utilise le guide
+issu du lissage quand il est admis. Les 28 tests ciblés de T81
 passent sous Windows et Linux x64, et les trois nouvelles catégories
 passent sous ASan et UBSan Linux. Le contrôle clang-tidy des quatre
 unités concernées couvre aussi les headers modifiés, sans diagnostic.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="studio-mixed-following"></a>
+
+### Suivi physique entre les ports d'un trajet mixte — T82
+
+Le profil peut autoriser les modèles du sol ou du vol pour le suivi
+actif d'un guide individuel. La préparation repère les jonctions de
+transfert dans le guide admis, après lissage éventuel. L'anticipation
+s'arrête au plus tard au prochain raccord fixe. Une vitesse proposée doit permettre
+de préparer les deux phases adjacentes sous leurs contraintes
+physiques et de coût. Les transferts conservent leurs états imposés et
+leurs reçus restent dans le même protocole d'exécution.
+[Reynolds, suivi et locomotion](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Pivtoraiko et al., continuité des raccords](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[LaValle, validation de segments](https://lavalle.pl/planning/ch5.pdf)
+
+Le même balayage repère les ports pour chaque consommateur. Il coûte
+O(M+P) pour M modèles et P phases, débite P crédits et utilise un tableau
+fixe. Le suivi construit sa politique sur la révision finale. La source
+mixte reçoit une copie de la configuration résolue qui omet la sélection
+de mouvements déjà consommée. Le tableau immuable de poids et la provenance
+de navigation sont partagés. Une nouvelle résolution dupliquerait les poids
+et leurs limites de stockage. La projection conserve les contrôles de la
+source avancée et copie uniquement les valeurs possédées de navigation.
+[Parnas, responsabilités des modules](https://prl.khoury.northeastern.edu/img/p-tr-1971.pdf) ·
+[C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared) ·
+[Pivtoraiko et al., transitions de la source](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf)
+
+Le profil refuse une permission sur les transferts. Une publication de
+scène retire le guide et la politique avant toute nouvelle admission.
+Sur le détour à 14 phases, la préférence modifie neuf vitesses de
+jonction en vol, avec ou sans lissage. Les deux parcours atteignent
+l'appui final après 26 secondes simulées sous une seule autorité.
+Un plafond de coût incompatible avec le premier arc de vol donne
+un arrêt observé en l'air après le décollage, sous la même autorité
+jusqu'à sa libération. Un quota de politique nul refuse avant commande.
+Le suivi sous calendrier coordonné et la reprise automatique mixte
+restent des qualifications distinctes. Les 28 tests Studio passent
+sur Windows et Linux x64, dont quatre nouveaux cas rejoués sous ASan
+et UBSan Linux. Les dix tests natifs ciblés passent sur les deux
+plateformes après alignement du sol du banc de composition avec le
+bas du corps. Le contrôle du nommage couvre les unités modifiées
+et l'API projetée. [Portée des tests](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-mixed-group-transactions"></a>
 

@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour le suivi physique mixte T82, reconstruire `rgn.navigation-contracts`
+et `rgn.navigation-following-contracts` dans l'arbre kernel et cibler
+`^rgn[.]navigation-(following-|configuration$|selection$|validity$|resources$)`.
+Dans l'arbre Studio, reconstruire `rgn.studio-following`,
+`rgn.studio-smoothing`, `rgn.studio-journey`, `rgn.studio-coordinated`
+et le desktop `rgn.studio`. Cibler
+`^rgn[.]studio-(following-|smoothing-mixed-|mixed-|coordinated-mixed-|resume-|settings$)`
+sur Windows et Linux. Sous Linux, rejouer `mixed-journeys`,
+`mixed-permissions`, `mixed-refusals` et `mixed-edits` avec
+`rgn.studio-following-sanitized`.
+
 Pour les chaînes mixtes et la réception physique T81, reconstruire
 `rgn.studio-smoothing`, `rgn.studio-journey`, `rgn.studio-coordinated`,
 `rgn.studio-force` et le desktop `rgn.studio`. Sous Windows et Linux, cibler

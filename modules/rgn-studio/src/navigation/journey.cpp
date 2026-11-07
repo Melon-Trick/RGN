@@ -53,10 +53,16 @@ bool validStages(const JourneySettings& settings) noexcept {
             || yaw->groundVariants.empty() != settings.volume.has_value())
             return false;
     }
-    if (settings.mixed
-        && (!settings.volume || following.enabled || settings.resumeAfterDeviation
-            || std::ranges::find(smoothing.models, modelKeys[4]) != smoothing.models.end()))
-        return false;
+    if (settings.mixed) {
+        const auto grantsTransfer = [](std::span<const std::string> models) {
+            return std::ranges::find(models, simulation::demonstration::keys::transfer)
+                   != models.end();
+        };
+        if (!settings.volume || settings.resumeAfterDeviation
+            || following.settings.maximumRecoveryPhases || grantsTransfer(smoothing.models)
+            || grantsTransfer(following.models))
+            return false;
+    }
     if (settings.gaze && !settings.gaze->valid())
         return false;
     const std::array ranges{settings.walk.limits.maximumRange,
@@ -704,56 +710,87 @@ SceneJourney::allowedModels(std::span<const std::string> keys,
     }
     return count;
 }
+namespace {
+struct MixedGuideJunctions {
+    std::array<std::size_t, 2 * std::tuple_size_v<decltype(MixedJourneySettings::ports)>>
+        boundaries{};
+    std::size_t size{};
+    NavigationProblem problem{};
+
+    std::span<const std::size_t> view() const noexcept {
+        return std::span(boundaries).first(size);
+    }
+};
+
+MixedGuideJunctions mixedGuideJunctions(const MovementSequence& sequence,
+                                        const NavigationConfiguration& configuration,
+                                        WorkBudget& work) {
+    MixedGuideJunctions result;
+    // For the two Studio ports, finding the model and fencing P prepared
+    // phases cost O(M+P) time for M resolved movements and O(1) stack storage.
+    // Each consumer scans its own input revision; no cached pre-smoothing ordinals.
+    const auto movements = configuration.movements();
+    const auto transfer = std::ranges::find_if(movements, [](const auto& selected) {
+        return selected.entry->key() == simulation::demonstration::keys::transfer;
+    });
+    if (transfer == movements.end()) {
+        result.problem = {NavigationIssue::invalidSettings,
+                          SearchSourceStatus::ready,
+                          SearchCreationStatus::ready,
+                          MovementStatus::invalidSettings};
+        return result;
+    }
+    const auto* model = transfer->entry->choice().model.get();
+    const auto phases = sequence.phases();
+    if (!work.consume(phases.size())) {
+        result.problem = {NavigationIssue::workLimit,
+                          SearchSourceStatus::ready,
+                          SearchCreationStatus::ready,
+                          MovementStatus::workLimit};
+        return result;
+    }
+    for (std::size_t i = 0; i < phases.size(); ++i) {
+        if (phases[i].model.get() != model)
+            continue;
+        for (const auto boundary : {i, i + 1}) {
+            if (!boundary || boundary == phases.size()
+                || (result.size && result.boundaries[result.size - 1] == boundary))
+                continue;
+            if (result.size == result.boundaries.size()) {
+                result.problem = {NavigationIssue::unsupported,
+                                  SearchSourceStatus::ready,
+                                  SearchCreationStatus::ready,
+                                  MovementStatus::unsupported};
+                return result;
+            }
+            result.boundaries[result.size++] = boundary;
+        }
+    }
+    return result;
+}
+}
 NavigationSmoothing SceneJourney::smoothGuide(const MovementSequence& sequence) {
     const auto before = navigation_->used();
     std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
     const auto count = allowedModels(settings_.smoothing.models, allowed);
-    // K permission keys and M configured movements cost O(K*M) to resolve.
-    // For the two Studio ports, finding the model and fencing P prepared
-    // phases cost O(M+P). Both lists use bounded stack storage. Registry
-    // validation and output are charged separately to their own quotas.
-    std::array<std::size_t, 2 * std::tuple_size_v<decltype(MixedJourneySettings::ports)>> fixed{};
-    std::size_t fixedCount{};
-    if (settings_.mixed) {
-        const auto refused = [&](MovementStatus status, NavigationIssue issue) {
-            NavigationSmoothing result;
-            result.report.status = status;
-            result.report.input = sequence.revision();
-            result.report.output = {attempt_, 2};
-            result.report.permissions = {attempt_, 1};
-            result.report.configuration = configured_.provenance().effective;
-            result.problem = {
-                issue, SearchSourceStatus::ready, SearchCreationStatus::ready, status};
-            result.work = navigation_->used() - before;
-            return result;
-        };
-        const auto movements = configured_.movements();
-        const auto port = std::ranges::find_if(
-            movements, [](const auto& selected) { return selected.entry->key() == modelKeys[4]; });
-        if (port == movements.end())
-            return refused(MovementStatus::invalidSettings, NavigationIssue::invalidSettings);
-        const auto model = port->entry->choice().model;
-        const auto phases = sequence.phases();
-        if (!navigation_->consume(phases.size()))
-            return refused(MovementStatus::workLimit, NavigationIssue::workLimit);
-        for (std::size_t i = 0; i < phases.size(); ++i) {
-            if (phases[i].model != model)
-                continue;
-            for (const auto boundary : {i, i + 1}) {
-                if (!boundary || boundary == phases.size()
-                    || (fixedCount && fixed[fixedCount - 1] == boundary))
-                    continue;
-                if (fixedCount == fixed.size())
-                    return refused(MovementStatus::unsupported, NavigationIssue::unsupported);
-                fixed[fixedCount++] = boundary;
-            }
-        }
+    const auto fixed = settings_.mixed ? mixedGuideJunctions(sequence, configured_, *navigation_)
+                                       : MixedGuideJunctions{};
+    if (fixed.problem.issue != NavigationIssue::none) {
+        NavigationSmoothing result;
+        result.report.status = fixed.problem.movement;
+        result.report.input = sequence.revision();
+        result.report.output = {attempt_, 2};
+        result.report.permissions = {attempt_, 1};
+        result.report.configuration = configured_.provenance().effective;
+        result.problem = fixed.problem;
+        result.work = navigation_->used() - before;
+        return result;
     }
     SmoothingRegistry registry;
     auto result = plan_->smooth(registry,
                                 {{attempt_, 1},
                                  std::span(allowed).first(count),
-                                 std::span(fixed).first(fixedCount),
+                                 fixed.view(),
                                  sequence.revision(),
                                  settings_.smoothing.allowReshape},
                                 {attempt_, 2},
@@ -856,13 +893,21 @@ void SceneJourney::admitPrepared() {
     if (settings_.following.enabled) {
         std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
         const auto count = allowedModels(settings_.following.models, allowed);
-        following_ = plan_->follow(
-            execution_,
-            {attempt_, 1},
-            {steering_,
-             {{attempt_, 3}, sequence->revision(), std::span(allowed).first(count), {}},
-             {attempt_, 4}},
-            *navigation_);
+        const auto fixed = settings_.mixed
+                               ? mixedGuideJunctions(*sequence, configured_, *navigation_)
+                               : MixedGuideJunctions{};
+        if (fixed.problem.issue != NavigationIssue::none)
+            following_ = NavigationAdmission{NavigationAdmissionStatus::refused, fixed.problem};
+        else
+            following_ = plan_->follow(execution_,
+                                       {attempt_, 1},
+                                       {steering_,
+                                        {{attempt_, 3},
+                                         sequence->revision(),
+                                         std::span(allowed).first(count),
+                                         fixed.view()},
+                                        {attempt_, 4}},
+                                       *navigation_);
         navigationReport_ = plan_->report();
         if (!following_->committed || following_->problem.issue != NavigationIssue::none) {
             fail("Path following admission refused");

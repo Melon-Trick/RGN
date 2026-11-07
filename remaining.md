@@ -208,7 +208,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   le calendrier et les jonctions sol–vol–sol sous une autorité par corps,
   avec un second corps en maintien. Le [lissage T81](docs/studio.md#studio-mixed-smoothing)
   compose deux passes entre les ports d'un guide individuel et qualifie
-  la réception sur appui ainsi que la conservation du guide après refus. Le
+  la réception sur appui ainsi que la conservation du guide après refus.
+  Le [suivi T82](docs/studio.md#studio-mixed-following) adapte la vitesse
+  entre les ports du même trajet et vérifie l'arrêt sur refus. Le
   [lacet T62](docs/studio.md#studio-yaw-planned-journeys) qualifie
   les empreintes tournantes sur une carte, en Ground ou Volume.
   Les orientations générales et les jonctions dans les autres

@@ -214,6 +214,205 @@ void journeys() {
         require(memory.live == 0, "following payload released with its owner");
     }
 }
+PreviewDefinition mixedDetour() {
+    auto fixture = defaultMixedPreview();
+    fixture.obstacles.push_back(*Aabb::fromCorners({7, 2.5, -1}, {9, 5.5, 1}));
+    return fixture;
+}
+JourneySettings mixedFollowing(bool smooth = false) {
+    auto options = defaultMixedJourneySettings();
+    options.following.enabled = true;
+    options.following.settings.lookAheadDistance = 30;
+    options.smoothing.enabled = smooth;
+    options.smoothing.allowReshape = true;
+    options.smoothing.settings.strategy.clear();
+    options.smoothing.settings.chain = {std::string(smoothingAlgorithms::gradientDescent),
+                                        std::string(smoothingAlgorithms::catmullRom)};
+    return options;
+}
+void mixedJourneys() {
+    for (const bool smooth : {false, true}) {
+        const auto fixture = mixedDetour();
+        const auto options = mixedFollowing(smooth);
+        auto geometry = scene(fixture);
+        SceneJourney journey(
+            geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+        require(journey.plan(), "mixed followed detour starts");
+        ready(journey);
+        const auto prepared = journey.report();
+        require(prepared.following && prepared.following->committed && prepared.following->following
+                    && prepared.following->following->input == prepared.proposal->revision
+                    && prepared.following->following->configuration
+                           == journey.configuration().provenance().effective
+                    && (!smooth
+                        || (prepared.smoothing && prepared.smoothing->accepted()
+                            && prepared.smoothing->report.changed
+                            && prepared.smoothing->report.output == prepared.proposal->revision))
+                    && !prepared.command && !journey.view().observation.owner,
+                "following admits the final guide before physical effects");
+        std::optional<SourceRevision> owner;
+        std::set<std::size_t> changed;
+        std::set<std::size_t> transfers;
+        const auto& departure = options.mixed->ports.front();
+        const auto& receiving = options.mixed->ports.back();
+        const auto near = [&](Vec3 actual, Vec3 local) {
+            return (actual - (fixture.origin + local)).length()
+                   <= options.execution.positionTolerance;
+        };
+        bool launched = false, entered = false, landed = false;
+        for (unsigned tick = 0; tick < 10000 && journey.phase() != JourneyPhase::arrived; ++tick) {
+            journey.step();
+            const auto report = journey.report();
+            const auto observation = journey.view().observation;
+            if (report.execution.issue != ExecutionIssue::none)
+                std::fprintf(
+                    stderr,
+                    "mixed following smooth=%d phase=%zu issue=%d movement=%d refusal=%d\n",
+                    smooth,
+                    report.command ? report.command->phase : 0,
+                    int(report.execution.issue),
+                    int(report.execution.movement),
+                    int(report.execution.refusal));
+            require(report.phase != JourneyPhase::failed
+                        && report.execution.issue == ExecutionIssue::none,
+                    "mixed following acknowledges every applied command");
+            if (observation.owner) {
+                if (!owner)
+                    owner = observation.owner;
+                require(observation.owner == owner && report.command
+                            && report.command->execution == owner,
+                        "one owner controls all mixed phases");
+            }
+            if (report.model == "rgn.transfer") {
+                require(report.policy && !report.policy->targetChanged,
+                        "preference cannot modify a declared transfer");
+                transfers.insert(report.command->phase);
+            } else if (report.policy && report.policy->targetChanged) {
+                require(report.model == "rgn.flight" && report.command
+                            && report.command->terminalVelocity.length()
+                                   > options.execution.velocityTolerance,
+                        "only the authorized airborne junction receives a new speed");
+                changed.insert(report.policy->phase);
+            }
+            const auto& state = observation.state;
+            if (near(state.position, departure.airborne))
+                launched |= !state.support
+                            && (state.velocity - departure.departureVelocity).length()
+                                   <= options.execution.velocityTolerance;
+            if (near(state.position, receiving.airborne))
+                entered |= !state.support
+                           && (state.velocity + receiving.departureVelocity).length()
+                                  <= options.execution.velocityTolerance;
+            if (near(state.position, receiving.supported))
+                landed |= state.support == MovementSupport{2} && state.velocity.y == 0;
+        }
+        const auto end = journey.view().observation;
+        require(journey.phase() == JourneyPhase::arrived && owner && !end.owner && !changed.empty()
+                    && transfers.size() == 2 && launched && entered && landed
+                    && near(end.state.position, fixture.goal)
+                    && end.state.support == MovementSupport{2},
+                "adaptation reaches the destination with both port states observed");
+        std::printf("mixed following smooth=%d changed=%zu phases=%zu time=%.3f\n",
+                    smooth,
+                    changed.size(),
+                    prepared.proposal->phases,
+                    end.time);
+    }
+}
+void mixedPermissions() {
+    auto geometry = scene(mixedDetour());
+    auto options = mixedFollowing();
+    options.following.models.clear();
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    const auto& resolved = journey.configuration();
+    const auto navigation = resolved.withoutMovementSelection();
+    require(resolved.hasMovements() && resolved.movementRequestPolicy()
+                && !navigation.hasMovements() && !navigation.movementRequestPolicy()
+                && !navigation.movementProvenance()
+                && navigation.provenance().effective == resolved.provenance().effective
+                && navigation.values().following->weights.data()
+                       == resolved.values().following->weights.data(),
+            "the advanced source preserves resolved following without copying its table");
+    require(journey.plan(), "fixed mixed guide starts");
+    ready(journey);
+    const auto revision = journey.report().proposal->revision;
+    auto unsafe = options;
+    unsafe.following.models.emplace_back("rgn.transfer");
+    require(!journey.requestEdit(geometry.definition(), unsafe)
+                && journey.editReport().issue == EditIssue::settings
+                && journey.report().proposal->revision == revision,
+            "a transfer grant is rejected before replacing the current guide");
+    for (unsigned tick = 0; tick < 10000 && journey.phase() != JourneyPhase::arrived; ++tick) {
+        journey.step();
+        require(journey.phase() != JourneyPhase::failed
+                    && (!journey.report().policy || !journey.report().policy->targetChanged),
+                "an empty permission leaves every junction fixed");
+    }
+    require(journey.phase() == JourneyPhase::arrived, "the fixed guide remains executable");
+}
+void mixedRefusals() {
+    auto geometry = scene(mixedDetour());
+    for (const bool quota : {true, false}) {
+        auto options = mixedFollowing();
+        if (quota)
+            options.following.maximumPolicyBytes = 0;
+        else {
+            // Admit the approach and takeoff before the first costly flight phase.
+            options.following.settings.maximumPhaseCost = 3;
+            options.volume->movement.objective.fixedCost = 2;
+        }
+        SceneJourney journey(
+            geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+        require(journey.plan(), "bounded mixed guide starts");
+        if (quota) {
+            settle(journey);
+            const auto report = journey.report();
+            require(report.phase == JourneyPhase::failed && report.following
+                        && !report.following->committed
+                        && report.following->problem.movement == MovementStatus::memoryLimit
+                        && !report.command && !journey.view().observation.owner,
+                    "policy quota refusal precedes every physical effect");
+        } else {
+            ready(journey);
+            finish(journey);
+            const auto report = journey.report();
+            require(report.phase == JourneyPhase::stopped && report.policy
+                        && report.policy->status == MovementStatus::refused
+                        && report.execution.refusal == MovementRefusal::capability
+                        && journey.view().observation.time > 0 && !journey.view().observation.owner
+                        && journey.view().observation.state.velocity == Vec3{},
+                    "a physically inadmissible phase yields a bounded observed stop");
+        }
+    }
+}
+void mixedEdits() {
+    auto geometry = scene(mixedDetour());
+    auto options = mixedFollowing();
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "mixed guide before editing");
+    ready(journey);
+    const auto old = *journey.report().following->following;
+    const auto before = journey.view().observation;
+    options.following.models.clear();
+    require(journey.requestEdit(geometry.definition(), options), "mixed profile edit is queued");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::published
+                && journey.phase() == JourneyPhase::idle && !journey.report().following
+                && !journey.report().proposal,
+            "publication retires the old policy and guide");
+    journey.play();
+    journey.frame(options.physicalStep);
+    require(journey.view().observation.state == before.state
+                && journey.view().observation.time == before.time && !journey.report().command,
+            "the invalidated policy cannot issue a command");
+    require(journey.plan(), "new policy from published profile");
+    ready(journey);
+    const auto next = *journey.report().following->following;
+    require(next.input != old.input && next.configuration != old.configuration,
+            "new plan and new policy share the published revision");
+}
 void permissions() {
     // No numerical snap/epsilon when the host generates exactly at its physical
     // range. The known boundary corpus must preserve an explicit refusal and
@@ -666,6 +865,14 @@ int main(int argc, char** argv) {
             recoveryJourneys(true);
         else if (name == "recovery-cancellation")
             recoveryCancellation();
+        else if (name == "mixed-journeys")
+            mixedJourneys();
+        else if (name == "mixed-permissions")
+            mixedPermissions();
+        else if (name == "mixed-refusals")
+            mixedRefusals();
+        else if (name == "mixed-edits")
+            mixedEdits();
         else
             return 2;
         std::printf("Studio following %s passed\n", argv[1]);
