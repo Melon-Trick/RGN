@@ -5,91 +5,61 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T32 — Publier les pas régionaux coordonnés sur une horloge commune
+## Tâche courante — T33 — Régler un refus pendant un passage régional coordonné
 
 ### Contexte et exigences
 
-Le [passage T31](docs/studio.md#studio-regional-passage) qualifie deux
-traversées successives sous forces, avec règlement des deux permis.
-Le pas actuel du pair est publié avant celui du voyageur. Un refus
-tardif du deuxième pas peut séparer les horloges. Le
-[groupe physique existant](docs/kernel.md#coordination-group) sait
-préparer des états hôtes et publier un groupe, mais ses copies
-emprunteraient les contrôles régionaux et les registres de permis.
-U02, U07 et U09 demandent de régler cette frontière dans le même
-hôte, sous quotas et avec observations fiables.
+Le [pas régional commun](docs/studio.md#studio-regional-pair-step)
+conserve le dernier état confirmé des deux corps si le prochain
+pas est refusé. Dans ce cas, le conducteur expose l'échec avec
+les autorités encore détenues. Le retrait au repos avant
+transfert est qualifié. Le repli d'un voyageur déjà en mouvement
+avec un pair protégé reste à raccorder. U02, U03, U07 et U08
+demandent de conserver la cohérence du mouvement et de la
+résidence jusqu'à un arrêt physique observé.
 
-### P01 — Préparer les effets et les protections avant publication
+### P01 — Préparer un repli à partir du dernier état confirmé
 
-Auditer les données écrites par l'avance, le maintien, le
-changement de fenêtre et les reçus. Réutiliser la préparation
-du groupe et les contrôles du permis. Une préparation emprunte
-les preuves immuables et ne modifie aucun contrôle externe.
-Vérifier les deux effets, les versions, le travail et le plafond
-de scratch avant publication du pas et de ses reçus. La reprise
-d'un reçu inconnu lit les effets déjà réglés. Garder les branches
-de freinage et les baux jusqu'au règlement approprié.
+Auditer le freinage sous forces du [groupe existant](docs/kernel.md#coordination-group)
+et le [repli régional](docs/studio.md#studio-regional-force-handoff).
+Composer la branche de freinage du voyageur avec le maintien
+du pair et vérifier les deux trajectoires dans le monde courant
+avant publication. Les commandes nominales refusées doivent
+être réglées avant de sélectionner une interruption sous leurs
+propriétaires. La protection et les fenêtres restent attachées
+jusqu'aux reçus appropriés. Le repli se déroule sous une horloge
+commune et exploite le même chemin de publication.
 
-Écarter la copie superficielle de l'hôte avec des permis mutables
-partagés et la restauration d'une pose après un effet visible.
-Le modèle de groupe reste sérialisé côté hôte. La première
-qualification porte sur les deux corps Volume de T31.
-[Herlihy et Wing, point de publication](https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf) ·
-[Birrell et Nelson, effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
-[Hönig et al., exécution à partir d'observations](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
-
-### P02 — État régional privé et observation préparée du pair
-
-L'audit trouve les écritures dans `ForceRegionalControl` emprunté
-et l'appel à `completed` à la fin de chaque avance. Déplacer
-l'offre, la frontière et leur version dans l'état de `ForceHost`
-rend ces données privées à sa copie de préparation. La
-configuration régionale reste une valeur qui emprunte la couverture.
-Retirer le contrôle externe et ses trois propriétaires consommateurs.
-
-`ForceGroup::advanceRegionalPair` réutilise l'intégration et
-la publication des états hôtes. Il prépare le maintien puis le
-voyageur sous le plafond de transaction existant. Le registre
-vérifie l'observation préparée du maintien pendant cette seconde
-préparation. Différer la complétion des permis jusqu'à la publication
-des deux états, en conservant l'observation encore propriétaire.
-Revalider les sources, modèles et observations avant publication.
-Réserver les deux lectures des reçus avant l'effet.
-
-La première composition est une paire Volume sérialisée, avec
-un maintien au repos et des pas physiques égaux. Les temps
-locaux de phase peuvent différer. Le transfert à durée nulle
-garde l'admission commune déjà qualifiée et le pair au même
-instant. Un reçu inconnu conserve la commande et les fenêtres.
-Le staging et sa publication coûtent O(1) temps et mémoire pour
-la paire fixe. La validation physique et les scans des permis
-gardent leurs propres coûts et le même grant cumulatif.
-
-Écarter la restauration du maintien après un refus tardif, la
-libération anticipée de sa protection et une seconde trajectoire
-calculée pour la publication. Cette décision applique au banc
-sérialisé le point de publication, la séparation effets/réponses
-et les dépendances d'exécution des trois travaux consultés.
-Elle ne qualifie pas un hôte concurrent ou des groupes arbitraires.
-[Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
-[Birrell et Nelson](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
-[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+Évaluer la part de travail et de scratch qu'il faut rendre
+disponible au repli avant d'admettre le mouvement. Une exhaustion
+du nominal ne renouvelle aucun grant. Distinguer le repli
+admissible du cas où la nouvelle observation ou la géométrie ne
+permet aucune branche vérifiée. Dans ce dernier cas, le banc
+conserve son état confirmé et expose le refus de repli avec
+les autorités engagées. Écarter l'arrêt instantané du corps,
+la continuation forcée du nominal et la libération des baux
+sur un reçu inconnu. La tranche concerne une paire Volume et un
+maintien fixe. Un changement du monde peut invalider toute
+issue, même si l'admission précédente était correcte.
+[Fraichard et Asama, états sans issue](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Fox, Burgard et Thrun, capacité de freinage](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
+[Hönig et al., dépendances et état observé](https://assets.amazon.science/f4/73/58deff5d448ea638a347bce22d94/persistent-and-robust-execution-of-mapf-schedules-in-warehouses.pdf) ·
+[Birrell et Nelson, réconciliation](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
 
 ### Critères de fin
 
-1. La paire publie les pas et reçus sous une horloge commune,
-   y compris au transfert régional et à la fin du maintien.
-2. Un refus de géométrie, de révision ou de quota chez le second
-   corps laisse les deux poses, horloges et protections cohérentes.
-3. Un reçu inconnu bloque une nouvelle publication incompatible
-   et se règle sans rejouer un effet.
-4. Mesurer le travail et le scratch, puis vérifier les régressions
-   directes des groupes et des passages régionaux.
+1. Un refus après le transfert et avec le voyageur en mouvement
+   conduit à un arrêt et un maintien vérifiés, à temps commun.
+2. Le reçu inconnu et le refus de repli conservent les autorités
+   et leurs protections sans rejouer les commandes.
+3. Les reçus d'arrêt confirment les états réels et libèrent les
+   fenêtres. Les crédits de repli et le scratch sont mesurés.
+4. Vérifier les régressions directes des transferts et du groupe,
+   avec le repli observable dans le parcours Studio.
 
 ### Prochaine action
 
-La [qualification T32](docs/studio.md#studio-regional-pair-step)
-regroupe les mesures et les refus injectés. Les tests ciblés
-Windows et Linux, les sanitizers, les trois scénarios Studio
-et le contrôle du nommage passent. Commiter et passer au
-règlement du repli physique commun.
+Tracer le règlement d'une paire de commandes nominales refusées
+dans `MovementExecution::acknowledge`. Identifier les conditions
+dans lesquelles `ForceGroup::stopEarly` et le frein régional peuvent
+préparer un arrêt commun avec le permis actif.
