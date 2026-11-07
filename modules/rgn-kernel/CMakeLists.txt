@@ -531,7 +531,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.native-regional-contracts PRIVATE RGN::Kernel)
     foreach(category ground volume coverage resources moving-ground moving-volume moving-revoked
             renew-ground renew-volume renew-refusals renew-revoked
-            restart-ground restart-volume restart-refusals
+            restart-ground restart-volume restart-refusals restart-stationary
             availability-ground availability-volume availability-refusals
             curved-collision local-ground local-volume local-refusals local-observation
             routed-ground routed-volume route-selection route-refusals

@@ -856,10 +856,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
             require(work.consume(1), NavigationIssue::workLimit);
             Plan::StoppedDeparture stopped{
                 departure->observation, departure->previousExecution, {}};
-            if (departure->observation.state != initial) {
-                if (!departure->connectorModel)
-                    throw Failure{navigation_detail::movementProblem(MovementStatus::unsupported,
-                                                                     MovementRefusal::endpoint)};
+            if (departure->connectorModel) {
                 // One optional connector reuses the physical preparer, under
                 // the same work and scratch as endpoint lookup. O(1) owned
                 // control; the model/world's own work and scratch are bounded
@@ -880,8 +877,10 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                                                                 *prepared.candidate,
                                                                 0,
                                                                 departure->connectorDuration});
-            } else
-                require(!departure->connectorModel, NavigationIssue::invalidInput);
+            } else if (departure->observation.state != initial) {
+                throw Failure{navigation_detail::movementProblem(MovementStatus::unsupported,
+                                                                 MovementRefusal::endpoint)};
+            }
             plan->departure_ = std::make_unique<Plan::StoppedDeparture>(std::move(stopped));
             plan->report_.controlBytes += sizeof(Plan::StoppedDeparture);
         }

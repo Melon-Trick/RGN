@@ -4839,6 +4839,18 @@ passent sur les deux plateformes. Ces mesures portent sur le PMR
 du banc, hors contrôle fixe, RSS et actuation de l'hôte.
 Les trois cas de reprise passent aussi sous ASan et UBSan sous Linux.
 
+Le raffinement régional accepte aussi un connecteur explicite de
+durée positive quand le corps est déjà exactement à l'ancrage.
+Le modèle prépare un maintien et le monde révisé doit en certifier
+la trajectoire entière. Cette phase peut aligner le départ avec
+le raccord d'un autre corps. La supprimer laisserait ce maintien
+hors du calendrier. Le banc natif `restart-stationary` vérifie
+ce cas sur Ground et Volume, y compris le refus en l'absence
+de couverture et l'arrivée à la destination d'origine.
+[Phillips et Likhachev, maintien dans un intervalle sûr](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Pivtoraiko, Knepper et Kelly, raccord de primitives aux états](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[LaValle, validation continue des chemins](https://lavalle.pl/planning/ch5.pdf)
+
 <a id="regional-availability-recovery"></a>
 
 ## Reprise après retour du détail régional — T46

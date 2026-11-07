@@ -149,6 +149,7 @@ struct Atlas final : RegionalMovementProvider {
     double roundTripError;
     std::shared_ptr<const MovementModel> movement;
     std::optional<std::uint64_t> absent;
+    std::optional<std::pair<SourceRevision, MovementState>> revisedEntry;
     std::size_t loads{};
     std::uint64_t loadWork{};
     MovementBody actor = body;
@@ -173,6 +174,11 @@ struct Atlas final : RegionalMovementProvider {
     RegionalMovementRequest localRequest(std::uint64_t index) const {
         const SourceRevision region{firstRegion + index, 1};
         return {{region, entryId}, {region, exitId}, {}, actor, {53, index + 1}};
+    }
+
+    MovementState entry(SourceRevision region) const {
+        return revisedEntry && revisedEntry->first == region ? revisedEntry->second
+                                                             : anchor(domain, false, moving);
     }
 
     Status
@@ -201,7 +207,7 @@ struct Atlas final : RegionalMovementProvider {
                              std::span<const MovementChoice> choices,
                              WorkBudget& work,
                              std::pmr::memory_resource& memory) const {
-        const std::array anchors{anchor(domain, false, moving), anchor(domain, true, moving)};
+        const std::array anchors{entry(tile.geometry.revision()), anchor(domain, true, moving)};
         auto source = buildGroundMovementSource(*tile.mesh,
                                                 tile.geometry,
                                                 choices,
@@ -247,7 +253,7 @@ struct Atlas final : RegionalMovementProvider {
                              std::pmr::memory_resource& memory) const {
         const std::array variants{VolumeMovementVariant{{}, 7}};
         auto source = buildVolumeMovementSource(*tile.volume,
-                                                anchor(domain, false, moving),
+                                                entry(tile.geometry.revision()),
                                                 anchor(domain, true, moving),
                                                 variants,
                                                 choices,
@@ -1622,14 +1628,16 @@ enum class StoppedRouteCase {
     alternate,
     refusals,
     restored,
-    edited
+    edited,
+    editedAtAnchor
 };
 
 MovingMetrics resumeStoppedRoute(Domain domain,
                                  std::uint64_t count,
                                  StoppedRouteCase scenario = StoppedRouteCase::alternate) {
     const bool restored = scenario == StoppedRouteCase::restored;
-    const bool edited = scenario == StoppedRouteCase::edited;
+    const bool stationary = scenario == StoppedRouteCase::editedAtAnchor;
+    const bool edited = stationary || scenario == StoppedRouteCase::edited;
     Atlas atlas(domain, true);
     AtlasTopology topology(atlas, count);
     PhysicalWorld world(domain);
@@ -1801,6 +1809,11 @@ MovingMetrics resumeStoppedRoute(Domain domain,
         hold(host.observed, world);
         host.observed.source = world.revision();
         departure.observation = host.observed;
+        if (stationary) {
+            auto local = host.observed.state;
+            local.position = local.position - origin(1);
+            atlas.revisedEntry.emplace(SourceRevision{firstRegion + 1, 1}, local);
+        }
         auto changed = departure;
         changed.observation.state.position.z += .125;
         rejectBeforeLoad(changed, NavigationIssue::stale);
@@ -1924,8 +1937,11 @@ MovingMetrics resumeStoppedRoute(Domain domain,
     const auto& guide = *restart->prepared();
     const auto& connector = guide.phases().front().candidate.request();
     require(
-        connector.initial == departure.observation.state && connector.terminal != connector.initial
-            && connector.terminal.position == origin(1) + anchor(domain, false, true).position
+        connector.initial == departure.observation.state
+            && (stationary ? connector.terminal == connector.initial
+                           : connector.terminal != connector.initial
+                                 && connector.terminal.position
+                                        == origin(1) + anchor(domain, false, true).position)
             && guide.phases().back().candidate.request().duration
                    == (restored ? duration : duration - step)
             && !host.observed.owner && host.observed.version == departure.observation.version,
@@ -2561,6 +2577,9 @@ int main(int argc, char** argv) {
         } else if (category == "restart-refusals") {
             resumeStoppedRoute(Domain::ground, 4, StoppedRouteCase::refusals);
             resumeStoppedRoute(Domain::volume, 4, StoppedRouteCase::refusals);
+        } else if (category == "restart-stationary") {
+            for (const auto domain : {Domain::ground, Domain::volume})
+                resumeStoppedRoute(domain, 4, StoppedRouteCase::editedAtAnchor);
         } else if (category == "availability-ground" || category == "availability-volume") {
             const auto domain = category == "availability-ground" ? Domain::ground : Domain::volume;
             const auto shorter = resumeStoppedRoute(domain, 4, StoppedRouteCase::restored);
