@@ -10377,6 +10377,142 @@ et le nommage des trois fichiers C++ passent. Les 14 contrôles
 ciblés passent sur Windows et Linux. [Commande et périmètre](../tools/test/DEVELOPMENT.md)
 · [manuel perf record](https://www.man7.org/linux/man-pages/man1/perf-record.1.html).
 
+<a id="measured-navigation-envelope"></a>
+
+## Enveloppe mesurée de navigation — T88
+
+La référence couvre quatre catégories de bancs x64. Le corridor natif
+prépare des guides Ground ou Volume pour le corps et les ouvertures du
+corpus. Le trajet natif régional exécute un guide à 128 régions sur
+2 044 unités. Studio exécute deux guides sol–vol–sol dans le même
+créneau, avec jonction décalée et maintien terminal. Le banc régional
+Studio fait varier la longueur sur trois couloirs, puis la population
+sur huit passages, à résolution et largeur de tuile fixes. La précision
+est vérifiée à la destination, aux raccords ou par l'oracle du banc
+selon le contrat exercé. Le corpus associe du sol et du volume 3D dans
+les hôtes décrits. La navigation 2D, les entités Minecraft et le monde
+ouvert dynamique ont leurs propres critères.
+
+### Travail et octets
+
+Les compteurs des corridors à portée 512 et de la traversée native
+à 128 régions reproduisent les [mesures et plafonds T63](#reference-performance-thresholds).
+Les longueurs des guides à portée 512 sont de 551,363 unités et
+49 phases en Ground, et 766,828 unités et 193 phases en Volume.
+Les arrivées régionales sont confirmées avec restitution des fenêtres.
+Le banc de grande translation vérifie aussi une ancre à 1e-7 unité
+et le refus d'une hauteur effacée par l'arrondi.
+
+Le départ mixte utilise deux corps et des guides de cinq et six
+phases, avec 9 unités de temps simulé dans un créneau. Les deux
+arrivées ont une erreur de position mesurée de zéro, sous la
+tolérance hôte de 1e-7 unité. Le banc refuse une transaction qui
+dépasse son quota avant toute publication.
+
+| Mixte Studio | Mesure | Plafond du banc |
+| --- | ---: | ---: |
+| Construction Ground / Volume, crédits | 356 864 / 4 | 390 000 / 8 |
+| Planification / physique, crédits | 64 227 / 49 645 | 72 000 / 56 000 |
+| Monde PMR, pic / résidence, octets | 72 643 / 1 264 | 81 920 / 1 536 |
+| Parcours PMR, pic / résidence finale, octets | 153 722 / 151 354 | 180 224 pour le pic |
+| Fenêtre PMR, pic, octets | 131 136 | 139 264 |
+| Transaction, réserve, octets | 131 072 | quota du profil |
+
+La preuve de séparation mixte consomme 333 crédits dans la
+planification. La réserve de transaction appartient au pic de
+fenêtre, qui appartient au pic du parcours. La géométrie Ground
+retient 1 264 octets PMR. La géométrie Volume du banc tient
+dans ses données de contrôle et ne demande aucun octet PMR
+retenu. Les tailles de contrôle Ground et Volume sont de 272
+et 312 octets, et les descripteurs Volume représentent 12 octets.
+Les compteurs PMR ne couvrent que les allocations qui passent
+par ces ressources. Les entrées du banc, certains objets de
+contrôle et les métadonnées de l'allocateur relèvent du processus.
+
+| Banc régional Studio | Corps | Distance | Fenêtres au pic (o) | Détail partagé au pic (o) | PMR agrégé au pic (o) | Navigation / physique (crédits) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 3 | 5 | 2 016 | 198 600 | 367 624 | 2 920 145 / 2 565 |
+| Ground | 3 | 20 | 2 016 | 198 600 | 368 776 | 8 841 779 / 9 855 |
+| Ground | 8 | 20 | 5 376 | 198 600 | 420 976 | 9 437 420 / 36 712 |
+| Ground | 16 | 20 | 10 752 | 198 600 | 504 528 | 10 268 196 / 108 832 |
+| Volume | 3 | 5 | 1 152 | 208 | 172 196 | 4 606 / 3 966 |
+| Volume | 3 | 20 | 1 152 | 208 | 173 348 | 18 376 / 15 846 |
+| Volume | 8 | 20 | 3 072 | 208 | 229 808 | 53 993 / 57 808 |
+| Volume | 16 | 20 | 6 144 | 208 | 320 176 | 126 401 / 167 408 |
+
+Les huit variantes atteignent leurs buts à la position exacte,
+au repos et avec reçu terminal. Le détail partagé reste stable.
+À 16 corps, le garde-fou Ground T65 impose 16 384 octets aux
+fenêtres et 230 000 octets au pic régional, qui atteint 202 408
+octets dans ce banc. Le banc utilise une réserve de transaction
+de 131 072 octets, sous le quota agrégé de 8 Mio. Le refus
+sous quota réduit restitue toutes les fenêtres avant publication.
+
+### Temps observés
+
+AMD Ryzen 7 7735HS, Windows 11 build 26200 avec MinGW GCC 13.1.0,
+Linux sous WSL2 6.6.87.2 avec GCC 13.3.0. Les exécutables sont Debug.
+Chaque ligne donne la médiane [minimum–maximum] de trois processus
+en millisecondes. Les compteurs déterministes concordent entre les
+répétitions et les deux OS. La résolution de comptage CPU varie selon
+le système et peut atteindre la durée des scénarios très courts.
+
+| Banc | Windows écoulé | Windows CPU | Linux écoulé | Linux CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Studio mixte, 2 corps | 136,9 [132,7–169,3] | 125 [125–156,3] | 150 [140–170] | 130 [120–140] |
+| Studio Ground, 3 corps × 2 passages | 125,9 [123,8–158,8] | 125 [109,4–140,6] | 100 [100–150] | 80 [70–110] |
+| Studio Ground, 3 corps × 8 passages | 406,3 [402,9–498,4] | 406,3 [390,6–515,6] | 320 [300–360] | 300 [280–320] |
+| Studio Ground, 8 corps × 8 passages | 771,7 [757,8–857,2] | 765,6 [765,6–890,6] | 750 [640–760] | 730 [620–730] |
+| Studio Ground, 16 corps × 8 passages | 1276,6 [1274–1564,8] | 1265,6 [1265,6–1546,9] | 1240 [1120–1280] | 1200 [1110–1250] |
+| Studio Volume, 3 corps × 2 passages | 23,1 [20,9–29,6] | 15,6 [0–46,9] | 40 [30–40] | 10 [10–10] |
+| Studio Volume, 3 corps × 8 passages | 42,7 [42,6–45,1] | 31,3 [31,3–46,9] | 60 [50–70] | 30 [30–40] |
+| Studio Volume, 8 corps × 8 passages | 96,1 [88,5–107,6] | 78,1 [78,1–93,8] | 110 [100–140] | 80 [80–100] |
+| Studio Volume, 16 corps × 8 passages | 178,1 [168,8–182] | 171,9 [171,9–187,5] | 190 [180–270] | 160 [160–230] |
+| Natif Ground, 128 régions | 13934,1 [12526–14448,9] | 13875 [12406,3–14312,5] | 9910 [9570–10040] | 9900 [9620–9940] |
+| Natif Volume, 128 régions | 1042,6 [1023,5–1103,6] | 1031,3 [1015,6–1046,9] | 1090 [1090–1240] | 1080 [1080–1210] |
+
+Le corridor à portée 512 mesure la recherche et la préparation à
+l'intérieur du processus. Ground donne **2159,1 [2139,2–2161,6] ms** sous Windows
+et **1149 [1127,6–1314,5] ms** sous Linux. Volume donne **148,7 [134,7–149,6] ms**
+et **139,4 [137,8–140,6] ms**, respectivement. Le banc exécute plusieurs portées
+dans le même processus. Le CPU de l'ensemble vaut 10,766 s et
+7,220 s pour Ground, puis 0,813 s et 0,760 s pour Volume.
+
+Dans le banc mixte, la planification prend **43,2 [41,4–53,7] ms** sous Windows
+et **44,4 [41,7–46] ms** sous Linux. Les 83 appels de rejeu cumulent
+**76,4 [74–88,9] ms** et **80,6 [80,4–90,6] ms**, avec des appels
+les plus longs de **18,5 [18,3–22,9] ms** et **20,5 [19,9–23,2] ms**. Le chronométrage
+inclut la publication et les reçus. L'oracle et la lecture des
+rapports entre appels appartiennent au temps du processus.
+Les temps caractérisent cet hôte et ce corpus. Les plafonds
+de régression portent sur le travail et les octets.
+[Kalibera et Jones, répétitions](https://kar.kent.ac.uk/33611/) ·
+[Google Benchmark, agrégats](https://github.com/google/benchmark/blob/main/docs/user_guide.md)
+
+### Capture CPU bornée
+
+L'[archive des mesures et du FlameGraph](evidence/t88-mixed-calendar.zip)
+occupe 61 419 octets. Elle conserve les relevés Windows et Linux,
+les empreintes des binaires, le SVG et le manifeste de capture.
+La capture Linux rejoue 40 fois le même
+exécutable mixte Debug. `perf` 6.8.12 utilise `cpu-clock:u` à
+199 Hz et des piles DWARF de 4 096 octets. Les 1 051 échantillons
+représentent 5,281 s de poids CPU. Les traces brutes ont été
+retirées après vérification du SVG et de l'archive.
+
+Les piles contenant `SceneWorld::checkDomain` portent **65,18 %**
+du poids. Celles contenant `ForceMotion::bounds` en portent
+**49,38 %**, et `interval_detail::mul` **40,15 %**. Ces poids
+inclusifs se recouvrent. Une trame sans symbole figure dans
+97,43 % du poids. Le profil localise donc la chaîne de validation
+des bornes, avec une couverture incomplète des ancêtres.
+[Gregg, lecture des poids inclusifs](https://www.brendangregg.com/flamegraphs.html)
+
+Les 18 CTests ciblés passent sur chacun des deux OS. Les deux
+arguments régionaux hors corpus sont refusés sur Windows et Linux.
+Les bancs mixte et régional court passent sous ASan et UBSan Linux.
+[Commandes et périmètre](../tools/test/DEVELOPMENT.md)
+
 <a id="regional-mixed-coverage"></a>
 
 ## Relais régional entre domaines et couverture perdue — T19e/D96

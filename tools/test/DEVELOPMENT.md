@@ -1,5 +1,38 @@
 # Validation pendant la conception de la refonte
 
+Pour l'enveloppe T88, réutiliser les arbres Debug Windows/Linux
+et reconstruire `rgn.long-distance-contracts`,
+`rgn.native-regional-contracts`, `rgn.studio-coordinated` et
+`rgn.studio-force-regional`. Mesurer les deux plateformes l'une
+après l'autre, sans compilation ni profilage en parallèle.
+
+- `rgn.long-distance-contracts profile <ground|volume> 3` donne
+  trois mesures internes. Retenir les lignes à portée 512.
+- `rgn.native-regional-contracts profile <ground|volume> 128`
+  et `rgn.studio-coordinated mixed-joint-profile` se rejouent
+  trois fois par processus indépendant.
+- `rgn.studio-force-regional profile-course <ground|volume> <3|8|16> <2|8>`
+  se rejoue trois fois pour les paires (3, 2), (3, 8), (8, 8) et
+  (16, 8). Les arguments hors corpus sont refusés.
+
+Sous Linux, relever temps écoulé, temps utilisateur et système avec
+`/usr/bin/time -f 'wall_s=%e user_s=%U system_s=%S rss_kib=%M'`.
+Sous Windows, chronométrer le processus avec `Stopwatch` et relever
+`Process.TotalProcessorTime` après la sortie, en conservant son handle.
+Le profil CPU séparé rejoue 40 fois `mixed-joint-profile` dans un
+dossier temporaire borné. Voir
+[l'enveloppe et le manifeste](../../docs/kernel.md#measured-navigation-envelope).
+
+Cibler les expressions CTest suivantes dans leurs arbres respectifs.
+
+- Kernel `^rgn[.](long-distance-(ground|volume|coverage|resources)|native-regional-(scale-(ground|volume)|far-(precision|refused)|resources))$`.
+- Studio `^rgn[.]studio-(coordinated-mixed-joint-(profile|timing|decimal|transaction|hold-conflict)|force-regional-joint-course-(scale-(ground|volume|conflict)|quota))$`.
+
+Vérifier le code de sortie 2 de `profile-course ground 17 8` et
+`profile-course volume 3 128`. Sous ASan et UBSan Linux, rejouer
+`mixed-joint-profile` et `profile-course ground 3 2` avec les
+cibles Studio instrumentées.
+
 Pour le calendrier des guides mixtes décalés T87, reconstruire
 `rgn.studio-coordinated`, `rgn.studio-force-regional`,
 `rgn.studio-journey`, `rgn.studio-force` et `rgn.studio-settings`.

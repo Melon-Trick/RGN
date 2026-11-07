@@ -559,8 +559,13 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   attend l'arrêt confirmé après un préfixe appliqué, puis repart au même
   instant depuis la pose observée. Les départs après freinage avec changement
   de pose ou d'heure et les autres hôtes restent à qualifier.
-- [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
+- [x] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
+  L'[enveloppe T88](docs/kernel.md#measured-navigation-envelope) fixe les
+  plafonds déterministes du corpus et caractérise les temps Debug sur
+  les deux OS. Elle couvre 2 044 unités en natif, deux corps en mixte
+  et jusqu'à 16 corps sur le banc régional Studio. Le FlameGraph et
+  les mesures répétées sont archivés avec leur périmètre.
   Les [seuils T63](docs/kernel.md#reference-performance-thresholds)
   vérifient les coûts par propriétaire du corridor à 512, de deux trajets
   régionaux à 2 044 unités et de trois corps sur huit passages.

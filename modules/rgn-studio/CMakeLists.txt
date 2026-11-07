@@ -176,6 +176,7 @@ if(BUILD_TESTING)
                      mixed-itineraries mixed-itineraries-reorder mixed-itineraries-blocked
                      mixed-itineraries-slots mixed-itineraries-transaction
                      mixed-joint mixed-joint-crossing mixed-joint-timing mixed-joint-decimal
+                     mixed-joint-profile
                      mixed-joint-transaction mixed-joint-edit mixed-joint-hold-conflict
                      timeline-junction timeline-conflict timeline-quota timeline-clock
                      ground-crossing ground-interruption ground-refusals ground-edits

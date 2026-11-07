@@ -12,6 +12,7 @@
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
+#include <charconv>
 #include <cstdio>
 #include <string_view>
 
@@ -2024,10 +2025,13 @@ void compareTripleCourses() {
 rgn::studio::RegionalPassageReport scaledCourse(rgn::studio::SceneDomain domain,
                                                 std::size_t members,
                                                 std::optional<std::size_t> jointLimit = {},
-                                                bool conflict = false) {
+                                                bool conflict = false,
+                                                std::optional<std::size_t> passages = {}) {
     using namespace rgn::studio;
     const bool ground = domain == SceneDomain::ground;
     auto demo = regionalPassageSettings(domain, true);
+    if (passages)
+        demo.passages = *passages;
     const auto first = demo.lanes.front().spawn;
     demo.lanes.clear();
     demo.lanes.reserve(members);
@@ -2179,6 +2183,10 @@ rgn::studio::RegionalPassageReport scaledCourse(rgn::studio::SceneDomain domain,
                 static_cast<unsigned long long>(report.admissionProof.rootBounds),
                 static_cast<unsigned long long>(report.admissionProof.neighborhood),
                 static_cast<unsigned long long>(report.admissionProof.sweeps));
+    if (passages)
+        std::printf("scaled-profile distance=%g arrival_error=0 transaction_bytes=%zu\n",
+                    demo.passageStride.length() * static_cast<double>(demo.passages),
+                    options.transactionBytes);
     return report;
 }
 
@@ -2193,8 +2201,7 @@ void compareScaledCourses(rgn::studio::SceneDomain domain) {
                 && eight.peakResidentBytes < sixteen.peakResidentBytes,
             "shared tile detail remains stable while the live body windows grow");
     if (domain == rgn::studio::SceneDomain::ground)
-        require(sixteen.peakResidentBytes <= 16 * 1024
-                    && sixteen.peakRegionalBytes <= 230'000,
+        require(sixteen.peakResidentBytes <= 16 * 1024 && sixteen.peakRegionalBytes <= 230'000,
                 "shared Ground samples stay under the reference window and aggregate ceilings");
     scaledCourse(domain, 16, eight.peakResidentBytes);
 }
@@ -3609,6 +3616,27 @@ void regionalAvailability(std::string_view scenario) {
 
 int main(int argc, char** argv) {
     try {
+        if (argc == 5 && std::string_view(argv[1]) == "profile-course") {
+            const std::string_view domain = argv[2], bodies = argv[3], length = argv[4];
+            std::size_t members{}, passages{};
+            const auto bodyCount =
+                std::from_chars(bodies.data(), bodies.data() + bodies.size(), members);
+            const auto passageCount =
+                std::from_chars(length.data(), length.data() + length.size(), passages);
+            if ((domain != "ground" && domain != "volume") || bodyCount.ec != std::errc{}
+                || bodyCount.ptr != bodies.data() + bodies.size() || passageCount.ec != std::errc{}
+                || passageCount.ptr != length.data() + length.size()
+                || (members != 3 && members != 8 && members != 16)
+                || (passages != 2 && passages != 8))
+                return 2;
+            scaledCourse(domain == "ground" ? rgn::studio::SceneDomain::ground
+                                            : rgn::studio::SceneDomain::volume,
+                         members,
+                         {},
+                         false,
+                         passages);
+            return 0;
+        }
         if (argc != 2)
             return 2;
         const std::string_view name = argv[1];

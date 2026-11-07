@@ -57,8 +57,18 @@ profil. La capture identifie où le CPU travaille. Les mesures répétées
 4. Le profil CPU est borné et documenté. Les compteurs et les
    répétitions reposent sur la même version des exécutables.
 
-### Prochaine action
+### Validation et prochaine action
 
-Inventorier les compteurs des bancs T63, T64 et T87, puis vérifier
-les binaires et outils de profilage déjà installés. Choisir les
-comparaisons qui manquent et mesurer après compilation.
+Les quatre catégories du corpus sont mesurées sur les deux arbres
+Debug x64 existants. Les compteurs de travail et d'octets concordent
+entre plateformes. Les plafonds mixte, les seuils T63 et les limites
+du banc régional portent sur des compteurs déterministes. La latence
+et le CPU sont caractérisés par plateforme.
+
+Les 18 CTests ciblés passent sur chacun des deux OS. Deux bancs
+instrumentés passent sous ASan et UBSan Linux. La capture mixte
+compte 1 051 échantillons et le paquet de preuve occupe 61 419
+octets, sans traces brutes. [Résultats](docs/kernel.md#measured-navigation-envelope)
+
+Archiver la tâche et ouvrir l'essai de réduction du coût des bornes
+de trajectoire identifié par le profil.

@@ -5,6 +5,7 @@
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -506,8 +507,9 @@ void staggeredTimeline(TimelineCase scenario) {
             "both final receipts settle under the original grants");
 }
 
-void jointMixed(JointMixedCase scenario) {
+void jointMixed(JointMixedCase scenario, bool profile = false) {
     using simulation::force_detail::sameObservation;
+    using Clock = std::chrono::steady_clock;
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;
     auto& memory = *std::pmr::new_delete_resource();
@@ -539,8 +541,12 @@ void jointMixed(JointMixedCase scenario) {
         return pair;
     };
     options.mixedPorts = {ports(-1., definition.goal.z), ports(1., secondGoalZ)};
-    PreviewScene scene(definition, {ground, volume}, {1, 1}, memory);
-    CoordinatedJourney journey(scene, settings, options, memory);
+    QuotaResource worldMemory(std::numeric_limits<std::size_t>::max(), memory);
+    QuotaResource journeyMemory(std::numeric_limits<std::size_t>::max(), memory);
+    const auto worldStarted = Clock::now();
+    PreviewScene scene(definition, {ground, volume}, {1, 1}, profile ? worldMemory : memory);
+    const auto worldTime = Clock::now() - worldStarted;
+    CoordinatedJourney journey(scene, settings, options, profile ? journeyMemory : memory);
     if (scenario == JointMixedCase::edit) {
         const auto before = journey.observations();
         // The common port loses support. Both bodies keep their own ports.
@@ -557,9 +563,11 @@ void jointMixed(JointMixedCase scenario) {
                     "the mixed edit preserves both poses and their clock");
     }
     const auto initial = journey.observations();
+    const auto planningStarted = Clock::now();
     require(journey.plan(), "request both configured mixed routes");
     for (unsigned step = 0; step < 4000 && journey.phase() == JourneyPhase::planning; ++step)
         journey.step();
+    const auto planningTime = Clock::now() - planningStarted;
     const auto planned = journey.report();
     const std::array routes{journey.prepared(0), journey.prepared(1)};
     if (planned.phase != JourneyPhase::ready || !routes[0] || !routes[1]
@@ -617,10 +625,26 @@ void jointMixed(JointMixedCase scenario) {
     const auto longer = 1U - shorter;
     const auto& envelope = definition.body.envelope();
     const auto extent = envelope.maximum() - envelope.minimum();
+    Clock::duration executionTime{}, maximumStepTime{};
+    unsigned steps{};
+    const auto tick = [&] {
+        if (!profile) {
+            journey.step();
+            return;
+        }
+        // O(1) timestamps and counters. Keep one aggregate and the maximum
+        // rather than recording a sample for every simulated step.
+        const auto start = Clock::now();
+        journey.step();
+        const auto time = Clock::now() - start;
+        executionTime += time;
+        maximumStepTime = std::max(maximumStepTime, time);
+        ++steps;
+    };
     for (unsigned step = 0; step < 2000 && journey.phase() != JourneyPhase::arrived
                             && journey.phase() != JourneyPhase::failed;
          ++step) {
-        journey.step();
+        tick();
         const auto report = journey.report();
         const auto actual = journey.observations();
         const auto delta = actual[0].state.position - actual[1].state.position;
@@ -661,10 +685,10 @@ void jointMixed(JointMixedCase scenario) {
         if (!deferred && ((scenario == JointMixedCase::travel && bothAirborne) || junction)) {
             const auto member = junction && firstChanged ? 0U : 1U;
             require(journey.deferNextReceipt(member), "withhold the selected mover's receipt");
-            journey.step();
+            tick();
             const auto applied = journey.observations();
             const auto pending = journey.report();
-            journey.step();
+            tick();
             const auto held = journey.observations();
             require(!journey.released() && sameObservation(applied[0], held[0])
                         && sameObservation(applied[1], held[1])
@@ -694,16 +718,67 @@ void jointMixed(JointMixedCase scenario) {
                 && std::abs(final.observations[0].time - initial[0].time - duration)
                        <= settings.execution.timeTolerance,
             "both routes reach their destinations on their certified calendar");
+    double maximumError{};
     for (std::size_t member = 0; member < goals.size(); ++member) {
         const auto& arrival = final.observations[member];
         const auto& receipt = final.receipts[member];
+        const auto error = (arrival.state.position - definition.origin - goals[member]).length();
+        maximumError = std::max(maximumError, error);
         require(final.completedPhases[member] == counts[member] && arrival.state.support
-                    && (arrival.state.position - definition.origin - goals[member]).length()
-                           <= settings.execution.positionTolerance
-                    && receipt && receipt->observation
-                    && sameObservation(*receipt->observation, arrival)
+                    && error <= settings.execution.positionTolerance && receipt
+                    && receipt->observation && sameObservation(*receipt->observation, arrival)
                     && (sequential || receipt->execution == grants[member]),
                 "each terminal receipt belongs to the observed destination");
+    }
+    if (profile) {
+        const auto milliseconds = [](Clock::duration elapsed) {
+            return std::chrono::duration<double, std::milli>(elapsed).count();
+        };
+        const auto& groundStats = scene.ground().statistics;
+        const auto& volumeStats = scene.volume().statistics;
+        // Corpus ceilings for this exact geometry and two staggered guides.
+        // CPU and latency stay observational and do not gate CTest.
+        require(groundStats.work <= 390'000 && volumeStats.work <= 8 && final.planningWork <= 72'000
+                    && final.physicalWork <= 56'000 && worldMemory.peak() <= 80 * 1024
+                    && worldMemory.resident() <= 1'536 && journeyMemory.peak() <= 176 * 1024
+                    && final.peakWindowBytes <= 136 * 1024,
+                "the measured mixed fixture stays within its deterministic work and byte ceilings");
+        std::printf("mixed-profile members=%zu phases=%zu/%zu slots=%zu steps=%u simulated=%g "
+                    "error=%.17g tolerance=%.17g ground_work=%llu volume_work=%llu "
+                    "planning_work=%llu physical_work=%llu separation_work=%llu\n",
+                    final.memberCount,
+                    counts[0],
+                    counts[1],
+                    final.settledSlots,
+                    steps,
+                    duration,
+                    maximumError,
+                    settings.execution.positionTolerance,
+                    static_cast<unsigned long long>(groundStats.work),
+                    static_cast<unsigned long long>(volumeStats.work),
+                    static_cast<unsigned long long>(final.planningWork),
+                    static_cast<unsigned long long>(final.physicalWork),
+                    static_cast<unsigned long long>(final.checkWork.separation));
+        std::printf("mixed-memory ground=%zu volume=%zu ground_control=%zu volume_control=%zu "
+                    "volume_descriptor=%zu world_peak=%zu world_live=%zu "
+                    "journey_peak=%zu journey_live=%zu window_peak=%zu transaction_bytes=%zu\n",
+                    groundStats.retainedBytes,
+                    volumeStats.retainedBytes,
+                    groundStats.controlBytes,
+                    volumeStats.controlBytes,
+                    volumeStats.descriptorBytes,
+                    worldMemory.peak(),
+                    worldMemory.resident(),
+                    journeyMemory.peak(),
+                    journeyMemory.resident(),
+                    final.peakWindowBytes,
+                    options.transactionBytes);
+        std::printf(
+            "mixed-time world_ms=%.3f planning_ms=%.3f execution_ms=%.3f max_step_ms=%.3f\n",
+            milliseconds(worldTime),
+            milliseconds(planningTime),
+            milliseconds(executionTime),
+            milliseconds(maximumStepTime));
     }
 }
 
@@ -2590,6 +2665,8 @@ int main(int argc, char** argv) {
             jointMixed(JointMixedCase::crossing);
         else if (mode == "mixed-joint-timing")
             jointMixed(JointMixedCase::timing);
+        else if (mode == "mixed-joint-profile")
+            jointMixed(JointMixedCase::timing, true);
         else if (mode == "mixed-joint-decimal")
             jointMixed(JointMixedCase::timingDecimal);
         else if (mode == "mixed-joint-hold-conflict")

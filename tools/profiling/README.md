@@ -43,6 +43,12 @@ plafond de taille de fichier. La résolution des symboles peut prendre
 plus d'une minute sur un arbre monté depuis Windows. Le SVG et le
 manifeste sont conservés sous 256 Kio, les traces brutes sont retirées.
 
+La [capture T88](../../docs/kernel.md#measured-navigation-envelope)
+emploie les mêmes plafonds pour 40 processus
+`rgn.studio-coordinated mixed-joint-profile`. Le manifeste indique
+le binaire, la révision de FlameGraph, le nombre d'échantillons
+et les poids inclusifs. Les mesures de temps répétées sont séparées.
+
 Le futur profilage mesure aussi allocations, mémoire retenue et pic ; le kit
 conserve notamment heaptrack, Tracy, Bloaty et les outils complémentaires.
 Une flamme n’est pas une mesure de mémoire ou une preuve de gain de bout en bout.
