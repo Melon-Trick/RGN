@@ -5,57 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T52 — Proposer des sous-groupes automatiquement sous quota
+## Tâche courante — T53 — Éviter les préparations physiques redondantes par état
 
 ### Contexte et exigences
 
-[T51](docs/studio.md#studio-bounded-subgroups) valide une liste
-de propositions déclarées et un trajet Volume plus court.
-Le pilote appelle encore le calendrier avec une liste vide
-dans ses scénarios habituels. U02 et U07 demandent de rendre
-cette composition accessible sans obliger l'hôte à connaître
-d'avance l'ordre de passage.
+[T52](docs/studio.md#studio-automatic-subgroups) propose des
+sous-groupes sous quota. Sur le croisement Volume, elle obtient
+deux créneaux comme la liste déclarée mais consomme 1 269
+crédits de navigation supplémentaires. Pour chaque proposition,
+le pilote reconstruit le même instantané d'observations du même
+état et prépare de nouveau les phases individuelles communes.
+U02, U07 et U18 demandent de préserver séparation et maîtrise
+des ressources.
 
-### P01 — Comparer une politique bornée aux propositions déclarées
+### P01 — Comparer la préparation à la demande à un partage local
 
-Évaluer une génération déterministe de propositions à partir
-des routes et des conflits observables sous un quota explicite.
-Réutiliser l'identité de créneau et les preuves T51. Les
-propositions servent à la recherche. Le mouvement et le maintien
-restent soumis à l'admission physique complète et aux reçus.
+Attribuer le coût des propositions supplémentaires aux phases,
+à l'instantané et à la séparation. Évaluer un partage limité à
+un état du calendrier, avec révision, corps, mouvement, horloge
+et progression identiques. Comparer calcul à la demande, préparation
+anticipée de tous les choix et mémorisation paresseuse sous plafond.
+Le partage local peut réduire le travail au prix d'une résidence
+plus longue. Une table couvrant toute la recherche augmente la
+rétention et complexifie l'invalidation.
 
-Comparer l'ordre individuel, les sous-groupes déclarés et une
-sélection automatique bornée sur les mêmes scènes. Une recherche
-exhaustive des ensembles ferait croître les essais trop vite.
-Comparer une génération bornée par cardinalité à une sélection
-informée par les conflits. Une sélection tronquée peut perdre
-des solutions. Distinguer l'épuisement de la politique d'une
-preuve d'impossibilité sur toutes les combinaisons.
-[Standley](https://trevorstandley.com/papers/Standley_AAAI10.pdf) ·
-[Li et al.](https://arxiv.org/abs/2005.07371) ·
-[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
-
-LaCAM explore les successeurs progressivement et M* limite
-l'expansion couplée aux interactions. Ces deux approches
-travaillent sur des graphes et ne fournissent pas la preuve
-physique du déplacement ou du maintien propre à RGN.
-[Okumura, LaCAM](https://arxiv.org/abs/2211.13432) ·
-[Wagner et Choset, M*](https://people.ucsc.edu/~dmilutin/IROS/Book/Wagner_Choset.pdf)
+Le partage concerne la préparation des entrées. Une combinaison
+différente conserve sa preuve de séparation. L'admission utilise
+toujours les observations fraîches et les reçus existants.
+[Standley, décomposition des actions jointes](https://trevorstandley.com/papers/Standley_AAAI10.pdf) ·
+[Bohlin et Kavraki, contrôles physiques à la demande](https://kavrakilab.rice.edu/publications/bohlin-kavraki2000path-planning-using.html) ·
+[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ### Critères de fin
 
-1. Produire des propositions reproductibles dans les limites
-   de travail et de mémoire configurées.
-2. Exécuter des parcours où elles changent le créneau admis,
-   avec les mêmes validations et reçus que T51.
-3. Exposer les cas de couverture incomplète, de conflit,
-   de quota et de révision périmée.
-4. Comparer la qualité du calendrier, le travail et le pic
-   mémoire aux références. Rejouer les régressions directes.
+1. Mesurer les coûts séparés sur le banc T52 et sur un
+   parcours de régression à choix réduit. Si l'écart de CPU est
+   mesurable, capter un profil borné dans l'arbre de test existant.
+2. Réduire la préparation redondante sous un plafond de mémoire
+   et de travail explicite. Comparer le coût total et les pics.
+3. Vérifier qu'un nouvel état, une nouvelle révision ou un quota
+   ne peut réutiliser une preuve périmée. Conserver la séparation
+   de la combinaison, les reçus et l'arrivée observée.
+4. Rejouer les contrats ciblés Windows/Linux et les cas
+   modifiés sous ASan/UBSan.
 
 ### Prochaine action
 
-Identifier où les routes préparées et les limites de
-séparation sont disponibles ensemble. Mesurer le coût
-d'une politique de proposition sur le corpus T51 avant
-d'élargir sa cardinalité.
+Identifier la durée de vie des observations et des phases
+pendant une expansion. Comparer leur coût de construction à
+celui des contrôles de séparation avant de choisir la frontière
+du partage.
