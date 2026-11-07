@@ -5,6 +5,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Proposal;
 import rgn.GroundExecution.Receipt;
@@ -26,6 +27,7 @@ import rgn.internal.ffm.RgnRepairReport;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSessionAdmissionReport;
 import rgn.internal.ffm.RgnSessionPath;
+import rgn.internal.ffm.RgnSessionPathStep;
 import rgn.internal.ffm.RgnSessionReport;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -46,6 +48,9 @@ public class NavigationSession implements AutoCloseable {
 
     public record PathCopy(Status status, Revision source, Revision graph, Revision request, long states) {}
 
+    /** The incoming action is absent at the path root. */
+    public record PathStep(long state, OptionalLong action) {}
+
     public record Departure(Revision source, Revision graph, Revision fromRequest, Revision request,
                             long initial, long work) {
         public Departure {
@@ -54,6 +59,8 @@ public class NavigationSession implements AutoCloseable {
             }
         }
     }
+
+    public record StoppedDeparture(Departure departure, Observation observation, OptionalLong connector) {}
 
     private final Plan plan;
     private final GroundExecution execution;
@@ -179,27 +186,53 @@ public class NavigationSession implements AutoCloseable {
      * covers Java transfer and native scratch. The supplied array is untouched on refusal.
      */
     public PathCopy copyPath(long[] states, long maximumBytes) {
+        return copyPath(Objects.requireNonNull(states), null, maximumBytes);
+    }
+
+    /**
+     * Copy IDs and incoming actions under the same planning grant and transfer limit.
+     * The limit covers wire storage and native scratch. The resulting Java records
+     * belong to the caller and are bounded by the supplied array length.
+     */
+    public PathCopy copyPathSteps(PathStep[] steps, long maximumBytes) {
+        return copyPath(null, Objects.requireNonNull(steps), maximumBytes);
+    }
+
+    private PathCopy copyPath(long[] states, PathStep[] steps, long maximumBytes) {
         if (maximumBytes < 0) {
             throw new IllegalArgumentException("Negative path transfer limit");
         }
         plan.enterNative();
         try (var call = Arena.ofConfined()) {
-            long transfer = JAVA_LONG.byteSize() * states.length;
-            int capacity = transfer <= maximumBytes ? states.length : 0;
-            var data = capacity == 0 ? MemorySegment.NULL : call.allocate(JAVA_LONG, capacity);
+            boolean withActions = steps != null;
+            int length = withActions ? steps.length : states.length;
+            long stride = withActions ? RgnSessionPathStep.sizeof() : JAVA_LONG.byteSize();
+            long transfer = stride * length;
+            int capacity = transfer <= maximumBytes ? length : 0;
+            var data = capacity == 0 ? MemorySegment.NULL
+                : withActions ? RgnSessionPathStep.allocateArray(capacity, call)
+                              : call.allocate(JAVA_LONG, capacity);
             var output = RgnSessionPath.allocate(call);
-            var status = Status.fromWire(RgnNative.rgnSessionCopyPath(plan.handle(), data, capacity,
-                capacity == 0 ? 0 : maximumBytes - transfer, output));
+            long scratch = capacity == 0 ? 0 : maximumBytes - transfer;
+            var status = Status.fromWire(withActions
+                ? RgnNative.rgnSessionCopyPathSteps(plan.handle(), data, capacity, scratch, output)
+                : RgnNative.rgnSessionCopyPath(plan.handle(), data, capacity, scratch, output));
             checkAccess(status);
             long count = RgnSessionPath.states(output);
             if (status == Status.READY) {
                 if (count < 0 || count > capacity) {
                     throw new LinkageError("RGN path size exceeds the supplied capacity");
                 }
-                // O(N) readback for N copied IDs. The native result is complete
-                // before mutating the caller's array.
-                for (int index = 0; index < count; index++) {
-                    states[index] = data.getAtIndex(JAVA_LONG, index);
+                // O(N) readback for N complete steps. The optional action form
+                // owns N Java records in the caller's output, outside wire bytes.
+                if (withActions) {
+                    for (int index = 0; index < count; index++) {
+                        steps[index] = SessionWire.pathStep(RgnSessionPathStep.asSlice(data, index));
+                    }
+                } else {
+                    for (int index = 0; index < count; index++) {
+                        states[index] = data.getAtIndex(JAVA_LONG, index);
+                    }
                 }
             }
             return new PathCopy(status, GroundWire.revision(RgnSessionPath.source(output)),
@@ -216,6 +249,19 @@ public class NavigationSession implements AutoCloseable {
         try (var call = Arena.ofConfined()) {
             var output = RgnRepairReport.allocate(call);
             int status = RgnNative.rgnSessionReanchor(plan.handle(), SessionWire.departure(call, departure), output);
+            return repairResult(status, output);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** Prepare a new episode from a confirmed, unowned stop and optional incident action. */
+    public Repair reanchorFromStop(StoppedDeparture departure) {
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            var output = RgnRepairReport.allocate(call);
+            int status = RgnNative.rgnSessionReanchorFromStop(plan.handle(),
+                SessionWire.stoppedDeparture(call, departure), output);
             return repairResult(status, output);
         } finally {
             plan.leaveNative();

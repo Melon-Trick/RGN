@@ -612,6 +612,11 @@ emprunté pendant la construction et le reçu en attente.
 Pour T72, rejouer ces mêmes contrats avec les trois stratégies.
 Vérifier les refus de stratégie et de sortie, la provenance des
 IDs, le départ mobile exact et l'admission après changement.
+Pour T73, rejouer ce périmètre et les cas du noyau
+`^rgn[.]navigation-session-stop-(canonical|connector|refresh)$`
+sur Windows et Linux x64. Dans Volume, vérifier la copie bornée
+des actions, les refus après arrêt incertain ou périmé, puis la
+reprise avec ou sans connecteur jusqu'à l'arrivée observée.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

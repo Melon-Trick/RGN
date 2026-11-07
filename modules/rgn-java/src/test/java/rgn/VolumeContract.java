@@ -11,6 +11,7 @@ import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Event;
 import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Validation;
 import rgn.GroundPlanner.Phase;
@@ -27,6 +28,8 @@ import rgn.GroundRequest.State;
 import rgn.GroundRequest.Vec3;
 import rgn.GroundSession.Change;
 import rgn.NavigationSession.Departure;
+import rgn.NavigationSession.PathStep;
+import rgn.NavigationSession.StoppedDeparture;
 import rgn.NavigationSession.Strategy;
 
 import static rgn.ExecutionDriver.SAMPLE_WORK;
@@ -57,6 +60,8 @@ public final class VolumeContract {
         for (var strategy : Strategy.values()) {
             incremental(planner, strategy);
         }
+        resumeFromStop(planner, false);
+        resumeFromStop(planner, true);
     }
 
     private static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
@@ -418,6 +423,116 @@ public final class VolumeContract {
         var proposal = session.propose(host.current, STEP);
         require(proposal.command().isEmpty() && proposal.report().authority() == Authority.FREE
             && proposal.report().arrival().isEmpty(), "noncanonical observation cannot begin mobile route");
+    }
+
+    private static void resumeFromStop(VolumePlanner planner, boolean connector) {
+        var base = fixture(1024, 1 << 20, GOAL);
+        var start = new State(START.position(), ZERO, START.support(), START.hostState());
+        var request = new VolumeRequest(base.world(), base.request(), base.body(), base.domain(), base.gravity(),
+            start, base.goal(), base.variants(), base.moves(), base.settings(), base.limits());
+        var input = new VolumePlanner.SessionInput(request, new Revision(30, 1), new Revision(40, 1), 1 << 20, 3);
+        var world = new Host();
+        long work = 4_000_000;
+        try (var session = planner.openSession(input, Strategy.D_STAR_LITE, world, world::validate)) {
+            var planned = finish(session, Status.READY);
+            var shortOutput = new PathStep[1];
+            var required = session.copyPathSteps(shortOutput, 1 << 20);
+            require(required.status() == Status.MEMORY_LIMIT && required.states() == 2 && shortOutput[0] == null,
+                "short path step output is unchanged");
+            var steps = new PathStep[2];
+            var path = session.copyPathSteps(steps, 1 << 20);
+            require(path.status() == Status.READY && path.states() == 2
+                && path.source().equals(planned.source()) && path.graph().equals(planned.graph())
+                && path.request().equals(planned.request()) && steps[0].state() == 0 && steps[0].action().isEmpty()
+                && steps[1].state() == 1 && steps[1].action().isPresent(), "complete path with action provenance");
+
+            var host = new ExecutionDriver(request.body(), request.world(), start);
+            require(session.admit(EXECUTION, work).committed(), "admit original route");
+            var begin = session.propose(host.current, STEP).command().orElseThrow();
+            session.acknowledge(host.apply(begin, null));
+            if (connector) {
+                advanceObserved(session, host);
+            }
+            session.requestInterruption();
+            var stop = session.propose(host.current, STEP).command().orElseThrow();
+            require(stop.kind() == CommandKind.INTERRUPT, "issue physical stop");
+            var applied = host.apply(stop, null);
+            var stopped = host.current;
+            require(stopped.state().equals(start) != connector, "stop at requested canonical or off-graph state");
+            var next = new Revision(2, 2);
+            var departure = new Departure(path.source(), path.graph(), path.request(), next, steps[0].state(), work);
+            var noConnector = new StoppedDeparture(departure, stopped, OptionalLong.empty());
+            var unknown = new Receipt(stop.execution(), stop.sequence(), Disposition.UNKNOWN,
+                Issue.NONE, Status.READY, Optional.empty());
+            require(session.acknowledge(unknown).authority() == Authority.UNKNOWN, "stop authority is uncertain");
+            var busy = session.reanchorFromStop(noConnector);
+            require(busy.status() == Status.REFUSED && !busy.committed()
+                && busy.disposition() == GroundSession.Disposition.BUSY, "uncertain stop retains authority");
+            var confirmed = session.acknowledge(applied);
+            require(confirmed.phase() == GroundExecution.Phase.INTERRUPTED && confirmed.authority() == Authority.FREE,
+                "receipt confirms release");
+            var stale = new Observation(stopped.body(), stopped.source(), stopped.version() - 1, stopped.time(),
+                stopped.state(), stopped.owner());
+            require(session.reanchorFromStop(new StoppedDeparture(departure, stale, OptionalLong.empty())).status()
+                == Status.STALE, "older observation cannot confirm the stop");
+
+            var action = connector ? steps[1].action() : OptionalLong.empty();
+            if (connector) {
+                var missing = session.reanchorFromStop(noConnector);
+                require(missing.status() == Status.UNSUPPORTED && !missing.committed()
+                    && missing.disposition() == GroundSession.Disposition.RESTART_REQUIRED,
+                    "off-graph stop requires a connector");
+                var incompatible = session.reanchorFromStop(new StoppedDeparture(departure, stopped,
+                    OptionalLong.of(-1)));
+                require(incompatible.status() != Status.READY && !incompatible.committed(),
+                    "unknown action cannot change the departure");
+            }
+            var emptyGrant = new Departure(path.source(), path.graph(), path.request(), next, steps[0].state(), 0);
+            var limited = session.reanchorFromStop(new StoppedDeparture(emptyGrant, stopped, action));
+            require(limited.status() == Status.WORK_LIMIT && !limited.committed(), "resumption requires explicit work");
+            var moved = session.reanchorFromStop(new StoppedDeparture(departure, stopped, action));
+            require(moved.status() == Status.READY && moved.committed() && moved.work() > 0
+                && moved.session().graph().equals(path.graph()), "adopt same-graph resumption");
+            var resumed = finish(session, Status.READY);
+            var first = session.phase(0).orElseThrow();
+            require(resumed.plan().phases() == (connector ? 2 : 1) && first.initial().equals(stopped.state())
+                && first.terminal().equals(connector ? start : GOAL), "resumption exposes its exact physical prefix");
+            observedResumption(session, host, resumed, work, connector);
+        }
+        System.out.println("PASS Java Volume observed stop with connector=" + connector);
+    }
+
+    private static GroundExecution.Report advanceObserved(NavigationSession session, ExecutionDriver host) {
+        var command = session.propose(host.current, STEP).command().orElseThrow();
+        if (command.kind() == CommandKind.TRANSITION) {
+            require(near(host.current.state().position(), command.phase().initial().position())
+                && near(host.current.state().velocity(), command.phase().initial().velocity()),
+                "body observes resumption junction");
+        }
+        GroundExecution.References references = null;
+        if (command.kind() == CommandKind.ADVANCE) {
+            var sample = session.samplePending(command.sequence(), command.before().source(), SAMPLE_WORK);
+            require(sample.status() == Status.READY && sample.work() > 0 && sample.work() <= SAMPLE_WORK,
+                "bounded sampling through resumed authority");
+            references = sample.references().orElseThrow();
+        }
+        return session.acknowledge(host.apply(command, references));
+    }
+
+    private static void observedResumption(NavigationSession session, ExecutionDriver host,
+                                           GroundSession.Report resumed, long work, boolean connector) {
+        var admission = session.admit(new Revision(5, 2), work);
+        require(admission.committed(), "explicit replacement authority");
+        var active = admission.execution().orElseThrow();
+        long tickLimit = (long) (resumed.plan().duration() / STEP) + resumed.plan().phases() + 1;
+        for (long tick = 0; tick < tickLimit && active.phase() != GroundExecution.Phase.COMPLETED; ++tick) {
+            active = advanceObserved(session, host);
+        }
+        var arrival = active.arrival().orElseThrow();
+        require(active.phase() == GroundExecution.Phase.COMPLETED && active.authority() == Authority.FREE
+            && arrival.equals(host.current) && arrival.owner().isEmpty()
+            && near(arrival.state().position(), GOAL.position()) && near(arrival.state().velocity(), GOAL.velocity()),
+            "resumption confirms the actual released arrival with connector=" + connector);
     }
 
     private static GroundSession.Report finish(NavigationSession session, Status expected) {

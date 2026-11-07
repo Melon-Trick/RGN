@@ -24,6 +24,7 @@ final class ExecutionDriver {
 
     Observation current;
     int effects;
+    private Revision lastExecution;
     private long lastSequence;
 
     ExecutionDriver(long body, Revision world, State start) {
@@ -41,6 +42,12 @@ final class ExecutionDriver {
             && !command.before().source().equals(current.source())) {
             return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
                 Issue.MOVEMENT_FAILURE, Status.STALE, Optional.of(current));
+        }
+        if (!command.execution().equals(lastExecution)) {
+            check(command.kind() == CommandKind.BEGIN && current.owner().isEmpty(),
+                "new effect sequence requires a released body");
+            lastExecution = command.execution();
+            lastSequence = 0;
         }
         check(command.sequence() > lastSequence, "effect key not previously applied");
         check(command.kind() == CommandKind.INTERRUPT

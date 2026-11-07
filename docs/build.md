@@ -1504,6 +1504,37 @@ est refusée si l'observation ne correspond pas à ce départ.
 Les tests couvrent aussi la provenance périmée, l'ID absent, la
 limite de transfert et le grant insuffisant.
 
+<a id="binding-observed-stop-resumption"></a>
+
+## Reprise après un arrêt observé dans les bindings
+
+T73 ajoute `rgnSessionCopyPathSteps` et `NavigationSession.copyPathSteps`.
+Chaque état porte l'identité de son action entrante, absente à la racine,
+avec les mêmes révisions de source, graphe et requête que la copie d'IDs.
+Les deux formes partagent la copie du noyau et son grant. La limite de
+transfert Java couvre les octets du tableau natif et son espace temporaire.
+Les objets Java restitués appartiennent au tableau de l'appelant.
+
+`rgnSessionReanchorFromStop` et `NavigationSession.reanchorFromStop`
+transmettent la provenance, la nouvelle requête, l'observation complète et
+une action incidente facultative. Le noyau vérifie l'identité du reçu,
+la libération du corps et la compatibilité du raccord. Un arrêt exact
+reprend sans préfixe. Ailleurs, une action doit produire un connecteur
+physiquement validé avant d'atteindre le départ canonique. Le connecteur
+apparaît comme première phase. La nouvelle exécution demande une
+admission et un grant explicites.
+[LaValle, retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Pivtoraiko, Knepper et Kelly, continuité des états](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[Birrell et Nelson, identité et résultat d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
+
+Windows et Linux x64 passent les contrats C Ground/Volume et les contrats
+Java Ground/Volume depuis le paquet installé. Le banc Volume vérifie le
+buffer court, les deux formes de reprise, le refus après un reçu inconnu
+ou avec une observation ancienne, une action incompatible ou un grant
+insuffisant. L'hôte intègre les commandes reprises et confirme la jonction
+et l'arrivée. Le corpus de reprise du noyau couvre aussi le rafraîchissement
+de l'observation d'arrêt. La validation sur un hôte de jeu reste ouverte.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

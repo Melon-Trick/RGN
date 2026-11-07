@@ -3,16 +3,21 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.OptionalLong;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Input;
 import rgn.GroundSession.Report;
 import rgn.NavigationSession.Departure;
+import rgn.NavigationSession.PathStep;
+import rgn.NavigationSession.StoppedDeparture;
 import rgn.NavigationSession.Strategy;
 import rgn.VolumePlanner.SessionInput;
 import rgn.internal.ffm.RgnGroundChange;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnGroundSessionInput;
 import rgn.internal.ffm.RgnSessionDeparture;
+import rgn.internal.ffm.RgnSessionPathStep;
+import rgn.internal.ffm.RgnSessionStoppedDeparture;
 import rgn.internal.ffm.RgnSessionReport;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.ffm.RgnVolumeSessionInput;
@@ -58,13 +63,31 @@ final class SessionWire {
 
     static MemorySegment departure(Arena arena, Departure departure) {
         var output = RgnSessionDeparture.allocate(arena);
+        writeDeparture(output, departure);
+        return output;
+    }
+
+    private static void writeDeparture(MemorySegment output, Departure departure) {
         GroundWire.write(RgnSessionDeparture.source(output), departure.source());
         GroundWire.write(RgnSessionDeparture.graph(output), departure.graph());
         GroundWire.write(RgnSessionDeparture.fromRequest(output), departure.fromRequest());
         GroundWire.write(RgnSessionDeparture.request(output), departure.request());
         RgnSessionDeparture.initial(output, departure.initial());
         RgnSessionDeparture.work(output, departure.work());
+    }
+
+    static MemorySegment stoppedDeparture(Arena arena, StoppedDeparture departure) {
+        var output = RgnSessionStoppedDeparture.allocate(arena);
+        writeDeparture(RgnSessionStoppedDeparture.departure(output), departure.departure());
+        ExecutionWire.write(RgnSessionStoppedDeparture.observation(output), departure.observation());
+        RgnSessionStoppedDeparture.hasConnector(output, departure.connector().isPresent() ? 1 : 0);
+        RgnSessionStoppedDeparture.connector(output, departure.connector().orElse(0));
         return output;
+    }
+
+    static PathStep pathStep(MemorySegment input) {
+        return new PathStep(RgnSessionPathStep.state(input), RgnSessionPathStep.hasAction(input) == 0
+            ? OptionalLong.empty() : OptionalLong.of(RgnSessionPathStep.action(input)));
     }
 
     static Report report(MemorySegment output) {

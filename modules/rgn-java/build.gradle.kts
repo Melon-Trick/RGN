@@ -50,6 +50,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit",
             "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair",
             "rgnSessionCopyPath", "rgnSessionReanchor",
+            "rgnSessionCopyPathSteps", "rgnSessionReanchorFromStop",
             "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample"))
@@ -59,6 +60,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnGroundSessionInput", "RgnSessionReport", "RgnGroundChange", "RgnRepairReport",
             "RgnVolumeSessionInput",
             "RgnSessionPath", "RgnSessionDeparture",
+            "RgnSessionPathStep", "RgnSessionStoppedDeparture",
             "RgnSessionAdmissionReport",
             "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",

@@ -103,8 +103,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   partage ce propriétaire en C et Java et vérifie le blocage, la réouverture
   et le reçu en attente. [T72](docs/build.md#binding-incremental-strategies)
   qualifie LPA*, D* Lite et D* dans les deux bindings et le départ canonique
-  mobile. La reprise depuis un arrêt hors état canonique, la parité des
-  autres capacités du kernel et le raccord Minecraft restent à faire.
+  mobile. [T73](docs/build.md#binding-observed-stop-resumption) expose
+  l'action incidente et la reprise depuis un arrêt observé, avec ou sans
+  connecteur. La parité des autres capacités du kernel et le raccord
+  Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.
