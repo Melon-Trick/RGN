@@ -1,9 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/coordinated_journey.h"
 #include "navigation/coordinated_control.h"
-#include "navigation/detail/mixed_route.h"
-#include "simulation/force_group.h"
-#include "simulation/movement_descriptions.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <charconv>
@@ -23,220 +20,141 @@ void require(bool condition, const char* message) {
 
 enum class MixedGroupCase {
     passage,
+    airHold,
     conflict,
-    support
+    support,
+    quota
 };
 
 void mixedGroup(MixedGroupCase scenario) {
-    using namespace simulation;
+    using simulation::force_detail::sameObservation;
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;
-    SceneBuilders builders{ground, volume};
     auto& memory = *std::pmr::new_delete_resource();
-    PreviewScene scene(defaultMixedPreview(), builders, {1, 1}, memory);
+    PreviewScene scene(defaultMixedPreview(), {ground, volume}, {1, 1}, memory);
     auto settings = defaultMixedJourneySettings();
+    auto options = defaultMixedCoordinationSettings(settings);
     if (scenario == MixedGroupCase::support)
         settings.mixed->ports.front().supported = {8, 0, 0};
-    SceneJourney preview(scene, builders, settings, {1}, memory);
-    const auto& profile = preview.configuration();
-    const auto options = defaultGroundCoordinationSettings();
-    WorkBudget planning(settings.navigationWork), physical(settings.physicalWork);
-    WorkContext context{planning, memory}, physicalContext{physical, memory};
-    auto firstWorld = makeSceneWorld(scene, settings, {1});
-    auto secondWorld = makeSceneWorld(scene, settings, {2});
-    const auto origin = scene.definition().origin;
-    const auto stateAt = [&](const SceneWorld& world, Vec3 local) {
-        const auto position = origin + local;
-        return MovementState{position, {}, world.contact(position, {}), 0};
+    if (scenario == MixedGroupCase::conflict)
+        options.secondSpawn = options.secondGoal = {3, 0, 0};
+    if (scenario == MixedGroupCase::airHold)
+        options.secondSpawn = options.secondGoal = {1, 4, 1.5};
+    if (scenario == MixedGroupCase::quota)
+        options.transactionBytes = 1;
+    CoordinatedJourney journey(scene, settings, options, memory);
+    const auto plan = [&](bool reverse) {
+        require(journey.plan(reverse), "request the mixed group through the normal planner");
+        for (unsigned step = 0; step < 1000 && journey.phase() == JourneyPhase::planning; ++step)
+            journey.step();
     };
-    const auto start = stateAt(firstWorld, scene.definition().spawn);
-    const auto goal = stateAt(firstWorld, scene.definition().goal);
-    const auto rest = stateAt(
-        secondWorld, scenario == MixedGroupCase::conflict ? Vec3{3, 0, 0} : Vec3{1, 0, 1.5});
-    ForceGroup group(options.separation);
-    ForceHost first(firstWorld, firstWorld, {1}, start, settings.physics, nullptr, &group);
-    ForceHost second(secondWorld, secondWorld, {2}, rest, settings.physics, nullptr, &group);
-    const std::array hosts{&first, &second};
-    require(group.bind(hosts), "bind both physical owners to the same group");
-    SearchRegistry registry;
-    auto built = [&] {
-        NavigationBuilder composer;
-        composer.body({1}, firstWorld).search(registry);
-        return rgn::studio::navigation_detail::planMixedRoute(composer,
-                                                              scene,
-                                                              settings,
-                                                              firstWorld,
-                                                              profile,
-                                                              {{1}, start, goal, false, {11, 1}},
-                                                              context);
-    }();
-    if (scenario == MixedGroupCase::support) {
-        require(!built.plan && built.problem.refusal == MovementRefusal::support
-                    && !first.latestReceipt() && !second.latestReceipt(),
-                "a port missing support is refused before issuing any group commands");
+    const auto start = journey.observations();
+    plan(false);
+    if (scenario != MixedGroupCase::passage && scenario != MixedGroupCase::airHold) {
+        if (scenario == MixedGroupCase::quota) {
+            require(journey.phase() == JourneyPhase::ready,
+                    "the forecast succeeds before the quota refusal");
+            journey.step();
+        }
+        const auto report = journey.report();
+        require(report.phase == JourneyPhase::failed
+                    && sameObservation(start[0], report.observations[0])
+                    && sameObservation(start[1], report.observations[1]) && !report.receipts[0]
+                    && !report.receipts[1],
+                "an incompatible mixed attempt leaves both bodies and their receipts untouched");
+        require(scenario == MixedGroupCase::conflict
+                    ? report.calendar.status == SearchStatus::noPath
+                : scenario == MixedGroupCase::support
+                    ? report.execution.refusal == MovementRefusal::support
+                    : report.execution.movement == MovementStatus::memoryLimit,
+                "mixed admission reports the refused constraint");
         return;
     }
-    require(bool(built.plan), "build the shared mixed route with an owned source");
-    const auto planned = built.plan->advance(settings.searchLimits.maximumStates);
-    auto route = built.plan->takeSequence();
-    require(planned.phase == NavigationPhase::ready && route && !route->phases().empty(),
-            "resolve the real mixed route after the composer has retired");
-    built.plan.reset();
-    const auto holdModel = std::ranges::find_if(profile.movements(), [](const auto& entry) {
-        return entry.entry->key() == demonstration::keys::walk;
-    });
-    require(holdModel != profile.movements().end(),
-            "the mixed profile declares a support hold model");
-    std::pmr::vector<MovementPhase> holds(&memory);
-    holds.reserve(route->phases().size());
-    for (const auto& phase : route->phases())
-        holds.push_back(MovementPhase{holdModel->entry->choice().model,
-                                      std::nullopt,
-                                      phase.candidate.request().duration,
-                                      std::nullopt});
-    auto held = MovementSequenceBuilder()
-                    .phases(holds)
-                    .checks(settings.checks)
-                    .limits(settings.sequenceLimits)
-                    .prepare({rest, rest, {2}}, secondWorld, nullptr, {12, 1}, planning, memory);
-    require(bool(held.sequence), "prepare a certified hold for each common phase");
-    const auto maximumSteps =
-        static_cast<std::size_t>(std::ceil(route->duration() / settings.physicalStep))
-        + 2 * route->phases().size();
-    const std::array grants{SourceRevision{13, 1}, SourceRevision{14, 1}};
-    MovementExecution travel(std::move(route),
-                             firstWorld,
-                             nullptr,
-                             settings.execution,
-                             settings.checks,
-                             grants[0],
-                             physical,
-                             memory);
-    MovementExecution hold(std::move(held.sequence),
-                           secondWorld,
-                           nullptr,
-                           settings.execution,
-                           settings.checks,
-                           grants[1],
-                           physical,
-                           memory);
-    const std::array owners{&travel, &hold};
-    std::pmr::vector<std::byte> scratch(options.transactionBytes, &memory);
-    auto populationSettings = options.population;
-    populationSettings.maximumActorSpeed = settings.volume->movement.limits.maximumSpeed;
-    std::uint64_t snapshots{};
-    bool airborne{}, landed{}, testedQuota{};
-    for (std::size_t tick = 0; tick < maximumSteps; ++tick) {
-        const std::array before{first.snapshot(), second.snapshot()};
-        const auto a = travel.propose(before[0], settings.physicalStep);
-        const auto b = hold.propose(before[1], settings.physicalStep);
-        require(a.command && b.command && a.command->kind() == b.command->kind(),
-                "both executions propose the same phase event");
-        const std::array commands{ForceGroupCommand{*a.command, 0, options.trackingError},
-                                  ForceGroupCommand{*b.command, 1, options.trackingError}};
-        const auto kind = a.command->kind();
-        const auto unchanged = [&] {
-            return force_detail::sameObservation(before[0], first.snapshot())
-                   && force_detail::sameObservation(before[1], second.snapshot());
-        };
-        std::optional<AvoidancePopulation> population;
-        if (kind != MovementCommandKind::advance) {
-            const auto neighbor = [&](const auto& observed) {
-                const auto reference =
-                    *Aabb::fromCorners(observed.state.position, observed.state.position);
-                return NeighborObservation{
-                    observed,
-                    *outerBodyBox(reference, scene.definition().body.envelope()),
-                    NeighborKnowledge::linearVelocity,
-                    {}};
-            };
-            const std::array observations{neighbor(before[0]), neighbor(before[1])};
-            // These are the only actors in this closed scene. Population
-            // coverage does not extend the physical world's collision bounds.
-            constexpr auto bound = std::numeric_limits<double>::max();
-            const auto coverage =
-                Aabb::fromCorners({-bound, -bound, -bound}, {bound, bound, bound});
-            const auto snapshot =
-                NeighborPopulationBuilder()
-                    .observations(observations)
-                    .build({{15, ++snapshots}, {16, 1}, before[0].time, before[0].time, coverage},
-                           options.neighbors,
-                           physical,
-                           memory);
-            require(bool(snapshot.source), "capture both observed bodies for admission");
-            populationSettings.horizon = a.command->candidate().request().duration;
-            auto prepared =
-                AvoidancePopulation::prepare(snapshot.source, populationSettings, physical);
-            require(bool(prepared.population), "retain the current population through admission");
-            population = std::move(prepared.population);
-        }
-        const auto* proof = population ? &*population : nullptr;
-        if (kind == MovementCommandKind::transition && !testedQuota
-            && scenario == MixedGroupCase::passage) {
-            require(group.apply(commands, scratch, physical).movement == MovementStatus::unsupported
-                        && unchanged(),
-                    "a junction needs a current population before effects");
-            require(group.apply(commands, {}, physical, proof).movement
-                            == MovementStatus::memoryLimit
-                        && unchanged(),
-                    "a junction quota refusal has no partial effects");
-            testedQuota = true;
-        }
-        const auto result = group.apply(commands, scratch, physical, proof);
-        if (result.issue != ExecutionIssue::none) {
-            if (scenario == MixedGroupCase::conflict
-                && (result.movement == MovementStatus::refused
-                    || (result.movement == MovementStatus::unsupported
-                        && result.refusal == MovementRefusal::coverage))
-                && unchanged()) {
-                const auto& candidate = a.command->candidate();
-                const auto midpoint = sampleMovement(*a.command->model(),
-                                                     candidate,
-                                                     candidate.request().duration / 2,
-                                                     firstWorld,
-                                                     settings.physics.samplingBytes,
-                                                     physical,
-                                                     memory);
-                require(midpoint.status == MovementStatus::ready
-                            && midpoint.sample.position == rest.position
-                            && candidate.request().initial.position != rest.position,
-                        "the clear departure would cross the other body's hold");
-                return;
+    require(start[1].state.support.has_value() == (scenario == MixedGroupCase::passage),
+            "the companion starts in the declared contact mode");
+    const auto execute = [&](bool reverse) {
+        require(journey.phase() == JourneyPhase::ready,
+                "the complete mixed slot is admitted by the calendar");
+        const auto* sequence = journey.prepared(0);
+        require(sequence && sequence->phases().size() > 2,
+                "retain the prepared contact and air phases");
+        const auto duration = sequence->duration();
+        const auto phases = sequence->phases().size();
+        const auto before = journey.observations();
+        const auto& envelope = scene.definition().body.envelope();
+        const auto extent = envelope.maximum() - envelope.minimum();
+        const auto maximumSteps =
+            static_cast<std::size_t>(std::ceil(duration / settings.physicalStep)) + 3 * phases;
+        std::array<std::optional<SourceRevision>, 2> grants;
+        bool airborne{}, landed{}, delivered{}, requestedStop{};
+        for (std::size_t step = 0; step < maximumSteps && (step == 0 || !journey.released());
+             ++step) {
+            if (!reverse && !delivered && journey.report().completedPhases[0] == 1) {
+                require(journey.deferNextReceipt(1),
+                        "defer the companion receipt at the first mixed junction");
+                journey.step();
+                const auto pending = journey.report();
+                require(pending.receipts[1]
+                            && pending.receipts[1]->status == ExecutionReceiptStatus::unknown,
+                        "a junction can retain an unresolved applied effect");
+                journey.step();
+                require(sameObservation(journey.observations()[0], pending.observations[0])
+                            && sameObservation(journey.observations()[1], pending.observations[1])
+                            && journey.deliverDeferredReceipt(),
+                        "the group does not advance before both receipts settle");
+                delivered = true;
             }
+            journey.step();
+            const auto current = journey.observations();
+            require(current[0].time == current[1].time && current[1].state == before[1].state,
+                    "the companion holds at the same physical clock throughout the route");
+            const auto separation = current[0].state.position - current[1].state.position;
+            require(std::abs(separation.x) > extent.x || std::abs(separation.y) > extent.y
+                        || std::abs(separation.z) > extent.z,
+                    "observed physical envelopes remain separate");
+            for (std::size_t i = 0; i < grants.size(); ++i) {
+                if (!grants[i])
+                    grants[i] = current[i].owner;
+                if (current[i].owner)
+                    require(current[i].owner == grants[i],
+                            "local junctions preserve the same per-body authority");
+            }
+            airborne = airborne || !current[0].state.support;
+            landed = landed || (airborne && current[0].state.support.has_value());
+            if (reverse && airborne && !requestedStop) {
+                journey.interrupt();
+                require(journey.phase() == JourneyPhase::stopping && !journey.released(),
+                        "stop intent waits for the certified terminal boundary");
+                requestedStop = true;
+            }
+            if (journey.phase() == JourneyPhase::failed)
+                break;
+        }
+        const auto report = journey.report();
+        if (report.phase == JourneyPhase::failed)
             std::fprintf(stderr,
-                         "mixed group tick=%zu issue=%u status=%u refusal=%u\n",
-                         tick,
-                         unsigned(result.issue),
-                         unsigned(result.movement),
-                         unsigned(result.refusal));
-            throw std::runtime_error("mixed group command was refused");
-        }
-        for (std::size_t i = 0; i < hosts.size(); ++i) {
-            const auto& command = commands[i].command;
-            const auto receipt =
-                hosts[i]->reconcile(command.execution(), command.sequence(), physicalContext);
-            require(receipt.status == ExecutionReceiptStatus::applied && receipt.observation
-                        && owners[i]->acknowledge(receipt).report.problem.issue
-                               == ExecutionIssue::none
-                        && receipt.observation->owner
-                               == (command.final() ? std::nullopt : std::optional{grants[i]}),
-                    "settle each phase under its original authority");
-        }
-        const auto observed = first.snapshot();
-        const auto peer = second.snapshot();
-        require(observed.time == peer.time && peer.state == rest,
-                "both physical owners share one clock while the second maintains support");
-        airborne = airborne || !observed.state.support;
-        landed = landed || (airborne && observed.state.support.has_value());
-        if (travel.arrival() && hold.arrival()) {
-            require(scenario == MixedGroupCase::passage && airborne && landed && testedQuota
-                        && observed.state == goal && !observed.owner && !peer.owner,
-                    "land and release both grants at the original destinations");
-            return;
-        }
+                         "mixed group issue=%u status=%u refusal=%u time=%g\n",
+                         unsigned(report.execution.issue),
+                         unsigned(report.execution.movement),
+                         unsigned(report.execution.refusal),
+                         report.observations[0].time);
+        const auto goal = scene.definition().origin
+                          + (reverse ? scene.definition().spawn : scene.definition().goal);
+        require(report.phase == (reverse ? JourneyPhase::stopped : JourneyPhase::arrived)
+                    && airborne && landed && (reverse ? requestedStop : delivered)
+                    && journey.released() && report.settledSlots == 1
+                    && report.completedPhases[0] == phases
+                    && report.observations[0].state.position == goal
+                    && report.observations[0].time == before[0].time + duration,
+                "the calendar settles the whole itinerary once at the supported destination");
+    };
+    execute(false);
+    if (scenario == MixedGroupCase::passage) {
+        plan(true);
+        execute(true);
     }
-    throw std::runtime_error("mixed group did not reach its terminal result");
 }
+
 struct Scene {
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;
@@ -1908,10 +1826,14 @@ int main(int argc, char** argv) {
             crossing();
         else if (mode == "mixed-passage")
             mixedGroup(MixedGroupCase::passage);
+        else if (mode == "mixed-air-hold")
+            mixedGroup(MixedGroupCase::airHold);
         else if (mode == "mixed-conflict")
             mixedGroup(MixedGroupCase::conflict);
         else if (mode == "mixed-support")
             mixedGroup(MixedGroupCase::support);
+        else if (mode == "mixed-quota")
+            mixedGroup(MixedGroupCase::quota);
         else if (mode == "blocked")
             blocked();
         else if (mode == "simultaneous-crossing")

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "navigation/journey.h"
+#include "navigation/coordinated_control.h"
 #include "simulation/movement_descriptions.h"
+#include <algorithm>
 #include <stdexcept>
 
 namespace rgn::studio {
@@ -41,6 +42,17 @@ JourneySettings defaultMixedJourneySettings() {
     value.mixed = MixedJourneySettings{{@ports@},simulation::demonstration::dashing(
         {@transfer_speed@,@transfer_acceleration@,@transfer_range@,@transfer_duration@},
         {@transfer_costRate@,@transfer_fixedCost@,@transfer_priority@}),@transfer_duration@};
+    return value;
+}
+CoordinatedJourneySettings defaultMixedCoordinationSettings(const JourneySettings& settings) {
+    if (!settings.mixed || !settings.volume)
+        throw std::invalid_argument("Missing mixed coordination profile");
+    auto value = defaultGroundCoordinationSettings();
+    value.secondSpawn = value.secondGoal = @coordinationCompanion@;
+    value.population.horizon = std::max({settings.durations.front(), settings.volume->duration,
+                                         settings.mixed->duration});
+    value.population.maximumActorSpeed = std::max({settings.walk.limits.maximumSpeed,
+        settings.volume->movement.limits.maximumSpeed, settings.mixed->transfer.limits.maximumSpeed});
     return value;
 }
 } // namespace rgn::studio

@@ -258,8 +258,9 @@ ViewCommand Workspace::draw(const Frame& frame) {
     const auto report = journey_.report();
     const auto motion = journey_.view();
     ImGui::TextUnformatted(
-        report.coordination    ? (volume ? "Volume | parcours coordonne a deux corps"
-                                         : "Ground | parcours coordonne a deux corps")
+        report.coordination    ? (mixed    ? "Ground et Volume | parcours coordonne"
+                                  : volume ? "Volume | parcours coordonne a deux corps"
+                                           : "Ground | parcours coordonne a deux corps")
         : report.localSteering ? (volume ? "Volume | steering local" : "Ground | steering local")
         : report.external      ? "Volume | voisin independant"
         : report.regional      ? "Volume | reprise regionale"

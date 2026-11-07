@@ -5,6 +5,10 @@ Pour l'assemblage mixte et les jonctions T80, reconstruire les cibles
 Cibler les tests `rgn.studio-mixed-*`, `rgn.studio-coordinated-mixed-*`,
 les créneaux simultanés et les deux parcours régionaux conjoints. Rejouer
 les catégories `mixed-*` de `rgn.studio-coordinated-sanitized` sous ASan et UBSan.
+Pour le calendrier mixte, rejouer aussi `rgn.studio-settings` et les
+créneaux roulants. Lancer le desktop avec `--domain mixed --coordination on
+--scenario roundtrip --simulation-delta 0.125 --frames 360` sous Windows
+et sous Xvfb/Mesa sur Linux.
 
 Pour les raccords coordonnés T79, reconstruire `rgn.native-regional-contracts`
 dans l'arbre kernel puis `rgn.studio-force-regional` dans l'arbre Studio.

@@ -112,12 +112,12 @@ int main(int argc, char* argv[]) {
                 && (parsed.settings->maximumFrames || !control.report().problem.empty());
             return result ? result : incomplete ? 1 : 0;
         }
-        const bool coordinatedGround = parsed.settings->coordinated && !volume;
+        const bool coordinatedGround = parsed.settings->coordinated && !volume && !mixed;
         rgn::studio::PreviewScene scene(
             external                       ? rgn::studio::defaultExternalPreview(neighbor)
+            : mixed                        ? rgn::studio::defaultMixedPreview()
             : coordinatedGround            ? rgn::studio::defaultCoordinatedGroundPreview()
             : parsed.settings->coordinated ? rgn::studio::defaultCoordinatedPreview()
-            : mixed                        ? rgn::studio::defaultMixedPreview()
             : volume                       ? rgn::studio::defaultVolumePreview()
                                            : rgn::studio::defaultPreview(),
             builders,
@@ -135,9 +135,13 @@ int main(int argc, char* argv[]) {
             neighbor == rgn::studio::ExternalNeighborScene::detour
             || neighbor == rgn::studio::ExternalNeighborScene::transitionDetour;
         if (parsed.settings->coordinated) {
-            journeySettings = rgn::studio::coordinatedJourneySettings(std::move(journeySettings));
-            auto coordination = coordinatedGround ? rgn::studio::defaultGroundCoordinationSettings()
-                                                  : rgn::studio::defaultCoordinationSettings();
+            if (!mixed)
+                journeySettings =
+                    rgn::studio::coordinatedJourneySettings(std::move(journeySettings));
+            auto coordination =
+                mixed               ? rgn::studio::defaultMixedCoordinationSettings(journeySettings)
+                : coordinatedGround ? rgn::studio::defaultGroundCoordinationSettings()
+                                    : rgn::studio::defaultCoordinationSettings();
             coordination.simultaneous = parsed.settings->simultaneousCoordination;
             if (const auto horizon = parsed.settings->coordinationWindow) {
                 coordination.rolling = true;

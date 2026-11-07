@@ -66,7 +66,8 @@ int main() {
                      "--frames",
                      "20"})
         || !accepts({"--domain", "ground", "--coordination", "on"})
-        || !refuses({"--domain", "mixed", "--coordination", "on"})
+        || !accepts({"--domain", "mixed", "--coordination", "on"})
+        || !refuses({"--domain", "mixed", "--coordination", "on", "--coordination-window", "2"})
         || !refuses({"--domain", "volume", "--coordination", "on", "--following", "on"})
         || !refuses({"--domain", "volume", "--coordination", "true"}))
         return 10;

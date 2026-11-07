@@ -2567,18 +2567,34 @@ individuel et le banc de groupe utilisent le même assemblage.
 dont les membres partagent l'horloge et la durée de la phase. Il
 vérifie les traces physiques préparées sur les copies des hôtes
 avec les observations de la jonction. Chaque corps garde son
-autorité jusqu'à la fin commune. Le banc maintient le second corps
-sur son appui pendant le trajet sol–vol–sol du premier, avec les
-vitesses déclarées aux jonctions en vol. Il vérifie aussi un port
-sans appui, un croisement dangereux et l'absence d'effet partiel
-si la population ou le quota d'une jonction manque. Le raccord au
-calendrier de `CoordinatedJourney` reste ouvert dans T80.
+autorité jusqu'à la fin commune. Le premier banc de transaction
+a vérifié un port sans appui, un croisement dangereux et l'absence
+d'effet partiel si la population ou le quota d'une jonction manque.
+Le calendrier de `CoordinatedJourney` utilise un créneau de la durée
+totale du trajet. Le calendrier contrôle chaque phase avec ses
+durées et modèles préparés. Le pilote admet les phases réelles
+à leur jonction sous les mêmes autorités. Un reçu différé bloque
+la suite du créneau. Les compagnons restent à leur pose avec le
+modèle de maintien qui correspond à leur contact. Un arrêt demandé
+se règle à la frontière finale certifiée du trajet.
 [Phillips et Likhachev, transitions et maintiens sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
 [Pivtoraiko, Knepper et Kelly, continuité des primitives](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
 [LaValle, vérification de trajectoire](https://lavalle.pl/planning/ch5.pdf)
 
-Les 18 tests ciblés passent sur Windows et Linux x64. Les trois
-cas du groupe mixte passent aussi sous ASan et UBSan sur Linux.
+Le desktop accepte `--domain mixed --coordination on`. Le profil
+de démonstration maintient le second corps sur son appui. Le
+créneau mixte actuel couvre un trajet mobile et des maintiens,
+avec arrivée ou arrêt à sa frontière finale. Les fenêtres
+glissantes, l'édition coordonnée et le freinage anticipé en vol
+restent des capacités à qualifier séparément.
+
+T80 est qualifiée dans ce périmètre. Les 18 tests ciblés passent
+sur Windows et Linux x64. Les cinq cas mixtes passent aussi sous
+ASan et UBSan sur Linux. L'aller-retour graphique de 360 images
+confirme les deux reçus finaux et les deux poses sans propriétaire
+à 16 secondes simulées. Windows utilise D3D11 sans sa couche de
+débogage. Linux utilise Xvfb et Mesa. Le banc vérifie aussi le
+maintien en vol, le reçu différé et l'arrêt à la frontière finale.
 
 <a id="studio-mixed-resume"></a>
 

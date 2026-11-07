@@ -8,6 +8,7 @@ CoordinatedJourneySettings defaultCoordinationSettings();
 PreviewDefinition defaultCoordinatedGroundPreview();
 JourneySettings coordinatedJourneySettings(JourneySettings);
 CoordinatedJourneySettings defaultGroundCoordinationSettings();
+CoordinatedJourneySettings defaultMixedCoordinationSettings(const JourneySettings&);
 
 // Adapts window intents to the existing coordinated owner. A frame is the
 // only entry point for advancing search, physics or scene publication.

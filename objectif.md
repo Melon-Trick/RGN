@@ -60,6 +60,29 @@ nouveaux contacts et observations aux jonctions suivantes.
 [Pivtoraiko, Knepper et Kelly, continuité des états et primitives](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
 [LaValle, preuves de couverture le long des chemins](https://lavalle.pl/planning/ch5.pdf)
 
+### P03 — Planifier une séquence de contacts dans un créneau indivisible
+
+Le calendrier existant considère le trajet mixte comme un créneau
+de la durée totale préparée. À l'intérieur, il vérifie chaque
+intervalle avec sa durée, son modèle et ses observations prévus.
+Les compagnons immobiles ont un maintien physique de même durée,
+sur appui ou en vol selon leur état. L'admission réelle utilise
+les nouvelles observations à chaque jonction. Le pilote conserve
+les reçus et les autorités jusqu'à l'arrivée confirmée.
+
+Découper en créneaux indépendants introduirait une frontière
+de libération à une vitesse non nulle. Uniformiser les durées
+changerait les primitives déclarées et la preuve de contact.
+Cette tranche autorise un trajet mixte et ses maintiens. Elle
+diffère l'arrêt demandé jusqu'à la frontière finale du trajet,
+où le modèle confirme une pose au repos. Une interruption en
+vol demanderait une branche de freinage coordonnée propre à ce
+modèle de contacts. Le calendrier roulant et le déplacement
+indépendant du compagnon demandent aussi un autre contrat.
+[Phillips et Likhachev, maintien et transitions dans les intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Pivtoraiko, Knepper et Kelly, continuité des primitives physiques](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[LaValle, validation de trajectoire et états aux jonctions](https://lavalle.pl/planning/ch5.pdf)
+
 ### Critères de fin
 
 1. Exécuter dans Studio un trajet sol–vol–sol pendant qu'un second

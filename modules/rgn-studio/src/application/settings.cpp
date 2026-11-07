@@ -51,6 +51,17 @@ bool validPassage(const Settings& settings) noexcept {
            || (settings.domain != SceneDomain::mixed && !settings.coordinated
                && settings.following != true && !settings.playerView);
 }
+bool validCoordination(const Settings& settings) noexcept {
+    if (!settings.coordinated)
+        return true;
+    if (settings.following == true)
+        return false;
+    return settings.domain != SceneDomain::mixed
+           || (!settings.coordinationWindow
+               && (settings.scenario == Scenario::none || settings.scenario == Scenario::forward
+                   || settings.scenario == Scenario::roundtrip
+                   || settings.scenario == Scenario::interrupt));
+}
 }
 bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
@@ -59,8 +70,7 @@ bool Settings::valid() const noexcept {
            && camera.valid() && viewport.valid()
            && (domain == SceneDomain::ground || domain == SceneDomain::volume
                || domain == SceneDomain::mixed)
-           && (scenario == Scenario::none || maximumFrames > 0)
-           && (!coordinated || (domain != SceneDomain::mixed && following != true))
+           && (scenario == Scenario::none || maximumFrames > 0) && validCoordination(*this)
            && (!simultaneousCoordination || coordinated) && validNeighbor(*this)
            && (!coordinationWindow || (coordinated && *coordinationWindow > 0))
            && validLocalSteering(*this) && validRecovery(*this) && validPassage(*this)
@@ -217,9 +227,10 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
         if (!accepted)
             return {.error = "Valeur invalide pour " + std::string(option)};
     }
-    if (settings.coordinated
-        && (settings.domain == SceneDomain::mixed || settings.following == true))
-        return {.error = "La coordination Studio exige Ground ou Volume et le suivi desactive"};
+    if (!validCoordination(settings))
+        return {
+            .error =
+                "La coordination exige le suivi desactive. En mode mixte, choisir forward, roundtrip ou interrupt sans fenetre glissante"};
     if (settings.coordinationWindow && !settings.coordinated)
         return {.error = "Une fenetre de creneaux exige la coordination Studio"};
     if (!validNeighbor(settings))
