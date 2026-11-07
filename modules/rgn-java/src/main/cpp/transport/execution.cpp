@@ -119,7 +119,7 @@ std::optional<MovementStatus> receiptMovement(RgnStatus status) noexcept {
     }
 }
 NavigationSession* session(const RgnPlan& plan) noexcept {
-    return plan.groundSession ? plan.groundSession->session.get() : nullptr;
+    return plan.incremental ? plan.incremental->session.get() : nullptr;
 }
 
 const MovementCommand* pending(const RgnPlan& plan) noexcept {
@@ -217,7 +217,7 @@ RgnStatus rgnSessionAdmit(RgnPlan* plan,
         auto work = std::make_unique<WorkBudget>(executionWork);
         const auto admission = owner->admit(revision(*execution), *work);
         if (admission.committed) {
-            plan->groundSession->executionWork = std::move(work);
+            plan->incremental->executionWork = std::move(work);
             output->committed = 1;
         }
         if (const auto report = owner->execution()) {
@@ -323,7 +323,7 @@ RgnStatus rgnExecutionSample(RgnPlan* plan,
     if (!command || command->sequence() != sequence
         || command->kind() != MovementCommandKind::advance)
         return rgnAbsent;
-    auto& world = owner ? *plan->groundSession->live : plan->world;
+    auto& world = owner ? *plan->incremental->live : plan->world;
     if (revision(*currentSource) != command->candidate().sourceRevision()
         || revision(*currentSource) != world.revision())
         return rgnStale;

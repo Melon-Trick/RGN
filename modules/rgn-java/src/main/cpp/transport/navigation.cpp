@@ -349,14 +349,14 @@ RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
       checks(input.checkBytes, input.positionError, input.velocityError) {}
 
 const MovementSequence* RgnPlan::prepared() const noexcept {
-    if (groundSession)
-        return groundSession->session->prepared();
+    if (incremental)
+        return incremental->session->prepared();
     return plan ? plan->prepared() : declared.get();
 }
 
 RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
-    const auto work = plan.groundSession && plan.groundSession->repairWork
-                          ? plan.groundSession->repairWork->used()
+    const auto work = plan.incremental && plan.incremental->repairWork
+                          ? plan.incremental->repairWork->used()
                           : plan.work.used();
     out = {work, 0, 0, 0, status, 0};
     if (const auto* sequence = plan.prepared()) {
@@ -564,9 +564,9 @@ RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* outp
         return rgnInvalid;
     const CallGuard call;
     try {
-        if (plan->groundSession)
+        if (plan->incremental)
             return planReport(
-                *output, *plan, wire(plan->groundSession->session->advance(expansions)));
+                *output, *plan, wire(plan->incremental->session->advance(expansions)));
         return planReport(
             *output, *plan, plan->plan ? wire(plan->plan->advance(expansions)) : rgnReady);
     } catch (const std::bad_alloc&) {
@@ -591,8 +591,8 @@ RgnStatus rgnPlanDestroy(RgnPlan* plan) {
         return status;
     if (plan->execution && plan->execution->report().authority != ExecutionAuthority::notOwned)
         return rgnAuthorityUnresolved;
-    if (plan->groundSession) {
-        const auto& owner = *plan->groundSession->session;
+    if (plan->incremental) {
+        const auto& owner = *plan->incremental->session;
         const auto report = owner.execution();
         if (owner.pending() || (report && report->authority != ExecutionAuthority::notOwned))
             return rgnAuthorityUnresolved;

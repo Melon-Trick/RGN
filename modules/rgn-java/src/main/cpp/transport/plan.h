@@ -68,7 +68,23 @@ RgnStatus finishPlanning(RgnPlan&,
                          RgnState terminal);
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 
-struct GroundSession {
+struct SessionInput {
+    RgnRevision source, graph, request, world;
+    RgnState initial, terminal;
+    uint64_t body, searchScratchBytes, changedStates;
+};
+bool validSessionInput(const SessionInput&, uint32_t strategy) noexcept;
+RgnStatus finishSession(RgnPlan&,
+                        rgn::NavigationBuilder&,
+                        rgn::NavigationSettings,
+                        const SessionInput&,
+                        std::shared_ptr<HostWorld> planning,
+                        RgnValidatePhase live,
+                        void* liveUser);
+RgnStatus
+publishSession(std::unique_ptr<RgnPlan>&, RgnPlan**, RgnSessionReport&, RgnStatus) noexcept;
+
+struct IncrementalPlan {
     std::shared_ptr<HostWorld> live;
     std::unique_ptr<rgn::WorkBudget> repairWork;
     std::unique_ptr<rgn::WorkBudget> executionWork;
@@ -92,7 +108,7 @@ struct RgnPlan {
     std::unique_ptr<rgn::NavigationPlan> plan;
     std::unique_ptr<rgn::MovementSequence> declared;
     std::optional<rgn::MovementExecution> execution;
-    std::unique_ptr<rgn_java::GroundSession> groundSession;
+    std::unique_ptr<rgn_java::IncrementalPlan> incremental;
 
     const rgn::MovementSequence* prepared() const noexcept;
 };

@@ -423,6 +423,142 @@ static void staleBeforeEffect(void) {
     require(rgnPlanDestroy(plan) == rgnReady, "destroy stale plan without authority");
 }
 
+static void settleSession(RgnPlan* plan, RgnStatus expected, RgnSessionReport* report) {
+    RgnStatus status = rgnSessionReport(plan, report);
+    for (int tick = 0; status == rgnPlanning && tick < 128; ++tick) {
+        RgnPlanReport step;
+        status = rgnPlanAdvance(plan, 32, &step);
+        require(step.status == status, "incremental step report agrees");
+    }
+    if (status != expected)
+        fprintf(stderr, "Volume session expected=%u got=%u\n", expected, status);
+    require(status == expected && rgnSessionReport(plan, report) == expected,
+            "incremental Volume settles with explicit status");
+}
+
+static void exactSessionAnchors(RgnPlan* plan, const RgnSessionReport* report) {
+    RgnPhase first, last;
+    require(report->plan.phases > 0 && rgnPlanPhase(plan, 0, &first) == rgnReady
+                && rgnPlanPhase(plan, report->plan.phases - 1, &last) == rgnReady
+                && equalState(first.initial, fixture.initial)
+                && equalState(last.terminal, fixture.terminal),
+            "incremental phases keep exact local anchors");
+}
+
+static void incrementalVolume(void) {
+    // Two anchors and the single variant of the free root cell.
+    const uint64_t ids[] = {0, 1, 2};
+    RgnVolumeSessionInput input = {.volume = fixture,
+                                   .source = {30, 1},
+                                   .graph = {40, 1},
+                                   .searchScratchBytes = 1 << 20,
+                                   .changedStates = 3};
+    input.volume.strategy = rgnLpaStar;
+    Host initial = {0}, live = {0}, blocked = {.solid = 1}, reopened = {0};
+    const RgnVolumeHost snapshot = {classify, validate, &initial};
+    RgnPlan* plan = NULL;
+    RgnSessionReport report;
+    require(
+        rgnVolumeSession(&input, &variant, 1, &move, 1, &snapshot, validate, &live, &plan, &report)
+                == rgnPlanning
+            && plan,
+        "open revisable Volume from shared transport");
+    settleSession(plan, rgnReady, &report);
+    exactSessionAnchors(plan, &report);
+    const uint64_t classified = initial.classifications, firstEpisode = report.episode;
+    const uint64_t initialWork = report.plan.work, initialValidations = initial.validations;
+
+    RgnSessionChange change = {.source = input.source,
+                               .fromGraph = input.graph,
+                               .toGraph = {40, 2},
+                               .request = {fixture.request.identity, 2},
+                               .world = {fixture.world.identity, 2},
+                               .work = fixture.work,
+                               .inputBytes = 1 << 20};
+    RgnRepairReport update;
+    ++change.source.revision;
+    require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnUnsupported
+                && !update.committed && update.disposition == rgnRepairRestartRequired,
+            "replacement tree needs restart");
+    change.source = input.source;
+    ++change.fromGraph.revision;
+    require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnStale
+                && !update.committed,
+            "old graph identity cannot be bypassed");
+    change.fromGraph = input.graph;
+    change.inputBytes = 1;
+    require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnMemoryLimit
+                && !update.committed && update.session.plan.work == initialWork,
+            "repair quota preserves current grant");
+    change.inputBytes = 1 << 20;
+    change.work = 0;
+    require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnWorkLimit
+                && !update.committed && !blocked.validations,
+            "work refusal does not call the replacement snapshot");
+    change.work = fixture.work;
+
+    Driver host = driver();
+    RgnSessionAdmissionReport admission;
+    require(rgnSessionAdmit(plan, &execution, fixture.work, &admission) == rgnReady
+                && admission.committed && admission.hasExecution,
+            "admit Volume under a separate execution grant");
+    RgnExecutionReport active;
+    acknowledge(plan, apply(plan, &host, propose(plan, &host, &active)), &active);
+    const RgnExecutionCommand command = propose(plan, &host, &active);
+    require(command.kind == rgnCommandAdvance, "pending Volume advance");
+    const RgnExecutionReceipt applied = apply(plan, &host, command);
+    const uint64_t executionWork = active.work;
+
+    require(rgnSessionRepair(plan, &change, ids, 3, validate, &blocked, &update) == rgnReady
+                && update.committed && update.disposition == rgnRepairAccepted
+                && update.session.episode > firstEpisode
+                && update.session.snapshotWorld.revision == 2
+                && update.session.liveWorld.revision == 1,
+            "repair adopts snapshot independently of the live world");
+    live.solid = 1;
+    require(rgnSessionPublishWorld(plan, change.world) == rgnReady,
+            "publish observed Volume epoch");
+    settleSession(plan, rgnNoPath, &report);
+    require(blocked.validations > 0 && report.plan.phases == 0, "blocked fixed Volume route");
+    host.observed.source = change.world;
+    ++host.observed.version;
+    require(propose(plan, &host, &active).sequence == 0
+                && active.pendingSequence == command.sequence && active.work == executionWork,
+            "repair leaves pending command and execution grant intact");
+    const RgnExecutionReceipt unknown = {
+        .execution = execution, .sequence = command.sequence, .disposition = rgnReceiptUnknown};
+    acknowledge(plan, unknown, &active);
+    require(active.authority == rgnAuthorityUnknown
+                && rgnPlanDestroy(plan) == rgnAuthorityUnresolved
+                && rgnExecutionInterrupt(plan, &active) == rgnReady && active.interruptionRequested,
+            "unknown receipt pins the session until the stop can settle");
+    acknowledge(plan, applied, &active);
+    require(active.authority == rgnAuthorityOwned, "old receipt reconciles physical effect");
+    const RgnExecutionCommand stop = propose(plan, &host, &active);
+    require(stop.kind == rgnCommandInterrupt && stop.sequence, "stop under new Volume world");
+    acknowledge(plan, apply(plan, &host, stop), &active);
+    require(active.phase == rgnExecInterrupted && active.authority == rgnAuthorityFree
+                && !active.hasArrival && !host.observed.hasOwner,
+            "observed stop releases Volume authority");
+
+    change.fromGraph = change.toGraph;
+    ++change.toGraph.revision;
+    ++change.request.revision;
+    ++change.world.revision;
+    live.solid = 0;
+    require(rgnSessionPublishWorld(plan, change.world) == rgnReady
+                && rgnSessionRepair(plan, &change, ids, 3, validate, &reopened, &update) == rgnReady
+                && update.committed,
+            "reopen blocked passage on same tree");
+    settleSession(plan, rgnReady, &report);
+    exactSessionAnchors(plan, &report);
+    require(report.graph.revision == 3 && report.request.revision == 3 && reopened.validations
+                && initial.classifications == classified
+                && initial.validations == initialValidations && rgnPlanDestroy(plan) == rgnReady,
+            "reopening never reclassifies or revisits retired validators");
+    printf("Volume LPA* repaired, settled pending receipt, and reopened without reclassifying\n");
+}
+
 int main(void) {
     journey(0);
     journey(1);
@@ -446,4 +582,5 @@ int main(void) {
     arrival();
     stopAfterUnknown();
     staleBeforeEffect();
+    incrementalVolume();
 }

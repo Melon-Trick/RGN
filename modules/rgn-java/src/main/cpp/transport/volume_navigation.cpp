@@ -103,35 +103,44 @@ private:
     SourceRevision revision_;
 };
 
-RgnStatus build(RgnPlan& plan,
-                const RgnVolumeInput& input,
-                const RgnVolumeHost& host,
-                std::span<const RgnVolumeVariant> variants,
-                std::span<const RgnVolumeMove> moves) {
+struct VolumeInputs {
+    std::vector<VolumeMovementVariant> variants;
+    std::vector<MovementChoice> choices;
+};
+
+bool withinLimits(const RgnVolumeInput& input, uint64_t variants, uint64_t moves) noexcept {
+    constexpr auto variantBytes = sizeof(VolumeMovementVariant);
+    return moves <= input.movementChoices && variants <= input.inputBytes / variantBytes
+           && moves <= (input.inputBytes - variants * variantBytes) / sizeof(MovementChoice);
+}
+
+RgnStatus buildInputs(RgnPlan& plan,
+                      const RgnVolumeInput& input,
+                      const RgnVolumeHost& host,
+                      std::span<const RgnVolumeVariant> variants,
+                      std::span<const RgnVolumeMove> moves,
+                      VolumeInputs& data) {
     const auto bounds =
         Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
-    const auto strategy = strategyKey(input.strategy);
-    if (!bounds || strategy.empty() || !valid(input.initial) || !valid(input.terminal)
-        || input.initial.hasSupport || input.terminal.hasSupport || !plan.world.gravity().finite())
+    if (!bounds || !valid(input.initial) || !valid(input.terminal) || input.initial.hasSupport
+        || input.terminal.hasSupport || !plan.world.gravity().finite())
         return rgnInvalid;
 
     // O(V + M) time and temporary conversion payload for V variants and M
     // choices. Preflight bounds both arrays and charges each item once.
     // Model allocations are separately bounded by the choice count. Source
     // copies, tree allocations and host work have independent accounting.
-    std::vector<VolumeMovementVariant> nativeVariants;
-    nativeVariants.reserve(variants.size());
+    data.variants.reserve(variants.size());
     for (const auto& variant : variants)
-        nativeVariants.push_back({vector(variant.velocity), variant.hostState});
+        data.variants.push_back({vector(variant.velocity), variant.hostState});
 
-    std::vector<MovementChoice> choices;
-    choices.reserve(moves.size());
+    data.choices.reserve(moves.size());
     for (const auto& item : moves) {
         const auto& move = item.movement;
         const auto model = makeModel(move, item.maximumControlAcceleration);
         if (!model.model)
             return wire(model.status);
-        choices.push_back({model.model, move.generationDistance, {&move.duration, 1}});
+        data.choices.push_back({model.model, move.generationDistance, {&move.duration, 1}});
     }
 
     const auto source = revision(input.world);
@@ -146,21 +155,43 @@ RgnStatus build(RgnPlan& plan,
     if (!volume.volume)
         return buildStatus(volume.status);
     plan.volume = std::move(volume.volume);
+    return rgnReady;
+}
 
-    const NavigationSettings settings{
-        std::string(strategy),
-        {input.searchStates, input.queueEntries, input.searchBytes},
-        plan.checks,
-        {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes},
-        plan.executionSettings,
-        input.pathBytes};
+NavigationSettings
+settings(const RgnPlan& plan, const RgnVolumeInput& input, std::string_view strategy) {
+    return {std::string(strategy),
+            {input.searchStates, input.queueEntries, input.searchBytes},
+            plan.checks,
+            {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes},
+            plan.executionSettings,
+            input.pathBytes};
+}
+
+RgnStatus build(RgnPlan& plan,
+                const RgnVolumeInput& input,
+                const RgnVolumeHost& host,
+                std::span<const RgnVolumeVariant> variants,
+                std::span<const RgnVolumeMove> moves) {
+    const auto strategy = strategyKey(input.strategy);
+    if (strategy.empty())
+        return rgnInvalid;
+    VolumeInputs data;
+    if (const auto status = buildInputs(plan, input, host, variants, moves, data);
+        status != rgnReady)
+        return status;
     NavigationBuilder builder;
     builder.body({input.body}, plan.world)
-        .movements(choices)
+        .movements(data.choices)
         .volume(*plan.volume,
-                nativeVariants,
+                data.variants,
                 {input.sourceBytes, input.sourceScratchBytes, input.proposalsPerState});
-    return finishPlanning(plan, builder, settings, input.request, input.initial, input.terminal);
+    return finishPlanning(plan,
+                          builder,
+                          settings(plan, input, strategy),
+                          input.request,
+                          input.initial,
+                          input.terminal);
 }
 } // namespace
 
@@ -182,9 +213,7 @@ RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
         || !host->validate)
         return output->status = rgnInvalid;
 
-    constexpr auto variantBytes = sizeof(VolumeMovementVariant);
-    if (moveCount > input->movementChoices || variantCount > input->inputBytes / variantBytes
-        || moveCount > (input->inputBytes - variantCount * variantBytes) / sizeof(MovementChoice))
+    if (!withinLimits(*input, variantCount, moveCount))
         return output->status = rgnMemoryLimit;
 
     const CallGuard call;
@@ -202,5 +231,73 @@ RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
         return output->status = rgnAllocationFailure;
     } catch (...) {
         return output->status = rgnNativeFailure;
+    }
+}
+
+RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
+                           const RgnVolumeVariant* variants,
+                           uint64_t variantCount,
+                           const RgnVolumeMove* moves,
+                           uint64_t moveCount,
+                           const RgnVolumeHost* snapshot,
+                           RgnValidatePhase live,
+                           void* liveUser,
+                           RgnPlan** handle,
+                           RgnSessionReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!handle || !output)
+        return rgnInvalid;
+    *handle = nullptr;
+    *output = {};
+    if (!input || !variants || !variantCount || !moves || !moveCount || !snapshot
+        || !snapshot->classify || !snapshot->validate || !live)
+        return output->plan.status = rgnInvalid;
+    const auto& volume = input->volume;
+    const SessionInput session{input->source,
+                               input->graph,
+                               volume.request,
+                               volume.world,
+                               volume.initial,
+                               volume.terminal,
+                               volume.body,
+                               input->searchScratchBytes,
+                               input->changedStates};
+    if (!validSessionInput(session, volume.strategy))
+        return output->plan.status = rgnInvalid;
+    if (!withinLimits(volume, variantCount, moveCount))
+        return output->plan.status = rgnMemoryLimit;
+
+    const CallGuard call;
+    try {
+        auto plan = std::make_unique<RgnPlan>(*snapshot, volume);
+        if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
+            return planReport(output->plan, *plan, rgnWorkLimit);
+        VolumeInputs data;
+        const auto prepared = buildInputs(
+            *plan, volume, *snapshot, {variants, variantCount}, {moves, moveCount}, data);
+        if (prepared != rgnReady)
+            return planReport(output->plan, *plan, prepared);
+        auto planning =
+            std::make_shared<HostWorld>(RgnGroundHost{nullptr, snapshot->validate, snapshot->user},
+                                        volume.world,
+                                        volume.gravity);
+        NavigationBuilder builder;
+        builder.movements(data.choices)
+            .volume(std::shared_ptr<Volume>(std::move(plan->volume)),
+                    data.variants,
+                    {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
+        const auto status = finishSession(*plan,
+                                          builder,
+                                          settings(*plan, volume, searchAlgorithms::lpaStar),
+                                          session,
+                                          std::move(planning),
+                                          live,
+                                          liveUser);
+        return publishSession(plan, handle, *output, status);
+    } catch (const std::bad_alloc&) {
+        return output->plan.status = rgnAllocationFailure;
+    } catch (...) {
+        return output->plan.status = rgnNativeFailure;
     }
 }

@@ -35,7 +35,7 @@ bool validRevision(RgnRevision value) noexcept {
 }
 
 RgnStatus reportSession(RgnSessionReport& out, const RgnPlan& plan) noexcept {
-    const auto& session = *plan.groundSession;
+    const auto& session = *plan.incremental;
     const auto report = session.session->report();
     out.source = wireRevision(report.source);
     out.graph = wireRevision(report.search.graph);
@@ -99,7 +99,8 @@ RgnStatus wireUpdate(const NavigationSessionUpdate& update) noexcept {
 }
 
 RgnStatus build(RgnPlan& plan,
-                const RgnGroundSessionInput& input,
+                const RgnGroundInput& input,
+                const SessionInput& session,
                 std::span<const RgnTriangle> triangles,
                 std::span<const RgnMove> moves,
                 const RgnGroundHost& snapshot,
@@ -107,47 +108,78 @@ RgnStatus build(RgnPlan& plan,
     if (!plan.work.consume(triangles.size()) || !plan.work.consume(moves.size()))
         return rgnWorkLimit;
     std::vector<MovementChoice> choices;
-    if (const auto status = buildGroundInputs(plan, input.ground, triangles, moves, choices);
+    if (const auto status = buildGroundInputs(plan, input, triangles, moves, choices);
         status != rgnReady)
         return status;
-    auto settings = groundSettings(plan, input.ground, searchAlgorithms::lpaStar);
-    settings.incremental =
-        NavigationIncrementalResources{input.searchScratchBytes, input.changedStates};
-    auto resolved = configuration(settings, input.ground.request);
-    if (!resolved.configuration)
-        return rgnInvalid;
-
-    auto owner = std::make_unique<GroundSession>();
-    owner->changedStates = input.changedStates;
-    owner->snapshotRevision = input.ground.world;
-    owner->live = std::make_shared<HostWorld>(live, input.ground.world, input.ground.gravity);
-    auto planning = std::make_shared<HostWorld>(snapshot, input.ground.world, input.ground.gravity);
+    auto planning = std::make_shared<HostWorld>(snapshot, input.world, input.gravity);
     auto mesh = std::shared_ptr<GroundMesh>(std::move(plan.mesh));
-    const IncrementalSearchRegistry registry;
-    auto built =
-        NavigationBuilder()
-            .body({input.ground.body}, owner->live)
-            .planning(planning)
-            .configuration(*resolved.configuration)
-            .search(registry)
-            .movements(choices)
-            .ground(mesh,
-                    planning,
-                    {input.ground.edgeSpacing, input.ground.projectionDistance},
-                    {input.ground.sourceStates, input.ground.sourceBytes})
-            .buildSession(
-                state(input.ground.initial),
-                state(input.ground.terminal),
-                {revision(input.source), revision(input.graph), revision(input.ground.request)},
-                plan.work,
-                *std::pmr::new_delete_resource());
-    if (!built.session)
-        return wire(built.problem);
-    owner->session = std::move(built.session);
-    plan.groundSession = std::move(owner);
-    return wire(plan.groundSession->session->report());
+    NavigationBuilder builder;
+    builder.movements(choices).ground(mesh,
+                                      planning,
+                                      {input.edgeSpacing, input.projectionDistance},
+                                      {input.sourceStates, input.sourceBytes});
+    return finishSession(plan,
+                         builder,
+                         groundSettings(plan, input, searchAlgorithms::lpaStar),
+                         session,
+                         std::move(planning),
+                         live.validate,
+                         live.user);
 }
 } // namespace
+
+bool rgn_java::validSessionInput(const SessionInput& input, uint32_t strategy) noexcept {
+    return strategy == rgnLpaStar && validRevision(input.source) && validRevision(input.graph)
+           && validRevision(input.world) && validRevision(input.request);
+}
+
+RgnStatus rgn_java::finishSession(RgnPlan& plan,
+                                  NavigationBuilder& builder,
+                                  NavigationSettings settings,
+                                  const SessionInput& input,
+                                  std::shared_ptr<HostWorld> planning,
+                                  RgnValidatePhase live,
+                                  void* liveUser) {
+    settings.incremental =
+        NavigationIncrementalResources{input.searchScratchBytes, input.changedStates};
+    auto resolved = configuration(settings, input.request);
+    if (!resolved.configuration)
+        return rgnInvalid;
+    auto owner = std::make_unique<IncrementalPlan>();
+    owner->changedStates = input.changedStates;
+    owner->snapshotRevision = input.world;
+    owner->live = std::make_shared<HostWorld>(
+        RgnGroundHost{nullptr, live, liveUser}, input.world, wire(plan.world.gravity()));
+    const IncrementalSearchRegistry registry;
+    auto built =
+        builder.body({input.body}, owner->live)
+            .planning(std::move(planning))
+            .configuration(*resolved.configuration)
+            .search(registry)
+            .buildSession(state(input.initial),
+                          state(input.terminal),
+                          {revision(input.source), revision(input.graph), revision(input.request)},
+                          plan.work,
+                          *std::pmr::new_delete_resource());
+    if (!built.session)
+        return built.problem.issue == NavigationIssue::none ? rgnNativeFailure
+                                                            : wire(built.problem);
+    owner->session = std::move(built.session);
+    plan.incremental = std::move(owner);
+    return wire(plan.incremental->session->report());
+}
+
+RgnStatus rgn_java::publishSession(std::unique_ptr<RgnPlan>& plan,
+                                   RgnPlan** handle,
+                                   RgnSessionReport& output,
+                                   RgnStatus status) noexcept {
+    if (!plan->incremental)
+        return planReport(output.plan, *plan, status);
+    reportSession(output, *plan);
+    if (status == rgnReady || status == rgnPlanning || status == rgnNoPath)
+        *handle = plan.release();
+    return status;
+}
 
 RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
                            const RgnTriangle* triangles,
@@ -165,24 +197,33 @@ RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
     *handle = nullptr;
     *output = {};
     if (!input || !triangles || !triangleCount || !moves || !moveCount || !snapshot
-        || !snapshot->sample || !snapshot->validate || !live || !live->validate
-        || input->ground.strategy != rgnLpaStar || !validRevision(input->source)
-        || !validRevision(input->graph) || !validRevision(input->ground.world)
-        || !validRevision(input->ground.request))
+        || !snapshot->sample || !snapshot->validate || !live || !live->validate)
         return output->plan.status = rgnInvalid;
-    if (!groundInputWithinLimits(input->ground, triangleCount, moveCount))
+    const auto& ground = input->ground;
+    const SessionInput session{input->source,
+                               input->graph,
+                               ground.request,
+                               ground.world,
+                               ground.initial,
+                               ground.terminal,
+                               ground.body,
+                               input->searchScratchBytes,
+                               input->changedStates};
+    if (!validSessionInput(session, ground.strategy))
+        return output->plan.status = rgnInvalid;
+    if (!groundInputWithinLimits(ground, triangleCount, moveCount))
         return output->plan.status = rgnMemoryLimit;
     const CallGuard call;
     try {
-        auto plan = std::make_unique<RgnPlan>(*snapshot, input->ground);
-        const auto status =
-            build(*plan, *input, {triangles, triangleCount}, {moves, moveCount}, *snapshot, *live);
-        if (!plan->groundSession)
-            return planReport(output->plan, *plan, status == rgnReady ? rgnNativeFailure : status);
-        reportSession(*output, *plan);
-        if (status == rgnReady || status == rgnPlanning || status == rgnNoPath)
-            *handle = plan.release();
-        return status;
+        auto plan = std::make_unique<RgnPlan>(*snapshot, ground);
+        const auto status = build(*plan,
+                                  ground,
+                                  session,
+                                  {triangles, triangleCount},
+                                  {moves, moveCount},
+                                  *snapshot,
+                                  *live);
+        return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
     } catch (...) {
@@ -194,18 +235,22 @@ RgnStatus rgnSessionReport(RgnPlan* plan, RgnSessionReport* output) {
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
-    if (!output || !plan->groundSession)
+    if (!output || !plan->incremental)
         return rgnInvalid;
     return reportSession(*output, *plan);
 }
 
 RgnStatus rgnGroundSessionPublishWorld(RgnPlan* plan, RgnRevision world) {
+    return rgnSessionPublishWorld(plan, world);
+}
+
+RgnStatus rgnSessionPublishWorld(RgnPlan* plan, RgnRevision world) {
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
-    if (!plan->groundSession || !validRevision(world))
+    if (!plan->incremental || !validRevision(world))
         return rgnInvalid;
-    return plan->groundSession->live->publish(revision(world)) ? rgnReady : rgnStale;
+    return plan->incremental->live->publish(revision(world)) ? rgnReady : rgnStale;
 }
 
 RgnStatus rgnGroundSessionRepair(RgnPlan* plan,
@@ -214,19 +259,36 @@ RgnStatus rgnGroundSessionRepair(RgnPlan* plan,
                                  uint64_t changedCount,
                                  const RgnGroundHost* snapshot,
                                  RgnRepairReport* output) {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    return rgnSessionRepair(plan,
+                            change,
+                            changed,
+                            changedCount,
+                            snapshot ? snapshot->validate : nullptr,
+                            snapshot ? snapshot->user : nullptr,
+                            output);
+}
+
+RgnStatus rgnSessionRepair(RgnPlan* plan,
+                           const RgnSessionChange* change,
+                           const uint64_t* changed,
+                           uint64_t changedCount,
+                           RgnValidatePhase validate,
+                           void* user,
+                           RgnRepairReport* output) {
     const auto accessStatus = access(plan);
     if (accessStatus != rgnReady)
         return accessStatus;
-    if (!plan->groundSession || !output)
+    if (!plan->incremental || !output)
         return rgnInvalid;
-    auto& owner = *plan->groundSession;
+    auto& owner = *plan->incremental;
     *output = {};
     reportSession(output->session, *plan);
     output->disposition = rgnRepairInvalid;
-    if (!change || (changedCount && !changed) || !snapshot || !snapshot->validate
-        || !validRevision(change->source) || !validRevision(change->world)
-        || !validRevision(change->fromGraph) || !validRevision(change->toGraph)
-        || !validRevision(change->request))
+    if (!change || (changedCount && !changed) || !validate || !validRevision(change->source)
+        || !validRevision(change->world) || !validRevision(change->fromGraph)
+        || !validRevision(change->toGraph) || !validRevision(change->request))
         return rgnInvalid;
     if (revision(change->source) != revision(output->session.source)) {
         output->disposition = rgnRepairRestartRequired;
@@ -261,8 +323,8 @@ RgnStatus rgnGroundSessionRepair(RgnPlan* plan,
         output->updateWork = work->used();
         if (!batch.changes)
             return wireChangeBuild(batch.status);
-        auto planning =
-            std::make_shared<HostWorld>(*snapshot, change->world, wire(owner.live->gravity()));
+        auto planning = std::make_shared<HostWorld>(
+            RgnGroundHost{nullptr, validate, user}, change->world, wire(owner.live->gravity()));
         const auto update = owner.session->update(
             std::move(planning), *batch.changes, revision(change->request), *work);
         output->updateWork = work->used();

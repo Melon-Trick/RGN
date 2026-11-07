@@ -137,6 +137,11 @@ typedef struct RgnVolumeInput {
     uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
     uint64_t samplingBytes, movementChoices;
 } RgnVolumeInput;
+typedef struct RgnVolumeSessionInput {
+    RgnVolumeInput volume;
+    RgnRevision source, graph;
+    uint64_t searchScratchBytes, changedStates;
+} RgnVolumeSessionInput;
 typedef struct RgnVolumeMove {
     RgnMove movement;
     double maximumControlAcceleration;
@@ -191,6 +196,7 @@ typedef struct RgnGroundChange {
     RgnRevision source, fromGraph, toGraph, request, world;
     uint64_t work, inputBytes;
 } RgnGroundChange;
+typedef RgnGroundChange RgnSessionChange;
 typedef struct RgnRepairReport {
     RgnSessionReport session;
     uint64_t updateWork;
@@ -280,9 +286,22 @@ RGN_JAVA_API RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
                                         RgnPlan** plan,
                                         RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnSessionReport(RgnPlan* plan, RgnSessionReport* report);
+// The classifier is borrowed during open. The initial and live validators
+// receive Volume-local data. The source tree and variant identities stay fixed.
+RGN_JAVA_API RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
+                                        const RgnVolumeVariant* variants,
+                                        uint64_t variantCount,
+                                        const RgnVolumeMove* moves,
+                                        uint64_t moveCount,
+                                        const RgnVolumeHost* snapshot,
+                                        RgnValidatePhase live,
+                                        void* liveUser,
+                                        RgnPlan** plan,
+                                        RgnSessionReport* report);
 // Publish a newer revision of the same live world once the live callback's
 // data reflect it. This neither adopts a planning snapshot nor repairs a plan.
 RGN_JAVA_API RgnStatus rgnGroundSessionPublishWorld(RgnPlan* plan, RgnRevision revision);
+RGN_JAVA_API RgnStatus rgnSessionPublishWorld(RgnPlan* plan, RgnRevision revision);
 // IDs belong to change.source. List both endpoints of every affected arc;
 // an explicit bounded conservative superset is permitted. The input list
 // is borrowed for this call. Only committed changes retain the snapshot and
@@ -294,6 +313,13 @@ RGN_JAVA_API RgnStatus rgnGroundSessionRepair(RgnPlan* plan,
                                               uint64_t changedCount,
                                               const RgnGroundHost* snapshot,
                                               RgnRepairReport* report);
+RGN_JAVA_API RgnStatus rgnSessionRepair(RgnPlan* plan,
+                                        const RgnSessionChange* change,
+                                        const uint64_t* changed,
+                                        uint64_t changedCount,
+                                        RgnValidatePhase validate,
+                                        void* user,
+                                        RgnRepairReport* report);
 // Prepare explicit phase endpoints under the existing whole-body validator.
 // Uses world/request/body/gravity, states, execution settings, and sequence,
 // sampling, input, work and movement-choice limits from input. No mesh or sampler.
