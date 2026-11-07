@@ -1586,7 +1586,57 @@ l'arrêt à 0,113 s et atteint `(14, 4, 4)`. Les deux corps sont libérés.
 La capture Volume à 150 frames montre le corps en déplacement,
 « Reprise engagée » et le temps de l'arrêt confirmé. Le parcours
 Volume arrive dans la fenêtre de validation de 650 frames.
-Le relais régional Studio reste à raccorder.
+Le [relais régional](#studio-regional-force-handoff) utilise le même
+hôte physique dans son banc de développement.
+
+<a id="studio-regional-force-handoff"></a>
+
+### Relais régional dans l'hôte de forces — T28e
+
+Un hôte opt-in emprunte un seul `ForceRegionalControl`. Le contrôle
+possède un permis et l'observation liée au freinage. Il n'acquiert
+aucune région. La vue de couverture de l'hôte vérifie les révisions
+de fenêtres et les requêtes du monde valident le corps. L'hôte
+facture la preuve de freinage à son budget physique existant.
+
+Avant l'avance qui ferme la fenêtre, l'intégrateur évalue son état
+terminal. Les tolérances de fermeture sont explicites et le
+freinage part de l'état intégré avec son appui et sa vitesse. Les
+deux révisions sont contrôlées de nouveau avant la publication.
+Le transfert exige l'égalité de l'observation avec l'état du permis.
+Un écart à la fermeture requiert donc une nouvelle preuve pour
+transférer. Un écart en cours de phase suspend l'intégration nominale
+pour conserver l'effet de la perturbation.
+
+La révocation retire l'autorisation de transfert et laisse le
+freinage disponible. Si la pose ou la révision physique a changé,
+l'hôte revalide un freinage depuis le nouvel état avant de l'appliquer.
+L'arrêt est confirmé après décélération et vérification du repos.
+Le cache de reçus existant règle les doublons sans réexécution.
+Le contrôle de métadonnées coûte O(1) par commande et ne crée
+aucune allocation. Les coûts des callbacks, du monde et du modèle
+sont séparés. La première composition couvre l'appui continu et
+le vol libre sans impulsion terminale. Le couplage avec un permis
+coordonné, une retombée ou les entrées joueur reste ouvert.
+[Fraichard et Asama, branche de freinage](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Birrell et Nelson, reçus et réexécution](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
+[Goldberg, arrondis](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)
+
+Le banc régional de développement emploie `ForceHost` avec les
+fenêtres, la recherche et le raffinement du noyau. Il ferme le
+port direct après une perturbation, observe le freinage et voit
+le corps passer par une autre ancre avant d'arriver à la même
+destination. Le nouveau passage se trouve à deux unités latérales
+du passage direct. Ce banc consomme 773 crédits de navigation et
+169 crédits physiques. Les deux fenêtres de test occupent ensemble
+480 octets résidents, et le contrôle opt-in 384 octets sur les deux
+OS. Ces mesures excluent le RSS, le rendu et le monde de test.
+Les 24 tests ciblés passent sous Windows et Linux, ainsi que les
+cinq bancs régionaux sous ASan et UBSan. Formatage et nommage des
+trois fichiers C++ modifiés vérifiés.
+Le scénario de fenêtre et son inspection restent à raccorder à ce
+banc physique.
 
 ## Pilotage directionnel relatif à la caméra — T27a
 

@@ -62,6 +62,32 @@ propriétaire. L'inspecteur expose les décisions du parcours.
 [Fraichard et Asama, issue physique](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
 [Birrell et Nelson, réconciliation](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
 
+### P03 — Lier le permis régional au freinage de l'hôte
+
+L'hôte régional opt-in emprunte un emplacement de contrôle à taille
+fixe. Le permis identifie l'exécution, les deux révisions et l'état
+complet de la frontière. Avant l'avance qui ferme la fenêtre,
+`ForceHost` contrôle la pose de son intégrateur avec des tolérances
+explicites, puis prépare le freinage depuis l'état réellement
+intégré. La tolérance s'applique à la fermeture de fenêtre. Le
+transfert exige encore une correspondance exacte avec le permis.
+Le dernier contrôle de révision précède la publication physique.
+Une révocation bloque le transfert et conserve le repli.
+Une perturbation invalide la preuve liée à l'ancienne observation.
+Une nouvelle preuve repart alors de la pose effectivement observée.
+
+Écarter un reçu qui ne ferait qu'écho au permis du noyau et un
+freinage évalué seulement après engagement à la frontière. Le
+freinage utilise la primitive de l'hôte et le même budget physique.
+La première tranche couvre les passages sans impulsion terminale,
+sous appui horizontal ou en vol avec maintien. La composition
+coordonnée, les retombées et les commandes joueur ont leurs propres
+contrats et nécessitent une preuve conjointe.
+[Fraichard et Asama, sûreté de la branche de freinage](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Birrell et Nelson, reçus et réexécution](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
+[Goldberg, arrondis du calcul flottant](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)
+
 ### Critères de fin
 
 1. Rejouer en Ground et Volume une perturbation récupérable et
@@ -77,9 +103,10 @@ propriétaire. L'inspecteur expose les décisions du parcours.
 
 La [tranche locale](docs/studio.md#studio-deviation-recovery) couvre
 Ground et Volume, annulation, reçu inconnu, autre destination et
-couverture manquante. Poursuivre le critère régional. `ForceHost`
-refuse actuellement toute commande munie d'une révision régionale.
-Identifier comment lier le permis de frontière et son repli à la
-transaction de mouvement réelle. Exercer le parcours régional
-dans un scénario Studio avec deux passages physiquement distincts,
-en réutilisant le raffinement et le recalcul depuis arrêt du noyau.
+couverture manquante. Le [banc régional de forces](docs/studio.md#studio-regional-force-handoff)
+qualifie le relais, sa révocation et un détour physique vers la
+destination initiale après l'arrêt. Raccorder une scène régionale
+reproductible à `JourneyControl`, au lanceur et à l'inspecteur
+existants. Rendre visibles le passage direct, l'arrêt confirmé et
+le passage de remplacement. Utiliser le même hôte et les budgets
+cumulés, puis qualifier le scénario dans la fenêtre Studio.

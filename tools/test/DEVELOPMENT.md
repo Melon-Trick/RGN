@@ -1183,6 +1183,13 @@ Le scénario desktop borné `--scenario recovery --recovery-impulse 0.25`
 vérifie la branche arrêt et relance. Les bancs CPU exercent aussi le
 raccord sous la même autorité, l'annulation et la perte de couverture.
 
+Pour le relais de l'hôte T28e, reconstruire `rgn.studio`,
+`rgn.studio-force-regional`, `rgn.studio-force`, `rgn.studio-following`,
+`rgn.studio-local-steering` et `rgn.studio-coordinated`. Sélectionner
+`^rgn[.]studio-(force-regional-|force-(stopping|maintenance|capabilities|validity|resources|mixed-interruption|external-stopping|local-ground|local-volume|local-revoked)$|following-recovery-|local-steering-|coordinated-(crossing|interruption)$)`.
+Rejouer `handoff`, `revoked`, `brake-refusal`, `drift` et `restart`
+avec `rgn.studio-force_regional-sanitized` sous Linux.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

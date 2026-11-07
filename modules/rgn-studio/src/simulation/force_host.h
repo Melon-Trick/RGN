@@ -285,6 +285,42 @@ struct ForceLocalSettings {
     std::uint64_t boundaryIdentity;
     double maximumBrakeDuration;
 };
+class ForceRegionalCoverage {
+public:
+    virtual ~ForceRegionalCoverage() = default;
+    // Owner-thread, read-only. A live revision certifies the corresponding
+    // host coverage lease; scene_ still validates whole-body trajectories.
+    virtual bool current(SourceRevision) const noexcept = 0;
+};
+struct ForceRegionalSettings {
+    const ForceRegionalCoverage& coverage;
+    std::uint64_t permitIdentity;
+    double maximumBrakeDuration;
+    double frontierPositionTolerance, frontierVelocityTolerance;
+};
+struct ForceRegionalPassage {
+    SourceRevision permit, execution, from, to;
+    MovementState frontier;
+};
+// One caller-owned slot per opted-in host, alive through transfer/stop. This
+// control owns no geometry, actuation, or receipt history.
+class ForceRegionalControl {
+public:
+    explicit ForceRegionalControl(ForceRegionalSettings settings) noexcept : settings_(settings) {}
+    ForceRegionalControl(const ForceRegionalControl&) = delete;
+    ForceRegionalControl& operator=(const ForceRegionalControl&) = delete;
+
+private:
+    friend class ForceHost;
+    struct Boundary {
+        SourceRevision permit, from, to;
+        MovementObservation observation;
+    };
+    ForceRegionalSettings settings_;
+    std::optional<ForceRegionalPassage> offer_;
+    std::optional<Boundary> boundary_;
+    std::uint64_t lastPermit_{};
+};
 class ForceHost final : public MovementCommandTarget {
 public:
     ForceHost(ForceWorld& scene,
@@ -296,10 +332,11 @@ public:
               const ForceGroup* group = nullptr,
               const ForceTraceGuard* traceGuard = nullptr,
               std::optional<ForceLocalSettings> local = {},
-              const PlanarPlayerInput* playerInput = nullptr)
+              const PlanarPlayerInput* playerInput = nullptr,
+              ForceRegionalControl* regional = nullptr)
         : scene_(scene), contacts_(contacts), identity_(body), settings_(settings),
           coordination_(coordination), group_(group), traceGuard_(traceGuard), local_(local),
-          playerInput_(playerInput), state_{initial} {}
+          playerInput_(playerInput), regional_(regional), state_{initial} {}
     double horizontalGain{1}; // Explicit test fault injection, not product configuration.
     std::uint64_t appliedCommands{}, physicsSteps{}, normalContacts{};
     MovementObservation snapshot() const {
@@ -318,6 +355,10 @@ public:
     const std::optional<ExecutionReceipt>& latestReceipt() const noexcept {
         return state_.receipt;
     }
+    // Register only one staged successor. A new proof at an observed
+    // frontier replaces the old permission after the new brake is validated.
+    ExecutionProblem offerRegionalContinuation(const ForceRegionalPassage&, WorkContext&);
+    bool revokeRegionalContinuation(SourceRevision) noexcept;
     std::optional<ForceStop> prepareStop(const MovementEngagement& engagement,
                                          SourceRevision revision,
                                          double switchOffset,
@@ -433,11 +474,6 @@ public:
                 command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}};
         if (command.before().body.value != identity_.value)
             return declined(command, {ExecutionIssue::invalidInput});
-        if (command.regionalRevision())
-            return declined(command,
-                            {ExecutionIssue::movementFailure,
-                             MovementStatus::unsupported,
-                             MovementRefusal::capability});
         if (command.steeringBoundary() && !local_)
             return declined(command,
                             {ExecutionIssue::movementFailure,
@@ -463,6 +499,9 @@ public:
                 command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}};
             return *state_.receipt;
         }
+        if (const auto problem = regionalCommandProblem(command);
+            problem.issue != ExecutionIssue::none)
+            return declined(command, problem);
         if (command.kind() == MovementCommandKind::transition) {
             if (!state_.active || state_.elapsed != state_.active->candidate().request().duration)
                 return declined(command, {ExecutionIssue::invalidInput});
@@ -483,6 +522,12 @@ public:
         auto end = command.end();
         if (command.phaseFinal() && !landingTime(end))
             return declined(command, {ExecutionIssue::movementFailure, MovementStatus::refused});
+        std::optional<Brake> regionalBrake;
+        if (command.regionalContinuation()) {
+            regionalBrake = prepareRegionalFrontier(command, end, context);
+            if (!regionalBrake)
+                return declined(command, state_.lastPhysicsProblem);
+        }
         const auto advanced =
             playerInput_
                 ? advancePlayer(command, end, context)
@@ -495,6 +540,13 @@ public:
             state_.nominal->version = state_.version;
         state_.lastSequence = command.sequence();
         ++appliedCommands;
+        if (regionalBrake) {
+            regionalBrake->version = state_.version;
+            state_.brake = std::move(regionalBrake);
+            const auto& offer = *regional_->offer_;
+            regional_->boundary_.emplace(
+                ForceRegionalControl::Boundary{offer.permit, offer.from, offer.to, snapshot()});
+        }
         if (command.phaseFinal() && !finishContact(command.candidate()))
             return appliedProblem(command, {ExecutionIssue::deviation});
         if (command.phaseFinal() && traceGuard_ && !local_) {
@@ -509,17 +561,12 @@ public:
             state_.active.reset();
             state_.nominal.reset();
             state_.localProof.reset();
+            if (regional_)
+                clearRegional();
         }
-        state_.receipt = ExecutionReceipt{command.execution(),
-                                          command.sequence(),
-                                          ExecutionReceiptStatus::applied,
-                                          {},
-                                          snapshot(),
-                                          command.coordination(),
-                                          {},
-                                          {},
-                                          command.steeringBoundary()};
-        return *state_.receipt;
+        if (regionalBrake)
+            regional_->boundary_->observation = snapshot();
+        return appliedProblem(command, {});
     }
     // Host-owned physical continuation while cancellation is pending. It may
     // finish an airborne committed primitive, then brake on a supported surface.
@@ -535,6 +582,10 @@ public:
                       "physical safety budget");
         if (local_) {
             continueLocalStop(step, context);
+            return;
+        }
+        if (regional_ && regional_->boundary_) {
+            continueRegionalStop(step, context);
             return;
         }
         if (traceGuard_ && !traceGuard_->observationsAvailable(state_.clock)) {
@@ -799,6 +850,8 @@ private:
         state_.brake.reset();
         state_.nominal.reset();
         state_.localProof.reset();
+        if (regional_)
+            clearRegional();
         state_.branch.reset();
     }
 
@@ -944,6 +997,12 @@ private:
         std::uint64_t version;
         Brake brake;
     };
+    bool regionalAvailable() const noexcept;
+    ExecutionProblem regionalCommandProblem(const MovementCommand&) const noexcept;
+    std::optional<Brake> prepareRegionalBrake(const MovementState&, double, WorkContext&);
+    std::optional<Brake> prepareRegionalFrontier(const MovementCommand&, double, WorkContext&);
+    void continueRegionalStop(double step, WorkContext&);
+    void clearRegional() noexcept;
     std::optional<ForceProgram> forceProgram(const MovementCandidate&, Vec3, Vec3) const;
     std::optional<LocalProof> prepareLocalProof(const MovementCandidate&,
                                                 const ForceMotion&,
@@ -1135,8 +1194,8 @@ private:
                                           problem,
                                           snapshot(),
                                           c.coordination(),
-                                          {},
-                                          {},
+                                          c.regionalRevision(),
+                                          c.regionalContinuation(),
                                           c.steeringBoundary()};
         return *state_.receipt;
     }
@@ -1145,6 +1204,8 @@ private:
     }
     ExecutionReceipt
     begin(const MovementCommand& c, WorkContext& context, bool transition = false) {
+        if (const auto problem = regionalCommandProblem(c); problem.issue != ExecutionIssue::none)
+            return declined(c, problem);
         if (c.model()->passiveTranslation())
             return declined(c,
                             {ExecutionIssue::movementFailure,
@@ -1267,6 +1328,8 @@ private:
         }
         // Admission may commit peer protection. Everything below a successful
         // admission publishes the command and receipt without fallible checks.
+        if (const auto problem = regionalCommandProblem(c); problem.issue != ExecutionIssue::none)
+            return declined(c, problem);
         if (coordination_) {
             const auto admitted = coordination_->admit(c, snapshot(), context);
             if (admitted.issue != ExecutionIssue::none)
@@ -1284,6 +1347,8 @@ private:
         state_.owner = c.execution();
         state_.active = c;
         state_.brake.reset();
+        if (c.regionalContinuation())
+            clearRegional();
         state_.elapsed = 0;
         state_.lastSequence = c.sequence();
         ++state_.version;
@@ -1293,16 +1358,7 @@ private:
         if (observedBounds)
             state_.nominal = NominalProof{*observedBounds, state_.clock, state_.version};
         ++appliedCommands;
-        state_.receipt = ExecutionReceipt{c.execution(),
-                                          c.sequence(),
-                                          ExecutionReceiptStatus::applied,
-                                          {},
-                                          snapshot(),
-                                          c.coordination(),
-                                          {},
-                                          {},
-                                          c.steeringBoundary()};
-        return *state_.receipt;
+        return appliedProblem(c, {});
     }
     ExecutionProblem playerCapability(const MovementCommand&) const noexcept;
     bool advancePlayer(const MovementCommand&, double end, WorkContext&);
@@ -1401,6 +1457,13 @@ private:
             if (state_.lastPhysicsProblem.issue != ExecutionIssue::none)
                 return false;
         }
+        if (scheduled && !state_.stop
+            && (scheduled->regionalRevision()
+                || (state_.active && state_.active->regionalRevision()))) {
+            state_.lastPhysicsProblem = regionalCommandProblem(*scheduled);
+            if (state_.lastPhysicsProblem.issue != ExecutionIssue::none)
+                return false;
+        }
         state_.body = {state.position, state.velocity, currentSupport, state.hostState};
         state_.clock = next;
         state_.appliedForce = (state.acceleration - gravity) * settings_.mass;
@@ -1443,6 +1506,7 @@ private:
     const ForceTraceGuard* traceGuard_;
     std::optional<ForceLocalSettings> local_;
     const PlanarPlayerInput* playerInput_;
+    ForceRegionalControl* regional_;
     struct ActiveBranch {
         SourceRevision revision;
         double switchTime;
@@ -1474,3 +1538,4 @@ private:
 };
 } // namespace rgn::studio::simulation
 #include "force_local_phase.h"
+#include "force_regional_handoff.h"
