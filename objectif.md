@@ -5,53 +5,63 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T76 — Fermer un passage Paper pendant le déplacement
+## Tâche courante — T77 — Reprendre sur Paper après un arrêt et une réouverture
 
 ### Contexte et exigences
 
-U03, U05, U18 et U21 demandent que le monde réel, les décisions
-de planification et l'autorité d'exécution gardent leurs contrats.
-[T75](docs/build.md#minecraft-ground-terrain-repair) qualifie une
-fermeture avant admission et l'arrivée après réouverture. Le
-[banc d'arrêt](docs/build.md#minecraft-ground-server) arrête un corps
-en mouvement sans édition. Il faut les composer sur une autorité
-engagée quand un mur apparaît assez loin pour permettre l'arrêt.
+U03, U05, U18 et U21 demandent un parcours physiquement observé,
+avec réparation et reprise sur les mêmes propriétaires. [T76](docs/build.md#minecraft-ground-closure-in-motion)
+termine à un arrêt hors état canonique. [T73](docs/build.md#binding-observed-stop-resumption)
+qualifie déjà le connecteur avec un reçu et une observation de la même
+révision. Une réouverture après l'arrêt change la révision de collision.
+Le noyau exige aujourd'hui que le reçu d'arrêt porte la même révision
+que l'observation qui lance la préparation du connecteur.
 
-### P01 — Adopter l'édition entre deux effets physiques réglés
+### P01 — Rattacher le corps à la révision rouverte avec une preuve fraîche
 
-À une frontière de tick, confirmer le résultat de l'ancienne
-commande et lire le corps. Réutiliser la capture de collision et la
-réparation du banc, publier la révision au thread propriétaire et
-demander l'interruption avant tout nouvel avancement. L'adoption du
-snapshot de planification garde le propriétaire et le grant actifs.
-Si un effet n'a pas de résultat établi, préserver sa clé et son
-autorité jusqu'à réconciliation. Une édition entre proposition et
-reçu n'est pas simulée par un reçu synthétique.
+Auditer le contrat de reprise de la session pour le cas inter-révisions.
+L'ancienne autorité doit avoir confirmé son arrêt. Exiger une observation
+nouvelle du même corps libre, dont l'état physique complet est identique,
+sous une révision plus récente du même monde déjà adoptée par la
+planification et publiée comme courante. Pour ce lot, cette transition
+doit passer par un connecteur explicite préparé et vérifié dans le nouveau
+monde. L'admission doit rester liée à cette nouvelle observation.
+Conserver les vérifications des reprises dans la même révision et
+les autres consommateurs de la preuve d'arrêt.
 
-Rejouer l'ancienne trajectoire franchirait une géométrie révoquée.
-Recréer la session perdrait le reçu qui autorise la libération.
-Le banc borne la géométrie et la distance de freinage par le choix
-de la zone où il édite. Une fermeture dans le corps ou une perte
-de couverture exige son propre contrat. La reprise physique après
-l'arrêt restera une qualification distincte.
+Recopier l'ancienne observation sous une autre révision inventerait
+une preuve. Relâcher le contrôle de révision pour tous les consommateurs
+réduirait leurs garanties sans qualifier leurs mondes. Si le support,
+la pose ou le modèle du corps diffèrent, traiter le cas séparément
+à partir d'un état confirmé et d'une nouvelle préparation.
+
+### P02 — Exécuter le connecteur et le suffixe dans le banc Paper
+
+Réutiliser la fermeture de T76. Rouvrir après l'arrêt confirmé,
+relever le corps réellement immobile sous la nouvelle révision
+et copier un chemin canonique du graphe rouvert avec ses actions.
+Choisir une action incidente explicite et vérifier le raccord depuis
+l'arrêt jusqu'à l'état canonique, puis confirmer l'arrivée physique.
+Garder le temps des observations monotone entre les deux autorités
+et leur donner des identités et des grants distincts.
 [LaValle, planification avec retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
-[Birrell et Nelson, identité d'un effet et résultat](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
-[Paper, fin du tick serveur](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
-[Koenig et Likhachev, changement du graphe et réparation](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+[Pivtoraiko, Knepper et Kelly, raccord physique d'états](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[Birrell et Nelson, identité et résultat d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[Paper, observation en fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html)
 
 ### Critères de fin
 
-1. Observer un corps mobile sous une autorité connue, puis une
-   fermeture réelle sur Paper avant la prochaine commande.
-2. Vérifier que le même grant émet l'interruption, que l'ancien trajet
-   n'avance plus et que le reçu confirme la libération sans arrivée.
-3. Vérifier la position et la vitesse du corps à l'arrêt, le refus
-   du trajet sous la nouvelle révision et l'ordre des événements.
-4. Rejouer les contrats ciblés de tick et les scénarios Paper existants
+1. Qualifier la reprise inter-révisions avec un connecteur validé et
+   le refus d'une observation ancienne, modifiée ou sans reçu établi.
+2. Vérifier les régressions de reprise dans une même révision et
+   d'admission depuis une observation exacte.
+3. Sur Paper, confirmer l'arrêt hors état canonique, le raccord et
+   l'arrivée avec une nouvelle autorité après la réouverture.
+4. Rejouer les cas natifs et Java concernés et le banc Paper ciblé
    sur Windows et Linux x64.
 
 ### Prochaine action
 
-Identifier dans le banc le point entre le reçu de fin de tick et la
-proposition suivante. Étendre le raccord du monde courant pour
-transmettre la nouvelle révision à l'arrêt sous l'autorité existante.
+Auditer la validation du reçu et du connecteur dans la session et
+ajouter un cas de reprise après adoption d'une révision. Ensuite,
+raccorder la nouvelle observation et l'horloge du banc Paper.
