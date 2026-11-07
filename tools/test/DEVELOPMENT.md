@@ -1257,6 +1257,17 @@ avec `rgn.studio-force_regional-sanitized` sous Linux. Le résumé desktop du
 passage distingue `windows`, `detail`, `regional` et leurs pics ; aucun de ces
 compteurs n'inclut la scène hôte entière. Réutiliser les arbres existants.
 
+Pour T35, ajouter `box-index`, `course-locality` et `course-index-quota`
+au scope régional. Le premier compare les feuilles, classifications et
+balayages à un parcours exhaustif et exerce les refus sous budget. Le
+deuxième croise deux longueurs et deux densités de géométrie distante.
+Le troisième vérifie un refus de construction avant toute application.
+Inclure `rgn.studio-force-(validity|resources|compound-body|mixed-refusals)$`
+pour le consommateur physique des requêtes. Sous ASan/UBSan Linux,
+rejouer ces trois catégories, `course-residence`, `course-fallback` et
+`passage-fallback-refused`. Le profil comparatif réutilise 24 invocations
+de `course-residence` sous les mêmes limites de capture que la référence.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

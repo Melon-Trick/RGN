@@ -7,6 +7,7 @@
 #include "navigation/regional_passage.h"
 #include "navigation/detail/passage_regions.h"
 #include "navigation/coordinated_control.h"
+#include "scene/box_geometry.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
@@ -986,11 +987,15 @@ struct CourseMetrics {
     std::uint64_t navigation, physical;
     std::size_t detail, combined, builds, hits;
     std::uint64_t detailWork;
+    std::size_t indexBytes, peakIndexBytes;
+    std::uint64_t indexWork;
 };
 
 CourseMetrics regionalCourse(std::size_t passages,
                              rgn::studio::RegionalPassageDelivery delivery,
-                             bool quota = false) {
+                             bool quota = false,
+                             std::size_t distantObstacles = 0,
+                             std::optional<std::size_t> indexQuota = {}) {
     using namespace rgn::studio;
     auto& memory = *std::pmr::new_delete_resource();
     RecastGroundBuilder ground;
@@ -1004,16 +1009,28 @@ CourseMetrics regionalCourse(std::size_t passages,
     demo.regionBounds = *Aabb::fromCorners({0, 2, 0}, {12, 6, 13});
     if (quota)
         demo.maximumJointBytes = 600; // Holds one route, below the pair's required windows.
+    if (indexQuota)
+        demo.maximumIndexBytes = *indexQuota;
     auto definition = regionalPassagePreview();
+    constexpr std::size_t obstaclesPerRow = 8;
+    const auto farEdge =
+        distantObstacles == 0 ? 13. : 17. + static_cast<double>(distantObstacles / obstaclesPerRow);
     definition.localBounds =
-        *Aabb::fromCorners({0, 2, 0}, {5 + demo.passageStride.x * passages, 6, 13});
+        *Aabb::fromCorners({0, 2, 0}, {5 + demo.passageStride.x * passages, 6, farEdge});
     definition.obstacles.clear();
+    definition.obstacles.reserve(passages + 1 + distantObstacles);
     // Include the far boundary's closed solid as well: the short and long
     // corpora then classify identical local geometry at every tile seam.
     for (std::size_t passage = 0; passage <= passages; ++passage) {
         const auto offset = demo.passageStride * static_cast<double>(passage);
         definition.obstacles.push_back(
             *Aabb::fromCorners(Vec3{4, 2.25, 6} + offset, Vec3{4.75, 3, 7} + offset));
+    }
+    for (std::size_t index = 0; index < distantObstacles; ++index) {
+        const Vec3 lower{static_cast<double>(index % obstaclesPerRow),
+                         3.75,
+                         16. + static_cast<double>(index / obstaclesPerRow)};
+        definition.obstacles.push_back(*Aabb::fromCorners(lower, lower + Vec3{.25, .5, .25}));
     }
     definition.spawn = demo.lanes.front().spawn;
     definition.goal = demo.lanes.front().goal;
@@ -1035,6 +1052,8 @@ CourseMetrics regionalCourse(std::size_t passages,
         require(report.observations[0].time == report.observations[1].time
                     && report.residentBytes <= demo.maximumJointBytes
                     && report.detailBytes <= demo.maximumDetailBytes
+                    && report.indexBytes <= demo.maximumIndexBytes
+                    && report.peakIndexBytes <= demo.maximumIndexBytes
                     && report.regionalBytes <= demo.maximumRegionalBytes
                     && report.regionalBytes >= report.residentBytes + report.detailBytes,
                 "bounded passage windows and one clock throughout the course");
@@ -1051,6 +1070,15 @@ CourseMetrics regionalCourse(std::size_t passages,
             break;
     }
     const auto report = course.passageReport();
+    if (indexQuota) {
+        require(report.phase == JourneyPhase::failed
+                    && report.problem.movement == MovementStatus::memoryLimit
+                    && report.indexBytes == 0 && report.regionalBytes == 0 && report.transfers == 0
+                    && report.physicalWork == 0 && report.observations[0].time == 0
+                    && !report.observations[0].owner && !report.observations[1].owner,
+                "refuse a partial index before loading regions or applying motion");
+        return {};
+    }
     require(yieldedPlanning, "the distant itinerary retains its query across bounded slices");
     if (quota) {
         require(report.phase == JourneyPhase::failed
@@ -1110,7 +1138,127 @@ CourseMetrics regionalCourse(std::size_t passages,
             report.peakRegionalBytes,
             report.detailBuilds,
             report.detailHits,
-            report.detailWork};
+            report.detailWork,
+            report.indexBytes,
+            report.peakIndexBytes,
+            report.indexWork};
+}
+
+void courseLocality() {
+    using rgn::studio::RegionalPassageDelivery;
+    constexpr std::size_t distantObstacles = 32;
+    struct Reference {
+        std::size_t passages;
+        std::uint64_t detail, navigation, host;
+    };
+    // Measured exhaustive traversal with the same solids and arrival oracle.
+    constexpr std::array references{Reference{2, 15588, 22392, 24475},
+                                    Reference{8, 72432, 100482, 109039}};
+    for (const auto baseline : references) {
+        const auto passages = baseline.passages;
+        const auto local = regionalCourse(passages, RegionalPassageDelivery::normal);
+        const auto distant =
+            regionalCourse(passages, RegionalPassageDelivery::normal, false, distantObstacles);
+        require(local.windows == distant.windows && local.detail == distant.detail
+                    && local.combined == distant.combined && local.builds == distant.builds
+                    && local.hits == distant.hits,
+                "distant solids leave local volumes and their leases unchanged");
+        require(distant.detailWork < baseline.detail / 2 && distant.physical < baseline.host / 2
+                    && distant.navigation < baseline.navigation && distant.indexBytes > 0
+                    && distant.indexWork > 0,
+                "reduce both traversals and repay index construction inside the navigation grant");
+        std::printf(
+            "course locality passages=%zu distant=%zu detail=%llu/%llu nav=%llu/%llu host=%llu/%llu index=%zu/%zu peak=%zu/%zu index_work=%llu/%llu\n",
+            passages,
+            distantObstacles,
+            static_cast<unsigned long long>(local.detailWork),
+            static_cast<unsigned long long>(distant.detailWork),
+            static_cast<unsigned long long>(local.navigation),
+            static_cast<unsigned long long>(distant.navigation),
+            static_cast<unsigned long long>(local.physical),
+            static_cast<unsigned long long>(distant.physical),
+            local.indexBytes,
+            distant.indexBytes,
+            local.peakIndexBytes,
+            distant.peakIndexBytes,
+            static_cast<unsigned long long>(local.indexWork),
+            static_cast<unsigned long long>(distant.indexWork));
+    }
+}
+
+void boxIndexParity() {
+    using rgn::studio::BoxIndex;
+    using rgn::studio::BoxVolumeGeometry;
+    auto& memory = *std::pmr::new_delete_resource();
+    const auto box = [](Vec3 low, Vec3 high) { return *Aabb::fromCorners(low, high); };
+    const std::array solids{box({0, 0, 0}, {1, 1, 1}),
+                            box({1, 0, 0}, {2, 1, 1}),
+                            box({0, 0, 0}, {2, 2, 2}),
+                            box({0, 0, 0}, {2, 2, 2}),
+                            box({3, 0, 0}, {3, 1, 1}),
+                            box({-8, -2, -2}, {-6, 1, 1}),
+                            box({5, 0, 0}, {7, 1, 1}),
+                            box({9, 0, 0}, {11, 1, 1}),
+                            box({16, 0, 0}, {18, 1, 1})};
+    WorkBudget build(1000);
+    const auto index = BoxIndex::build(solids, build, memory);
+    require(index.has_value() && build.used() > solids.size(), "build a charged shared hierarchy");
+    BoxVolumeGeometry indexed({}, solids, {1, 1}, &*index);
+    BoxVolumeGeometry exhaustive({}, solids, {1, 1});
+    for (const auto& query : {box({1, 0, 0}, {2, 2, 2}),
+                              box({2, 0, 0}, {3, 1, 1}),
+                              box({3, 0, 0}, {3, 1, 1}),
+                              box({3.01, 0, 0}, {4, 1, 1}),
+                              box({-9, -3, -3}, {19, 3, 3})}) {
+        std::array<bool, solids.size()> visited{};
+        WorkBudget work(1000);
+        require(index->visitOverlapping(query,
+                                        work,
+                                        [&](const Aabb& solid) {
+                                            const auto id =
+                                                static_cast<std::size_t>(&solid - solids.data());
+                                            require(id < visited.size() && !visited[id],
+                                                    "visit every original solid at most once");
+                                            visited[id] = true;
+                                            return true;
+                                        }),
+                "visit complete under the grant");
+        for (std::size_t id = 0; id < solids.size(); ++id)
+            require(visited[id] == query.overlaps(solids[id]), "match exhaustive closed overlap");
+        WorkContext context{work, memory};
+        const auto expected = exhaustive.classify(query, context);
+        const auto actual = indexed.classify(query, context);
+        require(expected.status == VolumeStatus::ready && actual.status == VolumeStatus::ready
+                    && expected.region == actual.region,
+                "preserve free, mixed and blocked across touching and nested solids");
+    }
+    BoxBodyWorld reference(body, {1, 1}, {}, Vec3{.25, .25, .25}, false, 0, 6);
+    reference.sceneObstacles = solids;
+    auto accelerated = reference;
+    accelerated.obstacleIndex = &*index;
+    for (const auto& motion : {ForceMotion{{0, 4, 0}, {7, 0, 0}, {}, {}, 0},
+                               ForceMotion{{3, .5, 0}, {}, {}, {}, 0},
+                               ForceMotion{{-3, .5, 0}, {6, 0, 0}, {}, {}, 0}}) {
+        ForceTrajectory path(motion, 0, 1);
+        WorkBudget work(1000);
+        WorkContext context{work, memory};
+        const auto expected = reference.validateActual(body, path, context);
+        const auto actual = accelerated.validateActual(body, path, context);
+        require(expected.status != MovementStatus::workLimit && actual.status == expected.status
+                    && actual.refusal == expected.refusal,
+                "the same real body sweep keeps its collision decision");
+    }
+    QuotaResource quota(bytes, memory);
+    WorkBudget partial(solids.size());
+    require(!BoxIndex::build(solids, partial, quota) && partial.exhausted()
+                && quota.resident() == 0,
+            "abort an incomplete build and return its allocations");
+    WorkBudget shortQuery(1);
+    WorkContext restricted{shortQuery, memory};
+    const auto incomplete = indexed.classify(solids[0], restricted);
+    require(incomplete.status == VolumeStatus::workLimit
+                && incomplete.region == VolumeRegion::unknown,
+            "a truncated traversal cannot certify free or mixed space");
 }
 
 void compareCourses() {
@@ -1445,6 +1593,12 @@ int main(int argc, char** argv) {
             passageFallback(true);
         else if (name == "course-residence")
             compareCourses();
+        else if (name == "course-locality")
+            courseLocality();
+        else if (name == "course-index-quota")
+            (void)regionalCourse(2, rgn::studio::RegionalPassageDelivery::normal, false, 32, 1);
+        else if (name == "box-index")
+            boxIndexParity();
         else if (name == "native-details")
             nativeDetails();
         else if (name == "course-fallback")

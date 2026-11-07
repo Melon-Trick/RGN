@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "body_boxes.h"
+#include "scene/box_index.h"
 #include <rgn/movement/movement.h>
 #include <cmath>
 #include <numeric>
@@ -49,6 +50,7 @@ struct BoxBodyWorld : ForceWorld {
     std::vector<Aabb> obstacles;
     // Optional immutable geometry borrowed from a published development scene.
     std::span<const Aabb> sceneObstacles;
+    const BoxIndex* obstacleIndex{}; // Same immutable solids, borrowed for the regional run.
     SourceRevision revision() const noexcept override {
         return version;
     }
@@ -103,6 +105,15 @@ private:
         return sceneObstacles.empty() ? std::span<const Aabb>(obstacles) : sceneObstacles;
     }
     std::optional<bool> overlapsObstacle(const Aabb& box, WorkContext& context) const {
+        if (obstacleIndex) {
+            bool overlap = false;
+            if (!obstacleIndex->visitOverlapping(box, context.work, [&](const Aabb&) {
+                    overlap = true;
+                    return false;
+                }))
+                return {};
+            return overlap;
+        }
         for (const auto& obstacle : solids()) {
             if (!context.work.consume(1))
                 return {};

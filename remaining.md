@@ -526,8 +526,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [détail natif T34b](docs/studio.md#studio-regional-native-course) est
   chargé à la demande, partagé et compté sous le même plafond que les fenêtres
   sur les deux longueurs. Les refus, le reçu inconnu et la restitution sont
-  qualifiés dans ce corpus Volume. La croissance du travail de classification,
-  l'échelle multi-agent et les objectifs de production restent ouverts.
+  qualifiés dans ce corpus Volume. Le [filtrage partagé T35](docs/studio.md#studio-regional-box-index)
+  réduit le travail du détail et du contrôle physique en présence de solides
+  éloignés, avec un coût d'index mesuré séparément. L'échelle multi-agent,
+  le monde hôte dynamique et les objectifs de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

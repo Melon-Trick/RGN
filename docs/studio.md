@@ -2079,6 +2079,72 @@ vérifiés via 36 unités de traduction Linux ; aucun fichier modifié hors
 couverture, les autres unités ne font pas partie de l'audit. Voir les
 [commandes ciblées](../tools/test/DEVELOPMENT.md).
 
+<a id="studio-regional-box-index"></a>
+
+### Filtrage partagé des solides du parcours régional — T35
+
+Le parcours Volume construit une hiérarchie AABB statique sur les solides
+immuables de la scène. Le classificateur de cellules et les deux mondes
+physiques empruntent ce même index. La construction précède la sélection
+des routes et consomme le grant de navigation. Un refus de construction
+ne publie aucun index partiel et précède tout chargement ou effet physique.
+Le quota PMR de l'index est configuré séparément des fenêtres régionales.
+L'index reste associé au parcours jusqu'à sa destruction.
+
+La construction par médianes prend en moyenne O(B log B) opérations pour
+B boîtes et réserve O(B) octets PMR pour les nœuds et les indices. Elle
+utilise O(log B) niveaux de récursion. Un groupe de quatre boîtes au plus
+reste en parcours direct sans allocation. L'index emprunte les boîtes
+originales. Le parcours linéarisé coûte O(V+K) pour V nœuds visités et K
+boîtes testées, avec O(1) scratch. Le pire cas reste O(B), notamment pour
+des enveloppes qui se recouvrent. Chaque visite débite le grant courant.
+La suppression d'un sous-arbre repose sur la disjonction de deux boîtes
+fermées. Les décisions d'inclusion, de couverture et de collision gardent
+leurs prédicats exacts.
+
+Le filtrage par tuile couvre les cellules du volume. Un balayage peut
+aussi atteindre des solides au-delà de la tuile. L'index immuable donne
+aux deux consommateurs accès aux mêmes solides pour toute la durée du parcours.
+[PBRT, partition et hiérarchie linéarisée](https://pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies) ·
+[CGAL, index AABB statique](https://doc.cgal.org/latest/AABB_tree/index.html) ·
+[Box2D, filtrage de balayage](https://box2d.org/documentation/group__tree.html)
+
+Les deux longueurs sont rejouées avec les mêmes arrivées et le même motif
+local. Les 32 boîtes ajoutées sont hors des tuiles et des balayages. Le
+coût de l'index est compris dans la colonne navigation. Les octets de
+l'index représentent son pic PMR, égal à sa résidence dans ce corpus.
+
+| Passages | Boîtes ajoutées | Crédits détail avant → après | Navigation avant → après | Hôte avant → après | Index (octets) | Construction (crédits) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 0 | 2 148 → 2 148 | 7 800 → 7 800 | 7 358 → 7 358 | 0 | 0 |
+| 2 | 32 | 15 588 → 4 894 | 22 392 → 11 317 | 24 475 → 8 600 | 2 512 | 572 |
+| 8 | 0 | 18 672 → 9 615 | 42 114 → 31 972 | 41 906 → 25 266 | 576 | 67 |
+| 8 | 32 | 72 432 → 17 078 | 100 482 → 40 876 | 109 039 → 32 811 | 2 560 | 750 |
+
+Le pic régional reste de 1 264 octets PMR, auxquels s'ajoute l'index.
+Le compteur exclut la scène, l'allocateur, la pile et le RSS. Ce lot
+concerne un parcours Volume Studio avec une scène hôte résidente. Une
+source de solides chargée depuis un monde dynamique relève de l'hôte.
+
+Les 41 tests ciblés passent par OS sur Windows et Linux, avec les mêmes
+compteurs. Six cas passent sous ASan et UBSan côté modèle Studio Linux.
+Le scénario desktop Xvfb observe les arrivées à 8 et 16 secondes. Les
+tests couvrent les contacts de frontière, les solides imbriqués, les
+balayages, le refus de construction avant effet, le reçu inconnu et le
+repli. Le formatage épinglé et le nommage des 11 fichiers C++ modifiés
+passent, via six unités Linux. Les autres unités sont hors périmètre.
+[Commandes ciblées](../tools/test/DEVELOPMENT.md).
+
+Les profils avant et après utilisent 24 invocations de `course-residence`
+sous WSL Debug, avec `cpu-clock:u` à 199 Hz, DWARF 4 096 octets et
+`--max-size=8M -B -N`. Les SVG locaux `baseline.svg` et `indexed.svg`,
+dans `build/gradle/validation/regional-detail-t35`, occupent 190 662 et
+153 938 octets. Le poids inclusif des piles `ForceHost` passe de 34,3 %
+à 28,7 %, celui de `PassageMap::load` de 2,4 % à 1,5 %. Les démarrages,
+les deux longueurs et les piles tronquées limitent la comparaison à un
+diagnostic des postes CPU. Les gains chiffrés du tableau portent sur les
+crédits de travail et les deux densités de géométrie.
+
 ## Pilotage directionnel relatif à la caméra — T27a
 
 Pour U23, `PlanarPlayerInput` prend la direction monde et la vue

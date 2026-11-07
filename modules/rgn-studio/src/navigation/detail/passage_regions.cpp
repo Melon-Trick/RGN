@@ -52,7 +52,8 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
         if (!bounds)
             return {Status::numericRange, {}};
         const auto& definition = scene_.definition();
-        BoxVolumeGeometry geometry(definition.platforms, definition.obstacles, revision);
+        BoxVolumeGeometry geometry(
+            definition.platforms, definition.obstacles, revision, obstacleIndex_);
         const auto& configuration = *definition.volume;
         auto built = SparseVolumeBuilder().build(geometry,
                                                  {*bounds, {}, revision},

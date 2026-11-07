@@ -1,5 +1,6 @@
 // Box wire/face topology adapted from former Studio; licenses/LEGACY_MIT_LICENSE.
 #pragma once
+#include "box_index.h"
 #include <rgn/world/geometry.h>
 #include <rgn/world/volume.h>
 #include <array>
@@ -12,28 +13,40 @@ class BoxVolumeGeometry final : public VolumeGeometry {
 public:
     BoxVolumeGeometry(std::span<const Aabb> platforms,
                       std::span<const Aabb> obstacles,
-                      SourceRevision revision) noexcept
-        : platforms_(platforms), obstacles_(obstacles), revision_(revision) {}
+                      SourceRevision revision,
+                      const BoxIndex* obstacleIndex = nullptr) noexcept
+        : platforms_(platforms), obstacles_(obstacles), revision_(revision),
+          obstacleIndex_(obstacleIndex) {}
     SourceRevision revision() const noexcept override {
         return revision_;
     }
     VolumeCheck classify(const Aabb& region, WorkContext& context) override {
-        bool overlap = false;
-        for (const auto boxes : {platforms_, obstacles_})
+        auto kind = VolumeRegion::free;
+        const auto inspect = [&](const Aabb& box) {
+            if (box.classify(region.minimum()) == PointRelation::inside
+                && box.classify(region.maximum()) == PointRelation::inside) {
+                kind = VolumeRegion::blocked;
+                return false;
+            }
+            kind = VolumeRegion::mixed;
+            return true;
+        };
+        for (const auto boxes : {platforms_, obstacleIndex_ ? std::span<const Aabb>{} : obstacles_})
             for (const auto& box : boxes) {
                 if (!context.work.consume(1))
                     return {VolumeStatus::workLimit, VolumeRegion::unknown};
-                if (box.classify(region.minimum()) == PointRelation::inside
-                    && box.classify(region.maximum()) == PointRelation::inside)
-                    return {VolumeStatus::ready, VolumeRegion::blocked};
-                overlap = overlap || box.overlaps(region);
+                if (box.overlaps(region) && !inspect(box))
+                    return {VolumeStatus::ready, kind};
             }
-        return {VolumeStatus::ready, overlap ? VolumeRegion::mixed : VolumeRegion::free};
+        if (obstacleIndex_ && !obstacleIndex_->visitOverlapping(region, context.work, inspect))
+            return {VolumeStatus::workLimit, VolumeRegion::unknown};
+        return {VolumeStatus::ready, kind};
     }
 
 private:
     std::span<const Aabb> platforms_, obstacles_;
     SourceRevision revision_;
+    const BoxIndex* obstacleIndex_;
 };
 // Structural twelve-triangle box, O(1) temporary/storage, no allocation.
 // Callback costs excluded. Both scene geometry and body rendering use it.

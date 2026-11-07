@@ -62,14 +62,14 @@ function(configureRegionalPassage)
     previewVector(passage_passageStride passageStride)
     previewBox(passage_bounds bounds)
     previewBox(passage_obstacle obstacle)
-    foreach(field phaseDuration physicalStep maximumBrakeDuration maximumWindowBytes maximumJointBytes fallbackWork passages faultPassage maximumDetailBytes maximumRegionalBytes)
+    foreach(field phaseDuration physicalStep maximumBrakeDuration maximumWindowBytes maximumJointBytes fallbackWork passages faultPassage maximumDetailBytes maximumRegionalBytes maximumIndexBytes)
         string(JSON passage_${field} GET "${previewSettings}" ${field})
     endforeach()
     configure_file(config/regional_passage.cpp.in generated/regional_passage.cpp @ONLY)
 endfunction()
 configureRegionalPassage()
 set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp src/presentation/player_gaze.cpp
-    src/graphics/viewport_limits.cpp src/scene/preview.cpp src/navigation/journey.cpp
+    src/graphics/viewport_limits.cpp src/scene/preview.cpp src/scene/box_index.cpp src/navigation/journey.cpp
     src/simulation/player_input.cpp src/simulation/force_player_input.cpp
     src/navigation/local_steering.cpp
     src/navigation/regional_journey.cpp src/navigation/regional_passage.cpp
@@ -179,7 +179,8 @@ if(BUILD_TESTING)
     foreach(category handoff revoked brake-refusal drift restart coordinated coordinated-unknown
                      coordinated-refusals passage-order passage-unknown passage-revoked passage-quota
                      paired-refusals paired-unknown paired-frontier paired-decline paired-stop
-                     passage-fallback passage-fallback-refused course-residence course-fallback course-quota native-details)
+                     passage-fallback passage-fallback-refused course-residence course-fallback course-quota
+                     native-details course-locality course-index-quota box-index)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

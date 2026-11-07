@@ -61,6 +61,28 @@ visites de solides dans `BoxBodyWorld` et `BoxVolumeGeometry` avant de
 choisir une structure. Une optimisation du seul octree ne traiterait
 pas le contrôle de trace observé.
 
+### P02 — Partager un index de boîtes fermé dans le parcours Volume
+
+Le banc sépare deux et huit passages, avec zéro puis 32 solides ajoutés
+hors des fenêtres et des balayages. À huit passages les crédits de détail
+passent de 18 672 à 72 432, et les crédits hôte de 41 906 à 109 039. Les
+pics de fenêtre et de détail ne changent pas. Le filtrage par tuile
+réduirait le coût de l'octree, mais le balayage physique pourrait sortir
+de la tuile. Une hiérarchie AABB statique partagée sert les deux requêtes
+sur les solides immuables du même parcours Volume.
+
+Construire une fois sous quota PMR et débiter le travail du grant de
+navigation avant tout effet. Partitionner les indices par médiane et
+stocker un saut de sous-arbre pour parcourir sans pile ni allocation.
+Les feuilles groupent au plus quatre indices. Pour un seul groupe, le
+parcours direct ne requiert aucune allocation. Conserver les prédicats
+exacts de chevauchement et d'inclusion, et refuser une requête incomplète.
+Une scène dense peut encore nécessiter un parcours linéaire. L'index
+reste propre à la composition régionale et son coût est mesuré à part.
+[PBRT, hiérarchie linéarisée et partition médiane](https://pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies) ·
+[CGAL, intersection statique par enveloppes](https://doc.cgal.org/latest/AABB_tree/index.html) ·
+[Box2D, filtrage des balayages](https://box2d.org/documentation/group__tree.html)
+
 ### Critères de fin
 
 1. Comparer les classifications à un parcours exhaustif indépendant,

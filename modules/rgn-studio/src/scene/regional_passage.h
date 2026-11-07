@@ -17,6 +17,7 @@ struct RegionalPassageSettings {
     Vec3 passageStride;
     Aabb regionBounds;
     std::size_t maximumDetailBytes, maximumRegionalBytes;
+    std::size_t maximumIndexBytes;
 };
 PreviewDefinition regionalPassagePreview();
 RegionalPassageSettings regionalPassageSettings() noexcept;

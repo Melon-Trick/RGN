@@ -2,6 +2,7 @@
 #pragma once
 #include "../journey.h"
 #include "scene/regional_passage.h"
+#include "scene/box_index.h"
 #include <rgn/support/quota_resource.h>
 
 namespace rgn::studio::navigation_detail {
@@ -20,6 +21,9 @@ public:
         return {101 + region, 1};
     }
     PassageDetailLoad load(SourceRevision, WorkBudget&);
+    void useObstacleIndex(const BoxIndex& index) noexcept {
+        obstacleIndex_ = &index;
+    }
     void retireExpired() noexcept;
     std::size_t residentBytes() const noexcept {
         return memory_.resident();
@@ -45,6 +49,7 @@ private:
     };
     const PreviewScene& scene_;
     const RegionalPassageSettings& settings_;
+    const BoxIndex* obstacleIndex_{};
     QuotaResource memory_;
     // A passage borrows its own region and its successor. The fixed ring
     // rejects replacement of a live slot, rather than evicting a lease.

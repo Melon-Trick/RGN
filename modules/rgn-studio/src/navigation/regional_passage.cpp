@@ -69,7 +69,7 @@ JourneySettings passageProfile(const RegionalPassageSettings& demo) {
         || !demo.maximumWindowBytes || !demo.maximumJointBytes || !demo.passages
         || demo.passages > (std::numeric_limits<std::size_t>::max() - 103) / (members * legsPerBody)
         || demo.faultPassage >= demo.passages || !demo.passageStride.finite()
-        || !demo.maximumDetailBytes || !demo.maximumRegionalBytes)
+        || !demo.maximumDetailBytes || !demo.maximumRegionalBytes || !demo.maximumIndexBytes)
         throw std::invalid_argument("Invalid regional passage limits");
     auto result = defaultVolumeJourneySettings();
     if (demo.passages > 1
@@ -209,7 +209,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
           config(navigation_detail::regionalConfiguration(profile, scene.revision())),
           model(MovementBuilder(profile.volume->movement).build({106, 1}).model),
           regionalMemory(demo.maximumRegionalBytes, memory),
-          regions(scene, this->demo, regionalMemory),
+          indexMemory(demo.maximumIndexBytes, memory), regions(scene, this->demo, regionalMemory),
           slots{ForcePermitSlot(proof(0).identity), ForcePermitSlot(proof(1).identity)},
           coordination(
               slots, 1, profile.execution.positionTolerance, profile.execution.velocityTolerance),
@@ -362,6 +362,8 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     const NavigationConfiguration config;
     const std::shared_ptr<const MovementModel> model;
     QuotaResource regionalMemory;
+    QuotaResource indexMemory;
+    std::optional<BoxIndex> obstacleIndex;
     PassageMap regions;
     std::array<ForcePermitSlot, members> slots;
     ForcePermitCoordination coordination;
@@ -382,11 +384,31 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     Stage stage{Stage::start};
     std::size_t crossing{}, currentSlot{}, transfers{}, unknownReceipts{}, peakResident{};
     std::uint64_t snapshotVersion{};
+    std::uint64_t indexWork{};
     double backlog{}, brakeDuration{};
 };
 
 void RegionalPassage::Run::plan() {
     phase = JourneyPhase::planning;
+    const auto beforeIndex = navigation.used();
+    try {
+        auto built =
+            BoxIndex::build(actors.front().world.physics.sceneObstacles, navigation, indexMemory);
+        indexWork = navigation.used() - beforeIndex;
+        if (!built) {
+            refuse(MovementStatus::workLimit);
+            return;
+        }
+        obstacleIndex.emplace(std::move(*built));
+    } catch (const std::bad_alloc&) {
+        indexWork = navigation.used() - beforeIndex;
+        refuse(indexMemory.exhausted() ? MovementStatus::memoryLimit
+                                       : MovementStatus::allocationFailure);
+        return;
+    }
+    regions.useObstacleIndex(*obstacleIndex);
+    for (auto& actor : actors)
+        actor.world.physics.obstacleIndex = &*obstacleIndex;
     if (options.transactionBytes < ForceGroup::regionalStagingBytes()) {
         refuse(MovementStatus::memoryLimit);
         return;
@@ -1013,7 +1035,10 @@ RegionalPassageReport RegionalPassage::passageReport() const noexcept {
          run.regionalMemory.peak(),
          run.regions.builds(),
          run.regions.hits(),
-         run.regions.work()},
+         run.regions.work(),
+         run.indexMemory.resident(),
+         run.indexMemory.peak(),
+         run.indexWork},
         run.phase,
         run.observe(),
         run.navigation.used(),

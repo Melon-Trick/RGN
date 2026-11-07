@@ -452,6 +452,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::Text("Volumes | %zu construits, %zu reutilisations",
                     passage->detailBuilds,
                     passage->detailHits);
+        ImGui::Text(
+            "Index partage | %zu octets, pic %zu", passage->indexBytes, passage->peakIndexBytes);
     }
     if (const auto& coordination = report.coordination; coordination && motion.companion) {
         const auto& other = *motion.companion;

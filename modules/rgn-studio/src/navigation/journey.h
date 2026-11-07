@@ -207,6 +207,8 @@ struct RegionalPassageInspection {
     std::size_t detailBytes, peakDetailBytes, regionalBytes, peakRegionalBytes, detailBuilds,
         detailHits;
     std::uint64_t detailWork;
+    std::size_t indexBytes, peakIndexBytes;
+    std::uint64_t indexWork;
 };
 struct JourneyReport {
     JourneyPhase phase;
