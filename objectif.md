@@ -5,70 +5,52 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T88 — Définir l'enveloppe mesurée de la première tranche
+## Tâche courante — T89 — Réduire le coût des bornes de trajectoire Studio
 
 ### Contexte et exigences
 
-U07 à U09 et la section 5 du [cahier des charges](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation)
-demandent une navigation sobre, des parcours lointains et un profilage
-reproductible. Le [backlog](remaining.md) demande des objectifs mesurables
-de travail, de mémoire, de latence, de précision et d'échelle multi-agent.
-Les [seuils T63](docs/kernel.md#reference-performance-thresholds)
-couvrent déjà une partie des bancs. La
-[coordination mixte T87](docs/studio.md#studio-staggered-mixed-calendar)
-ajoute un départ commun, des jonctions décalées et un maintien terminal.
-Il faut relier ces résultats à des limites vérifiables par usage.
+U07 et U09 demandent de maîtriser le coût de la navigation et de
+mesurer les optimisations. Le
+[profil T88](docs/kernel.md#measured-navigation-envelope) du banc
+sol–vol–sol donne 65,18 % du poids inclusif à
+`SceneWorld::checkDomain` et 49,38 % à `ForceMotion::bounds`.
+Les poids se recouvrent et une partie des piles reste sans symbole.
+Le banc vérifie les corps entiers, les appuis et le maintien. Il faut
+réduire le coût de leurs bornes conservatrices dans le même périmètre.
 
-### P01 — Un corpus borné et des indicateurs par propriétaire
+### P01 — Tester des puissances d'intervalle spécialisées
 
-Partir des bancs existants. Couvrir la préparation Ground et Volume,
-le passage mixte avec deux corps, et un parcours régional dont la
-distance et la population varient. Distinguer travail, mémoire du
-monde, données partagées, fenêtre par corps et mémoire de transaction.
-Relier chaque mesure au verdict physique, à la précision vérifiée et
-à son corpus. Rejouer les refus de quota ou de couverture pertinents.
-Établir les limites de régression à partir des compteurs déterministes
-et des plafonds de ressources observés. Documenter les dimensions et
-capacités couvertes.
+Auditer les termes temporels carrés et cubiques de `ForceMotion::bounds`.
+Évaluer le carré selon le signe des bornes, avec zéro exact si
+l'intervalle le contient, et le cube par sa monotonie. Comparer les
+produits par un scalaire de signe connu aux produits génériques.
+Réutiliser l'arithmétique d'intervalles existante et conserver
+l'arrondi extérieur, les refus numériques et les zéros exacts.
+Le modèle, le corps et les règles de subdivision restent les
+mêmes dans la comparaison.
 
-### P02 — Mesures répétées et capture CPU séparée
-
-Pour le temps CPU et la latence, comparer les mêmes entrées, réglages,
-type de compilation et hôte. Séparer répétitions hors instrumentation
-et collecte de piles. Conserver la dispersion et les commandes. Produire
-un FlameGraph borné sur un cas représentatif assez long. Conserver
-uniquement les preuves compactes et enlever les temporaires de collecte.
-Une comparaison par débit global masquerait les pics par propriétaire.
-Un seuil universel en millisecondes dépendrait du matériel et du
-profil. La capture identifie où le CPU travaille. Les mesures répétées
-établissent les coûts observés.
-[Kalibera et Jones, répétitions et variabilité](https://kar.kent.ac.uk/33611/) ·
-[Google Benchmark, mesure et agrégats](https://github.com/google/benchmark/blob/main/docs/user_guide.md) ·
-[Gregg, interprétation des FlameGraphs](https://www.brendangregg.com/flamegraphs.html)
+Une évaluation par échantillons ne bornerait pas toute la trajectoire.
+Un cache entre phases demanderait une clé couvrant mouvement, état,
+révision et intervalle. La spécialisation proposée ne retient aucun
+état par trajectoire. Vérifier les changements de verdict et de travail
+si des intervalles plus serrés modifient la subdivision.
+[IEEE 1788.1, intervalles binaires](https://standards.ieee.org/ieee/1788.1/6074/) ·
+[Boost Interval, carré et puissances entières](https://live.boost.org/doc/libs/1_68_0/libs/numeric/interval/doc/interval.htm) ·
+[Rump, résultats rigoureux en virgule flottante](https://www.tuhh.de/ti3/rump/intlab/ActaNumerica2010.pdf)
 
 ### Critères de fin
 
-1. Le corpus, les versions, le domaine et les tailles d'entrée sont
-   reproductibles et rattachés aux verdicts physiques des bancs.
-2. Travail, mémoire, CPU, latence, échelle et précision disposent
-   de résultats ou de limites chiffrées dans ce périmètre.
-3. Les refus de ressources restent explicites. Les plafonds retenus
-   et les mesures sensibles à l'hôte sont distingués.
-4. Le profil CPU est borné et documenté. Les compteurs et les
-   répétitions reposent sur la même version des exécutables.
+1. Vérifier les bornes par un oracle indépendant sur les temps
+   positifs, négatifs et traversant zéro, y compris les valeurs
+   extrêmes et les refus.
+2. Rejouer la physique Ground, Volume et mixte ciblée ainsi que les
+   refus de couverture ou de collision qui dépendent de ces bornes.
+3. Mesurer le même corpus T88 avant et après avec des répétitions
+   non instrumentées et une capture CPU bornée séparée.
+4. Garder la modification seulement si les garanties sont préservées
+   et le bénéfice est mesurable. Documenter le résultat dans `docs/`.
 
-### Validation et prochaine action
+### Prochaine action
 
-Les quatre catégories du corpus sont mesurées sur les deux arbres
-Debug x64 existants. Les compteurs de travail et d'octets concordent
-entre plateformes. Les plafonds mixte, les seuils T63 et les limites
-du banc régional portent sur des compteurs déterministes. La latence
-et le CPU sont caractérisés par plateforme.
-
-Les 18 CTests ciblés passent sur chacun des deux OS. Deux bancs
-instrumentés passent sous ASan et UBSan Linux. La capture mixte
-compte 1 051 échantillons et le paquet de preuve occupe 61 419
-octets, sans traces brutes. [Résultats](docs/kernel.md#measured-navigation-envelope)
-
-Archiver la tâche et ouvrir l'essai de réduction du coût des bornes
-de trajectoire identifié par le profil.
+Identifier les autres consommateurs de `ForceMotion::bounds` et
+reproduire le coût du banc mixte avant d'essayer la spécialisation.
