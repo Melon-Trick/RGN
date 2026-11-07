@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/regional_route.h>
 #include "path_preparation.h"
 #include <algorithm>
 #include <array>
@@ -111,6 +112,11 @@ struct Leave {
 };
 class Plan final : public NavigationPlan {
 public:
+    struct StoppedDeparture {
+        MovementObservation observation;
+        SourceRevision previous;
+        std::optional<PreparedMovementPhase> connector;
+    };
     Plan(NavigationConfiguration configuration,
          MovementWorld& world,
          MovementSequenceRequest request,
@@ -166,8 +172,10 @@ public:
         source_ = nullptr;
         std::pmr::vector<SearchPathStep> empty(&pathMemory_);
         path_.swap(empty);
-        if (report_.phase != NavigationPhase::ready)
+        if (report_.phase != NavigationPhase::ready) {
             regional_.reset();
+            retireDeparture();
+        }
     }
     NavigationReport advance(std::uint64_t maximum) override {
         if (busy_) {
@@ -239,6 +247,10 @@ public:
             navigation_detail::smoothingFailure(result, {NavigationIssue::invalidInput});
             return result;
         }
+        if (departure_ && departure_->connector) {
+            navigation_detail::smoothingFailure(result, {NavigationIssue::unsupported});
+            return result;
+        }
         busy_ = true;
         Leave leave{busy_};
         bool stale = false;
@@ -269,6 +281,7 @@ public:
                                          : result.problem;
             sequence_.reset();
             regional_.reset();
+            retireDeparture();
             if (cancelled_) {
                 report_.phase = NavigationPhase::cancelled;
                 report_.problem = {};
@@ -287,12 +300,25 @@ public:
         return report_.phase == NavigationPhase::ready && !regional_ ? std::move(sequence_)
                                                                      : nullptr;
     }
+    bool distinctIdentity(SourceRevision identity) const noexcept {
+        return !departure_
+               || (identity.identity && identity.revision
+                   && identity.identity != departure_->previous.identity);
+    }
+    std::optional<MovementObservation> retireDeparture() noexcept {
+        if (!departure_)
+            return {};
+        const auto observation = departure_->observation;
+        departure_.reset();
+        report_.controlBytes = sizeof(Plan);
+        return observation;
+    }
     std::optional<MovementExecution> execution(SourceRevision identity) override {
         if (busy_) {
             fault_ = true;
             return {};
         }
-        if (report_.phase != NavigationPhase::ready || !sequence_
+        if (report_.phase != NavigationPhase::ready || !sequence_ || !distinctIdentity(identity)
             || navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return {};
         busy_ = true;
@@ -309,7 +335,8 @@ public:
                                                 work_,
                                                 upstream_,
                                                 std::shared_ptr<const MovementPhasePolicy>{},
-                                                std::exchange(regional_, std::nullopt));
+                                                std::exchange(regional_, std::nullopt),
+                                                retireDeparture());
     }
     bool execution(std::optional<MovementExecution>& destination,
                    SourceRevision identity) override {
@@ -318,6 +345,7 @@ public:
             return false;
         }
         if (destination || report_.phase != NavigationPhase::ready || !sequence_
+            || !distinctIdentity(identity)
             || navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return false;
         busy_ = true;
@@ -333,7 +361,8 @@ public:
                             work_,
                             upstream_,
                             std::shared_ptr<const MovementPhasePolicy>{},
-                            std::exchange(regional_, std::nullopt));
+                            std::exchange(regional_, std::nullopt),
+                            retireDeparture());
         return true;
     }
     MovementStatus stageRegional(MovementExecution& destination,
@@ -345,7 +374,8 @@ public:
         }
         if (report_.phase != NavigationPhase::ready || !sequence_)
             return MovementStatus::refused;
-        if (!regional_ || navigation_detail::requiresFollowingPolicy(configuration_.values()))
+        if (!regional_ || departure_
+            || navigation_detail::requiresFollowingPolicy(configuration_.values()))
             return MovementStatus::unsupported;
         busy_ = true;
         Leave leave{busy_};
@@ -374,6 +404,10 @@ public:
         }
         if (report_.phase != NavigationPhase::ready || !sequence_) {
             result.status = NavigationAdmissionStatus::notReady;
+            return result;
+        }
+        if (departure_) {
+            result.problem.issue = NavigationIssue::unsupported;
             return result;
         }
         busy_ = true;
@@ -452,18 +486,20 @@ public:
         health();
         require(copied == SearchCopyStatus::copied, NavigationIssue::path);
         query_.reset();
-        auto prepared = navigation_detail::preparePath(path_,
-                                                       report_.search,
-                                                       start_,
-                                                       goal_,
-                                                       *space_,
-                                                       world_,
-                                                       request_,
-                                                       revision_,
-                                                       settings,
-                                                       work_,
-                                                       upstream_,
-                                                       [this] { health(); });
+        auto prepared = navigation_detail::preparePath(
+            path_,
+            report_.search,
+            start_,
+            goal_,
+            *space_,
+            world_,
+            request_,
+            revision_,
+            settings,
+            work_,
+            upstream_,
+            [this] { health(); },
+            departure_ && departure_->connector ? &*departure_->connector : nullptr);
         report_.sequence = prepared.statistics;
         report_.peakAssemblyBytes = prepared.peakScratchBytes;
         health();
@@ -495,6 +531,7 @@ public:
     std::optional<MovementSearchSpace> space_;
     std::unique_ptr<SearchQuery> query_;
     std::unique_ptr<MovementSequence> sequence_;
+    std::unique_ptr<StoppedDeparture> departure_;
     NavigationReport report_{};
     bool busy_{}, fault_{}, cancelled_{};
 };
@@ -660,13 +697,13 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementWindow window,
     return buildStatic(
         request.initial, request.terminal, revision, work, upstream, std::move(window));
 }
-NavigationBuild
-NavigationBuilder::buildStatic(MovementState initial,
-                               MovementState terminal,
-                               SourceRevision revision,
-                               WorkBudget& work,
-                               std::pmr::memory_resource& upstream,
-                               std::optional<RegionalMovementWindow> regional) const {
+NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
+                                               MovementState terminal,
+                                               SourceRevision revision,
+                                               WorkBudget& work,
+                                               std::pmr::memory_resource& upstream,
+                                               std::optional<RegionalMovementWindow> regional,
+                                               const RegionalStoppedDeparture* departure) const {
     if (busy_) {
         fault_ = true;
         return {{NavigationIssue::invalidInput}, {}};
@@ -791,6 +828,43 @@ NavigationBuilder::buildStatic(MovementState initial,
         sourceStatus(to.status);
         require(from.state && to.state && *from.state == initial && *to.state == terminal,
                 NavigationIssue::invalidInput);
+        if (departure) {
+            require(departure->observation.source == plan->worldRevision_, NavigationIssue::stale);
+            require(!navigation_detail::requiresFollowingPolicy(settings),
+                    NavigationIssue::unsupported);
+            require(work.consume(1), NavigationIssue::workLimit);
+            Plan::StoppedDeparture stopped{
+                departure->observation, departure->previous.executionRevision(), {}};
+            if (departure->observation.state != initial) {
+                if (!departure->connector)
+                    throw Failure{navigation_detail::movementProblem(MovementStatus::unsupported,
+                                                                     MovementRefusal::endpoint)};
+                const auto& connector = *departure->connector;
+                require(connector.model && connector.model.use_count() > 0,
+                        NavigationIssue::invalidInput);
+                // One optional connector reuses the physical preparer, under
+                // the same work and scratch as endpoint lookup. O(1) owned
+                // control; the model/world's own work and scratch are bounded
+                // separately by the existing preparation checks.
+                const auto prepared = prepareMovement(
+                    *connector.model,
+                    {departure->observation.state, initial, *body_, connector.duration},
+                    *world_,
+                    settings.checks,
+                    work,
+                    *scratch);
+                healthy();
+                if (prepared.status != MovementStatus::ready)
+                    throw Failure{
+                        navigation_detail::movementProblem(prepared.status, prepared.refusal)};
+                require(bool(prepared.candidate), NavigationIssue::invalidInput);
+                stopped.connector.emplace(PreparedMovementPhase{
+                    connector.model, *prepared.candidate, 0, connector.duration});
+            } else
+                require(!departure->connector, NavigationIssue::invalidInput);
+            plan->departure_ = std::make_unique<Plan::StoppedDeparture>(std::move(stopped));
+            plan->report_.controlBytes += sizeof(Plan::StoppedDeparture);
+        }
         plan->start_ = start;
         plan->goal_ = goal;
         plan->space_.emplace(*plan->source_, *world_, goal, settings.checks, revision);

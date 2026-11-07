@@ -13,6 +13,21 @@ struct RegionalRefinementLimits {
     std::size_t maximumLookupBytes, maximumLoadBytes;
 };
 
+struct RegionalStopConnector {
+    std::shared_ptr<const MovementModel> model;
+    double duration;
+};
+
+// Borrow the interrupted execution only for refinement creation. The caller
+// supplies the anchor and the original abstract destination in the current
+// topology, plus an authorized movement if the stop is off the anchor.
+struct RegionalStoppedDeparture {
+    const MovementExecution& previous;
+    MovementObservation observation;
+    SearchState anchor, destination;
+    std::optional<RegionalStopConnector> connector;
+};
+
 // Query-local view. The topology, world, grant and caller-owned exclusion
 // storage outlive this view and its refinements. Do not touch the storage
 // while borrowed. Use a fresh query identity; exclusion increments its

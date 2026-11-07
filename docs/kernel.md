@@ -4715,6 +4715,64 @@ Les mesures excluent les contrôles hors PMR, le RSS et l'actuation.
 Le [banc de couverture distante](#regional-mixed-coverage) rejoue
 séparément la perte d'une région et le freinage après 32 passages.
 
+<a id="regional-stop-replanning"></a>
+
+## Recalcul d'un itinéraire depuis un arrêt régional — T28d
+
+Le premier raffinement peut recevoir un `RegionalStoppedDeparture`.
+L'appelant choisit le suffixe dans la topologie courante en gardant
+la destination abstraite. Le raffinement vérifie les deux extrémités
+du suffixe et le reçu appliqué de l'ancienne exécution avant de charger
+une fenêtre. Un reçu inconnu, une observation périmée ou une autre
+destination sont refusés à ce stade. L'ancien guide et ses fenêtres
+sont libérés au règlement de l'exécution régionale. L'observation
+confirmée reste disponible même après cette libération. La topologie
+peut changer de révision. La preuve d'arrêt reste liée à la révision
+du monde physique dans laquelle l'arrêt a été confirmé.
+
+Lorsque le corps est hors ancre, l'hôte fournit un modèle autorisé
+et une durée. Le monde valide le mouvement de l'arrêt réel à l'état
+canonique de l'ancre. La préparation commune ajoute ce mouvement
+devant la première fenêtre, avec ses quotas de phases, de mémoire
+et de travail. La vérification des coûts canoniques porte sur le
+suffixe seul. Une erreur du raccord ne permet pas d'exclure un port
+au motif que son raffinement aurait démontré l'absence de chemin.
+
+L'admission exige une autre identité d'exécution et la première
+commande confirme la fraîcheur de l'observation arrêtée. La suite
+utilise les permis de passage existants. Le préfixe est une preuve
+de progression distincte de l'arrivée. La reprise conserve O(1)
+métadonnées de contrôle et prépare au plus une phase supplémentaire
+dans la première fenêtre. Les coûts du monde et du modèle sont
+facturés au grant, et la taille des résumés dépend de la topologie
+et du chemin sélectionné. Le graphe ne reçoit aucun sommet artificiel.
+La première jonction reste fixe. Le lissage de ce raccord et son
+admission par une politique de suivi restent à composer.
+[Botea, Müller et Schaeffer, raffinement local](https://webdocs.cs.ualberta.ca/~jonathan/publications/ai_publications/jogd.pdf) ·
+[Koenig et Likhachev, départ dans le graphe](https://publications.ri.cmu.edu/d-lite) ·
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
+
+| Domaine | Fenêtres de l'itinéraire initial | Crédits totaux | Crédits depuis la nouvelle sélection | Pic physique PMR (o) | Deux fenêtres (o) | Pic des résumés (o) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 4 | 3 199 555 | 1 782 903 | 94 184 | 48 800 | 800 |
+| Ground | 12 | 8 866 587 | 7 449 863 | 94 184 | 48 800 | 1 696 |
+| Volume | 4 | 154 150 | 90 688 | 12 432 | 2 272 | 800 |
+| Volume | 12 | 401 230 | 337 696 | 12 432 | 2 272 | 1 696 |
+
+Chaque parcours positif applique un freinage depuis une frontière
+déviée, ferme le port initial, reprend par le port alternatif et
+observe l'arrivée à la destination initiale. Les deux ports du banc
+relient les mêmes ancres avec des durées distinctes. Les refus couvrent
+l'arrêt non confirmé, le mauvais suffixe, la pose périmée avant
+chargement et après préparation, l'identité réutilisée, le raccord
+physiquement refusé, la couverture manquante et `noPath`.
+Le pic physique inclut la phase supplémentaire. Les mesures
+excluent le RSS, le contrôle hors PMR et l'actuation de l'hôte.
+Le banc réutilise un grant cumulé pour l'aller initial et la reprise.
+Les 42 tests ciblés passent sous Windows et Linux avec les mêmes
+compteurs. Les trois bancs de reprise passent sous ASan et UBSan.
+Le formatage et le nommage des sept fichiers C++ modifiés passent.
+
 
 ## Diagnostic de cible de phase — correction lors du raccord Studio
 

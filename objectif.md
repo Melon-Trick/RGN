@@ -41,6 +41,25 @@ manquante reste distincte d'un trajet impossible ou d'une arrivée.
 [OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
 [Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
 
+### P02 — Préfixer le premier guide physique
+
+Le raffinement accepte un départ arrêté uniquement au premier pas
+du suffixe sélectionné. La topologie résout l'ancre et le monde
+valide un seul mouvement fourni par l'hôte vers son état canonique.
+La préparation commune préfixe ce raccord au guide physique et
+vérifie les coûts du suffixe indépendamment. L'admission garde
+l'observation et interdit l'identité de l'exécution interrompue.
+Les fenêtres suivantes reprennent le protocole existant.
+
+Ajouter un sommet temporaire au graphe abstrait mêlerait un coût
+physique local à la sélection régionale et imposerait des mutations
+ou une seconde vue. Un préfixe physique évite cette duplication. Sa
+jonction reste exacte. La combinaison avec un suivi ou un lissage
+qui modifierait cette jonction demande une protection explicite.
+[Botea, Müller et Schaeffer, raffinement local](https://webdocs.cs.ualberta.ca/~jonathan/publications/ai_publications/jogd.pdf) ·
+[Koenig et Likhachev, identité du départ dans le graphe](https://publications.ri.cmu.edu/d-lite) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html)
+
 ### Critères de fin
 
 1. Après un freinage hors ancre, rejoindre la destination initiale

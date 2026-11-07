@@ -1165,6 +1165,14 @@ Rejouer les quatre catégories `renew-*` sous Linux avec
 sur 4 et 12 fenêtres. Les mesures excluent l'hôte, le RSS et les contrôles
 hors PMR. Réutiliser les arbres configurés.
 
+Pour T28d, reconstruire `rgn.native-regional-contracts`,
+`rgn.regional-movement-contracts`, `rgn.execution-contracts`,
+`rgn.sequence-contracts`, `rgn.navigation-contracts` et
+`rgn.navigation-session-contracts`. Sélectionner
+`^rgn[.](native-regional-(restart-|renew-|moving-|repair-|distant-unavailable$)|regional-movement-|execution-|sequence-|navigation-(journeys|validity|resources|snapshot-admission|snapshot-interruption)$|navigation-session-(stop-|authority$))`.
+Rejouer `restart-ground`, `restart-volume` et `restart-refusals` avec
+`rgn.native-regional-sanitized` dans l'arbre Linux existant.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

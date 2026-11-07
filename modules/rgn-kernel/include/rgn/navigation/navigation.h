@@ -11,6 +11,7 @@ namespace rgn {
 class RegionalRouteRepair;
 class RegionalRouteRefinement;
 struct RegionalRefinementLimits;
+struct RegionalStoppedDeparture;
 
 enum class NavigationPhase {
     planning,
@@ -387,15 +388,19 @@ public:
     buildRegional(RegionalMovementWindow, WorkBudget&, std::pmr::memory_resource&) const;
     // Resolve and load one selected step, then build the existing physical
     // plan. Use the same body/world and cumulative grant as the repair view.
+    // With a stopped departure, index must be zero. The first plan binds a
+    // fresh host admission to the observed stop and a distinct execution ID.
     // No search advance, exclusion, retry or actuation is implicit.
-    [[nodiscard]] RegionalRouteRefinement refineRegional(RegionalRouteRepair&,
-                                                         const SearchReport&,
-                                                         std::span<const SearchPathStep>,
-                                                         std::size_t index,
-                                                         RegionalMovementProvider&,
-                                                         SourceRevision windowRevision,
-                                                         RegionalRefinementLimits,
-                                                         std::pmr::memory_resource&) const;
+    [[nodiscard]] RegionalRouteRefinement
+    refineRegional(RegionalRouteRepair&,
+                   const SearchReport&,
+                   std::span<const SearchPathStep>,
+                   std::size_t index,
+                   RegionalMovementProvider&,
+                   SourceRevision windowRevision,
+                   RegionalRefinementLimits,
+                   std::pmr::memory_resource&,
+                   const RegionalStoppedDeparture* = nullptr) const;
     // Requires real owners for current world, snapshot and retained native/source
     // inputs. No default quotas/registry fallback. Common/profile config is copied.
     NavigationSessionBuild buildSession(MovementState initial,
@@ -425,7 +430,8 @@ private:
                                 SourceRevision,
                                 WorkBudget&,
                                 std::pmr::memory_resource&,
-                                std::optional<RegionalMovementWindow>) const;
+                                std::optional<RegionalMovementWindow>,
+                                const RegionalStoppedDeparture* = nullptr) const;
     SteeringEvaluation evaluateSteering(const SteeringRegistry&,
                                         std::span<const SteeringTerm>,
                                         const SteeringComposition*,

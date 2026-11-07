@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/regional_route.h>
+#include "detail/stopped_observation.h"
 #include <algorithm>
 #include <bit>
 #include <limits>
@@ -199,14 +200,16 @@ std::unique_ptr<NavigationPlan> RegionalRouteRefinement::takePlan() noexcept {
     return report().phase == NavigationPhase::ready ? std::move(build_.plan) : nullptr;
 }
 
-RegionalRouteRefinement NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
-                                                          const SearchReport& search,
-                                                          std::span<const SearchPathStep> path,
-                                                          std::size_t index,
-                                                          RegionalMovementProvider& provider,
-                                                          SourceRevision windowRevision,
-                                                          RegionalRefinementLimits limits,
-                                                          std::pmr::memory_resource& memory) const {
+RegionalRouteRefinement
+NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
+                                  const SearchReport& search,
+                                  std::span<const SearchPathStep> path,
+                                  std::size_t index,
+                                  RegionalMovementProvider& provider,
+                                  SourceRevision windowRevision,
+                                  RegionalRefinementLimits limits,
+                                  std::pmr::memory_resource& memory,
+                                  const RegionalStoppedDeparture* departure) const {
     const auto failure = [&](NavigationProblem problem) {
         return RegionalRouteRefinement(repair, search.revision, {}, {problem, {}});
     };
@@ -222,6 +225,17 @@ RegionalRouteRefinement NavigationBuilder::refineRegional(RegionalRouteRepair& r
         return failure({NavigationIssue::invalidSettings});
     if (configuration_->hasMovements())
         return failure({NavigationIssue::unsupported});
+    if (departure) {
+        const auto stopped = departure->previous.stopped();
+        if (!stopped || index != 0 || path.empty() || path.front().state != departure->anchor
+            || path.back().state != departure->destination || stopped->body.value != body_->value)
+            return failure({NavigationIssue::invalidInput});
+        if (!navigation_detail::confirmsStoppedState(*stopped, departure->observation)
+            || departure->observation.source != repair.worldRevision_)
+            return failure(sourceProblem(Status::stale));
+        if (!repair.work_.consume(1))
+            return failure({NavigationIssue::workLimit});
+    }
 
     std::optional<RegionalMovementWindow> window;
     {
@@ -258,7 +272,14 @@ RegionalRouteRefinement NavigationBuilder::refineRegional(RegionalRouteRepair& r
     std::optional<RegionalRouteEdge> edge;
     if (path.size() > 1)
         edge = RegionalRouteEdge{path[index].state, path[index + 1].state, *path[index + 1].action};
-    auto build = buildRegional(std::move(*window), repair.work_, memory);
+    const auto endpoints = window->endpoints().request;
+    auto build = buildStatic(endpoints.initial,
+                             endpoints.terminal,
+                             windowRevision,
+                             repair.work_,
+                             memory,
+                             std::move(window),
+                             departure);
     if (repair.revision() != search.revision)
         return failure(sourceProblem(Status::stale));
     return RegionalRouteRefinement(repair, search.revision, edge, std::move(build));

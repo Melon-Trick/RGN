@@ -1268,6 +1268,238 @@ MovingMetrics movingRoute(Domain domain,
     return metrics;
 }
 
+MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusals = false) {
+    Atlas atlas(domain, true);
+    AtlasTopology topology(atlas, count);
+    PhysicalWorld world(domain);
+    WorkBudget work(credits);
+    TrackingResource memory, summaryMemory;
+    const auto configuration = fixtureConfiguration();
+    SearchRegistry registry;
+    const auto builder =
+        NavigationBuilder().body(body, world).configuration(configuration).search(registry);
+    std::array<RegionalRouteEdge, 1> exclusions;
+    std::optional<RegionalRouteRepair> repair;
+    std::pmr::vector<SearchPathStep> path(&summaryMemory);
+    SearchReport route{};
+    std::uint64_t windowRevision = 0;
+    const auto select = [&](SearchState initial) {
+        repair.emplace(topology,
+                       world,
+                       body,
+                       configuration,
+                       SourceRevision{64, topology.version.revision},
+                       exclusions,
+                       work);
+        route = selectRoute(*repair,
+                            initial,
+                            searchAlgorithms::aStar,
+                            {64, 128, windowBytes},
+                            work,
+                            summaryMemory,
+                            path);
+        return route.status;
+    };
+    const auto refine = [&](std::size_t index,
+                            std::size_t cap,
+                            const RegionalStoppedDeparture* departure = nullptr) {
+        return builder.refineRegional(*repair,
+                                      route,
+                                      path,
+                                      index,
+                                      atlas,
+                                      {65, ++windowRevision},
+                                      {windowBytes, cap},
+                                      memory,
+                                      departure);
+    };
+    const auto prepare = [&](std::size_t index,
+                             std::size_t cap,
+                             const RegionalStoppedDeparture* departure = nullptr) {
+        auto refined = refine(index, cap, departure);
+        require(refined.advance(4096).phase == NavigationPhase::ready,
+                "prepare a real regional guide from the selected suffix");
+        return refined.takePlan();
+    };
+    const auto move = [](MovingHost& host, MovementExecution& execution) {
+        auto next = execution.propose(host.observed, step);
+        require(bool(next.command), "regional movement supplies a command");
+        const auto command = *next.command;
+        const auto receipt = host.apply(command);
+        require(receipt.status == ExecutionReceiptStatus::applied
+                    && execution.acknowledge(receipt).report.problem.issue == ExecutionIssue::none,
+                "regional command is applied and observed under its owner");
+        return command;
+    };
+    const auto stage = [&](MovingHost& host, MovementExecution& execution, std::size_t index) {
+        const auto resident = execution.regionalResidentBytes();
+        auto plan = prepare(index, windowBytes - resident);
+        const auto& guide = *plan->prepared();
+        host.permit = PortPermit{
+            {66, windowRevision}, host.region, guide.revision(), guide.request().initial};
+        require(plan->stageRegional(execution, host.permit->id, windowBytes)
+                    == MovementStatus::ready,
+                "staged successor shares the established physical allowance");
+    };
+
+    require(select({0}) == SearchStatus::found && path[2].action == AtlasTopology::preferred,
+            "original route chooses the preferred port past the first frontier");
+    auto first = prepare(0, windowBytes);
+    const auto initial = first->prepared()->request().initial;
+    MovingHost host{
+        world, {body, world.revision(), 1, 0, initial, {}}, first->prepared()->revision(), {}};
+    const SourceRevision original{67, 1}, replacement{68, 1};
+    auto outgoing = first->execution(original);
+    require(bool(outgoing), "admit the original route");
+    first.reset();
+    stage(host, *outgoing, 1);
+    for (std::size_t tick = 0; !host.brakingReserved && tick < 64; ++tick)
+        move(host, *outgoing);
+    require(host.brakingReserved && host.observed.owner == original && !outgoing->arrival(),
+            "first window is a confirmed prefix under the original owner");
+    host.observed.state.position.z += .125;
+    ++host.observed.version;
+    host.reserveBrake(host.observed.state);
+    const auto failedHandoff = outgoing->propose(host.observed, step);
+    require(!failedHandoff.command && failedHandoff.update.report.interruptionRequested,
+            "deviated frontier requests an interruption without a renewed permit");
+    auto stop = outgoing->propose(host.observed, step);
+    require(stop.command && stop.command->kind() == MovementCommandKind::interrupt,
+            "original grant orders its physical brake");
+    const auto stopReceipt = host.apply(*stop.command);
+    require(
+        outgoing->acknowledge({original, stop.command->sequence(), ExecutionReceiptStatus::unknown})
+                    .event
+                == ExecutionEvent::awaitingReceipt
+            && !outgoing->stopped(),
+        "an already applied brake remains unresolved until its applied receipt arrives");
+
+    const RegionalStoppedDeparture departure{
+        *outgoing, host.observed, {1}, {count}, RegionalStopConnector{atlas.movement, duration}};
+    topology.preferredClosed = true;
+    ++topology.version.revision;
+    const auto beforeRecovery = work.used();
+    require(select(departure.anchor) == SearchStatus::found
+                && path.front().state == departure.anchor
+                && path.back().state == departure.destination
+                && path[1].action == AtlasTopology::alternate,
+            "restart chooses an alternate port while retaining the original destination");
+    const auto loads = atlas.loads;
+    require(refine(0, windowBytes, &departure).report().problem.issue
+                    == NavigationIssue::invalidInput
+                && atlas.loads == loads,
+            "unknown stop cannot authorize loading or preparation");
+    require(outgoing->acknowledge(stopReceipt).event == ExecutionEvent::interrupted
+                && outgoing->stopped() && !outgoing->arrival() && !host.observed.owner
+                && outgoing->regionalResidentBytes() == 0 && memory.live == 0,
+            "applied interruption releases all prefix detail without recording arrival");
+
+    if (refusals) {
+        auto stale = departure;
+        --stale.observation.version;
+        require(refine(0, windowBytes, &stale).report().problem.issue == NavigationIssue::stale
+                    && atlas.loads == loads,
+                "an older stopped sample is refused before loading detail");
+        auto wrongDestination = departure;
+        wrongDestination.destination = {count - 1};
+        require(refine(0, windowBytes, &wrongDestination).report().problem.issue
+                    == NavigationIssue::invalidInput,
+                "an unrelated destination cannot replace the confirmed suffix");
+        auto invalidConnector = departure;
+        invalidConnector.connector->duration = .125;
+        require(refine(0, windowBytes, &invalidConnector).report().problem.movement
+                        == MovementStatus::refused
+                    && memory.live == 0,
+                "a physically infeasible connector remains distinct from noPath");
+        world.unavailableDeparture = departure.observation.state;
+        require(refine(0, windowBytes, &departure).report().problem.movement
+                        == MovementStatus::missingData
+                    && memory.live == 0,
+                "missing physical coverage retires the refused first window");
+        world.unavailableDeparture.reset();
+        topology.allClosed = true;
+        ++topology.version.revision;
+        require(select(departure.anchor) == SearchStatus::noPath && !outgoing->arrival(),
+                "complete abstract exhaustion reports noPath after the confirmed prefix");
+        topology.partial = true;
+        ++topology.version.revision;
+        require(select(departure.anchor) == SearchStatus::missingData && !outgoing->arrival(),
+                "partial abstract exhaustion reports missingData after the same prefix");
+        topology.partial = topology.allClosed = false;
+        ++topology.version.revision;
+        require(select(departure.anchor) == SearchStatus::found,
+                "restore covered alternate suffix");
+    }
+
+    auto restart = prepare(0, windowBytes, &departure);
+    const auto& guide = *restart->prepared();
+    const auto& connector = guide.phases().front().candidate.request();
+    require(
+        connector.initial == departure.observation.state && connector.terminal != connector.initial
+            && connector.terminal.position == origin(1) + anchor(domain, false, true).position
+            && guide.phases().back().candidate.request().duration == duration - step
+            && !host.observed.owner && host.observed.version == departure.observation.version,
+        "prepare the observed connector, exact anchor and alternate port without applying effects");
+    host.region = guide.revision();
+    host.permit.reset();
+    require(!restart->execution({original.identity, original.revision + 1}) && restart->prepared(),
+            "changing the old grant's revision cannot reuse its identity");
+    std::optional<MovementExecution> incoming;
+    require(restart->execution(incoming, replacement), "transfer the prepared restart once");
+    restart.reset();
+    outgoing.reset();
+
+    if (refusals) {
+        auto moved = host.observed;
+        ++moved.version;
+        moved.state.position.z += .125;
+        const auto denied = incoming->propose(moved, step);
+        require(!denied.command
+                    && denied.update.report.problem.issue == ExecutionIssue::staleObservation
+                    && !host.observed.owner,
+                "first command rejects a body moved again after stopped preparation");
+        require(memory.live == 0, "stale admission releases the unused regional guide and detail");
+        return {};
+    }
+    std::size_t joint = 0;
+    for (std::size_t index = 0; index + 2 < count; ++index) {
+        stage(host, *incoming, index + 1);
+        joint = std::max(joint, incoming->regionalResidentBytes());
+        bool transferred = false;
+        for (std::size_t tick = 0; !transferred && tick < 64; ++tick) {
+            const auto command = move(host, *incoming);
+            transferred =
+                command.kind() == MovementCommandKind::transition && command.regionalContinuation();
+            require(command.execution() == replacement && host.observed.owner == replacement,
+                    "all resumed handoffs retain only the replacement authority");
+        }
+        require(transferred, "advance the resumed itinerary exactly one window");
+    }
+    for (std::size_t tick = 0; !incoming->arrival() && tick < 64; ++tick)
+        move(host, *incoming);
+    auto expected = anchor(domain, true, true);
+    expected.position = expected.position + origin(count - 1);
+    require(incoming->arrival() && incoming->arrival()->state == expected && !host.observed.owner
+                && incoming->regionalResidentBytes() == 0,
+            "resumed route physically reaches the unchanged distant destination");
+    incoming.reset();
+    require(memory.live == 0, "every physical window and preparation byte is returned");
+    std::printf(
+        "regional-stop domain=%s windows=%llu work=%llu recovery=%llu peak=%zu joint=%zu summary=%zu\n",
+        domain == Domain::ground ? "ground" : "volume",
+        static_cast<unsigned long long>(count),
+        static_cast<unsigned long long>(work.used()),
+        static_cast<unsigned long long>(work.used() - beforeRecovery),
+        memory.peak,
+        joint,
+        summaryMemory.peak);
+    MovingMetrics metrics;
+    metrics.work = work.used();
+    metrics.peak = memory.peak;
+    metrics.jointResidence = joint;
+    return metrics;
+}
+
 void moving(Domain domain) {
     const auto shortRoute = movingRoute(domain, 4), longRoute = movingRoute(domain, 12);
     require(shortRoute.peak == longRoute.peak
@@ -1746,6 +1978,17 @@ int main(int argc, char** argv) {
                     }
                 }
             }
+        } else if (category == "restart-ground" || category == "restart-volume") {
+            const auto domain = category == "restart-ground" ? Domain::ground : Domain::volume;
+            const auto shortRoute = resumeStoppedRoute(domain, 4);
+            const auto longRoute = resumeStoppedRoute(domain, 12);
+            require(shortRoute.peak == longRoute.peak
+                        && shortRoute.jointResidence == longRoute.jointResidence
+                        && shortRoute.work < longRoute.work,
+                    "longer restart retains the same peak detail and accounts for additional work");
+        } else if (category == "restart-refusals") {
+            resumeStoppedRoute(Domain::ground, 4, true);
+            resumeStoppedRoute(Domain::volume, 4, true);
         } else if (category == "curved-collision")
             curvedCollision();
         else if (category == "local-ground")

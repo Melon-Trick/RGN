@@ -385,7 +385,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie le départ canonique ou hors graphe dans une vue
   résidente. Le [raccord régional T28c](docs/kernel.md#regional-frontier-recovery)
   qualifie le renouvellement du permis sous la même autorité.
-  L'enchaînement du recalcul régional après un arrêt dévié reste ouvert.
+  Le [recalcul régional T28d](docs/kernel.md#regional-stop-replanning)
+  reprend après un arrêt dévié jusqu'à la destination initiale par
+  un autre port. Le pilotage de ces décisions chez l'hôte et leur
+  qualification dans Studio restent ouverts.
   Autres stratégies d'orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

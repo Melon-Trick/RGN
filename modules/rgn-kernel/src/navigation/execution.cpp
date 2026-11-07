@@ -107,6 +107,11 @@ MovementExecution::Leave::~Leave() {
     // command may already have effects and still requires reconciliation.
     if (terminal(owner.phase_) && !owner.pending_
         && owner.authority_ == ExecutionAuthority::notOwned) {
+        // Retire P regional guide phases with their windows in O(P) time and
+        // O(1) extra storage, excluding model/allocator teardown. Terminal
+        // stop and arrival observations remain valid without either lease.
+        if (owner.regional_)
+            owner.movements_.reset();
         owner.successor_.reset();
         owner.regional_.reset();
     }
@@ -196,22 +201,28 @@ ExecutionProblem MovementExecution::coherent() const noexcept {
 ExecutionProblem MovementExecution::admit() {
     if (admissionChecked_ || !movements_)
         return {};
-    if (const auto problem = validateSequence(*movements_, regional_ ? &*regional_ : nullptr);
+    if (const auto problem = validateSequence(*movements_,
+                                              regional_ ? &*regional_ : nullptr,
+                                              observed_ ? &observed_->state : nullptr);
         problem.issue != ExecutionIssue::none)
         return problem;
     admissionChecked_ = true;
     return coherent();
 }
 ExecutionProblem MovementExecution::validateSequence(const MovementSequence& sequence,
-                                                     const RegionalMovementWindow* window) {
+                                                     const RegionalMovementWindow* window,
+                                                     const MovementState* stoppedDeparture) {
     const auto& guide = sequence.request();
+    const auto phases = sequence.phases();
     if (window) {
         const auto& endpoints = window->endpoints().request;
-        if (guide.initial != endpoints.initial || guide.terminal != endpoints.terminal
-            || guide.body.value != endpoints.body.value)
+        const bool connected = stoppedDeparture && guide.initial == *stoppedDeparture
+                               && !phases.empty()
+                               && phases.front().candidate.request().terminal == endpoints.initial;
+        if ((guide.initial != endpoints.initial && !connected)
+            || guide.terminal != endpoints.terminal || guide.body.value != endpoints.body.value)
             return {ExecutionIssue::invalidInput};
     }
-    const auto phases = sequence.phases();
     double begin = 0;
     auto initial = guide.initial;
     // P phases: one O(P) admission scan, O(1) extra storage. Later ticks inspect

@@ -394,7 +394,9 @@ private:
     bool validSettings() const noexcept;
     ExecutionProblem coherent() const noexcept;
     ExecutionProblem admit();
-    ExecutionProblem validateSequence(const MovementSequence&, const RegionalMovementWindow*);
+    ExecutionProblem validateSequence(const MovementSequence&,
+                                      const RegionalMovementWindow*,
+                                      const MovementState* stoppedDeparture = nullptr);
     MovementStatus stageRegional(std::unique_ptr<MovementSequence>&,
                                  std::optional<RegionalMovementWindow>&,
                                  const MovementWorld&,
