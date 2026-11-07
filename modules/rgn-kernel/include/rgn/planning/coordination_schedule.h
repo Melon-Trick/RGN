@@ -1,14 +1,36 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/planning/search.h>
+#include <variant>
 
 namespace rgn {
+// Hold, single member, or advance every unfinished member. The last
+// alternative borrows the immutable leg counts for this schedule.
+using CoordinationAdvance =
+    std::variant<std::monostate, std::size_t, std::span<const std::uint64_t>>;
+
 struct CoordinationSlot {
     std::uint64_t index;
     double begin, end;
     // Number of completed legs at the beginning of this slot, in member order.
     std::span<const std::uint64_t> progress;
-    std::optional<std::size_t> movingMember; // Empty requests a physical hold for every member.
+    CoordinationAdvance advance{};
+
+    [[nodiscard]] bool holds() const noexcept {
+        return std::holds_alternative<std::monostate>(advance);
+    }
+    [[nodiscard]] bool moves(std::size_t member) const noexcept {
+        if (const auto* single = std::get_if<std::size_t>(&advance))
+            return member == *single;
+        const auto* legs = std::get_if<std::span<const std::uint64_t>>(&advance);
+        return legs && member < progress.size() && member < legs->size()
+               && progress[member] < (*legs)[member];
+    }
+    [[nodiscard]] std::optional<std::size_t> movingMember() const noexcept {
+        if (const auto* single = std::get_if<std::size_t>(&advance))
+            return *single;
+        return {};
+    }
 };
 
 struct CoordinationSlotCheck {
@@ -17,7 +39,7 @@ struct CoordinationSlotCheck {
 };
 
 // Immutable planning view. A ready/admissible answer must account for the
-// whole slot, including every wait, the moving body's declared next leg,
+// whole slot, including every wait, each moving body's declared next leg,
 // actual commitments, applicable contingencies and bounded external actors.
 // ready/false excludes just this slot under the declared model. A gap in
 // observations or coverage is missingData, not a rejected or clear slot.
@@ -35,6 +57,7 @@ struct CoordinationScheduleSettings {
     double startTime, slotDuration, clockTolerance;
     std::size_t maximumMembers;
     std::uint64_t maximumSlots;
+    bool simultaneous{};
 };
 struct CoordinationScheduleBuild;
 struct CoordinationSlotRead {
@@ -42,8 +65,9 @@ struct CoordinationSlotRead {
     std::optional<CoordinationSlot> slot;
 };
 
-// Implicit schedule of ordered legs with at most one moving member per slot.
-// Start at state zero. Action zero is a joint hold; member i uses action i+1.
+// Implicit schedule of ordered legs. Start at state zero. Action zero is a
+// joint hold; member i uses action i+1. Simultaneous mode adds one action
+// (member count + 1) advancing all unfinished members, if at least two remain.
 // Each edge costs one slot. The shared registry owns search state, frontier,
 // path and their limits. This view borrows immutable leg counts and world;
 // the supplied revision covers those inputs, their identities and the clock.

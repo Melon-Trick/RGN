@@ -61,8 +61,8 @@ bool Settings::valid() const noexcept {
                || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0)
            && (!coordinated || (domain != SceneDomain::mixed && following != true))
-           && validNeighbor(*this) && validLocalSteering(*this) && validRecovery(*this)
-           && validPassage(*this)
+           && (!simultaneousCoordination || coordinated) && validNeighbor(*this)
+           && validLocalSteering(*this) && validRecovery(*this) && validPassage(*this)
            && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
            && (!simulationDelta
                || ((scenario != Scenario::none || localSteering != LocalSteeringScene::none)
@@ -128,9 +128,11 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             if (accepted)
                 settings.playerView = value == "on";
         } else if (option == "--coordination") {
-            accepted = value == "on" || value == "off";
-            if (accepted)
-                settings.coordinated = value == "on";
+            accepted = value == "on" || value == "off" || value == "simultaneous";
+            if (accepted) {
+                settings.coordinated = value != "off";
+                settings.simultaneousCoordination = value == "simultaneous";
+            }
         } else if (option == "--local-steering") {
             accepted = true;
             if (value == "retarget")

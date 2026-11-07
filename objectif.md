@@ -39,6 +39,23 @@ observé. Le lot reste sur des routes déjà préparées à créneaux communs.
 [Andreychuk et al.](https://ijcai.org/proceedings/2019/6) ·
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P02 — Une avance de tous les parcours encore actifs
+
+Le mode simultané propose un seul créneau supplémentaire où chaque
+corps dont la route est inachevée avance d'une phase. Les corps déjà
+arrivés tiennent leur pose. Le créneau est omis si moins de deux
+corps peuvent avancer. Les avances individuelles et le maintien
+conservent leurs identifiants. La nouvelle action est distincte,
+vérifiée sur le chemin copié et n'emprunte que les compteurs de
+phases déjà détenus par le calendrier.
+
+Ce mode est explicite dans le calendrier et dans Studio. Les
+passages régionaux à un seul transfert utilisent le mode sériel.
+Les choix restent linéaires et la preuve vérifie tous les corps.
+Les références de P01 motivent le maintien, le contrôle continu
+et le règlement après observation. L'énumération arbitraire des
+sous-groupes et les durées hétérogènes restent ouvertes.
+
 ### Critères de fin
 
 1. Les routes compatibles avancent réellement ensemble dans le même

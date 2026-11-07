@@ -50,18 +50,22 @@ void prepare(CoordinatedJourney& journey, bool reverse = false) {
     throw std::runtime_error("coordinated planning did not terminate");
 }
 
-void run(CoordinatedJourney& journey) {
+bool run(CoordinatedJourney& journey) {
+    bool simultaneous = false;
     for (unsigned i = 0; i < 1000; ++i) {
         const auto phase = journey.report().phase;
         if (phase != JourneyPhase::ready && phase != JourneyPhase::executing
             && phase != JourneyPhase::stopping)
-            return;
+            return simultaneous;
         journey.step();
         const auto report = journey.report();
         const auto& a = report.observations[0];
         const auto& b = report.observations[1];
         require(a.time == b.time && (a.state.position - b.state.position).length() > 1.55,
                 "observed bodies stay synchronized and separated");
+        simultaneous = simultaneous
+                       || (report.moving[0] && report.moving[1] && a.state.velocity != Vec3{}
+                           && b.state.velocity != Vec3{});
     }
     throw std::runtime_error("coordinated journey did not terminate");
 }
@@ -131,8 +135,9 @@ void groundCrossing(bool interrupt) {
                         "each settled command has an applied receipt");
             }
         }
-        if (report.movingMember && a.time > before[0].time) {
-            const auto moving = *report.movingMember;
+        if ((report.moving[0] || report.moving[1]) && a.time > before[0].time) {
+            require(report.moving[0] != report.moving[1], "the serial baseline advances one body");
+            const std::size_t moving = report.moving[0] ? 0 : 1;
             const auto holding = 1 - moving;
             require(report.observations[holding].state == before[holding].state,
                     "the waiting body holds its supported pose");
@@ -273,9 +278,9 @@ void recovery(PreviewScene& scene,
     journey.step();
     const auto prefix = journey.report();
     require(prefix.phase == JourneyPhase::executing && prefix.settledSlots == 1
-                && prefix.movingMember && prefix.physicalWork > 0,
+                && (prefix.moving[0] || prefix.moving[1]) && prefix.physicalWork > 0,
             "disturb a moving body after a settled prefix");
-    const auto member = *prefix.movingMember;
+    const std::size_t member = prefix.moving[0] ? 0 : 1;
     const auto impulse = test == RecoveryCase::refused ? Vec3{0, 0, -18} : Vec3{0, 0, .25};
     require(journey.disturb(member, impulse), "disturb the observed host without advancing time");
     const auto disturbed = journey.observations();
@@ -427,8 +432,85 @@ void crossing() {
     }
 }
 
-void blocked() {
+void simultaneousCrossing(bool conflict) {
     Scene scene;
+    if (conflict) {
+        scene.definition.spawn.z = 8;
+        scene.definition.goal.z = 8;
+        scene.scene =
+            PreviewScene(scene.definition, {scene.ground, scene.volume}, {1, 2}, scene.memory);
+    } else {
+        scene.settings.secondSpawn = {2, 4, 12};
+        scene.settings.secondGoal = {14, 4, 12};
+    }
+    auto options = scene.settings;
+    options.maximumSlots = 2;
+    for (const bool simultaneous : {false, true}) {
+        options.simultaneous = simultaneous;
+        QuotaResource memory{8 * 1024 * 1024, scene.memory};
+        CoordinatedJourney journey(scene.scene, scene.profile, options, memory);
+        prepare(journey);
+        const auto planned = journey.report();
+        require(planned.phase == JourneyPhase::ready && planned.physicalWork == 0,
+                "planning admits both routes without physical effects");
+        const bool expectedTogether = simultaneous && !conflict;
+        require(run(journey) == expectedTogether,
+                "only separated trajectories physically advance together");
+        const auto arrived = journey.report();
+        require(arrived.phase == JourneyPhase::arrived && journey.released()
+                    && arrived.settledSlots == (expectedTogether ? 1 : 2)
+                    && arrived.observations[0].state.position == scene.definition.goal
+                    && arrived.observations[1].state.position == options.secondGoal,
+                "both routes reach their goals under the physically admitted schedule");
+        for (const auto& receipt : arrived.receipts)
+            require(receipt && receipt->status == ExecutionReceiptStatus::applied,
+                    "both final physical receipts are confirmed");
+        std::printf(
+            "parallel=%d conflict=%d slots=%zu time=%.3f planning=%llu physical=%llu peak=%zu\n",
+            simultaneous,
+            conflict,
+            arrived.settledSlots,
+            arrived.observations[0].time,
+            static_cast<unsigned long long>(arrived.planningWork),
+            static_cast<unsigned long long>(arrived.physicalWork),
+            memory.peak());
+    }
+    options.maximumSlots = 1;
+    CoordinatedJourney tight(scene.scene, scene.profile, options, scene.memory);
+    prepare(tight);
+    const auto report = tight.report();
+    require(conflict
+                ? report.phase == JourneyPhase::failed
+                      && report.calendar.status == SearchStatus::noPath && report.physicalWork == 0
+                : report.phase == JourneyPhase::ready && run(tight)
+                      && tight.phase() == JourneyPhase::arrived,
+            "a one-slot horizon distinguishes a valid joint move from a conflict");
+    if (!conflict) {
+        prepare(tight, true);
+        require(tight.phase() == JourneyPhase::ready, "reverse from both observed arrivals");
+        tight.step();
+        tight.step();
+        const auto moving = tight.report();
+        require(moving.moving[0] && moving.moving[1] && moving.observations[0].owner
+                    && moving.observations[1].owner,
+                "both departures own the simultaneous return slot");
+        tight.interrupt();
+        tight.step();
+        const auto pending = tight.report();
+        require(pending.phase == JourneyPhase::stopping && pending.receipts[0]
+                    && pending.receipts[1]
+                    && pending.receipts[0]->status == ExecutionReceiptStatus::unknown
+                    && pending.receipts[1]->status == ExecutionReceiptStatus::unknown,
+                "the simultaneous interruption waits for both receipts");
+        run(tight);
+        require(tight.phase() == JourneyPhase::stopped && tight.released(),
+                "the shared stop settles both owners");
+    }
+}
+
+void blocked(bool simultaneous = false) {
+    Scene scene;
+    scene.settings.simultaneous = simultaneous;
     scene.settings.secondSpawn = scene.definition.goal;
     scene.settings.secondGoal = scene.definition.spawn;
     CoordinatedJourney journey(scene.scene, scene.profile, scene.settings, scene.memory);
@@ -459,8 +541,8 @@ void interruption() {
     journey.step();
     const auto moving = journey.report();
     require(moving.phase == JourneyPhase::executing && moving.observations[0].owner
-                && moving.observations[1].owner && moving.movingMember && moving.receipts[0]
-                && moving.receipts[1]
+                && moving.observations[1].owner && (moving.moving[0] || moving.moving[1])
+                && moving.receipts[0] && moving.receipts[1]
                 && moving.receipts[0]->status == ExecutionReceiptStatus::applied
                 && moving.receipts[1]->status == ExecutionReceiptStatus::applied,
             "first slot physically starts with a motion and hold");
@@ -644,7 +726,8 @@ void windowControls() {
     require(control.request(JourneyAction::step), "step is available for a prepared group");
     control.frame(0);
     require(control.report().phase == JourneyPhase::executing && !control.report().playing
-                && control.report().coordination->movingMember,
+                && (control.report().coordination->moving[0]
+                    || control.report().coordination->moving[1]),
             "a single inspector step opens a slot without enabling playback");
     const auto paused = control.view().observation;
     control.frame(frame);
@@ -678,6 +761,12 @@ int main(int argc, char** argv) {
             crossing();
         else if (mode == "blocked")
             blocked();
+        else if (mode == "simultaneous-crossing")
+            simultaneousCrossing(false);
+        else if (mode == "simultaneous-fallback")
+            simultaneousCrossing(true);
+        else if (mode == "simultaneous-blocked")
+            blocked(true);
         else if (mode == "interruption")
             interruption();
         else if (mode == "resources")

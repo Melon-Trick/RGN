@@ -120,8 +120,8 @@ private:
                 request(JourneyAction::interrupt);
                 interrupted_ = true;
             } else if (settings_.scenario == Scenario::recovery && !disturbed_) {
-                const auto member = journey_.report().coordination->movingMember;
-                if (!member || !journey_.disturb(*member, {0, 0, *settings_.recoveryImpulse}))
+                const std::size_t member = view.observation.state.velocity == Vec3{} ? 1 : 0;
+                if (!journey_.disturb(member, {0, 0, *settings_.recoveryImpulse}))
                     throw std::runtime_error("Coordinated Studio disturbance refused");
                 disturbed_ = true;
             } else if (settings_.scenario == Scenario::edit && !edited_) {

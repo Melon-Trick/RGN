@@ -23,6 +23,10 @@ bool validInterval(double begin,
     return std::isfinite(begin) && std::isfinite(end) && end > begin
            && std::abs((end - begin) - settings.slotDuration) <= settings.clockTolerance;
 }
+std::uint64_t
+slotBound(std::uint64_t accumulated, std::uint64_t remaining, bool simultaneous) noexcept {
+    return simultaneous ? std::max(accumulated, remaining) : accumulated + remaining;
+}
 } // namespace
 
 CoordinationSchedule::CoordinationSchedule(CoordinationScheduleWorld& world,
@@ -47,7 +51,8 @@ CoordinationScheduleBuild CoordinationSchedule::build(CoordinationScheduleWorld&
         return {Status::invalid, {}};
     if (legs.size() > settings.maximumMembers)
         return {Status::stateLimit, {}};
-    if (settings.maximumSlots > maximumExactSlot)
+    if (settings.maximumSlots > maximumExactSlot
+        || (settings.simultaneous && legs.size() >= maximumId))
         return {Status::numericRange, {}};
     if (!work.consume(legs.size()))
         return {Status::workLimit, {}};
@@ -111,8 +116,9 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
         return {Status::stateLimit, {}};
     const auto from = path[index].state.value;
     const auto& next = path[index + 1];
+    const auto lastAction = static_cast<std::uint64_t>(legs_.size()) + settings_.simultaneous;
     if (from / width_ != index || from % width_ == width_ - 1 || !next.action
-        || next.action->value > legs_.size())
+        || next.action->value > lastAction)
         return {Status::invalid, {}};
     const auto begin = timeAt(index, settings_), end = timeAt(index + 1, settings_);
     if (!validInterval(begin, end, settings_))
@@ -123,15 +129,32 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
     // O(A) validation/decode for A members. Caller storage is written only
     // after the checked arithmetic and revision establish a valid edge.
     auto target = from + width_;
-    std::optional<std::size_t> mover;
-    if (next.action->value) {
-        mover = static_cast<std::size_t>(next.action->value - 1);
+    CoordinationAdvance advance;
+    const auto action = next.action->value;
+    if (action > legs_.size()) {
+        auto packed = from % width_;
         std::uint64_t place = 1;
-        for (std::size_t member = 0; member < *mover; ++member)
+        std::size_t unfinished = 0;
+        for (const auto count : legs_) {
+            if (packed % (count + 1) < count) {
+                target += place;
+                ++unfinished;
+            }
+            packed /= count + 1;
+            place *= count + 1;
+        }
+        if (unfinished < 2)
+            return {Status::invalid, {}};
+        advance = legs_;
+    } else if (action) {
+        const auto mover = static_cast<std::size_t>(action - 1);
+        std::uint64_t place = 1;
+        for (std::size_t member = 0; member < mover; ++member)
             place *= legs_[member] + 1;
-        if ((from % width_ / place) % (legs_[*mover] + 1) == legs_[*mover])
+        if ((from % width_ / place) % (legs_[mover] + 1) == legs_[mover])
             return {Status::invalid, {}};
         target += place;
+        advance = mover;
     }
     if (next.state.value != target)
         return {Status::invalid, {}};
@@ -143,7 +166,7 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
         packed /= legs_[member] + 1;
     }
     return {Status::ready,
-            CoordinationSlot{index, begin, end, progress.first(legs_.size()), mover}};
+            CoordinationSlot{index, begin, end, progress.first(legs_.size()), advance}};
 }
 
 SearchEvaluation CoordinationSchedule::evaluate(SearchState id, WorkContext& context) {
@@ -158,11 +181,12 @@ SearchEvaluation CoordinationSchedule::evaluate(SearchState id, WorkContext& con
         return {Status::workLimit, false, 0};
     std::uint64_t remaining = 0;
     for (const auto count : legs_) {
-        remaining += count - packed % (count + 1);
+        remaining = slotBound(remaining, count - packed % (count + 1), settings_.simultaneous);
         packed /= count + 1;
     }
-    // At most one leg advances per slot. Truncating to the configured exact
-    // double slot count is admissible, including states beyond the horizon.
+    // A serial slot advances at most one leg overall. A simultaneous slot
+    // advances at most one leg per member. Both bounds remain admissible
+    // after truncation to the configured exact double slot count.
     return {Status::ready, false, static_cast<double>(std::min(remaining, settings_.maximumSlots))};
 }
 
@@ -182,15 +206,27 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
         return Status::workLimit;
 
     // A member counts use O(A) decode work and scratch per expansion.
-    // O(A) potential choices share that scratch, excluding the host proof
+    // At most A+2 choices share that scratch, excluding the host proof
     // and the sink. Nothing is retained per edge or in the source.
     std::pmr::vector<std::uint64_t> progress(legs_.size(), &context.memory);
     auto remainder = packed;
     std::uint64_t remaining = 0;
+    std::uint64_t jointDelta = 0, place = 1;
+    std::size_t unfinished = 0, longestRoutes = 0;
     for (std::size_t member = 0; member < legs_.size(); ++member) {
         progress[member] = remainder % (legs_[member] + 1);
         remainder /= legs_[member] + 1;
-        remaining += legs_[member] - progress[member];
+        const auto left = legs_[member] - progress[member];
+        if (settings_.simultaneous && left) {
+            jointDelta += place;
+            ++unfinished;
+            if (left > remaining)
+                longestRoutes = 1;
+            else if (left == remaining)
+                ++longestRoutes;
+        }
+        remaining = slotBound(remaining, left, settings_.simultaneous);
+        place *= legs_[member] + 1;
     }
     const auto available = settings_.maximumSlots - index;
     if (remaining > available)
@@ -199,22 +235,30 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
         return Status::workLimit;
     const auto next = (index + 1) * width_ + packed;
     Status status = Status::ready;
-    const auto emit =
-        [&](std::optional<std::size_t> member, std::uint64_t target, SearchAction action) {
-            if (!context.work.consume(1)) {
-                status = Status::workLimit;
-                return false;
-            }
-            const auto checked = world_.check({index, begin, end, progress, member}, context);
-            status = health(context.work);
-            if (status == Status::ready)
-                status = checked.status;
-            return status == Status::ready
-                   && (!checked.admissible || output.offer({{target}, action, 1, 0}));
-        };
-    std::uint64_t place = 1;
+    const auto emit = [&](CoordinationAdvance advance, std::uint64_t target, SearchAction action) {
+        if (!context.work.consume(1)) {
+            status = Status::workLimit;
+            return false;
+        }
+        const auto checked = world_.check({index, begin, end, progress, advance}, context);
+        status = health(context.work);
+        if (status == Status::ready)
+            status = checked.status;
+        return status == Status::ready
+               && (!checked.admissible || output.offer({{target}, action, 1, 0}));
+    };
+    if (unfinished > 1
+        && !emit(legs_, next + jointDelta, {static_cast<std::uint64_t>(legs_.size()) + 1}))
+        return status;
+    // When the lower bound equals the available slots, a single advance
+    // must lower that bound. The O(A) decode already counted the longest
+    // routes. This avoids proofs for impossible edges with O(1) extra state.
+    const bool tight = settings_.simultaneous && remaining == available;
+    place = 1;
     for (std::size_t member = 0; member < legs_.size(); ++member) {
-        if (progress[member] < legs_[member] && !emit(member, next + place, {member + 1}))
+        const auto left = legs_[member] - progress[member];
+        if (left && (!tight || (longestRoutes == 1 && left == remaining))
+            && !emit(member, next + place, {member + 1}))
             return status;
         place *= legs_[member] + 1;
     }

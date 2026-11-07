@@ -51,6 +51,7 @@ struct Settings {
     std::optional<bool> following;
     bool playerView{};
     bool coordinated{};
+    bool simultaneousCoordination{};
     ExternalNeighborScene neighbor{ExternalNeighborScene::none};
     LocalSteeringScene localSteering{LocalSteeringScene::none};
     [[nodiscard]] bool valid() const noexcept;

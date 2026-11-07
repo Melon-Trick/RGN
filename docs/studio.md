@@ -2539,6 +2539,13 @@ Le formateur et le nommage des dix unités modifiées passent. Sokol
 utilise le périphérique D3D11 standard sur ce poste après le refus
 de la couche de débogage.
 
+La scène utilise deux hôtes de test Volume, des durées communes,
+des avances sérialisées et un profil partagé. Les points de
+l'agent orange viennent du catalogue de scène. La géométrie, le
+profil compatible et les objectifs du corps vert sont éditables
+dans l'inspecteur. Les agents externes, d'autres modèles de
+physique et le bureau Linux demandent leur propre qualification.
+
 <a id="coordinated-ground-desktop"></a>
 
 ### Parcours coordonné Ground — T37
@@ -2686,12 +2693,41 @@ sur Windows et Linux. Les cinq cas ciblés passent sous ASan/UBSan.
 Le formateur épinglé et le nommage des trois fichiers C++ modifiés
 sont conformes.
 
-La scène utilise deux hôtes de test Volume, des durées communes,
-des avances sérialisées et un profil partagé. Les points de
-l'agent orange viennent du catalogue de scène. La géométrie, le
-profil compatible et les objectifs du corps vert sont éditables
-dans l'inspecteur. Les agents externes, d'autres modèles de
-physique et le bureau Linux demandent leur propre qualification.
+<a id="studio-simultaneous-coordination"></a>
+
+### Créneaux simultanés dans Studio — T40
+
+`--coordination simultaneous` active la
+[proposition conjointe](kernel.md#coordination-simultaneous-slots)
+dans le conducteur Ground ou Volume. Chaque mouvement et maintien
+passe par la vérification physique et la même publication atomique.
+Le banc vérifie que les deux corps ont réellement une vitesse
+non nulle au même instant et que leurs reçus terminaux sont appliqués.
+Sur le retour conjoint, l'interruption attend les deux reçus et
+libère les deux corps à l'arrêt.
+
+| Routes Volume | Mode | Créneaux | Temps simulé (s) | Crédits de planification | Crédits physiques | Pic PMR (o) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Séparées | Sériel | 2 | 4 | 608 | 2 582 | 133 520 |
+| Séparées | Simultané | 1 | 2 | 597 | 1 317 | 133 488 |
+| Croisement | Sériel | 2 | 4 | 608 | 2 596 | 133 520 |
+| Croisement | Simultané | 2 | 4 | 1 017 | 2 596 | 133 520 |
+
+Les mesures utilisent les mêmes routes, le même corps et un plafond
+de deux créneaux par paire. Le pic PMR exclut la scène et le rendu.
+La limite ramenée à un créneau accepte les routes séparées et refuse
+le croisement sans effet. L'échange impossible reste refusé avec
+le mode simultané. Le coût additionnel sur le croisement inclut
+l'évaluation de la proposition conjointe. Les sous-groupes arbitraires,
+les créneaux de durées différentes et l'horizon glissant restent ouverts.
+
+Dans les scènes fournies, le desktop confirme les deux arrivées en
+7 créneaux Ground au lieu de 10 et en 3 créneaux Volume au lieu de 6.
+L'avance et la reprise après impulsion passent sur Windows/D3D11
+et Linux/Xvfb avec les deux autorités libérées.
+Les 24 tests Studio et 11 contrats natifs passent sur chaque OS.
+Les cinq cas ciblés passent sous ASan/UBSan. Le nommage couvre
+les 16 fichiers C++ modifiés et le formateur épinglé est conforme.
 
 <a id="external-force-admission"></a>
 

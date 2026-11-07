@@ -294,7 +294,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         for (std::size_t i = 0; i < members; ++i) {
             before[i].time = slot.begin;
             before[i].state = at(i, slot.progress[i]);
-            const auto target = at(i, slot.progress[i] + (slot.movingMember == i));
+            const auto target = at(i, slot.progress[i] + slot.moves(i));
             auto prepared = prepare(i, before[i].state, target, context);
             if (!prepared.candidate)
                 return prepared.status == MovementStatus::refused
@@ -421,7 +421,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                                                   slotDuration,
                                                   settings.execution.timeTolerance,
                                                   members,
-                                                  options.maximumSlots},
+                                                  options.maximumSlots,
+                                                  options.simultaneous},
                                                  {9, host.requests},
                                                  planning);
         if (!built.schedule) {
@@ -609,7 +610,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         std::array<std::optional<MovementCommand>, members> commands;
         for (std::size_t i = 0; i < members; ++i) {
             const auto& actual = before[i].state;
-            const auto target = at(i, progress[i] + (selected.slot->movingMember == i));
+            const auto target = at(i, progress[i] + selected.slot->moves(i));
             const auto prepared = prepare(i, actual, target, context);
             if (!prepared.candidate) {
                 fail(prepared.status, prepared.refusal);
@@ -631,7 +632,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
         if (publish(commands, &*snapshot.population, {})) {
             elapsed = 0;
-            state.movingMember = selected.slot->movingMember;
+            for (std::size_t i = 0; i < members; ++i)
+                state.moving[i] = selected.slot->moves(i);
             state.phase = JourneyPhase::executing;
         }
     }
@@ -707,7 +709,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 return;
             }
         ++state.settledSlots;
-        state.movingMember.reset();
+        state.moving = {};
         state.phase = stopped                                 ? JourneyPhase::stopped
                       : state.settledSlots + 1 == path.size() ? JourneyPhase::arrived
                                                               : JourneyPhase::ready;

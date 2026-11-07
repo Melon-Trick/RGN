@@ -85,8 +85,8 @@ Status CoordinationReplay::open(std::span<const CoordinationReplayInput> input,
             || route.holdModels.size() != route.states.size()
             || entry.observation.body.value != route.body.value)
             return Status::invalid;
-        const auto model = slot.movingMember == member ? route.legModels[slot.progress[member]]
-                                                       : route.holdModels[slot.progress[member]];
+        const auto model = slot.moves(member) ? route.legModels[slot.progress[member]]
+                                              : route.holdModels[slot.progress[member]];
         if (!model.identity || !model.revision)
             return Status::invalid;
         if (entry.observation.owner || entry.observation.time != time
@@ -106,7 +106,7 @@ Status CoordinationReplay::open(std::span<const CoordinationReplayInput> input,
     for (std::size_t member = 0; member < legs.size(); ++member) {
         const auto& route = routes_[member];
         const auto progressIndex = slot.progress[member];
-        const bool moving = slot.movingMember == member;
+        const bool moving = slot.moves(member);
         const auto endpoint = progressIndex + (moving ? 1 : 0);
         const auto model =
             moving ? route.legModels[progressIndex] : route.holdModels[progressIndex];

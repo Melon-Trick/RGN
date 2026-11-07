@@ -13,6 +13,7 @@ struct CoordinatedJourneySettings {
     CoordinationLimits separation;
     double trackingError;
     std::string supportMovement{}; // Explicit Studio catalogue selection for Ground.
+    bool simultaneous{};
 };
 
 struct CoordinatedJourneyReport : CoordinationInspection {

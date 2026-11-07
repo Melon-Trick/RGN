@@ -2634,7 +2634,7 @@ struct CorridorScheduleWorld final : CoordinationScheduleWorld {
             before[member] = actors[member]->host.snapshot();
             before[member].state = path[progress];
             before[member].time = slot.begin;
-            const auto target = path[progress + (slot.movingMember == member ? 1 : 0)];
+            const auto target = path[progress + (slot.moves(member) ? 1 : 0)];
             auto checked =
                 prepareMovement(model,
                                 {before[member].state, target, before[member].body, duration},
@@ -2984,7 +2984,7 @@ struct SlotOracle final : CoordinationScheduleWorld {
                 "oracle receives the canonical clock and member progress");
         if (reviseDuringCheck)
             ++version.revision;
-        return {SlotStatus::ready, !slot.movingMember || slot.index > 0};
+        return {SlotStatus::ready, slot.holds() || slot.index > 0};
     }
 };
 
@@ -3052,6 +3052,74 @@ void scheduleEpochs() {
     ++oracle.version.revision;
     require(search.query->copyPath(path) == SearchCopyStatus::stale,
             "no stale schedule may be copied for subsequent admission");
+}
+
+void scheduleSimultaneous() {
+    struct Oracle final : CoordinationScheduleWorld {
+        SlotStatus jointStatus{SlotStatus::ready};
+        bool jointAdmissible{true};
+        SourceRevision revision() const noexcept override {
+            return {92, 1};
+        }
+        SlotStatus exhaustionStatus() const noexcept override {
+            return SlotStatus::ready;
+        }
+        CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext&) override {
+            require(!slot.moves(2), "the completed route always holds");
+            if (slot.moves(0) && slot.moves(1))
+                return {jointStatus, jointAdmissible};
+            return {SlotStatus::ready, slot.index != 0 || !slot.moves(0)};
+        }
+    } oracle;
+    constexpr std::array<std::uint64_t, 3> legs{2, 1, 0};
+    constexpr SearchAction joint{legs.size() + 1};
+    WorkBudget work(credits);
+    rgn_tests::TrackingResource memory;
+    std::array<SearchPathStep, 3> path;
+    require(chooseSlots(oracle, legs, 2, searchAlgorithms::aStar, work, memory, path).status
+                == SearchStatus::noPath,
+            "three serialized advances exceed the two-slot horizon");
+    for (const auto algorithm : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+        auto built = CoordinationSchedule::build(
+            oracle, legs, {0, Corridor::duration, 0, legs.size(), 2, true}, {94, 1}, work);
+        require(built.schedule.has_value(), "build the simultaneous schedule");
+        const auto report = chooseSlots(*built.schedule, algorithm, work, memory, path);
+        require(report.status == SearchStatus::found && report.cost == 2 && report.pathSize == 3,
+                "both strategies find the optimal two-slot schedule");
+        std::array<std::uint64_t, 3> progress;
+        const auto first = built.schedule->readSlot(report, path, 0, progress, work);
+        require(path[1].action == joint && first.slot && first.slot->moves(0)
+                    && first.slot->moves(1) && !first.slot->moves(2) && !first.slot->holds()
+                    && progress == std::array<std::uint64_t, 3>{0, 0, 0},
+                "replay the joint advance and its completed hold");
+        const auto second = built.schedule->readSlot(report, path, 1, progress, work);
+        require(second.slot && second.slot->movingMember() == 0 && second.slot->moves(0)
+                    && !second.slot->moves(1) && progress == std::array<std::uint64_t, 3>{1, 1, 0},
+                "the remaining leg replays as an individual advance");
+        path[2].action = joint;
+        progress.fill(99);
+        require(built.schedule->readSlot(report, path, 1, progress, work).status
+                        == SlotStatus::invalid
+                    && progress == std::array<std::uint64_t, 3>{99, 99, 99},
+                "a forged joint action cannot alias a single advance or write output");
+    }
+
+    std::uint64_t revision = 1;
+    const auto checkOutcome = [&](Oracle& world, SearchStatus expected) {
+        auto built = CoordinationSchedule::build(
+            world, legs, {0, Corridor::duration, 0, legs.size(), 2, true}, {94, ++revision}, work);
+        require(
+            built.schedule
+                && chooseSlots(*built.schedule, searchAlgorithms::aStar, work, memory, path).status
+                       == expected,
+            "joint refusal and missing observations retain distinct outcomes");
+    };
+    auto conflicting = oracle;
+    conflicting.jointAdmissible = false;
+    checkOutcome(conflicting, SearchStatus::noPath);
+    auto unknown = oracle;
+    unknown.jointStatus = SlotStatus::missingData;
+    checkOutcome(unknown, SearchStatus::missingData);
 }
 
 void corridorDenied() {
@@ -3248,6 +3316,8 @@ int main(int argc, char** argv) {
             scheduleBounds();
         else if (c == "schedule-epochs")
             scheduleEpochs();
+        else if (c == "schedule-simultaneous")
+            scheduleSimultaneous();
         else if (c == "schedule-replay-stale")
             scheduleReplayStale();
         else if (c == "schedule-replay-receipts")

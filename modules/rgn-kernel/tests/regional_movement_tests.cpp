@@ -1001,7 +1001,7 @@ public:
                               slot.begin,
                               slot.progress[member] ? request.terminal : request.initial,
                               {}};
-            if (slot.movingMember == member) {
+            if (slot.moves(member)) {
                 candidates[member] = programs_[member];
                 continue;
             }
@@ -1198,9 +1198,9 @@ private:
         std::array<std::uint64_t, passageMembers> progress;
         for (std::size_t i = 0; i < order.size(); ++i) {
             auto slot = schedule.schedule->readSlot(report, path, i, progress, slotWork_);
-            require(slot.status == Status::ready && slot.slot && slot.slot->movingMember,
+            require(slot.status == Status::ready && slot.slot && slot.slot->movingMember(),
                     "replay a selected non-idle slot");
-            order[i] = *slot.slot->movingMember;
+            order[i] = *slot.slot->movingMember();
         }
         return order;
     }

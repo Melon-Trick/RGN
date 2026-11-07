@@ -47,7 +47,11 @@ int main() {
         return 8;
     const auto coordinated =
         parseArguments(std::array{"--domain"sv, "volume"sv, "--coordination"sv, "on"sv});
+    const auto simultaneous =
+        parseArguments(std::array{"--domain"sv, "volume"sv, "--coordination"sv, "simultaneous"sv});
     if (!coordinated.settings || !coordinated.settings->coordinated
+        || coordinated.settings->simultaneousCoordination || !simultaneous.settings
+        || !simultaneous.settings->coordinated || !simultaneous.settings->simultaneousCoordination
         || !accepts({"--domain",
                      "volume",
                      "--coordination",

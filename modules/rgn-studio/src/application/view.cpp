@@ -473,8 +473,11 @@ ViewCommand Workspace::draw(const Frame& frame) {
             if (recovery.stop)
                 ImGui::Text("Arret commun observe a %.3f s", recovery.stop->front().time);
         }
-        if (coordination->movingMember)
-            ImGui::Text("Avance : %s", *coordination->movingMember ? "orange" : "vert");
+        if (coordination->moving[0] || coordination->moving[1])
+            ImGui::Text("Avance : %s",
+                        coordination->moving[0] && coordination->moving[1] ? "vert et orange"
+                        : coordination->moving[0]                          ? "vert"
+                                                                           : "orange");
         if (coordination->calendar.status == SearchStatus::noPath)
             ImGui::TextWrapped("Aucun calendrier compatible avec ces routes.");
         for (std::size_t i = 0; i < coordination->routes.size(); ++i) {

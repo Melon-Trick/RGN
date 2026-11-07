@@ -10400,6 +10400,39 @@ sérialisés. Le corpus physique porte sur le goulet à deux corps.
 Le cas à trois corps est un oracle de recherche. Les fenêtres de
 bascule et le freinage anticipé d'un groupe ont leur propre portée.
 
+<a id="coordination-simultaneous-slots"></a>
+
+## Avance simultanée sous séparation continue — T40
+
+Le mode simultané ajoute au calendrier une seule proposition conjointe
+par état. Tous les corps dont le trajet est inachevé avancent d'une
+phase. Les corps arrivés tiennent leur pose. Il faut au moins deux
+corps actifs. L'action 0 reste le maintien, l'action i+1 désigne
+le membre i et l'action G+1 désigne l'avance conjointe pour G membres.
+La relecture vérifie le successeur complet avant de décoder les états.
+Le rejeu et Studio choisissent chaque trajet ou maintien avec la même
+question d'appartenance au créneau. Les passages régionaux continuent
+de demander un seul membre par transfert.
+
+Le nombre de phases restantes du plus long trajet borne le coût
+en créneaux. Si la borne atteint l'horizon, une avance individuelle
+qui ne la réduit pas est écartée avant la preuve physique. La source
+garde O(G) de travail et de mémoire temporaire par expansion,
+hors preuves et file de recherche. Elle offre au plus G+2 choix,
+et l'action conjointe emprunte les compteurs existants. La relecture
+prend O(G) et n'alloue pas. L'énumération de tous les sous-ensembles
+pourrait découvrir d'autres solutions avec un coût exponentiel.
+[Silver](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+[Andreychuk et al.](https://ijcai.org/proceedings/2019/6) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+Avec deux routes inégales et un troisième membre déjà arrivé,
+A* et Dijkstra trouvent le même coût de deux créneaux. Le rejeu
+refuse une action conjointe falsifiée sans écrire dans la sortie.
+Le banc distingue un conflit prouvé d'une observation manquante.
+L'[actuation Studio](studio.md#studio-simultaneous-coordination)
+qualifie la séparation, les reçus et l'arrêt de deux corps.
+
 <a id="coordination-group-braking"></a>
 
 ## Freinage anticipé d'un groupe engagé — T20b/D99

@@ -293,9 +293,10 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
                                context.memory);
     }
     CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
-        if (!slot.movingMember)
+        const auto member = slot.movingMember();
+        if (!member)
             return {Status::ready, false}; // This closed, static scene has no timed wait goals.
-        const auto active = *slot.movingMember, peer = 1 - active;
+        const auto active = *member, peer = 1 - active;
         auto before = observe();
         before[peer].state =
             resting(regions.point(peer, legsPerBody * (crossing + slot.progress[peer])));
@@ -597,12 +598,12 @@ bool RegionalPassage::Run::planCalendar() {
     std::array<std::uint64_t, members> progress;
     for (std::size_t i = 0; i < order.size(); ++i) {
         const auto slot = calendar.schedule->readSlot(report, path, i, progress, navigation);
-        if (!slot.slot || !slot.slot->movingMember) {
+        if (!slot.slot || !slot.slot->movingMember()) {
             refuse(navigation.exhausted() ? MovementStatus::workLimit
                                           : MovementStatus::invalidInput);
             return false;
         }
-        order[i] = slot.slot->movingMember;
+        order[i] = slot.slot->movingMember();
     }
     return true;
 }

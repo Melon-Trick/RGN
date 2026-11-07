@@ -466,7 +466,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie le pas décimal pour l'arrêt de tous les corps, y compris
   près de la fin d'un créneau sur une horloge translatée. Le freinage
   décimal avec un pair en avance nominale et les raccords en mouvement
-  restent ouverts. La
+  restent ouverts. [T40](docs/studio.md#studio-simultaneous-coordination)
+  qualifie l'avance conjointe sous séparation et le retour aux avances
+  individuelles en cas de conflit. Les sous-groupes arbitraires et
+  l'horizon glissant restent ouverts. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
