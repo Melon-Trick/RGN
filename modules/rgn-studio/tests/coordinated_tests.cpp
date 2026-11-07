@@ -829,8 +829,6 @@ void subgroupJourney() {
     options.secondSpawn = {8, 4, 4};
     options.secondGoal = {8, 4, 12};
     options.third = CoordinationEndpoints{{2, 8, 8}, {14, 8, 8}};
-    options.maximumSlots = 3;
-    options.simultaneous = true;
     options.neighbors.maximumActors = 3;
     options.neighbors.maximumLeafActors = 3;
     options.separation.maximumMembers = 3;
@@ -840,9 +838,21 @@ void subgroupJourney() {
                && left.version == right.version && left.time == right.time
                && left.state == right.state && left.owner == right.owner;
     };
-    for (const bool subgroup : {false, true}) {
-        if (subgroup)
-            options.subgroups = {{0b101}};
+    enum class Policy {
+        standard,
+        declared,
+        automatic,
+        individual
+    };
+    for (const auto policy :
+         {Policy::standard, Policy::declared, Policy::automatic, Policy::individual}) {
+        const bool subgroup = policy == Policy::declared || policy == Policy::automatic;
+        const bool individual = policy == Policy::individual;
+        options.maximumSlots = individual ? 4 : 3;
+        options.simultaneous = !individual;
+        options.subgroups = policy == Policy::declared ? std::vector<CoordinationSubgroup>{{0b101}}
+                                                       : std::vector<CoordinationSubgroup>{};
+        options.maximumAutomaticSubgroups = policy == Policy::automatic ? 3 : 0;
         QuotaResource memory{8 * 1024 * 1024, fixture.memory};
         CoordinatedJourney journey(fixture.scene, fixture.profile, options, memory);
         prepare(journey);
@@ -863,11 +873,15 @@ void subgroupJourney() {
             const auto observed = journey.report();
             require(observed.phase != JourneyPhase::failed, "three physical traces are admitted");
             if (subgroup && !observed.settledSlots && observed.phase == JourneyPhase::executing) {
-                require(observed.moving[0] && !observed.moving[1] && observed.moving[2]
-                            && observed.observations[1].state == planned.observations[1].state,
+                const auto waiting = observed.moving[0] ? 1U : 0U;
+                const auto moving = 1U - waiting;
+                require(observed.moving[0] != observed.moving[1] && observed.moving[2]
+                            && (policy != Policy::declared || waiting == 1)
+                            && observed.observations[waiting].state
+                                   == planned.observations[waiting].state,
                         "the subgroup advances and the omitted member holds");
                 held = held
-                       || (observed.observations[0].state.velocity != Vec3{}
+                       || (observed.observations[moving].state.velocity != Vec3{}
                            && observed.observations[2].state.velocity != Vec3{});
             }
             for (std::size_t i = 0; i < observed.memberCount; ++i) {
@@ -900,14 +914,15 @@ void subgroupJourney() {
             }
         }
         const auto result = journey.report();
+        const auto expectedSlots = subgroup ? 2U : individual ? 4U : 3U;
         require(result.phase == JourneyPhase::arrived && journey.released()
-                    && result.settledSlots == (subgroup ? 2 : 3) && (!subgroup || (held && delayed))
+                    && result.settledSlots == expectedSlots && (!subgroup || (held && delayed))
                     && result.observations[0].state.position == fixture.definition.goal
                     && result.observations[1].state.position == options.secondGoal
                     && result.observations[2].state.position == options.third->goal,
-                "both calendars confirm the same goals with different slot counts");
-        std::printf("subgroup=%d slots=%zu nav=%llu host=%llu peak_window=%zu peak=%zu\n",
-                    subgroup,
+                "the four policies confirm the same goals with their expected slot counts");
+        std::printf("subgroup_policy=%d slots=%zu nav=%llu host=%llu peak_window=%zu peak=%zu\n",
+                    static_cast<int>(policy),
                     result.settledSlots,
                     static_cast<unsigned long long>(result.planningWork),
                     static_cast<unsigned long long>(result.physicalWork),

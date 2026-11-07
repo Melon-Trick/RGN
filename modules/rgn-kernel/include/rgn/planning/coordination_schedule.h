@@ -71,6 +71,9 @@ struct CoordinationScheduleSettings {
     // Caller-owned and immutable for the schedule lifetime. The explicit
     // list bounds proposals per expansion; validation and search charge work.
     std::span<const CoordinationSubgroup> subgroups{};
+    // Alternatively, bound automatic proper subsets per state. Zero disables.
+    // Exhaustion can report unsupported when this bound excludes choices.
+    std::uint64_t maximumAutomaticSubgroups{};
 };
 struct CoordinationScheduleBuild;
 struct CoordinationSlotRead {
@@ -81,7 +84,8 @@ struct CoordinationSlotRead {
 // Implicit schedule of ordered legs. Start at state zero. Action zero is a
 // joint hold; member i uses action i+1. Simultaneous mode adds one action
 // (member count + 1) advancing all unfinished members, if at least two remain.
-// Further actions identify configured subgroups in list order.
+// Further actions identify configured subgroups in list order or automatic
+// proposals in deterministic order at their source state.
 // Complete mode minimizes slot count. Prefix mode also accepts a nonempty
 // advance at the horizon and ranks it by G+1 minus advances per slot.
 // The shared registry owns search state, frontier,
@@ -120,7 +124,8 @@ private:
                          const CoordinationScheduleSettings&,
                          SourceRevision,
                          SourceRevision worldRevision,
-                         std::uint64_t width) noexcept;
+                         std::uint64_t width,
+                         bool completeProposals) noexcept;
     SearchSourceStatus health(const WorkBudget&) const noexcept;
     bool goal(std::uint64_t index, std::uint64_t packed) const noexcept;
 
@@ -129,6 +134,7 @@ private:
     CoordinationScheduleSettings settings_;
     SourceRevision revision_, worldRevision_;
     std::uint64_t width_;
+    bool completeProposals_;
 };
 
 struct CoordinationScheduleBuild {

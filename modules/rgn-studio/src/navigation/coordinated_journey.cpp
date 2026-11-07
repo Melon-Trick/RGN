@@ -489,7 +489,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                                                   options.maximumSlots,
                                                   options.simultaneous,
                                                   options.rolling,
-                                                  options.subgroups},
+                                                  options.subgroups,
+                                                  options.maximumAutomaticSubgroups},
                                                  {9, ++host.calendars},
                                                  planning);
         if (!built.schedule) {

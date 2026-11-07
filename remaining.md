@@ -474,8 +474,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie trois agents Ground et Volume avec contention, quota
   et reçu individuel différé. Le [sous-groupe T51](docs/studio.md#studio-bounded-subgroups)
   ajoute des propositions explicites et qualifie l'avance de deux
-  membres pendant le maintien du troisième. La sélection automatique
-  de propositions à grande cardinalité reste ouverte. La
+  membres pendant le maintien du troisième. La [génération T52](docs/studio.md#studio-automatic-subgroups)
+  propose les sous-groupes sous plafond et retrouve deux créneaux
+  sur le banc Volume. Le coût des preuves répétées et l'échelle
+  au-delà du pilote physique à trois restent ouverts. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)

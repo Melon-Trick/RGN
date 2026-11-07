@@ -3289,6 +3289,74 @@ Le corpus exerce l'admission et les reçus, la comparaison de
 coûts, les conflits et les quotas, puis le rejeu et la révision.
 Les scénarios précédents vérifient le chemin par défaut.
 
+<a id="studio-automatic-subgroups"></a>
+
+### Propositions automatiques de sous-groupes sous quota — T52
+
+Le calendrier peut produire les propositions à partir de la
+progression courante, sous un plafond par état. Il énumère
+les sous-masques optionnels en ordre binaire décroissant.
+Sous horizon serré, les membres ayant le plus de phases à
+parcourir sont obligatoires. Les membres déjà terminés ne
+figurent jamais dans la proposition. Le mode automatique et
+la liste déclarée sont deux configurations exclusives.
+
+L'identifiant contient le rang de la proposition à l'état de
+départ, sous la révision du calendrier. Le rejeu redécode ce
+rang et vérifie l'état de destination avant de renseigner le
+consommateur. Pour G membres et P propositions examinées, la
+génération coûte O(G+P) visites et O(1) état. Le décodage des
+deltas coûte O(G) par proposition. Le rejeu d'un rang R coûte
+O(G+R) sous le même budget de travail. Ces bornes excluent les
+preuves physiques et la recherche. Chaque preuve traite
+ensemble les avances et les maintiens avec le pipeline T51.
+
+La limite d'un ensemble incomplet peut masquer un calendrier
+valide. Si la recherche s'épuise et que la limite est inférieure
+au nombre de sous-groupes possibles au départ, le résultat est
+`unsupported`. Ce test est conservateur. Le monde conserve la
+priorité pour ses refus de couverture et ses révisions. Avec
+assez de propositions pour couvrir tous les sous-ensembles
+admissibles de la fenêtre, le calendrier peut établir `noPath`.
+
+Une liste fixe par fenêtre ignore l'évolution des membres
+actifs. Une sélection par cardinalité favorise l'avance
+simultanée. Une sélection par conflits demanderait un témoin
+réutilisable du refus, que la preuve de créneau actuelle
+n'expose pas. Le sous-masque progressif borne le travail sans
+allouer de catalogue. La vérification complète reste nécessaire.
+[Standley](https://trevorstandley.com/papers/Standley_AAAI10.pdf) ·
+[Okumura](https://arxiv.org/abs/2211.13432) ·
+[Wagner et Choset](https://people.ucsc.edu/~dmilutin/IROS/Book/Wagner_Choset.pdf) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Politique, même trajet Volume | Créneaux | Crédits navigation | Crédits physiques | Pic fenêtre PMR (o) | Pic PMR suivi (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Individuelle, horizon de quatre | 4 | 3 412 | 7 968 | 131 232 | 144 068 |
+| Standard, tous ou un seul | 3 | 3 828 | 5 986 | 131 200 | 144 036 |
+| Déclarée | 2 | 2 913 | 4 004 | 131 168 | 144 004 |
+| Automatique, plafond de trois propositions | 2 | 4 182 | 4 008 | 131 168 | 144 004 |
+
+L'ordre automatique peut faire attendre l'autre agent du
+croisement. Le déplacement est observé jusqu'aux mêmes buts.
+Le reçu du troisième agent reste différable et les trois
+observations sont conservées jusqu'au règlement. Le surcoût
+de recherche par rapport à la liste déclarée inclut les
+preuves des choix supplémentaires. La mémoire suit les mêmes
+frontières de mesure que T51. Les trois politiques simultanées
+gardent l'horizon de trois du banc T51. L'ordre individuel
+dispose de quatre créneaux pour exercer ses quatre phases.
+
+Les mesures sont identiques sous Windows et Linux. Les 12
+contrats du calendrier et les 85 tests Studio ciblés passent
+sur les deux systèmes. Le contrat automatique et le banc des
+quatre politiques passent sous ASan/UBSan Linux. Les cas
+couvrent l'arrivée et les reçus, la comparaison de coûts,
+l'épuisement complet ou tronqué, les refus de couverture et
+le rejeu sous quota et révision. Formatage et nommage des
+sept fichiers C++ modifiés vérifiés. La qualification physique
+reste celle du pilote Volume à trois membres.
+
 <a id="external-force-admission"></a>
 
 ### Commandes physiques face à un voisin indépendant — T21b/D109

@@ -10,6 +10,7 @@ namespace rgn {
 namespace {
 using Status = SearchSourceStatus;
 constexpr auto maximumId = std::numeric_limits<std::uint64_t>::max();
+constexpr auto maskBits = std::numeric_limits<std::uint64_t>::digits;
 constexpr auto maximumExactSlot = std::uint64_t{1} << std::numeric_limits<double>::digits;
 
 bool valid(SourceRevision value) noexcept {
@@ -48,6 +49,50 @@ std::uint64_t subgroupDelta(std::span<const std::uint64_t> legs,
     }
     return outsideUnfinished ? delta : 0;
 }
+
+struct SubgroupMasks {
+    std::uint64_t unfinished{}, longest{};
+
+    void observe(std::size_t member, std::uint64_t left, std::uint64_t previousMaximum) noexcept {
+        const auto bit = std::uint64_t{1} << member;
+        unfinished |= bit;
+        if (left > previousMaximum)
+            longest = 0;
+        if (left >= previousMaximum)
+            longest |= bit;
+    }
+};
+
+// Enumerate only submasks of the optional members, in descending order.
+// For P proposals and G unfinished members this costs O(P+G) bit operations
+// and O(1) storage. At most G singleton masks and the empty mask are skipped.
+// Each visited mask charges work; physical proof and mixed-radix decode are separate.
+class AutomaticSubgroups {
+public:
+    AutomaticSubgroups(SubgroupMasks masks, bool tight, std::uint64_t limit) noexcept
+        : required_(tight ? masks.longest : 0), optional_(masks.unfinished & ~required_),
+          subset_((optional_ - 1) & optional_), remaining_(limit),
+          pending_(optional_ && std::popcount(masks.unfinished) > 2) {}
+
+    std::optional<CoordinationSubgroup> next(WorkBudget& work) noexcept {
+        while (pending_ && remaining_) {
+            if (!work.consume(1))
+                return {};
+            const auto mask = required_ | subset_;
+            pending_ = subset_ != 0;
+            subset_ = (subset_ - 1) & optional_;
+            if (std::popcount(mask) >= 2) {
+                --remaining_;
+                return CoordinationSubgroup{mask};
+            }
+        }
+        return {};
+    }
+
+private:
+    std::uint64_t required_, optional_, subset_, remaining_;
+    bool pending_;
+};
 } // namespace
 
 CoordinationSchedule::CoordinationSchedule(CoordinationScheduleWorld& world,
@@ -55,9 +100,10 @@ CoordinationSchedule::CoordinationSchedule(CoordinationScheduleWorld& world,
                                            const CoordinationScheduleSettings& settings,
                                            SourceRevision revision,
                                            SourceRevision worldRevision,
-                                           std::uint64_t width) noexcept
+                                           std::uint64_t width,
+                                           bool completeProposals) noexcept
     : world_(world), legs_(legs), settings_(settings), revision_(revision),
-      worldRevision_(worldRevision), width_(width) {}
+      worldRevision_(worldRevision), width_(width), completeProposals_(completeProposals) {}
 
 CoordinationScheduleBuild CoordinationSchedule::build(CoordinationScheduleWorld& world,
                                                       std::span<const std::uint64_t> legs,
@@ -78,14 +124,20 @@ CoordinationScheduleBuild CoordinationSchedule::build(CoordinationScheduleWorld&
         return {Status::numericRange, {}};
     if (!work.consume(legs.size()))
         return {Status::workLimit, {}};
+    if (settings.maximumAutomaticSubgroups
+        && (!settings.simultaneous || !settings.subgroups.empty() || legs.size() > maskBits))
+        return {Status::invalid, {}};
+    if (settings.maximumAutomaticSubgroups
+        && settings.maximumAutomaticSubgroups > maximumId - legs.size() - 1)
+        return {Status::numericRange, {}};
     if (!settings.subgroups.empty()) {
-        if (!settings.simultaneous || legs.size() > std::numeric_limits<std::uint64_t>::digits)
+        if (!settings.simultaneous || legs.size() > maskBits)
             return {Status::invalid, {}};
         if (settings.subgroups.size() > maximumId - legs.size() - 1)
             return {Status::numericRange, {}};
         if (!work.consume(settings.subgroups.size()))
             return {Status::workLimit, {}};
-        const auto full = maximumId >> (std::numeric_limits<std::uint64_t>::digits - legs.size());
+        const auto full = maximumId >> (maskBits - legs.size());
         std::uint64_t previous = 0;
         for (const auto group : settings.subgroups) {
             if (group.mask <= previous || group.mask >= full || std::popcount(group.mask) < 2)
@@ -98,10 +150,12 @@ CoordinationScheduleBuild CoordinationSchedule::build(CoordinationScheduleWorld&
     // scratch. IDs include time even when no member moves. No Cartesian
     // product is allocated; the static query bounds only visited records.
     std::uint64_t width = 1;
+    std::size_t active = 0;
     for (const auto count : legs) {
         if (count == maximumId || width > maximumId / (count + 1))
             return {Status::numericRange, {}};
         width *= count + 1;
+        active += count != 0;
     }
     if (settings.maximumSlots > (maximumId - (width - 1)) / width)
         return {Status::numericRange, {}};
@@ -113,8 +167,17 @@ CoordinationScheduleBuild CoordinationSchedule::build(CoordinationScheduleWorld&
         return {Status::numericRange, {}};
     if (world.revision() != worldRevision)
         return {Status::stale, {}};
+    const auto properSubsets = settings.maximumAutomaticSubgroups && active > 2
+                                   ? (maximumId >> (maskBits - active)) - active - 1
+                                   : 0;
     return {Status::ready,
-            CoordinationSchedule(world, legs, settings, revision, worldRevision, width)};
+            CoordinationSchedule(world,
+                                 legs,
+                                 settings,
+                                 revision,
+                                 worldRevision,
+                                 width,
+                                 settings.maximumAutomaticSubgroups >= properSubsets)};
 }
 
 SourceRevision CoordinationSchedule::revision() const noexcept {
@@ -136,7 +199,9 @@ Status CoordinationSchedule::exhaustionStatus() const noexcept {
     if (revision() != revision_)
         return Status::stale;
     const auto status = world_.exhaustionStatus();
-    return revision() == revision_ ? status : Status::stale;
+    if (revision() != revision_)
+        return Status::stale;
+    return status == Status::ready && !completeProposals_ ? Status::unsupported : status;
 }
 
 CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
@@ -160,7 +225,7 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
     const auto& next = path[index + 1];
     const auto jointAction = static_cast<std::uint64_t>(legs_.size()) + 1;
     const auto lastAction = static_cast<std::uint64_t>(legs_.size()) + settings_.simultaneous
-                            + settings_.subgroups.size();
+                            + settings_.subgroups.size() + settings_.maximumAutomaticSubgroups;
     if (from / width_ != index || goal(index, from % width_) || !next.action
         || next.action->value > lastAction)
         return {Status::invalid, {}};
@@ -170,18 +235,45 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
     if (!work.consume(legs_.size()) || !work.consume(legs_.size()))
         return {Status::workLimit, {}};
 
-    // O(A) validation/decode for A members. Caller storage is written only
-    // after the checked arithmetic and revision establish a valid edge.
+    // O(A) validation/decode for A members, plus O(A+P) mask visits for
+    // automatic proposal rank P. Caller storage is written only after the
+    // checked arithmetic and revision establish a valid edge.
     auto target = from + width_;
     CoordinationAdvance advance;
     const auto action = next.action->value;
     if (action > legs_.size() && action != jointAction) {
-        const auto group = settings_.subgroups[action - jointAction - 1];
-        const auto delta = subgroupDelta(legs_, from % width_, group);
+        const auto ordinal = action - jointAction - 1;
+        std::optional<CoordinationSubgroup> group;
+        if (settings_.maximumAutomaticSubgroups) {
+            SubgroupMasks masks;
+            auto packed = from % width_;
+            std::uint64_t remaining = 0;
+            for (std::size_t member = 0; member < legs_.size(); ++member) {
+                const auto radix = legs_[member] + 1;
+                const auto left = legs_[member] - packed % radix;
+                if (left)
+                    masks.observe(member, left, remaining);
+                remaining = std::max(remaining, left);
+                packed /= radix;
+            }
+            const bool tight =
+                !settings_.progressingPrefix && remaining == settings_.maximumSlots - index;
+            AutomaticSubgroups proposals(masks, tight, settings_.maximumAutomaticSubgroups);
+            for (auto i = std::uint64_t{0}; i <= ordinal; ++i) {
+                group = proposals.next(work);
+                if (!group)
+                    return {work.exhausted() ? Status::workLimit : Status::invalid, {}};
+            }
+            if (!work.consume(legs_.size()))
+                return {Status::workLimit, {}};
+        } else {
+            group = settings_.subgroups[ordinal];
+        }
+        const auto delta = subgroupDelta(legs_, from % width_, *group);
         if (!delta)
             return {Status::invalid, {}};
         target += delta;
-        advance = group;
+        advance = *group;
     } else if (action > legs_.size()) {
         auto packed = from % width_;
         std::uint64_t place = 1;
@@ -268,7 +360,7 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
     std::uint64_t remaining = 0;
     std::uint64_t jointDelta = 0, place = 1;
     std::size_t unfinished = 0, longestRoutes = 0;
-    std::uint64_t longestMask = 0;
+    SubgroupMasks masks;
     for (std::size_t member = 0; member < legs_.size(); ++member) {
         progress[member] = remainder % (legs_[member] + 1);
         remainder /= legs_[member] + 1;
@@ -280,12 +372,8 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
                 longestRoutes = 1;
             else if (left == remaining)
                 ++longestRoutes;
-            if (!settings_.subgroups.empty()) {
-                if (left > remaining)
-                    longestMask = 0;
-                if (left >= remaining)
-                    longestMask |= std::uint64_t{1} << member;
-            }
+            if (!settings_.subgroups.empty() || settings_.maximumAutomaticSubgroups)
+                masks.observe(member, left, remaining);
         }
         remaining = slotBound(remaining, left, settings_.simultaneous);
         place *= legs_[member] + 1;
@@ -327,7 +415,7 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
         if (!context.work.consume(1))
             return Status::workLimit;
         const auto group = settings_.subgroups[i];
-        if (tight && (group.mask & longestMask) != longestMask)
+        if (tight && (group.mask & masks.longest) != masks.longest)
             continue;
         if (!context.work.consume(legs_.size()))
             return Status::workLimit;
@@ -339,6 +427,17 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
                      std::popcount(group.mask)))
             return status;
     }
+    AutomaticSubgroups proposals(masks, tight, settings_.maximumAutomaticSubgroups);
+    const auto firstSubgroup = static_cast<std::uint64_t>(legs_.size()) + 2;
+    for (std::uint64_t ordinal = 0; const auto group = proposals.next(context.work); ++ordinal) {
+        if (!context.work.consume(legs_.size()))
+            return Status::workLimit;
+        const auto delta = subgroupDelta(legs_, packed, *group);
+        if (!emit(*group, next + delta, {firstSubgroup + ordinal}, std::popcount(group->mask)))
+            return status;
+    }
+    if (context.work.exhausted())
+        return Status::workLimit;
     place = 1;
     for (std::size_t member = 0; member < legs_.size(); ++member) {
         const auto left = legs_[member] - progress[member];

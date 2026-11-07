@@ -23,6 +23,7 @@ struct CoordinatedJourneySettings {
     bool rolling{}; // maximumSlots applies to each admitted window.
     std::optional<CoordinationEndpoints> third{};
     std::vector<CoordinationSubgroup> subgroups{};
+    std::uint64_t maximumAutomaticSubgroups{};
 };
 
 struct CoordinatedJourneyReport : CoordinationInspection {

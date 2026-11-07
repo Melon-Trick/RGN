@@ -10477,6 +10477,12 @@ Le [lot T51](studio.md#studio-bounded-subgroups) étend cette API
 avec une liste optionnelle de sous-groupes sous la même révision.
 Le calendrier facture leur validation et leur expansion au grant
 existant. Le résultat conserve les membres exacts jusqu'au rejeu.
+Le [mode T52](studio.md#studio-automatic-subgroups) peut proposer
+les masques à partir de la progression sous
+`maximumAutomaticSubgroups`. Avec ce mode, l'identité de
+l'action dépend de l'état source. La limite peut donner
+`unsupported` à l'épuisement si elle ne couvre pas toutes les
+combinaisons.
 
 Le nombre de phases restantes du plus long trajet borne le coût
 en créneaux. Si la borne atteint l'horizon, une avance individuelle

@@ -3233,6 +3233,86 @@ void scheduleSubgroupLimits() {
             "a subgroup cannot call the host after its decode budget is refused");
 }
 
+void scheduleAutomaticSubgroups() {
+    struct Oracle final : CoordinationScheduleWorld {
+        SourceRevision version{92, 1};
+        SlotStatus subgroupStatus{SlotStatus::ready};
+        bool block{};
+        SourceRevision revision() const noexcept override {
+            return version;
+        }
+        SlotStatus exhaustionStatus() const noexcept override {
+            return SlotStatus::ready;
+        }
+        CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext&) override {
+            if (const auto* group = std::get_if<CoordinationSubgroup>(&slot.advance))
+                return {subgroupStatus, !block && group->mask == 0b101};
+            return {SlotStatus::ready, !(slot.moves(0) && slot.moves(1))};
+        }
+    } oracle;
+    constexpr std::array<std::uint64_t, 3> legs{1, 1, 2};
+    CoordinationScheduleSettings options{0, Corridor::duration, 0, legs.size(), 2, true};
+    WorkBudget work(credits);
+    rgn_tests::TrackingResource memory;
+    std::array<SearchPathStep, 3> path;
+    const auto build = [&](std::uint64_t limit) {
+        options.maximumAutomaticSubgroups = limit;
+        return CoordinationSchedule::build(
+            oracle, legs, options, {94, ++oracle.version.revision}, work);
+    };
+    auto capped = build(1);
+    require(capped.schedule
+                && chooseSlots(*capped.schedule, searchAlgorithms::aStar, work, memory, path).status
+                       == SearchStatus::unsupported,
+            "the first proposal misses the feasible mask without proving no path");
+
+    auto built = build(3);
+    std::array<std::uint64_t, 3> progress;
+    for (const auto strategy : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+        require(built.schedule.has_value(), "build the automatic subgroup policy");
+        const auto report = chooseSlots(*built.schedule, strategy, work, memory, path);
+        require(report.status == SearchStatus::found && report.cost == 2 && path[1].action
+                    && path[1].action->value == 6,
+                "both searches find the second deterministic proposal");
+        const auto slot = built.schedule->readSlot(report, path, 0, progress, work);
+        require(slot.slot && slot.slot->moves(0) && !slot.slot->moves(1) && slot.slot->moves(2),
+                "the automatic action replays the exact advancing and holding members");
+        progress.fill(99);
+        WorkBudget shortDecode(2 * legs.size() + 1);
+        require(built.schedule->readSlot(report, path, 0, progress, shortDecode).status
+                        == SlotStatus::workLimit
+                    && progress == std::array<std::uint64_t, 3>{99, 99, 99},
+                "automatic replay charges mask generation before writing caller storage");
+        const auto genuine = path[1].action;
+        --path[1].action->value;
+        require(built.schedule->readSlot(report, path, 0, progress, work).status
+                        == SlotStatus::invalid
+                    && progress == std::array<std::uint64_t, 3>{99, 99, 99},
+                "another proposal ordinal cannot replay the chosen target");
+        path[1].action = genuine;
+        auto stale = report;
+        --stale.revision.revision;
+        require(built.schedule->readSlot(stale, path, 0, progress, work).status
+                    == SlotStatus::stale,
+                "the automatic list is tied to the report revision");
+    }
+    oracle.block = true;
+    auto blocked = build(3);
+    require(
+        blocked.schedule
+            && chooseSlots(*blocked.schedule, searchAlgorithms::aStar, work, memory, path).status
+                   == SearchStatus::noPath,
+        "complete proposals retain a proved negative result");
+    oracle.subgroupStatus = SlotStatus::missingData;
+    auto uncovered = build(1);
+    require(
+        uncovered.schedule
+            && chooseSlots(*uncovered.schedule, searchAlgorithms::aStar, work, memory, path).status
+                   == SearchStatus::missingData
+            && !memory.live,
+        "missing physical coverage takes priority over truncated proposals and releases memory");
+}
+
 void schedulePrefix() {
     struct Oracle final : CoordinationScheduleWorld {
         bool onlyHold{};
@@ -3483,6 +3563,8 @@ int main(int argc, char** argv) {
             scheduleSubgroups();
         else if (c == "schedule-subgroup-limits")
             scheduleSubgroupLimits();
+        else if (c == "schedule-automatic-subgroups")
+            scheduleAutomaticSubgroups();
         else if (c == "schedule-prefix")
             schedulePrefix();
         else if (c == "schedule-replay-stale")

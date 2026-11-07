@@ -1431,6 +1431,12 @@ le filtre et les cibles de T47. Rejouer `schedule-subgroups`
 et `schedule-subgroup-limits` dans `rgn.navigation-following-sanitized`,
 puis `subgroup` dans `rgn.studio-coordinated-sanitized`.
 
+Pour T52, garder les mêmes cibles et filtres, et rejouer
+`schedule-automatic-subgroups` et `subgroup` sous ASan/UBSan.
+Le banc Studio compare les créneaux, le travail et la mémoire
+des modes individuel, standard, déclaré et automatique sur la
+même scène.
+
 Pour T50, garder le filtre et les cibles Studio de T47.
 Rejouer les cinq catégories `three-*` dans
 `rgn.studio-coordinated-sanitized` sous Linux. Les scénarios
