@@ -366,6 +366,9 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     bool restarting() const noexcept {
         return recoveryStops && crossing == demo.faultPassage;
     }
+    bool closedPort(std::size_t member) const noexcept {
+        return member == closedMember || (jointClosureMembers & (std::uint64_t{1} << member));
+    }
     std::size_t resident() const noexcept {
         std::size_t total = refinement ? refinement->regionalResidentBytes() : 0;
         for (const auto& actor : actors) {
@@ -450,17 +453,12 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
             std::ranges::all_of(indices, [&](auto index) { return slot.moves(index); });
         if (slot.holds())
             return {Status::ready, false}; // This closed, static scene has no timed wait goals.
-        if (!joint && members > pairMembers && delivery == RegionalPassageDelivery::closeJointPort
-            && crossing == demo.faultPassage)
-            return {Status::ready, false}; // Early-stop recovery requires a full wave here.
         // The stopped-departure proof binds the displaced body's exact
         // version. Resume it first, before it could receive a new hold.
-        if (restarting()) {
-            if (jointClosure && !joint)
-                return {Status::ready, false};
-            if (closedMember && !slot.moves(*closedMember) && !slot.progress[*closedMember])
-                return {Status::ready, false};
-        }
+        if (restarting() && std::ranges::any_of(indices, [&](auto i) {
+                return closedPort(i) && !slot.moves(i) && !slot.progress[i];
+            }))
+            return {Status::ready, false};
         auto before = observe();
         // At most one checked hold per inactive member, reused across both
         // phases. O(G) scratch and hold preparations under the search grant.
@@ -626,7 +624,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::size_t crossing{}, currentSlot{}, transfers{}, unknownReceipts{}, peakResident{};
     std::size_t simultaneousPassages{};
     bool jointSlot{};
-    bool jointClosure{};
+    std::uint64_t jointClosureMembers{};
     bool detailCancelled{};
     std::uint64_t snapshotVersion{};
     std::uint64_t indexWork{};
@@ -814,8 +812,12 @@ bool RegionalPassage::Run::loadLeg(std::size_t member, std::size_t leg) {
         refuse(MovementStatus::memoryLimit);
         return false;
     }
-    const auto* previous =
-        resume && leg == 0 && (jointClosure || member == closedMember) ? &*actor.route : nullptr;
+    const bool needsDeparture = resume && leg == 0 && closedPort(member);
+    if (needsDeparture && !actor.route) {
+        refuse(MovementStatus::stale);
+        return false;
+    }
+    const auto* previous = needsDeparture ? &*actor.route : nullptr;
     const auto departure =
         previous ? std::optional{RegionalStoppedDeparture{
                        *previous, observed, actor.path.front().state, actor.path.back().state, {}}}
@@ -1164,14 +1166,17 @@ void RegionalPassage::Run::stepJoint() {
         brakeJoint();
         return;
     }
-    if (!jointClosure && delivery == RegionalPassageDelivery::closeJointPort
+    const auto indices = std::views::iota(std::size_t{0}, members);
+    if (!jointClosureMembers && delivery == RegionalPassageDelivery::closeJointPort
         && crossing == demo.faultPassage && stage == Stage::traverse
-        && std::ranges::all_of(actors, [](const auto& actor) {
-               return actor.host.snapshot().state.velocity != Vec3{};
+        && std::ranges::any_of(indices, [&](auto i) {
+               return waveMoves(i) && actors[i].host.snapshot().state.velocity != Vec3{};
            })) {
-        jointClosure = true;
-        for (auto& actor : actors)
-            actor.topology.closePort(crossing);
+        for (const auto i : indices)
+            if (waveMoves(i)) {
+                jointClosureMembers |= std::uint64_t{1} << i;
+                actors[i].topology.closePort(crossing);
+            }
         brakeDuration = demo.maximumBrakeDuration;
         phase = JourneyPhase::stopping;
         stage = Stage::braking;
@@ -1315,8 +1320,8 @@ void RegionalPassage::Run::brakeJoint() {
         }
     };
     const ReleaseEngagements release{engagements};
-    for (auto& actor : actors) {
-        auto engagement = actor.route->engagement();
+    for (std::size_t member = 0; member < members; ++member) {
+        auto engagement = waveExecution(member).engagement();
         if (!engagement) {
             refuse(MovementStatus::stale);
             return;
@@ -1330,8 +1335,8 @@ void RegionalPassage::Run::brakeJoint() {
         refuse(fallback.exhausted() ? MovementStatus::workLimit : MovementStatus::refused);
         return;
     }
-    for (auto& actor : actors)
-        actor.route->requestInterruption();
+    for (std::size_t member = 0; member < members; ++member)
+        waveExecution(member).requestInterruption();
     if (const auto issue = prepareJointCommands(before); issue.issue != ExecutionIssue::none) {
         fail(issue);
         return;
@@ -1350,8 +1355,11 @@ void RegionalPassage::Run::brakeJoint() {
         jointReceipts[member] =
             actors[member].host.reconcile(command.execution(), command.sequence(), settlement);
     }
-    const auto& command = commands.front().command;
-    const auto pending = actors.front().route->acknowledge(
+    const auto indices = std::views::iota(std::size_t{0}, members);
+    const auto holder = std::ranges::find_if(indices, [&](auto i) { return !waveMoves(i); });
+    const auto delayed = holder == indices.end() ? 0 : *holder;
+    const auto& command = commands[delayed].command;
+    const auto pending = waveExecution(delayed).acknowledge(
         {command.execution(), command.sequence(), ExecutionReceiptStatus::unknown});
     if (pending.event != ExecutionEvent::awaitingReceipt) {
         fail(pending.report.problem);
@@ -1374,7 +1382,7 @@ void RegionalPassage::Run::settleJointStop() {
         }
     }
     for (std::size_t member = 0; member < members; ++member) {
-        const auto result = actors[member].route->acknowledge(jointReceipts[member]);
+        const auto result = waveExecution(member).acknowledge(jointReceipts[member]);
         if (result.event != ExecutionEvent::interrupted) {
             fail(result.report.problem);
             return;
@@ -1782,15 +1790,16 @@ void RegionalPassage::Run::resumeAfterClosure(std::size_t active,
 
 void RegionalPassage::Run::prepareRecovery(std::span<const MovementObservation> stopped) {
     recoveryStops.emplace(stopped.begin(), stopped.end(), &memory);
-    regions.retireExpired();
     for (std::size_t member = 0; member < actors.size(); ++member) {
         auto& actor = actors[member];
         actor.candidates = {};
-        if (actor.passageFinished) {
-            actor.hold.reset();
+        actor.hold.reset();
+        actor.holdDetail.reset();
+        if (actor.passageFinished)
             continue;
-        }
-        const auto closed = jointClosure || member == closedMember;
+        const auto closed = closedPort(member);
+        if (!closed)
+            actor.route.reset();
         const auto alternative =
             closed ? regions.alternateFrontier(member, crossing) : std::nullopt;
         const auto frontier =
@@ -1808,6 +1817,7 @@ void RegionalPassage::Run::prepareRecovery(std::span<const MovementObservation> 
         actor.path.swap(empty);
         actor.pathBase = crossing * legsPerBody;
     }
+    regions.retireExpired();
     plannedLegs = 0;
     problem = {};
     phase = JourneyPhase::planning;

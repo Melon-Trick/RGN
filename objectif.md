@@ -33,6 +33,26 @@ autorité et un point d'arrêt commun sur l'horloge observée.
 [Li et al.](https://arxiv.org/abs/2005.07371) ·
 [Andreychuk et al.](https://ijcai.org/proceedings/2019/6)
 
+### P02 — Freiner les traversées et les maintiens sous une seule preuve
+
+La transaction garde les mêmes autorités et le même modèle physique
+qu'avant la fermeture. Une traversée requiert une fenêtre encore
+courante. Un maintien doit être engagé à sa pose exacte, avec une
+trajectoire de freinage de durée nulle suivie du même repos. Les
+enveloppes sont contrôlées ensemble jusqu'à la même échéance avant
+publication. Le pilote conserve le bail local et les fenêtres
+régionales jusqu'au règlement de tous les reçus.
+
+La reprise ferme les ports du sous-groupe qui traversait, repart des
+observations confirmées et laisse les autres ports disponibles. Les
+corps déjà arrivés conservent leur état. Les routes préparées des
+corps en attente sont libérées avant la nouvelle recherche. Un arrêt
+indépendant des corps déplacerait le risque vers les interactions
+entre leurs continuations. L'option de refuser le créneau dès sa
+préparation préserverait la sécurité et retirerait cette capacité
+de reprise. Les trois sources de P01 motivent le contrôle commun,
+l'horizon borné et la frontière de reprise à une horloge commune.
+
 ### Critères de fin
 
 1. Vérifier au sol et en Volume la fermeture d'un port après un
@@ -45,10 +65,8 @@ autorité et un point d'arrêt commun sur l'horloge observée.
 4. Rejouer les régressions directes sur Windows et Linux et les
    nouveaux cas sous ASan/UBSan.
 
-### Prochaine action
+### Validation
 
-Tracer les fenêtres et les autorisations d'un corps qui traverse et
-d'un corps qui tient sa pose au moment où le port ferme. Identifier
-les garanties communes au freinage existant et celles qui dépendent
-d'une fenêtre régionale active. Monter le banc au niveau de la
-transaction avant de raccorder la reprise au calendrier.
+Le [banc T58](docs/studio.md#studio-regional-partial-brake) vérifie les
+quatre critères sur la fermeture Studio avec couverture disponible.
+Les 96 tests ciblés par OS et les sept cas sous ASan/UBSan passent.

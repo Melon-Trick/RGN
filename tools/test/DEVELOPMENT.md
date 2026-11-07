@@ -1474,6 +1474,11 @@ Rejouer `joint-course-partial`, `joint-course-triple`, `bound-regional-group`,
 `joint-course-volume`, `joint-brake-ground` et `paired-refusals` dans
 `rgn.studio-force_regional-sanitized` sous Linux.
 
+Pour T58, garder ces cibles et ce filtre. Ajouter `partial-brake-course`
+au binaire régional normal et au binaire instrumenté. Le nouveau cas
+exerce Ground et Volume, un maintien pendant le freinage, le reçu retardé,
+la reprise et un grant Volume à un crédit du succès.
+
 Pour T50, garder le filtre et les cibles Studio de T47.
 Rejouer les cinq catégories `three-*` dans
 `rgn.studio-coordinated-sanitized` sous Linux. Les scénarios

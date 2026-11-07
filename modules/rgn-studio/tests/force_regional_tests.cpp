@@ -1843,15 +1843,9 @@ enum class TripleCourse {
     conflict
 };
 
-rgn::studio::RegionalPassageReport
-tripleCourse(std::size_t passages,
-             TripleCourse mode,
-             std::optional<std::size_t> windowLimit = {},
-             rgn::studio::SceneDomain domain = rgn::studio::SceneDomain::volume) {
+rgn::studio::RegionalPassageSettings
+triplePassageSettings(rgn::studio::SceneDomain domain, std::size_t passages, TripleCourse mode) {
     using namespace rgn::studio;
-    auto& memory = *std::pmr::new_delete_resource();
-    RecastGroundBuilder ground;
-    SparseVolumeBuilder volume;
     auto demo = regionalPassageSettings(domain, true);
     demo.passages = passages;
     const bool partial = mode == TripleCourse::partial;
@@ -1870,13 +1864,12 @@ tripleCourse(std::size_t passages,
         domain == SceneDomain::ground ? Vec3{2.25, 0, spawn.z} : demo.lanes.front().frontier;
     demo.lanes.push_back(
         {spawn, partial || mode == TripleCourse::conflict ? conflictFrontier : goal, goal});
-    if (windowLimit)
-        demo.maximumJointBytes = *windowLimit;
-    const PreviewScene scene(regionalCoursePreview(domain, demo),
-                             {ground, volume},
-                             {1, 1},
-                             memory,
-                             PreviewNavigation::regional);
+    return demo;
+}
+
+rgn::studio::CoordinatedJourneySettings
+tripleCoordinationSettings(const rgn::studio::RegionalPassageSettings& demo, bool partial) {
+    using namespace rgn::studio;
     auto options = defaultCoordinationSettings();
     options.simultaneous = true;
     options.maximumSlots = partial ? 2 : 1;
@@ -1886,6 +1879,28 @@ tripleCourse(std::size_t passages,
     options.neighbors.maximumActors = options.neighbors.maximumLeafActors = demo.lanes.size();
     options.separation.maximumMembers = demo.lanes.size();
     options.separation.maximumNeighbors = demo.lanes.size() - 1;
+    return options;
+}
+
+rgn::studio::RegionalPassageReport
+tripleCourse(std::size_t passages,
+             TripleCourse mode,
+             std::optional<std::size_t> windowLimit = {},
+             rgn::studio::SceneDomain domain = rgn::studio::SceneDomain::volume) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto demo = triplePassageSettings(domain, passages, mode);
+    const bool partial = mode == TripleCourse::partial;
+    if (windowLimit)
+        demo.maximumJointBytes = *windowLimit;
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    auto options = tripleCoordinationSettings(demo, partial);
     RegionalPassage journey(scene, demo, options, RegionalPassageDelivery::unknownOnce, memory);
     require(journey.memberCount() == demo.lanes.size()
                 && !journey.memberObservation(journey.memberCount()),
@@ -2113,6 +2128,125 @@ void jointBrakeCourse(rgn::studio::SceneDomain domain, bool quota = false) {
                 static_cast<unsigned long long>(report.navigationWork),
                 static_cast<unsigned long long>(report.physicalWork),
                 static_cast<unsigned long long>(report.fallbackWork));
+}
+
+rgn::studio::RegionalPassageReport
+partialBrakeCourse(rgn::studio::SceneDomain domain,
+                   std::optional<std::uint64_t> fallbackLimit = {}) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto demo = triplePassageSettings(domain, 2, TripleCourse::partial);
+    if (fallbackLimit)
+        demo.fallbackWork = *fallbackLimit;
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    const auto options = tripleCoordinationSettings(demo, true);
+    RegionalPassage journey(scene, demo, options, RegionalPassageDelivery::closeJointPort, memory);
+    bool pending{}, released{};
+    const auto frameLimit =
+        static_cast<std::size_t>((8 * demo.phaseDuration + 4 * demo.maximumBrakeDuration)
+                                 / demo.physicalStep * demo.passages);
+    for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        const auto before = journey.passageReport();
+        const auto waitingBefore = *journey.memberObservation(2);
+        journey.frame(demo.physicalStep);
+        const auto report = journey.passageReport();
+        const auto waiting = *journey.memberObservation(2);
+        require(waiting.time == report.observations[0].time
+                    && waiting.time == report.observations[1].time
+                    && report.regionalBytes <= demo.maximumRegionalBytes,
+                "partial braking uses one clock and the shared regional quota");
+        if (report.lastStop == ExecutionReceiptStatus::unknown) {
+            pending = true;
+            require(report.protectedHold && report.residentBytes == before.residentBytes
+                        && report.detailBytes == before.detailBytes && report.residentBytes
+                        && report.completedPassages == demo.faultPassage && !report.recoveryStops
+                        && waiting.state == waitingBefore.state && !waiting.owner
+                        && waiting.time == waitingBefore.time + demo.maximumBrakeDuration,
+                    "hold stays at its observed pose and all leases survive the delayed receipt");
+            for (std::size_t member = 0; member < report.observations.size(); ++member)
+                require(before.observations[member].state.velocity != Vec3{}
+                            && report.observations[member].state.velocity == Vec3{}
+                            && !report.observations[member].owner
+                            && report.observations[member].state.position
+                                   != before.observations[member].state.position,
+                        "each mover brakes to an observed rest");
+        }
+        if (report.recoveryStops && !before.recoveryStops) {
+            released = true;
+            require(pending && !report.protectedHold
+                        && report.lastStop == ExecutionReceiptStatus::applied
+                        && force_detail::sameObservation(waitingBefore, waiting),
+                    "settle the local hold before preparing replacement routes");
+            for (std::size_t member = 0; member < report.observations.size(); ++member)
+                require(force_detail::sameObservation((*report.recoveryStops)[member],
+                                                      report.observations[member]),
+                        "replacement routes start at the confirmed stop boundary");
+        }
+        if (fallbackLimit && report.phase == JourneyPhase::failed) {
+            require(report.problem.movement == MovementStatus::workLimit && !pending
+                        && report.lastStop == ExecutionReceiptStatus::declined
+                        && report.protectedHold && report.residentBytes == before.residentBytes
+                        && report.detailBytes == before.detailBytes
+                        && force_detail::sameObservation(waitingBefore, waiting),
+                    "a late work refusal preserves the holder and all leases");
+            for (std::size_t member = 0; member < report.observations.size(); ++member)
+                require(force_detail::sameObservation(before.observations[member],
+                                                      report.observations[member]),
+                        "a refused brake leaves each mover untouched");
+            return report;
+        }
+        if (journey.finished() || report.phase == JourneyPhase::failed)
+            break;
+    }
+    const auto report = journey.passageReport();
+    if (!journey.finished())
+        std::fprintf(
+            stderr,
+            "partial brake phase=%u issue=%u movement=%u refusal=%u time=%g transfers=%zu\n",
+            unsigned(report.phase),
+            unsigned(report.problem.issue),
+            unsigned(report.problem.movement),
+            unsigned(report.problem.refusal),
+            report.observations.front().time,
+            report.transfers);
+    require(!fallbackLimit && journey.finished() && pending && released
+                && report.unknownReceipts == 1 && !report.protectedHold && !report.regionalBytes
+                && report.transfers == demo.lanes.size() * demo.passages + 2,
+            "the stopped movers get a new handoff and all three agents finish");
+    for (std::size_t member = 0; member < demo.lanes.size(); ++member) {
+        const auto body = *journey.memberObservation(member);
+        require(!body.owner && body.state.velocity == Vec3{}
+                    && body.state.position == demo.lanes[member].goal + demo.passageStride,
+                "each physical destination is preserved after the stop");
+    }
+    std::printf(
+        "partial brake domain=%u scratch=%zu windows=%zu detail=%zu regional=%zu nav=%llu host=%llu fallback=%llu\n",
+        unsigned(domain),
+        report.transactionBytes,
+        report.peakResidentBytes,
+        report.peakDetailBytes,
+        report.peakRegionalBytes,
+        static_cast<unsigned long long>(report.navigationWork),
+        static_cast<unsigned long long>(report.physicalWork),
+        static_cast<unsigned long long>(report.fallbackWork));
+    return report;
+}
+
+void partialBrakeCourses() {
+    const auto ground = partialBrakeCourse(rgn::studio::SceneDomain::ground);
+    const auto volume = partialBrakeCourse(rgn::studio::SceneDomain::volume);
+    // The successful run consumed three receipt credits. Seven were reserved.
+    // Adding three to the measured total leaves the brake grant one short.
+    const auto refused =
+        partialBrakeCourse(rgn::studio::SceneDomain::volume, volume.fallbackWork + 3);
+    require(ground.fallbackWork > 0 && refused.fallbackWork + 4 == volume.fallbackWork,
+            "the one-credit-short brake fails before the publication boundary");
 }
 
 rgn::studio::RegionalPassageReport
@@ -2891,6 +3025,8 @@ int main(int argc, char** argv) {
             compareTripleCourses();
         else if (name == "joint-course-partial")
             comparePartialCourses();
+        else if (name == "partial-brake-course")
+            partialBrakeCourses();
         else if (name == "joint-brake-ground")
             jointBrakeCourse(rgn::studio::SceneDomain::ground);
         else if (name == "joint-brake-volume")

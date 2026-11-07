@@ -587,8 +587,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   enchaîne les créneaux complets à trois sur deux puis huit passages Volume.
   La résidence des tuiles reste celle de la paire. Les [créneaux partiels T57](docs/studio.md#studio-regional-partial-course)
   qualifient la séparation, les maintiens locaux, les reçus et la
-  résidence sur Ground et Volume. Le freinage après fermeture en
-  mouvement dans un créneau partiel reste ouvert.
+  résidence sur Ground et Volume. Le [freinage partiel T58](docs/studio.md#studio-regional-partial-brake)
+  qualifie la fermeture après transfert, le maintien, le refus atomique
+  par grant et la reprise dans ces deux domaines.
   Le [freinage régional T45](docs/studio.md#studio-regional-joint-brake)
   qualifie l'arrêt des deux corps pendant le créneau commun, le
   règlement des baux et la reprise depuis les deux états observés.

@@ -4190,10 +4190,57 @@ Le Volume conserve les mêmes pics qu'au créneau complet à trois. Le
 deuxième créneau augmente les crédits physiques et de calendrier.
 Les résumés augmentent avec la longueur parcourue. La variante
 partielle qualifiée s'applique aux traversées préparées à une phase par
-segment. La fermeture en mouvement dans un créneau partiel reste un
-cas distinct, avec freinage coordonné à qualifier.
+segment. Le [freinage pendant un créneau partiel](#studio-regional-partial-brake)
+est qualifié séparément.
 
 Qualification de T57. Les 95 tests régionaux, coordonnés et régressions
 directes de la transaction passent sur Windows et Linux. Les six cas
 ciblés sous ASan/UBSan passent sur Linux. Le périmètre et les commandes
 sont décrits dans le [guide des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="studio-regional-partial-brake"></a>
+
+### Fermeture et reprise pendant un créneau partiel — T58
+
+Le freinage réutilise la transaction ForceGroup. Pour une traversée,
+la fenêtre active doit encore être courante. Pour un maintien, la
+phase active doit commencer et finir à la pose observée, déjà au
+repos. Le modèle fournit alors une branche stationnaire. La
+transaction prépare et balaie toutes les continuations jusqu'à la
+même échéance avant de publier le premier effet. Le coût de stockage
+temporaire des états, branches et traces est O(G) pour G membres.
+Les vérifications de séparation, révisions et callbacks sont payées
+séparément par le grant de freinage.
+
+Le pilote ne retire le bail du maintien et les fenêtres des
+traversées qu'après la confirmation de tous les reçus. La reprise
+réutilise les observations confirmées et invalide les ports du
+sous-groupe qui traversait. Les ports des corps en attente restent
+disponibles. Des arrêts indépendants exigeraient la preuve
+d'interactions entre leurs continuations. Le refus préventif de tout
+créneau partiel retirerait la capacité de traiter une fermeture
+en mouvement. [Hönig et al.](https://whoenig.github.io/publications/2019_RA-L_Hoenig.pdf) ·
+[Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Andreychuk et al.](https://ijcai.org/proceedings/2019/6)
+
+Le banc ferme le passage après le transfert de deux corps, pendant
+que le troisième reste dans sa tuile. Il observe les deux freinages,
+le maintien à pose constante, le reçu différé, la reprise et les
+trois destinations d'origine. Le scénario Volume à un crédit du
+succès refuse avant publication et conserve les observations et
+les baux engagés pour le règlement. Le refus de grant ne confirme
+aucun arrêt.
+
+| Domaine, deux passages | Travail navigation avant → avec fermeture | Travail physique avant → avec fermeture | Travail freinage et reçus | Scratch réservé (o) | Pic fenêtres (o) | Pic tuiles (o) | Pic régional (o) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 564 594 → 928 140 | 5 371 → 6 180 | 118 | 131 072 | 46 944 | 43 328 | 53 760 |
+| Volume | 12 024 → 15 009 | 10 822 → 12 283 | 150 | 131 072 | 1 152 | 812 | 1 712 |
+
+Les pics régionaux restent ceux du même parcours sans fermeture.
+Le scratch est la capacité configurée, les autres octets sont des
+pics d'allocation. Cette qualification couvre une fermeture dans
+l'hôte Studio avec couverture disponible pour la reprise.
+
+Qualification de T58. Les 96 tests ciblés passent sur Windows et Linux.
+Sept cas du binaire régional passent sous ASan/UBSan sur Linux.
+Le [guide des tests](../tools/test/DEVELOPMENT.md) fixe le périmètre.

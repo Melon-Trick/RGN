@@ -398,16 +398,25 @@ private:
                && !state.regionalBoundary;
     }
 
-    static ExecutionProblem
-    checkBrakeWindow(const ForceHost& host, bool regional, double duration) noexcept {
-        const auto window =
-            host.state_.active ? host.state_.active->regionalRevision() : std::nullopt;
-        if (window.has_value() != regional)
-            return unsupported();
-        if (!window)
-            return {};
+    ExecutionProblem
+    checkBrakeWindow(const ForceHost& host, bool regional, double duration) const noexcept {
+        const auto& active = host.state_.active;
+        const auto window = active ? active->regionalRevision() : std::nullopt;
+        if (!regional)
+            return window ? unsupported() : ExecutionProblem{};
         if (!host.regionalAvailable() || duration > host.regional_->maximumBrakeDuration)
             return unsupported();
+        if (!window) {
+            // A bound slot may contain an ordinary stationary phase. Its
+            // observed rest, not a regional handoff permit, is the anchor.
+            if (!regionalCoordination_ || !active || !active->releasesAtPhaseEnd())
+                return unsupported();
+            const auto& hold = active->candidate().request();
+            if (hold.initial != hold.terminal || hold.initial != host.state_.body
+                || !host.regionalRest(hold.initial))
+                return unsupported();
+            return {};
+        }
         return host.regional_->coverage.current(*window) ? ExecutionProblem{}
                                                          : failure(MovementStatus::stale);
     }
@@ -452,9 +461,11 @@ private:
         const auto& first = *representative;
         const bool starting = first.kind() == MovementCommandKind::begin;
         const auto& active = hosts_.front()->state_.active;
-        const bool regional = brake ? (active ? active->regionalRevision().has_value()
-                                              : lastMode_ == Mode::earlyStop && lastRegional_)
-                                    : first.regionalRevision().has_value();
+        const bool regional = brake
+                                  ? regionalCoordination_
+                                        || (active ? active->regionalRevision().has_value()
+                                                   : lastMode_ == Mode::earlyStop && lastRegional_)
+                                  : first.regionalRevision().has_value();
         const bool entering =
             starting || (regional && first.kind() == MovementCommandKind::transition);
         const bool mixed = !entering && !brake && population;
@@ -907,6 +918,9 @@ private:
                     return host.state_.lastPhysicsProblem.issue != ExecutionIssue::none
                                ? host.state_.lastPhysicsProblem
                                : unsupported();
+                if (regionalCoordination_ && !host.state_.active->regionalRevision()
+                    && (branch->duration_ != 0 || branch->start_ != anchor.state))
+                    return {ExecutionIssue::deviation};
                 auto& retained = branches.emplace_back(std::move(*branch));
                 auto& path = paths.emplace_back(retained, 0, request.duration, request.duration);
                 continuations.push_back(
@@ -926,6 +940,7 @@ private:
         if (checked.status != MovementStatus::ready)
             return {ExecutionIssue::movementFailure, checked.status, checked.refusal};
         for (std::size_t i = 0; i < staged.size(); ++i) {
+            const bool hold = regionalCoordination_ && !staged[i].state_.active->regionalRevision();
             const auto result = stageStopTrace(staged[i],
                                                commands[i].command,
                                                paths[i],
@@ -935,6 +950,8 @@ private:
                                                context);
             if (result.issue != ExecutionIssue::none)
                 return result;
+            if (hold && staged[i].state_.body != request.engagements[i].observation().state)
+                return {ExecutionIssue::deviation};
         }
         return {};
     }
