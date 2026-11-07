@@ -42,6 +42,7 @@ public:
             case Scenario::regionalPassage:
             case Scenario::regionalPassageUnknown:
             case Scenario::regionalPassageRevoked:
+            case Scenario::regionalPassageBrake:
                 return false;
         }
         return false;

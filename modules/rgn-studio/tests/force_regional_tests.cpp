@@ -686,7 +686,10 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                                         .event
                                     == ExecutionEvent::awaitingReceipt
                                 && fixture.execution->regionalResidentBytes() > 0
-                                && coordination.protectUntil(heldAfter),
+                                && coordination.protectUntil(heldAfter)
+                                && !fixture.host.canPublishScene() && !peer.canPublishScene()
+                                && !coordination.settleRegionalStop(
+                                    *movingStop.command, *fixture.execution, fixture.physics),
                             "an unknown stop keeps the regional lease and the protection");
                     const auto stoppedPeer =
                         peer.reconcile(peerOwner, peerStop.command->sequence(), fixture.context);
@@ -695,7 +698,11 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                     require(holding.acknowledge(stoppedPeer).event == ExecutionEvent::interrupted
                                 && fixture.execution->acknowledge(stoppedMover).event
                                        == ExecutionEvent::interrupted
-                                && fixture.execution->regionalResidentBytes() == 0,
+                                && fixture.execution->regionalResidentBytes() == 0
+                                && coordination.settleRegionalStop(
+                                    *movingStop.command, *fixture.execution, fixture.physics)
+                                && fixture.host.canPublishScene() && peer.canPublishScene()
+                                && slots.front().state() == CoordinationPermitState::idle,
                             "confirm both stopped authorities using their actual cached receipts");
                     require(
                         stop(*current.population).issue == ExecutionIssue::staleObservation
@@ -907,6 +914,66 @@ void serializedPassage(rgn::studio::RegionalPassageDelivery delivery,
                 static_cast<unsigned long long>(report.navigationWork),
                 static_cast<unsigned long long>(report.physicalWork),
                 report.peakResidentBytes);
+}
+
+void passageFallback(bool blocked) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    const PreviewScene scene(regionalPassagePreview(), {ground, volume}, {1, 1}, memory);
+    auto demo = regionalPassageSettings();
+    if (blocked)
+        demo.fallbackWork = 5; // Two reads, two slot checks and one terminal check.
+    auto coordination = defaultCoordinationSettings();
+    coordination.population.horizon = demo.phaseDuration;
+    RegionalPassage passage(
+        scene, demo, coordination, RegionalPassageDelivery::exhaustDuringPassage, memory);
+    std::optional<RegionalPassageReport> moving, awaiting;
+    for (std::size_t frame = 0; frame < 144; ++frame) {
+        passage.frame(demo.physicalStep);
+        const auto report = passage.passageReport();
+        require(report.observations[0].time == report.observations[1].time,
+                "both agents keep one clock through refusal and fallback");
+        if (report.phase == JourneyPhase::executing && report.transfers == 1
+            && report.observations[1].state.velocity != Vec3{})
+            moving = report;
+        if (report.lastStop == ExecutionReceiptStatus::unknown) {
+            require(report.phase == JourneyPhase::stopping && report.protectedHold
+                        && report.residentBytes > 0 && !passage.finished(),
+                    "unconfirmed stop leaves the protection and leases in place");
+            awaiting = report;
+        }
+        if (report.phase == JourneyPhase::stopped || report.phase == JourneyPhase::failed)
+            break;
+    }
+    const auto report = passage.passageReport();
+    require(moving && report.transfers == 1 && !report.arrivals[0] && !report.arrivals[1],
+            "a moving refusal cannot report an arrival");
+    if (blocked) {
+        require(
+            report.phase == JourneyPhase::failed
+                && report.problem.movement == MovementStatus::workLimit
+                && report.lastStop == ExecutionReceiptStatus::declined && report.protectedHold
+                && report.residentBytes == moving->residentBytes
+                && force_detail::sameObservation(report.observations[0], moving->observations[0])
+                && force_detail::sameObservation(report.observations[1], moving->observations[1]),
+            "a refused fallback keeps the last moving observations and both owners");
+        return;
+    }
+    require(awaiting && passage.finished() && report.phase == JourneyPhase::stopped
+                && report.lastStop == ExecutionReceiptStatus::applied && !report.protectedHold
+                && report.residentBytes == 0 && report.fallbackWork <= demo.fallbackWork
+                && report.observations[0].state == moving->observations[0].state
+                && report.observations[1].state.velocity == Vec3{}
+                && report.observations[1].state.position != moving->observations[1].state.position
+                && report.observations[1].time == awaiting->observations[1].time
+                && report.observations[1].time
+                       == moving->observations[1].time + demo.maximumBrakeDuration,
+            "reconcile the bounded fallback without replay and release both routes");
+    std::printf("force-passage-fallback work=%llu clock=%.17g\n",
+                static_cast<unsigned long long>(report.fallbackWork),
+                report.observations[1].time);
 }
 
 void handoff() {
@@ -1142,6 +1209,10 @@ int main(int argc, char** argv) {
             coordinatedPassage(CoordinatedPassage::pairedDecline);
         else if (name == "paired-stop")
             coordinatedPassage(CoordinatedPassage::pairedStop);
+        else if (name == "passage-fallback")
+            passageFallback(false);
+        else if (name == "passage-fallback-refused")
+            passageFallback(true);
         else if (name == "passage-order") {
             serializedPassage(rgn::studio::RegionalPassageDelivery::normal);
             serializedPassage(rgn::studio::RegionalPassageDelivery::normal, true);

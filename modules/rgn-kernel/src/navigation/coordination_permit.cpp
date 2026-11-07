@@ -108,4 +108,23 @@ bool CoordinationPermitRegistration::complete(const MovementCommand& command,
     state_ = State::idle;
     return true;
 }
+
+bool CoordinationPermitRegistration::completeInterruption(
+    const MovementCommand& command, const ExecutionReceipt& receipt) noexcept {
+    const auto& before = command.before();
+    if (command.kind() != MovementCommandKind::interrupt || !matches(command, before)
+        || receipt.execution != execution_ || receipt.sequence != command.sequence()
+        || receipt.coordination != command.coordination()
+        || receipt.status != ExecutionReceiptStatus::applied
+        || receipt.problem.issue != ExecutionIssue::none || !receipt.observation)
+        return false;
+    const auto& stopped = *receipt.observation;
+    if (stopped.source != source_ || stopped.body.value != body_.value || stopped.owner
+        || stopped.version <= before.version || !std::isfinite(stopped.time)
+        || stopped.time <= before.time || stopped.time > deadline_
+        || !stopped.state.position.finite() || stopped.state.velocity != Vec3{})
+        return false;
+    state_ = State::idle;
+    return true;
+}
 } // namespace rgn

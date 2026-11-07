@@ -3,6 +3,7 @@
 #include "force_host.h"
 #include <rgn/motion/coordination.h>
 #include <rgn/navigation/coordination_permit.h>
+#include <array>
 
 namespace rgn::studio::simulation {
 struct ForcePermitPeer {
@@ -29,6 +30,7 @@ public:
 
 private:
     friend class ForcePermitCoordination;
+    friend class ForceGroup;
     const std::uint64_t identity_;
     CoordinationPermitRegistration registration_;
     std::optional<MovementPhasePermit> permit_;
@@ -37,6 +39,7 @@ private:
     const ForceRegionalPeerProof* regional_{};
     const ForceHost* dependent_{};
     SourceRevision dependentSource_{};
+    std::optional<std::array<std::uint64_t, 2>> stopSequences_;
 };
 
 // Serialized host policy. Slot identities are unique. The caller owns the
@@ -105,6 +108,48 @@ public:
         return status;
     }
 
+    bool settleRegionalStop(const MovementCommand& interrupt,
+                            const MovementExecution& execution,
+                            WorkBudget& work) noexcept {
+        const auto revision = interrupt.coordination();
+        auto* slot = revision ? find(revision->identity, &work) : nullptr;
+        if (!slot || !slot->stopSequences_ || !work.consume(1)
+            || execution.executionRevision() != interrupt.execution())
+            return false;
+        const auto& peer = slot->peers_.front();
+        const auto held = peer.execution.stopped();
+        const auto moved = execution.stopped();
+        const auto& peerReceipt = peer.host.latestReceipt();
+        const auto& moverReceipt = slot->dependent_->latestReceipt();
+        const auto confirms = [](const ForceHost& host,
+                                 const std::optional<ExecutionReceipt>& receipt,
+                                 const std::optional<MovementObservation>& stopped,
+                                 std::uint64_t sequence,
+                                 SourceRevision owner) {
+            return receipt && stopped && receipt->sequence == sequence
+                   && receipt->execution == owner
+                   && receipt->status == ExecutionReceiptStatus::applied
+                   && receipt->problem.issue == ExecutionIssue::none && receipt->observation
+                   && force_detail::sameObservation(*stopped, *receipt->observation)
+                   && force_detail::sameObservation(*stopped, host.snapshot());
+        };
+        if (!confirms(peer.host,
+                      peerReceipt,
+                      held,
+                      (*slot->stopSequences_)[0],
+                      slot->permit_->peers.front().execution)
+            || !confirms(*slot->dependent_,
+                         moverReceipt,
+                         moved,
+                         (*slot->stopSequences_)[1],
+                         interrupt.execution())
+            || held->time != moved->time
+            || !slot->registration_.completeInterruption(interrupt, *moverReceipt))
+            return false;
+        release(*slot);
+        return true;
+    }
+
     ExecutionProblem admit(const MovementCommand& command,
                            const MovementObservation& observation,
                            WorkContext& context) override {
@@ -130,18 +175,18 @@ private:
                                         MovementTrajectory& brake,
                                         const AvoidancePopulation& current,
                                         double deadline,
-                                        WorkContext& context) const {
-        const ForcePermitSlot* passage = nullptr;
+                                        WorkContext& context,
+                                        ForcePermitSlot*& passage) {
         // O(P+E) charged checks for P slots and E active peer entries,
         // O(1) scratch. A pair cannot replace another live dependency.
-        for (const auto& slot : slots_) {
+        for (auto& slot : slots_) {
             if (!context.work.consume(1))
                 return failure(MovementStatus::workLimit);
             const auto protectedUntil = slot.registration_.protectedUntil();
             if (!protectedUntil)
                 continue;
             if (slot.dependent_ == &moving) {
-                if (passage || !slot.regional_ || slot.peers_.size() != 1
+                if (passage || slot.stopSequences_ || !slot.regional_ || slot.peers_.size() != 1
                     || &slot.peers_.front().host != &waiting
                     || held.owner != slot.permit_->peers.front().execution
                     || held.source != slot.peers_.front().source
@@ -331,11 +376,15 @@ public:
         std::optional<double> result;
         // Fixed capacity scan of P slots and E active peers. No allocation.
         for (const auto& slot : slots_)
-            if (const auto deadline = slot.registration_.protectedUntil())
+            if (const auto deadline = slot.registration_.protectedUntil()) {
+                if (slot.stopSequences_ && slot.permit_->body.value == observation.body.value
+                    && (!result || *deadline > *result))
+                    result = deadline;
                 for (const auto& proof : slot.permit_->peers)
                     if (proof.body.value == observation.body.value
                         && (!result || *deadline > *result))
                         result = deadline;
+            }
         return result;
     }
 
@@ -384,7 +433,7 @@ public:
                    const MovementObservation& observation) noexcept override {
         if (const auto revision = command.coordination())
             if (auto* slot = find(revision->identity);
-                slot
+                slot && !slot->stopSequences_
                 && slot->registration_.complete(
                     command, observation, positionTolerance_, velocityTolerance_))
                 release(*slot);
@@ -422,6 +471,7 @@ private:
         slot.peers_ = {};
         slot.regional_ = nullptr;
         slot.dependent_ = nullptr;
+        slot.stopSequences_.reset();
     }
     static ExecutionProblem failure(MovementStatus status) noexcept {
         return {ExecutionIssue::movementFailure, status};

@@ -182,6 +182,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.scenario = Scenario::regionalPassageUnknown;
             else if (value == "regional-passage-revoked")
                 settings.scenario = Scenario::regionalPassageRevoked;
+            else if (value == "regional-passage-brake")
+                settings.scenario = Scenario::regionalPassageBrake;
             else
                 accepted = false;
         } else if (option == "--capture") {

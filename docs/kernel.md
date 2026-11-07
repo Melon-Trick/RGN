@@ -5829,6 +5829,14 @@ ciblé passent aussi. Les [preuves D61](evidence/coordination-permit.zip)
 contiennent le contexte, les scripts et 31 journaux. Archive de 29 782 octets,
 SHA256 `852bab1bc2b6d3c72e99034bb87290957cfd1ed395fd2deb97a0ea2bd9acc195`.
 
+Le [repli régional confirmé T33](studio.md#studio-regional-pair-fallback)
+ajoute un règlement anticipé par `completeInterruption`. Après la preuve
+physique du groupe, l'hôte confirme les deux reçus et soumet l'interruption
+du dépendant et son reçu appliqué au registre. Le noyau vérifie le permis,
+le propriétaire antérieur, la séquence et l'observation au repos avec
+une version nouvelle et une heure dans l'intervalle protégé. Le contrôle
+coûte O(1) temps et mémoire et s'ajoute au règlement nominal existant.
+
 <a id="coordination-contingency"></a>
 
 ## Freinage à frontière préparée — T17c/D62

@@ -7,7 +7,8 @@ namespace rgn::studio {
 enum class RegionalPassageDelivery {
     normal,
     unknownOnce,
-    revokeBeforeTransfer
+    revokeBeforeTransfer,
+    exhaustDuringPassage
 };
 
 struct RegionalPassageReport : RegionalPassageInspection {

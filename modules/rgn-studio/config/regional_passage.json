@@ -9,6 +9,7 @@
   "phaseDuration": 4,
   "physicalStep": 0.125,
   "maximumBrakeDuration": 1,
+  "fallbackWork": 256,
   "maximumWindowBytes": 65536,
   "maximumJointBytes": 131072
 }

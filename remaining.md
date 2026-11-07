@@ -517,8 +517,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   permet aux deux autorités de proposer leur interruption ordonnée.
   Le [freinage T33b](docs/studio.md#studio-regional-pair-stop) vérifie
   un arrêt et un maintien sous une horloge commune dans le banc hôte.
-  Le raccord du conducteur, le règlement du permis après réconciliation
-  et l'échelle de production restent ouverts.
+  Le [repli Studio T33c](docs/studio.md#studio-regional-pair-fallback)
+  règle le permis après les deux reçus et mesure le travail depuis
+  le refus nominal. L'admission de plusieurs passages à cette échelle
+  et les objectifs de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

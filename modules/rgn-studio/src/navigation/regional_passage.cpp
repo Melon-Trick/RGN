@@ -17,6 +17,7 @@ using navigation_detail::CandidateTrace;
 using navigation_detail::RegionalAnchorSource;
 using Status = SearchSourceStatus;
 constexpr std::size_t members = 2, legsPerBody = 2;
+constexpr std::uint64_t stopReceiptWork = 2 * members + 1;
 constexpr std::size_t volumeStyle = 3; // Existing Volume entry in the viewport palette.
 constexpr SourceRevision frameRevision{90, 1};
 using Observations = std::array<MovementObservation, members>;
@@ -65,6 +66,8 @@ JourneySettings passageProfile(const RegionalPassageSettings& demo) {
         || !demo.maximumWindowBytes || !demo.maximumJointBytes)
         throw std::invalid_argument("Invalid regional passage limits");
     auto result = defaultVolumeJourneySettings();
+    if (demo.fallbackWork < stopReceiptWork || demo.fallbackWork >= result.physicalWork)
+        throw std::invalid_argument("Invalid regional fallback work grant");
     result.smoothing.enabled = false;
     result.following.enabled = false;
     result.gaze.reset();
@@ -149,7 +152,9 @@ enum class Stage {
     approach,
     transfer,
     traverse,
-    stopping
+    stopping,
+    braking,
+    stopReceipts
 };
 }
 
@@ -169,7 +174,8 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
               slots, 1, profile.execution.positionTolerance, profile.execution.velocityTolerance),
           actors{Actor(scene, profile, demo, 0, coordination),
                  Actor(scene, profile, demo, 1, coordination)},
-          navigation(profile.navigationWork), physics(profile.physicalWork),
+          navigation(profile.navigationWork), physics(profile.physicalWork - demo.fallbackWork),
+          fallback(demo.fallbackWork - stopReceiptWork), receiptWork(stopReceiptWork),
           physical{physics, memory}, scratch(&memory) {
         if (scene.definition().domain != SceneDomain::volume || scene.definition().origin != Vec3{}
             || !model || !options.maximumSlots || options.population.horizon < demo.phaseDuration)
@@ -298,6 +304,9 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     void transfer();
     void transferReceipt(const ExecutionReceipt&);
     void settleStop();
+    void startFallback(ExecutionProblem);
+    void brakePair();
+    void reconcileStop();
     void step();
     void advance(double elapsed);
 
@@ -312,7 +321,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::array<ForcePermitSlot, members> slots;
     ForcePermitCoordination coordination;
     std::array<Actor, members> actors;
-    WorkBudget navigation, physics;
+    WorkBudget navigation, physics, fallback, receiptWork;
     WorkContext physical;
     std::pmr::vector<std::byte> scratch;
     std::optional<AvoidancePopulation> snapshot;
@@ -322,13 +331,13 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::array<std::optional<std::size_t>, members> order{};
     std::array<std::optional<double>, members> arrivals{};
     std::array<std::array<PredictionSegment, legsPerBody>, members> guides{};
-    std::optional<ExecutionReceiptStatus> lastTransfer;
+    std::optional<ExecutionReceiptStatus> lastTransfer, lastStop;
     ExecutionProblem problem;
     JourneyPhase phase{JourneyPhase::idle};
     Stage stage{Stage::start};
     std::size_t currentSlot{}, transfers{}, unknownReceipts{}, peakResident{};
     std::uint64_t snapshotVersion{};
-    double backlog{};
+    double backlog{}, brakeDuration{};
 };
 
 void RegionalPassage::Run::plan() {
@@ -513,7 +522,7 @@ void RegionalPassage::Run::tick() {
     auto& waiting = actors[1 - active];
     // Reserve one settlement per member before either owner issues a command.
     if (!physics.consume(members)) {
-        refuse(MovementStatus::workLimit);
+        startFallback(failed(MovementStatus::workLimit));
         return;
     }
     WorkBudget reserved(members);
@@ -525,6 +534,9 @@ void RegionalPassage::Run::tick() {
         refuse(MovementStatus::stale);
         return;
     }
+    if (delivery == RegionalPassageDelivery::exhaustDuringPassage && stage == Stage::traverse
+        && travel.command->before().state.velocity != Vec3{})
+        static_cast<void>(physics.consume(physics.limit() - physics.used()));
     const auto committed = ForceGroup::advanceRegionalPair(
         waiting.host, *hold.command, mover.host, *travel.command, scratch, physics);
     if (committed.issue != ExecutionIssue::none) {
@@ -536,9 +548,10 @@ void RegionalPassage::Run::tick() {
         }
         const auto waited = waiting.hold->acknowledge((*refused)[0]);
         const auto moved = mover.route->acknowledge((*refused)[1]);
-        fail(waited.event == ExecutionEvent::declined && moved.event == ExecutionEvent::declined
-                 ? committed
-                 : ExecutionProblem{ExecutionIssue::invalidReceipt});
+        if (waited.event == ExecutionEvent::declined && moved.event == ExecutionEvent::declined)
+            startFallback(committed);
+        else
+            fail({ExecutionIssue::invalidReceipt});
         return;
     }
     WorkContext receipts{reserved, memory};
@@ -683,6 +696,97 @@ void RegionalPassage::Run::settleStop() {
     phase = JourneyPhase::stopped;
 }
 
+void RegionalPassage::Run::startFallback(ExecutionProblem issue) {
+    if (stage != Stage::traverse) {
+        fail(issue);
+        return;
+    }
+    const auto peer = actors[1 - *order[currentSlot]].host.snapshot();
+    const auto deadline = coordination.protectUntil(peer);
+    if (!deadline || *deadline <= peer.time) {
+        fail(issue);
+        return;
+    }
+    brakeDuration = std::min(demo.maximumBrakeDuration, *deadline - peer.time);
+    problem = issue;
+    phase = JourneyPhase::stopping;
+    stage = Stage::braking;
+}
+
+void RegionalPassage::Run::brakePair() {
+    const auto active = *order[currentSlot];
+    auto& mover = actors[active];
+    auto& waiting = actors[1 - active];
+    mover.route->requestInterruption();
+    waiting.hold->requestInterruption();
+    const auto travel = mover.route->propose(mover.host.snapshot(), demo.physicalStep);
+    const auto hold = waiting.hold->propose(waiting.host.snapshot(), demo.physicalStep);
+    WorkContext context{fallback, memory};
+    const auto current = population(observe(), context);
+    const auto stopped =
+        travel.command && hold.command && current.population
+            ? ForceGroup::stopRegionalPair(waiting.host,
+                                           *hold.command,
+                                           mover.host,
+                                           *travel.command,
+                                           coordination,
+                                           *current.population,
+                                           brakeDuration,
+                                           scratch,
+                                           fallback)
+            : failed(fallback.exhausted() ? MovementStatus::workLimit : MovementStatus::stale);
+    if (stopped.issue != ExecutionIssue::none) {
+        lastStop = ExecutionReceiptStatus::declined;
+        fail(stopped);
+        return;
+    }
+    stage = Stage::stopReceipts;
+    if (delivery == RegionalPassageDelivery::exhaustDuringPassage) {
+        lastStop = ExecutionReceiptStatus::unknown;
+        ++unknownReceipts;
+        mover.route->acknowledge({travel.command->execution(),
+                                  travel.command->sequence(),
+                                  ExecutionReceiptStatus::unknown});
+        return;
+    }
+    reconcileStop();
+}
+
+void RegionalPassage::Run::reconcileStop() {
+    const auto active = *order[currentSlot];
+    auto& mover = actors[active];
+    auto& waiting = actors[1 - active];
+    const auto travel = mover.route->pending();
+    const auto hold = waiting.hold->pending();
+    if (!travel || !hold) {
+        fail({ExecutionIssue::invalidReceipt});
+        return;
+    }
+    WorkContext context{receiptWork, memory};
+    const auto held = waiting.host.reconcile(hold->execution(), hold->sequence(), context);
+    const auto moved = mover.host.reconcile(travel->execution(), travel->sequence(), context);
+    if (held.status != ExecutionReceiptStatus::applied
+        || moved.status != ExecutionReceiptStatus::applied) {
+        lastStop = ExecutionReceiptStatus::unknown;
+        fail({ExecutionIssue::outcomeUnknown});
+        return;
+    }
+    const auto waited = waiting.hold->acknowledge(held);
+    const auto travelled = mover.route->acknowledge(moved);
+    if (waited.event != ExecutionEvent::interrupted
+        || travelled.event != ExecutionEvent::interrupted
+        || !coordination.settleRegionalStop(*travel, *mover.route, receiptWork)) {
+        fail({ExecutionIssue::invalidReceipt});
+        return;
+    }
+    lastStop = ExecutionReceiptStatus::applied;
+    waiting.hold.reset();
+    waiting.route.reset();
+    regionalProof.reset();
+    snapshot.reset();
+    phase = JourneyPhase::stopped;
+}
+
 void RegionalPassage::Run::step() {
     switch (stage) {
         case Stage::start:
@@ -698,6 +802,12 @@ void RegionalPassage::Run::step() {
         case Stage::stopping:
             settleStop();
             break;
+        case Stage::braking:
+            brakePair();
+            break;
+        case Stage::stopReceipts:
+            reconcileStop();
+            break;
     }
 }
 
@@ -711,7 +821,10 @@ void RegionalPassage::Run::advance(double elapsed) {
                 elapsed,
                 profile,
                 backlog,
-                [this, previousUnknown] { return running() && unknownReceipts == previousUnknown; },
+                [this, previousUnknown] {
+                    return running() && unknownReceipts == previousUnknown
+                           && (stage != Stage::braking || backlog >= brakeDuration);
+                },
                 [this] { return actors.front().host.snapshot().time; },
                 [this] { step(); }))
             refuse(MovementStatus::numericRange);
@@ -745,7 +858,9 @@ RegionalPassageReport RegionalPassage::passageReport() const noexcept {
              run.resident(),
              run.peakResident,
              run.lastTransfer,
-             held},
+             held,
+             run.lastStop,
+             run.fallback.used() + run.receiptWork.used()},
             run.phase,
             run.observe(),
             run.navigation.used(),
@@ -754,6 +869,9 @@ RegionalPassageReport RegionalPassage::passageReport() const noexcept {
 }
 bool RegionalPassage::finished() const noexcept {
     const auto report = passageReport();
+    if (run_->delivery == RegionalPassageDelivery::exhaustDuringPassage)
+        return report.phase == JourneyPhase::stopped
+               && report.lastStop == ExecutionReceiptStatus::applied;
     return run_->delivery == RegionalPassageDelivery::revokeBeforeTransfer
                ? report.phase == JourneyPhase::stopped
                      && report.lastTransfer == ExecutionReceiptStatus::declined
@@ -766,7 +884,8 @@ JourneyReport RegionalPassage::report() const noexcept {
     const auto detail = passageReport();
     return {.phase = detail.phase,
             .playing = run_->running(),
-            .pending = detail.lastTransfer == ExecutionReceiptStatus::unknown,
+            .pending = detail.lastTransfer == ExecutionReceiptStatus::unknown
+                       || detail.lastStop == ExecutionReceiptStatus::unknown,
             .navigationWork = detail.navigationWork,
             .physicalWork = detail.physicalWork,
             .backlog = run_->backlog,

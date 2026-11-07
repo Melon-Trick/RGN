@@ -1230,6 +1230,16 @@ sous Windows et Linux. Rejouer `paired-decline`, `paired-stop`
 et `paired-refusals` sous ASan et UBSan avec
 `rgn.studio-force_regional-sanitized`.
 
+Pour le repli intégré T33c, reconstruire aussi le contrat noyau
+`rgn.coordination-permits-contracts` et cibler
+`^rgn[.]coordination-permits-`. Rejouer sous Windows et Linux
+`^rgn[.]studio-(force-regional-|coordinated-|settings$|help$)`.
+Sous ASan/UBSan, cibler `paired-stop`, `passage-fallback` et
+`passage-fallback-refused`. En desktop, utiliser `--domain volume
+--scenario regional-passage-brake --simulation-delta 0.125 --frames 48`.
+À 41 frames, le reçu reste volontairement inconnu et le code de sortie
+vaut 1. À 48 frames, les deux reçus sont réglés et l'arrêt est confirmé.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

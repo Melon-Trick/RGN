@@ -1889,9 +1889,9 @@ reçus et protections. Le freinage valide applique une décélération
 finie et confirme le repos des deux corps au même temps. Quand
 le reçu du voyageur est inconnu, le bail régional reste engagé
 et le registre conserve le permis. Les reçus réconciliés
-confirment le repos et le voyageur rend son bail. Le règlement
-du registre après ces deux reçus et le raccord du conducteur
-restent ouverts.
+confirment le repos et le voyageur rend son bail. Le
+[raccord T33c](#studio-regional-pair-fallback) règle ensuite
+le permis dans le conducteur Studio.
 
 La préparation garde deux copies hôtes et deux vues analytiques,
 en O(1) temps et scratch hors vérification du monde et de la
@@ -1905,6 +1905,53 @@ du périmètre ciblé. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
 [Fraichard et Asama, possibilité physique d'arrêt](https://www.tandfonline.com/doi/abs/10.1163/1568553042674662) ·
 [Fox, Burgard et Thrun, admissibilité dynamique](https://rse-lab.cs.washington.edu/abstracts/colli-ieee.abstract.html) ·
 [Hönig et al., dépendances d'exécution](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+<a id="studio-regional-pair-fallback"></a>
+
+### Repli régional après refus dans Studio — T33c
+
+Le conducteur réserve 256 crédits sur son plafond physique
+avant l'admission, dont cinq pour les reçus et le registre.
+Le repli réemploie l'arène de transaction configurée de
+128 Kio et vérifie une population fraîche sous ses propres
+limites. La publication du freinage enregistre deux séquences
+dans le slot actif. Elles protègent les deux corps après
+l'effet physique et avant la confirmation des deux reçus.
+Le registre recoupe les caches hôtes et les observations
+arrêtées confirmées par les autorités avant de libérer le
+permis. Il examine P slots en O(P) temps et O(1) scratch
+pour cette paire. Le choix conserve une seule exécution
+physique, y compris quand le premier résultat est inconnu.
+
+`--scenario regional-passage-brake` épuise le nominal après
+le premier pas mobile du passage protégé et retarde un reçu
+d'arrêt. Le refus nominal survient à 4,125 s. Les deux corps
+confirment leur arrêt à 5,125 s sans arrivée. Le repli coûte
+88 crédits avec la préparation du snapshot et le règlement.
+Un plafond de cinq crédits dans le banc exerce le refus du
+repli et laisse les deux hôtes à 4,125 s avec leur permis et
+les fenêtres encore engagés.
+
+Les 27 tests Studio et les quatre contrats de permis passent
+sous Windows et Linux. Les trois cas ciblés passent sous ASan
+et UBSan côté Studio. La fenêtre s'exécute sous D3D11 et Xvfb.
+À 41 images sous Xvfb, l'inspecteur montre le reçu inconnu,
+720 octets encore résidents et le maintien protégé. À 48 images,
+il montre l'arrêt appliqué et la résidence revenue à zéro, avec
+le même temps de 5,125 s. Le formatage est conforme et les huit
+unités de traduction contrôlées couvrent les 16 fichiers C++
+modifiés sans diagnostic de nommage. Les 278 fichiers non
+analysés sont hors périmètre. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
+
+Le cas qualifié est un passage en espace libre avec un pair
+au repos et une révision commune. Le coût de l'arène est
+un plafond de transaction. La population et les fenêtres
+ont leurs propres limites. La perte du résultat et le refus
+sont visibles dans l'inspecteur. Le raccord au-delà d'une
+paire et la reprise d'un itinéraire restent au backlog.
+[Birrell et Nelson, identification des résultats](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
+[Herlihy et Wing, publication commune](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Hönig et al., progression liée aux observations](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ## Pilotage directionnel relatif à la caméra — T27a
 

@@ -192,6 +192,8 @@ int main() {
             {"--domain", "volume", "--scenario", "regional-passage-unknown", "--frames", "144"})
         || !accepts(
             {"--domain", "volume", "--scenario", "regional-passage-revoked", "--frames", "40"})
+        || !accepts(
+            {"--domain", "volume", "--scenario", "regional-passage-brake", "--frames", "64"})
         || !refuses({"--domain", "ground", "--scenario", "regional-passage", "--frames", "144"})
         || !refuses({"--domain",
                      "volume",

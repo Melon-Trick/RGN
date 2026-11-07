@@ -431,6 +431,10 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::Text("Recus inconnus | %zu", passage->unknownReceipts);
         if (passage->lastTransfer)
             ImGui::Text("Dernier transfert | %s", receiptName(*passage->lastTransfer));
+        if (passage->lastStop)
+            ImGui::Text("Repli | %s, %llu credits",
+                        receiptName(*passage->lastStop),
+                        static_cast<unsigned long long>(passage->fallbackWork));
         for (std::size_t member = 0; member < passage->arrivals.size(); ++member)
             if (passage->arrivals[member])
                 ImGui::Text("Arrivee %s | %.3f s", label(member), *passage->arrivals[member]);

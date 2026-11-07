@@ -201,6 +201,8 @@ struct RegionalPassageInspection {
     std::size_t transfers, unknownReceipts, residentBytes, peakResidentBytes;
     std::optional<ExecutionReceiptStatus> lastTransfer;
     bool protectedHold;
+    std::optional<ExecutionReceiptStatus> lastStop;
+    std::uint64_t fallbackWork;
 };
 struct JourneyReport {
     JourneyPhase phase;

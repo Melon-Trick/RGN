@@ -102,6 +102,34 @@ sous forces avant le raccord du conducteur Studio.
 [Hönig et al., dépendances physiques](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
 [Herlihy et Wing, publication commune](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
 
+### P04 — Réserver le repli et régler le permis par les deux reçus
+
+Partager le plafond physique du parcours entre le nominal et
+le repli avant l'admission. Préserver un sous-grant fixe pour
+les deux lectures de reçu, le parcours des deux slots et le
+contrôle terminal. Le freinage réutilise l'arène de transaction
+existante. La scène de développement peut épuiser le nominal
+après le premier pas mobile et retarder le reçu du voyageur.
+
+La publication groupée inscrit les deux séquences d'arrêt
+dans le slot existant et interdit aux deux corps une nouvelle
+publication. Le conducteur remet les deux reçus réels ensemble
+quand ils sont connus. Le registre recoupe les observations
+confirmées par les autorités, les caches des hôtes, leurs
+séquences et la même heure. Le noyau ferme le permis sur un
+arrêt appliqué sous cette autorité avant l'échéance. Le coût
+est O(1) par paire et O(P) pour localiser le slot parmi P
+entrées, sans historique ni seconde exécution physique.
+
+Écarter une réserve créée après épuisement du nominal et une
+libération lors de l'effet avant confirmation de la livraison.
+Une erreur de repli garde les protections. Le repli qualifié
+reste celui de la scène à deux corps en Volume et du pair
+initialement au repos.
+[Birrell et Nelson, réconciliation](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
+[Herlihy et Wing, publication commune](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Hönig et al., dépendances d'exécution](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
 ### Critères de fin
 
 1. Un refus après le transfert et avec le voyageur en mouvement
@@ -115,9 +143,7 @@ sous forces avant le raccord du conducteur Studio.
 
 ### Prochaine action
 
-Raccorder le freinage du banc au conducteur Studio. Définir le
-règlement anticipé du permis depuis les deux reçus confirmés.
-Réserver ses crédits et le scratch du repli avant l'admission.
-Vérifier le cas où un reçu reste inconnu après l'effet et celui
-où la preuve de repli est refusée. Le conducteur doit exposer
-ces issues sans simuler l'arrivée.
+Qualifier le parcours intégré et les régressions ciblées.
+Mesurer les crédits du repli et inspecter la fenêtre au reçu
+inconnu, puis après règlement. Documenter les limites de la
+paire et passer à la prochaine tâche.

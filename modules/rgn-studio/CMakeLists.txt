@@ -61,7 +61,7 @@ function(configureRegionalPassage)
     previewVector(passage_bodyHalf bodyHalf)
     previewBox(passage_bounds bounds)
     previewBox(passage_obstacle obstacle)
-    foreach(field phaseDuration physicalStep maximumBrakeDuration maximumWindowBytes maximumJointBytes)
+    foreach(field phaseDuration physicalStep maximumBrakeDuration maximumWindowBytes maximumJointBytes fallbackWork)
         string(JSON passage_${field} GET "${previewSettings}" ${field})
     endforeach()
     configure_file(config/regional_passage.cpp.in generated/regional_passage.cpp @ONLY)
@@ -176,7 +176,8 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.studio-force-regional PRIVATE rgn_studio_model)
     foreach(category handoff revoked brake-refusal drift restart coordinated coordinated-unknown
                      coordinated-refusals passage-order passage-unknown passage-revoked passage-quota
-                     paired-refusals paired-unknown paired-frontier paired-decline paired-stop)
+                     paired-refusals paired-unknown paired-frontier paired-decline paired-stop
+                     passage-fallback passage-fallback-refused)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

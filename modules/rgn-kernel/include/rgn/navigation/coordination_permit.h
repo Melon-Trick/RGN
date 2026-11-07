@@ -37,6 +37,10 @@ public:
                   const MovementObservation&,
                   double positionTolerance,
                   double velocityTolerance) noexcept;
+    // The host has already verified and confirmed the joint fallback,
+    // including the dependent's peers. Only an applied stop under this
+    // registration can replace the nominal endpoint.
+    bool completeInterruption(const MovementCommand&, const ExecutionReceipt&) noexcept;
 
 private:
     std::uint64_t identity_, revision_{}, observationVersion_{}, firstSequence_{};

@@ -201,7 +201,8 @@ public:
                 || state.receipt->sequence != state.lastSequence
                 || state.lastSequence == std::numeric_limits<std::uint64_t>::max()
                 || command.sequence() != state.lastSequence + 1
-                || state.receipt->status != ExecutionReceiptStatus::declined)
+                || (state.receipt->status != ExecutionReceiptStatus::declined
+                    && state.receipt->status != ExecutionReceiptStatus::applied))
                 return ExecutionProblem{ExecutionIssue::staleObservation};
             if (state.version >= std::numeric_limits<std::uint64_t>::max() - 1)
                 return failure(MovementStatus::numericRange);
@@ -228,6 +229,7 @@ public:
             const auto& brake = *staged[1].state_.brake;
             ForceStop::Window holdPath(held.motion, held.duration, 0, duration, duration);
             ForceStop::Window brakePath(brake.motion, brake.duration, 0, duration, duration);
+            ForcePermitSlot* permit = nullptr;
             if (const auto proof = coordination.verifyRegionalStop(waiting,
                                                                    moving,
                                                                    travel,
@@ -237,7 +239,8 @@ public:
                                                                    brakePath,
                                                                    population,
                                                                    deadline,
-                                                                   context);
+                                                                   context,
+                                                                   permit);
                 proof.issue != ExecutionIssue::none)
                 return proof;
             if (const auto stopped =
@@ -255,6 +258,7 @@ public:
                     return problem;
             for (std::size_t i = 0; i < hosts.size(); ++i)
                 publish(*hosts[i], staged[i]);
+            permit->stopSequences_ = std::array{hold.sequence(), travel.sequence()};
             return {};
         } catch (const std::bad_alloc&) {
             return failure(MovementStatus::memoryLimit);

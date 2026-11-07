@@ -2,6 +2,7 @@
 #pragma once
 #include "preview.h"
 #include <array>
+#include <cstdint>
 
 namespace rgn::studio {
 struct RegionalPassageLane {
@@ -11,6 +12,7 @@ struct RegionalPassageSettings {
     std::array<RegionalPassageLane, 2> lanes;
     double phaseDuration, physicalStep, maximumBrakeDuration;
     std::size_t maximumWindowBytes, maximumJointBytes;
+    std::uint64_t fallbackWork;
 };
 PreviewDefinition regionalPassagePreview();
 RegionalPassageSettings regionalPassageSettings() noexcept;
