@@ -314,6 +314,9 @@ public:
     JourneyPhase phase() const noexcept {
         return phase_;
     }
+    bool awaitingCanonicalAdmission() const noexcept {
+        return phase_ == JourneyPhase::ready && plan_ != nullptr;
+    }
     bool playing() const noexcept {
         return running();
     }
@@ -382,6 +385,8 @@ private:
     void retireRoute() noexcept;
     void advance();
     void found();
+    NavigationSmoothing smoothGuide(const MovementSequence&);
+    void admitPrepared();
     void synchronize();
     void settleCommand(const ExecutionReceipt&);
     bool currentExternalDeparture() const noexcept;

@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour les chaînes mixtes et la réception physique T81, reconstruire
+`rgn.studio-smoothing`, `rgn.studio-journey`, `rgn.studio-coordinated`,
+`rgn.studio-force` et le desktop `rgn.studio`. Sous Windows et Linux, cibler
+`^rgn[.]studio-(smoothing-|mixed-|coordinated-mixed-|force-mixed-|resume-|settings$)`.
+Les catégories `mixed-chain`, `mixed-refusal` et `mixed-permissions`
+de `rgn.studio-smoothing` couvrent respectivement le détour et ses ports,
+le guide conservé jusqu'à un choix ou une publication et le refus d'une
+permission sur un transfert. Rejouer ces trois catégories avec
+`rgn.studio-smoothing-sanitized` sur Linux.
+
 Pour l'assemblage mixte et les jonctions T80, reconstruire les cibles
 `rgn.studio-journey`, `rgn.studio-coordinated` et `rgn.studio-force-regional`.
 Cibler les tests `rgn.studio-mixed-*`, `rgn.studio-coordinated-mixed-*`,

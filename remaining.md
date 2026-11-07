@@ -206,7 +206,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   observée, dans le Volume ou via un raccord déclaré. Le
   [parcours coordonné T80](docs/studio.md#studio-mixed-group-transactions) exerce
   le calendrier et les jonctions sol–vol–sol sous une autorité par corps,
-  avec un second corps en maintien. Le
+  avec un second corps en maintien. Le [lissage T81](docs/studio.md#studio-mixed-smoothing)
+  compose deux passes entre les ports d'un guide individuel et qualifie
+  la réception sur appui ainsi que la conservation du guide après refus. Le
   [lacet T62](docs/studio.md#studio-yaw-planned-journeys) qualifie
   les empreintes tournantes sur une carte, en Ground ou Volume.
   Les orientations générales et les jonctions dans les autres

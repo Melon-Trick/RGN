@@ -2550,8 +2550,52 @@ hors de cette base Linux. Leur compilation et les captures Windows
 couvrent le chemin graphique. Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
 
 La première scène D83 planifie depuis un support. La [reprise aérienne](#studio-mixed-resume)
-étend ce parcours. Le lissage et le suivi des jonctions restent des
-qualifications distinctes.
+étend ce parcours. Le [lissage des tronçons](#studio-mixed-smoothing) permet
+de modifier le guide individuel entre les ports.
+
+<a id="studio-mixed-smoothing"></a>
+
+### Chaîne de lissage d'un trajet mixte — T81
+
+Dans l'édition d'un trajet individuel sol–vol–sol, la configuration du
+lissage sélectionne les passes dans l'ordre et leurs modèles autorisés.
+Les phases du modèle réservé aux transferts restent intactes. Leurs
+jonctions fixes sont liées à la révision du guide et remappées entre les
+passes par le registre natif. Les modèles continuent de vérifier le corps,
+les contacts et le coût. Le découpage en plans indépendants introduirait
+des ruptures d'état et d'autorité. [Pivtoraiko et al., continuité des primitives](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[Ratliff et al., lissage sous contraintes](https://personalrobotics.cs.washington.edu/publications/ratliff2009chomp.pdf) ·
+[LaValle, validation des mouvements](https://lavalle.pl/planning/ch5.pdf)
+
+Studio repère les transferts en O(P+M) pour P phases et M modèles
+résolus, en plus de la résolution des K permissions en O(K×M).
+Le tableau des jonctions est borné par les deux ports et le balayage
+des phases est débité du budget de navigation. Le noyau conserve
+ses quotas de validation et de stockage. Si le lissage est refusé
+et le guide initial reste valide, le guide attend **Lire** ou
+**Avancer** avant son admission, sous le crédit restant. Une
+publication de scène le retire. Le pilote de scénarios ne
+l'admet pas automatiquement.
+
+Sur le banc avec détour aérien, gradient projeté puis Catmull–Rom
+effectuent deux remodelages sur quatorze phases. Les échantillons
+des transferts et du sol restent identiques au guide canonique.
+La commande conserve une seule autorité jusqu'à l'arrivée sur
+support, avec la même durée que le guide initial. Un résidu de
+vitesse normale issu de l'intégration révélait un refus de
+réception au plan exact. L'actuateur règle cette vitesse seulement
+sur l'appui observé, avec les limites existantes de vitesse et
+d'impulsion. Les positions et vitesses tangentielles restent
+mesurées. [Baraff, contact et non-pénétration](https://www.cs.cmu.edu/~baraff/sigcourse/notesd2.pdf) ·
+[Catto, contraintes de contact](https://box2d.org/files/ErinCatto_IterativeDynamicsSlides_GDC2005.pdf) ·
+[MuJoCo, modèle de contact](https://mujoco.readthedocs.io/en/stable/computation/#contact)
+
+Le lissage d'un calendrier coordonné et le suivi actif des tronçons
+mixtes relèvent de qualifications distinctes. Les 28 tests ciblés
+passent sous Windows et Linux x64, et les trois nouvelles catégories
+passent sous ASan et UBSan Linux. Le contrôle clang-tidy des quatre
+unités concernées couvre aussi les headers modifiés, sans diagnostic.
+[Portée des tests](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-mixed-group-transactions"></a>
 

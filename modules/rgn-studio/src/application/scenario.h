@@ -59,7 +59,7 @@ public:
                 request(JourneyAction::planForward);
                 if (edited_)
                     replanned_ = true;
-            } else if (phase == JourneyPhase::ready)
+            } else if (phase == JourneyPhase::ready && !journey_.awaitingCanonicalAdmission())
                 request(JourneyAction::play);
             else if (settings_.scenario == Scenario::roundtrip && phase == JourneyPhase::arrived
                      && !returning_) {

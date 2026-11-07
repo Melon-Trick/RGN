@@ -187,7 +187,8 @@ if(BUILD_TESTING)
     endforeach()
     add_test(NAME rgn.studio-smoothing-format
              COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoothing_format.cmake")
-    foreach(category journeys permissions authority edits resources curves curve-permissions curve-edits)
+    foreach(category journeys permissions authority edits resources curves curve-permissions curve-edits
+                     mixed-chain mixed-refusal mixed-permissions)
         add_test(NAME "rgn.studio-smoothing-${category}" COMMAND rgn.studio-smoothing "${category}")
         set_tests_properties("rgn.studio-smoothing-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

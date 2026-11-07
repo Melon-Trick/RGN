@@ -1662,9 +1662,28 @@ private:
             state_.body.position.y = contacts_.plane();
             state_.body.velocity.y = 0;
             ++normalContacts;
-        } else
-            state_.body.velocity =
-                state_.body.velocity + candidate.program().terminalVelocityChange;
+        } else {
+            const auto impulse = candidate.program().terminalVelocityChange;
+            state_.body.velocity = state_.body.velocity + impulse;
+            const auto expected = candidate.request().terminal.support;
+            if (settings_.constraint == ForceConstraint::mixedContacts && expected
+                && state_.body.position.y == contacts_.plane() && state_.body.velocity.y != 0
+                && std::abs(state_.body.velocity.y) <= settings_.settlingSpeedTolerance) {
+                // Force integration can leave a residual normal speed after
+                // an admitted terminal impulse. Settle it only on the observed
+                // plane and support, within the actuator's impulse limit.
+                // O(1) scratch and arithmetic, plus the contact query.
+                auto resting = state_.body.velocity;
+                resting.y = 0;
+                const auto applied = impulse + (resting - state_.body.velocity);
+                if (const auto contact = support(state_.body.position, resting);
+                    contact == expected && applied.length() <= settings_.maximumImpulseSpeed) {
+                    state_.body.velocity = resting;
+                    state_.body.support = contact;
+                    return true;
+                }
+            }
+        }
         state_.body.support = support(state_.body.position, state_.body.velocity);
         if (settings_.constraint == ForceConstraint::mixedContacts)
             return state_.body.support == candidate.request().terminal.support;

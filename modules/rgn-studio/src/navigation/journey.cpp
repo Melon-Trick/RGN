@@ -54,8 +54,8 @@ bool validStages(const JourneySettings& settings) noexcept {
             return false;
     }
     if (settings.mixed
-        && (!settings.volume || smoothing.enabled || following.enabled
-            || settings.resumeAfterDeviation))
+        && (!settings.volume || following.enabled || settings.resumeAfterDeviation
+            || std::ranges::find(smoothing.models, modelKeys[4]) != smoothing.models.end()))
         return false;
     if (settings.gaze && !settings.gaze->valid())
         return false;
@@ -704,6 +704,63 @@ SceneJourney::allowedModels(std::span<const std::string> keys,
     }
     return count;
 }
+NavigationSmoothing SceneJourney::smoothGuide(const MovementSequence& sequence) {
+    const auto before = navigation_->used();
+    std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
+    const auto count = allowedModels(settings_.smoothing.models, allowed);
+    // K permission keys and M configured movements cost O(K*M) to resolve.
+    // For the two Studio ports, finding the model and fencing P prepared
+    // phases cost O(M+P). Both lists use bounded stack storage. Registry
+    // validation and output are charged separately to their own quotas.
+    std::array<std::size_t, 2 * std::tuple_size_v<decltype(MixedJourneySettings::ports)>> fixed{};
+    std::size_t fixedCount{};
+    if (settings_.mixed) {
+        const auto refused = [&](MovementStatus status, NavigationIssue issue) {
+            NavigationSmoothing result;
+            result.report.status = status;
+            result.report.input = sequence.revision();
+            result.report.output = {attempt_, 2};
+            result.report.permissions = {attempt_, 1};
+            result.report.configuration = configured_.provenance().effective;
+            result.problem = {
+                issue, SearchSourceStatus::ready, SearchCreationStatus::ready, status};
+            result.work = navigation_->used() - before;
+            return result;
+        };
+        const auto movements = configured_.movements();
+        const auto port = std::ranges::find_if(
+            movements, [](const auto& selected) { return selected.entry->key() == modelKeys[4]; });
+        if (port == movements.end())
+            return refused(MovementStatus::invalidSettings, NavigationIssue::invalidSettings);
+        const auto model = port->entry->choice().model;
+        const auto phases = sequence.phases();
+        if (!navigation_->consume(phases.size()))
+            return refused(MovementStatus::workLimit, NavigationIssue::workLimit);
+        for (std::size_t i = 0; i < phases.size(); ++i) {
+            if (phases[i].model != model)
+                continue;
+            for (const auto boundary : {i, i + 1}) {
+                if (!boundary || boundary == phases.size()
+                    || (fixedCount && fixed[fixedCount - 1] == boundary))
+                    continue;
+                if (fixedCount == fixed.size())
+                    return refused(MovementStatus::unsupported, NavigationIssue::unsupported);
+                fixed[fixedCount++] = boundary;
+            }
+        }
+    }
+    SmoothingRegistry registry;
+    auto result = plan_->smooth(registry,
+                                {{attempt_, 1},
+                                 std::span(allowed).first(count),
+                                 std::span(fixed).first(fixedCount),
+                                 sequence.revision(),
+                                 settings_.smoothing.allowReshape},
+                                {attempt_, 2},
+                                *navigation_);
+    result.work = navigation_->used() - before;
+    return result;
+}
 void SceneJourney::found() {
     if (externalDeparture_ && !currentExternalDeparture()) {
         fail("External departure observation changed during planning");
@@ -720,23 +777,19 @@ void SceneJourney::found() {
         throw std::runtime_error("Complete prepared sequence missing");
     proposal_ = JourneyProposal{sequence->revision(), sequence->phases().size(), sequence->cost()};
     if (settings_.smoothing.enabled) {
-        // K allowed keys, M selected movements: O(K*M), O(M) fixed stack handles,
-        // no per-phase lookup or copied model/geometry. Setup registry storage and
-        // compiler work/scratch/output have their own contracts. Only this host's
-        // admitted finite demo catalogue bounds the stack, never the kernel API.
-        std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
-        const auto count = allowedModels(settings_.smoothing.models, allowed);
-        SmoothingRegistry shortcuts;
-        smoothing_ = plan_->smooth(shortcuts,
-                                   {{attempt_, 1},
-                                    std::span(allowed).first(count),
-                                    {},
-                                    sequence->revision(),
-                                    settings_.smoothing.allowReshape},
-                                   {attempt_, 2},
-                                   *navigation_);
+        smoothing_ = smoothGuide(*sequence);
         navigationReport_ = plan_->report();
         if (!smoothing_->committed || smoothing_->problem.issue != NavigationIssue::none) {
+            if (settings_.mixed && !smoothing_->committed && plan_->prepared()
+                && navigationReport_.phase == NavigationPhase::ready) {
+                // A later play/step is an explicit choice of the canonical
+                // guide. No execution or further planning is started here.
+                problem_ = "Lissage refuse. Lire ou avancer pour accepter le guide initial";
+                playing_ = false;
+                simulationRunning_ = false;
+                phase_ = JourneyPhase::ready;
+                return;
+            }
             fail("Physical smoothing refused");
             return;
         }
@@ -746,6 +799,24 @@ void SceneJourney::found() {
         proposal_ =
             JourneyProposal{sequence->revision(), sequence->phases().size(), sequence->cost()};
     }
+    admitPrepared();
+}
+void SceneJourney::admitPrepared() {
+    const auto* sequence = plan_->prepared();
+    if (!sequence
+        || (awaitingCanonicalAdmission()
+            && (sequence->sourceRevision() != scene_.revision()
+                || sequence->request().initial != host_.snapshot().state))) {
+        executionProblem_ = {ExecutionIssue::staleObservation};
+        fail("Prepared guide no longer matches the scene or observed departure");
+        return;
+    }
+    if (navigation_->exhausted()) {
+        executionProblem_ = {ExecutionIssue::movementFailure, MovementStatus::workLimit};
+        fail("Prepared guide has no remaining work grant");
+        return;
+    }
+    problem_.clear();
     const auto phases = sequence->phases();
     if (settings_.gaze)
         gazeUnavailable_ = !gaze_.prepare(*sequence, *settings_.gaze);
@@ -928,6 +999,10 @@ void SceneJourney::settleCommand(const ExecutionReceipt& receipt) {
 }
 void SceneJourney::advance() {
     if (plan_) {
+        if (awaitingCanonicalAdmission()) {
+            admitPrepared();
+            return;
+        }
         navigationReport_ = plan_->advance(settings_.searchExpansionsPerTick);
         if (navigationReport_.phase == NavigationPhase::ready)
             found();

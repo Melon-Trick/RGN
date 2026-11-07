@@ -418,6 +418,168 @@ void curveEdits() {
     finish(journey);
     require(journey.phase() == JourneyPhase::arrived, "the edited chain reaches observed arrival");
 }
+JourneySettings mixedSmoothing() {
+    auto options = defaultMixedJourneySettings();
+    options.smoothing =
+        curveSelection({smoothingAlgorithms::gradientDescent, smoothingAlgorithms::catmullRom})
+            .smoothing;
+    options.smoothing.enabled = true;
+    options.smoothing.models = {"rgn.flight"};
+    return options;
+}
+void mixedChain() {
+    auto fixture = defaultMixedPreview();
+    fixture.obstacles.push_back(*Aabb::fromCorners({7, 2.5, -1}, {9, 5.5, 1}));
+    auto options = mixedSmoothing();
+    auto geometry = scene(fixture);
+    auto canonicalSettings = options;
+    canonicalSettings.smoothing.enabled = false;
+    auto& memory = *std::pmr::new_delete_resource();
+    SceneJourney canonical(geometry, {ground, volume}, canonicalSettings, {1}, memory);
+    SceneJourney smoothed(geometry, {ground, volume}, options, {1}, memory);
+    require(canonical.plan() && smoothed.plan(), "both mixed plans start");
+    ready(canonical);
+    ready(smoothed);
+    const auto proposal = smoothed.report();
+    require(proposal.smoothing && proposal.smoothing->accepted(), "mixed chain admitted");
+    const auto& stats = proposal.smoothing->report.statistics;
+    std::printf("mixed chain phases=%zu passes=%zu reshapes=%zu rejected=%zu\n",
+                proposal.proposal->phases,
+                stats.completedPasses,
+                stats.reshapes,
+                stats.rejectedReshapes);
+    require(stats.completedPasses == 2 && stats.reshapes > 0,
+            "ordered mixed chain reshapes flight");
+    const auto expected = canonical.view().prediction;
+    const auto actual = smoothed.view().prediction;
+    require(expected.size() == actual.size() && !smoothed.view().observation.owner,
+            "reshaping preserves the phase count and does not actuate");
+    bool flightChanged = false;
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        require(expected[i].model == actual[i].model, "the ordered movement models stay intact");
+        const bool changed = expected[i].from != actual[i].from || expected[i].to != actual[i].to;
+        if (actual[i].model == 3)
+            flightChanged |= changed;
+        else
+            require(!changed, "ground and transfer samples are unchanged");
+    }
+    require(flightChanged, "the accepted proposal shows a reshaped flight");
+    finish(canonical);
+    require(canonical.phase() == JourneyPhase::arrived, "the canonical detour remains executable");
+    const auto& from = options.mixed->ports.front();
+    const auto& to = options.mixed->ports.back();
+    std::optional<SourceRevision> owner;
+    bool leftSupport = false, reachedAirExit = false, received = false;
+    for (unsigned tick = 0; tick < 10000 && smoothed.phase() != JourneyPhase::arrived; ++tick) {
+        smoothed.step();
+        const auto observation = smoothed.view().observation;
+        if (smoothed.phase() == JourneyPhase::failed)
+            std::fprintf(stderr,
+                         "smoothed: %.*s issue=%d movement=%d phase=%zu tick=%u\n",
+                         int(smoothed.problem().size()),
+                         smoothed.problem().data(),
+                         int(smoothed.report().execution.issue),
+                         int(smoothed.report().execution.movement),
+                         smoothed.report().command ? smoothed.report().command->phase : 0,
+                         tick);
+        require(smoothed.phase() != JourneyPhase::failed
+                    && smoothed.report().execution.issue == ExecutionIssue::none,
+                "mixed guide executes with applied receipts");
+        if (observation.owner) {
+            if (!owner)
+                owner = observation.owner;
+            require(observation.owner == owner && smoothed.report().command
+                        && smoothed.report().command->execution == owner,
+                    "the command and observed receipt use one execution authority");
+        }
+        if ((observation.state.position - (fixture.origin + from.airborne)).length()
+            <= options.execution.positionTolerance)
+            leftSupport |= !observation.state.support
+                           && (observation.state.velocity - from.departureVelocity).length()
+                                  <= options.execution.velocityTolerance;
+        if ((observation.state.position - (fixture.origin + to.airborne)).length()
+            <= options.execution.positionTolerance)
+            reachedAirExit |= !observation.state.support
+                              && (observation.state.velocity + to.departureVelocity).length()
+                                     <= options.execution.velocityTolerance;
+        if ((observation.state.position - (fixture.origin + to.supported)).length()
+            <= options.execution.positionTolerance)
+            received |= observation.state.support == MovementSupport{2}
+                        && observation.state.velocity.y == 0;
+    }
+    const auto arrival = smoothed.view().observation;
+    require(smoothed.phase() == JourneyPhase::arrived && owner && leftSupport && reachedAirExit
+                && received && !arrival.owner && arrival.state.support
+                && arrival.state.velocity.length() <= options.execution.velocityTolerance
+                && (arrival.state.position - (fixture.origin + fixture.goal)).length()
+                       <= options.execution.positionTolerance
+                && arrival.time == canonical.view().observation.time
+                && smoothed.report().proposal->revision == proposal.proposal->revision,
+            "the modified proposal reaches the same supported destination through both ports");
+}
+void mixedRefusal() {
+    auto geometry = scene(defaultMixedPreview());
+    auto options = mixedSmoothing();
+    options.smoothing.settings.maximumOutputBytes = 0;
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "mixed bounded plan starts");
+    ready(journey);
+    const auto report = journey.report();
+    const auto initial = journey.view().observation;
+    require(journey.awaitingCanonicalAdmission() && report.proposal && report.smoothing
+                && report.smoothing->report.status == MovementStatus::memoryLimit
+                && !report.smoothing->committed
+                && report.proposal->revision == report.smoothing->report.input && !report.playing
+                && !report.command && report.physicalWork == 0 && !initial.owner,
+            "the quota refusal retains the canonical guide without giving it authority");
+    journey.frame(options.physicalStep);
+    require(journey.awaitingCanonicalAdmission() && journey.view().observation.time == initial.time,
+            "an idle frame cannot implicitly admit the canonical guide");
+    require(journey.request(JourneyAction::step), "the caller explicitly chooses the guide");
+    journey.frame(0);
+    require(journey.phase() == JourneyPhase::ready && !journey.awaitingCanonicalAdmission()
+                && journey.report().proposal->revision == report.proposal->revision
+                && !journey.report().command && !journey.view().prediction.empty(),
+            "the explicit choice admits precisely the retained guide before movement");
+    finish(journey);
+    require(journey.phase() == JourneyPhase::arrived, "the canonical guide remains executable");
+
+    require(journey.plan(true), "a second canonical guide is prepared for the return");
+    ready(journey);
+    require(journey.awaitingCanonicalAdmission(), "the return also waits for admission");
+    const auto oldScene = geometry.revision();
+    const auto before = journey.view().observation;
+    require(journey.requestEdit(geometry.definition(), options), "scene publication requested");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::published && geometry.revision() != oldScene
+                && journey.phase() == JourneyPhase::idle && !journey.report().proposal,
+            "publishing the scene retires the unadmitted guide from the old revision");
+    journey.play();
+    journey.frame(options.physicalStep);
+    require(!journey.report().command && journey.view().observation.state == before.state
+                && journey.view().observation.time == before.time,
+            "the retired guide cannot actuate in the new revision");
+}
+void mixedPermissions() {
+    auto geometry = scene(defaultMixedPreview());
+    const auto options = mixedSmoothing();
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "mixed initial plan starts");
+    ready(journey);
+    const auto previous = journey.report().proposal->revision;
+    auto unsafe = options;
+    unsafe.smoothing.models.emplace_back("rgn.transfer");
+    require(!journey.requestEdit(geometry.definition(), unsafe)
+                && journey.editReport().phase == EditPhase::refused
+                && journey.editReport().issue == EditIssue::settings
+                && journey.phase() == JourneyPhase::ready
+                && journey.report().proposal->revision == previous
+                && journey.settings().smoothing.models == options.smoothing.models
+                && !journey.view().observation.owner,
+            "the profile cannot grant smoothing authority over transfers");
+}
 void resources() {
     for (bool flight : {false, true}) {
         auto geometry = scene(definition(flight));
@@ -506,6 +668,12 @@ int main(int argc, char** argv) {
             curvePermissions();
         else if (category == "curve-edits")
             curveEdits();
+        else if (category == "mixed-chain")
+            mixedChain();
+        else if (category == "mixed-refusal")
+            mixedRefusal();
+        else if (category == "mixed-permissions")
+            mixedPermissions();
         else
             throw std::runtime_error("unknown Studio smoothing category");
         std::printf("studio smoothing %s: passed\n", argv[1]);

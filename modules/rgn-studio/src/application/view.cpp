@@ -1,6 +1,7 @@
 // Adapted UI composition from the former RGN Studio; see licenses/LEGACY_MIT_LICENSE.
 #include "view.h"
 #include "scene/preview.h"
+#include "simulation/movement_descriptions.h"
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <rgn/version.h>
@@ -68,9 +69,12 @@ void countInput(const char* label, std::size_t& value) {
 }
 void movementPermissionsInput(const NavigationConfiguration& configuration,
                               const char* label,
-                              std::vector<std::string>& models) {
+                              std::vector<std::string>& models,
+                              std::string_view protectedModel = {}) {
     for (const auto& movement : configuration.movements()) {
         const auto key = movement.entry->key();
+        if (key == protectedModel)
+            continue;
         const auto found = std::find(models.begin(), models.end(), key);
         bool allowed = found != models.end();
         ImGui::PushID(key.data(), key.data() + key.size());
@@ -142,7 +146,8 @@ void smoothingSelectionInput(SmoothingSettings& settings) {
     ImGui::EndDisabled();
 }
 void smoothingInput(JourneySmoothingSettings& smoothing,
-                    const NavigationConfiguration& configuration) {
+                    const NavigationConfiguration& configuration,
+                    std::string_view protectedModel) {
     ImGui::Checkbox("Lissage physique", &smoothing.enabled);
     if (!ImGui::TreeNode("Configuration du lissage"))
         return;
@@ -170,7 +175,8 @@ void smoothingInput(JourneySmoothingSettings& smoothing,
     }
     if (ImGui::TreeNode("Permissions du lissage")) {
         ImGui::Checkbox("Autoriser le remodelage des noeuds", &smoothing.allowReshape);
-        movementPermissionsInput(configuration, "Autoriser au lissage", smoothing.models);
+        movementPermissionsInput(
+            configuration, "Autoriser au lissage", smoothing.models, protectedModel);
         ImGui::TreePop();
     }
     if (ImGui::TreeNode("Quotas du lissage")) {
@@ -668,8 +674,10 @@ ViewCommand Workspace::draw(const Frame& frame) {
             ImGui::Checkbox("Reprendre le groupe apres deviation",
                             &draftSettings_.resumeAfterDeviation);
         } else {
+            smoothingInput(draftSettings_.smoothing,
+                           journey_.configuration(),
+                           mixed ? simulation::demonstration::keys::transfer : std::string_view{});
             ImGui::BeginDisabled(mixed);
-            smoothingInput(draftSettings_.smoothing, journey_.configuration());
             ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
             ImGui::BeginDisabled(report.external.has_value());
             ImGui::Checkbox("Reprendre apres deviation", &draftSettings_.resumeAfterDeviation);
@@ -686,7 +694,6 @@ ViewCommand Workspace::draw(const Frame& frame) {
                 ImGui::EndCombo();
             }
             scalarInput("Vitesse preferee maximale", following.steering.maximumSpeed);
-            ImGui::EndDisabled();
             scalarInput("Acceleration preferee maximale", following.steering.maximumAcceleration);
             scalarInput("Rayon d'arrivee", following.steering.arrivalRadius);
             scalarInput("Rayon de ralentissement", following.steering.slowingRadius);
@@ -713,6 +720,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                 countInput("Octets de resolution", draftSettings_.profile.maximumFollowingBytes);
                 ImGui::TreePop();
             }
+            ImGui::EndDisabled();
             ImGui::TextWrapped(
                 "Applique au prochain plan apres publication de l'edition. Les mouvements autorises viennent du profil hote.");
         }
