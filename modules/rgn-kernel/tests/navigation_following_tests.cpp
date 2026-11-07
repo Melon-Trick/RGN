@@ -3122,6 +3122,117 @@ void scheduleSimultaneous() {
     checkOutcome(unknown, SearchStatus::missingData);
 }
 
+void scheduleSubgroups() {
+    struct Oracle final : CoordinationScheduleWorld {
+        SourceRevision version{92, 1};
+        bool blockSubgroups{};
+        SourceRevision revision() const noexcept override {
+            return version;
+        }
+        SlotStatus exhaustionStatus() const noexcept override {
+            return SlotStatus::ready;
+        }
+        CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext&) override {
+            return {SlotStatus::ready,
+                    !(slot.moves(0) && slot.moves(1))
+                        && (!blockSubgroups
+                            || !std::holds_alternative<CoordinationSubgroup>(slot.advance))};
+        }
+    } oracle;
+    constexpr std::array<std::uint64_t, 3> legs{1, 1, 2};
+    constexpr std::array groups{CoordinationSubgroup{0b101}};
+    CoordinationScheduleSettings options{0, Corridor::duration, 0, legs.size(), 2, true};
+    WorkBudget work(credits);
+    rgn_tests::TrackingResource memory;
+    std::array<SearchPathStep, 3> path;
+    auto baseline = CoordinationSchedule::build(oracle, legs, options, {94, 1}, work);
+    require(
+        baseline.schedule
+            && chooseSlots(*baseline.schedule, searchAlgorithms::aStar, work, memory, path).status
+                   == SearchStatus::noPath,
+        "all or one cannot advance the long route in both available slots");
+    options.subgroups = groups;
+    auto built = CoordinationSchedule::build(oracle, legs, options, {94, 2}, work);
+    require(built.schedule.has_value(), "build with an explicit subgroup");
+    for (const auto strategy : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+        const auto report = chooseSlots(*built.schedule, strategy, work, memory, path);
+        require(report.status == SearchStatus::found && report.cost == 2,
+                "configured subgroup allows completion in two slots");
+        std::array<std::uint64_t, 3> progress{};
+        const auto slot = built.schedule->readSlot(report, path, 0, progress, work);
+        require(slot.slot && slot.slot->moves(0) && !slot.slot->moves(1) && slot.slot->moves(2)
+                    && !slot.slot->holds() && !slot.slot->movingMember(),
+                "the decoded subgroup keeps the exact movers and hold");
+        const auto next = built.schedule->readSlot(report, path, 1, progress, work);
+        require(next.slot && !next.slot->moves(0) && next.slot->moves(1) && next.slot->moves(2)
+                    && progress == std::array<std::uint64_t, 3>{1, 0, 1},
+                "the remaining members can use the standard joint action");
+        const auto genuine = path[2].action;
+        path[2].action = path[1].action;
+        progress.fill(99);
+        require(built.schedule->readSlot(report, path, 1, progress, work).status
+                        == SlotStatus::invalid
+                    && progress == std::array<std::uint64_t, 3>{99, 99, 99},
+                "a subgroup containing a finished member cannot write decoded progress");
+        path[2].action = genuine;
+        auto stale = report;
+        ++stale.revision.revision;
+        WorkBudget shortDecode(legs.size());
+        require(built.schedule->readSlot(stale, path, 0, progress, work).status == SlotStatus::stale
+                    && built.schedule->readSlot(report, path, 0, progress, shortDecode).status
+                           == SlotStatus::workLimit
+                    && progress == std::array<std::uint64_t, 3>{99, 99, 99},
+                "stale and over-budget subgroup replay keep caller storage unchanged");
+    }
+    oracle.blockSubgroups = true;
+    ++oracle.version.revision;
+    auto blocked = CoordinationSchedule::build(oracle, legs, options, {94, 3}, work);
+    require(
+        blocked.schedule
+            && chooseSlots(*blocked.schedule, searchAlgorithms::aStar, work, memory, path).status
+                   == SearchStatus::noPath,
+        "the host can refuse the subgroup's complete physical slot");
+}
+
+void scheduleSubgroupLimits() {
+    SlotOracle oracle;
+    constexpr std::array<std::uint64_t, 3> legs{1, 1, 2};
+    constexpr std::array groups{CoordinationSubgroup{0b101}};
+    CoordinationScheduleSettings options{0, Corridor::duration, 0, legs.size(), 2, true};
+    WorkBudget work(credits);
+    for (const auto mask : {0b001u, 0b111u, 0b1001u}) {
+        const std::array invalid{CoordinationSubgroup{mask}};
+        options.subgroups = invalid;
+        require(CoordinationSchedule::build(oracle, legs, options, {94, 1}, work).status
+                    == SlotStatus::invalid,
+                "a subgroup must contain a proper subset of at least two known members");
+    }
+    constexpr std::array duplicates{groups.front(), groups.front()};
+    options.subgroups = duplicates;
+    require(CoordinationSchedule::build(oracle, legs, options, {94, 1}, work).status
+                == SlotStatus::invalid,
+            "duplicate masks cannot alias distinct actions");
+    options.subgroups = groups;
+    WorkBudget shortBuild(legs.size());
+    require(CoordinationSchedule::build(oracle, legs, options, {94, 1}, shortBuild).status
+                == SlotStatus::workLimit,
+            "the explicit list is charged before validation");
+    auto built = CoordinationSchedule::build(oracle, legs, options, {94, 1}, work);
+    struct Sink final : SearchTransitionSink {
+        bool offer(const SearchTransition&) override {
+            ++offered;
+            return true;
+        }
+        std::size_t offered{};
+    } sink;
+    WorkBudget shortExpansion(2 * legs.size() + 2);
+    rgn_tests::TrackingResource memory;
+    WorkContext context{shortExpansion, memory};
+    require(built.schedule && built.schedule->expand({0}, sink, context) == SlotStatus::workLimit
+                && oracle.checked == 1 && !sink.offered && !memory.live,
+            "a subgroup cannot call the host after its decode budget is refused");
+}
+
 void schedulePrefix() {
     struct Oracle final : CoordinationScheduleWorld {
         bool onlyHold{};
@@ -3368,6 +3479,10 @@ int main(int argc, char** argv) {
             scheduleEpochs();
         else if (c == "schedule-simultaneous")
             scheduleSimultaneous();
+        else if (c == "schedule-subgroups")
+            scheduleSubgroups();
+        else if (c == "schedule-subgroup-limits")
+            scheduleSubgroupLimits();
         else if (c == "schedule-prefix")
             schedulePrefix();
         else if (c == "schedule-replay-stale")

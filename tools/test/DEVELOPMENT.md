@@ -1425,6 +1425,12 @@ Rejouer les quatre catégories `rolling-detail-*` sous ASan
 et UBSan. Lancer `--scenario regional-passage-availability
 --simulation-delta 0.125 --frames 288` en Ground et Volume.
 
+Pour T51, reconstruire `rgn.navigation-following-contracts`
+et cibler `^rgn[.]coordination-schedule-`. Pour Studio, garder
+le filtre et les cibles de T47. Rejouer `schedule-subgroups`
+et `schedule-subgroup-limits` dans `rgn.navigation-following-sanitized`,
+puis `subgroup` dans `rgn.studio-coordinated-sanitized`.
+
 Pour T50, garder le filtre et les cibles Studio de T47.
 Rejouer les cinq catégories `three-*` dans
 `rgn.studio-coordinated-sanitized` sous Linux. Les scénarios

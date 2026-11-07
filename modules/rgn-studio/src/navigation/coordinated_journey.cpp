@@ -2,7 +2,6 @@
 #include "coordinated_journey.h"
 #include "detail/candidate_trace.h"
 #include "simulation/force_group.h"
-#include <rgn/planning/coordination_schedule.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <cmath>
@@ -149,9 +148,9 @@ struct CoordinatedJourney::Host {
          JourneySettings settings,
          CoordinatedJourneySettings options,
          std::pmr::memory_resource& memory)
-        : scene(scene), settings(std::move(settings)), options(options), memory(memory),
+        : scene(scene), settings(std::move(settings)), options(std::move(options)), memory(memory),
           configuration(resolve(scene, this->settings)), worlds(makeWorlds(scene, this->settings)),
-          group(options.separation), hosts(&memory) {
+          group(this->options.separation), hosts(&memory) {
         // Reserve once so the group and each host retain stable addresses.
         hosts.reserve(worlds.size());
         for (std::size_t i = 0; i < worlds.size(); ++i) {
@@ -489,7 +488,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                                                   members,
                                                   options.maximumSlots,
                                                   options.simultaneous,
-                                                  options.rolling},
+                                                  options.rolling,
+                                                  options.subgroups},
                                                  {9, ++host.calendars},
                                                  planning);
         if (!built.schedule) {
@@ -870,7 +870,7 @@ CoordinatedJourney::CoordinatedJourney(PreviewScene& scene,
                                        JourneySettings settings,
                                        CoordinatedJourneySettings options,
                                        std::pmr::memory_resource& memory)
-    : host_(std::make_unique<Host>(scene, std::move(settings), options, memory)) {}
+    : host_(std::make_unique<Host>(scene, std::move(settings), std::move(options), memory)) {}
 CoordinatedJourney::~CoordinatedJourney() = default;
 bool CoordinatedJourney::plan(bool reverse) {
     if (!released() || (attempt_ && attempt_->state.phase == JourneyPhase::planning))

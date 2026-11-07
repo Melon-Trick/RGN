@@ -10473,6 +10473,11 @@ Le rejeu et Studio choisissent chaque trajet ou maintien avec la même
 question d'appartenance au créneau. Les passages régionaux continuent
 de demander un seul membre par transfert.
 
+Le [lot T51](studio.md#studio-bounded-subgroups) étend cette API
+avec une liste optionnelle de sous-groupes sous la même révision.
+Le calendrier facture leur validation et leur expansion au grant
+existant. Le résultat conserve les membres exacts jusqu'au rejeu.
+
 Le nombre de phases restantes du plus long trajet borne le coût
 en créneaux. Si la borne atteint l'horizon, une avance individuelle
 qui ne la réduit pas est écartée avant la preuve physique. La source

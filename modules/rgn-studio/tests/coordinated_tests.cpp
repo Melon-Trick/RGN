@@ -818,6 +818,104 @@ void threeAgents(std::string_view mode) {
     require(memory.resident() == sceneBytes, "settled pilot returns its tracked allocations");
 }
 
+void subgroupJourney() {
+    Scene fixture;
+    fixture.definition.spawn = {4, 4, 8};
+    fixture.definition.goal = {12, 4, 8};
+    fixture.scene =
+        PreviewScene(fixture.definition, {fixture.ground, fixture.volume}, {1, 2}, fixture.memory);
+    fixture.profile.volume->generationDistance = 9;
+    auto options = fixture.settings;
+    options.secondSpawn = {8, 4, 4};
+    options.secondGoal = {8, 4, 12};
+    options.third = CoordinationEndpoints{{2, 8, 8}, {14, 8, 8}};
+    options.maximumSlots = 3;
+    options.simultaneous = true;
+    options.neighbors.maximumActors = 3;
+    options.neighbors.maximumLeafActors = 3;
+    options.separation.maximumMembers = 3;
+    options.separation.maximumNeighbors = 3;
+    const auto equal = [](const auto& left, const auto& right) {
+        return left.body.value == right.body.value && left.source == right.source
+               && left.version == right.version && left.time == right.time
+               && left.state == right.state && left.owner == right.owner;
+    };
+    for (const bool subgroup : {false, true}) {
+        if (subgroup)
+            options.subgroups = {{0b101}};
+        QuotaResource memory{8 * 1024 * 1024, fixture.memory};
+        CoordinatedJourney journey(fixture.scene, fixture.profile, options, memory);
+        prepare(journey);
+        const auto planned = journey.report();
+        require(planned.phase == JourneyPhase::ready && journey.prepared(0) && journey.prepared(1)
+                    && journey.prepared(2) && journey.prepared(0)->phases().size() == 1
+                    && journey.prepared(1)->phases().size() == 1
+                    && journey.prepared(2)->phases().size() == 2,
+                "two intersecting single phases and one separated two-phase route");
+        bool held{}, delayed{};
+        for (unsigned tick = 0; tick < 256 && journey.phase() != JourneyPhase::arrived; ++tick) {
+            const auto before = journey.report();
+            const bool withhold = subgroup && !delayed && !before.settledSlots
+                                  && before.phase == JourneyPhase::executing;
+            if (withhold)
+                require(journey.deferNextReceipt(2), "delay the moving subgroup member's receipt");
+            journey.step();
+            const auto observed = journey.report();
+            require(observed.phase != JourneyPhase::failed, "three physical traces are admitted");
+            if (subgroup && !observed.settledSlots && observed.phase == JourneyPhase::executing) {
+                require(observed.moving[0] && !observed.moving[1] && observed.moving[2]
+                            && observed.observations[1].state == planned.observations[1].state,
+                        "the subgroup advances and the omitted member holds");
+                held = held
+                       || (observed.observations[0].state.velocity != Vec3{}
+                           && observed.observations[2].state.velocity != Vec3{});
+            }
+            for (std::size_t i = 0; i < observed.memberCount; ++i) {
+                require(observed.observations[i].time == observed.observations[0].time,
+                        "the subgroup and the holding body share the clock");
+                for (std::size_t j = 0; j < i; ++j)
+                    require((observed.observations[i].state.position
+                             - observed.observations[j].state.position)
+                                    .length()
+                                > 1.55,
+                            "every observed pair stays separated");
+            }
+            if (withhold) {
+                require(observed.receipts[2]
+                            && observed.receipts[2]->status == ExecutionReceiptStatus::unknown,
+                        "the subgroup receipt can be delayed independently");
+                journey.step();
+                const auto waiting = journey.report();
+                require(waiting.physicalWork == observed.physicalWork
+                            && waiting.settledSlots == observed.settledSlots
+                            && journey.deliverDeferredReceipt(),
+                        "the pending receipt prevents further group work");
+                journey.step();
+                const auto settled = journey.report();
+                for (std::size_t i = 0; i < observed.memberCount; ++i)
+                    require(equal(waiting.observations[i], observed.observations[i])
+                                && equal(settled.observations[i], observed.observations[i]),
+                            "receipt replay preserves all three observations");
+                delayed = true;
+            }
+        }
+        const auto result = journey.report();
+        require(result.phase == JourneyPhase::arrived && journey.released()
+                    && result.settledSlots == (subgroup ? 2 : 3) && (!subgroup || (held && delayed))
+                    && result.observations[0].state.position == fixture.definition.goal
+                    && result.observations[1].state.position == options.secondGoal
+                    && result.observations[2].state.position == options.third->goal,
+                "both calendars confirm the same goals with different slot counts");
+        std::printf("subgroup=%d slots=%zu nav=%llu host=%llu peak_window=%zu peak=%zu\n",
+                    subgroup,
+                    result.settledSlots,
+                    static_cast<unsigned long long>(result.planningWork),
+                    static_cast<unsigned long long>(result.physicalWork),
+                    result.peakWindowBytes,
+                    memory.peak());
+    }
+}
+
 void blocked(bool simultaneous = false, bool rolling = false) {
     Scene scene;
     scene.settings.simultaneous = simultaneous;
@@ -1109,6 +1207,8 @@ int main(int argc, char** argv) {
             blocked(true, true);
         else if (mode.starts_with("three-"))
             threeAgents(mode);
+        else if (mode == "subgroup")
+            subgroupJourney();
         else if (mode == "ground-interruption")
             groundCrossing(true);
         else if (mode == "ground-refusals")

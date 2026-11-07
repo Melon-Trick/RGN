@@ -294,6 +294,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
           physical{physics, memory}, scratch(&memory) {
         if (scene.definition().domain == SceneDomain::mixed || scene.definition().origin != Vec3{}
             || !model || !options.maximumSlots || options.population.horizon < demo.phaseDuration
+            || !options.subgroups.empty()
             || (options.simultaneous && delivery != RegionalPassageDelivery::normal
                 && delivery != RegionalPassageDelivery::unknownOnce
                 && delivery != RegionalPassageDelivery::closeJointPort

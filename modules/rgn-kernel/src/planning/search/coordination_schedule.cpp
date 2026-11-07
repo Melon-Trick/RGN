@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/coordination_schedule.h>
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -26,6 +27,26 @@ bool validInterval(double begin,
 std::uint64_t
 slotBound(std::uint64_t accumulated, std::uint64_t remaining, bool simultaneous) noexcept {
     return simultaneous ? std::max(accumulated, remaining) : accumulated + remaining;
+}
+std::uint64_t subgroupDelta(std::span<const std::uint64_t> legs,
+                            std::uint64_t packed,
+                            CoordinationSubgroup subgroup) noexcept {
+    std::uint64_t delta = 0, place = 1;
+    bool outsideUnfinished = false;
+    for (const auto count : legs) {
+        const bool unfinished = packed % (count + 1) < count;
+        if (subgroup.mask & 1) {
+            if (!unfinished)
+                return 0;
+            delta += place;
+        } else {
+            outsideUnfinished |= unfinished;
+        }
+        subgroup.mask >>= 1;
+        packed /= count + 1;
+        place *= count + 1;
+    }
+    return outsideUnfinished ? delta : 0;
 }
 } // namespace
 
@@ -57,6 +78,21 @@ CoordinationScheduleBuild CoordinationSchedule::build(CoordinationScheduleWorld&
         return {Status::numericRange, {}};
     if (!work.consume(legs.size()))
         return {Status::workLimit, {}};
+    if (!settings.subgroups.empty()) {
+        if (!settings.simultaneous || legs.size() > std::numeric_limits<std::uint64_t>::digits)
+            return {Status::invalid, {}};
+        if (settings.subgroups.size() > maximumId - legs.size() - 1)
+            return {Status::numericRange, {}};
+        if (!work.consume(settings.subgroups.size()))
+            return {Status::workLimit, {}};
+        const auto full = maximumId >> (std::numeric_limits<std::uint64_t>::digits - legs.size());
+        std::uint64_t previous = 0;
+        for (const auto group : settings.subgroups) {
+            if (group.mask <= previous || group.mask >= full || std::popcount(group.mask) < 2)
+                return {Status::invalid, {}};
+            previous = group.mask;
+        }
+    }
 
     // For A members, mixed-radix validation costs O(A) time and O(1)
     // scratch. IDs include time even when no member moves. No Cartesian
@@ -122,7 +158,9 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
         return {Status::stateLimit, {}};
     const auto from = path[index].state.value;
     const auto& next = path[index + 1];
-    const auto lastAction = static_cast<std::uint64_t>(legs_.size()) + settings_.simultaneous;
+    const auto jointAction = static_cast<std::uint64_t>(legs_.size()) + 1;
+    const auto lastAction = static_cast<std::uint64_t>(legs_.size()) + settings_.simultaneous
+                            + settings_.subgroups.size();
     if (from / width_ != index || goal(index, from % width_) || !next.action
         || next.action->value > lastAction)
         return {Status::invalid, {}};
@@ -137,7 +175,14 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
     auto target = from + width_;
     CoordinationAdvance advance;
     const auto action = next.action->value;
-    if (action > legs_.size()) {
+    if (action > legs_.size() && action != jointAction) {
+        const auto group = settings_.subgroups[action - jointAction - 1];
+        const auto delta = subgroupDelta(legs_, from % width_, group);
+        if (!delta)
+            return {Status::invalid, {}};
+        target += delta;
+        advance = group;
+    } else if (action > legs_.size()) {
         auto packed = from % width_;
         std::uint64_t place = 1;
         std::size_t unfinished = 0;
@@ -215,13 +260,15 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
         return Status::workLimit;
 
     // A member counts use O(A) decode work and scratch per expansion.
-    // At most A+2 choices share that scratch, excluding the host proof
-    // and the sink. Nothing is retained per edge or in the source.
+    // The A+2 standard choices and S configured subgroups share that
+    // scratch. Subgroup decoding costs O(A) per proposal, separately
+    // charged from the host proof. No extra state is retained per edge.
     std::pmr::vector<std::uint64_t> progress(legs_.size(), &context.memory);
     auto remainder = packed;
     std::uint64_t remaining = 0;
     std::uint64_t jointDelta = 0, place = 1;
     std::size_t unfinished = 0, longestRoutes = 0;
+    std::uint64_t longestMask = 0;
     for (std::size_t member = 0; member < legs_.size(); ++member) {
         progress[member] = remainder % (legs_[member] + 1);
         remainder /= legs_[member] + 1;
@@ -233,6 +280,12 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
                 longestRoutes = 1;
             else if (left == remaining)
                 ++longestRoutes;
+            if (!settings_.subgroups.empty()) {
+                if (left > remaining)
+                    longestMask = 0;
+                if (left >= remaining)
+                    longestMask |= std::uint64_t{1} << member;
+            }
         }
         remaining = slotBound(remaining, left, settings_.simultaneous);
         place *= legs_[member] + 1;
@@ -270,6 +323,22 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
     // routes. This avoids proofs for impossible edges with O(1) extra state.
     const bool tight =
         !settings_.progressingPrefix && settings_.simultaneous && remaining == available;
+    for (std::size_t i = 0; unfinished > 2 && i < settings_.subgroups.size(); ++i) {
+        if (!context.work.consume(1))
+            return Status::workLimit;
+        const auto group = settings_.subgroups[i];
+        if (tight && (group.mask & longestMask) != longestMask)
+            continue;
+        if (!context.work.consume(legs_.size()))
+            return Status::workLimit;
+        const auto delta = subgroupDelta(legs_, packed, group);
+        if (delta
+            && !emit(group,
+                     next + delta,
+                     {static_cast<std::uint64_t>(legs_.size()) + 2 + i},
+                     std::popcount(group.mask)))
+            return status;
+    }
     place = 1;
     for (std::size_t member = 0; member < legs_.size(); ++member) {
         const auto left = legs_[member] - progress[member];

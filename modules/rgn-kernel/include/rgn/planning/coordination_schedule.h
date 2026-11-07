@@ -4,10 +4,15 @@
 #include <variant>
 
 namespace rgn {
-// Hold, single member, or advance every unfinished member. The last
-// alternative borrows the immutable leg counts for this schedule.
+// Bit i selects member i in an explicitly proposed simultaneous subgroup.
+struct CoordinationSubgroup {
+    std::uint64_t mask;
+};
+
+// Hold, single member, advance every unfinished member, or a subgroup.
+// The span alternative borrows the immutable leg counts for this schedule.
 using CoordinationAdvance =
-    std::variant<std::monostate, std::size_t, std::span<const std::uint64_t>>;
+    std::variant<std::monostate, std::size_t, std::span<const std::uint64_t>, CoordinationSubgroup>;
 
 struct CoordinationSlot {
     std::uint64_t index;
@@ -22,6 +27,9 @@ struct CoordinationSlot {
     [[nodiscard]] bool moves(std::size_t member) const noexcept {
         if (const auto* single = std::get_if<std::size_t>(&advance))
             return member == *single;
+        if (const auto* group = std::get_if<CoordinationSubgroup>(&advance))
+            return member < progress.size() && member < 64
+                   && (group->mask & (std::uint64_t{1} << member)) != 0;
         const auto* legs = std::get_if<std::span<const std::uint64_t>>(&advance);
         return legs && member < progress.size() && member < legs->size()
                && progress[member] < (*legs)[member];
@@ -59,6 +67,10 @@ struct CoordinationScheduleSettings {
     std::uint64_t maximumSlots;
     bool simultaneous{};
     bool progressingPrefix{};
+    // Optional sorted, distinct proper subsets of at least two members.
+    // Caller-owned and immutable for the schedule lifetime. The explicit
+    // list bounds proposals per expansion; validation and search charge work.
+    std::span<const CoordinationSubgroup> subgroups{};
 };
 struct CoordinationScheduleBuild;
 struct CoordinationSlotRead {
@@ -69,6 +81,7 @@ struct CoordinationSlotRead {
 // Implicit schedule of ordered legs. Start at state zero. Action zero is a
 // joint hold; member i uses action i+1. Simultaneous mode adds one action
 // (member count + 1) advancing all unfinished members, if at least two remain.
+// Further actions identify configured subgroups in list order.
 // Complete mode minimizes slot count. Prefix mode also accepts a nonempty
 // advance at the horizon and ranks it by G+1 minus advances per slot.
 // The shared registry owns search state, frontier,

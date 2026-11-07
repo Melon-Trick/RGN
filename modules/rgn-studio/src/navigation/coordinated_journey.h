@@ -2,6 +2,8 @@
 #pragma once
 #include "journey.h"
 #include <rgn/motion/coordination.h>
+#include <rgn/planning/coordination_schedule.h>
+#include <vector>
 
 namespace rgn::studio {
 struct CoordinationEndpoints {
@@ -20,6 +22,7 @@ struct CoordinatedJourneySettings {
     bool simultaneous{};
     bool rolling{}; // maximumSlots applies to each admitted window.
     std::optional<CoordinationEndpoints> third{};
+    std::vector<CoordinationSubgroup> subgroups{};
 };
 
 struct CoordinatedJourneyReport : CoordinationInspection {

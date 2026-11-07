@@ -472,8 +472,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifient les trajets au-delà de l'horizon d'admission dans une
   scène fermée, sous crédits cumulés. Le [pilote CPU T50](docs/studio.md#studio-three-agent-coordination)
   qualifie trois agents Ground et Volume avec contention, quota
-  et reçu individuel différé. Le choix de sous-groupes simultanés
-  arbitraires reste ouvert. La
+  et reçu individuel différé. Le [sous-groupe T51](docs/studio.md#studio-bounded-subgroups)
+  ajoute des propositions explicites et qualifie l'avance de deux
+  membres pendant le maintien du troisième. La sélection automatique
+  de propositions à grande cardinalité reste ouverte. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)

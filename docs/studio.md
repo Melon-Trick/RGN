@@ -3238,6 +3238,57 @@ sous ASan et UBSan. Le desktop Ground et Volume à deux
 agents confirme les arrivées sous D3D11 et Xvfb. Le formatage
 et le nommage des cinq fichiers C++ modifiés passent.
 
+<a id="studio-bounded-subgroups"></a>
+
+### Sous-groupe simultané sous quota — T51
+
+Le calendrier reçoit une liste explicite de sous-groupes
+triés et distincts. Chaque entrée sélectionne au moins deux
+membres parmi au plus 64 quand cette option est utilisée.
+Les actions historiques gardent leur identifiant. Les actions
+suivantes indexent la liste, empruntée et immuable sous la
+révision du calendrier. Un membre qui a déjà terminé ne
+peut entrer dans un sous-groupe. Lorsque le masque représente
+exactement tous les membres restants, l'action conjointe
+existante suffit.
+
+Pour G membres et S propositions, l'expansion utilise
+O(G) scratch et au plus O(G + S × G) travail de décodage,
+hors preuve physique et recherche. Le grant facture la liste
+à la construction, puis le parcours et le décodage des
+propositions. Aucun ensemble de sous-groupes n'est généré
+automatiquement. Le décodage du créneau retenu réutilise la
+preuve arithmétique et la révision des actions existantes.
+Un refus laisse la progression du consommateur intacte.
+
+Studio possède la configuration, prépare aussi le maintien
+des membres hors masque et publie via la transaction physique
+de groupe. Dans le banc Volume, les agents 1 et 3 avancent
+au premier créneau pendant que le 2 attend. Au second, les
+agents 2 et 3 avancent et le 1 maintient sa position. Le reçu
+du membre 3 est différé pendant le premier créneau. Les trois
+observations restent stables jusqu'à livraison.
+[Standley](https://trevorstandley.com/papers/Standley_AAAI10.pdf) ·
+[Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Politique, même trajet Volume | Créneaux | Crédits navigation | Crédits physiques | Pic fenêtre PMR (o) | Pic PMR suivi (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| T50, tout le groupe ou un membre | 3 | 3 828 | 5 986 | 131 200 | 144 036 |
+| T51, une proposition de sous-groupe | 2 | 2 913 | 4 004 | 131 168 | 144 004 |
+
+Les coûts physiques incluent l'admission, les avances et
+les reçus. Les pics excluent le RSS et le rendu. Le lot
+qualifie un choix explicite de sous-groupe en Volume.
+Les mesures sont identiques sous Windows et Linux. Les 11
+contrats du calendrier et les 85 tests Studio ciblés passent
+sur les deux systèmes. Les deux contrats de sous-groupes et
+le banc Volume passent sous ASan/UBSan Linux. Le formatage et
+le nommage des sept fichiers C++ modifiés sont vérifiés.
+Le corpus exerce l'admission et les reçus, la comparaison de
+coûts, les conflits et les quotas, puis le rejeu et la révision.
+Les scénarios précédents vérifient le chemin par défaut.
+
 <a id="external-force-admission"></a>
 
 ### Commandes physiques face à un voisin indépendant — T21b/D109
