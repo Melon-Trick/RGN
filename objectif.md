@@ -5,71 +5,62 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T40 — Planifier des avances simultanées sous preuve de séparation
+## Tâche courante — T41 — Coordonner des routes au-delà de l'horizon d'admission
 
 ### Contexte et exigences
 
-Le calendrier de coordination prévoit aujourd'hui un seul corps mobile
-par créneau. ForceGroup sait appliquer plusieurs mouvements au même
-instant et vérifier leurs trajectoires continues avant effet. U02 et
-U07 demandent une coordination efficace sous quotas. Deux routes qui
-peuvent avancer ensemble doivent pouvoir partager un créneau, y compris
-quand le plafond de créneaux interdit leur sérialisation.
+Le [calendrier T40](docs/kernel.md#coordination-simultaneous-slots)
+choisit des créneaux simultanés ou individuels pour des trajets déjà
+préparés. Son but reste l'arrivée de tous les corps dans l'horizon.
+Quand une route dépasse cet horizon, le plafond peut refuser même
+une progression locale physiquement admissible. U02, U07 et U08
+demandent une coordination bornée, avec une perspective de longue
+distance. Le conducteur doit pouvoir appliquer une portion sûre,
+régler ses reçus et préparer la suite vers les mêmes buts.
 
-### P01 — Ajouter une proposition simultanée bornée au calendrier existant
+### P01 — Enchaîner des préfixes sous la même intention
 
-Comparer l'énumération de tous les sous-ensembles à une proposition
-groupée explicite, en plus des avances individuelles et du maintien.
-La première a jusqu'à 2^G choix pour G corps. Une avance conjointe
-bornée peut réduire la durée sur les routes compatibles tout en
-gardant un nombre de choix linéaire. Auditer l'encodage des actions,
-le décodage d'un chemin copié et l'heuristique. Le maximum des
-transitions restantes est une borne admissible quand plusieurs
-corps avancent en même temps. Qualifier l'optimalité seulement dans
-l'espace de propositions déclaré.
+Comparer un calendrier global conservé et des fenêtres de recherche
+renouvelées aux jonctions observées. Le premier conserve une recherche
+sur la longueur totale. Une fenêtre borne la recherche mais doit
+distinguer un préfixe utilisable, l'arrivée finale et l'absence de
+progression prouvée. Comparer la projection de sous-routes à une
+recherche native des frontières admissibles du même calendrier.
+Choisir selon la résidence, le traitement des conflits et la
+possibilité de vérifier le chemin copié.
 
-Chaque proposition inclut tous les maintiens et la preuve continue de
-séparation. Une nouvelle observation exige la vérification existante
-avant publication. Le calendrier et le conducteur gardent leur
-propriétaire actuel. Silver motive la coordination espace-temps et
-les attentes. Andreychuk et al. motivent le contrôle continu des
-conflits. Hönig et al. distinguent le plan du règlement réellement
-observé. Le lot reste sur des routes déjà préparées à créneaux communs.
-[Silver](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
-[Andreychuk et al.](https://ijcai.org/proceedings/2019/6) ·
+La fenêtre suivante doit conserver les buts, les progrès réellement
+réglés et les crédits cumulés. Un reçu inconnu garde l'autorité du
+créneau. Les maintiens en frontière et les effets de l'observation
+courante restent soumis aux preuves physiques existantes. Exposer
+la limite de fenêtre dans la configuration. Le banc initial emploie
+les routes préparées de Studio. La résidence totale des routes
+régionales et les garanties de progression pour toute configuration
+gardent leur qualification propre.
+
+Silver décrit la recherche espace-temps bornée par fenêtre. Li et
+al. séparent l'horizon de résolution de la fréquence de replanification.
+Hönig et al. traitent le règlement du mouvement réellement observé.
+Ces références guident le découpage et ne prouvent pas les maintiens,
+les contacts ni les reçus continus de RGN.
+[Silver](https://ocs.aaai.org/Library/AIIDE/2005/aiide05-020.php) ·
+[Li et al.](https://arxiv.org/abs/2005.07371) ·
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
-
-### P02 — Une avance de tous les parcours encore actifs
-
-Le mode simultané propose un seul créneau supplémentaire où chaque
-corps dont la route est inachevée avance d'une phase. Les corps déjà
-arrivés tiennent leur pose. Le créneau est omis si moins de deux
-corps peuvent avancer. Les avances individuelles et le maintien
-conservent leurs identifiants. La nouvelle action est distincte,
-vérifiée sur le chemin copié et n'emprunte que les compteurs de
-phases déjà détenus par le calendrier.
-
-Ce mode est explicite dans le calendrier et dans Studio. Les
-passages régionaux à un seul transfert utilisent le mode sériel.
-Les choix restent linéaires et la preuve vérifie tous les corps.
-Les références de P01 motivent le maintien, le contrôle continu
-et le règlement après observation. L'énumération arbitraire des
-sous-groupes et les durées hétérogènes restent ouvertes.
 
 ### Critères de fin
 
-1. Les routes compatibles avancent réellement ensemble dans le même
-   créneau sous le conducteur Studio. Mesurer les créneaux, le travail
-   et la résidence sur une référence sérialisée comparable.
-2. Exercer un conflit qui conserve une solution sérialisée, un conflit
-   sans solution et une observation ou un budget insuffisant.
-3. Valider les actions copiées et l'équivalence du coût A* et Dijkstra
-   dans le modèle déclaré. Rejouer les tests Ground, Volume, arrêt
-   et reprise directement touchés.
+1. Deux parcours Ground et Volume dépassent leur horizon local et
+   arrivent par plusieurs fenêtres sous la même intention. Exercer
+   une avance simultanée et une attente imposée.
+2. Vérifier les reçus à la jonction, l'interruption, l'observation
+   périmée et un refus de progression ou de quota sans effet.
+3. Mesurer le travail cumulé, le pic des fenêtres et la résidence
+   des routes séparément. Rejouer les régressions directes de T40
+   et de la reprise après déviation.
 
 ### Prochaine action
 
-Auditer les consommateurs de `CoordinationSlot` et le format des actions
-de `CoordinationSchedule`. Préparer une preuve de compatibilité des
-mouvements simultanés et un banc où le plafond de créneaux distingue
-l'avance groupée de la sérialisation.
+Reproduire le refus d'une route compatible avec un horizon court.
+Auditer le choix de but dans `CoordinationSchedule` et le règlement
+d'une frontière dans le conducteur. Définir la sémantique des
+préfixes et la façon de conserver les progrès sans double budget.
