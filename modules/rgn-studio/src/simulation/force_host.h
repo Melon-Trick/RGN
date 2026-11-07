@@ -680,11 +680,19 @@ public:
             }
             return;
         }
-        // A committed descent keeps its proved landing while unsupported.
-        // Other mixed phases brake in the current observed contact regime.
         const auto wasMoving = state_.body.velocity != Vec3{};
-        if (mixed && !state_.body.support
-            && state_.active->candidate().request().terminal.support) {
+        // A committed descent may finish only from its proved state. One
+        // polynomial evaluation is O(1) work and scratch. If an impulse
+        // changed the state, the brake validates a new sweep from observation.
+        bool continueDescent = false;
+        if (mixed && !state_.body.support && state_.active->candidate().request().terminal.support
+            && state_.elapsed < duration) {
+            const auto nominal = state_.motion.sample(state_.elapsed);
+            continueDescent = nominal.position == state_.body.position
+                              && nominal.velocity == state_.body.velocity
+                              && nominal.hostState == state_.body.hostState;
+        }
+        if (continueDescent) {
             continueForStop(step, context);
         } else if (settings_.constraint == ForceConstraint::freeSpace || mixed) {
             if (wasMoving)
