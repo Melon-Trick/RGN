@@ -5,70 +5,63 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T29 — Mesurer la résidence des parcours régionaux simultanés
+## Tâche courante — T30 — Admettre deux trajets régionaux à un passage commun
 
 ### Contexte et exigences
 
-U07–U09 demandent une navigation multi-agent, à longue distance et sous
-budgets explicites. Le [banc D95](docs/kernel.md#regional-route-scale)
-mesure les fenêtres Ground et Volume d'un trajet isolé. Le
-[détour Studio](docs/studio.md#studio-regional-recovery-desktop) vérifie
-la fermeture d'un port et la reprise physique d'un agent. Le budget de
-fenêtre ne décrit pas la mémoire réellement partagée entre plusieurs
-agents. Qualifier d'abord ce point et les effets d'une invalidation
-sélective avant de fixer un objectif de capacité.
+Le [banc T29](docs/kernel.md#shared-regional-residence) mesure deux
+trajets intercalés sur le même atlas. L'ordre de ce banc maintient
+déjà les corps séparés. Il reste à faire décider l'ordre de passage
+par une admission physique dans un goulet commun. U02, U07 et U08
+demandent une composition multi-agent qui conserve les quotas
+régionaux, les mouvements fournis par l'hôte et une autorité par
+corps.
 
-### P01 — Séparer détail commun, état de trajet et admission
+Le curseur régional vérifie son permis de transfert. Le registre
+coordonné règle séparément une preuve et ses effets physiques.
+La proposition de renouvellement régional refuse une coordination
+encore active. Le raccord doit donc spécifier l'ordre de règlement
+et les preuves à conserver à la frontière.
 
-Commencer par des parcours intercalés sur une même topologie Ground ou
-Volume. Le fournisseur existant peut partager les données immuables
-d'une révision. Mesurer leur coût une fois sous un quota partagé, puis
-mesurer les guides, crédits et baux propres à chaque trajet. Un
-changement de région périme uniquement les emprunts qui en dépendent.
-Le provider doit pouvoir signaler la couverture manquante et refuser
-un nouveau chargement lorsque le plafond est atteint. Conserver
-chaque autorité physique et les règles existantes d'admission.
+### P01 — Raccorder la preuve de passage au mouvement observé
 
-Une copie du détail par corps simplifie la durée de vie mais augmente
-la résidence avec la population. Un cache global sans plafond masque
-ce coût. Les recherches intercalées isolent le partage de données.
-Elles ne qualifient la coordination que lorsqu'un test exerce aussi
-l'admission conjointe avec des observations physiques. Le périmètre
-initial reste un corpus contrôlé, sans objectif de débit produit.
-[Botea, Müller et Schaeffer, abstraction de régions](https://www.researchgate.net/publication/228785110_Near_optimal_hierarchical_path-finding_HPA) ·
-[Silver, recherche coopérative fenêtrée](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
-[van den Berg et al., évitement local et hypothèses de couverture](https://gamma-web.iacs.umd.edu/ORCA/)
+Réutiliser la [preuve de coordination](docs/kernel.md#coordination-slot-search)
+et les permis d'exécution pour comparer les programmes préparés.
+Borner l'admission au prochain passage partagé et à ses branches
+de maintien ou de freinage. Le plan régional fournit le prochain
+guide et l'identité de son port. L'autorité et l'hôte confirment
+les effets et la libération. Un reçu inconnu garde le passage
+occupé jusqu'au règlement. Le travail de planning et de physique
+reste débité des grants existants.
 
-### P02 — Mesurer le partage à la frontière du fournisseur
-
-Les sources Ground et Volume incorporent l'identité du corps dans
-leurs demandes de mouvement. Le banc partage le maillage ou le volume
-sparse par révision, avec une source privée par corps sous le quota de
-la fenêtre. Il compare la même construction native avec et sans partage.
-Un fournisseur de test propriétaire du quota partagé sérialise les
-acquisitions et remet les baux aux fenêtres. Aucun partage mutable de
-source ni changement d'API pour cette mesure. Les compteurs distinguent
-les allocations PMR et les contrôles fixes hors PMR. Une table de test
-bornée suffit à mesurer la durée des baux et le refus de quota avant
-d'étudier un cache destiné à la production.
-[Detour, maillage et état de requête](https://recastnav.com/classdtNavMeshQuery.html) ·
-[OpenVDB, arbre et accès à la grille](https://www.openvdb.org/documentation/doxygen/overview.html) ·
-[C++, propriétaires faibles et verrouillage](https://eel.is/c++draft/util.smartptr.weak)
+Une réservation sur la seule géométrie ne couvre pas un corps
+en mouvement ni son repli. Résoudre tout le trajet en espace-temps
+augmenterait l'état et la résidence sans être nécessaire pour ce
+premier passage partagé. Un agent local peut proposer une vitesse,
+mais celle-ci ne suffit pas à admettre le mouvement dans le
+goulet. La première preuve vise deux agents, avec un modèle
+d'arrêt ou d'attente réellement fourni. Les cycles sur plusieurs
+passages et l'échelle de production restent au backlog.
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., exécution à partir d'effets observés](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Fraichard et Asama, possibilité de repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
 
 ### Critères de fin
 
-1. Exercer plusieurs parcours sur les mêmes régions et vérifier
-   l'arrivée physique et la restitution des baux pour chaque corps.
-2. Comparer au banc isolé à longueur et géométrie égales. Séparer
-   données partagées, données privées, travail et pic résident.
-3. Rendre un port indisponible pour un des trajets. Vérifier sa
-   reprise ou son arrêt confirmé et la poursuite du trajet indépendant.
-4. Exercer le plafond partagé et vérifier le refus déterministe,
-   la conservation des baux actifs et leur restitution finale.
+1. Deux corps demandent le même passage. L'admission vérifie
+   l'ordre à partir des trajectoires et confirme les deux arrivées.
+2. Un changement de révision ou un retrait après préparation
+   empêche un transfert périmé. Le freinage observé règle le
+   propriétaire concerné.
+3. Une confirmation inconnue conserve les preuves et les baux
+   nécessaires, sans engager un passage incompatible.
+4. Mesurer séparément les crédits de preuve, la résidence des
+   fenêtres et la mémoire de la coordination sur le banc ciblé.
 
 ### Prochaine action
 
-Auditer le fournisseur synchrone, la durée de vie des vues résidentes
-et les compteurs de D95. Monter le premier banc natif intercalé sur
-les contrats existants, mesurer le partage réel et vérifier quels
-coûts sont actuellement hors PMR avant de modifier un contrat.
+Auditer le point d'admission régional et le permis coordonné.
+Identifier les preuves qu'ils partagent et la durée de vie des
+observations avant de modifier la publication. Construire un
+goulet qui impose un ordre, avec une issue physique de maintien
+déclarée par l'hôte.
