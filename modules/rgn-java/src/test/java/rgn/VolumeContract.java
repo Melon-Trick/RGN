@@ -42,6 +42,7 @@ public final class VolumeContract {
     private static final Vec3 VELOCITY = new Vec3(.25, 0, 0);
     private static final State START = new State(new Vec3(2, 4, 4), VELOCITY, OptionalLong.empty(), 11);
     private static final State GOAL = new State(new Vec3(14, 4, 4), VELOCITY, OptionalLong.empty(), 11);
+    private static final State CENTER = new State(new Vec3(8, 8, 8), ZERO, OptionalLong.empty(), START.hostState());
     private static final Revision MODEL = new Revision(3, 1);
     private static final Revision EXECUTION = new Revision(5, 1);
     private static final double STEP = .125;
@@ -319,11 +320,28 @@ public final class VolumeContract {
                 && restart.disposition() == GroundSession.Disposition.RESTART_REQUIRED
                 && !restart.committed() && restart.session().equals(before), "new tree requires restart");
             var stale = new Change(source, graph2, new Revision(40, 3), request2, world2, 4_000_000, 1 << 20);
-            require(session.repair(stale, ids, blocked::validate).status() == Status.STALE,
+            var rejected = new Host();
+            var old = session.repair(stale, 2, ids, rejected::validate);
+            require(old.status() == Status.STALE && !old.committed() && old.session().equals(before),
                 "wrong base graph rejected");
             var budget = session.repair(change, new long[]{0, 1, 2, 3}, blocked::validate);
             require(budget.status() == Status.MEMORY_LIMIT && !budget.committed() && budget.session().equals(before)
                 && blocked.validations == 0, "transfer quota preserves session");
+            var emptyGrant = new Change(source, graph, graph2, request2, world2, 0, 1 << 20);
+            var limited = session.repair(emptyGrant, 2, ids, rejected::validate);
+            require(limited.status() == Status.WORK_LIMIT && !limited.committed() && limited.session().equals(before),
+                "short grant leaves the whole episode unchanged");
+            var missing = session.repair(change, -1, ids, rejected::validate);
+            require(missing.status() != Status.READY && !missing.committed() && missing.session().equals(before),
+                "missing canonical ID leaves the whole episode unchanged");
+            boolean fixed = strategy == Strategy.LPA_STAR;
+            if (fixed) {
+                var immobile = session.repair(change, 2, ids, rejected::validate);
+                require(immobile.status() == Status.UNSUPPORTED && !immobile.committed()
+                    && immobile.disposition() == GroundSession.Disposition.RESTART_REQUIRED
+                    && immobile.session().equals(before), "fixed strategy rejects a moved departure");
+            }
+            long rejectedValidations = rejected.validations;
 
             var host = new ExecutionDriver(request.body(), request.world(), request.start());
             require(session.admit(EXECUTION, 4_000_000).committed(), "admit incremental Volume");
@@ -334,8 +352,10 @@ public final class VolumeContract {
             var samples = session.samplePending(command.sequence(), host.current.source(), SAMPLE_WORK);
             require(samples.status() == Status.READY && samples.work() > 0, "sample pending Volume advance");
             var applied = host.apply(command, samples.references().orElseThrow());
-            var repair = session.repair(change, ids, blocked::validate);
+            var repair = session.repair(change, fixed ? 0 : 2, ids, blocked::validate);
             require(repair.status() == Status.READY && repair.committed()
+                && repair.session().episode() == before.episode() + 1
+                && repair.session().graph().equals(graph2) && repair.session().request().equals(request2)
                 && repair.session().snapshotWorld().equals(world2)
                 && repair.session().liveWorld().equals(request.world()), "adopt only the planning snapshot");
             live.solid = true;
@@ -370,14 +390,45 @@ public final class VolumeContract {
                 && session.repair(new Change(source, graph2, graph3, new Revision(2, 3), world3,
                     4_000_000, 1 << 20), ids, reopened::validate).committed(), "reopen on the original tree");
             var restored = finish(session, Status.READY);
-            sessionAnchors(session, restored);
             require(restored.graph().equals(graph3) && reopened.validations > 0
-                && initial.classifications == classified && initial.validations == validated,
-                "repair retains canonical tree and retires initial callbacks");
+                && initial.classifications == classified && initial.validations == validated
+                && rejected.validations == rejectedValidations,
+                "repair retains canonical tree and retires original and refused callbacks");
             host.revise();
+            if (fixed) {
+                sessionAnchors(session, restored);
+            } else {
+                combinedDeparture(session, host, restored, strategy == Strategy.D_STAR_LITE);
+            }
             mobile(session, strategy, host, restored);
         }
         System.out.println("PASS Java Volume " + strategy + " repair, pending receipt and canonical departure");
+    }
+
+    private static void combinedDeparture(NavigationSession session, ExecutionDriver host,
+                                          GroundSession.Report restored, boolean wrong) {
+        require(session.phase(0).orElseThrow().initial().equals(CENTER)
+            && session.phase(restored.plan().phases() - 1).orElseThrow().terminal().equals(GOAL),
+            "ordinary reopening preserves the combined physical departure");
+        require(session.admit(new Revision(5, 2), 4_000_000).committed(), "admit combined plan");
+        if (wrong) {
+            var refused = session.propose(host.current, STEP);
+            require(refused.command().isEmpty() && refused.report().authority() == Authority.FREE,
+                "wrong physical state cannot engage combined plan");
+            return;
+        }
+        // The host independently observes the released body at the canonical point.
+        var old = host.current;
+        host.current = new Observation(old.body(), old.source(), old.version() + 1, old.time(), CENTER, old.owner());
+        var begin = session.propose(host.current, STEP).command().orElseThrow();
+        require(begin.kind() == CommandKind.BEGIN && begin.before().state().equals(CENTER),
+            "exact observation starts the combined plan");
+        session.acknowledge(host.apply(begin, null));
+        session.requestInterruption();
+        var stop = session.propose(host.current, STEP).command().orElseThrow();
+        var interrupted = session.acknowledge(host.apply(stop, null));
+        require(interrupted.phase() == GroundExecution.Phase.INTERRUPTED && interrupted.authority() == Authority.FREE,
+            "combined plan releases on its own receipt");
     }
 
     private static void mobile(NavigationSession session, Strategy strategy, ExecutionDriver host,
@@ -390,14 +441,16 @@ public final class VolumeContract {
         require(session.copyPath(ids, 0).status() == Status.MEMORY_LIMIT && ids[0] == -1,
             "path byte cap leaves output untouched");
         var path = session.copyPath(ids, 1 << 20);
-        require(path.status() == Status.READY && path.states() == 2 && ids[0] == 0 && ids[1] == 1 && ids[2] == -1
+        boolean fixed = strategy == Strategy.LPA_STAR;
+        require(path.status() == Status.READY && path.states() == 2 && ids[0] == (fixed ? 0 : 2)
+            && ids[1] == 1 && ids[2] == -1
             && path.source().equals(settled.source()) && path.graph().equals(settled.graph())
             && path.request().equals(settled.request()), "canonical path IDs and provenance");
         var next = new Revision(2, 4);
         var stale = new Departure(path.source(), new Revision(40, 2), path.request(), next, 2, 4_000_000);
         require(session.reanchor(stale).status() == Status.STALE, "stale departure provenance");
-        var departure = new Departure(path.source(), path.graph(), path.request(), next, 2, 4_000_000);
-        if (strategy == Strategy.LPA_STAR) {
+        var departure = new Departure(path.source(), path.graph(), path.request(), next, fixed ? 2 : 0, 4_000_000);
+        if (fixed) {
             var refusal = session.reanchor(departure);
             require(refusal.status() == Status.UNSUPPORTED && !refusal.committed()
                 && refusal.disposition() == GroundSession.Disposition.RESTART_REQUIRED,
@@ -407,19 +460,18 @@ public final class VolumeContract {
         var missing = session.reanchor(new Departure(path.source(), path.graph(), path.request(), next,
             -1, 4_000_000));
         require(missing.status() != Status.READY && !missing.committed(), "missing canonical state rejected");
-        var limited = session.reanchor(new Departure(path.source(), path.graph(), path.request(), next, 2, 0));
+        var limited = session.reanchor(new Departure(path.source(), path.graph(), path.request(), next, 0, 0));
         require(limited.status() == Status.WORK_LIMIT && !limited.committed(), "mobile grant required");
         var moved = session.reanchor(departure);
         require(moved.status() == Status.READY && moved.committed() && moved.work() > 0
             && moved.session().graph().equals(settled.graph()), "reanchor uses same graph and new grant");
         var prepared = finish(session, Status.READY);
-        require(session.copyPath(ids, 1 << 20).status() == Status.READY && ids[0] == 2,
+        require(session.copyPath(ids, 1 << 20).status() == Status.READY && ids[0] == 0,
             "new path starts at the requested canonical ID");
-        var canonical = new State(new Vec3(8, 8, 8), ZERO, OptionalLong.empty(), START.hostState());
-        require(session.phase(0).orElseThrow().initial().equals(canonical)
+        require(session.phase(0).orElseThrow().initial().equals(START)
             && session.phase(prepared.plan().phases() - 1).orElseThrow().terminal().equals(GOAL),
             "reanchor preserves exact physical state");
-        require(session.admit(new Revision(5, 2), 4_000_000).committed(), "admit repaired mobile route");
+        require(session.admit(new Revision(5, 3), 4_000_000).committed(), "admit repaired mobile route");
         var proposal = session.propose(host.current, STEP);
         require(proposal.command().isEmpty() && proposal.report().authority() == Authority.FREE
             && proposal.report().arrival().isEmpty(), "noncanonical observation cannot begin mobile route");

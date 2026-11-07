@@ -105,8 +105,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie LPA*, D* Lite et D* dans les deux bindings et le départ canonique
   mobile. [T73](docs/build.md#binding-observed-stop-resumption) expose
   l'action incidente et la reprise depuis un arrêt observé, avec ou sans
-  connecteur. La parité des autres capacités du kernel et le raccord
-  Minecraft restent à faire.
+  connecteur. [T74](docs/build.md#binding-atomic-repair-departure) expose
+  l'adoption conjointe du graphe réparé et du départ canonique. La parité
+  des autres capacités du kernel et le raccord Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

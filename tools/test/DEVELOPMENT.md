@@ -617,6 +617,14 @@ Pour T73, rejouer ce périmètre et les cas du noyau
 sur Windows et Linux x64. Dans Volume, vérifier la copie bornée
 des actions, les refus après arrêt incertain ou périmé, puis la
 reprise avec ou sans connecteur jusqu'à l'arrivée observée.
+Pour T74, garder les contrats C, Java et paquet et cibler
+`^rgn[.]navigation-session-(mobile-(native|original|identities|resources|authority|composition)|authority)$`
+sur Windows et Linux x64. Dans Volume, vérifier l'adoption conjointe,
+les refus sans adoption, le maintien du reçu et du grant d'exécution,
+les validateurs retirés et l'engagement depuis l'état observé exact.
+Depuis un même checkout Windows/WSL, exécuter les deux builds Gradle
+Java l'un après l'autre. Ils partagent les sorties de compilation Java,
+même si les arbres natifs et les paquets sont distincts.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

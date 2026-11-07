@@ -145,6 +145,15 @@ public class NavigationSession implements AutoCloseable {
 
     /** Borrow the complete list of affected canonical IDs for this call. */
     public Repair repair(Change change, long[] ids, Validator validator) {
+        return repair(change, OptionalLong.empty(), ids, validator);
+    }
+
+    /** Adopt the changed graph and a canonical departure from its source in one episode. */
+    public Repair repair(Change change, long initial, long[] ids, Validator validator) {
+        return repair(change, OptionalLong.of(initial), ids, validator);
+    }
+
+    private Repair repair(Change change, OptionalLong initial, long[] ids, Validator validator) {
         plan.requireOpen();
         Objects.requireNonNull(validator);
         if (ids.length > changedStates || ids.length > change.inputBytes() / JAVA_LONG.byteSize()) {
@@ -160,8 +169,12 @@ public class NavigationSession implements AutoCloseable {
             // Copy N IDs in O(N) time and temporary transfer bytes. The Java
             // buffer and native conversion are bounded separately by inputBytes.
             var changed = ids.length == 0 ? MemorySegment.NULL : call.allocateFrom(JAVA_LONG, ids);
-            int code = RgnNative.rgnSessionRepair(plan.handle(), SessionWire.change(call, change),
-                changed, ids.length, validate, MemorySegment.NULL, output);
+            var input = SessionWire.change(call, change);
+            int code = initial.isPresent()
+                ? RgnNative.rgnSessionRepairFrom(plan.handle(), input, initial.getAsLong(),
+                    changed, ids.length, validate, MemorySegment.NULL, output)
+                : RgnNative.rgnSessionRepair(plan.handle(), input, changed, ids.length, validate, MemorySegment.NULL,
+                    output);
             boolean committed = RgnRepairReport.committed(output) != 0;
             if (committed) {
                 var retired = snapshot;

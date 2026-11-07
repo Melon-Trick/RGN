@@ -1535,6 +1535,38 @@ insuffisant. L'hôte intègre les commandes reprises et confirme la jonction
 et l'arrivée. Le corpus de reprise du noyau couvre aussi le rafraîchissement
 de l'observation d'arrêt. La validation sur un hôte de jeu reste ouverte.
 
+<a id="binding-atomic-repair-departure"></a>
+
+## Réparation et départ canonique dans une même opération
+
+T74 ajoute `rgnSessionRepairFrom` et la surcharge
+`NavigationSession.repair(change, initial, ids, validator)`. La session
+résout le nouvel état complet dans la source identifiée par le lot et
+adopte le graphe, le départ et la requête dans le même épisode. Les deux
+formes de réparation partagent la validation du lot, le grant de travail,
+le rapport et l'adoption du callback. La forme sans départ conserve
+le départ courant, y compris celui adopté par une réparation précédente.
+L'état du monde en exécution est publié séparément. Un reçu en attente
+reste attaché à l'autorité existante.
+[Koenig et Likhachev, D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) ·
+[Stentz, D*](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/stentz_anthony__tony__1994_1/stentz_anthony__tony__1994_1.pdf) ·
+[Herlihy et Wing, effet observable d'une opération](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
+
+Le corpus Volume C et Java répare une fermeture pendant une commande
+en attente puis rouvre le passage avec le départ physique complet adopté
+par D* Lite ou D*. Il vérifie l'épisode unique, la provenance du chemin,
+l'arrêt de l'ancienne autorité, le refus d'une observation qui ne
+correspond pas au départ et l'engagement sur une observation exacte.
+Les refus pour lot périmé, départ absent, grant insuffisant ou départ
+mobile avec LPA* laissent l'épisode et le snapshot précédents en place.
+Les compteurs vérifient que les validateurs refusés ou retirés ne sont
+plus consultés.
+
+Les deux contrats C, les contrats Java Ground/Volume, le paquet installé
+et sept cas natifs de départ, ressources et autorité passent sur Windows
+et Linux x64. La réparation d'un changement réel de terrain dans Paper
+reste à qualifier.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

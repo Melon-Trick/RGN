@@ -48,7 +48,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "--output", generated.get().asFile.absolutePath)
         for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnVolumePlan", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit",
-            "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair",
+            "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair", "rgnSessionRepairFrom",
             "rgnSessionCopyPath", "rgnSessionReanchor",
             "rgnSessionCopyPathSteps", "rgnSessionReanchorFromStop",
             "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanPhase",
