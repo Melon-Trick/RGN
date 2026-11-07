@@ -44,6 +44,7 @@ struct CoordinatedJourneyReport {
         : routes(memory), completedPhases(memory), moving(memory), receipts(memory),
           observations(memory), routeBytes(memory) {}
     std::pmr::vector<SearchReport> routes;
+    std::optional<NavigationSmoothing> smoothing; // Mixed itinerary, before calendar admission.
     SearchReport calendar{};
     std::size_t settledSlots{}, settledWindows{}, memberCount{};
     std::pmr::vector<std::uint64_t> completedPhases;

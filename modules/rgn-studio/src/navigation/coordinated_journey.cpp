@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "coordinated_journey.h"
 #include "detail/candidate_trace.h"
+#include "detail/guide_preparation.h"
 #include "detail/mixed_route.h"
 #include "simulation/force_group.h"
 #include "simulation/movement_descriptions.h"
@@ -16,6 +17,7 @@ using navigation_detail::CandidateTrace;
 // The low identities belong to the scene, calendar and neighborhood.
 // Each member owns a disjoint route/execution pair in the remaining range.
 constexpr std::uint64_t memberIdentityBase = 16;
+constexpr std::uint64_t mixedSmoothedRouteIdentity = 10;
 std::uint64_t routeIdentity(std::size_t member) noexcept {
     return memberIdentityBase + 2 * static_cast<std::uint64_t>(member);
 }
@@ -192,8 +194,9 @@ struct CoordinatedJourney::Host {
                                         && profile.volume && !options.rolling
                                         && options.subgroups.empty()
                                         && !options.maximumAutomaticSubgroups;
-        return geometry && !profile.smoothing.enabled && !profile.following.enabled
-               && (!options.rolling || options.maximumSlots) && boundGroup;
+        return geometry && (!profile.smoothing.enabled || profile.mixed)
+               && !profile.following.enabled && (!options.rolling || options.maximumSlots)
+               && boundGroup;
     }
     bool usable(const NavigationConfiguration& profile, bool mixed) const noexcept {
         if (mixed)
@@ -622,10 +625,29 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             state.routes[member] = routePlan->report().search;
             return;
         }
-        const auto report = routePlan->advance(settings.searchExpansionsPerTick);
+        auto report = routePlan->advance(settings.searchExpansionsPerTick);
         state.routes[member] = report.search;
         if (report.phase == NavigationPhase::planning)
             return;
+        if (report.phase == NavigationPhase::ready && settings.smoothing.enabled) {
+            state.smoothing =
+                navigation_detail::smoothGuide(*routePlan,
+                                               host.configuration,
+                                               settings,
+                                               {routeIdentity(member), host.requests},
+                                               {mixedSmoothedRouteIdentity, host.requests},
+                                               planning);
+            state.checkWork.preparation += state.smoothing->work;
+            if (!state.smoothing->committed
+                || state.smoothing->problem.issue != NavigationIssue::none) {
+                const auto& smoothed = state.smoothing->report;
+                fail(smoothed.status == MovementStatus::ready ? MovementStatus::invalidInput
+                                                              : smoothed.status,
+                     smoothed.refusal);
+                return;
+            }
+            report = routePlan->report();
+        }
         routes[member] = routePlan->takeSequence();
         routePlan.reset();
         if (!routes[member]) {
@@ -869,6 +891,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         routeMember = 0;
         windowSlot = 0;
         std::ranges::fill(state.routes, SearchReport{});
+        state.smoothing.reset();
         state.calendar = {};
         std::ranges::fill(state.routeBytes, 0);
         std::ranges::fill(state.completedPhases, 0);
@@ -1444,6 +1467,7 @@ JourneyReport CoordinatedJourney::inspection() const noexcept {
     result.physicalWork = attempt_->physical.used();
     result.action = state.settledSlots;
     result.search = state.calendar;
+    result.smoothing = state.smoothing;
     result.execution = state.execution;
     view.calendar = state.calendar;
     view.settledSlots = state.settledSlots;

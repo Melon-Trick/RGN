@@ -90,7 +90,7 @@ set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp 
     src/navigation/regional_journey.cpp src/navigation/regional_passage.cpp
     src/navigation/detail/passage_regions.cpp
     src/navigation/coordinated_journey.cpp src/navigation/coordinated_control.cpp
-    src/navigation/detail/mixed_route.cpp
+    src/navigation/detail/mixed_route.cpp src/navigation/detail/guide_preparation.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/generated/defaults.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/preview.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/journey.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/volume.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/mixed.cpp"
@@ -172,6 +172,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.studio-coordinated PRIVATE rgn_studio_model)
     foreach(category crossing blocked interruption resources planning controls
                      mixed-passage mixed-air-hold mixed-conflict mixed-support mixed-quota
+                     mixed-smoothing mixed-smoothing-conflict mixed-smoothing-quota mixed-smoothing-horizon
                      ground-crossing ground-interruption ground-refusals ground-edits
                      recovery-ground recovery-volume recovery-cancelled recovery-refused recovery-quota
                      recovery-decimal simultaneous-crossing simultaneous-fallback simultaneous-blocked

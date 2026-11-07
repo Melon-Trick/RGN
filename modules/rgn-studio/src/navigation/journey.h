@@ -385,15 +385,12 @@ private:
     void retireRoute() noexcept;
     void advance();
     void found();
-    NavigationSmoothing smoothGuide(const MovementSequence&);
     void admitPrepared();
     void synchronize();
     void settleCommand(const ExecutionReceipt&);
     bool currentExternalDeparture() const noexcept;
     bool restartExternal();
     void refreshNeighbor() noexcept;
-    std::size_t allowedModels(std::span<const std::string>,
-                              std::span<std::shared_ptr<const MovementModel>>) const;
     void fail(const char*);
     const CatalogueMovement& modelEntry(const MovementModel&) const;
     std::size_t modelIndex(const MovementModel&) const;

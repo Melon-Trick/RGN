@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "journey.h"
+#include "detail/guide_preparation.h"
 #include "detail/mixed_route.h"
 #include "frame_clock.h"
 #include "simulation/movement_descriptions.h"
@@ -12,11 +13,7 @@
 
 namespace rgn::studio {
 namespace {
-constexpr std::array modelKeys{simulation::demonstration::keys::walk,
-                               simulation::demonstration::keys::jump,
-                               simulation::demonstration::keys::dash,
-                               simulation::demonstration::keys::flight,
-                               simulation::demonstration::keys::transfer};
+using navigation_detail::modelKeys;
 std::span<const std::string_view> selectedModels(const JourneySettings& settings) noexcept {
     constexpr static std::array mixed{modelKeys[0], modelKeys[3], modelKeys[4]};
     if (settings.mixed)
@@ -692,111 +689,6 @@ std::size_t SceneJourney::modelIndex(const MovementModel& model) const {
     const auto style = std::find(modelKeys.begin(), modelKeys.end(), modelEntry(model).key());
     return style == modelKeys.end() ? 0 : static_cast<std::size_t>(style - modelKeys.begin());
 }
-std::size_t
-SceneJourney::allowedModels(std::span<const std::string> keys,
-                            std::span<std::shared_ptr<const MovementModel>> output) const {
-    // K host permission keys, M selected movements: O(K*M) lookup, O(K) copied
-    // handles into caller's fixed stack buffer; no geometry/program copy.
-    std::size_t count{};
-    for (const auto& key : keys) {
-        const auto selected =
-            std::find_if(configured_.movements().begin(),
-                         configured_.movements().end(),
-                         [&](const auto& value) { return value.entry->key() == key; });
-        if (selected == configured_.movements().end() || count == output.size())
-            throw std::runtime_error("Motion permission outside host profile");
-        output[count++] = selected->entry->choice().model;
-    }
-    return count;
-}
-namespace {
-struct MixedGuideJunctions {
-    std::array<std::size_t, 2 * std::tuple_size_v<decltype(MixedJourneySettings::ports)>>
-        boundaries{};
-    std::size_t size{};
-    NavigationProblem problem{};
-
-    std::span<const std::size_t> view() const noexcept {
-        return std::span(boundaries).first(size);
-    }
-};
-
-MixedGuideJunctions mixedGuideJunctions(const MovementSequence& sequence,
-                                        const NavigationConfiguration& configuration,
-                                        WorkBudget& work) {
-    MixedGuideJunctions result;
-    // For the two Studio ports, finding the model and fencing P prepared
-    // phases cost O(M+P) time for M resolved movements and O(1) stack storage.
-    // Each consumer scans its own input revision; no cached pre-smoothing ordinals.
-    const auto movements = configuration.movements();
-    const auto transfer = std::ranges::find_if(movements, [](const auto& selected) {
-        return selected.entry->key() == simulation::demonstration::keys::transfer;
-    });
-    if (transfer == movements.end()) {
-        result.problem = {NavigationIssue::invalidSettings,
-                          SearchSourceStatus::ready,
-                          SearchCreationStatus::ready,
-                          MovementStatus::invalidSettings};
-        return result;
-    }
-    const auto* model = transfer->entry->choice().model.get();
-    const auto phases = sequence.phases();
-    if (!work.consume(phases.size())) {
-        result.problem = {NavigationIssue::workLimit,
-                          SearchSourceStatus::ready,
-                          SearchCreationStatus::ready,
-                          MovementStatus::workLimit};
-        return result;
-    }
-    for (std::size_t i = 0; i < phases.size(); ++i) {
-        if (phases[i].model.get() != model)
-            continue;
-        for (const auto boundary : {i, i + 1}) {
-            if (!boundary || boundary == phases.size()
-                || (result.size && result.boundaries[result.size - 1] == boundary))
-                continue;
-            if (result.size == result.boundaries.size()) {
-                result.problem = {NavigationIssue::unsupported,
-                                  SearchSourceStatus::ready,
-                                  SearchCreationStatus::ready,
-                                  MovementStatus::unsupported};
-                return result;
-            }
-            result.boundaries[result.size++] = boundary;
-        }
-    }
-    return result;
-}
-}
-NavigationSmoothing SceneJourney::smoothGuide(const MovementSequence& sequence) {
-    const auto before = navigation_->used();
-    std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
-    const auto count = allowedModels(settings_.smoothing.models, allowed);
-    const auto fixed = settings_.mixed ? mixedGuideJunctions(sequence, configured_, *navigation_)
-                                       : MixedGuideJunctions{};
-    if (fixed.problem.issue != NavigationIssue::none) {
-        NavigationSmoothing result;
-        result.report.status = fixed.problem.movement;
-        result.report.input = sequence.revision();
-        result.report.output = {attempt_, 2};
-        result.report.permissions = {attempt_, 1};
-        result.report.configuration = configured_.provenance().effective;
-        result.problem = fixed.problem;
-        result.work = navigation_->used() - before;
-        return result;
-    }
-    SmoothingRegistry registry;
-    auto result = plan_->smooth(registry,
-                                {{attempt_, 1},
-                                 std::span(allowed).first(count),
-                                 fixed.view(),
-                                 sequence.revision(),
-                                 settings_.smoothing.allowReshape},
-                                {attempt_, 2},
-                                *navigation_);
-    result.work = navigation_->used() - before;
-    return result;
-}
 void SceneJourney::found() {
     if (externalDeparture_ && !currentExternalDeparture()) {
         fail("External departure observation changed during planning");
@@ -813,7 +705,8 @@ void SceneJourney::found() {
         throw std::runtime_error("Complete prepared sequence missing");
     proposal_ = JourneyProposal{sequence->revision(), sequence->phases().size(), sequence->cost()};
     if (settings_.smoothing.enabled) {
-        smoothing_ = smoothGuide(*sequence);
+        smoothing_ = navigation_detail::smoothGuide(
+            *plan_, configured_, settings_, {attempt_, 1}, {attempt_, 2}, *navigation_);
         navigationReport_ = plan_->report();
         if (!smoothing_->committed || smoothing_->problem.issue != NavigationIssue::none) {
             if (settings_.mixed && !smoothing_->committed && plan_->prepared()
@@ -891,10 +784,12 @@ void SceneJourney::admitPrepared() {
     }
     if (settings_.following.enabled) {
         std::array<std::shared_ptr<const MovementModel>, modelKeys.size()> allowed{};
-        const auto count = allowedModels(settings_.following.models, allowed);
-        const auto fixed = settings_.mixed
-                               ? mixedGuideJunctions(*sequence, configured_, *navigation_)
-                               : MixedGuideJunctions{};
+        const auto count =
+            navigation_detail::allowedGuideModels(configured_, settings_.following.models, allowed);
+        const auto fixed =
+            settings_.mixed
+                ? navigation_detail::mixedGuideJunctions(*sequence, configured_, *navigation_)
+                : navigation_detail::MixedGuideJunctions{};
         if (fixed.problem.issue != NavigationIssue::none)
             following_ = NavigationAdmission{NavigationAdmissionStatus::refused, fixed.problem};
         else

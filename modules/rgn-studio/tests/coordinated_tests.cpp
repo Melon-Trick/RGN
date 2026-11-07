@@ -23,7 +23,11 @@ enum class MixedGroupCase {
     airHold,
     conflict,
     support,
-    quota
+    quota,
+    smoothing,
+    smoothingConflict,
+    smoothingQuota,
+    smoothingHorizon
 };
 
 void mixedGroup(MixedGroupCase scenario) {
@@ -31,17 +35,35 @@ void mixedGroup(MixedGroupCase scenario) {
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;
     auto& memory = *std::pmr::new_delete_resource();
-    PreviewScene scene(defaultMixedPreview(), {ground, volume}, {1, 1}, memory);
+    auto definition = defaultMixedPreview();
+    const bool smoothing = scenario == MixedGroupCase::smoothing
+                           || scenario == MixedGroupCase::smoothingConflict
+                           || scenario == MixedGroupCase::smoothingQuota
+                           || scenario == MixedGroupCase::smoothingHorizon;
+    if (smoothing)
+        definition.obstacles.push_back(*Aabb::fromCorners({7, 2.5, -1}, {9, 5.5, 1}));
+    PreviewScene scene(definition, {ground, volume}, {1, 1}, memory);
     auto settings = defaultMixedJourneySettings();
     auto options = defaultMixedCoordinationSettings(settings);
+    if (smoothing) {
+        settings.smoothing.enabled = true;
+        settings.smoothing.allowReshape = true;
+        settings.smoothing.settings.strategy.clear();
+        settings.smoothing.settings.chain = {std::string(smoothingAlgorithms::gradientDescent),
+                                             std::string(smoothingAlgorithms::catmullRom)};
+        if (scenario != MixedGroupCase::smoothingHorizon)
+            options.population.horizon = settings.volume->movement.limits.maximumDuration;
+    }
     if (scenario == MixedGroupCase::support)
         settings.mixed->ports.front().supported = {8, 0, 0};
-    if (scenario == MixedGroupCase::conflict)
+    if (scenario == MixedGroupCase::conflict || scenario == MixedGroupCase::smoothingConflict)
         options.secondSpawn = options.secondGoal = {3, 0, 0};
     if (scenario == MixedGroupCase::airHold)
         options.secondSpawn = options.secondGoal = {1, 4, 1.5};
     if (scenario == MixedGroupCase::quota)
         options.transactionBytes = 1;
+    if (scenario == MixedGroupCase::smoothingQuota)
+        settings.smoothing.settings.maximumOutputBytes = 0;
     CoordinatedJourney journey(scene, settings, options, memory);
     const auto plan = [&](bool reverse) {
         require(journey.plan(reverse), "request the mixed group through the normal planner");
@@ -50,7 +72,24 @@ void mixedGroup(MixedGroupCase scenario) {
     };
     const auto start = journey.observations();
     plan(false);
-    if (scenario != MixedGroupCase::passage && scenario != MixedGroupCase::airHold) {
+    if (smoothing) {
+        const auto report = journey.report();
+        std::printf("mixed smoothing phase=%u movement=%u refusal=%u calendar=%u "
+                    "status=%u changed=%d passes=%zu reshapes=%zu planning=%llu route=%zu\n",
+                    unsigned(report.phase),
+                    unsigned(report.execution.movement),
+                    unsigned(report.execution.refusal),
+                    unsigned(report.calendar.status),
+                    unsigned(report.smoothing ? report.smoothing->report.status
+                                              : MovementStatus::invalidInput),
+                    report.smoothing && report.smoothing->report.changed,
+                    report.smoothing ? report.smoothing->report.statistics.completedPasses : 0,
+                    report.smoothing ? report.smoothing->report.statistics.reshapes : 0,
+                    static_cast<unsigned long long>(report.planningWork),
+                    report.routeBytes[0]);
+    }
+    if (scenario != MixedGroupCase::passage && scenario != MixedGroupCase::airHold
+        && scenario != MixedGroupCase::smoothing) {
         if (scenario == MixedGroupCase::quota) {
             require(journey.phase() == JourneyPhase::ready,
                     "the forecast succeeds before the quota refusal");
@@ -63,21 +102,83 @@ void mixedGroup(MixedGroupCase scenario) {
                     && !report.receipts[1],
                 "an incompatible mixed attempt leaves both bodies and their receipts untouched");
         require(scenario == MixedGroupCase::conflict
+                        || scenario == MixedGroupCase::smoothingConflict
                     ? report.calendar.status == SearchStatus::noPath
                 : scenario == MixedGroupCase::support
                     ? report.execution.refusal == MovementRefusal::support
+                : scenario == MixedGroupCase::smoothingHorizon
+                    ? report.execution.movement == MovementStatus::unsupported
+                          && report.execution.refusal == MovementRefusal::capability
                     : report.execution.movement == MovementStatus::memoryLimit,
                 "mixed admission reports the refused constraint");
+        if (scenario == MixedGroupCase::smoothingConflict)
+            require(report.smoothing && report.smoothing->committed
+                        && report.smoothing->report.changed && journey.prepared(0)
+                        && journey.prepared(0)->revision() == report.smoothing->report.output,
+                    "the calendar rejects conflict on the published smoothed guide");
+        if (scenario == MixedGroupCase::smoothingQuota)
+            require(report.smoothing && !report.smoothing->committed
+                        && report.smoothing->report.status == MovementStatus::memoryLimit
+                        && report.calendar.status == SearchStatus::inProgress
+                        && !journey.prepared(0) && !journey.prepared(1) && report.physicalWork == 0,
+                    "smoothing quota refuses before a guide or calendar can be admitted");
+        if (scenario == MixedGroupCase::smoothingHorizon)
+            require(report.smoothing && report.smoothing->committed && journey.prepared(0)
+                        && std::ranges::any_of(journey.prepared(0)->phases(),
+                                               [&](const auto& phase) {
+                                                   return phase.candidate.request().duration
+                                                          > options.population.horizon;
+                                               })
+                        && !journey.prepared(1) && report.physicalWork == 0,
+                    "reshaping cannot extend the declared coordination horizon");
         return;
     }
-    require(start[1].state.support.has_value() == (scenario == MixedGroupCase::passage),
+    require(start[1].state.support.has_value() == (scenario != MixedGroupCase::airHold),
             "the companion starts in the declared contact mode");
+    if (smoothing) {
+        const auto report = journey.report();
+        require(
+            report.smoothing && report.smoothing->committed && report.smoothing->report.changed
+                && report.smoothing->report.statistics.completedPasses == 2
+                && report.smoothing->report.statistics.reshapes > 0
+                && report.calendar.status == SearchStatus::found && journey.prepared(0)
+                && journey.prepared(1)
+                && journey.prepared(0)->revision() == report.smoothing->report.output
+                && report.routeBytes[0]
+                       == report.smoothing->report.statistics.sequence.residentBytes
+                && report.smoothing->work <= report.planningWork,
+            "the coordinated calendar receives the final smoothed guide under its planning grant");
+        require(sameObservation(start[0], report.observations[0])
+                    && sameObservation(start[1], report.observations[1]) && !report.receipts[0]
+                    && !report.receipts[1],
+                "the smoothed calendar has no physical effects during planning");
+        std::size_t ports{};
+        for (const auto& phase : journey.prepared(0)->phases()) {
+            const auto& request = phase.candidate.request();
+            if (request.initial.support == request.terminal.support)
+                continue;
+            require(ports < settings.mixed->ports.size(), "exactly the declared transfer phases");
+            const auto& port = settings.mixed->ports[ports++];
+            const auto& supported = request.initial.support ? request.initial : request.terminal;
+            const auto& airborne = request.initial.support ? request.terminal : request.initial;
+            require(
+                supported.position == definition.origin + port.supported
+                    && supported.velocity == Vec3{} && supported.support == MovementSupport{ports}
+                    && airborne.position == definition.origin + port.airborne
+                    && airborne.velocity
+                           == port.departureVelocity * (request.initial.support ? 1 : -1)
+                    && !airborne.support && request.duration == settings.mixed->duration,
+                "smoothing preserves both transfer states, their velocities and their duration");
+        }
+        require(ports == settings.mixed->ports.size(), "both ports survive smoothing");
+    }
     const auto execute = [&](bool reverse) {
         require(journey.phase() == JourneyPhase::ready,
                 "the complete mixed slot is admitted by the calendar");
         const auto* sequence = journey.prepared(0);
         require(sequence && sequence->phases().size() > 2,
                 "retain the prepared contact and air phases");
+        const auto guideRevision = sequence->revision();
         const auto duration = sequence->duration();
         const auto phases = sequence->phases().size();
         const auto before = journey.observations();
@@ -144,9 +245,24 @@ void mixedGroup(MixedGroupCase scenario) {
                     && airborne && landed && (reverse ? requestedStop : delivered)
                     && journey.released() && report.settledSlots == 1
                     && report.completedPhases[0] == phases
-                    && report.observations[0].state.position == goal
+                    && (smoothing ? (report.observations[0].state.position - goal).length()
+                                        <= settings.execution.positionTolerance
+                                  : report.observations[0].state.position == goal)
                     && report.observations[0].time == before[0].time + duration,
                 "the calendar settles the whole itinerary once at the supported destination");
+        if (smoothing) {
+            require(report.smoothing && guideRevision == report.smoothing->report.output
+                        && !journey.prepared(0),
+                    "execution consumes the guide the calendar checked");
+            for (std::size_t i = 0; i < grants.size(); ++i) {
+                const auto& receipt = report.receipts[i];
+                require(grants[i] && receipt && receipt->execution == grants[i]
+                            && receipt->status == ExecutionReceiptStatus::applied
+                            && receipt->observation
+                            && sameObservation(*receipt->observation, report.observations[i]),
+                        "the terminal receipts confirm release under the admitted authorities");
+            }
+        }
     };
     execute(false);
     if (scenario == MixedGroupCase::passage) {
@@ -1834,6 +1950,14 @@ int main(int argc, char** argv) {
             mixedGroup(MixedGroupCase::support);
         else if (mode == "mixed-quota")
             mixedGroup(MixedGroupCase::quota);
+        else if (mode == "mixed-smoothing")
+            mixedGroup(MixedGroupCase::smoothing);
+        else if (mode == "mixed-smoothing-conflict")
+            mixedGroup(MixedGroupCase::smoothingConflict);
+        else if (mode == "mixed-smoothing-quota")
+            mixedGroup(MixedGroupCase::smoothingQuota);
+        else if (mode == "mixed-smoothing-horizon")
+            mixedGroup(MixedGroupCase::smoothingHorizon);
         else if (mode == "blocked")
             blocked();
         else if (mode == "simultaneous-crossing")
