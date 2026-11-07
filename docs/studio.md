@@ -3435,6 +3435,67 @@ le parcours entier et peuvent se recouvrir. Les mesures
 et les FlameGraphs locaux occupent 2,6 Mo dans
 `build/gradle/products/rgn-studio/native/Linux/t53-slot-inputs`.
 
+<a id="studio-single-pass-neighborhood"></a>
+
+### Voisinage natif à un passage — T54
+
+Le vérificateur commun peut rendre les crédits des enveloppes
+initiales, du voisinage et des balayages. Les balayages
+incluent les sous-intervalles et leurs appels de bornage.
+Les contrôles et le scratch du vérificateur restent un coût
+distinct. Les phases préparées portent déjà leurs extrémités.
+
+Pour une population native dont la permutation tient dans
+64 bits, le BVH note les décalages correspondants pendant
+son parcours. Les feuilles ont des plages de décalages
+croissantes. L'émission du bit de poids faible restitue donc
+le même ordre. Le quota de sortie et tous les crédits
+d'émission sont contrôlés avant la première écriture.
+Le chemin au-delà de cette largeur conserve ses deux passages.
+La preuve ne retient aucun masque d'une requête à l'autre.
+[Wald, Boulos et Shirley](https://graphics.stanford.edu/~boulos/papers/togbvh.pdf) ·
+[Projet de norme C++](https://isocpp.org/files/papers/N4971.pdf) ·
+[Bohlin et Kavraki](https://kavrakilab.rice.edu/publications/bohlin-kavraki2000path-planning-using.html)
+
+Un cache par choix retiendrait des listes et lierait leur
+validité à la révision, la couverture et la capacité. Une
+table de paires aurait en plus un coût quadratique. Le mot
+temporaire élimine la seconde traversée sans rétention ni
+allocation. Pour V nœuds, B corps testés et K résultats,
+le coût est O(V+B+K) en temps et O(1) en mémoire de requête.
+Le nombre de visites facturées passe de 2(V+B) à V+B pour
+une petite requête non vide. Les tests d'enveloppe, les
+balayages et les révisions gardent la même preuve.
+
+| Banc automatique T53, même Volume | Avant | T54 |
+| --- | ---: | ---: |
+| Enveloppes initiales | 64 | 64 |
+| Voisinage | 704 | 448 |
+| Balayages | 604 | 604 |
+| Séparation totale | 2 088 | 1 832 |
+| Navigation totale | 3 194 | 2 938 |
+| Exécution physique | 4 008 | 3 984 |
+
+Le banc garde deux créneaux et les mêmes arrivées. Le pic
+PMR global reste à 144 004 octets et celui du calendrier
+à 4 116 octets.
+À 64 acteurs, le test de limite visite 127 nœuds et 64 corps,
+avec 63 résultats publiés dans l'ordre sous 255 crédits.
+À 65 acteurs, les deux traversées consomment 453 crédits
+pour 64 résultats. Les refus de quota ou capacité laissent
+le tampon intact. Deux maintiens dans le banc régional
+consomment 2 crédits d'enveloppes, 10 de voisinage et 3 de
+balayage avec couverture suffisante. Si la couverture est
+incomplète, le refus survient après 1 crédit d'enveloppe,
+1 de voisinage et avant le balayage.
+
+Les mesures concordent sous Windows et Linux. Les 35
+contrats noyau et 83 cas Studio ciblés passent sur les
+deux plateformes. Les ressources du voisinage, la
+couverture régionale et le banc automatique passent
+sous ASan/UBSan Linux. Le formatage et le nommage des
+huit fichiers C++ modifiés sont vérifiés.
+
 <a id="external-force-admission"></a>
 
 ### Commandes physiques face à un voisin indépendant — T21b/D109

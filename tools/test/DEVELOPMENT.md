@@ -1448,6 +1448,14 @@ Pour isoler le coût CPU, les modes `subgroup-shared N` et
 automatique. Ils écrivent les compteurs sur stdout. Une
 capture perf reste optée et bornée dans l'arbre de test.
 
+Pour T54, reconstruire `rgn.neighbor-contracts`,
+`rgn.orca-contracts`, `rgn.regional-movement-contracts` et
+`rgn.coordination-group-contracts`. Cibler
+`^rgn[.](neighbor-|orca-population-|regional-movement-passage-|coordination-group-)`.
+Rejouer `resources` et `passage-order` sous ASan/UBSan.
+Dans Studio, cibler `^rgn[.]studio-(coordinated-|force-regional-)`
+et rejouer `subgroup` sous ASan/UBSan pour la comparaison T53.
+
 Pour T50, garder le filtre et les cibles Studio de T47.
 Rejouer les cinq catégories `three-*` dans
 `rgn.studio-coordinated-sanitized` sous Linux. Les scénarios

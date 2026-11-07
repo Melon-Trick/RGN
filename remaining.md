@@ -477,9 +477,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   membres pendant le maintien du troisième. La [génération T52](docs/studio.md#studio-automatic-subgroups)
   propose les sous-groupes sous plafond et retrouve deux créneaux
   sur le banc Volume. Le [partage T53](docs/studio.md#studio-slot-input-reuse)
-  réduit les préparations répétées et conserve les preuves de
-  séparation. Leur coût et l'échelle au-delà du pilote physique
-  à trois restent ouverts. La
+  réduit les préparations répétées. Le [lot T54](docs/studio.md#studio-single-pass-neighborhood)
+  réduit le coût du voisinage dans ces preuves en conservant
+  les balayages. L'échelle au-delà du pilote physique à trois
+  reste ouverte. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)

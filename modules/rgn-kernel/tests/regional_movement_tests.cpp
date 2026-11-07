@@ -950,7 +950,9 @@ struct PassageProof {
     MovementBodyCheck verify(const PassageObservations& before,
                              const PassageCandidates& candidates,
                              SourceRevision snapshot,
-                             WorkContext& context) const {
+                             WorkContext& context,
+                             double coverage = 64,
+                             CoordinationProofWork* measured = nullptr) const {
         constexpr Vec3 half{bodyHalf, bodyHalf, bodyHalf};
         const auto observation = [&](std::size_t member) {
             const auto center = before[member].state.position;
@@ -962,7 +964,11 @@ struct PassageProof {
         const std::array neighbors{observation(0), observation(1)};
         const double time = before.front().time;
         auto source = NeighborPopulationBuilder().observations(neighbors).build(
-            {snapshot, passageFrame, time, time, passageBox({-64, -64, -64}, {64, 64, 64})},
+            {snapshot,
+             passageFrame,
+             time,
+             time,
+             passageBox({-coverage, -coverage, -coverage}, {coverage, coverage, coverage})},
             {passageMembers, passageMembers, bytes},
             context.work,
             context.memory);
@@ -975,7 +981,10 @@ struct PassageProof {
         PassageTrace first(model, *candidates[0], context), second(model, *candidates[1], context);
         const std::array phases{CoordinatedPhase{0, before[0], *candidates[0], first, 1e-9},
                                 CoordinatedPhase{1, before[1], *candidates[1], second, 1e-9}};
-        return verifyCoordinatedPhases(*population.population, phases, {2, 1, bytes, 12}, context);
+        const CoordinationLimits limits{2, 1, bytes, 12};
+        return measured ? verifyCoordinatedPhases(
+                              *population.population, phases, limits, context, *measured)
+                        : verifyCoordinatedPhases(*population.population, phases, limits, context);
     }
 };
 
@@ -1062,6 +1071,33 @@ public:
                     "compose both regional plans with the public builder");
         }
         resident_ = residence();
+    }
+
+    void measureCoverage() {
+        WorkBudget work(credits);
+        WorkContext context{work, proofMemory_};
+        const PassageObservations before{actors_[0].observed, actors_[1].observed};
+        const auto first = proof_.hold(before[0], context);
+        const auto second = proof_.hold(before[1], context);
+        require(first.candidate && second.candidate, "prepare two stationary proof traces");
+        const PassageCandidates candidates{&*first.candidate, &*second.candidate};
+        for (const auto coverage : {64., 10.}) {
+            CoordinationProofWork measured;
+            const auto result =
+                proof_.verify(before, candidates, {65, 1}, context, coverage, &measured);
+            const bool complete = coverage == 64.;
+            require(measured.rootBounds && measured.neighborhood
+                        && (complete ? result.status == MovementStatus::ready && measured.sweeps
+                                     : result.status == MovementStatus::unsupported
+                                           && result.refusal == MovementRefusal::coverage
+                                           && !measured.sweeps),
+                    "coverage refusal precedes subdivision even when both traces are known");
+            std::printf("proof_coverage=%g root=%llu neighbors=%llu sweeps=%llu\n",
+                        coverage,
+                        static_cast<unsigned long long>(measured.rootBounds),
+                        static_cast<unsigned long long>(measured.neighborhood),
+                        static_cast<unsigned long long>(measured.sweeps));
+        }
     }
 
     void run(std::size_t expectedFirst, PassageOutcome outcome) {
@@ -1520,6 +1556,7 @@ int main(int argc, char** argv) {
         } else if (category == "coordinated-pending")
             coordinatedTransfer(CoordinatedTransfer::unknown);
         else if (category == "passage-order") {
+            PassageRun(false).measureCoverage();
             PassageRun(false).run(1, PassageOutcome::nominal);
             PassageRun(true).run(0, PassageOutcome::nominal);
         } else if (category == "passage-pending")

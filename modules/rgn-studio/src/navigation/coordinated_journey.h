@@ -29,6 +29,7 @@ struct CoordinatedJourneySettings {
 
 struct CoordinationCheckWork {
     std::uint64_t preparation{}, snapshot{}, separation{};
+    CoordinationProofWork separationParts{};
 };
 
 struct CoordinatedJourneyReport : CoordinationInspection {

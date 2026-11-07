@@ -5,6 +5,7 @@
 #include "../../../support/shared_resource_allocator.h"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -67,10 +68,32 @@ public:
             require(description_.coverage && contained(query.envelope, *description_.coverage),
                     Status::missingCoverage);
             std::size_t required{};
-            walk(query, result.statistics, &work, [&](std::size_t) { ++required; });
+            std::uint64_t matches{};
+            const bool fitsMask = order_.size() <= std::numeric_limits<std::uint64_t>::digits;
+            if (fitsMask) {
+                // The DFS leaves visit disjoint, increasing permutation ranges.
+                // One bit per offset preserves that order without a second walk.
+                // V node tests, B body tests, K outputs: O(V+B+K) time and one
+                // machine word of scratch for up to its bit width of actors.
+                walk(query, result.statistics, &work, [&](std::size_t offset) {
+                    matches |= std::uint64_t{1} << offset;
+                });
+                required = static_cast<std::size_t>(std::popcount(matches));
+            } else {
+                walk(query, result.statistics, &work, [&](std::size_t) { ++required; });
+            }
             result.requiredCount = required;
             require(required <= output.size(), Status::outputLimit);
-            if (required != 0) {
+            if (matches) {
+                // Reserve every emission before touching the caller buffer,
+                // as on the large-query path. No allocation or shared mutation.
+                charge(work, required);
+                while (matches) {
+                    const auto offset = std::countr_zero(matches);
+                    output[result.count++] = order_[offset];
+                    matches &= matches - 1;
+                }
+            } else if (required != 0) {
                 // V node tests, B body tests and K emissions. The second walk
                 // is identical over immutable data: reserve V+B+K BEFORE any
                 // caller-buffer write. Failure leaves the whole buffer intact.
@@ -79,8 +102,8 @@ public:
                 // not universally logarithmic. Allocator/build costs excluded.
                 charge(work,
                        result.statistics.visitedNodes + result.statistics.testedBodies + required);
-                walk(query, result.statistics, nullptr, [&](std::size_t index) {
-                    output[result.count++] = index;
+                walk(query, result.statistics, nullptr, [&](std::size_t offset) {
+                    output[result.count++] = order_[offset];
                 });
             }
         } catch (Failure failure) {
@@ -114,7 +137,7 @@ public:
                 const auto& actor = actors_[index];
                 if ((!query.excluded || query.excluded->value != actor.observation.body.value)
                     && actor.envelope.overlaps(query.envelope))
-                    offer(index);
+                    offer(i);
             }
             ++node;
         }

@@ -26,6 +26,11 @@ struct CoordinationLimits {
     std::size_t maximumMembers, maximumNeighbors, maximumScratchBytes;
     unsigned maximumSubdivision;
 };
+// Disjoint parts of one proof's work grant. Sweeps include all slab
+// comparisons and further bounds calls. Metadata/scratch are separate.
+struct CoordinationProofWork {
+    std::uint64_t rootBounds{}, neighborhood{}, sweeps{};
+};
 // Ordered by distinct snapshot index. All phases share the snapshot clock
 // and one positive phase duration. The host supplies the continuous physical
 // paths it will actually apply and verifies static geometry/capabilities.
@@ -38,6 +43,11 @@ MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation&,
                                           std::span<const CoordinatedPhase>,
                                           const CoordinationLimits&,
                                           WorkContext&) noexcept;
+MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation&,
+                                          std::span<const CoordinatedPhase>,
+                                          const CoordinationLimits&,
+                                          WorkContext&,
+                                          CoordinationProofWork&) noexcept;
 // Check a joint replacement at the receipt-backed clock, through a common
 // deadline before the nominal phases end. Each physical trace begins at its
 // observed state and ends at rest. The host validates forces, contacts and

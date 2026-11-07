@@ -274,6 +274,54 @@ void resources() {
         population.statistics.quotaControlBytes,
         static_cast<unsigned long long>(measured.statistics.work));
 }
+
+void queryPublicationBoundary() {
+    constexpr auto maskActors = std::numeric_limits<std::uint64_t>::digits;
+    for (const std::size_t count : {maskActors, maskActors + 1}) {
+        Fixture fixture;
+        fixture.limits.maximumLeafActors = 1;
+        for (auto id = count; id != 0; --id)
+            fixture.actors.push_back(actor(id, {static_cast<double>(id), 0, 0}));
+        const auto population = fixture.build();
+        require(bool(population.source), "build both sides of the mask capacity");
+        auto query = fixture.query(*fixture.description.coverage);
+        query.excluded = MovementBody{count / 2};
+        const auto expectedCount = count - 1;
+        const std::size_t untouched = count;
+        std::vector<std::size_t> output(count, untouched);
+        const auto complete = population.source->query(query, output, fixture.work);
+        expect(complete, NeighborStatus::ready);
+        const auto scans = count == maskActors ? 1U : 2U;
+        const auto scanWork = population.statistics.nodes + count;
+        require(complete.count == expectedCount && complete.requiredCount == expectedCount
+                    && complete.statistics.visitedNodes == scans * population.statistics.nodes
+                    && complete.statistics.testedBodies == scans * count
+                    && complete.statistics.work == 1 + scans * scanWork + expectedCount
+                    && output.back() == untouched,
+                "only a query larger than one mask repeats the immutable walk");
+        for (std::size_t i = 0; i < expectedCount; ++i) {
+            const auto expectedId = i + 1 + (i + 1 >= query.excluded->value);
+            require(output[i] < count
+                        && population.source->observations()[output[i]].observation.body.value
+                               == expectedId,
+                    "both paths preserve permutation order including the last offset");
+        }
+        std::ranges::fill(output, untouched);
+        WorkBudget shortGrant(complete.statistics.work - 1);
+        expect(population.source->query(query, output, shortGrant), NeighborStatus::workLimit);
+        const auto shortOutput = population.source->query(
+            query, std::span(output).first(expectedCount - 1), fixture.work);
+        require(shortOutput.status == NeighborStatus::outputLimit
+                    && shortOutput.requiredCount == expectedCount
+                    && std::ranges::all_of(output, [&](auto index) { return index == untouched; }),
+                "neither work nor capacity refusal writes even the first index");
+        std::printf("neighbor_boundary actors=%zu work=%llu node_tests=%zu body_tests=%zu\n",
+                    count,
+                    static_cast<unsigned long long>(complete.statistics.work),
+                    complete.statistics.visitedNodes,
+                    complete.statistics.testedBodies);
+    }
+}
 // Opted-in bounded development comparison. Same exact input/query sets, two
 // configurations of the SAME native kernel. Oracle/setup/output sorting are
 // outside timed queries. Debug/OS timings are not product throughput claims.
@@ -418,9 +466,10 @@ int main(int argc, char** argv) {
             ownership();
         else if (category == "composition")
             composition();
-        else if (category == "resources")
+        else if (category == "resources") {
             resources();
-        else if (category == "measure")
+            queryPublicationBoundary();
+        } else if (category == "measure")
             measure();
         else
             return 2;

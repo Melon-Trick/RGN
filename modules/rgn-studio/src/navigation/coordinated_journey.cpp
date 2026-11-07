@@ -403,9 +403,17 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 i, inputs.before[i], *candidates[i], *traces[i], options.trackingError};
         });
         const auto beforeSeparation = context.work.used();
-        const auto proof = verifyCoordinatedPhases(
-            *inputs.snapshot, std::span(phases).first(members), options.separation, context);
+        CoordinationProofWork measured;
+        const auto proof = verifyCoordinatedPhases(*inputs.snapshot,
+                                                   std::span(phases).first(members),
+                                                   options.separation,
+                                                   context,
+                                                   measured);
         state.checkWork.separation += context.work.used() - beforeSeparation;
+        auto& parts = state.checkWork.separationParts;
+        parts.rootBounds += measured.rootBounds;
+        parts.neighborhood += measured.neighborhood;
+        parts.sweeps += measured.sweeps;
         if (proof.status == MovementStatus::unsupported
             && proof.refusal == MovementRefusal::coverage)
             return {SearchSourceStatus::ready,

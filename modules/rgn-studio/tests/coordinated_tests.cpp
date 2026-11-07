@@ -964,6 +964,11 @@ void subgroupJourney(std::optional<bool> profileReuse = {}) {
                     static_cast<unsigned long long>(result.checkWork.preparation),
                     static_cast<unsigned long long>(result.checkWork.snapshot),
                     static_cast<unsigned long long>(result.checkWork.separation));
+        const auto& parts = result.checkWork.separationParts;
+        std::printf("separation_work root=%llu neighbors=%llu sweeps=%llu\n",
+                    static_cast<unsigned long long>(parts.rootBounds),
+                    static_cast<unsigned long long>(parts.neighborhood),
+                    static_cast<unsigned long long>(parts.sweeps));
     }
     if (profileReuse)
         return;

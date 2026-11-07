@@ -416,7 +416,8 @@ MovementBodyCheck verifyAvoidanceSweep(const AvoidancePopulation& population,
                                        std::span<std::size_t> neighbors,
                                        WorkContext& context,
                                        std::span<const AvoidanceCommitment> commitments,
-                                       std::span<const Member> group) {
+                                       std::span<const Member> group,
+                                       CoordinationProofWork* measured = nullptr) {
     const auto* source = population.source();
     const auto& settings = population.settings();
     const auto finish = [&](MovementStatus status,
@@ -455,7 +456,10 @@ MovementBodyCheck verifyAvoidanceSweep(const AvoidancePopulation& population,
         return finish(status,
                       status == MovementStatus::unsupported ? MovementRefusal::duration
                                                             : MovementRefusal::none);
+    const auto beforeBounds = context.work.used();
     const auto root = trajectory.bounds(0, duration);
+    if (measured)
+        measured->rootBounds += context.work.used() - beforeBounds;
     if (root.status != MovementStatus::ready)
         return finish(root.status);
     if (!root.bounds)
@@ -472,10 +476,13 @@ MovementBodyCheck verifyAvoidanceSweep(const AvoidancePopulation& population,
             : std::nullopt;
     if (!bounds)
         return finish(MovementStatus::numericRange);
+    const auto beforeQuery = context.work.used();
     const auto found =
         source->query({check.population, check.frame, observation.time, *bounds, observation.body},
                       neighbors,
                       context.work);
+    if (measured)
+        measured->neighborhood += context.work.used() - beforeQuery;
     if (context.work.exhausted())
         return finish(MovementStatus::workLimit);
     switch (found.status) {
@@ -544,12 +551,15 @@ MovementBodyCheck verifyAvoidanceSweep(const AvoidancePopulation& population,
                          nullptr,
                          entry ? entry->window : nullptr});
     }
+    const auto beforeSweep = context.work.used();
     const auto status = verifySweptClearance(trajectory,
                                              *root.bounds,
                                              peers,
                                              settings.maximumActorSpeed,
                                              check.maximumSubdivision,
                                              context);
+    if (measured)
+        measured->sweeps += context.work.used() - beforeSweep;
     return finish(status,
                   status == MovementStatus::unsupported ? MovementRefusal::coverage
                                                         : MovementRefusal::none);
@@ -668,7 +678,8 @@ template <class Member>
 MovementBodyCheck verifyGroup(const AvoidancePopulation& population,
                               std::span<const Member> phases,
                               const CoordinationLimits& limits,
-                              WorkContext& context) noexcept {
+                              WorkContext& context,
+                              CoordinationProofWork* measured = nullptr) noexcept {
     const auto source = phases.empty() ? SourceRevision{} : observedAtStart(phases.front()).source;
     const auto finish = [&](MovementStatus status) {
         return MovementBodyCheck{
@@ -720,7 +731,8 @@ MovementBodyCheck verifyGroup(const AvoidancePopulation& population,
                                                           indices,
                                                           proof,
                                                           {},
-                                                          phases);
+                                                          phases,
+                                                          measured);
                 if (context.work.exhausted())
                     return finish(MovementStatus::workLimit);
                 if (checked.status != MovementStatus::ready)
@@ -786,6 +798,15 @@ MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
                                           const CoordinationLimits& limits,
                                           WorkContext& context) noexcept {
     return verifyGroup(population, phases, limits, context);
+}
+
+MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
+                                          std::span<const CoordinatedPhase> phases,
+                                          const CoordinationLimits& limits,
+                                          WorkContext& context,
+                                          CoordinationProofWork& measured) noexcept {
+    measured = {};
+    return verifyGroup(population, phases, limits, context, &measured);
 }
 
 MovementBodyCheck verifyCoordinatedContinuations(const AvoidancePopulation& population,

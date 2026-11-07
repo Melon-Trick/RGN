@@ -5394,6 +5394,11 @@ structurelle, pilotes exacts, logs de validation et 54 mesures par OS. Formateur
 22.1.8, 161 fichiers ; vérification finale séparée. Pas de copie SDK/arbre nouveau,
 sorties de mesure explicites sous 64 Kio, aucune écriture runtime implicite.
 
+Le [lot T54](studio.md#studio-single-pass-neighborhood) conserve
+la publication atomique du tampon de résultats et évite une
+seconde traversée du BVH quand la permutation tient dans
+un mot de 64 bits. Les statistiques comptent les visites réelles.
+
 <a id="velocity-projection"></a>
 
 ## Projection privée de vitesses — T17b/D55
