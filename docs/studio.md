@@ -3109,10 +3109,30 @@ gardent les poses et l'heure de l'arrêt. La publication refuse
 l'ensemble si une seule pose heurte la géométrie candidate. Les
 boîtes et l'index candidats partagent le quota d'index existant
 avec l'index actif jusqu'au changement de révision. L'édition
-est exercée par le banc sans rendu interactif. Le pilote reste à
-l'arrêt confirmé en attendant le raccord au calendrier de reprise.
-Les 12 tests ciblés passent sur Windows et Linux x64. Les quatre
-cas d'édition passent aussi sous ASan et UBSan sur Linux.
+est exercée par le banc sans rendu interactif.
+
+Après publication, le pilote repart des observations fraîches et
+prépare les deux raccords vers les ancrages déclarés avant les
+fenêtres suivantes. Il utilise les raccords validés dans les séquences
+du noyau pour vérifier le créneau commun. Le raccord et l'approche
+partagent la même fenêtre et la même autorité. Le transfert à la
+fenêtre suivante conserve sa preuve et son permis propres. Si le
+raccord est bloqué, le pilote rend les fenêtres préparées et les deux
+corps restent sur leur pose d'arrêt dans la scène éditée. Le banc
+qualifie la paire interne, sans reprise en série ou acteur externe.
+[Phillips et Likhachev, maintien et déplacement sous intervalle sûr](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Pivtoraiko, Knepper et Kelly, raccord de primitives aux états](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[LaValle, validation des trajectoires](https://lavalle.pl/planning/ch5.pdf)
+
+T79 est qualifiée dans ce périmètre. L'édition intervient au premier
+passage Ground et au second passage Volume. Les deux corps atteignent
+leurs destinations d'origine, sous la même horloge et sous le quota
+initial. Les cas négatifs couvrent la révision périmée, le reçu
+retardé, l'épuisement du quota d'index, la collision à la pose
+d'arrêt et le raccord bloqué après publication. Sur Windows et
+Linux x64, 29 tests Studio et 4 tests natifs ciblés passent. Les
+cinq cas Studio d'édition et `restart-stationary` passent sous
+ASan et UBSan sur Linux.
 
 <a id="studio-regional-joint-transaction"></a>
 

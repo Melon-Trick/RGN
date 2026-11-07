@@ -1,8 +1,13 @@
 # Validation pendant la conception de la refonte
 
-Pour l'édition après arrêt commun T79, reconstruire `rgn.studio-force-regional`
-et cibler `^rgn[.]studio-force-regional-(joint-edit-|joint-brake-|joint-course-(ground|volume)$|native-details$|course-index-quota$)`
-sur Windows et Linux. Rejouer les quatre `joint-edit-*` sous ASan et UBSan.
+Pour les raccords coordonnés T79, reconstruire `rgn.native-regional-contracts`
+dans l'arbre kernel puis `rgn.studio-force-regional` dans l'arbre Studio.
+Cibler `^rgn[.]native-regional-restart-` et
+`^rgn[.]studio-force-regional-(joint-edit-|joint-brake-|joint-course-(ground|volume|scale-.*)$|closure-|native-details$|course-index-quota$)`
+sur Windows et Linux. Rejouer `restart-stationary` et les cinq cas
+`joint-edit-*` dans les exécutables ASan/UBSan correspondants.
+Pour l'ordre de préparation des fenêtres, rejouer aussi
+`^rgn[.]studio-force-regional-(availability-|rolling-detail-|handoff-detail-quota$)`.
 
 Pour le cache de collision T79, reconstruire `rgn.studio-force-regional`
 et cibler `^rgn[.]studio-force-regional-(native-details$|closure-|joint-brake-|availability-)`

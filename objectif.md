@@ -103,6 +103,34 @@ reçus et s'arrête à cette frontière pendant l'intégration du calendrier.
 [PostgreSQL, visibilité cohérente des versions d'un instantané](https://www.postgresql.org/docs/16/mvcc-intro.html) ·
 [Phillips et Likhachev, sécurité des états et intervalles d'attente](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf)
 
+### P05 — Réadmettre le raccord dans le créneau de traversée
+
+L'ancien reçu d'arrêt justifie le départ. Une observation de même
+pose et de version plus récente, publiée dans la scène éditée, sert
+à préparer la nouvelle séquence. Le raccord vise l'ancrage d'entrée
+déclaré. Un raccord explicite de pose identique est un maintien de
+durée positive, préparé avec le même contrôle physique et sous les
+mêmes quotas. Cela permet de synchroniser le corps déjà à son
+ancrage avec celui qui doit s'y rendre.
+
+Pour la paire interne du banc, le calendrier contrôle un créneau
+commun de trois phases après édition. Il vérifie les mouvements
+préparés, y compris le raccord, puis le groupe vérifie chaque
+départ réel. Le raccord et l'approche partagent une fenêtre et
+une autorité. Seul le passage à la fenêtre suivante consomme le
+permis interrégional. Préparer tous les départs avant leurs
+successeurs permet d'arrêter un raccord refusé avant de charger
+le détail suivant. Un raccord refusé ou un créneau commun
+introuvable arrête la reprise avant tout engagement. Un enchaînement
+sériel pourrait déplacer une observation avant le départ de son
+corps. Le banc refuse ce cas, qui demande son propre maintien
+certifié et une nouvelle observation avant admission. Repartir
+directement sur la trajectoire d'avant l'édition perdrait la preuve
+physique et les vérifications du calendrier.
+[Phillips et Likhachev, maintien et transition dans les intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Pivtoraiko, Knepper et Kelly, raccord des états et primitives réalisables](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[LaValle, validation des trajectoires et des configurations](https://lavalle.pl/planning/ch5.pdf)
+
 ### Critères de fin
 
 1. Après un arrêt coordonné, adopter une nouvelle révision physique et

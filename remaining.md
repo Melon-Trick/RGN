@@ -627,8 +627,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [reprise T43](docs/studio.md#studio-regional-closure) exerce une
   fermeture de port avec arrêt conjoint et détour Ground ou Volume.
   La [publication de collision T79](docs/studio.md#studio-regional-collision-publication)
-  adopte la nouvelle révision pour les deux corps après l'arrêt et la restitution du détail.
-  Les raccords coordonnés dans la nouvelle scène restent à qualifier.
+  adopte la nouvelle révision après l'arrêt et la restitution du détail.
+  Le créneau commun qualifie les raccords, la traversée jusqu'aux buts
+  d'origine et le refus avant départ si un raccord est bloqué.
   La [transaction conjointe T44](docs/studio.md#studio-regional-joint-transaction)
   exerce le calendrier régional simultané sur deux et huit passages
   Ground et Volume, avec retour à l'ordre individuel en cas de conflit.

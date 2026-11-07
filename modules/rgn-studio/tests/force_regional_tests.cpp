@@ -2226,6 +2226,7 @@ void compareJointCourses(rgn::studio::SceneDomain domain) {
 enum class JointEditCase {
     clear,
     collision,
+    blockedConnector,
     quota
 };
 
@@ -2247,16 +2248,22 @@ void jointCollisionEdit(rgn::studio::SceneDomain domain, JointEditCase scenario)
     coordination.population.horizon = demo.phaseDuration;
     RegionalPassage journey(scene, demo, coordination, RegionalPassageDelivery::normal, memory);
     const auto frameLimit = static_cast<std::size_t>(4 * demo.phaseDuration / demo.physicalStep);
+    const auto editPassage =
+        domain == SceneDomain::volume && scenario == JointEditCase::clear ? demo.faultPassage : 0;
     for (std::size_t frame = 0; frame < frameLimit; ++frame) {
         journey.frame(demo.physicalStep);
         const auto before = journey.passageReport();
-        if (!before.transfers || before.observations[1].state.velocity == Vec3{})
+        if (before.completedPassages != editPassage
+            || before.transfers != demo.lanes.size() * (editPassage + 1)
+            || before.observations[1].state.velocity == Vec3{})
             continue;
         auto boxes = scene.definition().obstacles;
         const auto& mover = before.observations[1].state;
         const Vec3 padding{.25, .25, .25};
-        const auto start = scenario == JointEditCase::collision
-                               ? mover.position
+        const auto& lane = demo.lanes[1];
+        const auto start = scenario == JointEditCase::collision ? mover.position
+                           : scenario == JointEditCase::blockedConnector
+                               ? (lane.spawn + lane.frontier) * .5
                                : scene.definition().localBounds.maximum() - padding * 2;
         const auto end = scenario == JointEditCase::collision
                              ? start + mover.velocity * demo.maximumBrakeDuration
@@ -2296,10 +2303,11 @@ void jointCollisionEdit(rgn::studio::SceneDomain domain, JointEditCase scenario)
             }
             if (edit.phase == EditPhase::waitingForStop)
                 continue;
-            const bool clear = scenario == JointEditCase::clear;
+            const bool published = scenario != JointEditCase::collision;
+            const auto phase = published ? JourneyPhase::planning : JourneyPhase::stopped;
             const auto view = journey.view();
-            if (!pending || result.phase != JourneyPhase::stopped || result.detailBytes
-                || edit.issue != (clear ? EditIssue::none : EditIssue::collision))
+            if (!pending || result.phase != phase || result.detailBytes
+                || edit.issue != (published ? EditIssue::none : EditIssue::collision))
                 std::fprintf(stderr,
                              "joint edit phase=%u edit=%u reason=%u issue=%u detail=%zu\n",
                              unsigned(result.phase),
@@ -2307,12 +2315,12 @@ void jointCollisionEdit(rgn::studio::SceneDomain domain, JointEditCase scenario)
                              unsigned(edit.issue),
                              unsigned(result.problem.issue),
                              result.detailBytes);
-            require(pending && result.phase == JourneyPhase::stopped && !result.protectedHold
+            require(pending && result.phase == phase && !result.protectedHold
                         && result.lastStop == ExecutionReceiptStatus::applied && !result.detailBytes
                         && view.prediction.empty() && view.companionPrediction.empty()
                         && result.peakIndexBytes <= demo.maximumIndexBytes
-                        && edit.phase == (clear ? EditPhase::published : EditPhase::refused)
-                        && edit.issue == (clear ? EditIssue::none : EditIssue::collision),
+                        && edit.phase == (published ? EditPhase::published : EditPhase::refused)
+                        && edit.issue == (published ? EditIssue::none : EditIssue::collision),
                     "settle both receipts, then accept or reject collision geometry as a group");
             for (std::size_t member = 0; member < before.observations.size(); ++member) {
                 const auto& old = pending->observations[member];
@@ -2321,14 +2329,74 @@ void jointCollisionEdit(rgn::studio::SceneDomain domain, JointEditCase scenario)
                     !current.owner && current.state == old.state && current.time == old.time
                         && current.source == edit.revision
                         && current.source.identity == source.identity
-                        && current.source.revision == source.revision + clear
-                        && current.version == old.version + clear,
+                        && current.source.revision == source.revision + published
+                        && current.version == old.version + published,
                     "publication preserves both stopped poses and advances both versions together");
-                if (!clear)
+                if (!published)
                     require((obstacle.classify(current.state.position) == PointRelation::inside)
                                 == (member == 1),
                             "a collision with only the second body rejects the whole publication");
             }
+            if (!published)
+                return;
+            const auto resumed = [&] {
+                const auto& envelope = scene.definition().body.envelope();
+                const auto lateralWidth = envelope.maximum().z - envelope.minimum().z;
+                for (std::size_t tick = 0; tick < frameLimit * demo.passages; ++tick) {
+                    journey.frame(demo.physicalStep);
+                    const auto current = journey.passageReport();
+                    require(current.observations[0].time == current.observations[1].time
+                                && current.regionalBytes <= demo.maximumRegionalBytes
+                                && std::abs(current.observations[0].state.position.z
+                                            - current.observations[1].state.position.z)
+                                       > lateralWidth,
+                            "resumption preserves separation, the shared clock and regional quota");
+                    if (journey.finished() || current.phase == JourneyPhase::failed)
+                        return current;
+                }
+                return journey.passageReport();
+            }();
+            if (scenario == JointEditCase::blockedConnector) {
+                if (resumed.problem.refusal != MovementRefusal::collision || resumed.regionalBytes)
+                    std::fprintf(
+                        stderr,
+                        "blocked connector phase=%u issue=%u movement=%u refusal=%u regional=%zu\n",
+                        unsigned(resumed.phase),
+                        unsigned(resumed.problem.issue),
+                        unsigned(resumed.problem.movement),
+                        unsigned(resumed.problem.refusal),
+                        resumed.regionalBytes);
+                require(resumed.phase == JourneyPhase::failed
+                            && resumed.problem.movement == MovementStatus::refused
+                            && resumed.problem.refusal == MovementRefusal::collision
+                            && !resumed.regionalBytes && !resumed.protectedHold,
+                        "an unsafe connector retires all new windows before admission");
+                for (std::size_t i = 0; i < result.observations.size(); ++i)
+                    require(force_detail::sameObservation(resumed.observations[i],
+                                                          result.observations[i]),
+                            "connector refusal keeps both bodies at their confirmed stops");
+                return;
+            }
+            if (!journey.finished())
+                std::fprintf(stderr,
+                             "joint resume phase=%u issue=%u movement=%u refusal=%u time=%g\n",
+                             unsigned(resumed.phase),
+                             unsigned(resumed.problem.issue),
+                             unsigned(resumed.problem.movement),
+                             unsigned(resumed.problem.refusal),
+                             resumed.observations[0].time);
+            require(journey.finished() && !resumed.protectedHold && !resumed.regionalBytes
+                        && resumed.transfers == demo.lanes.size() * (demo.passages + 1)
+                        && resumed.admissionProof.sweeps > result.admissionProof.sweeps,
+                    "verified connector and crossing preserve the original regional transfers");
+            for (std::size_t i = 0; i < resumed.observations.size(); ++i)
+                require(resumed.arrivals[i] && !resumed.observations[i].owner
+                            && resumed.observations[i].source == edit.revision
+                            && resumed.observations[i].state.position
+                                   == demo.lanes[i].goal
+                                          + demo.passageStride
+                                                * static_cast<double>(demo.passages - 1),
+                        "both original destinations are reached under the edited world");
             return;
         }
         throw std::runtime_error("Joint edit did not settle");
@@ -3614,6 +3682,8 @@ int main(int argc, char** argv) {
             jointCollisionEdit(rgn::studio::SceneDomain::volume, JointEditCase::clear);
         else if (name == "joint-edit-collision")
             jointCollisionEdit(rgn::studio::SceneDomain::ground, JointEditCase::collision);
+        else if (name == "joint-edit-connector-refused")
+            jointCollisionEdit(rgn::studio::SceneDomain::ground, JointEditCase::blockedConnector);
         else if (name == "joint-edit-quota")
             jointCollisionEdit(rgn::studio::SceneDomain::volume, JointEditCase::quota);
         else if (name == "joint-brake-ground")
