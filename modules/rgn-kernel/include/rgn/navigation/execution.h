@@ -7,6 +7,7 @@
 
 namespace rgn {
 struct AvoidancePhaseInput;
+struct MovementPhasePermit;
 enum class ExecutionPhase {
     ready,
     active,
@@ -374,6 +375,15 @@ public:
     // Call ordinary propose() to request interruption when renewal is unavailable.
     ExecutionProposal proposeRegionalContinuation(const MovementObservation&,
                                                   SourceRevision renewedPermit);
+    // A staged coordinated transfer requires this explicit proposal. The
+    // incoming phase keeps the coordination stamp through its advances.
+    // The host verifies the live peer proof against the exact prepared
+    // command and commits both permits before effects. No peers are retained
+    // here. A deviated frontier also requires a new regional permit.
+    ExecutionProposal
+    proposeCoordinatedRegionalContinuation(const MovementObservation&,
+                                           const MovementPhasePermit&,
+                                           std::optional<SourceRevision> renewedPermit = {});
     ExecutionUpdate acknowledge(const ExecutionReceipt&);
     // O(1), no callback/allocation/credit: protocol cancellation, like search
     // cancel(). Actual stopping remains pending under the host's physics budget.
@@ -401,10 +411,15 @@ private:
                                  std::optional<RegionalMovementWindow>&,
                                  const MovementWorld&,
                                  SourceRevision permit,
-                                 std::size_t maximumRegionalBytes);
+                                 std::size_t maximumRegionalBytes,
+                                 bool coordinationRequired);
     bool matchesBoundary(const MovementObservation&, double elapsed) const noexcept;
+    ExecutionProposal continueRegional(const MovementObservation&,
+                                       std::optional<SourceRevision>,
+                                       const MovementPhasePermit*);
     ExecutionProposal proposeRegionalTransition(const MovementObservation&,
-                                                std::optional<SourceRevision> renewedPermit = {});
+                                                std::optional<SourceRevision> renewedPermit = {},
+                                                const MovementPhasePermit* = nullptr);
     bool canRecover(const MovementObservation&, double elapsed) const noexcept;
     ExecutionProposal proposeRecovery(const MovementObservation&);
     MovementPreparation preparePhase(std::size_t,
@@ -460,6 +475,7 @@ private:
         RegionalMovementWindow window;
         std::unique_ptr<MovementSequence> sequence;
         SourceRevision permit;
+        bool coordinationRequired;
     };
     std::optional<RegionalSuccessor> successor_;
     double guideBegin_{};

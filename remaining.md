@@ -501,7 +501,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   mesure la résidence de deux corps sur 12 fenêtres chacun, avec
   détail commun, arrêt sélectif et refus sous plafond. Les objectifs
   de performance du produit et l'admission conjointe à cette échelle
-  restent ouverts.
+  restent ouverts. Le [transfert T30a](docs/kernel.md#coordinated-regional-transfer)
+  lie les permis régional et coordonné au même reçu et conserve
+  les fenêtres jusqu'au règlement. L'ordre de passage entre deux
+  corps et la preuve physique des pairs restent à exercer.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

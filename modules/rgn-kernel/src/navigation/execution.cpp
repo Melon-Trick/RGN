@@ -252,7 +252,8 @@ MovementStatus MovementExecution::stageRegional(std::unique_ptr<MovementSequence
                                                 std::optional<RegionalMovementWindow>& window,
                                                 const MovementWorld& world,
                                                 SourceRevision permit,
-                                                std::size_t maximumRegionalBytes) {
+                                                std::size_t maximumRegionalBytes,
+                                                bool coordinationRequired) {
     if (busy_ || pending_ || successor_ || interruptRequested_
         || (phase_ != ExecutionPhase::ready && phase_ != ExecutionPhase::active))
         return MovementStatus::refused;
@@ -290,7 +291,8 @@ MovementStatus MovementExecution::stageRegional(std::unique_ptr<MovementSequence
         return MovementStatus::stale;
     if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
         return MovementStatus::refused;
-    successor_.emplace(RegionalSuccessor{std::move(*window), std::move(sequence), permit});
+    successor_.emplace(
+        RegionalSuccessor{std::move(*window), std::move(sequence), permit, coordinationRequired});
     window.reset();
     return MovementStatus::ready;
 }
@@ -636,6 +638,17 @@ bool MovementExecution::matchesBoundary(const MovementObservation& observation,
 ExecutionProposal
 MovementExecution::proposeRegionalContinuation(const MovementObservation& observation,
                                                SourceRevision renewedPermit) {
+    return continueRegional(observation, renewedPermit, nullptr);
+}
+ExecutionProposal MovementExecution::proposeCoordinatedRegionalContinuation(
+    const MovementObservation& observation,
+    const MovementPhasePermit& coordination,
+    std::optional<SourceRevision> renewedPermit) {
+    return continueRegional(observation, renewedPermit, &coordination);
+}
+ExecutionProposal MovementExecution::continueRegional(const MovementObservation& observation,
+                                                      std::optional<SourceRevision> renewedPermit,
+                                                      const MovementPhasePermit* coordination) {
     if (busy_ || phase_ != ExecutionPhase::active || !phaseFinished_ || !successor_
         || movementIndex_ + 1 != movements_->phases().size() || interruptRequested_
         || problem_.issue != ExecutionIssue::none)
@@ -643,8 +656,9 @@ MovementExecution::proposeRegionalContinuation(const MovementObservation& observ
     busy_ = true;
     Leave leave{*this};
     if (!finite(observation) || observation.body.value != candidate_->request().body.value
-        || !renewedPermit.identity || !renewedPermit.revision
-        || renewedPermit == successor_->permit)
+        || (renewedPermit
+            && (!renewedPermit->identity || !renewedPermit->revision
+                || *renewedPermit == successor_->permit)))
         return {fail({ExecutionIssue::invalidInput}), {}};
     if (observation.version < observed_->version || observation.time < observed_->time
         || (observation.version == observed_->version
@@ -660,22 +674,40 @@ MovementExecution::proposeRegionalContinuation(const MovementObservation& observ
     if (!work_.consume(1))
         return {fail(movement(MovementStatus::workLimit)), {}};
     if (const auto problem = compare(observation, elapsed_, true);
-        problem.issue != ExecutionIssue::none && problem.issue != ExecutionIssue::deviation)
+        problem.issue != ExecutionIssue::none
+        && (problem.issue != ExecutionIssue::deviation || !renewedPermit))
         return {fail(problem), {}};
-    if (!matchesBoundary(observation, elapsed_)
-        || observation.state == successor_->sequence->request().initial)
+    if (renewedPermit
+        && (!matchesBoundary(observation, elapsed_)
+            || observation.state == successor_->sequence->request().initial))
         return {fail({ExecutionIssue::deviation}), {}};
-    return proposeRegionalTransition(observation, renewedPermit);
+    return proposeRegionalTransition(observation, renewedPermit, coordination);
 }
 ExecutionProposal
 MovementExecution::proposeRegionalTransition(const MovementObservation& observation,
-                                             std::optional<SourceRevision> renewedPermit) {
+                                             std::optional<SourceRevision> renewedPermit,
+                                             const MovementPhasePermit* coordination) {
     const auto& sequence = *successor_->sequence;
     if (!successor_->window.current() || sequence.sourceRevision() != world_.revision())
         return {fail(movement(MovementStatus::stale)), {}};
     if (!renewedPermit && observation.state != sequence.request().initial)
         return {fail({ExecutionIssue::deviation}), {}};
     const auto& first = sequence.phases().front();
+    // O(1) metadata work and one requirement flag per staged window. Peer
+    // validation and physical preparation have their separate existing grants.
+    if (successor_->coordinationRequired != bool(coordination))
+        return {fail(movement(MovementStatus::refused)), {}};
+    if (coordination
+        && (!coordination->revision.identity || !coordination->revision.revision
+            || !coordination->population.identity || !coordination->population.revision
+            || !coordination->frame.identity || !coordination->frame.revision
+            || coordination->body.value != observation.body.value
+            || coordination->observationVersion != observation.version
+            || coordination->sampledAt != observation.time
+            || coordination->duration != first.candidate.request().duration))
+        return {fail(movement(MovementStatus::stale)), {}};
+    const auto coordinationRevision =
+        coordination ? std::optional{coordination->revision} : std::nullopt;
     const auto boundary = guideBegin_ + movements_->duration();
     if (!std::isfinite(boundary + sequence.duration()) || boundary <= phaseBegin_
         || boundary + first.end <= boundary)
@@ -702,8 +734,12 @@ MovementExecution::proposeRegionalTransition(const MovementObservation& observat
     observed_ = observation;
     if (renewedPermit)
         successor_->permit = *renewedPermit;
-    return issue(
-        MovementCommandKind::transition, observation, 0, first.model, *prepared.candidate, {});
+    return issue(MovementCommandKind::transition,
+                 observation,
+                 0,
+                 first.model,
+                 *prepared.candidate,
+                 coordinationRevision);
 }
 ExecutionProposal MovementExecution::propose(const MovementObservation& observation,
                                              double requestedStep,

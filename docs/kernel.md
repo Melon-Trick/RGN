@@ -10153,6 +10153,58 @@ ASan et UBSan. Le formatage et le nommage du fichier C++ touché
 sont vérifiés.
 [Commandes ciblées](../tools/test/DEVELOPMENT.md).
 
+<a id="coordinated-regional-transfer"></a>
+
+## Transfert régional à deux permis — T30a
+
+Un plan préparé peut transférer son guide par
+`NavigationPlan::stageCoordinatedRegional`. Il reste soumis aux
+limites du transfert direct et laisse la fenêtre courante active.
+Le dernier pas sortant applique le permis régional et conserve le
+repli à la frontière. La proposition de transfert ordinaire
+demande ce repli quand le prochain guide exige la coordination.
+
+`MovementExecution::proposeCoordinatedRegionalContinuation`
+lie le permis coordonné au corps, à la version et à l'heure
+observées, et à la durée de la première phase entrante.
+Une déviation à la frontière exige aussi un permis régional
+renouvelé. Le propriétaire prépare une seule fois la phase depuis
+l'état réel sous ses crédits existants. La commande porte les
+deux identifiants. L'hôte vérifie les fenêtres, le repli et la
+preuve des pairs contre la trajectoire de cette commande dans
+la transaction physique. Le propriétaire ne retient aucun
+snapshot de voisins.
+
+Un reçu inconnu ou un reçu appliqué dont il manque un des deux
+permis laisse la commande en attente et conserve les deux fenêtres.
+Un refus avant effet garde la fenêtre sortante, l'observation
+et le freinage. Après un transfert appliqué, les avances de la
+phase entrante portent encore le permis coordonné. L'hôte
+règle cette protection à la fin physique de la phase et le
+propriétaire ne libère le corps qu'au reçu approprié.
+
+Le contrôle des métadonnées ajoute O(1) temps et état retenu,
+sans allocation. Le coût du modèle, du monde et de la preuve
+des pairs reste imputé à leurs budgets. Le banc utilise le
+registre coordonné existant et un corps intégré dans un
+corridor de test. Le choix d'un créneau entre deux corps et
+la vérification conjointe des traces à un passage commun
+restent à qualifier.
+
+Dans ce corridor, les deux fenêtres occupent ensemble 544 octets
+PMR à la frontière. Le registre hôte occupe 104 octets et la
+vérification de son engagement consomme un crédit. Ces compteurs
+ne couvrent ni les trajectoires des pairs ni les contrôles fixes
+des fenêtres. Les 14 tests ciblés passent sur Windows et Linux.
+Les trois nouvelles catégories passent sous ASan et UBSan.
+Elles couvrent le transfert exact ou dévié, la confirmation
+inconnue ou incomplète, le permis omis ou révoqué et la révision
+périmée. Le formatage et le nommage des cinq fichiers C++ modifiés
+sont vérifiés. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
+[Phillips et Likhachev, fenêtres sûres](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., règlement des effets](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Fraichard et Asama, repli physique](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
+
 <a id="coordination-slot-search"></a>
 
 ## Sélection de créneaux sérialisés — T20a/D97

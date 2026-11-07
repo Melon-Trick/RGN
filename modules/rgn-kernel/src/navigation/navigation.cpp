@@ -368,6 +368,17 @@ public:
     MovementStatus stageRegional(MovementExecution& destination,
                                  SourceRevision permit,
                                  std::size_t maximumRegionalBytes) override {
+        return stageRegionalImpl(destination, permit, maximumRegionalBytes, false);
+    }
+    MovementStatus stageCoordinatedRegional(MovementExecution& destination,
+                                            SourceRevision permit,
+                                            std::size_t maximumRegionalBytes) override {
+        return stageRegionalImpl(destination, permit, maximumRegionalBytes, true);
+    }
+    MovementStatus stageRegionalImpl(MovementExecution& destination,
+                                     SourceRevision permit,
+                                     std::size_t maximumRegionalBytes,
+                                     bool coordinationRequired) {
         if (busy_) {
             fault_ = true;
             return MovementStatus::refused;
@@ -382,8 +393,13 @@ public:
         if (!admitRegion())
             return report_.problem.issue == NavigationIssue::stale ? MovementStatus::stale
                                                                    : MovementStatus::refused;
-        const auto status = stageRegionalExecution(
-            destination, sequence_, regional_, world_, permit, maximumRegionalBytes);
+        const auto status = stageRegionalExecution(destination,
+                                                   sequence_,
+                                                   regional_,
+                                                   world_,
+                                                   permit,
+                                                   maximumRegionalBytes,
+                                                   coordinationRequired);
         if (status == MovementStatus::ready && (cancelled_ || fault_))
             destination.requestInterruption();
         return status;
@@ -541,8 +557,10 @@ MovementStatus NavigationPlan::stageRegionalExecution(MovementExecution& destina
                                                       std::optional<RegionalMovementWindow>& window,
                                                       const MovementWorld& world,
                                                       SourceRevision permit,
-                                                      std::size_t maximumRegionalBytes) {
-    return destination.stageRegional(sequence, window, world, permit, maximumRegionalBytes);
+                                                      std::size_t maximumRegionalBytes,
+                                                      bool coordinationRequired) {
+    return destination.stageRegional(
+        sequence, window, world, permit, maximumRegionalBytes, coordinationRequired);
 }
 NavigationBuilder& NavigationBuilder::body(MovementBody body, MovementWorld& world) noexcept {
     if (!configuring())

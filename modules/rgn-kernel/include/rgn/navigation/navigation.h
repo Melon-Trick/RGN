@@ -126,6 +126,12 @@ public:
     virtual MovementStatus stageRegional(MovementExecution&, SourceRevision, std::size_t) {
         return MovementStatus::unsupported;
     }
+    // Same transfer, with mandatory coordinated admission for the first
+    // incoming phase. The regional permit still protects the frontier.
+    virtual MovementStatus
+    stageCoordinatedRegional(MovementExecution&, SourceRevision, std::size_t) {
+        return MovementStatus::unsupported;
+    }
     // Explicit followed transfer of the LAST proposal, into an empty slot.
     // Preparation uses its supplied grant; execution retains the original one.
     // Input spans borrow through the call; policy owns its selection and
@@ -141,7 +147,8 @@ protected:
                                                  std::optional<RegionalMovementWindow>&,
                                                  const MovementWorld&,
                                                  SourceRevision,
-                                                 std::size_t);
+                                                 std::size_t,
+                                                 bool coordinationRequired = false);
 };
 struct NavigationBuild {
     NavigationProblem problem;

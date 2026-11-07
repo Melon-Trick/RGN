@@ -1180,6 +1180,13 @@ Pour T28d, reconstruire `rgn.native-regional-contracts`,
 Rejouer `restart-ground`, `restart-volume` et `restart-refusals` avec
 `rgn.native-regional-sanitized` dans l'arbre Linux existant.
 
+Pour le transfert à deux permis T30, reconstruire
+`rgn.regional-movement-contracts` et `rgn.native-regional-contracts`.
+Sélectionner
+`^rgn[.](regional-movement-(handoff|coordinated-)|native-regional-(renew-|shared-|moving-revoked$))`.
+Rejouer `coordinated-handoff`, `coordinated-pending` et
+`coordinated-refusals` avec `rgn.regional-movement-sanitized` sous Linux.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

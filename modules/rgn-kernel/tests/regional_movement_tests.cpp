@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
+#include <rgn/navigation/coordination_permit.h>
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/regional_movement.h>
 #include "support/tracking_resource.h"
@@ -180,9 +181,12 @@ struct Host {
     SourceRevision currentWindow;
     std::optional<HostPermit> permit;
     bool armed{};
+    CoordinationPermitRegistration* registration{};
+    WorkBudget* proofWork{};
 
     ExecutionReceipt apply(const MovementCommand& command) {
         const auto token = command.regionalContinuation();
+        const auto coordination = command.coordination();
         const bool transfer = token && command.kind() == MovementCommandKind::transition;
         if (token
             && (!permit || token != permit->identity || currentWindow != permit->from
@@ -207,6 +211,16 @@ struct Host {
             require(observed.owner == command.execution() && observed.state == permit->frontier
                         && movement.initial == observed.state,
                     "permit admits the exact moving frontier");
+            if (coordination) {
+                require(registration && proofWork, "the host owns the coordinated registration");
+                const auto committed = registration->commit(command, observed, *proofWork);
+                if (committed != MovementStatus::ready)
+                    return {command.execution(),
+                            command.sequence(),
+                            ExecutionReceiptStatus::declined,
+                            {ExecutionIssue::movementFailure, committed},
+                            observed};
+            }
             currentWindow = permit->to;
             armed = false;
         } else if (command.kind() == MovementCommandKind::begin) {
@@ -230,6 +244,8 @@ struct Host {
             require(command.kind() == MovementCommandKind::advance
                         && observed.owner == command.execution(),
                     "same physical grant");
+            require(!coordination || (registration && registration->matches(command, observed)),
+                    "coordinated advances stay within the committed phase");
             if (token) {
                 const auto stop = movement.terminal.position + movement.terminal.velocity * .5;
                 const auto tileEnd = std::floor(movement.terminal.position.x) + 1;
@@ -255,16 +271,19 @@ struct Host {
                               command.phaseFinal() ? movement.terminal.support : std::nullopt,
                               movement.initial.hostState};
             observed.time += command.end() - command.begin();
-            if (command.final())
-                observed.owner.reset();
         }
         ++observed.version;
+        if (coordination && command.phaseFinal())
+            require(registration->complete(command, observed, 0, 0),
+                    "physically completed phase settles its coordinated registration");
+        if (command.final())
+            observed.owner.reset();
         return {command.execution(),
                 command.sequence(),
                 ExecutionReceiptStatus::applied,
                 {},
                 observed,
-                {},
+                coordination,
                 command.regionalRevision(),
                 token};
     }
@@ -642,6 +661,164 @@ void handoff() {
             "three windows executed without stopping or renewing authority");
 }
 
+enum class CoordinatedTransfer {
+    applied,
+    renewed,
+    unknown,
+    omitted,
+    staleProof,
+    staleWindow,
+    revoked
+};
+
+void coordinatedTransfer(CoordinatedTransfer scenario) {
+    HandoffFixture fixture;
+    auto first = fixture.prepare(0);
+    auto host = fixture.host(*first.plan);
+    auto execution = first.plan->execution({16, 1});
+    require(bool(execution), "initial owner for coordinated transfer");
+    const auto resident = execution->regionalResidentBytes();
+    auto next = fixture.prepare(1, resident);
+    const auto duration = next.plan->prepared()->phases().front().candidate.request().duration;
+    host.permit = HostPermit{{17, 1},
+                             windowRevision,
+                             fixture.input(1).revision,
+                             next.plan->prepared()->request().initial};
+    require(next.plan->stageCoordinatedRegional(*execution, host.permit->identity, 2 * resident)
+                == MovementStatus::ready,
+            "stage a successor which requires a second proof");
+    execution->acknowledge(host.apply(command(*execution, host, MovementCommandKind::begin)));
+    for (int tick = 0; tick < 2; ++tick)
+        execution->acknowledge(host.apply(command(*execution, host, MovementCommandKind::advance)));
+    require(host.armed && host.observed.owner == execution->executionRevision()
+                && fixture.residentRegions() == 4,
+            "outgoing window has an observed moving frontier and a reserved stop");
+
+    const auto stopAtFrontier = [&] {
+        require(host.armed && execution->report().interruptionRequested
+                    && fixture.residentRegions() == 4 && !execution->arrival(),
+                "failed admission keeps the outgoing stop and both leases");
+        const auto stop = command(*execution, host, MovementCommandKind::interrupt);
+        require(execution->acknowledge(host.apply(stop)).event == ExecutionEvent::interrupted
+                    && execution->stopped() && !host.observed.owner
+                    && host.observed.state.position.x == 13 && host.observed.time == 3
+                    && fixture.residentRegions() == 0,
+                "only an applied brake releases the regional owner and leases");
+    };
+    if (scenario == CoordinatedTransfer::omitted) {
+        require(!execution->propose(host.observed, 1).command
+                    && execution->report().problem.movement == MovementStatus::refused,
+                "ordinary proposal cannot bypass mandatory coordinated admission");
+        stopAtFrontier();
+        return;
+    }
+
+    std::optional<SourceRevision> renewedPermit;
+    if (scenario == CoordinatedTransfer::renewed) {
+        // A lateral displacement leaves the monotone brake inside the tile.
+        // Bind both offers to the actual changed observation.
+        host.observed.state.position.z += .125;
+        ++host.observed.version;
+        ++host.permit->identity.revision;
+        host.permit->frontier = host.observed.state;
+        renewedPermit = host.permit->identity;
+    }
+    constexpr SourceRevision coordinationRevision{18, 1};
+    WorkBudget proofWork{credits};
+    CoordinationPermitRegistration registration(coordinationRevision.identity);
+    host.registration = &registration;
+    host.proofWork = &proofWork;
+    MovementPhasePermit proof{coordinationRevision,
+                              {19, 1},
+                              {20, 1},
+                              body,
+                              host.observed.version,
+                              host.observed.time,
+                              duration,
+                              {}};
+    require(registration.offer(proof, host.observed) == MovementStatus::ready,
+            "the host offers a permit for this observed boundary");
+    if (scenario == CoordinatedTransfer::staleProof)
+        --proof.observationVersion;
+    if (scenario == CoordinatedTransfer::staleWindow)
+        ++fixture.provider.live[3]->version.revision;
+    auto proposed =
+        execution->proposeCoordinatedRegionalContinuation(host.observed, proof, renewedPermit);
+    if (scenario == CoordinatedTransfer::staleProof
+        || scenario == CoordinatedTransfer::staleWindow) {
+        require(!proposed.command
+                    && proposed.update.report.problem.movement == MovementStatus::stale
+                    && proofWork.used() == 0,
+                "stale proof or stale window emits no command");
+        stopAtFrontier();
+        return;
+    }
+    require(proposed.command && proposed.command->kind() == MovementCommandKind::transition
+                && proposed.command->coordination() == coordinationRevision
+                && proposed.command->regionalContinuation() == host.permit->identity
+                && proposed.command->regionalRevision() == host.permit->to
+                && proposed.command->candidate().request().initial == host.observed.state
+                && proposed.command->execution() == execution->executionRevision(),
+            "one command carries both permits under the existing authority");
+    const auto before = host.observed;
+    if (scenario == CoordinatedTransfer::revoked)
+        require(registration.revoke(coordinationRevision) == MovementStatus::ready,
+                "withdraw the coordinated offer after the command is prepared");
+    const auto applied = host.apply(*proposed.command);
+    if (scenario == CoordinatedTransfer::revoked) {
+        require(applied.status == ExecutionReceiptStatus::declined
+                    && execution->acknowledge(applied).event == ExecutionEvent::declined
+                    && host.observed.version == before.version
+                    && host.observed.state == before.state,
+                "an atomically refused transfer preserves the physical observation");
+        stopAtFrontier();
+        return;
+    }
+    require(applied.status == ExecutionReceiptStatus::applied && proofWork.used() == 1
+                && registration.state() == CoordinationPermitState::committed,
+            "successful host transaction commits the existing registration");
+    if (scenario == CoordinatedTransfer::unknown) {
+        require(execution
+                        ->acknowledge(
+                            {applied.execution, applied.sequence, ExecutionReceiptStatus::unknown})
+                        .event
+                    == ExecutionEvent::awaitingReceipt,
+                "unknown host outcome leaves transfer pending");
+        for (const bool regional : {false, true}) {
+            auto wrong = applied;
+            (regional ? wrong.regionalContinuation : wrong.coordination).reset();
+            require(execution->acknowledge(wrong).event == ExecutionEvent::awaitingReceipt
+                        && fixture.residentRegions() == 4
+                        && !execution->propose(host.observed, 1).command
+                        && !execution->proposeCoordinatedRegionalContinuation(host.observed, proof)
+                                .command,
+                    "either missing echo retains both windows and prevents a second command");
+        }
+        auto conflicting = proof;
+        ++conflicting.revision.revision;
+        conflicting.observationVersion = host.observed.version;
+        require(registration.offer(conflicting, host.observed) == MovementStatus::refused,
+                "committed protection remains active while the outcome is unknown");
+    }
+    require(execution->acknowledge(applied).event == ExecutionEvent::began
+                && fixture.residentRegions() == 2 && host.observed.owner == before.owner,
+            "both exact echoes retire only the outgoing window and preserve authority");
+    for (int tick = 0; tick < 2; ++tick) {
+        const auto advance = command(*execution, host, MovementCommandKind::advance);
+        require(advance.coordination() == coordinationRevision,
+                "all advances of the incoming phase carry the same coordination stamp");
+        execution->acknowledge(host.apply(advance));
+    }
+    require(execution->arrival() && execution->arrival()->state == host.observed.state
+                && registration.state() == CoordinationPermitState::idle && !host.observed.owner
+                && fixture.residentRegions() == 0,
+            "physical arrival settles protection and releases both resources");
+    std::printf("coordinated-regional proof-work=%llu resident=%zu registration=%zu\n",
+                static_cast<unsigned long long>(proofWork.used()),
+                2 * resident,
+                sizeof(CoordinationPermitRegistration));
+}
+
 void handoffRefusals() {
     for (const bool crossFirst : {false, true}) {
         HandoffFixture fixture;
@@ -749,7 +926,18 @@ int main(int argc, char** argv) {
             handoffRefusals();
         else if (category == "handoff-budget")
             handoffBudget();
-        else
+        else if (category == "coordinated-handoff") {
+            coordinatedTransfer(CoordinatedTransfer::applied);
+            coordinatedTransfer(CoordinatedTransfer::renewed);
+        } else if (category == "coordinated-pending")
+            coordinatedTransfer(CoordinatedTransfer::unknown);
+        else if (category == "coordinated-refusals") {
+            for (const auto scenario : {CoordinatedTransfer::omitted,
+                                        CoordinatedTransfer::staleProof,
+                                        CoordinatedTransfer::staleWindow,
+                                        CoordinatedTransfer::revoked})
+                coordinatedTransfer(scenario);
+        } else
             return 2;
     } catch (const std::exception& error) {
         std::fprintf(stderr, "Regional movement: %s\n", error.what());

@@ -46,6 +46,28 @@ passages et l'échelle de production restent au backlog.
 [Hönig et al., exécution à partir d'effets observés](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
 [Fraichard et Asama, possibilité de repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
 
+### P02 — Deux permis pour une seule commande de transfert
+
+Le propriétaire d'un guide peut déclarer qu'un transfert régional
+exige un permis coordonné. La proposition explicite lie ce permis
+à l'observation et à la durée de la première phase entrante. Elle
+garde le permis régional et le même numéro de commande. L'hôte
+valide la trajectoire exacte et la preuve des pairs avant effet.
+Seul un reçu appliqué qui confirme les deux permis engage la
+fenêtre suivante. Le permis coordonné continue de protéger les
+avances de la phase entrante. En l'absence d'un permis exigé,
+la voie ordinaire demande le repli sous l'autorité courante.
+
+Écarter une seconde commande de coordination, le remplacement
+d'un permis après émission et un rappel d'admission qui publierait
+des effets pendant la préparation. Le noyau conserve les chemins
+directs existants. L'hôte possède encore le snapshot, la preuve
+des pairs et la décision atomique de publication. Le premier lot
+qualifie ce protocole avant d'y raccorder l'ordre des deux corps.
+[Phillips et Likhachev, fenêtres sûres](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., règlement des effets](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Fraichard et Asama, repli physique](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
+
 ### Critères de fin
 
 1. Deux corps demandent le même passage. L'admission vérifie
@@ -60,8 +82,14 @@ passages et l'échelle de production restent au backlog.
 
 ### Prochaine action
 
-Auditer le point d'admission régional et le permis coordonné.
-Identifier les preuves qu'ils partagent et la durée de vie des
-observations avant de modifier la publication. Construire un
-goulet qui impose un ordre, avec une issue physique de maintien
-déclarée par l'hôte.
+Le [transfert à deux permis](docs/kernel.md#coordinated-regional-transfer)
+est raccordé au propriétaire régional. Construire le goulet à
+deux corps sur ce protocole. Utiliser la preuve continue
+existante sur la phase entrante effectivement préparée et sur
+le maintien ou le repli du corps qui attend. Commencer avec
+l'attente physiquement validée avant le départ du corps différé.
+Le temps d'une autorité déjà engagée reste celui de son guide.
+L'hôte ne peut ouvrir un passage concurrent qu'après l'effet
+observé qui libère sa protection. Mesurer le coût de cette
+preuve séparément de l'engagement du registre et du chargement
+des fenêtres.
