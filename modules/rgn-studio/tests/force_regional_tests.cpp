@@ -3,6 +3,8 @@
 #include "simulation/force_permit_coordination.h"
 #include "simulation/movement_descriptions.h"
 #include "navigation/regional_journey.h"
+#include "navigation/regional_passage.h"
+#include "navigation/coordinated_control.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
@@ -453,6 +455,97 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                 resident);
 }
 
+void serializedPassage(rgn::studio::RegionalPassageDelivery delivery,
+                       bool reverse = false,
+                       bool quota = false) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    const PreviewScene scene(regionalPassagePreview(), {ground, volume}, {1, 1}, memory);
+    auto demo = regionalPassageSettings();
+    auto coordination = defaultCoordinationSettings();
+    coordination.population.horizon = demo.phaseDuration;
+    if (reverse)
+        std::swap(demo.lanes[0], demo.lanes[1]);
+    if (quota)
+        demo.maximumJointBytes = 600; // Enough for one full route, short of the pair.
+    RegionalPassage passage(scene, demo, coordination, delivery, memory);
+    bool sawUnknown = false;
+    for (std::size_t frame = 0; frame < 256; ++frame) {
+        passage.frame(demo.physicalStep);
+        const auto report = passage.passageReport();
+        if (report.phase == JourneyPhase::failed && !quota)
+            std::fprintf(stderr,
+                         "passage issue=%u movement=%u refusal=%u clocks=%g,%g transfers=%zu\n",
+                         static_cast<unsigned>(report.problem.issue),
+                         static_cast<unsigned>(report.problem.movement),
+                         static_cast<unsigned>(report.problem.refusal),
+                         report.observations[0].time,
+                         report.observations[1].time,
+                         report.transfers);
+        require(report.residentBytes <= demo.maximumJointBytes
+                    && report.observations[0].time == report.observations[1].time,
+                "the pair shares the regional cap and physical clock");
+        if (report.lastTransfer == ExecutionReceiptStatus::unknown) {
+            require(report.unknownReceipts == 1 && report.transfers == 0
+                        && report.residentBytes == report.peakResidentBytes
+                        && report.observations[0].owner && report.observations[1].owner
+                        && report.observations[0].time == demo.phaseDuration,
+                    "unresolved transfer retains all windows and both owners");
+            sawUnknown = true;
+        }
+        if (report.phase == JourneyPhase::arrived || report.phase == JourneyPhase::stopped
+            || report.phase == JourneyPhase::failed)
+            break;
+    }
+    const auto report = passage.passageReport();
+    if (report.phase == JourneyPhase::failed && !quota)
+        std::fprintf(stderr,
+                     "passage phase=%u issue=%u movement=%u time=%g transfers=%zu\n",
+                     static_cast<unsigned>(report.phase),
+                     static_cast<unsigned>(report.problem.issue),
+                     static_cast<unsigned>(report.problem.movement),
+                     report.observations[0].time,
+                     report.transfers);
+    require(!report.observations[0].owner && !report.observations[1].owner
+                && report.residentBytes == 0,
+            "settled passage leaves no live owner or regional lease");
+    if (quota) {
+        require(report.phase == JourneyPhase::failed
+                    && report.problem.movement == MovementStatus::memoryLimit
+                    && report.peakResidentBytes > 0 && report.observations[0].time == 0,
+                "joint memory limit releases the staged prefix before physical effects");
+        return;
+    }
+    const std::size_t first = reverse ? 0 : 1, second = 1 - first;
+    require(report.order[0] == first && report.order[1] == second,
+            "the calendar selects the viable geometric order independent of body identity");
+    if (delivery == RegionalPassageDelivery::revokeBeforeTransfer) {
+        require(report.phase == JourneyPhase::stopped && report.transfers == 0
+                    && report.lastTransfer == ExecutionReceiptStatus::declined
+                    && report.observations[first].state.position == demo.lanes[first].frontier
+                    && report.observations[second].state.position == demo.lanes[second].spawn
+                    && !report.arrivals[first] && !report.arrivals[second],
+                "revocation settles the mover at its frontier and releases the unmoved peer");
+    } else {
+        require(report.phase == JourneyPhase::arrived && report.transfers == 2
+                    && report.arrivals[first] == 2 * demo.phaseDuration
+                    && report.arrivals[second] == 4 * demo.phaseDuration
+                    && report.observations[first].state.position == demo.lanes[first].goal
+                    && report.observations[second].state.position == demo.lanes[second].goal
+                    && sawUnknown == (delivery == RegionalPassageDelivery::unknownOnce),
+                "both real force arrivals follow the validated order and receipt discipline");
+    }
+    std::printf("force-passage first=%zu transfers=%zu unknown=%zu nav=%llu host=%llu peak=%zu\n",
+                first,
+                report.transfers,
+                report.unknownReceipts,
+                static_cast<unsigned long long>(report.navigationWork),
+                static_cast<unsigned long long>(report.physicalWork),
+                report.peakResidentBytes);
+}
+
 void handoff() {
     for (const bool supported : {true, false}) {
         Fixture fixture(supported);
@@ -673,6 +766,15 @@ int main(int argc, char** argv) {
             drift();
         else if (name == "restart")
             restart();
+        else if (name == "passage-order") {
+            serializedPassage(rgn::studio::RegionalPassageDelivery::normal);
+            serializedPassage(rgn::studio::RegionalPassageDelivery::normal, true);
+        } else if (name == "passage-unknown")
+            serializedPassage(rgn::studio::RegionalPassageDelivery::unknownOnce);
+        else if (name == "passage-revoked")
+            serializedPassage(rgn::studio::RegionalPassageDelivery::revokeBeforeTransfer);
+        else if (name == "passage-quota")
+            serializedPassage(rgn::studio::RegionalPassageDelivery::normal, false, true);
         else
             return 2;
         std::printf("Studio regional force %s passed\n", argv[1]);

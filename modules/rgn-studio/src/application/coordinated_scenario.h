@@ -39,6 +39,9 @@ public:
                 return resumed_ && phase == JourneyPhase::arrived;
             case Scenario::recovery:
             case Scenario::regionalRecovery:
+            case Scenario::regionalPassage:
+            case Scenario::regionalPassageUnknown:
+            case Scenario::regionalPassageRevoked:
                 return false;
         }
         return false;

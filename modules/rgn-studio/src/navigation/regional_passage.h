@@ -1,0 +1,49 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include "coordinated_journey.h"
+#include "scene/regional_passage.h"
+
+namespace rgn::studio {
+enum class RegionalPassageDelivery {
+    normal,
+    unknownOnce,
+    revokeBeforeTransfer
+};
+
+struct RegionalPassageReport : RegionalPassageInspection {
+    JourneyPhase phase;
+    std::array<MovementObservation, 2> observations;
+    std::uint64_t navigationWork, physicalWork;
+    ExecutionProblem problem;
+};
+
+// Fixed two-body Volume scenario. step() advances the one scene clock;
+// each physical effect is submitted to the existing owner of that body.
+class RegionalPassage final : public JourneyControl {
+public:
+    RegionalPassage(const PreviewScene&,
+                    RegionalPassageSettings,
+                    CoordinatedJourneySettings,
+                    RegionalPassageDelivery,
+                    std::pmr::memory_resource&);
+    ~RegionalPassage();
+    void frame(double elapsed);
+    RegionalPassageReport passageReport() const noexcept;
+    bool finished() const noexcept;
+    bool request(JourneyAction) noexcept override {
+        return false;
+    }
+    bool requestEdit(const PreviewDefinition&, const JourneySettings&) override {
+        return false;
+    }
+    EditReport editReport() const noexcept override;
+    JourneyReport report() const noexcept override;
+    JourneyView view() const noexcept override;
+    const JourneySettings& settings() const noexcept override;
+    const NavigationConfiguration& configuration() const noexcept override;
+
+private:
+    struct Run;
+    std::unique_ptr<Run> run_;
+};
+}

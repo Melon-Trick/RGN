@@ -262,6 +262,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                ? (volume ? "Volume | steering local" : "Ground | steering local")
                            : report.external ? "Volume | voisin independant"
                            : report.regional ? "Volume | reprise regionale"
+                           : report.passage  ? "Volume | passage regional coordonne"
                            : mixed           ? "Ground et Volume | trajet physique mixte"
                            : volume          ? "Volume | espace libre 3D et obstacles"
                                              : "Ground | geometrie physique et topologie");
@@ -274,7 +275,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::SameLine();
         ImGui::Checkbox("Vue joueur", &playerView_);
     }
-    if (report.localSteering || report.regional) {
+    if (report.localSteering || report.regional || report.passage) {
         ImGui::TextUnformatted("Scenario automatique");
     } else {
         ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
@@ -337,7 +338,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
     const auto& observed = motion.observation;
     ImGui::TextWrapped(
         "%s",
-        report.coordination
+        report.coordination || report.passage
             ? "Corps vert et orange : positions observees. Lignes : routes proposees."
         : report.localSteering
             ? "Vert : corps observe. Orange : dernier echantillon du voisin. Croix : cible."
@@ -352,7 +353,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
     ImGui::TextWrapped("%s", journeyPhaseName(report.phase));
     ImGui::TextWrapped("Temps physique : %.3f s", observed.time);
     ImGui::TextWrapped("%s : %.3f %.3f %.3f",
-                       report.coordination ? "Vert" : "Position",
+                       report.coordination || report.passage ? "Vert" : "Position",
                        observed.state.position.x,
                        observed.state.position.y,
                        observed.state.position.z);
@@ -415,6 +416,27 @@ ViewCommand Workspace::draw(const Frame& frame) {
         if (regional->lastReceipt)
             ImGui::Text("Dernier recu regional | %s", receiptName(*regional->lastReceipt));
     }
+    if (const auto& passage = report.passage; passage && motion.companion) {
+        const auto& other = *motion.companion;
+        ImGui::Text("Orange | %.3f %.3f %.3f | %s",
+                    other.state.position.x,
+                    other.state.position.y,
+                    other.state.position.z,
+                    other.owner ? "tenu" : "libre");
+        const auto label = [](std::size_t member) { return member == 0 ? "vert" : "orange"; };
+        if (passage->order[0] && passage->order[1])
+            ImGui::Text("Ordre | %s puis %s", label(*passage->order[0]), label(*passage->order[1]));
+        ImGui::Text("Transferts confirmes | %zu", passage->transfers);
+        ImGui::Text("Maintien protege | %s", passage->protectedHold ? "actif" : "libre");
+        ImGui::Text("Recus inconnus | %zu", passage->unknownReceipts);
+        if (passage->lastTransfer)
+            ImGui::Text("Dernier transfert | %s", receiptName(*passage->lastTransfer));
+        for (std::size_t member = 0; member < passage->arrivals.size(); ++member)
+            if (passage->arrivals[member])
+                ImGui::Text("Arrivee %s | %.3f s", label(member), *passage->arrivals[member]);
+        ImGui::Text(
+            "Fenetre(s) | %zu octets, pic %zu", passage->residentBytes, passage->peakResidentBytes);
+    }
     if (const auto& coordination = report.coordination; coordination && motion.companion) {
         const auto& other = *motion.companion;
         ImGui::TextWrapped("Orange : %.3f %.3f %.3f | vitesse %.3f | %s",
@@ -440,7 +462,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                    static_cast<unsigned long long>(receipt->sequence),
                                    receiptName(receipt->status));
         }
-    } else if (!report.localSteering) {
+    } else if (!report.localSteering && !report.passage) {
         ImGui::Text("Action : %zu", report.action);
         ImGui::Text("Modele : %.*s",
                     static_cast<int>(report.model.size()),
@@ -521,7 +543,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         }
     }
     const auto& profile = journey_.configuration();
-    if (ImGui::TreeNode("Profil effectif")) {
+    if (!report.passage && ImGui::TreeNode("Profil effectif")) {
         for (const auto& movement : profile.movements()) {
             const auto key = movement.entry->key();
             const auto revision = movement.entry->modelRevision();
@@ -547,7 +569,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::Text("Cause : %d / mouvement %d",
                     static_cast<int>(report.execution.issue),
                     static_cast<int>(report.execution.movement));
-    if (!report.localSteering)
+    if (!report.localSteering && !report.passage)
         ImGui::TextWrapped(
             "Pause gele le monde de test. Interrompre attend un freinage ou un atterrissage.");
     ImGui::Separator();
@@ -563,7 +585,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::TextWrapped("%s", editIssueName(edit.issue));
     if (settings_.scenario == Scenario::edit)
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-    if (!report.external && !report.regional && ImGui::TreeNode("Editer scene / profil")) {
+    if (!report.external && !report.regional && !report.passage
+        && ImGui::TreeNode("Editer scene / profil")) {
         ImGui::TextWrapped(
             "%s",
             report.coordination

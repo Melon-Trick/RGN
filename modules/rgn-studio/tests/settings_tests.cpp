@@ -187,6 +187,21 @@ int main() {
                      "--following",
                      "on"}))
         return 14;
+    if (!accepts({"--domain", "volume", "--scenario", "regional-passage", "--frames", "144"})
+        || !accepts(
+            {"--domain", "volume", "--scenario", "regional-passage-unknown", "--frames", "144"})
+        || !accepts(
+            {"--domain", "volume", "--scenario", "regional-passage-revoked", "--frames", "40"})
+        || !refuses({"--domain", "ground", "--scenario", "regional-passage", "--frames", "144"})
+        || !refuses({"--domain",
+                     "volume",
+                     "--scenario",
+                     "regional-passage",
+                     "--frames",
+                     "144",
+                     "--coordination",
+                     "on"}))
+        return 15;
     std::puts("5 settings categories passed; parsing performs no IO or graphics initialization.");
     return 0;
 }

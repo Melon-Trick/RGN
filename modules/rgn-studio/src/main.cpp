@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
         auto parsed = rgn::studio::parseArguments(arguments);
         if (parsed.help) {
             std::puts(
-                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off] [--neighbor passage|conflict|signal-loss] [--local-steering retarget|signal-loss|revoked] [--following on|off] [--player-view on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume|recovery|regional-recovery] [--recovery-impulse speed] [--simulation-delta seconds]");
+                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off] [--neighbor passage|conflict|signal-loss] [--local-steering retarget|signal-loss|revoked] [--following on|off] [--player-view on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume|recovery|regional-recovery|regional-passage|regional-passage-unknown|regional-passage-revoked] [--recovery-impulse speed] [--simulation-delta seconds]");
             return 0;
         }
         if (!parsed.settings) {
@@ -50,6 +50,23 @@ int main(int argc, char* argv[]) {
         const bool external = neighbor != rgn::studio::ExternalNeighborScene::none;
         const rgn::studio::SceneBuilders builders{builder, volumeBuilder};
         auto& memory = *std::pmr::new_delete_resource();
+        if (rgn::studio::isRegionalPassage(parsed.settings->scenario)) {
+            using namespace rgn::studio;
+            const PreviewScene scene(regionalPassagePreview(), builders, {1, 1}, memory);
+            const auto demo = regionalPassageSettings();
+            auto coordination = defaultCoordinationSettings();
+            coordination.population.horizon = demo.phaseDuration;
+            const auto scenario = parsed.settings->scenario;
+            const auto delivery = scenario == Scenario::regionalPassageUnknown
+                                      ? RegionalPassageDelivery::unknownOnce
+                                  : scenario == Scenario::regionalPassageRevoked
+                                      ? RegionalPassageDelivery::revokeBeforeTransfer
+                                      : RegionalPassageDelivery::normal;
+            RegionalPassage passage(scene, demo, coordination, delivery, memory);
+            RegionalPassageScenario driver(*parsed.settings, passage);
+            const auto result = showStudio(*parsed.settings, scene, passage, driver);
+            return result ? result : passage.finished() ? 0 : 1;
+        }
         if (parsed.settings->scenario == rgn::studio::Scenario::regionalRecovery) {
             const rgn::studio::PreviewScene scene(
                 rgn::studio::regionalRecoveryPreview(), builders, {1, 1}, memory);

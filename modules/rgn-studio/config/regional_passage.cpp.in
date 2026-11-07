@@ -1,0 +1,31 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "scene/regional_passage.h"
+#include <stdexcept>
+
+namespace rgn::studio {
+namespace {
+Aabb configuredBox(Vec3 low, Vec3 high) {
+    const auto box = Aabb::fromCorners(low, high);
+    if (!box)
+        throw std::invalid_argument("Invalid regional passage box");
+    return *box;
+}
+}
+RegionalPassageSettings regionalPassageSettings() noexcept {
+    return {{RegionalPassageLane{Vec3@passage_0_spawn@, Vec3@passage_0_frontier@, Vec3@passage_0_goal@},
+             RegionalPassageLane{Vec3@passage_1_spawn@, Vec3@passage_1_frontier@, Vec3@passage_1_goal@}},
+            @passage_phaseDuration@, @passage_physicalStep@, @passage_maximumBrakeDuration@,
+            @passage_maximumWindowBytes@, @passage_maximumJointBytes@};
+}
+PreviewDefinition regionalPassagePreview() {
+    auto scene = defaultVolumePreview();
+    const auto lanes = regionalPassageSettings().lanes;
+    scene.origin = {};
+    scene.body = simulation::BodyBoxes(Vec3@passage_bodyHalf@);
+    scene.spawn = lanes.front().spawn;
+    scene.goal = lanes.front().goal;
+    scene.localBounds = @passage_bounds@;
+    scene.obstacles = {@passage_obstacle@};
+    return scene;
+}
+}

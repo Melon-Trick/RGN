@@ -1,0 +1,14 @@
+{
+  "lanes": [
+    { "spawn": [2, 4, 10], "frontier": [3, 4, 10], "goal": [5.25, 4, 10] },
+    { "spawn": [5, 4, 1], "frontier": [5, 4, 2], "goal": [5, 4, 11] }
+  ],
+  "bodyHalf": [0.125, 0.125, 0.125],
+  "bounds": [[0, 2, 0], [8, 6, 13]],
+  "obstacle": [[4, 2.25, 6], [4.75, 3, 7]],
+  "phaseDuration": 4,
+  "physicalStep": 0.125,
+  "maximumBrakeDuration": 1,
+  "maximumWindowBytes": 65536,
+  "maximumJointBytes": 131072
+}

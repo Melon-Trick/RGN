@@ -1,0 +1,762 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "regional_passage.h"
+#include "detail/candidate_trace.h"
+#include "detail/regional_scene.h"
+#include "frame_clock.h"
+#include "simulation/force_permit_coordination.h"
+#include <rgn/planning/coordination_schedule.h>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+
+namespace rgn::studio {
+namespace {
+using namespace simulation;
+using navigation_detail::CandidateTrace;
+using navigation_detail::RegionalAnchorSource;
+using Status = SearchSourceStatus;
+constexpr std::size_t members = 2, legsPerBody = 2;
+constexpr std::size_t volumeStyle = 3; // Existing Volume entry in the viewport palette.
+constexpr SourceRevision frameRevision{90, 1};
+using Observations = std::array<MovementObservation, members>;
+
+constexpr SourceRevision window(std::size_t body, std::size_t leg) noexcept {
+    return {91 + body, leg + 1};
+}
+constexpr SourceRevision port(std::size_t body) noexcept {
+    return {93 + body, 1};
+}
+constexpr SourceRevision proof(std::size_t body) noexcept {
+    return {95 + body, 1};
+}
+constexpr SourceRevision owner(std::size_t body) noexcept {
+    return {97 + body, 1};
+}
+constexpr MovementState resting(Vec3 point) noexcept {
+    return {point, {}, {}, 0};
+}
+constexpr ExecutionProblem failed(MovementStatus status,
+                                  MovementRefusal refusal = MovementRefusal::none) noexcept {
+    return {ExecutionIssue::movementFailure, status, refusal};
+}
+Status proofFailure(MovementStatus status) noexcept {
+    switch (status) {
+        case MovementStatus::workLimit:
+            return Status::workLimit;
+        case MovementStatus::memoryLimit:
+            return Status::memoryLimit;
+        case MovementStatus::stale:
+            return Status::stale;
+        case MovementStatus::allocationFailure:
+            return Status::allocationFailure;
+        case MovementStatus::callbackFailure:
+            return Status::callbackFailure;
+        default:
+            return Status::invalid;
+    }
+}
+
+JourneySettings passageProfile(const RegionalPassageSettings& demo) {
+    if (!std::isfinite(demo.phaseDuration) || demo.phaseDuration <= 0
+        || !std::isfinite(demo.physicalStep) || demo.physicalStep <= 0
+        || std::fmod(demo.phaseDuration, demo.physicalStep) != 0
+        || !std::isfinite(demo.maximumBrakeDuration) || demo.maximumBrakeDuration <= 0
+        || !demo.maximumWindowBytes || !demo.maximumJointBytes)
+        throw std::invalid_argument("Invalid regional passage limits");
+    auto result = defaultVolumeJourneySettings();
+    result.smoothing.enabled = false;
+    result.following.enabled = false;
+    result.gaze.reset();
+    result.physicalStep = demo.physicalStep;
+    result.execution.maximumStep = demo.physicalStep;
+    result.volume->duration = demo.phaseDuration;
+    return result;
+}
+
+class PassageRegions final : public RegionalMovementProvider {
+public:
+    PassageRegions(const Aabb& bounds, const RegionalPassageSettings& demo)
+        : bounds_(bounds), points_{demo.lanes[0].spawn,
+                                   demo.lanes[0].frontier,
+                                   demo.lanes[0].goal,
+                                   demo.lanes[1].spawn,
+                                   demo.lanes[1].frontier,
+                                   demo.lanes[1].goal} {}
+    static SourceRevision at(std::size_t body, std::size_t index) noexcept {
+        return {101 + body * (legsPerBody + 1) + index, 1};
+    }
+    RegionalMovementLoad
+    load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) override {
+        if (!work.consume(1))
+            return {Status::workLimit, {}};
+        const auto index = revision.identity - at(0, 0).identity;
+        if (index >= points_.size() || revision.revision != 1)
+            return {Status::missingData, {}};
+        auto source = std::allocate_shared<RegionalAnchorSource>(
+            std::pmr::polymorphic_allocator<RegionalAnchorSource>(&memory),
+            revision,
+            resting(points_[index]));
+        return {Status::ready, LoadedMovementRegion{std::move(source), bounds_}};
+    }
+
+private:
+    const Aabb& bounds_;
+    std::array<Vec3, members*(legsPerBody + 1)> points_;
+};
+
+struct PassageCoverage final : ForceRegionalCoverage {
+    std::size_t body;
+    explicit PassageCoverage(std::size_t body) : body(body) {}
+    bool current(SourceRevision revision) const noexcept override {
+        return revision == window(body, 0) || revision == window(body, 1);
+    }
+};
+
+struct Actor {
+    SceneWorld world;
+    PassageCoverage coverage;
+    ForceRegionalControl regional;
+    ForceHost host;
+    std::optional<MovementExecution> route, hold;
+    std::array<std::optional<MovementCandidate>, legsPerBody> candidates;
+
+    Actor(const PreviewScene& scene,
+          const JourneySettings& profile,
+          const RegionalPassageSettings& demo,
+          std::size_t member,
+          ForcePermitCoordination& coordination)
+        : world(makeSceneWorld(scene, profile, {member + 1}, true)), coverage(member),
+          regional({coverage,
+                    port(member).identity,
+                    demo.maximumBrakeDuration,
+                    profile.execution.positionTolerance,
+                    profile.execution.velocityTolerance,
+                    ForceRegionalSettings::Mode::coordinatedRest}),
+          host(world,
+               world,
+               {member + 1},
+               resting(demo.lanes[member].spawn),
+               profile.physics,
+               &coordination,
+               nullptr,
+               nullptr,
+               {},
+               nullptr,
+               &regional) {}
+};
+
+enum class Stage {
+    start,
+    approach,
+    transfer,
+    traverse,
+    stopping
+};
+}
+
+struct RegionalPassage::Run final : CoordinationScheduleWorld {
+    Run(const PreviewScene& scene,
+        RegionalPassageSettings demo,
+        CoordinatedJourneySettings options,
+        RegionalPassageDelivery delivery,
+        std::pmr::memory_resource& memory)
+        : demo(demo), options(options), delivery(delivery), memory(memory),
+          profile(passageProfile(demo)),
+          config(navigation_detail::regionalConfiguration(profile, scene.revision())),
+          model(MovementBuilder(profile.volume->movement).build({106, 1}).model),
+          regions(scene.definition().localBounds, demo),
+          slots{ForcePermitSlot(proof(0).identity), ForcePermitSlot(proof(1).identity)},
+          coordination(
+              slots, 1, profile.execution.positionTolerance, profile.execution.velocityTolerance),
+          actors{Actor(scene, profile, demo, 0, coordination),
+                 Actor(scene, profile, demo, 1, coordination)},
+          navigation(profile.navigationWork), physics(profile.physicalWork),
+          physical{physics, memory} {
+        if (scene.definition().domain != SceneDomain::volume || scene.definition().origin != Vec3{}
+            || !model || !options.maximumSlots || options.population.horizon < demo.phaseDuration)
+            throw std::invalid_argument("Regional passage requires a bounded Volume scene");
+    }
+
+    SourceRevision revision() const noexcept override {
+        return actors.front().world.revision();
+    }
+    Status exhaustionStatus() const noexcept override {
+        return Status::ready;
+    }
+    Observations observe() const {
+        return {actors[0].host.snapshot(), actors[1].host.snapshot()};
+    }
+    std::size_t resident() const noexcept {
+        std::size_t total = 0;
+        for (const auto& actor : actors)
+            if (actor.route)
+                total += actor.route->regionalResidentBytes();
+        return total;
+    }
+    void fail(ExecutionProblem issue) noexcept {
+        problem = issue;
+        phase = JourneyPhase::failed;
+    }
+    void refuse(MovementStatus status = MovementStatus::invalidInput) noexcept {
+        fail(failed(status));
+    }
+    bool running() const noexcept {
+        return phase == JourneyPhase::executing || phase == JourneyPhase::stopping;
+    }
+
+    AvoidancePopulationBuild population(const Observations& before, WorkContext& context) {
+        std::array<std::optional<Aabb>, members> boxes;
+        for (std::size_t i = 0; i < boxes.size(); ++i) {
+            const auto center =
+                Aabb::fromCorners(before[i].state.position, before[i].state.position);
+            boxes[i] = center ? outerBodyBox(*center, actors[i].world.physics.shape.envelope())
+                              : std::nullopt;
+            if (!boxes[i])
+                return {NeighborStatus::numericRange, {}};
+        }
+        if (snapshotVersion == std::numeric_limits<std::uint64_t>::max())
+            return {NeighborStatus::numericRange, {}};
+        const std::array input{
+            NeighborObservation{before[0], *boxes[0], NeighborKnowledge::linearVelocity, {}},
+            NeighborObservation{before[1], *boxes[1], NeighborKnowledge::linearVelocity, {}}};
+        // The development scene owns exactly two bodies. Complete observation
+        // coverage is independent of the finite physical scene boundaries.
+        constexpr auto limit = std::numeric_limits<double>::max();
+        auto built = NeighborPopulationBuilder().observations(input).build(
+            {{107, ++snapshotVersion},
+             frameRevision,
+             before[0].time,
+             before[0].time,
+             Aabb::fromCorners({-limit, -limit, -limit}, {limit, limit, limit})},
+            options.neighbors,
+            context.work,
+            context.memory);
+        return built.source
+                   ? AvoidancePopulation::prepare(built.source, options.population, context.work)
+                   : AvoidancePopulationBuild{built.status, {}};
+    }
+    MovementPreparation holdFor(std::size_t member,
+                                const MovementObservation& before,
+                                double duration,
+                                WorkContext& context) {
+        return prepareMovement(*model,
+                               {before.state, before.state, before.body, duration},
+                               actors[member].world,
+                               profile.checks,
+                               context.work,
+                               context.memory);
+    }
+    CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
+        if (!slot.movingMember)
+            return {Status::ready, false}; // This closed, static scene has no timed wait goals.
+        const auto active = *slot.movingMember, peer = 1 - active;
+        auto before = observe();
+        before[peer].state =
+            resting(slot.progress[peer] ? demo.lanes[peer].goal : demo.lanes[peer].spawn);
+        auto hold = holdFor(peer, before[peer], demo.phaseDuration, context);
+        if (!hold.candidate)
+            return {hold.status == MovementStatus::refused ? Status::ready
+                                                           : proofFailure(hold.status),
+                    false};
+        // A fixed two-phase slot uses O(1) retained path data. Each proof
+        // charges the common continuous verifier, with bounded scratch.
+        for (std::size_t leg = 0; leg < legsPerBody; ++leg) {
+            const auto& mover = *actors[active].candidates[leg];
+            before[active].state = mover.request().initial;
+            before[0].time = before[1].time = slot.begin + demo.phaseDuration * leg;
+            const auto snapshot = population(before, context);
+            if (!snapshot.population)
+                return {snapshot.status == NeighborStatus::workLimit     ? Status::workLimit
+                        : snapshot.status == NeighborStatus::memoryLimit ? Status::memoryLimit
+                                                                         : Status::invalid,
+                        false};
+            std::array<const MovementCandidate*, members> candidates;
+            candidates[active] = &mover;
+            candidates[peer] = &*hold.candidate;
+            CandidateTrace first(*model, *candidates[0], context),
+                second(*model, *candidates[1], context);
+            const std::array phases{
+                CoordinatedPhase{0, before[0], *candidates[0], first, options.trackingError},
+                CoordinatedPhase{1, before[1], *candidates[1], second, options.trackingError}};
+            const auto checked =
+                verifyCoordinatedPhases(*snapshot.population, phases, options.separation, context);
+            if (checked.status != MovementStatus::ready)
+                return {checked.status == MovementStatus::refused
+                                || (checked.status == MovementStatus::unsupported
+                                    && checked.refusal == MovementRefusal::coverage)
+                            ? Status::ready
+                            : proofFailure(checked.status),
+                        false};
+        }
+        return {Status::ready, true};
+    }
+
+    void plan();
+    bool planMember(std::size_t member);
+    bool planCalendar();
+    void startSlot();
+    void tick();
+    void transfer();
+    void transferReceipt(const ExecutionReceipt&);
+    void settleStop();
+    void step();
+    void advance(double elapsed);
+
+    const RegionalPassageSettings demo;
+    const CoordinatedJourneySettings options;
+    const RegionalPassageDelivery delivery;
+    std::pmr::memory_resource& memory;
+    const JourneySettings profile;
+    const NavigationConfiguration config;
+    const std::shared_ptr<const MovementModel> model;
+    PassageRegions regions;
+    std::array<ForcePermitSlot, members> slots;
+    ForcePermitCoordination coordination;
+    std::array<Actor, members> actors;
+    WorkBudget navigation, physics;
+    WorkContext physical;
+    std::optional<AvoidancePopulation> snapshot;
+    std::optional<ForceRegionalPeerProof> regionalProof;
+    std::optional<MovementPhasePeer> phasePeer;
+    std::optional<ForcePermitPeer> forcePeer;
+    std::array<std::optional<std::size_t>, members> order{};
+    std::array<std::optional<double>, members> arrivals{};
+    std::array<std::array<PredictionSegment, legsPerBody>, members> guides{};
+    std::optional<ExecutionReceiptStatus> lastTransfer;
+    ExecutionProblem problem;
+    JourneyPhase phase{JourneyPhase::idle};
+    Stage stage{Stage::start};
+    std::size_t currentSlot{}, transfers{}, unknownReceipts{}, peakResident{};
+    std::uint64_t snapshotVersion{};
+    double backlog{};
+};
+
+void RegionalPassage::Run::plan() {
+    phase = JourneyPhase::planning;
+    if (profile.maximumPreviewBytes < sizeof(guides)) {
+        refuse(MovementStatus::memoryLimit);
+        return;
+    }
+    if (planMember(0) && planMember(1) && planCalendar())
+        phase = JourneyPhase::executing;
+    else
+        for (auto& actor : actors)
+            actor.route.reset(); // No host owns its body during planning.
+}
+
+bool RegionalPassage::Run::planMember(std::size_t member) {
+    auto& actor = actors[member];
+    const auto body = actor.host.snapshot().body;
+    SearchRegistry registry;
+    const auto builder =
+        NavigationBuilder().body(body, actor.world).configuration(config).search(registry);
+    for (std::size_t leg = 0; leg < legsPerBody; ++leg) {
+        const auto remaining = demo.maximumJointBytes - resident();
+        if (!remaining) {
+            refuse(MovementStatus::memoryLimit);
+            return false;
+        }
+        const RegionalMovementRequest input{
+            {PassageRegions::at(member, leg), {0}},
+            {PassageRegions::at(member, leg + 1), {0}},
+            RegionalMovementPort{{0}, {0}, model, demo.phaseDuration},
+            body,
+            window(member, leg)};
+        auto loaded = RegionalMovementWindow::build(
+            regions, input, std::min(remaining, demo.maximumWindowBytes), navigation, memory);
+        if (!loaded.window) {
+            refuse(loaded.status == Status::memoryLimit ? MovementStatus::memoryLimit
+                   : loaded.status == Status::workLimit ? MovementStatus::workLimit
+                                                        : MovementStatus::refused);
+            return false;
+        }
+        auto built = builder.buildRegional(std::move(*loaded.window), navigation, memory);
+        if (!built.plan
+            || built.plan->advance(profile.searchExpansionsPerTick).phase != NavigationPhase::ready
+            || built.plan->prepared()->phases().size() != 1) {
+            refuse(MovementStatus::refused);
+            return false;
+        }
+        actor.candidates[leg] = built.plan->prepared()->phases().front().candidate;
+        const auto& prepared = actor.candidates[leg]->request();
+        guides[member][leg] = {prepared.initial.position, prepared.terminal.position, volumeStyle};
+        if (leg == 0) {
+            if (!built.plan->execution(actor.route, owner(member))) {
+                refuse(MovementStatus::refused);
+                return false;
+            }
+        } else {
+            const auto status = built.plan->stageCoordinatedRegional(
+                *actor.route, port(member), demo.maximumJointBytes);
+            if (status != MovementStatus::ready) {
+                refuse(status);
+                return false;
+            }
+        }
+        peakResident = std::max(peakResident, resident());
+    }
+    return true;
+}
+
+bool RegionalPassage::Run::planCalendar() {
+    constexpr std::array<std::uint64_t, members> slotsPerMember{1, 1};
+    auto calendar = CoordinationSchedule::build(*this,
+                                                slotsPerMember,
+                                                {0,
+                                                 legsPerBody * demo.phaseDuration,
+                                                 profile.execution.timeTolerance,
+                                                 members,
+                                                 options.maximumSlots},
+                                                {108, 1},
+                                                navigation);
+    if (!calendar.schedule) {
+        refuse(navigation.exhausted() ? MovementStatus::workLimit
+                                      : MovementStatus::invalidSettings);
+        return false;
+    }
+    SearchRegistry registry;
+    auto query = registry.create(
+        profile.strategy, *calendar.schedule, {0}, navigation, profile.searchLimits, memory);
+    if (!query.query) {
+        refuse(navigation.exhausted() ? MovementStatus::workLimit : MovementStatus::refused);
+        return false;
+    }
+    const auto report = query.query->advance(profile.searchExpansionsPerTick);
+    std::array<SearchPathStep, members + 1> path;
+    if (report.status != SearchStatus::found || report.pathSize != path.size()
+        || query.query->copyPath(path) != SearchCopyStatus::copied) {
+        refuse(report.status == SearchStatus::workLimit ? MovementStatus::workLimit
+                                                        : MovementStatus::refused);
+        return false;
+    }
+    std::array<std::uint64_t, members> progress;
+    for (std::size_t i = 0; i < order.size(); ++i) {
+        const auto slot = calendar.schedule->readSlot(report, path, i, progress, navigation);
+        if (!slot.slot || !slot.slot->movingMember) {
+            refuse(navigation.exhausted() ? MovementStatus::workLimit
+                                          : MovementStatus::invalidInput);
+            return false;
+        }
+        order[i] = slot.slot->movingMember;
+    }
+    return true;
+}
+
+void RegionalPassage::Run::startSlot() {
+    const auto active = *order[currentSlot], peer = 1 - active;
+    auto& mover = actors[active];
+    auto& waiting = actors[peer];
+    const auto before = observe();
+    if (before[0].owner || before[1].owner || before[0].time != before[1].time
+        || before[peer].state.velocity != Vec3{}
+        || slots[0].state() != CoordinationPermitState::idle
+        || slots[1].state() != CoordinationPermitState::idle) {
+        refuse(MovementStatus::stale);
+        return;
+    }
+    WorkContext preparation{navigation, memory};
+    const auto held = holdFor(peer, before[peer], legsPerBody * demo.phaseDuration, preparation);
+    if (!held.candidate) {
+        refuse(held.status);
+        return;
+    }
+    // The hold and the later route are separate physical grants. Offer the
+    // port only when this body is about to use its regional grant.
+    const auto offered =
+        mover.host.offerRegionalContinuation({port(active),
+                                              owner(active),
+                                              window(active, 0),
+                                              window(active, 1),
+                                              resting(demo.lanes[active].frontier)},
+                                             physical);
+    if (offered.issue != ExecutionIssue::none) {
+        fail(offered);
+        return;
+    }
+    waiting.hold.emplace(model,
+                         *held.candidate,
+                         waiting.world,
+                         profile.execution,
+                         SourceRevision{109 + peer, currentSlot + 1},
+                         navigation,
+                         memory);
+    const auto begin = [&](Actor& actor, MovementExecution& execution) {
+        const auto proposal = execution.propose(actor.host.snapshot(), demo.physicalStep);
+        if (!proposal.command) {
+            fail(proposal.update.report.problem);
+            return false;
+        }
+        const auto receipt = actor.host.submit(*proposal.command, physical);
+        const auto result = execution.acknowledge(receipt);
+        if (result.event != ExecutionEvent::began) {
+            fail(result.report.problem);
+            return false;
+        }
+        return true;
+    };
+    if (begin(waiting, *waiting.hold) && begin(mover, *mover.route))
+        stage = Stage::approach;
+}
+
+void RegionalPassage::Run::tick() {
+    const auto active = *order[currentSlot];
+    auto& mover = actors[active];
+    auto& waiting = actors[1 - active];
+    auto travel = mover.route->propose(mover.host.snapshot(), demo.physicalStep);
+    auto hold = waiting.hold->propose(waiting.host.snapshot(), demo.physicalStep);
+    if (!travel.command || !hold.command
+        || travel.command->end() - travel.command->begin()
+               != hold.command->end() - hold.command->begin()) {
+        refuse(MovementStatus::stale);
+        return;
+    }
+    // The existing serial permit protocol checks the peer first at the
+    // old clock, then the dependent against the peer at the new clock.
+    const auto waited = waiting.hold->acknowledge(waiting.host.submit(*hold.command, physical));
+    if (waited.event != ExecutionEvent::advanced && waited.event != ExecutionEvent::completed) {
+        fail(waited.report.problem);
+        return;
+    }
+    const auto moved = mover.route->acknowledge(mover.host.submit(*travel.command, physical));
+    if (moved.event != ExecutionEvent::advanced && moved.event != ExecutionEvent::completed) {
+        fail(moved.report.problem);
+        return;
+    }
+    if (stage == Stage::approach && travel.command->regionalContinuation()) {
+        stage = Stage::transfer;
+        return;
+    }
+    if (const auto arrived = mover.route->arrival()) {
+        if (!waiting.hold->arrival() || waiting.host.snapshot().owner || arrived->owner
+            || slots[active].state() != CoordinationPermitState::idle
+            || arrived->time != waiting.host.snapshot().time) {
+            refuse(MovementStatus::stale);
+            return;
+        }
+        arrivals[active] = arrived->time;
+        waiting.hold.reset();
+        regionalProof.reset();
+        snapshot.reset();
+        if (++currentSlot == order.size())
+            phase = JourneyPhase::arrived;
+        else
+            stage = Stage::start;
+    }
+}
+
+void RegionalPassage::Run::transfer() {
+    const auto active = *order[currentSlot], peer = 1 - active;
+    auto& mover = actors[active];
+    auto& waiting = actors[peer];
+    const auto before = observe();
+    if (const auto& pending = mover.route->pending()) {
+        transferReceipt(mover.host.reconcile(pending->execution(), pending->sequence(), physical));
+        return;
+    }
+    const auto held = waiting.hold->engagement();
+    auto populationResult = population(before, physical);
+    if (!held || !populationResult.population) {
+        refuse(physics.exhausted() ? MovementStatus::workLimit : MovementStatus::stale);
+        return;
+    }
+    snapshot = std::move(populationResult.population);
+    regionalProof.emplace(
+        ForceRegionalPeerProof{*snapshot, options.separation, options.trackingError});
+    const auto& peerObservation = before[peer];
+    phasePeer.emplace(MovementPhasePeer{peerObservation.body,
+                                        waiting.hold->executionRevision(),
+                                        peerObservation.version,
+                                        held->receiptSequence(),
+                                        options.trackingError});
+    forcePeer.emplace(ForcePermitPeer{waiting.host, *waiting.hold, peerObservation.source});
+    const MovementPhasePermit permit{proof(active),
+                                     snapshot->source()->description().revision,
+                                     frameRevision,
+                                     before[active].body,
+                                     before[active].version,
+                                     before[active].time,
+                                     demo.phaseDuration,
+                                     {&*phasePeer, 1}};
+    const auto offered =
+        coordination.offer(permit, mover.host, {&*forcePeer, 1}, physics, &*regionalProof);
+    if (offered != MovementStatus::ready) {
+        refuse(offered);
+        return;
+    }
+    auto proposal = mover.route->proposeCoordinatedRegionalContinuation(before[active], permit);
+    if (!proposal.command) {
+        coordination.revoke(permit.revision);
+        fail(proposal.update.report.problem);
+        return;
+    }
+    if (currentSlot == 0 && delivery == RegionalPassageDelivery::revokeBeforeTransfer)
+        coordination.revoke(permit.revision);
+    const auto receipt = mover.host.submit(*proposal.command, physical);
+    if (receipt.status == ExecutionReceiptStatus::applied && currentSlot == 0
+        && delivery == RegionalPassageDelivery::unknownOnce) {
+        ++unknownReceipts;
+        transferReceipt({receipt.execution, receipt.sequence, ExecutionReceiptStatus::unknown});
+        return;
+    }
+    transferReceipt(receipt);
+}
+
+void RegionalPassage::Run::transferReceipt(const ExecutionReceipt& receipt) {
+    auto& mover = actors[*order[currentSlot]];
+    lastTransfer = receipt.status;
+    const auto settled = mover.route->acknowledge(receipt);
+    if (settled.event == ExecutionEvent::awaitingReceipt)
+        return;
+    if (settled.event == ExecutionEvent::declined) {
+        if (slots[*order[currentSlot]].state() == CoordinationPermitState::offered)
+            coordination.revoke(proof(*order[currentSlot]));
+        problem = settled.report.problem;
+        phase = JourneyPhase::stopping;
+        stage = Stage::stopping;
+        return;
+    }
+    if (settled.event != ExecutionEvent::began) {
+        fail(settled.report.problem);
+        return;
+    }
+    ++transfers;
+    stage = Stage::traverse;
+}
+
+void RegionalPassage::Run::settleStop() {
+    const auto active = *order[currentSlot];
+    auto& mover = actors[active];
+    auto& waiting = actors[1 - active];
+    const auto stop = [&](Actor& actor, MovementExecution& execution) {
+        execution.requestInterruption();
+        auto proposal = execution.propose(actor.host.snapshot(), demo.physicalStep);
+        if (!proposal.command || proposal.command->kind() != MovementCommandKind::interrupt)
+            return false;
+        const auto submitted = actor.host.submit(*proposal.command, physical);
+        if (execution.acknowledge(submitted).event != ExecutionEvent::awaitingReceipt)
+            return false;
+        actor.host.safetyTick(demo.physicalStep, physical);
+        const auto settled = actor.host.reconcile(
+            proposal.command->execution(), proposal.command->sequence(), physical);
+        return execution.acknowledge(settled).event == ExecutionEvent::interrupted;
+    };
+    if (!stop(mover, *mover.route) || !stop(waiting, *waiting.hold)) {
+        refuse(MovementStatus::refused);
+        return;
+    }
+    waiting.hold.reset();
+    waiting.route.reset(); // This planned route has never owned its body.
+    regionalProof.reset();
+    snapshot.reset();
+    phase = JourneyPhase::stopped;
+}
+
+void RegionalPassage::Run::step() {
+    switch (stage) {
+        case Stage::start:
+            startSlot();
+            break;
+        case Stage::approach:
+        case Stage::traverse:
+            tick();
+            break;
+        case Stage::transfer:
+            transfer();
+            break;
+        case Stage::stopping:
+            settleStop();
+            break;
+    }
+}
+
+void RegionalPassage::Run::advance(double elapsed) {
+    try {
+        if (phase == JourneyPhase::idle)
+            plan();
+        const auto previousUnknown = unknownReceipts;
+        if (running()
+            && !advanceFrameClock(
+                elapsed,
+                profile,
+                backlog,
+                [this, previousUnknown] { return running() && unknownReceipts == previousUnknown; },
+                [this] { return actors.front().host.snapshot().time; },
+                [this] { step(); }))
+            refuse(MovementStatus::numericRange);
+    } catch (const std::bad_alloc&) {
+        refuse(MovementStatus::allocationFailure);
+    } catch (...) {
+        refuse(MovementStatus::callbackFailure);
+    }
+}
+
+RegionalPassage::RegionalPassage(const PreviewScene& scene,
+                                 RegionalPassageSettings settings,
+                                 CoordinatedJourneySettings coordination,
+                                 RegionalPassageDelivery delivery,
+                                 std::pmr::memory_resource& memory)
+    : run_(std::make_unique<Run>(scene, settings, coordination, delivery, memory)) {}
+RegionalPassage::~RegionalPassage() = default;
+void RegionalPassage::frame(double elapsed) {
+    run_->advance(elapsed);
+}
+RegionalPassageReport RegionalPassage::passageReport() const noexcept {
+    const auto& run = *run_;
+    const auto held = std::ranges::any_of(run.slots, [](const auto& slot) {
+        return slot.state() == CoordinationPermitState::committed
+               || slot.state() == CoordinationPermitState::retiring;
+    });
+    return {{run.order,
+             run.arrivals,
+             run.transfers,
+             run.unknownReceipts,
+             run.resident(),
+             run.peakResident,
+             run.lastTransfer,
+             held},
+            run.phase,
+            run.observe(),
+            run.navigation.used(),
+            run.physics.used(),
+            run.problem};
+}
+bool RegionalPassage::finished() const noexcept {
+    const auto report = passageReport();
+    return run_->delivery == RegionalPassageDelivery::revokeBeforeTransfer
+               ? report.phase == JourneyPhase::stopped
+                     && report.lastTransfer == ExecutionReceiptStatus::declined
+               : report.phase == JourneyPhase::arrived && report.transfers == members;
+}
+EditReport RegionalPassage::editReport() const noexcept {
+    return {EditPhase::none, EditIssue::none, run_->revision()};
+}
+JourneyReport RegionalPassage::report() const noexcept {
+    const auto detail = passageReport();
+    return {.phase = detail.phase,
+            .playing = run_->running(),
+            .pending = detail.lastTransfer == ExecutionReceiptStatus::unknown,
+            .navigationWork = detail.navigationWork,
+            .physicalWork = detail.physicalWork,
+            .backlog = run_->backlog,
+            .problem = detail.phase == JourneyPhase::failed ? "Passage regional interrompu" : "",
+            .execution = detail.problem,
+            .passage = static_cast<const RegionalPassageInspection&>(detail)};
+}
+JourneyView RegionalPassage::view() const noexcept {
+    const auto observed = run_->observe();
+    const auto guide = [this](std::size_t member) -> std::span<const PredictionSegment> {
+        return run_->order.back() ? std::span<const PredictionSegment>(run_->guides[member])
+                                  : std::span<const PredictionSegment>{};
+    };
+    return {.observation = observed[0],
+            .prediction = guide(0),
+            .companion = observed[1],
+            .companionPrediction = guide(1)};
+}
+const JourneySettings& RegionalPassage::settings() const noexcept {
+    return run_->profile;
+}
+const NavigationConfiguration& RegionalPassage::configuration() const noexcept {
+    return run_->config;
+}
+}

@@ -45,6 +45,11 @@ bool validRecovery(const Settings& settings) noexcept {
            && settings.recoveryImpulse && std::isfinite(*settings.recoveryImpulse)
            && *settings.recoveryImpulse != 0;
 }
+bool validPassage(const Settings& settings) noexcept {
+    return !isRegionalPassage(settings.scenario)
+           || (settings.domain == SceneDomain::volume && !settings.coordinated
+               && settings.following != true && !settings.playerView);
+}
 }
 bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
@@ -56,6 +61,7 @@ bool Settings::valid() const noexcept {
            && (scenario == Scenario::none || maximumFrames > 0)
            && (!coordinated || (domain == SceneDomain::volume && following != true))
            && validNeighbor(*this) && validLocalSteering(*this) && validRecovery(*this)
+           && validPassage(*this)
            && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
            && (!simulationDelta
                || ((scenario != Scenario::none || localSteering != LocalSteeringScene::none)
@@ -170,6 +176,12 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.scenario = Scenario::recovery;
             else if (value == "regional-recovery")
                 settings.scenario = Scenario::regionalRecovery;
+            else if (value == "regional-passage")
+                settings.scenario = Scenario::regionalPassage;
+            else if (value == "regional-passage-unknown")
+                settings.scenario = Scenario::regionalPassageUnknown;
+            else if (value == "regional-passage-revoked")
+                settings.scenario = Scenario::regionalPassageRevoked;
             else
                 accepted = false;
         } else if (option == "--capture") {
@@ -193,6 +205,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
         return {
             .error =
                 "Les scenarios de reprise exigent --recovery-impulse non nul. regional-recovery utilise Volume seul"};
+    if (!validPassage(settings))
+        return {.error = "Le passage regional exige Volume seul, sans suivi ni vue joueur"};
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
     return {.settings = std::move(settings)};

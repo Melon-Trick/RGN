@@ -62,6 +62,31 @@ transferts et son inspection Studio.
 [Fraichard et Asama, état de repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
 [Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
 
+### P03 — Une traversée et un maintien par créneau
+
+Chaque créneau représente une approche et un transfert de même
+durée, avec maintien du second corps sur les deux intervalles.
+Le calendrier commun vérifie les deux phases avant de choisir
+l'ordre. Il peut ainsi écarter une première arrivée qui
+obstruerait le trajet suivant. Un ordre figé ou une réservation
+par endpoint perdrait ce contrôle. L'hôte reste propriétaire
+de la preuve du transfert réel et de son reçu.
+
+Préparer les quatre fenêtres sous un plafond commun. Le corps
+différé conserve un maintien physique jusqu'au reçu de fin.
+Le créneau suivant attend les deux règlements. Son offre
+régionale est publiée au départ du nouveau propriétaire,
+après la libération du maintien. Un reçu inconnu
+est relu sans avancer l'horloge. Un transfert refusé au repos
+règle d'abord le repli puis le maintien. La scène est fixe,
+avec deux corps Volume et des mouvements au repos aux jonctions.
+Le lanceur expose explicitement les trois issues du même
+contrôleur. L'inspecteur reprend le rendu des deux corps et
+affiche l'état des permis et des reçus à partir de ce contrôleur.
+[Silver, recherche coopérative sous horizon](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
 ### Critères de fin
 
 1. En Volume, deux corps traversent le même passage régional

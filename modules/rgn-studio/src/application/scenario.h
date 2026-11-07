@@ -3,6 +3,7 @@
 #include "settings.h"
 #include "navigation/journey.h"
 #include "navigation/regional_journey.h"
+#include "navigation/regional_passage.h"
 #include "simulation/movement_descriptions.h"
 #include <algorithm>
 #include <cstdio>
@@ -336,5 +337,34 @@ public:
 private:
     const Settings& settings_;
     RegionalJourney& journey_;
+};
+class RegionalPassageScenario {
+public:
+    RegionalPassageScenario(const Settings& settings, RegionalPassage& passage) noexcept
+        : settings_(settings), passage_(passage) {}
+    void advance(double elapsed) {
+        passage_.frame(settings_.simulationDelta.value_or(elapsed));
+    }
+    void summary() const {
+        const auto report = passage_.passageReport();
+        std::printf(
+            "RGN Regional Passage: finished=%s order=%zu,%zu arrival=%.17g,%.17g transfers=%zu unknown=%zu phase=%u nav=%llu host=%llu windows=%zu peak_windows=%zu\n",
+            passage_.finished() ? "yes" : "no",
+            report.order[0] ? *report.order[0] + 1 : 0,
+            report.order[1] ? *report.order[1] + 1 : 0,
+            report.arrivals[0].value_or(-1),
+            report.arrivals[1].value_or(-1),
+            report.transfers,
+            report.unknownReceipts,
+            static_cast<unsigned>(report.phase),
+            static_cast<unsigned long long>(report.navigationWork),
+            static_cast<unsigned long long>(report.physicalWork),
+            report.residentBytes,
+            report.peakResidentBytes);
+    }
+
+private:
+    const Settings& settings_;
+    RegionalPassage& passage_;
 };
 } // namespace rgn::studio

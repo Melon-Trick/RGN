@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "coordinated_journey.h"
+#include "detail/candidate_trace.h"
 #include "simulation/force_group.h"
 #include <rgn/planning/coordination_schedule.h>
 #include <algorithm>
@@ -10,6 +11,7 @@ namespace rgn::studio {
 namespace {
 using namespace simulation;
 constexpr std::size_t members = 2;
+using navigation_detail::CandidateTrace;
 
 SearchSourceStatus sourceStatus(MovementStatus status) {
     switch (status) {
@@ -82,27 +84,6 @@ MovementStatus searchFailure(SearchStatus status) {
             return MovementStatus::invalidInput;
     }
 }
-class CandidateTrace final : public MovementTrajectory {
-public:
-    CandidateTrace(const MovementModel& model,
-                   const MovementCandidate& candidate,
-                   WorkContext& context)
-        : model_(model), candidate_(candidate), context_(context) {}
-    double duration() const noexcept override {
-        return candidate_.request().duration;
-    }
-    MovementSampleResult sample(double elapsed) override {
-        return model_.sample(candidate_, elapsed, context_);
-    }
-    MovementBoundsResult bounds(double begin, double end) override {
-        return model_.bounds(candidate_, begin, end, context_);
-    }
-
-private:
-    const MovementModel& model_;
-    const MovementCandidate& candidate_;
-    WorkContext& context_;
-};
 }
 
 struct CoordinatedJourney::Host {

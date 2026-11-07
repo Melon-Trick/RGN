@@ -508,8 +508,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   confirme leurs arrivées et règle un reçu inconnu ou un retrait.
   Le [transfert sous forces T31a](docs/studio.md#studio-coordinated-regional-force)
   vérifie la trajectoire réelle et le maintien du pair avant les
-  deux permis. Le parcours à deux transferts sous forces, son
-  inspection Studio et l'échelle restent ouverts.
+  deux permis. Le [scénario Studio T31b](docs/studio.md#studio-regional-passage)
+  qualifie les deux traversées sous forces avec l'ordre déterminé
+  par le calendrier, et le règlement du reçu inconnu et du retrait.
+  La publication d'un pas commun en cas de refus partiel et
+  l'échelle de production restent ouvertes.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

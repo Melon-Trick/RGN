@@ -19,8 +19,15 @@ enum class Scenario {
     edit,
     resume,
     recovery,
-    regionalRecovery
+    regionalRecovery,
+    regionalPassage,
+    regionalPassageUnknown,
+    regionalPassageRevoked
 };
+constexpr bool isRegionalPassage(Scenario scenario) noexcept {
+    return scenario == Scenario::regionalPassage || scenario == Scenario::regionalPassageUnknown
+           || scenario == Scenario::regionalPassageRevoked;
+}
 struct Settings {
     int width{};
     int height{};

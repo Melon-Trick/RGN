@@ -1709,8 +1709,8 @@ Les deux propriétaires sont libérés au
 terme du banc. Le cas nominal consomme 557 crédits de navigation
 et 346 crédits hôte, dont 45 pour la soumission du transfert.
 Les deux fenêtres occupent 480 octets PMR, hors monde, contrôles
-fixes et données de preuve. Le parcours à deux transferts et
-son inspection dans la fenêtre Studio restent à qualifier.
+fixes et données de preuve. Le [passage à deux transferts](#studio-regional-passage)
+qualifie le contrôleur et son inspection.
 
 Les 15 tests ciblés passent sur Windows et Linux, dont les
 quatre régressions du registre. Les trois nouvelles catégories
@@ -1720,6 +1720,56 @@ quatre fichiers C++ modifiés sont vérifiés.
 [Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
 [Fraichard et Asama, repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
 [Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
+
+<a id="studio-regional-passage"></a>
+
+## Deux traversées régionales sous forces dans Studio — T31b
+
+Le scénario Volume prépare deux fenêtres par corps sous un plafond
+commun. Le calendrier du noyau vérifie l'approche et la traversée
+contre le maintien du pair sur chacun des deux intervalles. La
+destination de l'un des corps obstrue le passage de l'autre dans
+l'ordre inverse. Le seul ordre viable est orange puis vert sur
+la scène configurée. Permuter les deux corps inverse le choix
+dans le même contrôleur CPU.
+
+Le pair exécute un maintien sous forces pendant le créneau.
+L'offre régionale est publiée au début du trajet de son
+propriétaire, après libération du maintien précédent. Le transfert
+vérifie la trajectoire réelle comme en T31a et exige les deux
+permis. Le créneau suivant attend les reçus de la traversée et du
+maintien. Un reçu inconnu garde les quatre fenêtres et les deux
+autorités pendant la réconciliation, avec horloge physique fixe.
+Le retrait avant effet règle l'arrêt au repos des deux corps.
+Un plafond commun insuffisant rend les fenêtres préparées avant
+tout effet.
+
+| Scénario desktop | Arrivée orange (s) | Arrivée vert (s) | Crédits navigation | Crédits hôte | Pic des fenêtres (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nominal | 8 | 16 | 2 578 | 2 372 | 960 |
+| Reçu inconnu puis confirmé | 8 | 16 | 2 578 | 2 373 | 960 |
+| Retrait avant effet | — | — | 1 386 | 596 | 960 |
+
+Le scénario est fixe et automatique. L'inspecteur présente les
+deux poses, l'ordre, les transferts, le maintien protégé, les reçus
+inconnus, les arrivées et la résidence. Le pic des fenêtres est
+mesuré hors scène, contrôles fixes, calendrier, guides et scratch
+de preuve. Le travail hôte comprend les pas et leur admission.
+Les pas du pair et du voyageur sont appliqués successivement.
+Un refus du voyageur après l'effet du pair peut donc séparer
+les horloges. La qualification couvre le retrait avant transfert
+et le reçu inconnu dans ce scénario à deux corps.
+
+Les 17 tests ciblés passent sur Windows et Linux. Les quatre
+nouvelles catégories passent sous ASan et UBSan. Le formatage
+et le nommage des 16 fichiers C++ touchés sont vérifiés.
+Les trois scénarios desktop arrivent à leur issue attendue sur
+Windows D3D11 et Linux Xvfb. Une capture à 33 frames confirme le
+maintien protégé, le reçu inconnu et les 960 octets toujours
+résidents. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
+[Silver, recherche coopérative sous horizon](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ## Pilotage directionnel relatif à la caméra — T27a
 

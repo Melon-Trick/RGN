@@ -1200,6 +1200,19 @@ sous Linux. Dans l'arbre kernel, reconstruire
 `rgn.coordination-permits-contracts` et sélectionner
 `^rgn[.]coordination-permits-` pour les régressions du registre hôte.
 
+Pour T31b, reconstruire `rgn.studio`, `rgn.studio-settings`,
+`rgn.studio-force-regional` et `rgn.studio-coordinated`.
+Sélectionner
+`^rgn[.]studio-(force-regional-|coordinated-(crossing|interruption|controls)$|settings$|help$)`.
+Rejouer `passage-order`, `passage-unknown`, `passage-revoked`
+et `passage-quota` avec `rgn.studio-force_regional-sanitized`.
+En desktop, utiliser `--domain volume --frames 144 --simulation-delta 0.125`
+avec `--scenario regional-passage`, `regional-passage-unknown` ou
+`regional-passage-revoked`. Pour inspecter le reçu encore inconnu,
+arrêter le deuxième scénario à 33 frames. Le code de sortie 1
+signale cette exécution volontairement incomplète. Les captures
+restent explicites et plafonnées avec `--capture-bytes`.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

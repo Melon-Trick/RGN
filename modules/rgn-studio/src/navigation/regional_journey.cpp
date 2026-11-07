@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "regional_journey.h"
+#include "detail/regional_scene.h"
 #include "frame_clock.h"
 #include "simulation/movement_descriptions.h"
 #include <rgn/navigation/regional_route.h>
@@ -25,28 +26,7 @@ constexpr SearchState stateId(Node node) noexcept {
 }
 constexpr std::size_t nodeCount = 4;
 
-class AnchorSource final : public MovementSource {
-public:
-    AnchorSource(SourceRevision revision, MovementState anchor) noexcept
-        : revision_(revision), anchor_(anchor) {}
-    SourceRevision revision() const noexcept override {
-        return revision_;
-    }
-    MovementNodeResult state(SearchState id, WorkContext&) override {
-        return id.value == 0 ? MovementNodeResult{Status::ready, anchor_}
-                             : MovementNodeResult{Status::invalid, {}};
-    }
-    Status expand(SearchState, MovementTransitionSink&, WorkContext&) override {
-        return Status::ready;
-    }
-    MovementLookup describe(SearchAction, WorkContext&) override {
-        return {Status::invalid, {}};
-    }
-
-private:
-    SourceRevision revision_;
-    MovementState anchor_;
-};
+using AnchorSource = navigation_detail::RegionalAnchorSource;
 
 class RecoveryRoute final : public RegionalRouteTopology, public RegionalMovementProvider {
 public:
@@ -148,22 +128,6 @@ JourneySettings configureJourney(const RegionalRecoverySettings& demo) {
     settings.execution.maximumStep = demo.physicalStep;
     return settings;
 }
-NavigationConfiguration configureNavigation(const JourneySettings& settings,
-                                            SourceRevision revision) {
-    auto result = NavigationConfigurationBuilder()
-                      .common({settings.strategy,
-                               settings.searchLimits,
-                               settings.checks,
-                               settings.sequenceLimits,
-                               settings.execution,
-                               settings.maximumPathBytes},
-                              revision)
-                      .requestPolicy({})
-                      .resolve(revision, settings.maximumStrategyKeyLength);
-    if (!result.configuration)
-        throw std::invalid_argument("Regional recovery navigation configuration refused");
-    return std::move(*result.configuration);
-}
 }
 
 struct RegionalJourney::Attempt {
@@ -172,7 +136,7 @@ struct RegionalJourney::Attempt {
             double impulse,
             std::pmr::memory_resource& memory)
         : demo(demo), impulse(impulse), memory(memory), settings(configureJourney(demo)),
-          configuration(configureNavigation(settings, scene.revision())),
+          configuration(navigation_detail::regionalConfiguration(settings, scene.revision())),
           world(makeSceneWorld(scene, settings, body, true)),
           model(MovementBuilder(settings.volume->movement).build({41, 1}).model),
           route(scene.definition(), demo, model, settings.volume->duration),
