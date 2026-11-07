@@ -308,6 +308,7 @@ public final class VolumeContract {
         long[] ids = {0, 1, 2};
         try (var session = planner.openSession(input, strategy, initial, live::validate)) {
             var before = finish(session, Status.READY);
+            require(session.canonicalRange().isEmpty(), "Volume does not advertise a dense canonical range");
             sessionAnchors(session, before);
             long classified = initial.classifications, validated = initial.validations;
             var graph2 = new Revision(40, 2);

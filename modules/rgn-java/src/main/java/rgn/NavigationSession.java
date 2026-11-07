@@ -26,6 +26,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRepairReport;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSessionAdmissionReport;
+import rgn.internal.ffm.RgnSessionCanonicalRange;
 import rgn.internal.ffm.RgnSessionPath;
 import rgn.internal.ffm.RgnSessionPathStep;
 import rgn.internal.ffm.RgnSessionReport;
@@ -47,6 +48,9 @@ public class NavigationSession implements AutoCloseable {
     }
 
     public record PathCopy(Status status, Revision source, Revision graph, Revision request, long states) {}
+
+    /** Dense IDs in [0, states), qualified by the immutable source. */
+    public record CanonicalRange(Revision source, long states) {}
 
     /** The incoming action is absent at the path root. */
     public record PathStep(long state, OptionalLong action) {}
@@ -125,6 +129,26 @@ public class NavigationSession implements AutoCloseable {
     public Report advance(long maximumSteps) {
         plan.advance(maximumSteps);
         return report();
+    }
+
+    /** Read the exact range if the source declares one. This does not consume planning work. */
+    public Optional<CanonicalRange> canonicalRange() {
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            var output = RgnSessionCanonicalRange.allocate(call);
+            var status = Status.fromWire(RgnNative.rgnSessionCanonicalRange(plan.handle(), output));
+            checkAccess(status);
+            if (status == Status.UNSUPPORTED) {
+                return Optional.empty();
+            }
+            if (status != Status.READY) {
+                throw new PlanningException(new GroundPlanner.Report(status, 0, 0, 0, 0), null);
+            }
+            return Optional.of(new CanonicalRange(GroundWire.revision(RgnSessionCanonicalRange.source(output)),
+                RgnSessionCanonicalRange.states(output)));
+        } finally {
+            plan.leaveNative();
+        }
     }
 
     public Optional<Phase> phase(long index) {
@@ -311,6 +335,12 @@ public class NavigationSession implements AutoCloseable {
 
     public Proposal propose(Observation observation, double step) {
         return execution.propose(observation, step);
+    }
+
+    /** Reuse the session's execution facade after a successful admission. */
+    public GroundExecution execution() {
+        plan.requireOpen();
+        return execution;
     }
 
     public GroundExecution.Report acknowledge(Receipt receipt) {

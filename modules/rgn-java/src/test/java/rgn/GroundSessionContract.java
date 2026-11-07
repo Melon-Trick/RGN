@@ -83,8 +83,12 @@ public final class GroundSessionContract {
             anchors(session, input);
             var first = snapshot(session);
             verifyOwnerThread(session);
-            var ids = new long[CANONICAL_LIMIT];
-            // Complete conservative superset, equal to the fixed provider limit.
+            var range = session.canonicalRange().orElseThrow();
+            require(range.source().equals(prepared.source()) && range.states() > 2
+                && range.states() <= CANONICAL_LIMIT && session.report().equals(prepared),
+                "canonical Ground range is source-qualified and leaves work untouched");
+            var ids = new long[Math.toIntExact(range.states())];
+            // Complete conservative superset from the actual provider table.
             for (int index = 0; index < ids.length; index++) {
                 ids[index] = index;
             }
@@ -126,7 +130,8 @@ public final class GroundSessionContract {
             require(session.publishWorld(world(2)) == Status.READY
                 && session.publishWorld(world(1)) == Status.STALE, "explicit live revision");
             finish(session, Status.NO_PATH);
-            require(session.phase(0).isEmpty(), "blocked route has no published phases");
+            require(session.phase(0).isEmpty() && session.canonicalRange().orElseThrow().equals(range),
+                "blocked route has no phases but preserves the source range");
 
             driver.revise();
             stopAfterRepair(session, driver, applied, executionWork);
