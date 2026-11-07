@@ -32,7 +32,8 @@ class ForceGroup {
     enum class Mode {
         nominal,
         earlyStop,
-        mixed
+        mixed,
+        timeline
     };
 
 public:
@@ -124,6 +125,16 @@ public:
         if (admissionWork)
             *admissionWork = {};
         return transact(commands, scratch, work, population, continuation, nullptr, admissionWork);
+    }
+
+    // At a junction, a population is required. Each body either enters its
+    // new phase or supplies its last applied advance as a receipt witness.
+    // Between junctions, every body advances by one common physical duration.
+    ExecutionProblem applyTimeline(std::span<const ForceGroupCommand> commands,
+                                   std::span<std::byte> scratch,
+                                   WorkBudget& work,
+                                   const AvoidancePopulation* junction = nullptr) {
+        return transact(commands, scratch, work, junction, {}, nullptr, nullptr, true);
     }
 
     // Select the brake at the current synchronized boundary. The duration
@@ -443,7 +454,8 @@ private:
                               const AvoidancePopulation* population,
                               std::optional<ForceGroupStep> continuation,
                               const BrakeRequest* brake,
-                              CoordinationProofWork* admissionWork) {
+                              CoordinationProofWork* admissionWork,
+                              bool timeline = false) {
         if (const auto problem = validateMembers(commands, work);
             problem.issue != ExecutionIssue::none)
             return problem;
@@ -470,11 +482,18 @@ private:
                                         || (active ? active->regionalRevision().has_value()
                                                    : lastMode_ == Mode::earlyStop && lastRegional_)
                                   : first.regionalRevision().has_value();
-        const bool entering = starting || first.kind() == MovementCommandKind::transition;
-        const bool mixed = !entering && !brake && population;
-        const auto mode = brake ? Mode::earlyStop : mixed ? Mode::mixed : Mode::nominal;
-        if (regional && (continuation || mixed))
+        const bool entering = timeline
+                                  ? population != nullptr
+                                  : starting || first.kind() == MovementCommandKind::transition;
+        const bool mixed = !timeline && !entering && !brake && population;
+        const auto mode = timeline ? Mode::timeline
+                          : brake  ? Mode::earlyStop
+                          : mixed  ? Mode::mixed
+                                   : Mode::nominal;
+        if (regional && (continuation || mixed || timeline))
             return unsupported();
+        if (timeline && !starting && lastMode_ != Mode::timeline)
+            return {ExecutionIssue::invalidInput};
         if (brake ? first.kind() != MovementCommandKind::interrupt
                         || brake->engagements.size() != commands.size()
                   : (!entering && first.kind() != MovementCommandKind::advance
@@ -487,8 +506,9 @@ private:
             entering
                 ? std::nullopt
                 : std::optional(
-                      brake ? ForceGroupStep{first.begin(), first.begin() + brake->duration}
-                            : continuation.value_or(ForceGroupStep{first.begin(), first.end()}));
+                      timeline ? ForceGroupStep{0, first.end() - first.begin()}
+                      : brake  ? ForceGroupStep{first.begin(), first.begin() + brake->duration}
+                               : continuation.value_or(ForceGroupStep{first.begin(), first.end()}));
         if (step
             && (!std::isfinite(step->begin) || !std::isfinite(step->end) || step->begin < 0
                 || step->end <= step->begin || step->end > duration))
@@ -497,6 +517,14 @@ private:
             return failure(MovementStatus::invalidInput);
         bool repeated = lastStep_ == step && lastMode_ == mode;
         bool allStopping = true;
+        bool changingPhase = false;
+        const auto memberStep = [&](const MovementCommand& command) {
+            return timeline && step ? std::optional(ForceGroupStep{command.begin(), command.end()})
+                                    : step;
+        };
+        const auto witness = [&](const MovementCommand& command) {
+            return timeline && entering && command.kind() == MovementCommandKind::advance;
+        };
         for (std::size_t i = 0; i < commands.size(); ++i) {
             if (!work.consume(1))
                 return failure(MovementStatus::workLimit);
@@ -505,23 +533,35 @@ private:
             const bool hold =
                 regional && regionalCoordination_ && !brake && !command.regionalRevision();
             allStopping = allStopping && kind == MovementCommandKind::interrupt;
-            const bool fits =
-                brake ? kind == MovementCommandKind::interrupt && command.begin() == step->begin
-                : entering ? kind == (hold ? MovementCommandKind::begin : first.kind())
-                           : (kind == MovementCommandKind::advance && command.begin() == step->begin
-                              && command.end() == step->end)
-                                 || (kind == MovementCommandKind::interrupt && continuation);
+            changingPhase |=
+                kind == MovementCommandKind::begin || kind == MovementCommandKind::transition;
+            bool fits;
+            if (timeline) {
+                const auto phaseChange =
+                    starting ? MovementCommandKind::begin : MovementCommandKind::transition;
+                fits = entering ? kind == phaseChange || (!starting && witness(command))
+                                : kind == MovementCommandKind::advance
+                                      && command.end() - command.begin() == step->end
+                                      && command.final() == first.final();
+            } else if (brake)
+                fits = kind == MovementCommandKind::interrupt && command.begin() == step->begin;
+            else
+                fits = entering ? kind == (hold ? MovementCommandKind::begin : first.kind())
+                                : (kind == MovementCommandKind::advance
+                                   && command.begin() == step->begin && command.end() == step->end)
+                                      || (kind == MovementCommandKind::interrupt && continuation);
             // Non-regional nominal sequences may retain all grants across a
             // local junction. The existing stop paths still require phases
             // that release at their boundary. O(1) checks per member.
             const bool incompatibleRelease =
-                !regional
+                !timeline && !regional
                 && (brake || mixed || kind == MovementCommandKind::interrupt
                         ? !command.releasesAtPhaseEnd()
                         : command.releasesAtPhaseEnd() != first.releasesAtPhaseEnd());
             if (!fits || incompatibleRelease
                 || (!hold && command.regionalRevision().has_value() != (regional && !brake))
-                || command.candidate().request().duration != duration || command.coordination())
+                || (!timeline && command.candidate().request().duration != duration)
+                || command.coordination())
                 return {ExecutionIssue::invalidInput};
             const auto& request = command.candidate().request();
             const auto& program = command.candidate().program();
@@ -542,10 +582,16 @@ private:
             const auto& receipt = hosts_[i]->state_.receipt;
             repeated = repeated && sameReceipt(receipt, command)
                        && receipt->problem.issue == ExecutionIssue::none
+                       && (!timeline
+                           || (receipt->observation
+                               && force_detail::sameObservation(*receipt->observation,
+                                                                hosts_[i]->snapshot())))
                        && (receipt->status == ExecutionReceiptStatus::applied
                            || (!brake && kind == MovementCommandKind::interrupt
                                && receipt->status == ExecutionReceiptStatus::unknown));
         }
+        if (timeline && entering && !changingPhase)
+            return {ExecutionIssue::invalidInput};
         if (repeated)
             return {};
 
@@ -566,12 +612,17 @@ private:
             if (mixed)
                 checkedVersions.reserve(hosts_.size());
             const auto clock = hosts_.front()->state_.clock;
+            if (timeline && step) {
+                const auto deadline = clock + step->end;
+                if (!std::isfinite(deadline) || deadline - clock != step->end)
+                    return failure(MovementStatus::numericRange);
+            }
             for (std::size_t i = 0; i < hosts_.size(); ++i) {
                 if (!work.consume(1))
                     return failure(MovementStatus::workLimit);
                 const auto& command = commands[i].command;
                 const auto& host = *hosts_[i];
-                if (!matches(host, command, clock, step, mixed))
+                if (!matches(host, command, clock, memberStep(command), mixed, witness(command)))
                     return {ExecutionIssue::staleObservation};
                 if (brake) {
                     const auto problem = checkBrakeWindow(host, regional, brake->duration);
@@ -585,15 +636,16 @@ private:
                 if (!mixed && host.state_.brake
                     && !(regional && command.kind() == MovementCommandKind::transition))
                     return unsupported();
-                if (mode == Mode::nominal) {
-                    const auto prepared = stage(shadow, command, step, context);
+                if ((mode == Mode::nominal || timeline) && !witness(command)) {
+                    const auto prepared = stage(shadow, command, memberStep(command), context);
                     if (prepared.issue != ExecutionIssue::none)
                         return prepared;
                     if (regional && !entering
                         && (command.phaseFinal() || !command.regionalRevision())
                         && shadow.state_.body != command.candidate().request().terminal)
                         return {ExecutionIssue::deviation};
-                    if (shadow.state_.clock != staged.front().state_.clock)
+                    if (shadow.state_.clock != staged.front().state_.clock
+                        || (timeline && step && shadow.state_.clock != clock + step->end))
                         return {ExecutionIssue::invalidInput};
                 } else if (brake && host.state_.stop) {
                     return unsupported();
@@ -601,7 +653,8 @@ private:
             }
             if (entering) {
                 const auto checked =
-                    verifyStart(commands, staged, *population, context, admissionWork);
+                    timeline ? verifyTimelineStart(commands, staged, *population, context)
+                             : verifyStart(commands, staged, *population, context, admissionWork);
                 if (checked.issue != ExecutionIssue::none)
                     return checked;
             }
@@ -620,7 +673,12 @@ private:
                 if (!work.consume(1))
                     return failure(MovementStatus::workLimit);
                 if ((mixed && hosts_[i]->state_.version != checkedVersions[i])
-                    || !matches(*hosts_[i], commands[i].command, clock, step, mixed))
+                    || !matches(*hosts_[i],
+                                commands[i].command,
+                                clock,
+                                memberStep(commands[i].command),
+                                mixed,
+                                witness(commands[i].command)))
                     return {ExecutionIssue::staleObservation};
                 if (brake || regional) {
                     const auto problem =
@@ -747,10 +805,18 @@ private:
                         const MovementCommand& command,
                         double clock,
                         std::optional<ForceGroupStep> step,
-                        bool mixed) {
+                        bool mixed,
+                        bool witness = false) {
         const auto current = host.snapshot();
         const auto& receipt = host.state_.receipt;
         const bool continuing = host.state_.stop.has_value();
+        if (witness)
+            return !continuing && host.state_.active && host.state_.owner == command.execution()
+                   && current.time == clock && host.state_.elapsed == command.end()
+                   && sameReceipt(receipt, command)
+                   && receipt->status == ExecutionReceiptStatus::applied
+                   && receipt->problem.issue == ExecutionIssue::none && receipt->observation
+                   && force_detail::sameObservation(*receipt->observation, current);
         const bool brakeFromCurrent =
             mixed && !continuing && command.kind() == MovementCommandKind::interrupt;
         if (step) {
@@ -860,6 +926,59 @@ private:
         if (checked.status == MovementStatus::ready)
             return {};
         return {ExecutionIssue::movementFailure, checked.status, checked.refusal};
+    }
+
+    ExecutionProblem verifyTimelineStart(std::span<const ForceGroupCommand> commands,
+                                         std::span<ForceHost> staged,
+                                         const AvoidancePopulation& population,
+                                         WorkContext& context) const {
+        // Two O(G) passes and O(G) views for G bodies. The swept proof and
+        // static world checks use their own charged work. No phase is copied
+        // or split, and this proof ends at the earliest next junction.
+        auto duration = std::numeric_limits<double>::infinity();
+        for (const auto& host : staged) {
+            if (!context.work.consume(1))
+                return failure(MovementStatus::workLimit);
+            if (!host.state_.active || host.state_.yaw || host.playerInput_)
+                return unsupported();
+            const auto remaining =
+                host.state_.active->candidate().request().duration - host.state_.elapsed;
+            if (!(remaining > 0))
+                return {ExecutionIssue::invalidInput};
+            duration = std::min(duration, remaining);
+        }
+        const auto clock = staged.front().state_.clock;
+        const auto deadline = clock + duration;
+        if (!std::isfinite(deadline) || deadline - clock != duration)
+            return failure(MovementStatus::numericRange);
+        std::pmr::vector<ForceTrajectory> paths(&context.memory);
+        std::pmr::vector<CoordinatedTrace> traces(&context.memory);
+        paths.reserve(staged.size());
+        traces.reserve(staged.size());
+        for (std::size_t i = 0; i < staged.size(); ++i) {
+            if (!context.work.consume(1))
+                return failure(MovementStatus::workLimit);
+            auto& host = staged[i];
+            const auto& entry = commands[i];
+            const auto begin = host.state_.elapsed;
+            const auto end = begin + duration;
+            if (end - begin != duration || end > host.state_.active->candidate().request().duration)
+                return failure(MovementStatus::numericRange);
+            if (entry.command.kind() != MovementCommandKind::advance) {
+                const auto& candidate = entry.command.candidate();
+                ForceTrajectory whole(host.state_.motion, 0, candidate.request().duration);
+                if (!host.checkTrace(whole, &candidate, context))
+                    return host.state_.lastPhysicsProblem;
+            }
+            auto& path = paths.emplace_back(host.state_.motion, begin, end);
+            traces.push_back(
+                {entry.neighborIndex, hosts_[i]->snapshot(), path, entry.trackingError});
+        }
+        const auto checked = verifyCoordinatedTraces(population, traces, limits_, context);
+        return checked.status == MovementStatus::ready
+                   ? ExecutionProblem{}
+                   : ExecutionProblem{
+                         ExecutionIssue::movementFailure, checked.status, checked.refusal};
     }
 
     static ExecutionProblem stageStopTrace(ForceHost& host,

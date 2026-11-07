@@ -2850,6 +2850,40 @@ Linux. Le contrôle graphique direct rejoue l'aller-retour avec lissage
 du profil historique à un corps mobile, sur les deux OS.
 [Commandes de validation](../tools/test/DEVELOPMENT.md)
 
+<a id="studio-staggered-phase-transaction"></a>
+
+### Transaction physique aux jonctions décalées — première unité T87
+
+La transaction Studio accepte des phases de durées différentes. Au
+départ et à chaque jonction, elle prépare les transitions sur les
+copies des corps. Un corps qui continue présente son dernier ordre
+appliqué. Son reçu, son observation et son temps local doivent encore
+correspondre. La transaction vérifie les traces physiques de tous les
+corps jusqu'à la première borne suivante, puis publie les transitions
+ensemble. Le corps qui continue garde sa phase et son reçu.
+
+Entre deux jonctions, chaque ordre avance dans son propre intervalle
+local. Leur durée physique commune doit être exacte et le temps
+observé reste partagé. Un échec laisse les états et reçus précédents
+disponibles. La transaction réutilise les copies temporaires du groupe.
+La sélection de la borne et les vues de trajectoire coûtent O(G) en
+temps et mémoire pour G corps, hors validation géométrique, voisinage
+et balayage, qui consomment leurs propres crédits.
+[Hönig et al., calendrier cinématique](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
+[Andreychuk et al., actions de durée indépendante](https://www.ijcai.org/proceedings/2019/0006.pdf) ·
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf)
+
+Les quatre catégories du banc exercent la transition pendant le vol
+d'un pair, le croisement intérieur, le refus sous quota avec rejeu
+et le refus d'un lot aux durées incompatibles. Les 65 CTests ciblés
+passent sur Windows et Linux x64. Les quatre catégories et deux
+régressions T85/T86 passent sous ASan et UBSan Linux.
+[Commandes de validation](../tools/test/DEVELOPMENT.md)
+
+Cette unité exerce la transaction directement. Le calendrier des
+guides mixtes doit encore produire ces jonctions et préparer le
+maintien physique d'un corps qui arrive avant les autres.
+
 <a id="studio-mixed-resume"></a>
 
 ## Reprise depuis l'observation en vol — T18h/D84

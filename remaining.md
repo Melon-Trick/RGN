@@ -218,7 +218,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   itinéraires mobiles sérialisés, les maintiens et les reçus à leur horloge
   commune. Le [créneau T86](docs/studio.md#studio-joint-mixed-itineraries)
   réunit deux itinéraires aux phases alignées avec ports propres, séparation
-  continue et repli séquentiel. Le
+  continue et repli séquentiel. La
+  [transaction T87](docs/studio.md#studio-staggered-phase-transaction)
+  exerce une jonction décalée dans le banc physique. Son raccord au
+  calendrier des guides et les maintiens terminaux restent ouverts. Le
   [lacet T62](docs/studio.md#studio-yaw-planned-journeys) qualifie
   les empreintes tournantes sur une carte, en Ground ou Volume.
   Les orientations générales et les jonctions dans les autres

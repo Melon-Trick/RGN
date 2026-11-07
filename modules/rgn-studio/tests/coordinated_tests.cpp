@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/coordinated_journey.h"
 #include "navigation/coordinated_control.h"
+#include "simulation/force_group.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <charconv>
@@ -286,6 +287,222 @@ enum class JointMixedCase {
     transaction,
     edit
 };
+
+enum class TimelineCase {
+    junction,
+    conflict,
+    quota,
+    clock
+};
+
+void staggeredTimeline(TimelineCase scenario) {
+    using namespace simulation;
+    using force_detail::sameObservation;
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto& memory = *std::pmr::new_delete_resource();
+    const auto definition = defaultMixedPreview();
+    const auto settings = defaultMixedJourneySettings();
+    const auto options = defaultMixedCoordinationSettings(settings);
+    PreviewScene scene(definition, {ground, volume}, {1, 1}, memory);
+    auto firstWorld = makeSceneWorld(scene, settings, {1});
+    auto secondWorld = makeSceneWorld(scene, settings, {2});
+    const bool crossing = scenario == TimelineCase::conflict;
+    const auto state = [&](Vec3 local, SceneWorld& world) {
+        const auto position = definition.origin + local;
+        return MovementState{position, {}, world.contact(position, {}), 0};
+    };
+    const auto firstStart = state({2, crossing ? 4. : 0., -1}, firstWorld);
+    const auto firstJunction = state({3, crossing ? 4. : 0., -1}, firstWorld);
+    const auto firstGoal = state({5, crossing ? 4. : 0., -1}, firstWorld);
+    const auto secondStart = state({crossing ? 4. : 2., 4, crossing ? 2. : 1.}, secondWorld);
+    const auto secondGoal = state({crossing ? 4. : 5., 4, crossing ? -1.5 : 1.}, secondWorld);
+    ForceGroup group(options.separation);
+    ForceHost first(firstWorld, firstWorld, {1}, firstStart, settings.physics, nullptr, &group);
+    ForceHost second(secondWorld, secondWorld, {2}, secondStart, settings.physics, nullptr, &group);
+    const std::array hosts{&first, &second};
+    require(group.bind(hosts), "bind both clocks to the same force transaction");
+
+    WorkBudget planning(settings.navigationWork), physics(settings.physicalWork);
+    WorkContext context{physics, memory};
+    const auto model =
+        MovementBuilder(crossing ? settings.volume->movement : settings.walk).build({2, 1}).model;
+    const auto peerModel = MovementBuilder(settings.volume->movement).build({2, 2}).model;
+    require(model && peerModel, "prepare the declared movement models");
+    const std::array firstPhases{MovementPhase{model, {}, 1, firstJunction},
+                                 MovementPhase{model, {}, 1, {}}};
+    const std::array secondPhases{MovementPhase{peerModel, {}, 2, {}}};
+    const auto build = [&](SceneWorld& world,
+                           MovementSequenceRequest request,
+                           std::span<const MovementPhase> phases,
+                           SourceRevision revision) {
+        auto prepared = MovementSequenceBuilder()
+                            .phases(phases)
+                            .checks(settings.checks)
+                            .limits(settings.sequenceLimits)
+                            .prepare(request, world, nullptr, revision, planning, memory);
+        require(bool(prepared.sequence), "both host sequences are independently valid");
+        return std::move(prepared.sequence);
+    };
+    const std::array grants{SourceRevision{4, 1}, SourceRevision{4, 2}};
+    MovementExecution firstOwner(
+        build(firstWorld, {firstStart, firstGoal, {1}}, firstPhases, {3, 1}),
+        firstWorld,
+        nullptr,
+        settings.execution,
+        settings.checks,
+        grants[0],
+        planning,
+        memory);
+    MovementExecution secondOwner(
+        build(secondWorld, {secondStart, secondGoal, {2}}, secondPhases, {3, 2}),
+        secondWorld,
+        nullptr,
+        settings.execution,
+        settings.checks,
+        grants[1],
+        planning,
+        memory);
+    const std::array owners{&firstOwner, &secondOwner};
+    std::array<std::optional<MovementCommand>, 2> commands;
+    std::vector<std::byte> scratch(options.transactionBytes);
+    std::uint64_t revision{};
+    const auto population = [&] {
+        const auto neighbor = [&](const ForceHost& host) {
+            const auto observed = host.snapshot();
+            const auto center =
+                *Aabb::fromCorners(observed.state.position, observed.state.position);
+            return NeighborObservation{observed,
+                                       *outerBodyBox(center, definition.body.envelope()),
+                                       NeighborKnowledge::linearVelocity,
+                                       {}};
+        };
+        const std::array entries{neighbor(first), neighbor(second)};
+        const auto clock = entries.front().observation.time;
+        constexpr auto limit = std::numeric_limits<double>::max();
+        const auto coverage = Aabb::fromCorners({-limit, -limit, -limit}, {limit, limit, limit});
+        const auto source = NeighborPopulationBuilder().observations(entries).build(
+            {{5, ++revision}, {6, 1}, clock, clock, coverage}, options.neighbors, physics, memory);
+        require(bool(source.source), "capture both exact observations");
+        auto result = AvoidancePopulation::prepare(source.source, options.population, physics);
+        require(bool(result.population), "prepare the complete physical population");
+        return std::move(result.population);
+    };
+    const auto propose = [&](std::size_t i, double step) {
+        commands[i] = owners[i]->propose(hosts[i]->snapshot(), step).command;
+        require(bool(commands[i]), "physical authority supplies the requested command");
+    };
+    const auto apply = [&](const AvoidancePopulation* junction, std::span<std::byte> storage) {
+        const std::array entries{ForceGroupCommand{*commands[0], 0, options.trackingError},
+                                 ForceGroupCommand{*commands[1], 1, options.trackingError}};
+        return group.applyTimeline(entries, storage, physics, junction);
+    };
+    const auto acknowledge = [&](std::size_t i) {
+        const auto& command = *commands[i];
+        const auto receipt = hosts[i]->reconcile(command.execution(), command.sequence(), context);
+        require(receipt.status == ExecutionReceiptStatus::applied && receipt.observation
+                    && sameObservation(*receipt.observation, hosts[i]->snapshot())
+                    && owners[i]->acknowledge(receipt).report.problem.issue == ExecutionIssue::none,
+                "each authority acknowledges its own exact receipt");
+    };
+    const auto started = population();
+    propose(0, settings.physicalStep);
+    propose(1, settings.physicalStep);
+    const auto departure = apply(&*started, scratch);
+    if (departure.issue != ExecutionIssue::none)
+        std::fprintf(stderr,
+                     "timeline departure issue=%u movement=%u refusal=%u\n",
+                     unsigned(departure.issue),
+                     unsigned(departure.movement),
+                     unsigned(departure.refusal));
+    require(departure.issue == ExecutionIssue::none,
+            "admit the overlapping prefix of two different phase lengths");
+    acknowledge(0);
+    acknowledge(1);
+    while (first.snapshot().time < 1) {
+        propose(0, settings.physicalStep);
+        propose(1, settings.physicalStep);
+        require(apply(nullptr, scratch).issue == ExecutionIssue::none,
+                "advance both bodies to the first junction");
+        acknowledge(0);
+        acknowledge(1);
+    }
+    const std::array atJunction{first.snapshot(), second.snapshot()};
+    require(atJunction[0].time == 1 && atJunction[1].time == 1
+                && atJunction[0].state == firstJunction && atJunction[1].state != secondStart
+                && atJunction[1].state.velocity != Vec3{},
+            "the continuing body is in flight at the first body's junction");
+    const auto junction = population();
+    propose(0, settings.physicalStep);
+    require(commands[0]->kind() == MovementCommandKind::transition
+                && commands[1]->kind() == MovementCommandKind::advance,
+            "the junction pairs one transition with a receipt-backed continuation");
+    const auto unchanged = [&] {
+        return sameObservation(atJunction[0], first.snapshot())
+               && sameObservation(atJunction[1], second.snapshot());
+    };
+    if (crossing) {
+        const auto atCrossing = [&](std::size_t i, double offset, SceneWorld& world) {
+            const auto& command = *commands[i];
+            return sampleMovement(*command.model(),
+                                  command.candidate(),
+                                  offset,
+                                  world,
+                                  settings.execution.maximumSamplingBytes,
+                                  physics,
+                                  memory);
+        };
+        const auto a = atCrossing(0, .5, firstWorld);
+        const auto b = atCrossing(1, 1.5, secondWorld);
+        const auto delta = a.sample.position - b.sample.position;
+        const auto& envelope = definition.body.envelope();
+        const auto extent = envelope.maximum() - envelope.minimum();
+        require(a.status == MovementStatus::ready && b.status == MovementStatus::ready
+                    && std::abs(delta.x) < extent.x && std::abs(delta.y) < extent.y
+                    && std::abs(delta.z) < extent.z,
+                "an independent interior sample overlaps both body envelopes");
+        const auto refused = apply(&*junction, scratch);
+        require(refused.movement == MovementStatus::unsupported
+                    && refused.refusal == MovementRefusal::coverage && unchanged(),
+                "the new phase intersects the incumbent flight before their next boundary");
+        return;
+    }
+    if (scenario == TimelineCase::quota)
+        require(apply(&*junction, {}).movement == MovementStatus::memoryLimit && unchanged(),
+                "a junction scratch refusal leaves both original states and receipts live");
+    require(apply(&*junction, scratch).issue == ExecutionIssue::none
+                && sameObservation(atJunction[1], second.snapshot()) && first.snapshot().time == 1
+                && first.snapshot().owner == grants[0],
+            "only the transitioning body receives a new command at the common instant");
+    const auto admitted = first.snapshot();
+    require(apply(&*junction, scratch).issue == ExecutionIssue::none
+                && sameObservation(admitted, first.snapshot()),
+            "a replay of the exact junction does not publish twice");
+    acknowledge(0);
+    if (scenario == TimelineCase::clock) {
+        propose(0, settings.physicalStep / 2);
+        propose(1, settings.physicalStep);
+        require(apply(nullptr, scratch).issue == ExecutionIssue::invalidInput
+                    && sameObservation(admitted, first.snapshot())
+                    && sameObservation(atJunction[1], second.snapshot()),
+                "unequal physical advances fail before either local phase advances");
+        return;
+    }
+    while (first.snapshot().time < 2) {
+        propose(0, settings.physicalStep);
+        propose(1, settings.physicalStep);
+        require(commands[0]->begin() != commands[1]->begin()
+                    && apply(nullptr, scratch).issue == ExecutionIssue::none
+                    && first.snapshot().time == second.snapshot().time,
+                "different local offsets advance one common physical interval");
+        acknowledge(0);
+        acknowledge(1);
+    }
+    require(firstOwner.arrival() && secondOwner.arrival() && first.snapshot().state == firstGoal
+                && second.snapshot().state == secondGoal && first.snapshot().time == 2
+                && !first.snapshot().owner && !second.snapshot().owner,
+            "both final receipts settle under the original grants");
+}
 
 void jointMixed(JointMixedCase scenario) {
     using simulation::force_detail::sameObservation;
@@ -2338,6 +2555,14 @@ int main(int argc, char** argv) {
             jointMixed(JointMixedCase::transaction);
         else if (mode == "mixed-joint-edit")
             jointMixed(JointMixedCase::edit);
+        else if (mode == "timeline-junction")
+            staggeredTimeline(TimelineCase::junction);
+        else if (mode == "timeline-conflict")
+            staggeredTimeline(TimelineCase::conflict);
+        else if (mode == "timeline-quota")
+            staggeredTimeline(TimelineCase::quota);
+        else if (mode == "timeline-clock")
+            staggeredTimeline(TimelineCase::clock);
         else if (mode == "blocked")
             blocked();
         else if (mode == "simultaneous-crossing")

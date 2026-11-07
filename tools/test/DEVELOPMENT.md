@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour la transaction physique aux jonctions décalées T87, reconstruire
+`rgn.studio-coordinated` et `rgn.studio-force-regional`, puis cibler
+`^rgn[.]studio-(coordinated-|force-regional-(joint-regional-|joint-brake-|bound-regional-group$|paired-stop$))`
+sur Windows et Linux. Rejouer `timeline-junction`, `timeline-conflict`,
+`timeline-quota`, `timeline-clock`, `mixed-itineraries-reorder` et
+`mixed-joint` avec `rgn.studio-coordinated-sanitized` sous ASan et UBSan
+Linux.
+
 Pour les départs mixtes simultanés T86, reconstruire
 `rgn.studio-coordinated`, `rgn.studio-journey`, `rgn.studio-force`,
 `rgn.studio-settings` et `rgn.studio`. Cibler

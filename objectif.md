@@ -54,6 +54,24 @@ physiques continuent de relever des modèles et des requêtes de RGN.
 [Andreychuk et al., conflits en temps continu](https://www.ijcai.org/proceedings/2019/0006.pdf) ·
 [Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf)
 
+### P03 — Admission physique d'une jonction décalée
+
+La transaction nominale partage ses copies temporaires, sa validation
+et sa publication. À une jonction, chaque corps qui continue présente
+son dernier ordre appliqué comme témoin. Le reçu doit correspondre à
+son observation courante et au temps local conservé. Ce témoin
+n'applique aucun nouvel ordre. Les autres corps préparent leur
+transition sous la même autorité. La séparation utilise les traces
+physiques de tous les corps jusqu'à la prochaine borne.
+
+Un pas de durée commune doit être représentable dans chaque phase
+locale. La transaction refuse une différence de durée au lieu de
+recaler une trajectoire. Les guides doivent garder leur autorité
+jusqu'à la libération commune. Le raccord au calendrier préparera
+donc le maintien des corps qui arrivent plus tôt. Les preuves de
+P02 motivent le contrôle de l'intervalle continu. La réutilisation
+des reçus existants évite un second propriétaire des phases.
+
 ### Critères de fin
 
 1. Deux guides mixtes dont les bornes diffèrent traversent ensemble.
@@ -67,6 +85,14 @@ physiques continuent de relever des modèles et des requêtes de RGN.
 
 ### Prochaine action
 
-Isoler la vérification des bornes locales et de la durée physique dans
-la transaction existante. Construire un banc de jonction décalée avec
-des trajectoires déjà protégées avant de changer le calendrier.
+La transaction P03 passe les quatre catégories directes dans
+65 CTests ciblés sur Windows et Linux x64. Les quatre catégories
+et deux régressions passent aussi sous ASan et UBSan Linux.
+[Périmètre qualifié](docs/studio.md#studio-staggered-phase-transaction)
+
+Raccorder la transaction de P03 aux guides. Balayer les prochaines
+bornes avec un curseur par corps et vérifier les traces en décalant
+leurs temps locaux. Construire le maintien terminal à partir de
+l'état et du modèle autorisés, sous le quota commun. Le rejeu doit
+proposer les transitions aux seules autorités qui ont atteint leur
+borne et attendre tous les reçus avant d'avancer l'horloge.
