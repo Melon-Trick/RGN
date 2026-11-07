@@ -5,64 +5,50 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T67 — Qualifier l'exécution Volume observée depuis C et Java
+## Tâche courante — T68 — Qualifier un paquet local du binding Java x64
 
 ### Contexte et exigences
 
-U05, U18, U19 et U21 demandent une API commune, un hôte propriétaire
-de la physique et des bindings vérifiables. La [préparation Volume](docs/build.md#java-volume-preparation)
-conserve les ancres locales et les phases à travers C et Java.
-Le [trajet Ground observé](docs/build.md#java-ground-execution) exerce
-déjà l'admission, les commandes et les reçus dans le même transport.
-Il reste à vérifier l'exécution après admission d'un plan Volume.
+U18 et U21 demandent une intégration vérifiable et un binding généré
+sur le noyau unifié. Les [bancs Ground et Volume](docs/build.md#java-volume-execution)
+utilisent actuellement le JAR de la plateforme et la bibliothèque du
+répertoire de build. Un consommateur local doit pouvoir les obtenir et
+les utiliser ensemble depuis un emplacement explicite. La phase de
+refonte reste hors publication.
 
-### P01 — Vérifier l'autorité commune avec un corps sans support
+### P01 — Auditer le chargement et fermer le paquet local
 
-Auditer la portée des appels existants avant d'ajouter une API.
-Le banc doit soumettre les observations et reçus du corps et vérifier
-l'arrivée ou l'arrêt à partir de ceux-ci. Les références calculées
-servent au pilotage ; la confirmation vient de l'hôte. Les révisions
-et les crédits de prélèvement restent explicites, y compris lors d'une
-jonction ou quand un reçu manque. La session garde son thread et le
-plan reste propriétaire de ses ressources jusqu'à résolution.
+Conserver le chargement explicite de la bibliothèque et les layouts
+générés propres à la plateforme. Étudier un paquet Gradle local
+opt-in, comprenant le JAR, la bibliothèque et les notices applicables.
+Distinguer les bibliothèques système et les dépendances privées
+avant de décider leur mode de livraison. L'import Windows actuel
+requiert libstdc++, libgcc_s_seh et libwinpthread, en plus des DLL
+système. L'ELF Linux dépend de libstdc++, libgcc_s et du runtime
+GNU/Linux. Vérifier les versions de symboles et la recherche effective.
 
-Un exécuteur Java séparé multiplierait les règles de transition.
-L'application directe des références en tant que reçus masquerait
-les écarts et les effets incertains. Utiliser un banc déterministe
-avec effets hôtes, observations et refus contrôlés ; la qualification
-porte sur le contrat de transport et l'autorité, avec la physique
-spécifique de chaque hôte toujours à qualifier.
-[LaValle, planning avec retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
-[Birrell et Nelson, identifiants et résultat incertain d'un appel](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
-[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
-
-### P02 — Réutiliser le détour et intégrer les effets dans l'hôte du banc
-
-Le détour Volume qualifié fournit les jonctions réelles. Le banc
-conserve son observation, compare l'état avant effet et intègre en
-trois axes l'accélération de référence. Il publie ensuite sa propre
-position, sa vitesse, son horloge et son propriétaire. L'arrêt du
-banc intègre un freinage déterministe sous le même propriétaire.
-La réponse de référence peut être comparée à l'observation, mais
-ne se substitue ni à elle ni à une preuve de sécurité de l'arrêt
-pour un hôte réel. La validation de phase conserve la géométrie
-et la révision du scénario.
-[LaValle, retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
-[Birrell et Nelson, identifiants des effets](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
-[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+Un JAR auto-extractible introduirait des écritures implicites et une
+politique de rétention en production. Le chargement par chemin
+permet au consommateur de placer le paquet lui-même. Windows résout
+aussi les dépendances de la DLL, même quand la DLL principale a
+un chemin absolu. Comparer le lien statique du runtime et des
+dépendances dynamiques explicites selon leur coût et leur provenance.
+[Gradle, archives et fichiers](https://docs.gradle.org/current/userguide/working_with_files.html) ·
+[Oracle, System.load](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.html#load(java.lang.String)) ·
+[Microsoft, recherche de DLL](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order)
 
 ### Critères de fin
 
-1. Admettre et exécuter un plan Volume multi-phase depuis C et Java.
-   Vérifier la continuité de l'état et l'arrivée réellement observée.
-2. Vérifier l'interruption, la révision périmée et la limite de travail
-   des références sur un monde et un corps Volume.
-3. Vérifier qu'un reçu différé ou inconnu ne republie pas une commande
-   et que la fermeture respecte l'autorité encore engagée.
-4. Rejouer les contrats ciblés et les régressions directes Ground
-   sur Windows et Linux x64.
+1. Produire un paquet local par plateforme à partir des sorties
+   existantes, avec les notices et prérequis vérifiés.
+2. Utiliser le paquet depuis un consommateur Java 25 séparé du build,
+   en validant Ground et Volume sur Windows et Linux x64.
+3. Exercer les échecs de chemin, de plateforme ou de dépendance
+   selon le contrat retenu, avec des diagnostics exploitables.
+4. Vérifier que la création et le nettoyage restent bornés aux
+   sorties opt-in du module, et documenter taille et limitations.
 
 ### Prochaine action
 
-Auditer les bancs d'exécution Ground, les contrats natifs Volume et
-la représentation locale des commandes avant d'adapter le banc hôte.
+Relever les ABI minimales et les licences des dépendances natives,
+puis comparer les options de livraison dans le module Gradle actuel.
