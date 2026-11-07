@@ -506,7 +506,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les fenêtres jusqu'au règlement. Le [goulet T30b](docs/kernel.md#coordinated-regional-passage)
   sélectionne un ordre physiquement admissible pour deux corps,
   confirme leurs arrivées et règle un reçu inconnu ou un retrait.
-  Le raccord du simulateur de forces et l'échelle restent ouverts.
+  Le [transfert sous forces T31a](docs/studio.md#studio-coordinated-regional-force)
+  vérifie la trajectoire réelle et le maintien du pair avant les
+  deux permis. Le parcours à deux transferts sous forces, son
+  inspection Studio et l'échelle restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

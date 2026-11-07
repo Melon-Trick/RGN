@@ -1675,6 +1675,52 @@ passent. Le template généré est compilé sur les deux systèmes.
 [OMPL, validité du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
 [Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
 
+<a id="studio-coordinated-regional-force"></a>
+
+## Transfert régional coordonné sous forces — T31a
+
+Le mode explicite `coordinatedRest` associe le contrôle régional
+au registre de permis dans `ForceHost`. Le départ et l'arrivée
+du transfert Volume sont au repos, sans appui ni impulsion.
+Le pas qui ferme la fenêtre vérifie le repos réellement intégré
+et réserve le repli sous l'autorité sortante. Le mode direct
+garde ses propres conditions d'admission.
+
+L'hôte vérifie la trajectoire issue des forces contre le monde.
+Le registre compare ensuite cette trace exacte au maintien
+effectivement engagé du pair, à l'aide d'un snapshot complet
+des deux corps. Après la preuve continue, il revérifie les
+révisions et l'engagement avant de publier les deux permis
+dans le même reçu. Les obligations temporelles du registre
+s'appliquent aux pas suivants. Chaque pas vérifie aussi la pose
+et la vitesse du pair contre son maintien admis. Le registre
+emprunte un pointeur de preuve, avec O(1) stockage supplémentaire
+et sans copie de population. Le coût de la séparation et de ses subdivisions
+est imputé au budget et au plafond de scratch fournis.
+
+Le banc conduit un corps sur deux fenêtres et l'autre sous
+un programme de maintien réel. Le transfert aboutit ou, si le
+passage est occupé, si l'offre est retirée ou si la couverture
+expire, conserve le repli jusqu'à l'arrêt confirmé. Un résultat
+inconnu garde les fenêtres et le maintien jusqu'à la lecture
+du reçu mis en cache. Le banc injecte aussi un changement de
+vitesse du pair à horloge égale et vérifie le refus du pas.
+Les deux propriétaires sont libérés au
+terme du banc. Le cas nominal consomme 557 crédits de navigation
+et 346 crédits hôte, dont 45 pour la soumission du transfert.
+Les deux fenêtres occupent 480 octets PMR, hors monde, contrôles
+fixes et données de preuve. Le parcours à deux transferts et
+son inspection dans la fenêtre Studio restent à qualifier.
+
+Les 15 tests ciblés passent sur Windows et Linux, dont les
+quatre régressions du registre. Les trois nouvelles catégories
+passent sous ASan et UBSan. Le formatage et le nommage des
+quatre fichiers C++ modifiés sont vérifiés.
+[Commandes ciblées](../tools/test/DEVELOPMENT.md).
+[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Fraichard et Asama, repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
+
 ## Pilotage directionnel relatif à la caméra — T27a
 
 Pour U23, `PlanarPlayerInput` prend la direction monde et la vue

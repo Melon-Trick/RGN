@@ -14,6 +14,10 @@ inline bool sameObservation(const MovementObservation& a, const MovementObservat
 }
 }
 
+inline bool ForceHost::coordinatedRegional() const noexcept {
+    return regional_ && regional_->settings_.mode == ForceRegionalSettings::Mode::coordinatedRest;
+}
+
 inline bool ForceHost::regionalAvailable() const noexcept {
     return regional_ && regional_->settings_.permitIdentity
            && std::isfinite(regional_->settings_.maximumBrakeDuration)
@@ -21,9 +25,23 @@ inline bool ForceHost::regionalAvailable() const noexcept {
            && std::isfinite(regional_->settings_.frontierPositionTolerance)
            && regional_->settings_.frontierPositionTolerance >= 0
            && std::isfinite(regional_->settings_.frontierVelocityTolerance)
-           && regional_->settings_.frontierVelocityTolerance >= 0 && !local_ && !coordination_
-           && !group_ && !traceGuard_ && !playerInput_ && settings_.valid()
-           && settings_.constraint != ForceConstraint::mixedContacts;
+           && regional_->settings_.frontierVelocityTolerance >= 0 && !local_ && !group_
+           && !traceGuard_ && !playerInput_ && settings_.valid()
+           && (coordinatedRegional()
+                   ? coordination_ && settings_.constraint == ForceConstraint::freeSpace
+                   : !coordination_ && settings_.constraint != ForceConstraint::mixedContacts);
+}
+
+inline bool ForceHost::retainsRest(double duration) const noexcept {
+    // One exact constant force program, O(1) time and storage. The
+    // registration separately checks the live observation and engagement.
+    return state_.owner && state_.active && !state_.stop && state_.motion.stationary()
+           && settings_.constraint == ForceConstraint::freeSpace && !state_.body.support
+           && state_.body.velocity == Vec3{} && state_.body.position == state_.motion.position
+           && state_.active->candidate().sourceRevision() == scene_.revision()
+           && state_.active->candidate().modelRevision() == state_.active->model()->revision()
+           && state_.active->candidate().program().terminalVelocityChange == Vec3{}
+           && duration <= state_.active->candidate().request().duration - state_.elapsed;
 }
 
 inline ExecutionProblem ForceHost::offerRegionalContinuation(const ForceRegionalPassage& passage,
@@ -31,6 +49,9 @@ inline ExecutionProblem ForceHost::offerRegionalContinuation(const ForceRegional
     using force_detail::regionalProblem;
     if (!regionalAvailable())
         return regionalProblem(MovementStatus::unsupported, MovementRefusal::capability);
+    if (coordinatedRegional()
+        && (passage.frontier.velocity != Vec3{} || passage.frontier.support || protection()))
+        return regionalProblem(MovementStatus::refused, MovementRefusal::capability);
     if (passage.permit.identity != regional_->settings_.permitIdentity
         || passage.permit.revision <= regional_->lastPermit_ || !passage.execution.identity
         || !passage.execution.revision || !passage.from.identity || !passage.from.revision
@@ -117,6 +138,8 @@ ForceHost::regionalCommandProblem(const MovementCommand& command) const noexcept
         || !regional_->settings_.coverage.current(permit.to))
         return regionalProblem(MovementStatus::stale);
     if (command.kind() == MovementCommandKind::transition) {
+        if (coordinatedRegional() && (!command.coordination() || protection()))
+            return regionalProblem(MovementStatus::refused, MovementRefusal::capability);
         if (window != permit.to || !regional_->boundary_ || !state_.brake
             || regional_->boundary_->permit != token
             || !force_detail::sameObservation(regional_->boundary_->observation, observed)
@@ -129,6 +152,8 @@ ForceHost::regionalCommandProblem(const MovementCommand& command) const noexcept
         || !command.phaseFinal() || command.final() || regional_->boundary_
         || command.candidate().request().terminal != permit.frontier)
         return {ExecutionIssue::invalidInput};
+    if (coordinatedRegional() && (command.coordination() || protection()))
+        return regionalProblem(MovementStatus::refused, MovementRefusal::capability);
     return {};
 }
 
@@ -170,6 +195,11 @@ inline std::optional<ForceHost::Brake> ForceHost::prepareRegionalFrontier(
                                sample.hostState};
     const auto& canonical = command.candidate().request().terminal;
     const auto& settings = regional_->settings_;
+    if (coordinatedRegional() && (actual.velocity != Vec3{} || actual.support)) {
+        state_.lastPhysicsProblem =
+            regionalProblem(MovementStatus::refused, MovementRefusal::velocity);
+        return {};
+    }
     if (!actual.position.finite() || !actual.velocity.finite()
         || actual.support != canonical.support || actual.hostState != canonical.hostState
         || (actual.position - canonical.position).length() > settings.frontierPositionTolerance

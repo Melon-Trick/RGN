@@ -40,6 +40,28 @@ contrats et seront qualifiés séparément.
 [Fraichard et Asama, branche de repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
 [Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
 
+### P02 — Premier transfert depuis un repos commun
+
+Le mode explicite de l'hôte compose le contrôle régional avec
+le registre existant. Le transfert Volume exige un départ et une
+arrivée au repos, sans impulsion. Le dernier pas sortant vérifie
+le repos réellement intégré et conserve son repli. Pour engager
+la nouvelle fenêtre, le registre vérifie la trajectoire intégrée
+exacte et le maintien déjà engagé de l'autre corps. Le snapshot
+complet, les crédits et les limites de preuve appartiennent à
+l'appelant. Le contrôle régional et celui des pairs précèdent
+l'engagement atomique. Le reçu conserve les deux identifiants.
+
+Un accord sur les endpoints ne couvre pas le milieu du passage.
+Un pair simplement supposé immobile pourrait bouger à la suite
+d'une autre commande. Le registre garde donc les obligations
+temporelles existantes pendant toute la phase. Cette tranche
+exerce un transfert avec pair maintenu, avant le parcours à deux
+transferts et son inspection Studio.
+[Hönig et al., exécution avec observations](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Fraichard et Asama, état de repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
+
 ### Critères de fin
 
 1. En Volume, deux corps traversent le même passage régional
@@ -53,8 +75,10 @@ contrats et seront qualifiés séparément.
 
 ### Prochaine action
 
-Vérifier l'ordre des validations dans `ForceHost::begin`, l'achèvement
-coordonné à la frontière et le repli via `safetyTick`. Monter le
-premier banc de forces sur le transfert à deux permis. Réutiliser
-le registre et la validation de trajectoires, puis raccorder le
-contrôleur et l'inspecteur après la validation CPU.
+Le [premier transfert sous forces](docs/studio.md#studio-coordinated-regional-force)
+compose le registre et la preuve de maintien. Raccorder deux trajets
+régionaux au même contrôleur de passage, utiliser le calendrier du
+noyau pour leur ordre et régler le maintien de chaque corps avant
+de transférer son autorité vers son trajet. Exercer les deux arrivées
+avec les forces, puis rendre les étapes visibles dans le contrôleur
+et l'inspecteur Studio.

@@ -1191,6 +1191,15 @@ et sélectionner `^rgn[.]regional-movement-`. Rejouer `passage-order`,
 `passage-pending` et `passage-revoked` avec le même exécutable
 instrumenté. Les trois catégories impriment les compteurs du goulet.
 
+Pour T31a, reconstruire `rgn.studio-force-regional` et
+`rgn.studio-coordinated` dans l'arbre Studio. Sélectionner
+`^rgn[.]studio-(force-regional-|coordinated-(crossing|interruption|controls)$)`.
+Rejouer `coordinated`, `coordinated-unknown` et
+`coordinated-refusals` avec `rgn.studio-force_regional-sanitized`
+sous Linux. Dans l'arbre kernel, reconstruire
+`rgn.coordination-permits-contracts` et sélectionner
+`^rgn[.]coordination-permits-` pour les régressions du registre hôte.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

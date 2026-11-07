@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "force_host.h"
+#include <rgn/motion/coordination.h>
 #include <rgn/navigation/coordination_permit.h>
 
 namespace rgn::studio::simulation {
@@ -10,6 +11,12 @@ struct ForcePermitPeer {
     SourceRevision source;
     const ForceStop* stop{};
     const ForceStopWindow* window{};
+};
+// Immutable borrowed snapshot, retained through settlement like the offer.
+struct ForceRegionalPeerProof {
+    const AvoidancePopulation& population;
+    CoordinationLimits limits;
+    double trackingError;
 };
 
 class ForcePermitSlot {
@@ -26,6 +33,8 @@ private:
     CoordinationPermitRegistration registration_;
     std::optional<MovementPhasePermit> permit_;
     std::span<const ForcePermitPeer> peers_;
+    // One O(1) borrowed handle per slot. No allocation or population copy.
+    const ForceRegionalPeerProof* regional_{};
     const ForceHost* dependent_{};
     SourceRevision dependentSource_{};
 };
@@ -45,7 +54,8 @@ public:
     MovementStatus offer(const MovementPhasePermit& permit,
                          const ForceHost& dependent,
                          std::span<const ForcePermitPeer> peers,
-                         WorkBudget& work) noexcept {
+                         WorkBudget& work,
+                         const ForceRegionalPeerProof* regional = nullptr) noexcept {
         auto* slot = find(permit.revision.identity, &work);
         if (work.exhausted())
             return MovementStatus::workLimit;
@@ -55,6 +65,11 @@ public:
             return MovementStatus::invalidInput;
         if (peers.size() > maximumPeers_)
             return MovementStatus::phaseLimit;
+        if (regional
+            && (peers.size() != 1 || peers.front().stop || peers.front().window
+                || !regional->population.source() || !std::isfinite(regional->trackingError)
+                || regional->trackingError < 0))
+            return MovementStatus::invalidInput;
         for (std::size_t i = 0; i < peers.size(); ++i) {
             if (!work.consume(1))
                 return MovementStatus::workLimit;
@@ -73,6 +88,7 @@ public:
         if (status == MovementStatus::ready) {
             slot->permit_ = permit;
             slot->peers_ = peers;
+            slot->regional_ = regional;
             slot->dependent_ = &dependent;
             slot->dependentSource_ = observed.source;
         }
@@ -92,6 +108,21 @@ public:
     ExecutionProblem admit(const MovementCommand& command,
                            const MovementObservation& observation,
                            WorkContext& context) override {
+        return admitImpl(command, observation, nullptr, context);
+    }
+
+    ExecutionProblem admitRegional(const MovementCommand& command,
+                                   const MovementObservation& observation,
+                                   MovementTrajectory& trace,
+                                   WorkContext& context) override {
+        return admitImpl(command, observation, &trace, context);
+    }
+
+private:
+    ExecutionProblem admitImpl(const MovementCommand& command,
+                               const MovementObservation& observation,
+                               MovementTrajectory* trace,
+                               WorkContext& context) {
         for (const auto& slot : slots_) {
             if (!context.work.consume(1))
                 return failure(MovementStatus::workLimit);
@@ -101,13 +132,29 @@ public:
         }
         const auto revision = command.coordination();
         if (!revision)
-            return {};
+            return trace ? failure(MovementStatus::stale) : ExecutionProblem{};
         auto* slot = find(revision->identity, &context.work);
         if (context.work.exhausted())
             return failure(MovementStatus::workLimit);
         if (!slot || !slot->permit_ || slot->permit_->revision != revision
-            || slot->state() != CoordinationPermitState::offered)
+            || slot->state() != CoordinationPermitState::offered
+            || bool(slot->regional_) != bool(trace))
             return failure(MovementStatus::stale);
+        if (trace) {
+            if (const auto checked = verifyRegional(*slot, observation, *trace, context);
+                checked.issue != ExecutionIssue::none)
+                return checked;
+            // The proof is a callback boundary. Recheck the regional leases,
+            // body and model before committing peer protection.
+            if (slot->state() != CoordinationPermitState::offered || !slot->permit_
+                || slot->permit_->revision != revision || !slot->dependent_
+                || command.model()->revision() != command.candidate().modelRevision()
+                || observation.source != command.candidate().sourceRevision())
+                return failure(MovementStatus::stale);
+            if (const auto problem = slot->dependent_->regionalCommandProblem(command);
+                problem.issue != ExecutionIssue::none)
+                return problem;
+        }
         for (std::size_t i = 0; i < slot->peers_.size(); ++i) {
             if (!context.work.consume(1))
                 return failure(MovementStatus::workLimit);
@@ -124,13 +171,49 @@ public:
                 || engaged->observation().state != current.state
                 || engaged->observation().owner != current.owner
                 || engaged->receiptSequence() != proof.receiptSequence
-                || engaged->remaining() < slot->permit_->duration)
+                || engaged->remaining() < slot->permit_->duration
+                || (trace && !peer.host.retainsRest(slot->permit_->duration)))
                 return failure(MovementStatus::stale);
         }
         const auto status = slot->registration_.commit(command, observation, context.work);
         return status == MovementStatus::ready ? ExecutionProblem{} : failure(status);
     }
 
+    static ExecutionProblem verifyRegional(const ForcePermitSlot& slot,
+                                           const MovementObservation& dependent,
+                                           MovementTrajectory& trace,
+                                           WorkContext& context) noexcept {
+        const auto proof = *slot.regional_;
+        const auto* source = proof.population.source();
+        const auto& description = source->description();
+        const auto observations = source->observations();
+        const auto permit = *slot.permit_;
+        const auto& peer = slot.peers_.front().host;
+        const auto observed = peer.snapshot();
+        if (observations.size() != 2 || description.revision != permit.population
+            || description.frame != permit.frame || description.sampledAt != dependent.time
+            || observed.time != dependent.time || trace.duration() != permit.duration
+            || !peer.retainsRest(permit.duration))
+            return failure(MovementStatus::stale);
+        const auto index = observations.front().observation.body.value == dependent.body.value
+                               ? std::size_t{0}
+                               : std::size_t{1};
+        ForceMotion rest{observed.state.position, {}, {}, {}, 0};
+        ForceTrajectory hold(rest, 0, permit.duration);
+        const CoordinatedTrace moving{index, dependent, trace, proof.trackingError},
+            waiting{1 - index, observed, hold, permit.peers.front().trackingError};
+        // Exactly two trace views, O(1) fixed metadata. The existing
+        // continuous verifier charges subdivision and scratch to the grant.
+        const std::array traces{index == 0 ? moving : waiting, index == 0 ? waiting : moving};
+        const auto checked =
+            verifyCoordinatedTraces(proof.population, traces, proof.limits, context);
+        return checked.status == MovementStatus::ready
+                   ? ExecutionProblem{}
+                   : ExecutionProblem{
+                         ExecutionIssue::movementFailure, checked.status, checked.refusal};
+    }
+
+public:
     ExecutionProblem advance(const MovementCommand& command,
                              const MovementObservation& observation,
                              double next,
@@ -158,12 +241,16 @@ public:
                     const auto observed = peer.host.snapshot();
                     if (observed.source != peer.source || observed.time != next)
                         return failure(MovementStatus::stale);
+                    if (!sameRegionalHold(slot, observed))
+                        return {ExecutionIssue::deviation};
                 } else if (proof.body.value == observation.body.value) {
                     const auto observed = slot.dependent_->snapshot();
                     if (observation.source != peer.source || observation.owner != proof.execution
                         || next > *deadline || observed.time != observation.time
                         || observed.source != slot.dependentSource_ || !observed.owner)
                         return failure(MovementStatus::stale);
+                    if (!sameRegionalHold(slot, observation))
+                        return {ExecutionIssue::deviation};
                 }
             }
         }
@@ -235,6 +322,19 @@ public:
     }
 
 private:
+    static bool sameRegionalHold(const ForcePermitSlot& slot,
+                                 const MovementObservation& observed) noexcept {
+        if (!slot.regional_)
+            return true;
+        // Two immutable observations in this mode. The rest invariant costs
+        // O(1) time and no scratch per step, in addition to the slot scan.
+        const auto members = slot.regional_->population.source()->observations();
+        return std::ranges::any_of(members, [&](const auto& member) {
+            return member.observation.body.value == observed.body.value
+                   && member.observation.state == observed.state;
+        });
+    }
+
     ForcePermitSlot* find(std::uint64_t identity, WorkBudget* work = nullptr) const noexcept {
         ForcePermitSlot* result = nullptr;
         for (auto& slot : slots_) {
@@ -251,6 +351,7 @@ private:
     static void release(ForcePermitSlot& slot) noexcept {
         slot.permit_.reset();
         slot.peers_ = {};
+        slot.regional_ = nullptr;
         slot.dependent_ = nullptr;
     }
     static ExecutionProblem failure(MovementStatus status) noexcept {

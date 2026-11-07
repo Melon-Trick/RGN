@@ -268,6 +268,16 @@ public:
     virtual ~ForceCoordination() = default;
     virtual ExecutionProblem
     admit(const MovementCommand&, const MovementObservation&, WorkContext&) = 0;
+    // A composed regional transfer needs a proof over the actual force trace.
+    // Implementations commit only after all trace and freshness checks pass.
+    virtual ExecutionProblem admitRegional(const MovementCommand&,
+                                           const MovementObservation&,
+                                           MovementTrajectory&,
+                                           WorkContext&) {
+        return {ExecutionIssue::movementFailure,
+                MovementStatus::unsupported,
+                MovementRefusal::capability};
+    }
     virtual ExecutionProblem
     advance(const MovementCommand&, const MovementObservation&, double, WorkContext&) = 0;
     virtual std::optional<double> protectUntil(const MovementObservation&) const noexcept = 0;
@@ -279,6 +289,7 @@ public:
 };
 
 class ForceGroup;
+class ForcePermitCoordination;
 class ForceSteeringWorld;
 struct ForceLocalSettings {
     SourceRevision frame;
@@ -297,6 +308,11 @@ struct ForceRegionalSettings {
     std::uint64_t permitIdentity;
     double maximumBrakeDuration;
     double frontierPositionTolerance, frontierVelocityTolerance;
+    enum class Mode {
+        direct,
+        coordinatedRest
+    };
+    Mode mode{Mode::direct};
 };
 struct ForceRegionalPassage {
     SourceRevision permit, execution, from, to;
@@ -584,7 +600,8 @@ public:
             continueLocalStop(step, context);
             return;
         }
-        if (regional_ && regional_->boundary_) {
+        const auto held = protection();
+        if (regional_ && regional_->boundary_ && !held) {
             continueRegionalStop(step, context);
             return;
         }
@@ -599,7 +616,6 @@ public:
                                      == state_.active->candidate().modelRevision(),
                           {ExecutionIssue::movementFailure, MovementStatus::stale},
                           "mixed interruption source changed");
-        const auto held = protection();
         const auto duration = state_.active->candidate().request().duration;
         if (held || (state_.active->coordination() && state_.elapsed < duration)) {
             const auto interval = held ? std::min(step, *held - state_.clock) : step;
@@ -706,6 +722,7 @@ public:
 
 private:
     friend class ForceGroup;
+    friend class ForcePermitCoordination;
     friend class ForceSteeringWorld;
     std::optional<double> protection() const noexcept {
         return coordination_ ? coordination_->protectUntil(snapshot()) : std::nullopt;
@@ -998,6 +1015,8 @@ private:
         Brake brake;
     };
     bool regionalAvailable() const noexcept;
+    bool coordinatedRegional() const noexcept;
+    bool retainsRest(double duration) const noexcept;
     ExecutionProblem regionalCommandProblem(const MovementCommand&) const noexcept;
     std::optional<Brake> prepareRegionalBrake(const MovementState&, double, WorkContext&);
     std::optional<Brake> prepareRegionalFrontier(const MovementCommand&, double, WorkContext&);
@@ -1328,10 +1347,30 @@ private:
         }
         // Admission may commit peer protection. Everything below a successful
         // admission publishes the command and receipt without fallible checks.
+        const bool coordinatedTransfer = c.regionalContinuation() && coordinatedRegional();
+        ForceTrajectory transferTrace(motion, 0, c.candidate().request().duration);
+        if (coordinatedTransfer) {
+            const auto& request = c.candidate().request();
+            const auto& movement = c.candidate().program();
+            if (request.initial.support || request.terminal.support
+                || request.initial.velocity != Vec3{} || request.terminal.velocity != Vec3{}
+                || movement.initialVelocityChange != Vec3{}
+                || movement.terminalVelocityChange != Vec3{}
+                || motion.sample(request.duration).velocity != Vec3{})
+                return declined(c,
+                                {ExecutionIssue::movementFailure,
+                                 MovementStatus::unsupported,
+                                 MovementRefusal::capability});
+            if (!checkTrace(transferTrace, &c.candidate(), context))
+                return declined(c, state_.lastPhysicsProblem);
+        }
         if (const auto problem = regionalCommandProblem(c); problem.issue != ExecutionIssue::none)
             return declined(c, problem);
         if (coordination_) {
-            const auto admitted = coordination_->admit(c, snapshot(), context);
+            const auto admitted =
+                coordinatedTransfer
+                    ? coordination_->admitRegional(c, snapshot(), transferTrace, context)
+                    : coordination_->admit(c, snapshot(), context);
             if (admitted.issue != ExecutionIssue::none)
                 return declined(c, admitted);
         } else if (c.coordination())
