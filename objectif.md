@@ -5,95 +5,60 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T82 — Suivre un guide mixte sans déplacer ses ports
+## Tâche courante — T83 — Reprendre un trajet mixte après une déviation observée
 
 ### Contexte et exigences
 
-U18, U19, U21 et U24 demandent un moteur commun aux domaines et
-des stratégies composables sélectionnées par profil. Le
-[lissage T81](docs/studio.md#studio-mixed-smoothing) protège les ports
-d'un guide individuel sol–vol–sol. Le
-[suivi physique](docs/kernel.md#steering-guide-junctions) ajuste déjà
-certaines jonctions de guides homogènes sous une autorité observée.
-Le suivi actif reste désactivé en mode mixte.
+Le [suivi mixte T82](docs/studio.md#studio-mixed-following) préserve les
+ports et peut arrêter le corps sur refus. La
+[reprise aérienne](docs/studio.md#studio-mixed-resume) sait repartir
+sur demande d'une observation après arrêt. Le
+[raccord natif](docs/kernel.md#guide-recovery) et la
+[reprise Studio](docs/studio.md#studio-deviation-recovery) existent
+sur les trajets homogènes. U18, U19, U21 et U24 imposent leur
+composition dans le même moteur. L'utilisateur demande le retour
+automatique après une déviation rattrapable et une réponse sûre
+si le raccord ne suffit plus.
 
-### P01 — Borner le suivi au tronçon et à son état de sortie
+### P01 — Décider sur les observations et les preuves disponibles
 
-Composer la préférence de suivi avec la séquence préparée et le
-même propriétaire d'exécution. Partager l'identification des
-ports avec le lissage, sur la révision effectivement admise.
-Le profil autorise les modèles ajustables. Les jonctions de
-transfert fixent l'état complet et bornent l'anticipation.
-Le noyau prépare à nouveau les deux phases concernées par une
-vitesse proposée et conserve le guide préparé pour les jonctions
-protégées. La validation physique et les reçus restent obligatoires.
+Essayer le raccord borné aux jonctions éligibles du tronçon courant,
+sous le même propriétaire et les mêmes crédits. Vérifier qu'il
+respecte le prochain port, le mode, le contact et la couverture
+physique. Si aucun raccord valide n'est disponible, commander un
+arrêt réel puis repartir, lorsque le profil le permet, du reçu
+d'arrêt observé vers la destination initiale. La recherche jointe
+doit alors reconstruire et vérifier ses raccords depuis le bon
+domaine, en gardant les crédits cumulés de l'intention. Distinguer
+cette continuation de la demande explicite qui ouvre un nouveau
+grant. Une observation ou une géométrie périmée impose une nouvelle
+preuve. Une annulation ou un crédit épuisé interrompt la reprise.
 
-Un suivi séparé par domaine imposerait de transférer l'autorité.
-Une anticipation libre pourrait choisir une vitesse dirigée au-delà
-d'une réception obligatoire. Une préférence commune sous contraintes
-conserve la continuité aux ports, avec un horizon et des crédits
-explicitement bornés. Cette tranche couvre le trajet individuel du
-simulateur de forces, puis laisse la coordination et la reprise
-automatique mixtes à leurs propres qualifications.
-[Reynolds, séparation du suivi et de la locomotion](https://www.red3d.com/cwr/steer/gdc99/) ·
-[Pivtoraiko et al., raccords d'état réalisables](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
-[LaValle, validation des mouvements](https://lavalle.pl/planning/ch5.pdf)
-
-### P02 — Partager les permissions de jonction
-
-Studio repère les phases du modèle de transfert avec le même balayage
-pour le lissage et le suivi. Le suivi recalcule les indices sur la
-révision finale, car une passe de lissage peut modifier le nombre de
-phases précédant un port. Les deux appels consomment le crédit courant.
-La préférence et ses essais restent dans la politique native qui borne
-l'anticipation et vérifie les deux phases adjacentes. Réutiliser les
-indices du guide avant lissage pourrait déplacer la barrière. Retenir un
-second guide pour le suivi dupliquerait la séquence et sa provenance.
-Les trois sources de P01 distinguent préférence, état de raccord et
-validation de la trajectoire. La reprise automatique reste désactivée
-pour ce mode, y compris le raccord de suivi après déviation.
-
-### P03 — Réutiliser la configuration résolue du profil
-
-Le premier essai a montré que le constructeur de source avancée
-recréait une configuration sans fournir les ressources nécessaires
-au suivi. Les sources jointes ont déjà résolu leurs modèles. Elles
-transmettent une copie de la configuration qui omet cette sélection
-et sa politique de surcharge. La provenance navigation et la table
-immuable des poids sont partagées. Résoudre à nouveau les poids
-allouerait une seconde table et ferait perdre la provenance du profil.
-Accepter implicitement deux propriétaires de la sélection rendrait
-ambiguë la validation des modèles. Le builder conserve son contrôle
-des sources avancées.
-[Parnas, responsabilités de modules](https://prl.khoury.northeastern.edu/img/p-tr-1971.pdf) ·
-[C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared) ·
-[Pivtoraiko et al., transitions portées par la source](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf)
+Une correction systématique vers le point du guide le plus proche
+pourrait sauter un contact imposé. Relancer la recherche à chaque
+écart gaspillerait le travail et déstabiliserait l'exécution.
+Le raccord local et l'arrêt suivi d'un nouveau plan répondent
+à des conditions observables. Cette tranche concerne le trajet
+individuel du simulateur. Les calendriers coordonnés et les
+parcours régionaux gardent leurs propres propriétaires.
+[Brock et Khatib, modification locale sous contraintes](https://ai.stanford.edu/manips/publications/pdfs/Brock_1999_ISER.pdf) ·
+[Fox, Burgard et Thrun, trajectoires compatibles avec l'arrêt](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
+[Koenig et Likhachev, replanification depuis l'état courant](https://www.cs.cmu.edu/afs/cs/Web/People/motionplanning/papers/sbp_papers/integrated3/koenig_dstarlite_aaai02b.pdf)
 
 ### Critères de fin
 
-1. Observer une préférence qui change une vitesse sur un tronçon
-   autorisé, avec ou sans une chaîne de lissage déjà admise.
-2. Observer les deux ports, les reçus et la destination sous une
-   seule autorité, avec des vitesses et appuis imposés aux raccords.
-3. Vérifier les refus de permission et de faisabilité sous crédits
-   bornés, ainsi que l'invalidation d'une préparation par édition.
-4. Rejouer les catégories mixtes et de suivi directement concernées
-   sur Windows et Linux x64.
-
-### Validation
-
-Le détour adapte neuf jonctions aériennes sur quatorze phases avec
-et sans lissage. Les deux ports et l'arrivée sont observés sous la
-même autorité, en 26 secondes simulées. Le profil refuse le transfert,
-la politique refuse avant commande sous quota nul, et une limite de
-coût entraîne un arrêt reçu après décollage. La publication retire
-le guide et sa politique. Les 28 tests Studio passent sous Windows
-et Linux x64. Les quatre nouveaux cas passent aussi sous ASan et
-UBSan Linux. Les dix régressions natives passent sur les deux
-plateformes. Le banc de composition Ground est réaligné sur le
-bas du corps pour fournir ses ancrages intermédiaires.
+1. Une déviation raccordable rejoint le tronçon courant sous la même
+   autorité, avec observation des transferts imposés.
+2. Une déviation qui dépasse les raccords autorisés entraîne un arrêt
+   reçu, puis une recherche depuis l'état observé jusqu'au but initial.
+3. Annulation, manque de couverture ou crédit épuisé ne déclenchent
+   ni mouvement supplémentaire implicite ni renouvellement de crédit.
+4. Les catégories de suivi et de reprise mixtes concernées passent
+   sous Windows et Linux x64.
 
 ### Prochaine action
 
-Archiver la qualification, puis passer à la reprise mixte après
-déviation.
+Auditer le traitement des reçus mixtes au raccord et à l'arrêt.
+Vérifier que l'admission depuis le vol distingue une demande
+explicite d'une reprise sous les crédits existants, puis éprouver
+le raccord de même domaine sur le détour de T82.
