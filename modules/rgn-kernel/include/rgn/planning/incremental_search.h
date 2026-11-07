@@ -72,6 +72,11 @@ public:
     virtual IncrementalSearchUpdate reanchor(IncrementalSearchRequest, WorkBudget&) {
         return {IncrementalUpdateStatus::requiresRestart, SearchStatus::unsupported, 0};
     }
+    // An explicit episode for the same endpoints and graph. Strategies may
+    // reuse their search state with the supplied new request revision and grant.
+    virtual IncrementalSearchUpdate refresh(IncrementalSearchRequest, WorkBudget&) {
+        return {IncrementalUpdateStatus::requiresRestart, SearchStatus::unsupported, 0};
+    }
     virtual void cancel() noexcept = 0;
     // Whole output or no writes. IDs retain their revision-scoped meaning.
     // A work refusal terminates this episode; no new copy/repair grant is hidden.

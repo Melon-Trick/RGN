@@ -4588,8 +4588,77 @@ avant et après la proposition. Les pics de préparation du parcours
 sont de 8 128 et 1 088 octets. Ces mesures concernent les bancs et
 excluent l'actuation physique, qui utilise son propre grant.
 Le formatage et le nommage des neuf fichiers C++ modifiés passent.
-T28a couvre la reprise locale. Le raccord entre fenêtres et la
-replanification après un arrêt restent à qualifier.
+T28a couvre la reprise locale. La [replanification après un arrêt](#stop-replanning)
+relève de T28b. Le raccord entre fenêtres garde sa propre qualification.
+
+<a id="stop-replanning"></a>
+
+## Replanification depuis un arrêt confirmé — T28b
+
+`NavigationSession::reanchorFromStop` vérifie un reçu
+d'interruption appliqué avant de lire la source du nouveau
+départ. La position, la vitesse, l'appui et l'état hôte doivent
+confirmer l'observation de l'arrêt. Le corps doit être libéré
+et la version et l'heure cohérentes. Le monde physique et la
+vue de recherche doivent correspondre. Une demande d'arrêt
+avant le premier effet ou un reçu inconnu ne fournit pas
+cette preuve.
+
+Un état canonique exact peut déplacer le départ de D* Lite ou
+de D*. Au même départ, un nouvel épisode explicite réutilise
+le solveur, y compris LPA*, avec la révision de requête et les
+crédits fournis. Le graphe conserve sa révision. Un solveur
+tiers peut refuser cette opération et demander un redémarrage.
+
+Pour un arrêt hors graphe, l'appelant peut proposer une action
+incidente à l'ancre. La source fournit le modèle et la durée.
+Le noyau prépare le raccord physique depuis la pose arrêtée,
+avant d'adopter l'épisode. Il recompilera ce raccord avec le
+suffixe, dans le plafond commun de phases et de préparation.
+Le coût canonique est comparé au suffixe exact. Le coût du
+raccord est rapporté à part. Sans modèle, appui, couverture
+ou budget suffisants, la recherche garde son ancien départ.
+
+L'admission retient l'observation comme borne de fraîcheur.
+Une nouvelle commande doit encore partir du même état
+physique confirmé et d'une identité distincte. La préparation
+ne réclame aucun effet du premier propriétaire. La reprise
+concerne une seule vue résidente et un seul raccord explicite.
+Elle n'explore pas implicitement les ancres voisines.
+
+La reprise retient O(1) données. Le contrôle de départ est
+alloué avant l'adoption et libéré à l'admission ou à l'abandon.
+Le coût du modèle, du fournisseur et de la préparation du
+corps est couvert par les quotas existants. Le suffixe
+réutilise le solveur et le graphe au lieu de dupliquer leurs
+états. La comparaison des coûts porte sur les phases que la
+session préparait déjà, plus au plus une phase de raccord.
+[Koenig et Likhachev, départ mobile](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf) ·
+[Detour, limites de la correction locale](https://recastnav.com/classdtPathCorridor.html) ·
+[OMPL, validité de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
+
+Les 49 tests ciblés passent sous Windows et Linux. Les bancs
+Ground et Volume parcourent le refus d'un raccord local,
+l'interruption à issue inconnue, la libération puis la nouvelle
+arrivée. Le cas hors graphe vérifie les refus pour manque de
+raccord, quota, collision et couverture. Le cas LPA* ouvre un
+nouvel épisode au même départ et refuse une observation
+périmée au premier ordre. Formatage et nommage ciblés vérifiés.
+
+| Arrêt | Domaine | Crédits de l'adoption | Crédits de préparation et recherche | Crédits d'exécution |
+| --- | --- | ---: | ---: | ---: |
+| Canonique | Ground | 12 | 730 | 212 |
+| Canonique | Volume | 23 | 2 842 | 890 |
+| Hors graphe | Ground | 31 | 803 | 325 |
+| Hors graphe | Volume | 317 | 3 758 | 1 003 |
+
+La colonne préparation et recherche mesure le grant total de
+l'épisode et inclut l'adoption ainsi que les refus préalables
+facturés sur ce grant. L'actuation possède ses propres crédits.
+Le contrôle de départ du banc occupe 440 octets pendant la
+préparation et retrouve sa taille de base à l'admission.
+T28b est qualifiée pour une vue locale cohérente et une action
+de raccord explicite. Le transfert régional reste ouvert.
 
 ## Diagnostic de cible de phase — correction lors du raccord Studio
 

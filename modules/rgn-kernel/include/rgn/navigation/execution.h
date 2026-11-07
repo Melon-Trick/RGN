@@ -343,7 +343,8 @@ public:
                       WorkBudget&,
                       std::pmr::memory_resource&,
                       std::shared_ptr<const MovementPhasePolicy> = {},
-                      std::optional<RegionalMovementWindow> = {}) noexcept;
+                      std::optional<RegionalMovementWindow> = {},
+                      std::optional<MovementObservation> stoppedDeparture = {}) noexcept;
     MovementExecution(const MovementExecution&) = delete;
     MovementExecution& operator=(const MovementExecution&) = delete;
     ExecutionReport report() const noexcept;
@@ -353,6 +354,8 @@ public:
     // Actual observation confirmed by a successful completion, including a
     // zero-phase admission. The next passage still needs a fresh observation.
     std::optional<MovementObservation> arrival() const noexcept;
+    // Only an applied interruption with a confirmed release proves a stop.
+    std::optional<MovementObservation> stopped() const noexcept;
     std::optional<MovementEngagement> engagement() const noexcept;
     // Combined PMR residence of current and staged windows. Use the remaining
     // allowance when loading a successor. Guides and scratch have own quotas.

@@ -1148,6 +1148,14 @@ Les catégories recovery, recovery-window et recovery-refusals du suivi,
 ainsi que recovery de l'admission, couvrent le
 [raccord du guide](../../docs/kernel.md#guide-recovery).
 
+Pour T28b, reconstruire `rgn.navigation-session-contracts`,
+`rgn.incremental-contracts`, `rgn.dstar-lite-contracts`,
+`rgn.execution-contracts`, `rgn.sequence-contracts` et
+`rgn.navigation-following-contracts`. Cibler
+`^rgn[.](navigation-session-|incremental-|dstar-|dstar-lite-|execution-|sequence-|navigation-following-)`.
+Les catégories stop-canonical, stop-connector et stop-refresh
+vérifient la [reprise depuis un arrêt confirmé](../../docs/kernel.md#stop-replanning).
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

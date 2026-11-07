@@ -381,8 +381,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   T16d.4 est qualifiée dans ce périmètre ; cela ne clôt pas cette famille complète.
   Le [raccord local T28a](docs/kernel.md#guide-recovery) reprend un
   guide Ground ou Volume depuis la frontière réellement observée
-  sous la même autorité. La reprise après arrêt et le raccord
-  entre fenêtres régionales restent à qualifier.
+  sous la même autorité. La [reprise après arrêt T28b](docs/kernel.md#stop-replanning)
+  qualifie le départ canonique ou hors graphe dans une vue
+  résidente. Le raccord entre fenêtres régionales reste ouvert.
   Autres stratégies d'orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

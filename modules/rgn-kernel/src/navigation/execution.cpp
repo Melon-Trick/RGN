@@ -4,6 +4,7 @@
 #include "../support/quota_resource.h"
 #include "detail/guide_recovery.h"
 #include "detail/phase_world.h"
+#include "detail/stopped_observation.h"
 #include "phase_semantics.h"
 #include <algorithm>
 #include <cmath>
@@ -89,10 +90,11 @@ MovementExecution::MovementExecution(std::unique_ptr<MovementSequence> movements
                                      WorkBudget& work,
                                      std::pmr::memory_resource& upstream,
                                      std::shared_ptr<const MovementPhasePolicy> policy,
-                                     std::optional<RegionalMovementWindow> regional) noexcept
+                                     std::optional<RegionalMovementWindow> regional,
+                                     std::optional<MovementObservation> stoppedDeparture) noexcept
     : movements_(std::move(movements)), queries_(queries), junctionChecks_(checks), world_(world),
       settings_(settings), execution_(execution), work_(work), upstream_(upstream),
-      policy_(std::move(policy)), regional_(std::move(regional)) {
+      observed_(stoppedDeparture), policy_(std::move(policy)), regional_(std::move(regional)) {
     if (policy_ && policy_.use_count() > 0)
         policyRevision_ = policy_->revision();
     if (movements_ && !movements_->phases().empty()) {
@@ -126,6 +128,12 @@ ExecutionReport MovementExecution::report() const noexcept {
 }
 std::optional<MovementObservation> MovementExecution::arrival() const noexcept {
     return phase_ == ExecutionPhase::completed && authority_ == ExecutionAuthority::notOwned
+               ? observed_
+               : std::nullopt;
+}
+std::optional<MovementObservation> MovementExecution::stopped() const noexcept {
+    return phase_ == ExecutionPhase::interrupted && interruptIssued_ && !pending_
+                   && authority_ == ExecutionAuthority::notOwned
                ? observed_
                : std::nullopt;
 }
@@ -687,11 +695,17 @@ ExecutionProposal MovementExecution::propose(const MovementObservation& observat
     if (!work_.consume(1))
         return {fail(movement(MovementStatus::workLimit)), {}};
     if (phase_ == ExecutionPhase::ready) {
-        if (observed_
-            && (observation.version != observed_->version || observation.time != observed_->time
-                || observation.source != observed_->source
-                || observation.body.value != observed_->body.value))
-            return {fail({ExecutionIssue::staleObservation}), {}};
+        if (observed_) {
+            const auto& original = *observed_;
+            const auto matches =
+                movements_
+                    ? navigation_detail::confirmsStoppedState(original, observation)
+                    : observation.version == original.version && observation.time == original.time
+                          && observation.source == original.source
+                          && observation.body.value == original.body.value;
+            if (!matches)
+                return {fail({ExecutionIssue::staleObservation}), {}};
+        }
         if (observation.owner)
             return {fail({ExecutionIssue::ownership}), {}};
         const auto initial =

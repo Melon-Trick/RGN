@@ -170,6 +170,7 @@ struct NavigationSessionReport {
         sourceControlBytes{}, graphControlBytes{}, controlBytes{}, peakUpdateBytes{};
     std::uint64_t planningWork{};
     std::optional<SmoothingReport> smoothing; // reset on a new planning episode
+    std::optional<double> stopConnectorCost;  // outside the canonical search cost
 };
 struct NavigationSessionUpdate {
     IncrementalSearchUpdate search;
@@ -184,6 +185,13 @@ struct NavigationSessionUpdate {
     bool accepted() const noexcept {
         return committed;
     }
+};
+struct NavigationStoppedDeparture {
+    MovementObservation observation;
+    SearchState anchor;
+    // Optional action incident to anchor in the current graph. Its model and
+    // duration can be reused only after validating a connector from observation.
+    std::optional<SearchAction> connector;
 };
 // Persistent planning composition, not a second execution state machine.
 // Source/terminal/profile/generation are fixed. A capable strategy may select
@@ -212,6 +220,14 @@ public:
     virtual NavigationSessionUpdate reanchor(SearchState, SourceRevision, WorkBudget&) {
         return {
             {IncrementalUpdateStatus::requiresRestart, SearchStatus::unsupported, 0}, false, {}};
+    }
+    // Same snapshot and strategy, from an applied stop and an unowned sample.
+    // Accepting a new episode neither reclaims authority nor supplies its grant.
+    virtual NavigationSessionUpdate
+    reanchorFromStop(const NavigationStoppedDeparture&, SourceRevision, WorkBudget&) {
+        return {{IncrementalUpdateStatus::requiresRestart, SearchStatus::unsupported, 0},
+                false,
+                {NavigationIssue::unsupported}};
     }
     // Atomically adopt snapshot+complete changes+canonical departure, or refuse.
     // A post-commit failure remains committed, as in the fixed-start overload.

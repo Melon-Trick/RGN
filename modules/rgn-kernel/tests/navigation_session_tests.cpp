@@ -858,6 +858,227 @@ void prefix(NavigationSession& session,
     require(host.snapshot().state == target.state,
             "force-applied prefix reaches exact canonical endpoint");
 }
+MovementObservation
+confirmStop(NavigationSession& session, ForceHost& host, WorkContext& context, SearchState anchor) {
+    const auto proposal = session.propose(host.observe({1}, context), .125);
+    require(proposal && proposal->command
+                && proposal->command->kind() == MovementCommandKind::interrupt,
+            "the retained authority issues the physical stop");
+    const auto command = *proposal->command;
+    const auto pending = host.submit(command, context);
+    require(pending.status == ExecutionReceiptStatus::unknown, "the stop is asynchronous");
+    session.acknowledge(pending);
+    WorkBudget denied(0);
+    require(session.reanchorFromStop({host.snapshot(), anchor, {}}, {41, 2}, denied).search.status
+                    == IncrementalUpdateStatus::busy
+                && session.pending(),
+            "a pending stop blocks planning from a supposed release");
+    for (unsigned step = 0; step < 1000 && host.stopping(); ++step)
+        host.safetyTick(.125, context);
+    const auto stopped = host.snapshot();
+    require(!stopped.owner && stopped.state.velocity == Vec3{},
+            "the host really stopped and released");
+    require(session.reanchorFromStop({stopped, anchor, {}}, {41, 2}, denied).search.status
+                    == IncrementalUpdateStatus::busy
+                && denied.used() == 0,
+            "only an applied stop receipt resolves the previous authority");
+    const auto receipt = host.reconcile(command.execution(), command.sequence(), context);
+    const auto settled = session.acknowledge(receipt);
+    require(settled && settled->event == ExecutionEvent::interrupted && !session.pending(),
+            "the confirmed stop is available for planning");
+    return stopped;
+}
+void stoppedCanonical() {
+    for (const auto flight : {false, true}) {
+        Fixture f(flight, true);
+        auto options = settings();
+        options.strategy = searchAlgorithms::dStarLite;
+        f.config = resolve(options);
+        WorkBudget initial(credits), authority(credits), physics(credits), repair(credits),
+            replacement(credits);
+        auto made = f.build(initial);
+        require(bool(made.session), "native stop session");
+        auto& session = *made.session;
+        ready(session);
+        const auto point = departure(session);
+        Contacts contacts(flight);
+        ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(flight));
+        WorkContext live{physics, f.memory};
+        require(session.admit({42, 1}, authority).committed, "initial authority");
+        prefix(session, host, live, point);
+        session.requestInterruption();
+        const auto stopped = confirmStop(session, host, live, point.id);
+        require(stopped.state == point.state, "the stopped state is canonical");
+        auto old = stopped;
+        --old.version;
+        const auto refused = session.reanchorFromStop({old, point.id, {}}, {41, 2}, repair);
+        require(!refused.accepted() && refused.problem.issue == NavigationIssue::stale
+                    && repair.used() == 0,
+                "an observation older than the stop cannot anchor a new search");
+        const auto episode = session.report().search.episode;
+        const auto moved = session.reanchorFromStop({stopped, point.id, {}}, {41, 2}, repair);
+        require(moved.accepted() && session.report().search.episode == episode + 1
+                    && session.report().search.graph == SourceRevision{40, 1},
+                "stop-based reanchor retains the graph and admits a new episode");
+        ready(session);
+        require(session.prepared()->request().initial == stopped.state
+                    && !session.report().stopConnectorCost,
+                "the exact start needs no added movement");
+        require(!session.admit({42, 1}, replacement).committed
+                    && session.admit({42, 2}, replacement).committed,
+                "the next authority has a new identity and an explicit grant");
+        run(session, host, live, ExecutionPhase::completed);
+        require(!host.snapshot().owner && host.snapshot().state == f.terminal,
+                "canonical restart arrives");
+        std::printf("stop canonical %s preflight=%llu planning=%llu execution=%llu\n",
+                    flight ? "volume" : "ground",
+                    (unsigned long long)moved.work,
+                    (unsigned long long)repair.used(),
+                    (unsigned long long)replacement.used());
+    }
+}
+void stoppedConnector() {
+    for (const auto flight : {false, true}) {
+        Fixture f(flight, true);
+        auto options = settings();
+        options.strategy = searchAlgorithms::dStarLite;
+        options.steering = SteeringSettings{.5, 1, 0, 1, 1, 65536};
+        const std::array<double, 1> weights{0};
+        options.following = NavigationFollowingSettings{
+            {std::string(steeringAlgorithms::seek), 1, 1000, 8, 8, 32, 8, 128, 65536, {}, 2},
+            weights,
+            65536};
+        WorkBudget setup(credits);
+        auto config =
+            NavigationConfigurationBuilder()
+                .common(options, {60, 1})
+                .requestPolicy({})
+                .resolve({61, 1}, {128, {16, 1024, 64, 1 << 20}, 8, 65536}, setup, f.memory);
+        require(bool(config.configuration), "recovery policy resolved under fixture limits");
+        f.config = std::move(*config.configuration);
+        WorkBudget initial(credits), authority(credits), physics(credits), repair(credits),
+            replacement(credits);
+        auto made = f.build(initial);
+        require(bool(made.session), "native connector session");
+        auto& session = *made.session;
+        ready(session);
+        const auto point = departure(session);
+        const auto baseControl = session.report().controlBytes;
+        std::vector<SearchPathStep> path(session.report().search.search.pathSize);
+        require(session.copyPath(path) == SearchCopyStatus::copied && path[2].action,
+                "reference an outgoing canonical action");
+        const std::array allowed{f.choices[0].model};
+        const std::array<std::size_t, 1> fixed{1};
+        Contacts contacts(flight);
+        ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(flight));
+        WorkContext live{physics, f.memory};
+        require(session
+                    .follow({42, 1},
+                            {std::make_shared<SteeringRegistry>(),
+                             {{62, 1}, session.prepared()->revision(), allowed, fixed},
+                             {63, 1}},
+                            authority)
+                    .committed,
+                "original authority enables the local guide policy");
+        prefix(session, host, live, point);
+        host.impulse({0, 0, .25});
+        const auto blocked = session.propose(host.observe({1}, live), .125);
+        require(blocked && !blocked->command && blocked->update.report.recoveryNeeded
+                    && blocked->update.report.phase == ExecutionPhase::needsInterruption,
+                "the mandatory junction refuses a local bridge after a lateral impulse");
+        const auto stopped = confirmStop(session, host, live, point.id);
+        require(stopped.state != point.state, "physical braking stopped off the canonical graph");
+        const auto noLink = session.reanchorFromStop({stopped, point.id, {}}, {41, 2}, repair);
+        require(noLink.search.status == IncrementalUpdateStatus::requiresRestart
+                    && !noLink.accepted(),
+                "no connector means no projection into the graph");
+        WorkBudget tiny(1);
+        const auto shortGrant =
+            session.reanchorFromStop({stopped, point.id, path[2].action}, {41, 2}, tiny);
+        require(!shortGrant.accepted() && shortGrant.problem.issue == NavigationIssue::workLimit,
+                "bounded preflight refuses without moving the search start");
+        for (const auto status : {MovementStatus::refused, MovementStatus::missingData}) {
+            f.current->hook = [&](const MovementCandidate& candidate,
+                                  MovementTrajectory&,
+                                  WorkContext&) -> std::optional<MovementBodyCheck> {
+                if (candidate.request().initial == stopped.state)
+                    return f.current->answer(status,
+                                             status == MovementStatus::refused
+                                                 ? MovementRefusal::collision
+                                                 : MovementRefusal::none);
+                return {};
+            };
+            const auto refused =
+                session.reanchorFromStop({stopped, point.id, path[2].action}, {41, 2}, repair);
+            require(!refused.accepted() && session.report().initial != point.id
+                        && (status == MovementStatus::refused
+                                ? refused.problem.refusal == MovementRefusal::collision
+                                : refused.search.problem == SearchStatus::missingData),
+                    "a collision or missing coverage cannot alter the canonical departure");
+        }
+        f.current->hook = {};
+        const auto moved =
+            session.reanchorFromStop({stopped, point.id, path[2].action}, {41, 2}, repair);
+        require(moved.accepted(), "physically prepared connector attaches the off-graph stop");
+        const auto departureBytes = session.report().controlBytes - baseControl;
+        require(departureBytes > 0, "opt-in departure control is reported");
+        ready(session);
+        const auto* prepared = session.prepared();
+        require(prepared->request().initial == stopped.state
+                    && prepared->phases().front().candidate.request().terminal == point.state
+                    && session.report().stopConnectorCost
+                           == prepared->phases().front().candidate.program().cost
+                    && prepared->cost() > session.report().search.search.cost,
+                "physical prefix remains explicit and the search objective remains canonical");
+        require(session.admit({42, 2}, replacement).committed
+                    && session.report().controlBytes == baseControl,
+                "one new authority owns prefix and suffix");
+        run(session, host, live, ExecutionPhase::completed);
+        require(!host.snapshot().owner && host.snapshot().state == f.terminal,
+                "restart physically executes the connector and arrives");
+        std::printf(
+            "stop connector %s preflight=%llu planning=%llu execution=%llu departure_bytes=%zu\n",
+            flight ? "volume" : "ground",
+            (unsigned long long)moved.work,
+            (unsigned long long)repair.used(),
+            (unsigned long long)replacement.used(),
+            departureBytes);
+    }
+}
+void stoppedRefresh() {
+    Fixture f(false);
+    WorkBudget initial(credits), authority(credits), physics(credits), repair(credits),
+        replacement(credits);
+    auto made = f.build(initial);
+    require(bool(made.session), "same-start fixture");
+    auto& session = *made.session;
+    ready(session);
+    const auto anchor = session.report().initial;
+    Contacts contacts(false);
+    ForceHost host(*f.current, contacts, {1}, f.initial, forceSettings(false));
+    WorkContext live{physics, f.memory};
+    require(!session.reanchorFromStop({host.snapshot(), anchor, {}}, {41, 2}, repair).accepted(),
+            "an unowned body alone is not a confirmed stop");
+    require(session.admit({42, 1}, authority).committed, "initial same-start authority");
+    const auto begin = session.propose(host.observe({1}, live), .125);
+    require(begin && begin->command, "authority begins without displacement");
+    session.acknowledge(host.submit(*begin->command, live));
+    session.requestInterruption();
+    const auto stopped = confirmStop(session, host, live, anchor);
+    require(stopped.state == f.initial, "same canonical start");
+    require(session.reanchorFromStop({stopped, anchor, {}}, {41, 2}, repair).accepted(),
+            "fixed-start LPA refreshes its episode without rebuilding the graph");
+    ready(session);
+    require(session.admit({42, 2}, replacement).committed,
+            "new admission binds the stopped observation");
+    auto old = stopped;
+    --old.version;
+    const auto refused = session.propose(old, .125);
+    require(refused && !refused->command
+                && refused->update.report.problem.issue == ExecutionIssue::staleObservation
+                && !host.snapshot().owner,
+            "a stale observation cannot begin an already prepared restart");
+}
 void mobileNative(std::string_view strategy = searchAlgorithms::dStarLite) {
     for (bool combined : {false, true})
         for (bool flight : {false, true}) {
@@ -1395,6 +1616,12 @@ int main(int argc, char** argv) {
             mobileAuthority();
         else if (category == "mobile-composition")
             mobileComposition();
+        else if (category == "stop-canonical")
+            stoppedCanonical();
+        else if (category == "stop-connector")
+            stoppedConnector();
+        else if (category == "stop-refresh")
+            stoppedRefresh();
         else if (category == "authority")
             authority();
         else if (category == "resources")

@@ -3,6 +3,7 @@
 #include <rgn/navigation/navigation.h>
 #include "../support/quota_resource.h"
 #include "../support/binary_cost.h"
+#include "phase_semantics.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -250,6 +251,7 @@ struct PathPreparation {
     MovementSequenceStatistics statistics{};
     std::size_t peakScratchBytes{};
     std::unique_ptr<MovementSequence> sequence;
+    std::optional<double> stopConnectorCost;
 };
 // One private preparation kernel for complete static/repaired paths. No search
 // engine, persistent query state, callback ownership, new grant or actuation.
@@ -267,7 +269,8 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                             const NavigationSettings& settings,
                             WorkBudget& work,
                             std::pmr::memory_resource& upstream,
-                            Guard&& guard) {
+                            Guard&& guard,
+                            const PreparedMovementPhase* connector = nullptr) {
     PathPreparation result;
     detail::QuotaResource scratch(settings.sequence.maximumScratchBytes, upstream);
     try {
@@ -280,9 +283,23 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
         require(path.front().state == start && path.back().state == goal && !path.front().action
                     && path.front().cost == 0,
                 NavigationIssue::path);
+        const std::size_t connectorCount = connector ? 1 : 0;
+        require(!connector || count < settings.sequence.maximumPhases,
+                NavigationIssue::memoryLimit);
         std::pmr::vector<MovementPhase> phases(&scratch);
-        phases.reserve(count);
+        phases.reserve(count + connectorCount);
         WorkContext context{work, scratch};
+        auto physicalRequest = request;
+        if (connector) {
+            const auto& link = connector->candidate.request();
+            require(link.terminal == request.initial && link.body.value == request.body.value,
+                    NavigationIssue::invalidInput);
+            require(connector->candidate.sourceRevision() == world.revision()
+                        && connector->candidate.modelRevision() == connector->model->revision(),
+                    NavigationIssue::stale);
+            physicalRequest.initial = link.initial;
+            phases.push_back({connector->model, {}, link.duration, link.terminal});
+        }
         auto initial = request.initial;
         // A selected actions: O(A) descriptions, O(A) scratch phases; borrowed
         // path/graph/source storage and callback/allocator/preparation costs
@@ -313,7 +330,7 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                             .phases(phases)
                             .checks(settings.checks)
                             .limits(limits)
-                            .prepare(request, world, nullptr, revision, work, upstream);
+                            .prepare(physicalRequest, world, nullptr, revision, work, upstream);
         result.statistics = prepared.statistics;
         result.peakScratchBytes =
             std::max(scratch.peak(), scratch.resident() + prepared.statistics.peakScratchBytes);
@@ -324,9 +341,18 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                            SearchCreationStatus::ready,
                            prepared.status,
                            prepared.refusal}};
-        require(prepared.sequence && prepared.sequence->cost() == search.cost
-                    && prepared.sequence->phases().size() == count,
+        require(prepared.sequence && prepared.sequence->phases().size() == count + connectorCount
+                    && (connector || prepared.sequence->cost() == search.cost),
                 NavigationIssue::path);
+        if (connector) {
+            const auto& actual = prepared.sequence->phases().front().candidate;
+            require(actual.modelRevision() == connector->candidate.modelRevision(),
+                    NavigationIssue::stale);
+            require(detail::preservesPhaseEvents(connector->candidate, actual)
+                        && actual.program().cost == connector->candidate.program().cost,
+                    NavigationIssue::path);
+            result.stopConnectorCost = actual.program().cost;
+        }
         detail::BinaryCost prefix(0);
         // O(A) charged indexed comparisons, O(1) extra scratch. Check EVERY
         // published prefix, not merely the final sum, against prepared actions.
@@ -335,11 +361,14 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
         for (std::size_t index = 0; index < count; ++index) {
             require(work.consume(1), NavigationIssue::workLimit);
             const auto next = detail::BinaryCost::sum(
-                prefix, prepared.sequence->phases()[index].candidate.program().cost, scratch);
+                prefix,
+                prepared.sequence->phases()[index + connectorCount].candidate.program().cost,
+                scratch);
             require(bool(next), NavigationIssue::path);
             prefix = *next;
             require(path[index + 1].cost == prefix.rounded(), NavigationIssue::path);
         }
+        require(prefix.rounded() == search.cost, NavigationIssue::path);
         guard();
         result.sequence = std::move(prepared.sequence);
     } catch (Failure failure) {
@@ -354,8 +383,10 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
         result.problem = {NavigationIssue::memoryLimit};
     else if (scratch.allocationFailed())
         result.problem = {NavigationIssue::allocationFailure};
-    if (result.problem.issue != NavigationIssue::none)
+    if (result.problem.issue != NavigationIssue::none) {
         result.sequence.reset();
+        result.stopConnectorCost.reset();
+    }
     return result;
 }
 } // namespace rgn::navigation_detail

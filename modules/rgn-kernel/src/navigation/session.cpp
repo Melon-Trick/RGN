@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/movement_graph.h>
+#include "detail/stopped_observation.h"
 #include "path_preparation.h"
 #include <array>
 
@@ -34,6 +35,11 @@ struct Proposals {
     std::unique_ptr<MovementSource> source;
 };
 class Session final : public NavigationSession {
+    struct StoppedDeparture {
+        MovementObservation observation;
+        std::optional<PreparedMovementPhase> connector;
+    };
+
 public:
     Session(NavigationConfiguration config,
             std::shared_ptr<MovementWorld> current,
@@ -66,6 +72,10 @@ public:
         std::pmr::vector<SearchPathStep> empty(&pathMemory_);
         path_.swap(empty);
     }
+    void retireDeparture() noexcept {
+        departure_.reset();
+        report_.controlBytes = sizeof(Session);
+    }
     void health() {
         require(!fault_ && !cancelled_, NavigationIssue::invalidInput);
         require(!work_->exhausted(), NavigationIssue::workLimit);
@@ -82,6 +92,8 @@ public:
         report_.problem = problem;
         report_.phase = NavigationSessionPhase::failed;
         sequence_.reset();
+        retireDeparture();
+        report_.stopConnectorCost.reset();
         clearPath();
     }
     void settle() {
@@ -93,6 +105,8 @@ public:
                 work_ = nullptr;
             }
             sequence_.reset();
+            retireDeparture();
+            report_.stopConnectorCost.reset();
             clearPath();
             report_.phase = NavigationSessionPhase::cancelled;
             report_.problem = {};
@@ -122,9 +136,10 @@ public:
                     NavigationIssue::invalidInput);
             if (report_.search.search.status == SearchStatus::found)
                 assemble();
-            else if (report_.search.search.status == SearchStatus::noPath)
+            else if (report_.search.search.status == SearchStatus::noPath) {
                 report_.phase = NavigationSessionPhase::noPath;
-            else if (report_.search.search.status != SearchStatus::inProgress)
+                retireDeparture();
+            } else if (report_.search.search.status != SearchStatus::inProgress)
                 failed({NavigationIssue::search});
         } catch (Failure failure) {
             failed(failure.problem);
@@ -147,24 +162,27 @@ public:
         const auto copied = query_->copyPath(path_);
         physical();
         require(copied == SearchCopyStatus::copied, NavigationIssue::path);
-        auto prepared = navigation_detail::preparePath(path_,
-                                                       search,
-                                                       report_.initial,
-                                                       report_.terminal,
-                                                       *graph_,
-                                                       *current_,
-                                                       request_,
-                                                       revisions_.request,
-                                                       settings,
-                                                       *work_,
-                                                       upstream_,
-                                                       [this] { physical(); });
+        auto prepared = navigation_detail::preparePath(
+            path_,
+            search,
+            report_.initial,
+            report_.terminal,
+            *graph_,
+            *current_,
+            request_,
+            revisions_.request,
+            settings,
+            *work_,
+            upstream_,
+            [this] { physical(); },
+            departure_ && departure_->connector ? &*departure_->connector : nullptr);
         report_.sequence = prepared.statistics;
         report_.peakAssemblyBytes = std::max(report_.peakAssemblyBytes, prepared.peakScratchBytes);
         physical();
         if (prepared.problem.issue != NavigationIssue::none)
             throw Failure{prepared.problem};
         sequence_ = std::move(prepared.sequence);
+        report_.stopConnectorCost = prepared.stopConnectorCost;
         report_.phase = NavigationSessionPhase::ready;
         clearPath();
     }
@@ -185,11 +203,18 @@ public:
     reanchor(SearchState initial, SourceRevision request, WorkBudget& work) override {
         return change(snapshot_, nullptr, initial, request, work);
     }
+    NavigationSessionUpdate reanchorFromStop(const NavigationStoppedDeparture& departure,
+                                             SourceRevision request,
+                                             WorkBudget& work) override {
+        const auto input = departure;
+        return change(snapshot_, nullptr, input.anchor, request, work, &input);
+    }
     NavigationSessionUpdate change(std::shared_ptr<MovementWorld> snapshot,
                                    const SearchChangeSet* changes,
                                    SearchState initial,
                                    SourceRevision request,
-                                   WorkBudget& work) {
+                                   WorkBudget& work,
+                                   const NavigationStoppedDeparture* departure = nullptr) {
         using Status = IncrementalUpdateStatus;
         if (busy_) {
             fault_ = true;
@@ -205,6 +230,16 @@ public:
                     {NavigationIssue::invalidSettings}};
         busy_ = true;
         Leave leave{busy_};
+        const auto stopped = departure && execution_ ? execution_->stopped() : std::nullopt;
+        if (departure && !stopped) {
+            if (execution_
+                && (execution_->pending()
+                    || execution_->report().authority != ExecutionAuthority::notOwned))
+                return {{Status::busy, SearchStatus::inProgress, 0}, false, {}};
+            return {{Status::invalidUpdate, SearchStatus::invalidSource, 0},
+                    false,
+                    {NavigationIssue::invalidInput}};
+        }
         const auto before = query_->report();
         if (cancelled_ || fault_) {
             settle();
@@ -236,6 +271,15 @@ public:
                 result, committed, cancelled_ ? report_.problem : problem, used};
         };
         try {
+            if (departure) {
+                const auto& observation = departure->observation;
+                if (!navigation_detail::confirmsStoppedState(*stopped, observation)
+                    || current_->revision() != observation.source
+                    || snapshot->revision() != observation.source)
+                    return settled({Status::invalidUpdate, SearchStatus::stale, 0},
+                                   {NavigationIssue::stale});
+                require(work.consume(1), NavigationIssue::workLimit);
+            }
             const auto revision = changes ? changes->to() : revisions_.graph;
             auto next = changes ? std::make_shared<MovementSearchGraph>(
                                       source_, snapshot, configuration_.values().checks, revision)
@@ -243,10 +287,13 @@ public:
             const auto apply = [&] {
                 const auto started = work.used();
                 try {
-                    outcome = changes
-                                  ? query_->update(
-                                        next, *changes, {initial, report_.terminal, request}, work)
-                                  : query_->reanchor({initial, report_.terminal, request}, work);
+                    const IncrementalSearchRequest search{initial, report_.terminal, request};
+                    if (changes)
+                        outcome = query_->update(next, *changes, search, work);
+                    else if (departure && initial == report_.initial)
+                        outcome = query_->refresh(search, work);
+                    else
+                        outcome = query_->reanchor(search, work);
                     return outcome;
                 } catch (...) {
                     outcome.work = work.used() - started;
@@ -291,6 +338,57 @@ public:
                         NavigationIssue::invalidInput);
                 state = *found.state;
             }
+            std::optional<StoppedDeparture> nextDeparture;
+            if (departure) {
+                nextDeparture.emplace(StoppedDeparture{departure->observation, {}});
+                if (state != departure->observation.state) {
+                    if (!departure->connector)
+                        return settled({Status::requiresRestart, SearchStatus::unsupported, 0},
+                                       {NavigationIssue::unsupported,
+                                        SearchSourceStatus::ready,
+                                        SearchCreationStatus::ready,
+                                        MovementStatus::unsupported,
+                                        MovementRefusal::endpoint});
+                    WorkContext context{work, scratch};
+                    const auto found = next->describe(*departure->connector, context);
+                    staged();
+                    sourceStatus(found.status);
+                    require(found.transition && owned(found.transition->model)
+                                && (found.transition->from == initial
+                                    || found.transition->target == initial),
+                            NavigationIssue::invalidInput);
+                    const auto& link = *found.transition;
+                    const auto& canonical =
+                        link.from == initial ? link.request.initial : link.request.terminal;
+                    require(canonical == state && link.request.body.value == request_.body.value,
+                            NavigationIssue::invalidInput);
+                    const MovementRequest connection{
+                        departure->observation.state, state, request_.body, link.request.duration};
+                    const auto prepared = prepareMovement(*link.model,
+                                                          connection,
+                                                          *current_,
+                                                          configuration_.values().checks,
+                                                          work,
+                                                          scratch);
+                    staged();
+                    require(current_->revision() == departure->observation.source,
+                            NavigationIssue::stale);
+                    if (prepared.status != MovementStatus::ready)
+                        throw Failure{
+                            navigation_detail::movementProblem(prepared.status, prepared.refusal)};
+                    require(bool(prepared.candidate), NavigationIssue::invalidInput);
+                    nextDeparture->connector.emplace(PreparedMovementPhase{
+                        link.model, *prepared.candidate, 0, connection.duration});
+                } else
+                    require(!departure->connector, NavigationIssue::invalidInput);
+            }
+            // One fixed-size control only for an explicitly stopped departure.
+            // O(1) retained storage, separate from the canonical solver/PMR
+            // payload. Allocate before adoption so allocation failure cannot
+            // consume an episode or its prepared path.
+            auto stagedDeparture =
+                nextDeparture ? std::make_unique<StoppedDeparture>(std::move(*nextDeparture))
+                              : nullptr;
             auto result = apply();
             const auto after = query_->report();
             committed = after.episode > before.episode && after.graph == revision
@@ -312,6 +410,10 @@ public:
                 report_.problem = {};
                 report_.sequence = {};
                 report_.smoothing.reset();
+                report_.stopConnectorCost.reset();
+                departure_ = std::move(stagedDeparture);
+                report_.controlBytes =
+                    sizeof(Session) + (departure_ ? sizeof(StoppedDeparture) : 0);
                 sequence_.reset();
                 clearPath();
                 oldGraph.reset();
@@ -336,6 +438,10 @@ public:
                 : failure.problem.issue == NavigationIssue::memoryLimit ? SearchStatus::memoryLimit
                 : failure.problem.issue == NavigationIssue::allocationFailure
                     ? SearchStatus::allocationFailure
+                : departure
+                        && (failure.problem.source == SearchSourceStatus::missingData
+                            || failure.problem.movement == MovementStatus::missingData)
+                    ? SearchStatus::missingData
                     : SearchStatus::invalidSource;
             return settled({terminal ? Status::terminal : Status::refused, problem, outcome.work},
                            failure.problem);
@@ -435,6 +541,8 @@ public:
             });
         if (stale || (result.committed && result.problem.issue != NavigationIssue::none))
             failed(result.problem);
+        else if (result.committed && result.report.changed)
+            report_.stopConnectorCost.reset();
         // No execution_, pending command or receipt is touched by preparation.
         settle();
         return result;
@@ -460,6 +568,10 @@ public:
             return {NavigationAdmissionStatus::refused, {NavigationIssue::invalidInput}};
         try {
             physical();
+            if (execution_) {
+                execution_.reset();
+                physical();
+            }
             const auto& settings = configuration_.values();
             execution_.emplace(std::move(sequence_),
                                *current_,
@@ -468,7 +580,11 @@ public:
                                settings.checks,
                                identity,
                                work,
-                               upstream_);
+                               upstream_,
+                               std::shared_ptr<const MovementPhasePolicy>{},
+                               std::nullopt,
+                               departure_ ? std::optional{departure_->observation} : std::nullopt);
+            retireDeparture();
             lastExecution_ = identity;
             if (cancelled_ || fault_) {
                 execution_->requestInterruption();
@@ -479,6 +595,7 @@ public:
             return {NavigationAdmissionStatus::ready, {}, {}, true};
         } catch (Failure failure) {
             failed(failure.problem);
+            settle();
             return {NavigationAdmissionStatus::refused, failure.problem};
         }
     }
@@ -544,7 +661,11 @@ public:
                                        identity,
                                        work,
                                        upstream_,
-                                       std::move(prepared.policy));
+                                       std::move(prepared.policy),
+                                       std::nullopt,
+                                       departure_ ? std::optional{departure_->observation}
+                                                  : std::nullopt);
+                    retireDeparture();
                     lastExecution_ = identity;
                     result.committed = true;
                     result.status = NavigationAdmissionStatus::ready;
@@ -635,6 +756,7 @@ public:
     std::unique_ptr<IncrementalSearchSession> query_;
     std::unique_ptr<MovementSequence> sequence_;
     std::optional<MovementExecution> execution_;
+    std::unique_ptr<StoppedDeparture> departure_;
     std::optional<SourceRevision> lastExecution_;
     NavigationSessionReport report_{};
     bool busy_{}, fault_{}, cancelled_{};

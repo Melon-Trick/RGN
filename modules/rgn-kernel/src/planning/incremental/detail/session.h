@@ -189,10 +189,16 @@ public:
             return {IncrementalUpdateStatus::requiresRestart, SearchStatus::unsupported, 0};
         return replace(graph_, std::nullopt, request, work);
     }
+    IncrementalSearchUpdate refresh(IncrementalSearchRequest request, WorkBudget& work) override {
+        if (request.initial != request_.initial)
+            return {IncrementalUpdateStatus::invalidUpdate, SearchStatus::invalidSource, 0};
+        return replace(graph_, std::nullopt, request, work, true);
+    }
     IncrementalSearchUpdate replace(std::shared_ptr<const RevisableSearchGraph> next,
                                     std::optional<SearchChangeSet> changes,
                                     IncrementalSearchRequest request,
-                                    WorkBudget& work) {
+                                    WorkBudget& work,
+                                    bool sameStart = false) {
         using Status = IncrementalUpdateStatus;
         if (busy_) {
             fail(SearchStatus::invalidSource);
@@ -221,7 +227,7 @@ public:
             return {Status::invalidUpdate, SearchStatus::invalidSource, 0};
         if (changes && changes->states().size() > limits_.maximumChangedStates)
             return {Status::refused, SearchStatus::stateLimit, 0};
-        if (!changes && request.initial == request_.initial)
+        if (!changes && request.initial == request_.initial && !sameStart)
             return {Status::invalidUpdate, SearchStatus::invalidSource, 0};
         if (episode_ == std::numeric_limits<std::uint64_t>::max())
             return {Status::refused, SearchStatus::numericRange, 0};
@@ -245,8 +251,9 @@ public:
                         static_cast<void>(backward() ? heuristic(request.initial, state, view)
                                                      : algorithm().bound(state, view));
                 }
-            const auto movement =
-                !original && backward() ? heuristic(request_.initial, request.initial, view) : 0.;
+            const auto movement = !original && backward() && !sameStart
+                                      ? heuristic(request_.initial, request.initial, view)
+                                      : 0.;
             if constexpr (!original)
                 require(bool(detail::BinaryCost::sum(km_, movement, scratch)),
                         SearchStatus::numericRange);
