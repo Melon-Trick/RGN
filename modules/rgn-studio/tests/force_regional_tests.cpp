@@ -1577,13 +1577,15 @@ rgn::studio::RegionalPassageReport jointCourse(rgn::studio::SceneDomain domain,
                 "each physical owner reaches its configured destination");
     }
     std::printf(
-        "joint course passages=%zu simultaneous=%zu windows=%zu detail=%zu regional=%zu summaries=%zu nav=%llu host=%llu\n",
+        "joint course passages=%zu simultaneous=%zu windows=%zu detail=%zu regional=%zu summaries=%zu builds=%zu detail_work=%llu nav=%llu host=%llu\n",
         passages,
         report.simultaneousPassages,
         report.peakResidentBytes,
         report.peakDetailBytes,
         report.peakRegionalBytes,
         report.routeBytes,
+        report.detailBuilds,
+        static_cast<unsigned long long>(report.detailWork),
         static_cast<unsigned long long>(report.navigationWork),
         static_cast<unsigned long long>(report.physicalWork));
     return report;
@@ -1595,6 +1597,7 @@ void compareJointCourses(rgn::studio::SceneDomain domain) {
     require(shorter.peakResidentBytes == longer.peakResidentBytes
                 && shorter.peakDetailBytes == longer.peakDetailBytes
                 && shorter.peakRegionalBytes == longer.peakRegionalBytes
+                && shorter.detailBuilds == 3 && longer.detailBuilds == 9
                 && shorter.routeBytes < longer.routeBytes
                 && shorter.navigationWork < longer.navigationWork,
             "shared regional detail and windows stay bounded across route lengths");
@@ -1784,7 +1787,8 @@ rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string
         return report;
     }
     require(journey.finished() && report.simultaneousPassages == passages
-                && report.transfers == 2 * passages && !report.regionalBytes
+                && report.detailBuilds == passages + 2 && report.transfers == 2 * passages
+                && !report.regionalBytes
                 && report.observations[0].time == 2 * demo.phaseDuration * passages
                 && report.observations[0].time == report.observations[1].time,
             "the resumed itinerary keeps the prefix and completes all remaining passages");
@@ -1795,14 +1799,49 @@ rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string
                                   + demo.passageStride * static_cast<double>(passages - 1),
                 "each body confirms its original physical destination");
     std::printf(
-        "rolling-detail passages=%zu wait_nav=%llu wait_host=%llu nav=%llu host=%llu peak=%zu\n",
+        "rolling-detail passages=%zu wait_nav=%llu wait_host=%llu nav=%llu host=%llu peak=%zu builds=%zu detail_work=%llu\n",
         passages,
         static_cast<unsigned long long>(waiting.navigationWork),
         static_cast<unsigned long long>(waiting.physicalWork),
         static_cast<unsigned long long>(report.navigationWork),
         static_cast<unsigned long long>(report.physicalWork),
-        report.peakRegionalBytes);
+        report.peakRegionalBytes,
+        report.detailBuilds,
+        static_cast<unsigned long long>(report.detailWork));
     return report;
+}
+
+void handoffDetailQuota() {
+    using namespace rgn::studio;
+    constexpr auto domain = SceneDomain::ground;
+    auto& memory = *std::pmr::new_delete_resource();
+    const RecastGroundBuilder ground;
+    const SparseVolumeBuilder volume;
+    auto demo = regionalPassageSettings(domain, true);
+    const auto prefix = rollingDetail(domain, demo.passages, "rolling-detail-cancel");
+    demo.navigationWork = prefix.navigationWork;
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    auto coordination = defaultCoordinationSettings();
+    coordination.population.horizon = demo.phaseDuration;
+    coordination.simultaneous = true;
+    RegionalPassage journey(scene, demo, coordination, RegionalPassageDelivery::normal, memory);
+    const auto limit =
+        static_cast<std::size_t>(4 * demo.phaseDuration / demo.physicalStep * demo.passages);
+    for (std::size_t frame = 0; frame < limit && journey.report().phase != JourneyPhase::failed;
+         ++frame)
+        journey.frame(demo.physicalStep);
+    const auto report = journey.passageReport();
+    require(report.phase == JourneyPhase::failed && report.completedPassages == demo.faultPassage
+                && report.problem.movement == MovementStatus::workLimit && !report.regionalBytes
+                && !report.detailBytes && !report.residentBytes && !report.protectedHold
+                && report.physicalWork == prefix.physicalWork
+                && force_detail::sameObservation(prefix.observations[0], report.observations[0])
+                && force_detail::sameObservation(prefix.observations[1], report.observations[1]),
+            "a refused next preparation returns the bridge lease and keeps the confirmed prefix");
 }
 
 void groundCourse(std::string_view category) {
@@ -1815,8 +1854,8 @@ void groundCourse(std::string_view category) {
         const auto longCourse = run(8, RegionalPassageDelivery::normal);
         require(shortCourse.windows == longCourse.windows && shortCourse.detail == longCourse.detail
                     && shortCourse.combined == longCourse.combined
-                    && shortCourse.summary < longCourse.summary && longCourse.builds == 16
-                    && longCourse.hits == 32,
+                    && shortCourse.summary < longCourse.summary && shortCourse.builds == 3
+                    && longCourse.builds == 9 && longCourse.hits == 39,
                 "longer Ground courses stream the same detail and windows under bounded residency");
         std::printf("ground-course windows=%zu detail=%zu combined=%zu summaries=%zu/%zu\n",
                     longCourse.windows,
@@ -1961,10 +2000,10 @@ void compareCourses() {
                 && shortCourse.navigation < longCourse.navigation
                 && shortCourse.physical < longCourse.physical,
             "only summary storage and cumulative work grow with route length");
-    require(shortCourse.builds == 4 && longCourse.builds == 16
+    require(shortCourse.builds == 3 && longCourse.builds == 9
                 && shortCourse.hits > shortCourse.builds && longCourse.hits > longCourse.builds
                 && shortCourse.detailWork < longCourse.detailWork,
-            "each passage builds two native regions and shares them across both bodies");
+            "each native region is built once and shared across adjacent passages");
     for (const auto result : {shortCourse, longCourse})
         std::printf(
             "force-regional-course windows=%zu summary=%zu scratch_cap=%zu nav=%llu host=%llu detail=%zu combined=%zu builds=%zu hits=%zu detail_work=%llu\n",
@@ -1998,6 +2037,14 @@ void nativeDetails() {
                 && first.detail->volume->statistics().cells > 1,
             "both clients borrow the same sparse native detail, not anchor placeholders");
     const auto retained = map.residentBytes();
+    const auto beforeBorrow = work.used();
+    auto borrowed = map.borrowResident(PassageMap::at(0));
+    require(borrowed == first.detail && map.residentBytes() == retained
+                && work.used() == beforeBorrow
+                && !map.borrowResident({PassageMap::at(0).identity, 2})
+                && !map.borrowResident(PassageMap::at(2)),
+            "a bridge borrows only the resident exact revision without work or allocation");
+    borrowed.reset();
     const auto blocked = map.load(PassageMap::at(2), work);
     require(!blocked.detail && blocked.status == SearchSourceStatus::memoryLimit
                 && map.residentBytes() == retained && first.detail == shared.detail,
@@ -2463,6 +2510,8 @@ int main(int argc, char** argv) {
             boxIndexParity();
         else if (name == "native-details")
             nativeDetails();
+        else if (name == "handoff-detail-quota")
+            handoffDetailQuota();
         else if (name == "course-fallback")
             (void)regionalCourse(4, rgn::studio::RegionalPassageDelivery::exhaustDuringPassage);
         else if (name == "course-quota") {

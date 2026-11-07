@@ -32,6 +32,8 @@ public:
     SourceRevision detailRevision(std::size_t region) const noexcept;
     std::optional<SourceRevision> missingDetail(std::size_t region) const noexcept;
     [[nodiscard]] SearchSourceStatus publishDetail(SourceRevision missing) noexcept;
+    [[nodiscard]] std::shared_ptr<const PassageDetail>
+        borrowResident(SourceRevision) const noexcept;
     PassageDetailLoad load(SourceRevision, WorkBudget&);
     void useObstacleIndex(const BoxIndex& index) noexcept {
         obstacleIndex_ = &index;

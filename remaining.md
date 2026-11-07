@@ -524,6 +524,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [parcours glissant T48](docs/studio.md#studio-rolling-regional-detail)
   règle les deux corps avant l'attente, puis reprend les deux
   itinéraires Ground ou Volume quand le détail natif est publié.
+  Le [prêt de détail T49](docs/studio.md#studio-rolling-detail-handoff)
+  évite six reconstructions sur huit passages avec attente,
+  sous le même pic régional dans les deux domaines.
   Le [banc intercalé T29](docs/kernel.md#shared-regional-residence)
   mesure la résidence de deux corps sur 12 fenêtres chacun, avec
   détail commun, arrêt sélectif et refus sous plafond. Les objectifs

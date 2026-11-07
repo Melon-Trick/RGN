@@ -3072,6 +3072,82 @@ deux transferts et zéro octet de fenêtre ou de détail résident.
 Le formatage et le nommage des quatorze fichiers C++ modifiés
 passent.
 
+<a id="studio-rolling-detail-handoff"></a>
+
+### Réutilisation du détail à la jonction — T49
+
+Le détail du successeur est déjà résident sous le bail du
+dernier propriétaire. Avant le reçu terminal, le conducteur
+prend une référence locale sur cette région. La carte exige
+la révision exacte. Le passage suivant prend ensuite son
+propre bail sur le même détail, sous les mêmes quotas.
+Ce pont coûte O(1) temps et mémoire supplémentaire, sans
+copie de géométrie ni allocation. Le coût de la première
+construction et celui des sources de mouvement par agent
+restent facturés.
+
+La référence transitoire vit jusqu'à la première préparation
+du passage suivant. Une préparation refusée rend aussi
+l'entrée faible expirée. La fin du trajet ou la présence
+d'une région attendue saute ce prêt. L'attente T48 garde
+zéro octet de fenêtre ou de détail. Le calendrier, les
+reçus et la validation physique suivent les contrats existants.
+[Detour](https://recastnav.com/classdtNavMesh.html) ·
+[Gregg](https://www.brendangregg.com/flamegraphs.html) ·
+[Google Benchmark](https://google.github.io/benchmark/user_guide.html#benchmark_repetitions)
+
+| Domaine et passages, avec attente T48 | Constructions avant → après | Crédits détail avant → après | Crédits navigation avant → après | Pic régional (o) |
+| --- | ---: | ---: | ---: | ---: |
+| Ground, 2 | 4 → 4 | 671 180 → 671 180 | 708 352 → 708 352 | 53 760 |
+| Ground, 8 | 16 → 10 | 2 684 720 → 1 677 950 | 2 833 346 → 1 826 576 | 53 760 |
+| Volume, 2 | 4 → 4 | 1 158 → 1 158 | 4 832 → 4 832 | 1 328 |
+| Volume, 8 | 16 → 10 | 907 → 895 | 15 473 → 15 461 | 1 328 |
+
+Sans attente, les 2 et 8 passages construisent 3 et 9
+régions dans les deux domaines. Le parcours à 2 passages
+avec attente restitue le détail à sa seule jonction et doit
+donc le reconstruire. Les crédits physiques et les arrivées
+sont identiques aux références correspondantes. Les compteurs
+de crédits mesurent le travail déclaré, avec un coût par tuile
+qui dépend du corpus et du fournisseur.
+
+Le profil CPU Ground sous WSL Debug utilise douze exécutions
+du banc à 2 et 8 passages, `cpu-clock:u` à 199 Hz et des
+piles DWARF de 4 Kio. Les 351 échantillons avant et 401
+après placent la part inclusive de `PassageMap::load` à
+12,54 % puis 8,23 %, et celle de `RecastGroundBuilder::build`
+à 12,25 % puis 7,73 %. Les parts se recouvrent et la profondeur
+bornée peut omettre des ancêtres. Elles localisent le travail
+sans mesurer seules la vitesse du parcours.
+
+Le chronométrage séparé alterne les deux exécutables 16 fois
+sur le CPU 8 sous WSL Debug, après deux échauffements chacun.
+La référence est relinkée avec les deux unités du pilote et
+le banc du commit T48, sous les mêmes options de compilation.
+Chaque exécution traite les deux longueurs du même domaine.
+
+| Domaine | Temps mur médian avant → après (ms) | CPU médian avant → après (ms) | Variation médiane CPU appariée |
+| --- | ---: | ---: | ---: |
+| Ground | 180,13 → 175,87 | 161,65 → 157,70 | −1,47 % |
+| Volume | 56,75 → 57,92 | 38,30 → 39,48 | +3,07 % |
+
+Ground améliore 12 des 16 paires CPU, Volume 5 sur 16.
+Le gain reproductible du lot porte sur les reconstructions
+et les crédits, avec le même pic régional. Ces chronométrages
+Debug ne démontrent pas un gain de débit en Volume ni en Release.
+
+Les deux SVG de 339 517 et 409 135 octets se trouvent dans
+`build/gradle/validation/native-regional-rolling` sous les noms
+`t49-rolling-before.svg` et `t49-rolling-after.svg`. Chaque
+capture brute est limitée à 16 Mio et les fichiers intermédiaires
+sont temporaires.
+
+Les 79 tests ciblés passent sur Windows et Linux. Les cinq cas
+de restitution, quota et jonction passent sous ASan et UBSan.
+Les scénarios desktop T48 retrouvent les mêmes destinations
+et horloges. Le formatage et le nommage des quatre fichiers
+C++ modifiés passent.
+
 <a id="studio-rolling-coordination"></a>
 
 ### Coordination par fenêtres successives — T41

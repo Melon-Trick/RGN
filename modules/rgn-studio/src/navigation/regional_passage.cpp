@@ -464,7 +464,8 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     void settleJointTransfer();
     void brakeJoint();
     void settleJointStop();
-    void finishPassage();
+    std::shared_ptr<const navigation_detail::PassageDetail> borrowNextDetail() const noexcept;
+    void finishPassage(std::shared_ptr<const navigation_detail::PassageDetail>);
     void tick();
     void transfer();
     void transferReceipt(const ExecutionReceipt&);
@@ -1067,6 +1068,7 @@ void RegionalPassage::Run::stepJoint() {
     const auto expected = stage == Stage::start              ? ExecutionEvent::began
                           : commands.front().command.final() ? ExecutionEvent::completed
                                                              : ExecutionEvent::advanced;
+    auto nextDetail = expected == ExecutionEvent::completed ? borrowNextDetail() : nullptr;
     for (std::size_t member = 0; member < members; ++member) {
         const auto result = actors[member].route->acknowledge(receipts[member]);
         if (result.event != expected) {
@@ -1090,7 +1092,7 @@ void RegionalPassage::Run::stepJoint() {
         }
         regions.retireExpired();
         ++simultaneousPassages;
-        finishPassage();
+        finishPassage(std::move(nextDetail));
     } else if (commands.front().command.regionalContinuation()) {
         stage = Stage::transfer;
     }
@@ -1223,6 +1225,10 @@ void RegionalPassage::Run::tick() {
         return;
     }
     WorkContext receipts{reserved, memory};
+    auto nextDetail =
+        travel.command->final() && (currentSlot + 1 == order.size() || !order[currentSlot + 1])
+            ? borrowNextDetail()
+            : nullptr;
     const auto waited = waiting.hold->acknowledge(
         waiting.host.reconcile(hold.command->execution(), hold.command->sequence(), receipts));
     const auto moved = mover.route->acknowledge(
@@ -1259,12 +1265,21 @@ void RegionalPassage::Run::tick() {
         if (++currentSlot < order.size() && order[currentSlot]) {
             stage = Stage::start;
         } else {
-            finishPassage();
+            finishPassage(std::move(nextDetail));
         }
     }
 }
 
-void RegionalPassage::Run::finishPassage() {
+std::shared_ptr<const navigation_detail::PassageDetail>
+RegionalPassage::Run::borrowNextDetail() const noexcept {
+    const auto next = crossing + 1;
+    return next < demo.passages && !regions.missingDetail(next + 1)
+               ? regions.borrowResident(regions.detailRevision(next))
+               : nullptr;
+}
+
+void RegionalPassage::Run::finishPassage(
+    std::shared_ptr<const navigation_detail::PassageDetail> nextDetail) {
     if (++crossing == demo.passages) {
         phase = JourneyPhase::arrived;
         return;
@@ -1273,6 +1288,13 @@ void RegionalPassage::Run::finishPassage() {
     for (auto& actor : actors)
         actor.passageFinished = false;
     planPassage();
+    if (nextDetail) {
+        // One transient lease bridges the terminal receipts to the first
+        // acquisition of the next passage. No retained cache or extra tile
+        // storage. Return the weak slot too if the preparation was refused.
+        nextDetail.reset();
+        regions.retireExpired();
+    }
 }
 
 void RegionalPassage::Run::waitForDetail(SourceRevision missing) {

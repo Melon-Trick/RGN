@@ -116,6 +116,19 @@ Status PassageMap::publishDetail(SourceRevision missing) noexcept {
     return Status::ready;
 }
 
+std::shared_ptr<const PassageDetail>
+PassageMap::borrowResident(SourceRevision revision) const noexcept {
+    if (revision.identity < at(0).identity)
+        return {};
+    const auto region = revision.identity - at(0).identity;
+    if (region > settings_.passages || revision != detailRevision(region) || missingDetail(region))
+        return {};
+    // Two fixed slots. O(1) lookup and one shared reference, without a load,
+    // a work grant or allocation. The original detail remains quota-charged.
+    const auto& slot = slots_[region % slots_.size()];
+    return slot.revision == revision ? slot.detail.lock() : nullptr;
+}
+
 PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
     if (revision.identity < at(0).identity)
         return {Status::missingData, {}};

@@ -206,7 +206,8 @@ if(BUILD_TESTING)
                      joint-course-ground joint-course-volume joint-course-conflict joint-course-quota
                      joint-brake-ground joint-brake-volume joint-brake-quota joint-brake-coverage
                      availability-wait availability-early availability-cancel availability-budget
-                     rolling-detail-ground rolling-detail-volume rolling-detail-cancel rolling-detail-budget)
+                     rolling-detail-ground rolling-detail-volume rolling-detail-cancel rolling-detail-budget
+                     handoff-detail-quota)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

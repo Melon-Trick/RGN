@@ -1425,6 +1425,13 @@ Rejouer les quatre catégories `rolling-detail-*` sous ASan
 et UBSan. Lancer `--scenario regional-passage-availability
 --simulation-delta 0.125 --frames 288` en Ground et Volume.
 
+Pour T49, garder le filtre et les cibles Studio de T47.
+Sous ASan et UBSan, rejouer `native-details`,
+`handoff-detail-quota`, `joint-course-ground`,
+`ground-course-residence` et `rolling-detail-ground`.
+Les deux scénarios desktop T48 restent les régressions
+du retour au même but après attente.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.
