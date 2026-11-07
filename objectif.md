@@ -5,107 +5,60 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T87 — Coordonner des phases aux bornes décalées
+## Tâche courante — T88 — Définir l'enveloppe mesurée de la première tranche
 
 ### Contexte et exigences
 
-U02, U18, U19 et U21 demandent la coordination de mouvements déclarés
-par l'hôte, avec leurs durées physiques et leurs conditions de contact.
-Le [départ T86](docs/studio.md#studio-joint-mixed-itineraries) réunit les
-guides mixtes lorsque leurs phases coïncident. La transaction physique
-Studio utilise encore un seul intervalle local par lot, et ses jonctions
-supposent que les membres changent de phase ensemble. Un guide peut
-atteindre sa prochaine phase pendant que l'autre corps est encore en vol.
+U07 à U09 et la section 5 du [cahier des charges](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation)
+demandent une navigation sobre, des parcours lointains et un profilage
+reproductible. Le [backlog](remaining.md) demande des objectifs mesurables
+de travail, de mémoire, de latence, de précision et d'échelle multi-agent.
+Les [seuils T63](docs/kernel.md#reference-performance-thresholds)
+couvrent déjà une partie des bancs. La
+[coordination mixte T87](docs/studio.md#studio-staggered-mixed-calendar)
+ajoute un départ commun, des jonctions décalées et un maintien terminal.
+Il faut relier ces résultats à des limites vérifiables par usage.
 
-### P01 — Un intervalle monde, des phases locales
+### P01 — Un corpus borné et des indicateurs par propriétaire
 
-Employer la prochaine borne de phase et le pas physique configuré pour
-déterminer l'intervalle commun. Chaque autorité conserve la phase, le
-modèle et les offsets locaux qui correspondent à cet intervalle. Au
-changement de phase, la vérification inclut les trajectoires déjà
-engagées des membres qui continuent. Préparer le changement de phase
-et ses protections avant publication. Un reçu attendu fige l'intervalle
-suivant pour l'ensemble du groupe.
+Partir des bancs existants. Couvrir la préparation Ground et Volume,
+le passage mixte avec deux corps, et un parcours régional dont la
+distance et la population varient. Distinguer travail, mémoire du
+monde, données partagées, fenêtre par corps et mémoire de transaction.
+Relier chaque mesure au verdict physique, à la précision vérifiée et
+à son corpus. Rejouer les refus de quota ou de couverture pertinents.
+Établir les limites de régression à partir des compteurs déterministes
+et des plafonds de ressources observés. Documenter les dimensions et
+capacités couvertes.
 
-Préserver les commandes locales et faire évoluer l'admission de groupe
-existante. Découper et recréer les mouvements à chaque borne risquerait
-de changer leur profil dynamique et leurs contacts. Une intégration
-par corps suivie d'une comparaison des poses perdrait l'atomicité et
-la séparation en cours de pas. Le banc doit pouvoir suivre une borne
-d'un seul corps au milieu d'une phase de l'autre.
+### P02 — Mesures répétées et capture CPU séparée
 
-### P02 — Vérifier les guides sur leurs intervalles communs
-
-Fusionner les bornes des guides ordonnés. À chaque intervalle, demander
-les traces de la phase active dans son propre repère temporel et inclure
-les maintiens nécessaires, jusqu'au reçu du dernier corps. Utiliser les
-mêmes instants dans la preuve du calendrier et dans l'admission réelle.
-Conserver les budgets existants, le repli séquentiel et la détection
-explicite des couvertures manquantes. Un départ groupé reste le créneau
-terminal des guides mobiles. L'ajout de décalages libres de départ
-appartiendrait à un calendrier plus général.
-
-Hönig et al. relient échéances et cinématique. Andreychuk et al.
-définissent la séparation de mouvements aux durées indépendantes.
-Phillips et Likhachev motivent la vérification d'une attente sur tout
-son intervalle. Ces travaux éclairent le contrôle temporel. Les preuves
-physiques continuent de relever des modèles et des requêtes de RGN.
-[Hönig et al., calendrier cinématique](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
-[Andreychuk et al., conflits en temps continu](https://www.ijcai.org/proceedings/2019/0006.pdf) ·
-[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf)
-
-### P03 — Admission physique d'une jonction décalée
-
-La transaction nominale partage ses copies temporaires, sa validation
-et sa publication. À une jonction, chaque corps qui continue présente
-son dernier ordre appliqué comme témoin. Le reçu doit correspondre à
-son observation courante et au temps local conservé. Ce témoin
-n'applique aucun nouvel ordre. Les autres corps préparent leur
-transition sous la même autorité. La séparation utilise les traces
-physiques de tous les corps jusqu'à la prochaine borne.
-
-Un pas de durée commune doit être représentable dans chaque phase
-locale. La transaction refuse une différence de durée au lieu de
-recaler une trajectoire. Les guides doivent garder leur autorité
-jusqu'à la libération commune. Le raccord au calendrier préparera
-donc le maintien des corps qui arrivent plus tôt. Les preuves de
-P02 motivent le contrôle de l'intervalle continu. La réutilisation
-des reçus existants évite un second propriétaire des phases.
-
-### P04 — Fenêtres de vérification et maintiens terminaux
-
-Le plus long guide fixe la fin du créneau. Préparer les maintiens avec
-le modèle hôte autorisé, sur l'état terminal du guide court. Conserver
-les durées et les jonctions du préfixe et remplacer ce préfixe à
-l'admission. Une hypothèse d'occupation statique après la dernière
-commande laisserait le corps sans autorité ni preuve de maintien.
-
-Un curseur par corps balaie les bornes, et les vues bornent la conversion
-des temps locaux. Le rejeu choisit un pas représentable qui reste sous
-le pas configuré et sous la prochaine borne. Un reçu différé à une
-transition bloque le pas suivant sans recompter la phase terminée.
-Conserver l'exécution existante pour les grilles identiques. Les sources
-de P02 justifient le contrôle d'intervalle, les attentes et la séparation
-des mouvements de durées différentes.
+Pour le temps CPU et la latence, comparer les mêmes entrées, réglages,
+type de compilation et hôte. Séparer répétitions hors instrumentation
+et collecte de piles. Conserver la dispersion et les commandes. Produire
+un FlameGraph borné sur un cas représentatif assez long. Conserver
+uniquement les preuves compactes et enlever les temporaires de collecte.
+Une comparaison par débit global masquerait les pics par propriétaire.
+Un seuil universel en millisecondes dépendrait du matériel et du
+profil. La capture identifie où le CPU travaille. Les mesures répétées
+établissent les coûts observés.
+[Kalibera et Jones, répétitions et variabilité](https://kar.kent.ac.uk/33611/) ·
+[Google Benchmark, mesure et agrégats](https://github.com/google/benchmark/blob/main/docs/user_guide.md) ·
+[Gregg, interprétation des FlameGraphs](https://www.brendangregg.com/flamegraphs.html)
 
 ### Critères de fin
 
-1. Deux guides mixtes dont les bornes diffèrent traversent ensemble.
-   L'un change de phase pendant que l'autre poursuit son mouvement.
-2. Un corps qui termine avant l'autre maintient un état validé,
-   avec des reçus et une horloge partagée jusqu'au règlement.
-3. Un conflit interne à l'intervalle rejette la proposition commune.
-   Le calendrier choisit le repli seulement s'il peut le vérifier.
-4. Un refus de transaction ou un reçu différé à une jonction
-   conserve l'atomicité. Rejouer les catégories T85 et T86.
+1. Le corpus, les versions, le domaine et les tailles d'entrée sont
+   reproductibles et rattachés aux verdicts physiques des bancs.
+2. Travail, mémoire, CPU, latence, échelle et précision disposent
+   de résultats ou de limites chiffrées dans ce périmètre.
+3. Les refus de ressources restent explicites. Les plafonds retenus
+   et les mesures sensibles à l'hôte sont distingués.
+4. Le profil CPU est borné et documenté. Les compteurs et les
+   répétitions reposent sur la même version des exécutables.
 
-### Validation et prochaine action
+### Prochaine action
 
-Les 74 CTests ciblés passent sur chaque plateforme Windows et Linux x64.
-Les cinq catégories de qualification et deux régressions passent sous
-ASan et UBSan Linux. Les corps terminent en un créneau quand les
-fenêtres sont compatibles. Un maintien qui obstrue l'autre guide
-impose le passage séquentiel dans l'ordre admissible.
-[Périmètre qualifié](docs/studio.md#studio-staggered-mixed-calendar)
-
-Archiver T87 et ouvrir l'enveloppe mesurée de la première tranche.
+Inventorier les compteurs des bancs T63, T64 et T87, puis vérifier
+les binaires et outils de profilage déjà installés. Choisir les
+comparaisons qui manquent et mesurer après compilation.
