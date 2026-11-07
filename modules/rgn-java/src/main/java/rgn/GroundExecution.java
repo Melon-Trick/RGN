@@ -214,6 +214,11 @@ public final class GroundExecution {
         return report;
     }
 
+    MemorySegment groupStartHandle() {
+        plan.requireOpen();
+        return handle;
+    }
+
     public Proposal propose(Observation current, double step) {
         plan.enterNative();
         try {

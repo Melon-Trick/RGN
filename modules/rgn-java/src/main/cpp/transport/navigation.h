@@ -551,6 +551,44 @@ typedef struct RgnExecutionSamples {
     uint64_t work;
 } RgnExecutionSamples;
 
+typedef struct RgnGroupStartActor {
+    RgnObservation observation;
+    RgnBounds envelope;
+    uint32_t hasVelocity, reserved;
+} RgnGroupStartActor;
+typedef struct RgnGroupStartMember {
+    RgnPlan* plan;
+    RgnRevision execution;
+    uint64_t sequence, actorIndex;
+    double trackingError;
+} RgnGroupStartMember;
+typedef struct RgnGroupStartInput {
+    RgnRevision world, population, frame;
+    RgnBounds coverage;
+    double sampledAt, validUntil, horizon, maximumActorSpeed, maximumActorRadius, clearance;
+    uint64_t work, maximumBytes, maximumActors, maximumLeafActors, maximumMembers, maximumNeighbors;
+    uint32_t maximumSubdivision, reserved;
+} RgnGroupStartInput;
+typedef struct RgnGroupStartReport {
+    uint64_t work, peakBytes;
+    RgnStatus status;
+    uint32_t reserved;
+} RgnGroupStartReport;
+
+// Verify the complete closed snapshot and single-phase pending begins in actor
+// order. All data is borrowed synchronously on the plans' owner thread. A
+// successful proof covers the native reference paths within the declared
+// tracking error and the displacement bound for outside actors. The host
+// atomically compares exact observations and publishes only the proved commands.
+// Insufficient continuous clearance or coverage reports rgnUnsupported.
+// No command is issued, changed or acknowledged by this call.
+RGN_JAVA_API RgnStatus rgnVerifyGroupStart(const RgnGroupStartInput* input,
+                                           const RgnGroupStartActor* actors,
+                                           uint64_t actorCount,
+                                           const RgnGroupStartMember* members,
+                                           uint64_t memberCount,
+                                           RgnGroupStartReport* report);
+
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,

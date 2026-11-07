@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour l'admission groupée T91, cibler `:rgn-java:testNative`,
+`:rgn-java:testGroupJava`, `:rgn-java:testGroundJava`,
+`:rgn-java:testVolumeJava`, `:rgn-java:testMixedJava` et
+`:rgn-java:testGroundSessionJava` sur Windows et Linux x64 avec jextract 25
+local. Rejouer les catégories `rgn.coordination-group-` et
+`rgn.execution-` dans les arbres kernel existants. Les deux transports
+comparent la publication synchrone, les reçus individuels, le conflit
+continu, le voisin indépendant et les refus de fraîcheur ou de quota.
+
 Pour le binding mixte T90, cibler `:rgn-java:testNative`,
 `:rgn-java:testMixedJava`, `:rgn-java:testGroundJava`,
 `:rgn-java:testVolumeJava` et `:rgn-java:testGroundSessionJava` sur

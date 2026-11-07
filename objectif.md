@@ -41,6 +41,29 @@ conflits couverts. FFM fixe les durées de vie du transport.
 [Stern et al.](https://arxiv.org/abs/1906.08291) ·
 [Java 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
 
+### P02 — Prouver les références des départs en attente
+
+Le transport emprunte les commandes `begin` d'autorités statiques
+mono-phase avec leurs clés et leurs observations exactes. Il reconstruit
+un snapshot de voisinage borné depuis les enveloppes déclarées par l'hôte,
+puis délègue le balayage à `verifyCoordinatedPhases`. Le premier contrat
+vise les hôtes qui savent suivre les références natives avec une marge
+continue déclarée, sans impulsion. Les acteurs externes restent soumis
+à l'enveloppe de déplacement du snapshot. Les modèles, commandes et
+observations sont empruntés pour le seul appel, sous un grant explicite.
+
+Copier une trajectoire échantillonnée aurait réduit la preuve aux instants
+du transport. Recevoir un programme physique hôte arbitraire demanderait
+un protocole distinct pour ses bornes certifiées. Les références natives
+gardent les bornes continues de leurs modèles. La preuve permet de refuser un
+lot sans effet. Elle reste distincte de la publication atomique qui doit
+revérifier les clés et observations chez l'hôte, puis des reçus individuels.
+Les sources de P01 gouvernent cette séparation des responsabilités. Le
+[MAPF en temps continu](https://arxiv.org/abs/1901.05506) motive la
+vérification entre les instants d'observation. Le solveur de cette
+publication et le calcul ORCA restent distincts de la preuve de référence.
+[Projet ORCA](https://gamma-web.iacs.umd.edu/ORCA/)
+
 ### Critères de fin
 
 1. Préparer des phases physiques pour au moins deux corps et vérifier leur
@@ -55,5 +78,6 @@ conflits couverts. FFM fixe les durées de vie du transport.
 
 ### Prochaine action
 
-Tracer le cycle D64/D65 de la vérification aux reçus. Définir les emprunts,
-les clés, les états et les limites du port C avant d'étendre le transport.
+Le contrat et ses régressions ciblées sont qualifiés sur Windows et Linux
+x64. [Résultats](docs/build.md#group-start-binding). Clore T91 puis ouvrir
+le lot de freinage coordonné en cours de phase.

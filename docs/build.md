@@ -1623,6 +1623,51 @@ Linux couvre les dix unités de compilation du transport et des contrats,
 ainsi que leurs en-têtes, sans diagnostic. Les autres produits sont hors de
 cet audit ciblé. [Portée et commandes](../tools/test/DEVELOPMENT.md).
 
+<a id="group-start-binding"></a>
+
+## Admission synchrone d'un groupe depuis C et Java — T91
+
+`rgnVerifyGroupStart` et `GroupStart.verify` empruntent les commandes
+`begin` déjà préparées par leurs autorités natives. Les clés de commande
+et les observations complètes sont comparées au snapshot sous la même
+révision et à la même date. Les trajectoires conservent les bornes
+continues fournies par leurs modèles. Le vérificateur de séparation existant
+contrôle chaque paire et les voisins indépendants selon leur enveloppe de
+déplacement déclarée. Les listes, l'index temporaire et le balayage sont
+bornés par l'appelant. Un seul grant de preuve couvre le travail cumulé.
+
+L'hôte sérialisé compare les clés, le snapshot et les observations dans
+sa transaction avant de publier le lot. Pour chaque pas il vérifie que
+les commandes couvrent le même intervalle, applique le lot, puis remet
+les reçus aux autorités individuelles. Une trajectoire doit respecter
+la marge de suivi continue déclarée. L'hôte garantit la complétude de
+la région et le déplacement des voisins sur tout l'horizon. Un refus
+avant effet se règle par des reçus déclinés avec les observations
+courantes. Le règlement d'un résultat inconnu réutilise la clé de
+l'effet déjà publié.
+
+Une publication par handle aurait exposé un état de groupe partiel. Des
+échantillons discrets auraient omis les collisions entre deux instants.
+La tranche couvre des phases statiques de même durée sans impulsion
+sur un hôte qui contrôle l'horloge. La revalidation d'un changement de
+programme ou un freinage coordonné en cours de phase demandent une
+nouvelle preuve. Un balayage incapable de prouver le dégagement ou la
+couverture retourne `UNSUPPORTED`.
+[Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Gray et Lamport](https://www.microsoft.com/en-us/research/publication/consensus-on-transaction-commit/) ·
+[Andreychuk et al.](https://arxiv.org/abs/1901.05506) ·
+[Java 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
+Les cinq catégories C et Java vérifient la preuve et les arrivées des
+deux corps après 16 pas communs, le croisement refusé avant effet,
+le voisin indépendant sans vitesse connue, les quotas et l'observation
+périmée, puis le reçu de départ inconnu réglé sans second départ.
+Les quatre contrats C, cinq contrats Java et 27 régressions natives de
+groupe et d'autorité passent sur Windows et Linux x64. clang-format
+22.1.8 est conforme. L'audit clang-tidy Linux traite les douze unités du
+transport et de ses contrats sans diagnostic. Les autres unités du
+dépôt restent hors de cet audit ciblé. [Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-ground-terrain-repair"></a>
 
 ## Réparation de terrain Ground sur Paper
