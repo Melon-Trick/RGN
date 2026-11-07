@@ -1340,6 +1340,14 @@ Sous ASan/UBSan, cibler `paired-stop`, `passage-fallback` et
 À 41 frames, le reçu reste volontairement inconnu et le code de sortie
 vaut 1. À 48 frames, les deux reçus sont réglés et l'arrêt est confirmé.
 
+Pour T45, reconstruire `rgn.studio`, `rgn.studio-force-regional`,
+`rgn.studio-coordinated` et `rgn.studio-settings`. Cibler
+`^rgn[.]studio-(force-regional-|coordinated-|settings$|help$)`
+sous Windows et Linux. Rejouer les quatre cas `joint-brake-*`
+sous ASan et UBSan via `rgn.studio-force_regional-sanitized`.
+En desktop, utiliser `--scenario regional-passage-joint-brake
+--simulation-delta 0.125 --frames 288` en Ground et Volume.
+
 Pour T34a, reconstruire le modèle Studio et cibler
 `^rgn[.]studio-(force-regional-|coordinated-(crossing|interruption|controls)$|settings$|help$)`.
 Rejouer `course-residence`, `course-fallback`, `course-quota` et

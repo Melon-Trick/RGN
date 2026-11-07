@@ -201,6 +201,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.scenario = Scenario::regionalPassageClosure;
             else if (value == "regional-passage-joint")
                 settings.scenario = Scenario::regionalPassageJoint;
+            else if (value == "regional-passage-joint-brake")
+                settings.scenario = Scenario::regionalPassageJointBrake;
             else
                 accepted = false;
         } else if (option == "--capture") {

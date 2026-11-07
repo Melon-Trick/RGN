@@ -2928,6 +2928,57 @@ Le formateur épinglé et l'audit des douze fichiers C++ passent.
 .\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-joint','--simulation-delta','0.125','--frames','180'
 ```
 
+<a id="studio-regional-joint-brake"></a>
+
+### Freinage et reprise en créneau régional commun — T45
+
+Le scénario ferme les deux ports du deuxième passage pendant
+que les deux corps avancent. Les baux actifs gardent leur
+couverture physique. Le groupe prépare le freinage de chaque
+corps sur des copies privées, puis vérifie la séparation
+continue des trajectoires jusqu'au même instant d'arrêt.
+Avant de publier, il revérifie les observations et les baux
+actifs. Les vérifications de bail ajoutent deux lectures par
+corps, soit O(G) pour G corps et O(1) de mémoire supplémentaire,
+hors coût du fournisseur de couverture et des preuves physiques.
+
+Le premier reçu est volontairement retardé. Le conducteur
+garde les deux baux et la protection commune jusqu'au règlement.
+Les deux départs suivants utilisent les états arrêtés complets
+et leurs versions. Le calendrier demande alors un créneau commun,
+car un maintien intermédiaire modifierait la version d'un arrêt.
+Les ports alternatifs sont déclarés dans la scène. Le préfixe
+réglé et les destinations restent les mêmes. Le détour réutilise
+les crédits de navigation et de physique de l'épisode.
+[Fraichard et Asama](https://www.tandfonline.com/doi/abs/10.1163/1568553042674662) ·
+[OMPL](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Domaine | Arrêt (s) | Arrivée (s) | Pic régional (o) | Crédits navigation | Crédits physiques nominaux | Crédits de repli |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 7,125 | 11,125 | 53 760 | 1 061 626 | 2 107 | 71 |
+| Volume | 13,125 | 21,125 | 1 328 | 6 572 | 4 193 | 95 |
+
+Le pic régional inclut la résidence simultanée du détail et
+des fenêtres sous leur plafond commun. Les résumés et le
+scratch de transaction sont comptés séparément. Les refus de
+quota ou de bail actif périmé laissent les deux corps et les
+protections en place. Le rejeu des reçus n'ajoute aucun effet.
+Le scénario couvre un retrait topologique sous une couverture
+physique conservée. Une perte de cette couverture est qualifiée
+comme un refus de freinage conjoint avant effet.
+
+Les 70 tests ciblés passent sur Windows et Linux, dont les
+régressions de freinage local, de reprise sérialisée et de
+transfert simultané. Les quatre catégories T45 passent sous
+ASan et UBSan. Le desktop Windows/D3D11 et Linux/Xvfb confirme
+les deux arrêts et les deux arrivées dans chaque domaine.
+Le formatage et le nommage des neuf fichiers C++ modifiés passent.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-joint-brake','--simulation-delta','0.125','--frames','288'
+```
+
 <a id="studio-rolling-coordination"></a>
 
 ### Coordination par fenêtres successives — T41

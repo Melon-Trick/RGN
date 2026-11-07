@@ -266,7 +266,7 @@ struct Fixture {
     std::optional<MovementExecution> execution;
 };
 
-void jointRegional(bool supported, bool conflict = false) {
+void jointRegional(bool supported, bool conflict = false, bool brake = false) {
     ForceGroup group({2, 1, bytes, 12});
     Fixture first(supported, 1, nullptr, &group, body, owner, 0, conflict ? Vec3{0, 0, 2} : Vec3{});
     Fixture second(
@@ -398,10 +398,60 @@ void jointRegional(bool supported, bool conflict = false) {
         } else
             settle(second, right);
         settle(first, left);
+        if (brake && transferred && !transition) {
+            const auto beforeLeft = first.host.snapshot(), beforeRight = second.host.snapshot();
+            const auto leftEngagement = first.execution->engagement();
+            const auto rightEngagement = second.execution->engagement();
+            auto current = buildPopulation(beforeLeft, beforeRight);
+            require(leftEngagement && rightEngagement && current.population
+                        && beforeLeft.state.velocity != Vec3{}
+                        && beforeRight.state.velocity != Vec3{},
+                    "both regional bodies are engaged in the second window");
+            const std::array engagements{*leftEngagement, *rightEngagement};
+            first.execution->requestInterruption();
+            second.execution->requestInterruption();
+            const std::array stop{ForceGroupCommand{first.next(), 0, 1e-7},
+                                  ForceGroupCommand{second.next(), 1, 1e-7}};
+            const auto leftBytes = first.execution->regionalResidentBytes();
+            const auto rightBytes = second.execution->regionalResidentBytes();
+            const auto unchanged = [&] {
+                return force_detail::sameObservation(first.host.snapshot(), beforeLeft)
+                       && force_detail::sameObservation(second.host.snapshot(), beforeRight)
+                       && first.host.latestReceipt()->sequence == left.sequence()
+                       && second.host.latestReceipt()->sequence == right.sequence()
+                       && first.execution->regionalResidentBytes() == leftBytes
+                       && second.execution->regionalResidentBytes() == rightBytes;
+            };
+            second.coverage.secondCurrent = false;
+            const auto refused =
+                group.stopEarly(stop, engagements, *current.population, 1, scratch, first.physics);
+            require(refused.movement == MovementStatus::stale && unchanged(),
+                    "a stale active lease on one body rejects both stops before any effect");
+            second.coverage.secondCurrent = true;
+            require(
+                group.stopEarly(stop, engagements, *current.population, 1, scratch, first.physics)
+                        .issue
+                    == ExecutionIssue::none,
+                "retry with current coverage publishes the two verified stops");
+            const auto afterLeft = first.host.snapshot(), afterRight = second.host.snapshot();
+            require(
+                group.stopEarly(stop, engagements, *current.population, 1, scratch, first.physics)
+                            .issue
+                        == ExecutionIssue::none
+                    && force_detail::sameObservation(first.host.snapshot(), afterLeft)
+                    && force_detail::sameObservation(second.host.snapshot(), afterRight),
+                "replayed stop receipts never apply a second physical effect");
+            settle(first, stop[0].command);
+            settle(second, stop[1].command);
+            require(!first.execution->regionalResidentBytes()
+                        && !second.execution->regionalResidentBytes(),
+                    "each confirmed stop returns its regional lease");
+            return;
+        }
         if (first.execution->arrival() && second.execution->arrival())
             break;
     }
-    require(transferred && first.execution->arrival() && second.execution->arrival()
+    require(!brake && transferred && first.execution->arrival() && second.execution->arrival()
                 && first.host.snapshot().time == 2 * phaseDuration
                 && second.host.snapshot().time == first.host.snapshot().time
                 && first.execution->regionalResidentBytes() == 0
@@ -1550,6 +1600,99 @@ void compareJointCourses(rgn::studio::SceneDomain domain) {
             "shared regional detail and windows stay bounded across route lengths");
 }
 
+void jointBrakeCourse(rgn::studio::SceneDomain domain, bool quota = false) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto demo = regionalPassageSettings(domain, true);
+    if (quota)
+        demo.fallbackWork = 5; // Only the two-body receipt reserve is available.
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    auto coordination = defaultCoordinationSettings();
+    coordination.simultaneous = true;
+    coordination.population.horizon = demo.phaseDuration;
+    RegionalPassage journey(
+        scene, demo, coordination, RegionalPassageDelivery::closeJointPort, memory);
+    bool pending{};
+    const auto frameLimit = static_cast<std::size_t>(
+        (4 * demo.phaseDuration + demo.maximumBrakeDuration) / demo.physicalStep * demo.passages);
+    for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        const auto before = journey.passageReport();
+        journey.frame(demo.physicalStep);
+        const auto report = journey.passageReport();
+        require(report.observations[0].time == report.observations[1].time
+                    && report.regionalBytes <= demo.maximumRegionalBytes,
+                "joint braking and recovery respect a common clock and regional quota");
+        if (report.lastStop == ExecutionReceiptStatus::unknown) {
+            pending = true;
+            require(report.protectedHold && report.residentBytes > 0
+                        && report.residentBytes == before.residentBytes
+                        && report.detailBytes == before.detailBytes && !report.recoveryStops
+                        && report.completedPassages == demo.faultPassage,
+                    "both regional leases remain until the delayed stop receipt settles");
+            for (std::size_t member = 0; member < report.observations.size(); ++member)
+                require(before.observations[member].state.velocity != Vec3{}
+                            && report.observations[member].state.velocity == Vec3{}
+                            && report.observations[member].time
+                                   == before.observations[member].time + demo.maximumBrakeDuration,
+                        "each body brakes from actual motion to a common observed stop");
+        }
+        if (report.recoveryStops && !before.recoveryStops) {
+            require(!report.protectedHold && report.lastStop == ExecutionReceiptStatus::applied,
+                    "confirmed stops release the joint slot before reopening planning");
+            for (std::size_t member = 0; member < report.observations.size(); ++member)
+                require(force_detail::sameObservation((*report.recoveryStops)[member],
+                                                      report.observations[member]),
+                        "replanning uses the complete confirmed observation of each body");
+        }
+        if (quota && report.phase == JourneyPhase::failed) {
+            require(report.problem.movement == MovementStatus::workLimit && !pending
+                        && !report.recoveryStops && report.protectedHold
+                        && report.residentBytes > 0,
+                    "braking quota refusal preserves both active leases and protection");
+            for (std::size_t member = 0; member < report.observations.size(); ++member)
+                require(force_detail::sameObservation(before.observations[member],
+                                                      report.observations[member]),
+                        "braking quota refusal produces no physical effect");
+            return;
+        }
+        if (journey.finished() || report.phase == JourneyPhase::failed)
+            break;
+    }
+    const auto report = journey.passageReport();
+    if (!journey.finished())
+        std::fprintf(stderr,
+                     "joint brake phase=%u issue=%u movement=%u refusal=%u time=%g\n",
+                     unsigned(report.phase),
+                     unsigned(report.problem.issue),
+                     unsigned(report.problem.movement),
+                     unsigned(report.problem.refusal),
+                     report.observations[0].time);
+    require(!quota && journey.finished() && pending && report.recoveryStops
+                && report.unknownReceipts == 1 && !report.protectedHold && !report.regionalBytes
+                && report.simultaneousPassages == demo.passages
+                && report.fallbackWork <= demo.fallbackWork,
+            "finish the complete course under the original budgets after both confirmed stops");
+    for (std::size_t member = 0; member < demo.lanes.size(); ++member)
+        require(report.arrivals[member] && !report.observations[member].owner
+                    && report.observations[member].state.position
+                           == demo.lanes[member].goal
+                                  + demo.passageStride * static_cast<double>(demo.passages - 1),
+                "the replacement routes reach the original destinations");
+    std::printf("joint brake stop=%g arrival=%g regional=%zu nav=%llu host=%llu fallback=%llu\n",
+                report.recoveryStops->front().time,
+                report.observations[0].time,
+                report.peakRegionalBytes,
+                static_cast<unsigned long long>(report.navigationWork),
+                static_cast<unsigned long long>(report.physicalWork),
+                static_cast<unsigned long long>(report.fallbackWork));
+}
+
 void groundCourse(std::string_view category) {
     using namespace rgn::studio;
     const auto run = [](std::size_t count, RegionalPassageDelivery delivery, bool quota = false) {
@@ -2035,6 +2178,14 @@ int main(int argc, char** argv) {
             (void)jointCourse(rgn::studio::SceneDomain::ground, 2, false);
         else if (name == "joint-course-quota")
             (void)jointCourse(rgn::studio::SceneDomain::ground, 2, true, true);
+        else if (name == "joint-brake-ground")
+            jointBrakeCourse(rgn::studio::SceneDomain::ground);
+        else if (name == "joint-brake-volume")
+            jointBrakeCourse(rgn::studio::SceneDomain::volume);
+        else if (name == "joint-brake-quota")
+            jointBrakeCourse(rgn::studio::SceneDomain::ground, true);
+        else if (name == "joint-brake-coverage")
+            jointRegional(false, false, true);
         else if (name == "passage-fallback")
             passageFallback(false);
         else if (name == "passage-fallback-refused")

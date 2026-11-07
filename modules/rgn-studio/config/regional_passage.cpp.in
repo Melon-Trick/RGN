@@ -38,9 +38,11 @@ RegionalPassageSettings regionalPassageSettings(SceneDomain domain, bool paralle
         settings.passages = @passage_parallel_passages@;
         settings.faultPassage = @passage_parallel_faultPassage@;
         settings.exchangeLanes = false;
-        for (std::size_t i = 0; i < spawns.size(); ++i)
-            settings.lanes[i] = {spawns[i], spawns[i] + settings.passageStride * .5,
-                                 spawns[i] + settings.passageStride};
+        for (std::size_t i = 0; i < spawns.size(); ++i) {
+            const auto frontier = spawns[i] + settings.passageStride * .5;
+            settings.lanes[i] = {spawns[i], frontier, spawns[i] + settings.passageStride,
+                                 frontier + Vec3@passage_parallel_alternate@};
+        }
     }
     return settings;
 }

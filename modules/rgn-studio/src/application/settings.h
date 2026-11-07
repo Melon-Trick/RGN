@@ -25,14 +25,16 @@ enum class Scenario {
     regionalPassageRevoked,
     regionalPassageBrake,
     regionalPassageClosure,
-    regionalPassageJoint
+    regionalPassageJoint,
+    regionalPassageJointBrake
 };
 constexpr bool isRegionalPassage(Scenario scenario) noexcept {
     return scenario == Scenario::regionalPassage || scenario == Scenario::regionalPassageUnknown
            || scenario == Scenario::regionalPassageRevoked
            || scenario == Scenario::regionalPassageBrake
            || scenario == Scenario::regionalPassageClosure
-           || scenario == Scenario::regionalPassageJoint;
+           || scenario == Scenario::regionalPassageJoint
+           || scenario == Scenario::regionalPassageJointBrake;
 }
 struct Settings {
     int width{};

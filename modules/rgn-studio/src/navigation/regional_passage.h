@@ -10,7 +10,8 @@ enum class RegionalPassageDelivery {
     revokeBeforeTransfer,
     exhaustDuringPassage,
     closePort,
-    invalidateRecovery
+    invalidateRecovery,
+    closeJointPort
 };
 
 struct RegionalPassageReport : RegionalPassageInspection {

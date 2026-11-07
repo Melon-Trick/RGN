@@ -233,6 +233,8 @@ int main() {
             {"--domain", "ground", "--scenario", "regional-passage-closure", "--frames", "256"})
         || !accepts(
             {"--domain", "ground", "--scenario", "regional-passage-joint", "--frames", "256"})
+        || !accepts(
+            {"--domain", "volume", "--scenario", "regional-passage-joint-brake", "--frames", "256"})
         || !refuses({"--domain", "mixed", "--scenario", "regional-passage", "--frames", "180"})
         || !refuses({"--domain",
                      "volume",

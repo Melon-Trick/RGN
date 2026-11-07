@@ -163,6 +163,8 @@ La [reprise après fermeture d'un passage](docs/studio.md#studio-regional-closur
 confirme les deux arrêts avant de prendre un détour en Ground ou Volume.
 Le [calendrier régional simultané](docs/studio.md#studio-regional-joint-transaction)
 choisit un créneau commun sous preuve de séparation et charge le détail sous quota.
+Le [freinage dans ce créneau](docs/studio.md#studio-regional-joint-brake)
+vérifie la séparation jusqu'aux deux arrêts, puis reprend vers les mêmes buts.
 Les fenêtres et le détail sont rendus après les reçus, sous un plafond commun.
 Les mesures séparent la résidence des crédits de construction, dont la
 croissance sur des scènes plus grandes reste à traiter.

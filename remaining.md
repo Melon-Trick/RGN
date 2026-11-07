@@ -555,7 +555,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [transaction conjointe T44](docs/studio.md#studio-regional-joint-transaction)
   exerce le calendrier régional simultané sur deux et huit passages
   Ground et Volume, avec retour à l'ordre individuel en cas de conflit.
-  Le freinage conjoint pendant le créneau régional reste ouvert.
+  Le [freinage régional T45](docs/studio.md#studio-regional-joint-brake)
+  qualifie l'arrêt des deux corps pendant le créneau commun, le
+  règlement des baux et la reprise depuis les deux états observés.
   L'échelle multi-agent,
   le monde hôte dynamique et les objectifs de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

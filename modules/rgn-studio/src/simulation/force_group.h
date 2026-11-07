@@ -383,6 +383,20 @@ private:
                && !state.regionalBoundary;
     }
 
+    static ExecutionProblem
+    checkBrakeWindow(const ForceHost& host, bool regional, double duration) noexcept {
+        const auto window =
+            host.state_.active ? host.state_.active->regionalRevision() : std::nullopt;
+        if (window.has_value() != regional)
+            return unsupported();
+        if (!window)
+            return {};
+        if (!host.regionalAvailable() || duration > host.regional_->maximumBrakeDuration)
+            return unsupported();
+        return host.regional_->coverage.current(*window) ? ExecutionProblem{}
+                                                         : failure(MovementStatus::stale);
+    }
+
     static bool regionalPair(const ForceHost& waiting, const ForceHost& moving) noexcept {
         return &waiting != &moving && waiting.identity_.value != moving.identity_.value
                && waiting.coordination_ && waiting.coordination_ == moving.coordination_
@@ -407,12 +421,15 @@ private:
             return problem;
         const auto& first = commands.front().command;
         const bool starting = first.kind() == MovementCommandKind::begin;
-        const bool regional = first.regionalRevision().has_value();
+        const auto& active = hosts_.front()->state_.active;
+        const bool regional = brake ? (active ? active->regionalRevision().has_value()
+                                              : lastMode_ == Mode::earlyStop && lastRegional_)
+                                    : first.regionalRevision().has_value();
         const bool entering =
             starting || (regional && first.kind() == MovementCommandKind::transition);
         const bool mixed = !entering && !brake && population;
         const auto mode = brake ? Mode::earlyStop : mixed ? Mode::mixed : Mode::nominal;
-        if (regional && (brake || continuation || mixed))
+        if (regional && (continuation || mixed))
             return unsupported();
         if (brake ? first.kind() != MovementCommandKind::interrupt
                         || brake->engagements.size() != commands.size()
@@ -449,7 +466,7 @@ private:
                               && command.end() == step->end)
                                  || (kind == MovementCommandKind::interrupt && continuation);
             if (!fits || (!regional && !command.releasesAtPhaseEnd())
-                || command.regionalRevision().has_value() != regional
+                || command.regionalRevision().has_value() != (regional && !brake)
                 || command.candidate().request().duration != duration || command.coordination())
                 return {ExecutionIssue::invalidInput};
             const auto& request = command.candidate().request();
@@ -500,6 +517,11 @@ private:
                 const auto& host = *hosts_[i];
                 if (!matches(host, command, clock, step, mixed))
                     return {ExecutionIssue::staleObservation};
+                if (brake) {
+                    const auto problem = checkBrakeWindow(host, regional, brake->duration);
+                    if (problem.issue != ExecutionIssue::none)
+                        return problem;
+                }
                 if (mixed)
                     checkedVersions.push_back(host.state_.version);
                 auto& shadow = staged.emplace_back(host);
@@ -542,8 +564,10 @@ private:
                 if ((mixed && hosts_[i]->state_.version != checkedVersions[i])
                     || !matches(*hosts_[i], commands[i].command, clock, step, mixed))
                     return {ExecutionIssue::staleObservation};
-                if (regional) {
-                    const auto problem = hosts_[i]->regionalCommandProblem(commands[i].command);
+                if (brake || regional) {
+                    const auto problem =
+                        brake ? checkBrakeWindow(*hosts_[i], regional, brake->duration)
+                              : hosts_[i]->regionalCommandProblem(commands[i].command);
                     if (problem.issue != ExecutionIssue::none)
                         return problem;
                 }
@@ -552,6 +576,7 @@ private:
                 publish(*hosts_[i], staged[i]);
             lastStep_ = step;
             lastMode_ = mode;
+            lastRegional_ = regional;
             return {};
         } catch (const std::bad_alloc&) {
             return failure(MovementStatus::memoryLimit);
@@ -1040,5 +1065,6 @@ private:
     ForceCoordination* regionalCoordination_{};
     std::optional<ForceGroupStep> lastStep_;
     Mode lastMode_{Mode::nominal};
+    bool lastRegional_{};
 };
 } // namespace rgn::studio::simulation
