@@ -574,14 +574,17 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.backend-${category}" PROPERTIES TIMEOUT "${RGN_BACKEND_TEST_TIMEOUT}")
     endforeach()
     # Some native contracts use the development ForceHost directly. Build its
-    # optional player hooks once per fixture variant, never into the SDK.
-    set(studioForceSources ../rgn-studio/src/simulation/player_input.cpp
+    # scene index and player hooks once per fixture variant, outside the SDK.
+    set(studioForceRoot "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
+    set(studioForceSources ../rgn-studio/src/scene/box_index.cpp
+        ../rgn-studio/src/simulation/player_input.cpp
         ../rgn-studio/src/simulation/force_player_input.cpp)
     set(studioForceTests coordination-group coordination-permits execution movement-graph
         navigation navigation-following navigation-session navigation-smoothing neighbor
         path-following phase phase-policy sequence smoothing steering steering-execution
         steering-range steering-realization)
     add_library(rgn.test-studio-force STATIC ${studioForceSources})
+    target_include_directories(rgn.test-studio-force PRIVATE "${studioForceRoot}")
     target_link_libraries(rgn.test-studio-force PRIVATE RGN::Kernel)
     foreach(suite IN LISTS studioForceTests)
         target_link_libraries(rgn.${suite}-contracts PRIVATE rgn.test-studio-force)
@@ -596,7 +599,7 @@ if(BUILD_TESTING)
         target_compile_options(rgn.sanitized-kernel PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         add_library(rgn.sanitized-studio-force OBJECT EXCLUDE_FROM_ALL ${studioForceSources})
         target_compile_features(rgn.sanitized-studio-force PRIVATE cxx_std_20)
-        target_include_directories(rgn.sanitized-studio-force PRIVATE include)
+        target_include_directories(rgn.sanitized-studio-force PRIVATE include "${studioForceRoot}")
         target_compile_options(rgn.sanitized-studio-force PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         add_executable(rgn.backend-sanitized EXCLUDE_FROM_ALL tests/recast_backend_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
