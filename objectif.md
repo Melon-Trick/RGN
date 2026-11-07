@@ -5,49 +5,49 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T50 — Qualifier trois agents dans le pilote Studio
+## Tâche courante — T51 — Admettre un sous-groupe sous quota
 
 ### Contexte et exigences
 
-Le [calendrier du noyau](docs/kernel.md#coordination-slot-search)
-et les transactions de groupe ont des capacités explicites.
-Le [pilote Studio](docs/studio.md#studio-rolling-coordination)
-qualifie la progression et les reçus sur deux corps.
-U02 et U07 demandent un moteur multi-agent sous quotas.
-Les limites au-delà de la paire doivent être démontrées avec
-l'hôte physique et ses reçus.
+[T50](docs/studio.md#studio-three-agent-coordination) qualifie
+trois corps avec les reçus individuels et un calendrier partagé.
+Le calendrier actuel propose un maintien, un seul membre ou
+tous les membres encore actifs. Si un seul conflit empêche
+l'avance commune, deux membres compatibles peuvent attendre
+inutilement. U02 et U07 demandent de préserver le travail,
+la mémoire et la séparation dans ces situations.
 
-### P01 — Mesurer la composition au-delà de la paire
+### P01 — Comparer les sous-groupes avec les créneaux existants
 
-Exercer trois agents avec les contrats actuels de routes,
-créneaux, contrôle continu et règlement. Conserver l'autorité
-de chaque corps, la même horloge de groupe et les budgets.
-Réutiliser les vues du calendrier et la transaction physique
-existante. Séparer la cardinalité du pilote de la présentation
-des deux scènes actuelles.
+Exercer un créneau où deux des trois membres peuvent avancer
+et où le dernier doit rester en place. La preuve traite aussi
+le maintien, sur la même horloge et avant tout effet. Le
+calendrier garde l'identité des membres choisis jusqu'aux
+reçus. Garder les propositions existantes comme référence
+et borner le travail d'énumération supplémentaire.
 
-Comparer un conducteur paramétré à trois pilotes de paire.
-La décomposition en paires ne garantit pas l'admission commune.
-Les créneaux et les transitions ne s'engagent qu'après une
-preuve compatible avec le groupe. Borner explicitement le
-scratch et distinguer les refus physiques des quotas.
-[Silver](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+Comparer une sélection explicite de sous-groupes à l'énumération
+exhaustive des ensembles et à l'ordre individuel. La première
+peut borner le nombre d'essais mais dépend de ses propositions.
+L'exhaustivité croît avec la cardinalité et doit avoir un
+plafond explicite. L'ordre individuel peut allonger un trajet
+bien qu'un sous-groupe soit compatible.
+[Standley](https://ojs.aaai.org/index.php/AAAI/article/view/7564) ·
 [Li et al.](https://arxiv.org/abs/2005.07371) ·
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ### Critères de fin
 
-1. Exécuter et observer trois corps au sol et en vol sur des
-   routes déclarées, avec séparation continue et une seule horloge.
-2. Exercer une contention qui demande un créneau ordonné et un
-   refus avant effet sur une transaction non admissible.
-3. Régler des reçus individuels sans perdre le préfixe ni autoriser
-   une avance sous un reçu inconnu. Vérifier la restitution.
-4. Mesurer le travail et la mémoire. Rejouer les scénarios à deux
-   agents directement concernés par la composition.
+1. Décoder les membres du créneau choisi sous la bonne révision.
+2. Qualifier un sous-groupe au sol ou en vol avec le maintien
+   observé du troisième corps et une arrivée confirmée.
+3. Exercer le conflit résiduel, la révision périmée, le quota
+   et le reçu différé sans publier de mouvement non admis.
+4. Comparer le travail, la mémoire et les créneaux à la
+   référence T50. Rejouer les contrats du calendrier et du pilote.
 
 ### Prochaine action
 
-Auditer la frontière entre les tableaux à deux entrées du
-pilote et les vues sous quota du noyau. Identifier le point
-d'entrée physique réutilisable en Ground et Volume.
+Auditer le codage des actions et les limites du calendrier.
+Construire un corpus où le choix du sous-groupe change
+l'admission ou la durée, puis mesurer le coût des propositions.
