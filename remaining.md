@@ -503,8 +503,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   de performance du produit et l'admission conjointe à cette échelle
   restent ouverts. Le [transfert T30a](docs/kernel.md#coordinated-regional-transfer)
   lie les permis régional et coordonné au même reçu et conserve
-  les fenêtres jusqu'au règlement. L'ordre de passage entre deux
-  corps et la preuve physique des pairs restent à exercer.
+  les fenêtres jusqu'au règlement. Le [goulet T30b](docs/kernel.md#coordinated-regional-passage)
+  sélectionne un ordre physiquement admissible pour deux corps,
+  confirme leurs arrivées et règle un reçu inconnu ou un retrait.
+  Le raccord du simulateur de forces et l'échelle restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

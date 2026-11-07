@@ -1,7 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/motion/coordination.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/coordination_permit.h>
 #include <rgn/navigation/navigation.h>
+#include <rgn/planning/coordination_schedule.h>
 #include <rgn/planning/regional_movement.h>
 #include "support/tracking_resource.h"
 #include <algorithm>
@@ -150,9 +152,10 @@ RegionalMovementRequest request(bool open = true) {
 }
 
 NavigationBuild plan(RegionalMovementWindow window,
-                     World& world,
+                     MovementWorld& world,
                      WorkBudget& work,
-                     std::pmr::memory_resource& memory) {
+                     std::pmr::memory_resource& memory,
+                     MovementBody actor = body) {
     const NavigationSettings settings{std::string(searchAlgorithms::aStar),
                                       {64, 256, bytes},
                                       {4096, 1e-10, 1e-10},
@@ -167,7 +170,7 @@ NavigationBuild plan(RegionalMovementWindow window,
     SearchRegistry registry;
     return NavigationBuilder()
         .configuration(*configuration.configuration)
-        .body(body, world)
+        .body(actor, world)
         .search(registry)
         .buildRegional(std::move(window), work, memory);
 }
@@ -819,6 +822,591 @@ void coordinatedTransfer(CoordinatedTransfer scenario) {
                 sizeof(CoordinationPermitRegistration));
 }
 
+constexpr std::size_t passageMembers = 2;
+constexpr double passageDuration = 4, passageSpeedBound = 8, bodyHalf = .125;
+constexpr SourceRevision passageFrame{41, 1}, passageWorldRevision{42, 1};
+const MovementChecks passageChecks{4096, 1e-10, 1e-10};
+
+struct CrossingLane {
+    std::array<MovementState, 3> anchors;
+    Aabb bounds;
+};
+
+Aabb passageBox(Vec3 minimum, Vec3 maximum) {
+    return *Aabb::fromCorners(minimum, maximum);
+}
+
+std::array<CrossingLane, passageMembers> crossingLanes(bool swapped) {
+    const auto point = [](double x, double z) { return MovementState{{x, .5, z}, {}, {}, 7}; };
+    std::array lanes{CrossingLane{{point(-3, 0), point(-2, 0), point(.25, 0)},
+                                  passageBox({-3.5, 0, -.5}, {.75, 1, .5})},
+                     CrossingLane{{point(0, -9), point(0, -8), point(0, 1)},
+                                  passageBox({-.5, 0, -9.5}, {.5, 1, 1.5})}};
+    if (swapped)
+        std::swap(lanes[0], lanes[1]);
+    return lanes;
+}
+
+class PassageWorld final : public MovementWorld {
+public:
+    explicit PassageWorld(bool swapped) : lanes(crossingLanes(swapped)) {}
+    const std::array<CrossingLane, passageMembers> lanes;
+    SourceRevision revision() const noexcept override {
+        return passageWorldRevision;
+    }
+    Vec3 gravity() const noexcept override {
+        return {};
+    }
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& trajectory,
+                               WorkContext& context) override {
+        const auto finish = [&](MovementStatus status, MovementRefusal refusal) {
+            return MovementBodyCheck{status, refusal, MovementCoverage::wholeMovement, revision()};
+        };
+        if (!context.work.consume(1))
+            return finish(MovementStatus::workLimit, MovementRefusal::none);
+        const auto& request = candidate.request();
+        if (!request.body.value || request.body.value > lanes.size() || request.initial.support
+            || request.terminal.support)
+            return finish(MovementStatus::unsupported, MovementRefusal::capability);
+        const auto swept = trajectory.bounds(0, trajectory.duration());
+        if (swept.status != MovementStatus::ready)
+            return finish(swept.status, MovementRefusal::none);
+        constexpr Vec3 half{bodyHalf, bodyHalf, bodyHalf};
+        const auto& lane = lanes[request.body.value - 1].bounds;
+        return swept.bounds
+                       && lane.classify(swept.bounds->minimum() - half) == PointRelation::inside
+                       && lane.classify(swept.bounds->maximum() + half) == PointRelation::inside
+                   ? finish(MovementStatus::ready, MovementRefusal::none)
+                   : finish(MovementStatus::refused, MovementRefusal::collision);
+    }
+};
+
+class PassageRegions final : public RegionalMovementProvider {
+public:
+    explicit PassageRegions(const PassageWorld& world) : world_(world) {}
+    static SourceRevision region(std::size_t member, std::size_t anchorIndex) noexcept {
+        return {50 + member * 3 + anchorIndex, 1};
+    }
+    RegionalMovementLoad
+    load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) override {
+        if (!work.consume(1))
+            return {Status::workLimit, {}};
+        const auto index = revision.identity - region(0, 0).identity;
+        if (index >= world_.lanes.size() * 3 || revision.revision != 1)
+            return {Status::stale, {}};
+        const auto& lane = world_.lanes[index / 3];
+        auto slot = std::ranges::find(live_, nullptr);
+        require(slot != live_.end(), "only two windows per crossing body");
+        auto source = std::allocate_shared<Region>(std::pmr::polymorphic_allocator<Region>(&memory),
+                                                   revision,
+                                                   lane.anchors[index % 3],
+                                                   *slot,
+                                                   false);
+        return {Status::ready, LoadedMovementRegion{std::move(source), lane.bounds}};
+    }
+
+private:
+    const PassageWorld& world_;
+    std::array<Region*, passageMembers * 4> live_{};
+};
+
+struct PassageTrace final : MovementTrajectory {
+    const MovementModel& model;
+    const MovementCandidate& candidate;
+    WorkContext& context;
+    PassageTrace(const MovementModel& model,
+                 const MovementCandidate& candidate,
+                 WorkContext& context)
+        : model(model), candidate(candidate), context(context) {}
+    double duration() const noexcept override {
+        return candidate.request().duration;
+    }
+    MovementSampleResult sample(double time) override {
+        return model.sample(candidate, time, context);
+    }
+    MovementBoundsResult bounds(double begin, double end) override {
+        return model.bounds(candidate, begin, end, context);
+    }
+};
+
+using PassageObservations = std::array<MovementObservation, passageMembers>;
+using PassageCandidates = std::array<const MovementCandidate*, passageMembers>;
+
+struct PassageProof {
+    PassageWorld& world;
+    const MovementModel& model;
+
+    MovementPreparation hold(const MovementObservation& before, WorkContext& context) const {
+        require(before.state.velocity == Vec3{}, "the declared hold starts at rest");
+        return prepareMovement(model,
+                               {before.state, before.state, before.body, passageDuration},
+                               world,
+                               passageChecks,
+                               context.work,
+                               context.memory);
+    }
+
+    MovementBodyCheck verify(const PassageObservations& before,
+                             const PassageCandidates& candidates,
+                             SourceRevision snapshot,
+                             WorkContext& context) const {
+        constexpr Vec3 half{bodyHalf, bodyHalf, bodyHalf};
+        const auto observation = [&](std::size_t member) {
+            const auto center = before[member].state.position;
+            return NeighborObservation{before[member],
+                                       passageBox(center - half, center + half),
+                                       NeighborKnowledge::linearVelocity,
+                                       {}};
+        };
+        const std::array neighbors{observation(0), observation(1)};
+        const double time = before.front().time;
+        auto source = NeighborPopulationBuilder().observations(neighbors).build(
+            {snapshot, passageFrame, time, time, passageBox({-64, -64, -64}, {64, 64, 64})},
+            {passageMembers, passageMembers, bytes},
+            context.work,
+            context.memory);
+        require(source.status == NeighborStatus::ready, "complete observed pair is published");
+        auto population = AvoidancePopulation::prepare(
+            source.source,
+            {passageDuration, passageSpeedBound, .25, .125, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
+            context.work);
+        require(population.population.has_value(), "prepare bounded pair");
+        PassageTrace first(model, *candidates[0], context), second(model, *candidates[1], context);
+        const std::array phases{CoordinatedPhase{0, before[0], *candidates[0], first, 1e-9},
+                                CoordinatedPhase{1, before[1], *candidates[1], second, 1e-9}};
+        return verifyCoordinatedPhases(*population.population, phases, {2, 1, bytes, 12}, context);
+    }
+};
+
+class PassageSchedule final : public CoordinationScheduleWorld {
+public:
+    PassageSchedule(const PassageProof& proof, PassageCandidates programs)
+        : proof_(proof), programs_(programs) {}
+    SourceRevision revision() const noexcept override {
+        return {61, 1};
+    }
+    Status exhaustionStatus() const noexcept override {
+        return Status::ready;
+    }
+    CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
+        PassageObservations before;
+        PassageCandidates candidates;
+        std::array<std::optional<MovementCandidate>, passageMembers> holds;
+        for (std::size_t member = 0; member < passageMembers; ++member) {
+            const auto& request = programs_[member]->request();
+            before[member] = {request.body,
+                              proof_.world.revision(),
+                              1,
+                              slot.begin,
+                              slot.progress[member] ? request.terminal : request.initial,
+                              {}};
+            if (slot.movingMember == member) {
+                candidates[member] = programs_[member];
+                continue;
+            }
+            auto hold = proof_.hold(before[member], context);
+            require(hold.status == MovementStatus::ready && hold.candidate,
+                    "verify the waiting actor's complete slot");
+            holds[member] = std::move(hold.candidate);
+            candidates[member] = &*holds[member];
+        }
+        const auto result = proof_.verify(before, candidates, {62, ++samples_}, context);
+        if (result.status == MovementStatus::refused
+            || (result.status == MovementStatus::unsupported
+                && result.refusal == MovementRefusal::coverage))
+            return {Status::ready, false};
+        require(result.status == MovementStatus::ready, "serial slot proof has complete inputs");
+        return {Status::ready, true};
+    }
+
+private:
+    const PassageProof& proof_;
+    PassageCandidates programs_;
+    std::uint64_t samples_{};
+};
+
+struct PassageMember {
+    std::optional<MovementExecution> execution;
+    std::optional<MovementCandidate> incoming;
+    CoordinationPermitRegistration registration;
+    MovementObservation observed;
+    const SourceRevision owner, regionalPermit, incomingWindow;
+
+    PassageMember(std::size_t index, MovementState spawn)
+        : registration(70 + index), observed{{index + 1}, passageWorldRevision, 1, 0, spawn, {}},
+          owner{72 + index, 1}, regionalPermit{74 + index, 1}, incomingWindow{76 + index, 2} {}
+};
+
+enum class PassageOutcome {
+    nominal,
+    unknown,
+    revoked
+};
+
+class PassageRun {
+public:
+    explicit PassageRun(bool swapped)
+        : world_(swapped), regions_(world_), model_(movement()), proof_{world_, *model_},
+          actors_{PassageMember(0, world_.lanes[0].anchors.front()),
+                  PassageMember(1, world_.lanes[1].anchors.front())} {
+        for (std::size_t i = 0; i < actors_.size(); ++i) {
+            auto& actor = actors_[i];
+            auto outgoing = prepare(i, 0);
+            auto incoming = prepare(i, 1);
+            actor.incoming = incoming->prepared()->phases().front().candidate;
+            require(outgoing->execution(actor.execution, actor.owner)
+                        && incoming->stageCoordinatedRegional(
+                               *actor.execution, actor.regionalPermit, bytes)
+                               == MovementStatus::ready,
+                    "compose both regional plans with the public builder");
+        }
+        resident_ = residence();
+    }
+
+    void run(std::size_t expectedFirst, PassageOutcome outcome) {
+        const auto order = chooseOrder();
+        require(order[0] == expectedFirst && order[1] != expectedFirst,
+                "geometry, not insertion order, chooses the only viable pair of slots");
+        for (const auto member : order) {
+            require(admissionAvailable(),
+                    "only settled passages can advance the next schedule slot");
+            drive(member, member == order[0] ? outcome : PassageOutcome::nominal);
+        }
+        double settledAt = 0;
+        for (const auto member : order) {
+            const auto& actor = actors_[member];
+            if (member == order[0] && outcome == PassageOutcome::revoked) {
+                settledAt += passageDuration;
+                const auto stop = actor.execution->stopped();
+                require(stop && stop->time == settledAt
+                            && stop->state == world_.lanes[member].anchors[1]
+                            && actor.observed.state == stop->state,
+                        "revoked passage settles at the already verified resting frontier");
+            } else {
+                settledAt += 2 * passageDuration;
+                const auto arrival = actor.execution->arrival();
+                require(arrival && arrival->time == settledAt
+                            && arrival->state == world_.lanes[member].anchors.back()
+                            && actor.observed.state == arrival->state,
+                        "arrival is physically observed at the declared destination");
+            }
+            require(!actor.observed.owner, "no host owner survives settlement");
+        }
+        require(residence() == 0 && proofMemory_.live == 0 && slotMemory_.live == 0,
+                "all windows and proof workspaces have been returned");
+        std::printf(
+            "regional-passage first=%zu outcome=%u selection=%llu proof=%llu registry=%llu "
+            "windows=%zu proof-peak=%zu slot-peak=%zu registration=%zu navigation=%llu physical=%llu\n",
+            order[0],
+            static_cast<unsigned>(outcome),
+            static_cast<unsigned long long>(slotWork_.used()),
+            static_cast<unsigned long long>(proofWork_.used()),
+            static_cast<unsigned long long>(registrationWork_.used()),
+            resident_,
+            proofMemory_.peak,
+            slotMemory_.peak,
+            actors_.size() * sizeof(CoordinationPermitRegistration),
+            static_cast<unsigned long long>(navigationWork_.used()),
+            static_cast<unsigned long long>(physicalWork_.used()));
+    }
+
+private:
+    static std::shared_ptr<const MovementModel> movement() {
+        auto built =
+            MovementBuilder()
+                .kinematics({passageSpeedBound, 8, 10, passageDuration}, MovementMetric::spatial)
+                .objective({1, 0, 0})
+                .contacts(MovementContact::endpointSupport, EndpointSupport::forbidden)
+                .velocityTransfer(std::nullopt)
+                .controlAcceleration(std::nullopt)
+                .build({64, 1});
+        require(bool(built.model), "host defines its force-free motion and hold");
+        return std::move(built.model);
+    }
+
+    std::unique_ptr<NavigationPlan> prepare(std::size_t member, std::size_t leg) {
+        const auto& actor = actors_[member];
+        const RegionalMovementRequest request{
+            {regions_.region(member, leg), {0}},
+            {regions_.region(member, leg + 1), {0}},
+            RegionalMovementPort{{0}, {0}, model_, passageDuration},
+            actor.observed.body,
+            {actor.incomingWindow.identity, leg + 1}};
+        auto loaded = RegionalMovementWindow::build(
+            regions_, request, bytes, navigationWork_, navigationMemory_);
+        require(loaded.status == Status::ready && loaded.window, "load both declared regions");
+        auto built = plan(std::move(*loaded.window),
+                          world_,
+                          navigationWork_,
+                          navigationMemory_,
+                          actor.observed.body);
+        require(built.plan && built.plan->advance(32).phase == NavigationPhase::ready
+                    && built.plan->prepared()->phases().size() == 1,
+                "regional plan has one actually prepared port phase");
+        return std::move(built.plan);
+    }
+
+    PassageObservations observe() const {
+        return {actors_[0].observed, actors_[1].observed};
+    }
+    bool admissionAvailable() const {
+        return std::ranges::none_of(actors_, [](const auto& actor) {
+            return actor.execution->pending() || actor.registration.protectedUntil();
+        });
+    }
+    std::size_t residence() const {
+        return actors_[0].execution->regionalResidentBytes()
+               + actors_[1].execution->regionalResidentBytes();
+    }
+
+    std::array<std::size_t, passageMembers> chooseOrder() {
+        const PassageCandidates programs{&*actors_[0].incoming, &*actors_[1].incoming};
+        auto before = observe();
+        for (std::size_t i = 0; i < passageMembers; ++i)
+            before[i].state = programs[i]->request().initial;
+        WorkContext context{slotWork_, slotMemory_};
+        const auto conflict = proof_.verify(before, programs, {65, 1}, context);
+        require(conflict.status == MovementStatus::refused
+                    || (conflict.status == MovementStatus::unsupported
+                        && conflict.refusal == MovementRefusal::coverage),
+                "simultaneous movements fail continuous separation");
+        const auto first = model_->sample(*programs[0], passageDuration * .8, context);
+        const auto second = model_->sample(*programs[1], passageDuration * .8, context);
+        require(first.status == MovementStatus::ready && second.status == MovementStatus::ready
+                    && (first.sample.position - second.sample.position).length() < 2 * bodyHalf,
+                "independent sample lies strictly inside the combined body envelope");
+        PassageSchedule view(proof_, programs);
+        constexpr std::array<std::uint64_t, passageMembers> legs{1, 1};
+        auto schedule = CoordinationSchedule::build(
+            view, legs, {0, passageDuration, 0, 2, 2}, {66, 1}, slotWork_);
+        require(schedule.schedule.has_value(), "bounded two-slot coordination view");
+        SearchRegistry registry;
+        auto search = registry.create(searchAlgorithms::aStar,
+                                      *schedule.schedule,
+                                      {0},
+                                      slotWork_,
+                                      {32, 64, bytes},
+                                      slotMemory_);
+        require(bool(search.query), "select slots with common search");
+        const auto report = search.query->advance(32);
+        std::array<SearchPathStep, passageMembers + 1> path;
+        require(report.status == SearchStatus::found && report.pathSize == path.size()
+                    && search.query->copyPath(path) == SearchCopyStatus::copied,
+                "physical order found under the explicit horizon");
+        std::array<std::size_t, passageMembers> order;
+        std::array<std::uint64_t, passageMembers> progress;
+        for (std::size_t i = 0; i < order.size(); ++i) {
+            auto slot = schedule.schedule->readSlot(report, path, i, progress, slotWork_);
+            require(slot.status == Status::ready && slot.slot && slot.slot->movingMember,
+                    "replay a selected non-idle slot");
+            order[i] = *slot.slot->movingMember;
+        }
+        return order;
+    }
+
+    void drive(std::size_t member, PassageOutcome outcome);
+    void phase(std::size_t member,
+               const MovementCommand& begin,
+               SourceRevision snapshot,
+               PassageOutcome outcome);
+    void applySample(PassageMember&, const MovementCandidate&, double time, double step);
+
+    PassageWorld world_;
+    PassageRegions regions_;
+    std::shared_ptr<const MovementModel> model_;
+    PassageProof proof_;
+    TrackingResource navigationMemory_, proofMemory_, slotMemory_;
+    WorkBudget navigationWork_{credits}, proofWork_{credits}, slotWork_{credits},
+        registrationWork_{credits}, physicalWork_{credits};
+    std::array<PassageMember, passageMembers> actors_;
+    std::size_t resident_{};
+    std::uint64_t snapshots_{};
+};
+
+void PassageRun::drive(std::size_t member, PassageOutcome outcome) {
+    auto& actor = actors_[member];
+    auto begin = actor.execution->propose(actor.observed, 1);
+    require(begin.command && begin.command->kind() == MovementCommandKind::begin,
+            "start only the member selected by the settled calendar");
+    phase(member, *begin.command, {67, ++snapshots_}, PassageOutcome::nominal);
+
+    const SourceRevision snapshot{67, ++snapshots_};
+    const MovementPhasePermit permit{{70 + member, 1},
+                                     snapshot,
+                                     passageFrame,
+                                     actor.observed.body,
+                                     actor.observed.version,
+                                     actor.observed.time,
+                                     passageDuration,
+                                     {}};
+    require(actor.registration.offer(permit, actor.observed) == MovementStatus::ready,
+            "offer a transfer at the actual observed clock");
+    auto crossing = actor.execution->proposeCoordinatedRegionalContinuation(actor.observed, permit);
+    require(crossing.command && crossing.command->kind() == MovementCommandKind::transition
+                && crossing.command->coordination() == permit.revision
+                && crossing.command->regionalContinuation() == actor.regionalPermit,
+            "transfer uses both proofs on the same movement authority");
+    phase(member, *crossing.command, snapshot, outcome);
+}
+
+void PassageRun::applySample(PassageMember& member,
+                             const MovementCandidate& candidate,
+                             double time,
+                             double step) {
+    const auto sampled = sampleMovement(*model_,
+                                        candidate,
+                                        time,
+                                        world_,
+                                        passageChecks.maximumBytes,
+                                        physicalWork_,
+                                        navigationMemory_);
+    require(sampled.status == MovementStatus::ready, "host integrates the admitted program");
+    member.observed.state = {sampled.sample.position,
+                             sampled.sample.velocity,
+                             sampled.sample.contact ? sampled.sample.contact->support
+                                                    : std::nullopt,
+                             sampled.sample.hostState};
+    member.observed.time += step;
+    ++member.observed.version;
+}
+
+void PassageRun::phase(std::size_t member,
+                       const MovementCommand& begin,
+                       SourceRevision snapshot,
+                       PassageOutcome outcome) {
+    auto& actor = actors_[member];
+    const std::size_t peerIndex = 1 - member;
+    auto& peer = actors_[peerIndex];
+    const auto before = observe();
+    const auto& movement = begin.candidate().request();
+    require(begin.execution() == actor.owner && begin.before().version == before[member].version
+                && begin.before().state == before[member].state
+                && begin.before().time == before[member].time
+                && movement.initial == before[member].state
+                && movement.body.value == before[member].body.value && !peer.observed.owner,
+            "the submitted command and the waiting peer match fresh observations");
+    WorkContext context{proofWork_, proofMemory_};
+    auto hold = proof_.hold(peer.observed, context);
+    require(hold.status == MovementStatus::ready && hold.candidate,
+            "the delayed actor supplies a physically valid hold");
+    PassageCandidates candidates;
+    candidates[member] = &begin.candidate();
+    candidates[peerIndex] = &*hold.candidate;
+    require(proof_.verify(before, candidates, snapshot, context).status == MovementStatus::ready,
+            "prove the exact outgoing or incoming phase against the hold before effects");
+    const bool transfer = begin.kind() == MovementCommandKind::transition;
+    const auto expectedWindow =
+        transfer ? actor.incomingWindow : SourceRevision{actor.incomingWindow.identity, 1};
+    require(begin.regionalRevision() == expectedWindow
+                && (transfer ? begin.regionalContinuation() == actor.regionalPermit
+                             : !begin.regionalContinuation()),
+            "host enforces the active revision and the staged port");
+    if (transfer) {
+        if (outcome == PassageOutcome::revoked)
+            require(actor.registration.revoke(*begin.coordination()) == MovementStatus::ready,
+                    "withdraw the offered permission after preparation and proof");
+        const auto committed = actor.registration.commit(begin, actor.observed, registrationWork_);
+        if (outcome == PassageOutcome::revoked) {
+            require(committed == MovementStatus::stale
+                        && actor.execution
+                                   ->acknowledge({actor.owner,
+                                                  begin.sequence(),
+                                                  ExecutionReceiptStatus::declined,
+                                                  {ExecutionIssue::movementFailure, committed},
+                                                  actor.observed})
+                                   .event
+                               == ExecutionEvent::declined
+                        && actor.observed.version == before[member].version
+                        && actor.execution->regionalResidentBytes() > 0,
+                    "revocation refuses publication and retains both windows");
+            const auto stop = actor.execution->propose(actor.observed, 1);
+            require(stop.command && stop.command->kind() == MovementCommandKind::interrupt
+                        && actor.observed.state.velocity == Vec3{}
+                        && actor.observed.owner == actor.owner,
+                    "the old authority stops at the physically reached rest state");
+            actor.observed.owner.reset();
+            ++actor.observed.version;
+            require(actor.execution
+                            ->acknowledge({actor.owner,
+                                           stop.command->sequence(),
+                                           ExecutionReceiptStatus::applied,
+                                           {},
+                                           actor.observed})
+                            .event
+                        == ExecutionEvent::interrupted,
+                    "confirm the stop and only then release the regional leases");
+            return;
+        }
+        require(committed == MovementStatus::ready,
+                "commit both permits in the effect transaction");
+    }
+    actor.observed.owner = actor.owner;
+    ++actor.observed.version;
+    const ExecutionReceipt start{actor.owner,
+                                 begin.sequence(),
+                                 ExecutionReceiptStatus::applied,
+                                 {},
+                                 actor.observed,
+                                 begin.coordination(),
+                                 begin.regionalRevision(),
+                                 begin.regionalContinuation()};
+    if (outcome == PassageOutcome::unknown) {
+        const auto retained = residence();
+        require(actor.execution
+                            ->acknowledge(
+                                {actor.owner, begin.sequence(), ExecutionReceiptStatus::unknown})
+                            .event
+                        == ExecutionEvent::awaitingReceipt
+                    && !admissionAvailable() && residence() == retained
+                    && !actor.execution->propose(actor.observed, 1).command
+                    && peer.observed.version == before[peerIndex].version
+                    && actor.registration.protectedUntil(),
+                "uncertain outcome retains windows and prevents the competing slot");
+    }
+    require(actor.execution->acknowledge(start).event == ExecutionEvent::began,
+            "settle the begin or transfer from the observed physical effect");
+    for (std::size_t tick = 0; tick < static_cast<std::size_t>(passageDuration); ++tick) {
+        auto advance = actor.execution->propose(actor.observed, 1);
+        require(advance.command && advance.command->kind() == MovementCommandKind::advance,
+                "advance the same phase without replacing either body");
+        const auto& command = *advance.command;
+        require(command.regionalRevision() == expectedWindow
+                    && command.coordination() == begin.coordination()
+                    && (!transfer || actor.registration.matches(command, actor.observed)),
+                "every physical step stays under the admitted protections");
+        const auto step = command.end() - command.begin();
+        applySample(actor, command.candidate(), command.end(), step);
+        applySample(peer, *hold.candidate, command.end(), step);
+        require(peer.observed.state == before[peerIndex].state
+                    && actor.observed.time == peer.observed.time,
+                "the peer physically holds under the same clock and trace");
+        if (command.phaseFinal()) {
+            if (transfer)
+                require(actor.registration.complete(command, actor.observed, 0, 0),
+                        "verified terminal observation settles the coordinated permit");
+            else
+                require(command.regionalContinuation() == actor.regionalPermit
+                            && actor.observed.state == world_.lanes[member].anchors[1]
+                            && actor.observed.state.velocity == Vec3{},
+                        "physical frontier keeps the declared rest fallback");
+        }
+        if (command.final())
+            actor.observed.owner.reset();
+        const auto event = actor.execution->acknowledge({actor.owner,
+                                                         command.sequence(),
+                                                         ExecutionReceiptStatus::applied,
+                                                         {},
+                                                         actor.observed,
+                                                         command.coordination(),
+                                                         command.regionalRevision(),
+                                                         command.regionalContinuation()});
+        require(event.event
+                    == (command.final() ? ExecutionEvent::completed : ExecutionEvent::advanced),
+                "resolve each physical receipt under its actual protection");
+    }
+}
+
 void handoffRefusals() {
     for (const bool crossFirst : {false, true}) {
         HandoffFixture fixture;
@@ -931,6 +1519,13 @@ int main(int argc, char** argv) {
             coordinatedTransfer(CoordinatedTransfer::renewed);
         } else if (category == "coordinated-pending")
             coordinatedTransfer(CoordinatedTransfer::unknown);
+        else if (category == "passage-order") {
+            PassageRun(false).run(1, PassageOutcome::nominal);
+            PassageRun(true).run(0, PassageOutcome::nominal);
+        } else if (category == "passage-pending")
+            PassageRun(false).run(1, PassageOutcome::unknown);
+        else if (category == "passage-revoked")
+            PassageRun(true).run(0, PassageOutcome::revoked);
         else if (category == "coordinated-refusals") {
             for (const auto scenario : {CoordinatedTransfer::omitted,
                                         CoordinatedTransfer::staleProof,

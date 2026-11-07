@@ -1186,6 +1186,10 @@ Sélectionner
 `^rgn[.](regional-movement-(handoff|coordinated-)|native-regional-(renew-|shared-|moving-revoked$))`.
 Rejouer `coordinated-handoff`, `coordinated-pending` et
 `coordinated-refusals` avec `rgn.regional-movement-sanitized` sous Linux.
+Pour le goulet T30b, reconstruire `rgn.regional-movement-contracts`
+et sélectionner `^rgn[.]regional-movement-`. Rejouer `passage-order`,
+`passage-pending` et `passage-revoked` avec le même exécutable
+instrumenté. Les trois catégories impriment les compteurs du goulet.
 
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et

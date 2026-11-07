@@ -68,6 +68,27 @@ qualifie ce protocole avant d'y raccorder l'ordre des deux corps.
 [Hönig et al., règlement des effets](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
 [Fraichard et Asama, repli physique](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
 
+### P03 — Vérifier l'ordre à partir des phases et des maintiens
+
+Le banc choisit les créneaux avec `CoordinationSchedule`. Deux
+axes se croisent. Une destination proche de l'intersection
+interdit l'un des deux ordres, et les deux traces simultanées
+entrent en conflit. Le corps différé attend au repos avant son
+départ. Avant effet, l'hôte vérifie la commande régionale exacte
+et la trajectoire de maintien du pair sur l'intervalle commun.
+Le calendrier préparé sert à choisir l'ordre. La preuve liée
+aux observations et le reçu règlent la publication réelle.
+Les mesures distinguent sélection, preuve d'exécution, registre
+et résidence des fenêtres. Le banc couvre le passage déclaré,
+avec corps de taille fixe et monde de test statique.
+Un ordre par identifiant échoue après permutation des rôles.
+Une comparaison des seuls endpoints manquerait le conflit en
+cours de phase. Le contrôle continu conserve les bornes des
+corps et le maintien pendant tout le créneau.
+[Silver, recherche coopérative sous horizon](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
 ### Critères de fin
 
 1. Deux corps demandent le même passage. L'admission vérifie

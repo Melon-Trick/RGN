@@ -10187,9 +10187,9 @@ Le contrôle des métadonnées ajoute O(1) temps et état retenu,
 sans allocation. Le coût du modèle, du monde et de la preuve
 des pairs reste imputé à leurs budgets. Le banc utilise le
 registre coordonné existant et un corps intégré dans un
-corridor de test. Le choix d'un créneau entre deux corps et
-la vérification conjointe des traces à un passage commun
-restent à qualifier.
+corridor de test. Le [banc T30b](#coordinated-regional-passage)
+qualifie le choix d'un créneau entre deux corps et la
+vérification conjointe de leurs traces.
 
 Dans ce corridor, les deux fenêtres occupent ensemble 544 octets
 PMR à la frontière. Le registre hôte occupe 104 octets et la
@@ -10204,6 +10204,68 @@ sont vérifiés. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
 [Phillips et Likhachev, fenêtres sûres](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
 [Hönig et al., règlement des effets](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
 [Fraichard et Asama, repli physique](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
+
+<a id="coordinated-regional-passage"></a>
+
+## Deux corps au même passage régional — T30b
+
+Le banc assemble deux fenêtres par corps avec le builder commun.
+Les deux phases entrantes traversent la même intersection sur des
+axes perpendiculaires. À temps de départ égal, le vérificateur
+continu refuse la paire. Un échantillon indépendant confirme
+que les enveloppes des deux corps se recouvrent. Dans l'un des
+ordres, la première destination occupe encore le passage du
+second. `CoordinationSchedule` vérifie les deux mouvements et
+leurs maintiens, puis A* sélectionne le seul ordre admissible
+en deux créneaux. L'échange des identités des corps inverse le
+résultat.
+
+Le calendrier ordonne les traversées. Avant le départ différé,
+l'hôte maintient le corps au repos et fait avancer son horloge
+physique avec celle du corps actif. La première fenêtre amène
+ce dernier à son point de transfert. Avant tout effet, l'hôte
+revérifie la commande exacte et le maintien du pair avec
+`verifyCoordinatedPhases` sur des observations synchronisées.
+Le transfert passe ensuite par les deux permis de T30a.
+Chaque pas intègre les programmes admis et confirme un reçu
+sous l'autorité correspondante. Les deux arrivées sont observées
+aux temps 8 et 16 s dans le banc.
+
+Un reçu inconnu après application du transfert retient les
+fenêtres et la protection. Le départ concurrent est bloqué
+jusqu'au règlement. Le retrait après préparation et vérification
+refuse l'effet, règle l'arrêt depuis la frontière déjà observée
+au repos et laisse l'autre corps atteindre sa destination. Le
+[banc T30a](#coordinated-regional-transfer) qualifie aussi le
+freinage depuis une frontière en mouvement.
+
+| Cas | Crédits sélection | Crédits preuve en exécution | Crédits registre | Pic PMR preuve (o) | Pic PMR sélection (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Passage du corps 1 puis 0 | 571 | 236 | 2 | 960 | 1 816 |
+| Passage du corps 0 puis 1 | 571 | 236 | 2 | 960 | 1 896 |
+| Reçu inconnu puis réglé | 571 | 236 | 2 | 960 | 1 816 |
+| Retrait avant effet | 571 | 236 | 2 | 960 | 1 896 |
+
+Les quatre fenêtres occupent ensemble 1 088 octets PMR. Les
+deux registres occupent 208 octets fixes. Les compteurs PMR
+excluent le monde, les contrôles fixes et les programmes
+conservés par l'hôte. Les crédits de navigation et de physique
+sont respectivement 494 et 64 pour les deux arrivées, puis
+469 et 48 dans le cas du retrait. Les maxima sont propres à
+ce goulet à deux corps et aux quotas du banc. La preuve du
+passage repose sur des corridors analytiques statiques et des
+mouvements sans gravité. Le portage au simulateur de forces,
+les passages simultanés dans des régions éloignées et l'échelle
+de production restent à qualifier.
+
+Les 14 tests régionaux passent sur Windows et Linux. Les trois
+nouvelles catégories passent aussi sous ASan et UBSan. Les
+compteurs concordent entre systèmes. Le formatage et le nommage
+du fichier C++ modifié sont vérifiés.
+[Commandes ciblées](../tools/test/DEVELOPMENT.md).
+[Silver, recherche coopérative sous horizon](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 <a id="coordination-slot-search"></a>
 
