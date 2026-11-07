@@ -5,79 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T84 — Lisser les guides mixtes avant l'admission coordonnée
+## Tâche courante — T85 — Coordonner deux itinéraires mixtes mobiles
 
 ### Contexte et exigences
 
-U18, U19, U21 et U24 demandent des stratégies composables par profil
-et un moteur commun aux domaines. Le [lissage T81](docs/studio.md#studio-mixed-smoothing)
-préserve les ports d'un guide individuel. Le
-[calendrier T80](docs/studio.md#studio-mixed-group-transactions)
-admet plusieurs guides physiques et conserve une autorité par corps.
-Le lissage n'est actuellement pas disponible sur ce parcours coordonné.
+U18, U19, U21 et U24 demandent une composition multi-agent commune
+aux domaines avec des mouvements décrits par l'hôte. Le
+[calendrier mixte](docs/studio.md#studio-mixed-group-transactions)
+exécute un itinéraire sol–vol–sol avec des compagnons en maintien.
+Le [lissage coordonné](docs/studio.md#studio-coordinated-mixed-smoothing)
+construit les preuves sur les guides finaux. Le pilote mixte refuse
+encore un groupe où un second corps demande une destination différente.
 
-### P01 — Valider le calendrier sur les trajectoires finales
+### P01 — Préparer chaque itinéraire puis admettre ses créneaux
 
-Partager l'identification des ports et les permissions de lissage
-entre la préparation individuelle et la préparation du groupe.
-Appliquer les chaînes choisies par profil avant de construire le
-calendrier. Toute preuve d'espacement, de maintien ou de jonction
-doit viser les séquences finales et leurs révisions. Le propriétaire
-du calendrier garde les quotas et l'admission atomique. Un refus
-de préparation reste observable avant émission des commandes.
+Construire les itinéraires depuis les observations de chaque corps
+et les soumettre au calendrier commun. Les phases, les ports et les
+durées de chaque itinéraire restent ceux du guide validé. Traiter
+l'attente comme un maintien prouvé au même temps physique, dans
+le bon mode de contact. Un créneau engage uniquement des déplacements
+dont l'exécution et les maintiens sont compatibles, sous un budget
+cumulé et avec une autorité par corps. Les preuves périmées et les
+reçus non résolus empêchent la suite de l'admission.
 
-Une preuve calculée avant la transformation ne couvre pas un nouveau
-balayage entre les mêmes positions. Un lissage dans chaque actionneur
-fragmenterait la décision de séparation. Le calendrier peut reporter
-des départs ou refuser le lot sous ses limites existantes. Cette
-tranche couvre les guides préparés de la scène mixte. La retouche
-du suivi pendant un créneau et les groupes régionaux conservent
-leurs qualifications propres.
-[Ratliff et al., lissage sous contraintes](https://www.cs.cmu.edu/~mzucker/icra09-chomp.pdf) ·
+Une preuve uniquement aux extrémités manquerait des croisements en
+cours de vol. Un contrôleur indépendant par itinéraire perdrait
+l'admission commune. Tester d'abord la composition des itinéraires
+entiers avec maintiens compatibles, puis qualifier les chevauchements
+uniquement lorsque les traces et la grille temporelle les permettent.
+La qualification concerne le simulateur Studio et les scènes fermées.
+[Phillips et Likhachev, intervalles et maintiens sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
 [Hönig et al., calendrier sous contraintes cinématiques](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
 [Čáp et al., coordination de trajectoires](https://arxiv.org/abs/1409.2399)
 
-### P02 — Partager la préparation du guide et vérifier ses durées finales
-
-Les permissions de lissage et le repérage des ports appartiennent
-à la préparation Studio commune. Le plan du groupe publie sa révision
-lissée avant de transférer la séquence à l'ordonnanceur. Les maintiens
-sont préparés sur ses durées réelles. Le rapport expose la transformation,
-ses ressources et son refus avant admission. L'alternative d'une
-seconde préparation par actionneur dupliquerait le guide et laisserait
-le calendrier vérifier l'ancienne géométrie.
-
-Catmull–Rom redistribue les durées dans un tronçon. L'horizon de
-population continue de limiter chaque phase finale. Le profil du
-banc positif fournit explicitement son horizon, et le banc de refus
-conserve l'horizon nominal. L'ordonnanceur ne le prolonge jamais
-pendant la transformation. Les sources de P01 distinguent raffinement,
-durées et preuves de séparation. Le calendrier mixte Studio couvre
-un itinéraire mobile et les compagnons en maintien.
-
 ### Critères de fin
 
-1. Un trajet mixte coordonné adapte un tronçon autorisé avant
-   le calendrier et conserve ses ports et leur continuité.
-2. Le calendrier et les reçus portent les guides admis et
-   chaque corps garde une seule autorité.
-3. Un conflit ou un refus de transformation empêche les effets
-   d'un calendrier invalide, sous les mêmes crédits.
-4. Rejouer les catégories de lissage et de coordination mixte
-   directement concernées sur Windows et Linux x64.
-
-### Validation
-
-Le détour coordonné remodèle deux segments avant calendrier et
-préserve ses deux ports. La preuve et les reçus utilisent le guide
-final. Le reçu différé suspend l'avance jusqu'à sa résolution.
-Les refus de quota, d'horizon et de séparation précèdent les effets.
-Les 46 tests ciblés et le scénario graphique passent sur Windows
-et Linux x64. Les quatre cas du lot passent aussi sous ASan et
-UBSan Linux. Le contrôle de nommage couvre les unités et les
-en-têtes modifiés sans diagnostic.
+1. Deux corps à destinations distinctes obtiennent et exécutent leurs
+   itinéraires mixtes avec les ports et appuis attendus.
+2. L'attente, la séparation et l'horloge commune sont vérifiées sur
+   tout le créneau, et les reçus préservent les autorités.
+3. Un conflit impossible à résoudre sous les créneaux autorisés ou
+   une limite de ressources refuse sans effet partiel.
+4. Rejouer les catégories de coordination mixte et les régressions
+   directes sur Windows et Linux x64.
 
 ### Prochaine action
 
-Archiver la qualification, puis passer au calendrier de deux
-itinéraires mixtes mobiles.
+Auditer la représentation actuelle d'un créneau, qui associe le
+premier guide à des maintiens. Définir la vue du calendrier sur deux
+itinéraires, leurs durées et les preuves d'attente, en réutilisant
+le propriétaire des routes et l'autorité déjà en place.
