@@ -5,6 +5,7 @@
 #include "detail/regional_scene.h"
 #include "detail/passage_regions.h"
 #include "frame_clock.h"
+#include "simulation/external_neighbor_feed.h"
 #include "simulation/force_permit_coordination.h"
 #include <rgn/planning/coordination_schedule.h>
 #include <rgn/navigation/regional_route.h>
@@ -92,6 +93,26 @@ ExecutionProblem refinementFailure(const NavigationReport& report) noexcept {
         || issue.source == Status::allocationFailure)
         return failed(MovementStatus::allocationFailure);
     return failed(MovementStatus::refused);
+}
+
+ExecutionProblem populationFailure(NeighborStatus status) noexcept {
+    switch (status) {
+        case NeighborStatus::stale:
+            return failed(MovementStatus::stale, MovementRefusal::coverage);
+        case NeighborStatus::missingCoverage:
+            return failed(MovementStatus::missingData, MovementRefusal::coverage);
+        case NeighborStatus::workLimit:
+            return failed(MovementStatus::workLimit);
+        case NeighborStatus::memoryLimit:
+            return failed(MovementStatus::memoryLimit);
+        case NeighborStatus::allocationFailure:
+            return failed(MovementStatus::allocationFailure);
+        case NeighborStatus::actorLimit:
+        case NeighborStatus::outputLimit:
+            return failed(MovementStatus::phaseLimit);
+        default:
+            return failed(MovementStatus::refused);
+    }
 }
 
 JourneySettings passageProfile(const RegionalPassageSettings& demo,
@@ -288,9 +309,10 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
         RegionalPassageSettings demo,
         CoordinatedJourneySettings options,
         RegionalPassageDelivery delivery,
-        std::pmr::memory_resource& memory)
+        std::pmr::memory_resource& memory,
+        const ExternalNeighborFeed* external)
         : demo(std::move(demo)), options(std::move(options)), delivery(delivery), memory(memory),
-          members(this->demo.lanes.size()),
+          members(this->demo.lanes.size()), external(external),
           profile(passageProfile(this->demo, this->options, scene.definition().domain)),
           config(navigation_detail::regionalConfiguration(profile, scene.revision())),
           model(MovementBuilder(profile.volume ? profile.volume->movement : profile.walk)
@@ -318,7 +340,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
           waves(&memory) {
         const auto& settings = this->options;
         if (scene.definition().domain == SceneDomain::mixed || scene.definition().origin != Vec3{}
-            || !model || !settings.maximumSlots
+            || !model || !settings.maximumSlots || (external && !settings.simultaneous)
             || settings.population.horizon < this->demo.phaseDuration
             || !settings.additionalMembers.empty()
             || (members == pairMembers
@@ -350,7 +372,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     }
     Status exhaustionStatus() const noexcept override {
         // The host proposes a bounded subset of possible schedules.
-        return members == pairMembers ? Status::ready : Status::unsupported;
+        return members == pairMembers && !external ? Status::ready : Status::unsupported;
     }
     std::span<MovementObservation> observe() {
         for (std::size_t member = 0; member < members; ++member)
@@ -391,7 +413,10 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     }
 
     AvoidancePopulationBuild population(std::span<const MovementObservation> before,
-                                        WorkContext& context) {
+                                        WorkContext& context,
+                                        NeighborSample sample = NeighborSample::observed,
+                                        double duration = 0,
+                                        std::optional<ExternalNeighborBounds>* proof = nullptr) {
         neighborInputs.clear();
         for (std::size_t i = 0; i < members; ++i) {
             const auto center =
@@ -405,20 +430,44 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
         }
         if (snapshotVersion == std::numeric_limits<std::uint64_t>::max())
             return {NeighborStatus::numericRange, {}};
-        // The development scene owns every body. Complete observation
-        // coverage is independent of the finite physical scene boundaries.
+        const auto time = before.front().time;
+        // Without a feed this authored scene owns every body. With a feed,
+        // use the completeness region and displacement promise of that feed.
         constexpr auto limit = std::numeric_limits<double>::max();
-        auto built =
-            NeighborPopulationBuilder()
-                .observations(neighborInputs)
-                .build({{107, ++snapshotVersion},
-                        frameRevision,
-                        before[0].time,
-                        before[0].time,
-                        Aabb::fromCorners({-limit, -limit, -limit}, {limit, limit, limit})},
-                       options.neighbors,
-                       context.work,
-                       context.memory);
+        auto coverage = Aabb::fromCorners({-limit, -limit, -limit}, {limit, limit, limit});
+        if (external) {
+            const auto bounds = external->bounds();
+            const auto end = body_detail::sumBounds(time, duration).hi;
+            if (!bounds || !bounds->revision.identity || !bounds->revision.revision
+                || !std::isfinite(bounds->validUntil) || !std::isfinite(end) || duration <= 0
+                || bounds->validUntil < end)
+                return {NeighborStatus::missingCoverage, {}};
+            if (!std::isfinite(bounds->maximumSpeed) || bounds->maximumSpeed < 0
+                || bounds->maximumSpeed > options.population.maximumActorSpeed)
+                return {NeighborStatus::invalidSettings, {}};
+            ExternalNeighborSink sink(neighborInputs, options.neighbors.maximumActors - members);
+            const auto capture = external->capture(time, sample, sink, context);
+            if (capture.status != NeighborStatus::ready)
+                return {capture.status, {}};
+            if (external->bounds() != bounds)
+                return {NeighborStatus::stale, {}};
+            if (capture.frame != frameRevision)
+                return {NeighborStatus::incompatibleFrame, {}};
+            if (sink.overflowed())
+                return {NeighborStatus::actorLimit, {}};
+            coverage = capture.coverage;
+            if (!coverage)
+                return {NeighborStatus::missingCoverage, {}};
+            if (proof)
+                *proof = ExternalNeighborBounds{bounds->revision, end, bounds->maximumSpeed};
+        }
+        auto built = NeighborPopulationBuilder()
+                         .observations(neighborInputs)
+                         .build({{107, ++snapshotVersion}, frameRevision, time, time, coverage},
+                                options.neighbors,
+                                context.work,
+                                context.memory);
+        peakPopulationBytes = std::max(peakPopulationBytes, built.statistics.peakRetainedBytes);
         return built.source
                    ? AvoidancePopulation::prepare(built.source, options.population, context.work)
                    : AvoidancePopulationBuild{built.status, {}};
@@ -452,7 +501,9 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
         const bool joint =
             std::ranges::all_of(indices, [&](auto index) { return slot.moves(index); });
         if (slot.holds())
-            return {Status::ready, false}; // This closed, static scene has no timed wait goals.
+            return {Status::ready, false}; // A regional slot requires an advancing member.
+        if (external && members == pairMembers && !joint)
+            return {Status::ready, false}; // Only group admission covers external actors.
         // The stopped-departure proof binds the displaced body's exact
         // version. Resume it first, before it could receive a new hold.
         if (restarting() && std::ranges::any_of(indices, [&](auto i) {
@@ -498,11 +549,15 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
                 before[i].state = candidates[i]->request().initial;
                 before[i].time = slot.begin + demo.phaseDuration * leg;
             }
-            const auto snapshot = population(before, context);
+            const auto snapshot =
+                population(before, context, NeighborSample::forecast, demo.phaseDuration);
             if (!snapshot.population)
                 return {snapshot.status == NeighborStatus::workLimit     ? Status::workLimit
                         : snapshot.status == NeighborStatus::memoryLimit ? Status::memoryLimit
-                                                                         : Status::invalid,
+                        : snapshot.status == NeighborStatus::stale
+                                || snapshot.status == NeighborStatus::missingCoverage
+                            ? Status::missingData
+                            : Status::invalid,
                         false};
             for (std::size_t i = 0; i < members; ++i) {
                 auto& trace = traces.emplace_back(*model, *candidates[i], context);
@@ -571,6 +626,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     const RegionalPassageDelivery delivery;
     std::pmr::memory_resource& memory;
     const std::size_t members;
+    const ExternalNeighborFeed* const external;
     const JourneySettings profile;
     const NavigationConfiguration config;
     const std::shared_ptr<const MovementModel> model;
@@ -592,6 +648,8 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::pmr::vector<std::byte> scratch;
     Observations observations;
     std::pmr::vector<NeighborObservation> neighborInputs;
+    std::optional<ExternalNeighborBounds> phaseEvidence;
+    std::size_t peakPopulationBytes{};
     std::pmr::vector<std::optional<MovementCommand>> proposals;
     std::pmr::vector<ForceGroupCommand> commands;
     std::pmr::vector<MovementEngagement> engagements;
@@ -607,6 +665,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::pmr::vector<std::uint64_t> calendarLegs;
     std::optional<CoordinationSchedule> calendar;
     std::unique_ptr<SearchQuery> calendarQuery;
+    std::optional<ExternalNeighborBounds> calendarEvidence;
     std::pmr::vector<std::uint64_t> waves;
     bool pendingJointReceipts{};
     std::optional<std::size_t> closedMember;
@@ -778,6 +837,7 @@ void RegionalPassage::Run::discardPlans() noexcept {
     refinement.reset();
     calendarQuery.reset();
     calendar.reset();
+    calendarEvidence.reset();
     for (auto& actor : actors) {
         actor.route.reset(); // No planned route owns a body at this boundary.
         actor.successor.reset();
@@ -901,6 +961,8 @@ bool RegionalPassage::Run::stageSuccessors() {
 
 bool RegionalPassage::Run::planCalendar() {
     if (!calendarQuery) {
+        if (external)
+            calendarEvidence = external->bounds();
         for (std::size_t member = 0; member < members; ++member)
             calendarLegs[member] = !actors[member].passageFinished;
         auto built = CoordinationSchedule::build(*this,
@@ -931,7 +993,15 @@ bool RegionalPassage::Run::planCalendar() {
         }
         calendarQuery = std::move(query.query);
     }
+    if (external && external->bounds() != calendarEvidence) {
+        fail(failed(MovementStatus::stale, MovementRefusal::coverage));
+        return false;
+    }
     const auto report = calendarQuery->advance(profile.searchExpansionsPerTick);
+    if (external && external->bounds() != calendarEvidence) {
+        fail(failed(MovementStatus::stale, MovementRefusal::coverage));
+        return false;
+    }
     if (report.status == SearchStatus::inProgress)
         return false;
     std::pmr::vector<SearchPathStep> storage(members + 1, &memory);
@@ -940,6 +1010,7 @@ bool RegionalPassage::Run::planCalendar() {
         refuse(report.status == SearchStatus::workLimit     ? MovementStatus::workLimit
                : report.status == SearchStatus::memoryLimit ? MovementStatus::memoryLimit
                : report.status == SearchStatus::unsupported ? MovementStatus::unsupported
+               : report.status == SearchStatus::missingData ? MovementStatus::missingData
                                                             : MovementStatus::refused);
         return false;
     }
@@ -971,6 +1042,7 @@ bool RegionalPassage::Run::planCalendar() {
     }
     calendarQuery.reset();
     calendar.reset();
+    calendarEvidence.reset();
     if (!jointSlot && delivery == RegionalPassageDelivery::closeJointPort
         && crossing == demo.faultPassage) {
         refuse(MovementStatus::unsupported);
@@ -1220,22 +1292,37 @@ void RegionalPassage::Run::stepJoint() {
         return;
     }
     std::optional<AvoidancePopulation> admission;
+    std::optional<ExternalNeighborBounds> admittedEvidence;
     if (stage == Stage::start || stage == Stage::transfer) {
-        auto built = population(before, physical);
+        auto built = population(
+            before, physical, NeighborSample::observed, demo.phaseDuration, &admittedEvidence);
         if (!built.population) {
-            rejectJoint(failed(built.status == NeighborStatus::workLimit ? MovementStatus::workLimit
-                               : built.status == NeighborStatus::memoryLimit
-                                   ? MovementStatus::memoryLimit
-                                   : MovementStatus::refused));
+            rejectJoint(populationFailure(built.status));
             return;
         }
         admission = std::move(built.population);
+    } else if (external) {
+        // Reuse only the admitted trace under its original displacement
+        // promise. O(1) time/state per tick; no new index or proof allocation.
+        const auto bounds = external->bounds();
+        const auto& command = commands.front().command;
+        const auto end =
+            body_detail::sumBounds(before.front().time, command.end() - command.begin());
+        if (!phaseEvidence || !bounds || bounds->revision != phaseEvidence->revision
+            || !(bounds->validUntil >= phaseEvidence->validUntil)
+            || !(bounds->maximumSpeed == phaseEvidence->maximumSpeed) || !end.valid()
+            || end.hi > phaseEvidence->validUntil) {
+            rejectJoint(failed(MovementStatus::stale, MovementRefusal::coverage));
+            return;
+        }
     }
     const auto applied = group.apply(commands, scratch, physics, admission ? &*admission : nullptr);
     if (applied.issue != ExecutionIssue::none) {
         rejectJoint(applied);
         return;
     }
+    if (admission)
+        phaseEvidence = admittedEvidence;
 
     WorkBudget reserved(members);
     WorkContext settlement{reserved, memory};
@@ -1330,9 +1417,9 @@ void RegionalPassage::Run::brakeJoint() {
     }
     WorkContext context{fallback, memory};
     const auto before = observe();
-    auto current = population(before, context);
+    auto current = population(before, context, NeighborSample::observed, brakeDuration);
     if (!current.population) {
-        refuse(fallback.exhausted() ? MovementStatus::workLimit : MovementStatus::refused);
+        fail(populationFailure(current.status));
         return;
     }
     for (std::size_t member = 0; member < members; ++member)
@@ -1896,9 +1983,10 @@ RegionalPassage::RegionalPassage(const PreviewScene& scene,
                                  RegionalPassageSettings settings,
                                  CoordinatedJourneySettings coordination,
                                  RegionalPassageDelivery delivery,
-                                 std::pmr::memory_resource& memory)
+                                 std::pmr::memory_resource& memory,
+                                 const ExternalNeighborFeed* external)
     : run_(std::make_unique<Run>(
-          scene, std::move(settings), std::move(coordination), delivery, memory)) {}
+          scene, std::move(settings), std::move(coordination), delivery, memory, external)) {}
 RegionalPassage::~RegionalPassage() = default;
 void RegionalPassage::frame(double elapsed) {
     run_->advance(elapsed);
@@ -1957,7 +2045,9 @@ RegionalPassageReport RegionalPassage::passageReport() const noexcept {
                 ? std::optional{std::array{(*run.recoveryStops)[0], (*run.recoveryStops)[1]}}
                 : std::nullopt,
             run.itineraryStatus,
-            run.simultaneousPassages};
+            run.simultaneousPassages,
+            run.peakPopulationBytes,
+            run.neighborInputs.capacity() * sizeof(NeighborObservation)};
 }
 std::size_t RegionalPassage::memberCount() const noexcept {
     return run_->members;

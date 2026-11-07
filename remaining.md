@@ -490,7 +490,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
   exerce le détour, le freinage et le refus avant effet dans le banc
-  Studio. Le [repli D110](docs/studio.md#external-nominal-fallback)
+  Studio. Le [voisin régional T59](docs/studio.md#studio-regional-external-actor)
+  qualifie trois corps coordonnés et un voisin autonome en Volume,
+  avec interception, perte ou révocation de couverture et freinage
+  confirmé sous une nouvelle preuve. Le [repli D110](docs/studio.md#external-nominal-fallback)
   rejoint le point d'arrêt déjà prouvé si la borne reste valide.
   La [fenêtre Volume D111](docs/studio.md#external-volume-desktop)
   qualifie T21b sur trois scènes de passage, de conflit et de perte

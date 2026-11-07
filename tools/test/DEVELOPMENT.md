@@ -1479,6 +1479,14 @@ au binaire régional normal et au binaire instrumenté. Le nouveau cas
 exerce Ground et Volume, un maintien pendant le freinage, le reçu retardé,
 la reprise et un grant Volume à un crédit du succès.
 
+Pour T59, ajouter la cible `rgn.studio-volume` et les filtres
+`^rgn[.]studio-force-external-(motion|stopping|limits|fallback)$`
+et `^rgn[.]studio-volume-external-` aux régressions T58.
+Exécuter `external-course` dans les deux binaires régionaux
+(normal et instrumenté). Le banc compare la même scène Volume avec
+et sans voisin autonome, puis exerce l'interception, la perte
+d'échantillon au transfert, la révocation et l'arrêt sous preuve.
+
 Pour T50, garder le filtre et les cibles Studio de T47.
 Rejouer les cinq catégories `three-*` dans
 `rgn.studio-coordinated-sanitized` sous Linux. Les scénarios

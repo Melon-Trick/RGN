@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "simulation/scene_world.h"
 #include "simulation/force_group.h"
+#include "simulation/linear_neighbor.h"
 #include "simulation/force_permit_coordination.h"
 #include "simulation/movement_descriptions.h"
 #include "navigation/regional_journey.h"
@@ -2249,6 +2250,170 @@ void partialBrakeCourses() {
             "the one-credit-short brake fails before the publication boundary");
 }
 
+enum class ExternalCourse {
+    reference,
+    clear,
+    interception,
+    lostTransfer,
+    revoked,
+    brake
+};
+
+rgn::studio::RegionalPassageReport externalPassageCourse(ExternalCourse mode) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    const auto domain = SceneDomain::volume;
+    const auto demo = triplePassageSettings(domain, 2, TripleCourse::partial);
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    auto options = tripleCoordinationSettings(demo, true);
+    constexpr MovementBody outside{40};
+    constexpr SourceRevision frameRevision{90, 1};
+    constexpr auto externalSpeed = .25;
+    options.population.maximumActorSpeed = 2 * externalSpeed;
+    ++options.neighbors.maximumActors;
+    ++options.neighbors.maximumLeafActors;
+    ++options.separation.maximumNeighbors;
+    const auto intercepted = mode == ExternalCourse::interception;
+    const auto cutoff =
+        mode == ExternalCourse::lostTransfer ? std::optional{demo.physicalStep} : std::nullopt;
+    LinearNeighbor neighbor(scene.definition().body,
+                            {outside,
+                             {330, 1},
+                             331,
+                             intercepted ? Vec3{1, 4, 2} : Vec3{2, 4, 12},
+                             intercepted ? Vec3{0, 0, -externalSpeed} : Vec3{externalSpeed, 0, 0},
+                             scene.definition().body,
+                             Aabb::fromCorners({-32, -32, -32}, {32, 32, 32}),
+                             cutoff,
+                             options.neighbors,
+                             options.population,
+                             {frameRevision,
+                              options.trackingError,
+                              options.separation.maximumNeighbors,
+                              options.separation.maximumScratchBytes,
+                              options.separation.maximumSubdivision},
+                             0});
+    const auto delivery = mode == ExternalCourse::brake ? RegionalPassageDelivery::closeJointPort
+                                                        : RegionalPassageDelivery::normal;
+    RegionalPassage journey(scene,
+                            demo,
+                            options,
+                            delivery,
+                            memory,
+                            mode == ExternalCourse::reference ? nullptr : &neighbor);
+    require(journey.memberCount() == demo.lanes.size()
+                && !journey.memberObservation(outside.value - 1),
+            "the autonomous body is an observation, not a group member");
+    bool revoked{}, held{}, appliedStop{};
+    const auto frameLimit =
+        static_cast<std::size_t>((8 * demo.phaseDuration + 4 * demo.maximumBrakeDuration)
+                                 / demo.physicalStep * demo.passages);
+    for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        const auto before = journey.passageReport();
+        const auto waitingBefore = *journey.memberObservation(2);
+        if (mode == ExternalCourse::revoked && !revoked
+            && before.observations.front().state.velocity != Vec3{}) {
+            neighbor.revokeBounds();
+            revoked = true;
+        }
+        journey.frame(demo.physicalStep);
+        const auto report = journey.passageReport();
+        const auto waiting = *journey.memberObservation(2);
+        const auto external = neighbor.observe(waiting.time);
+        require(external && !external->owner && external->body.value == outside.value
+                    && external->time == waiting.time && external->state.velocity != Vec3{}
+                    && report.regionalBytes <= demo.maximumRegionalBytes,
+                "the outside actor follows its own clock law without a group command");
+        if (!report.completedPassages && report.observations.front().state.velocity != Vec3{}
+            && waiting.time <= demo.phaseDuration) {
+            held = true;
+            require(waiting.state.position == demo.lanes.back().spawn
+                        && waiting.state.velocity == Vec3{},
+                    "the local hold remains part of the admitted phase");
+        }
+        appliedStop = appliedStop || report.lastStop == ExecutionReceiptStatus::applied;
+        if (report.phase == JourneyPhase::failed) {
+            if (intercepted) {
+                require(
+                    report.problem.movement == MovementStatus::unsupported && !waiting.time
+                        && !report.transfers && !report.protectedHold && !report.regionalBytes,
+                    "the forecast intercepting the held pose rejects the passage before effects");
+                return report;
+            }
+            if (mode == ExternalCourse::lostTransfer || revoked) {
+                require(report.problem.movement == MovementStatus::stale
+                            && report.problem.refusal == MovementRefusal::coverage
+                            && report.protectedHold && report.residentBytes && !report.transfers
+                            && !report.lastStop && !report.lastTransfer
+                            && force_detail::sameObservation(waitingBefore, waiting),
+                        "lost external evidence declines effects without inventing a stop");
+                for (std::size_t member = 0; member < report.observations.size(); ++member)
+                    require(force_detail::sameObservation(before.observations[member],
+                                                          report.observations[member]),
+                            "no body consumes a command after the evidence is lost");
+                require(
+                    mode == ExternalCourse::lostTransfer
+                        ? waiting.time == demo.phaseDuration
+                              && report.observations.front().state.velocity == Vec3{}
+                        : waiting.time < demo.phaseDuration
+                              && report.observations.front().state.velocity != Vec3{},
+                    "sample loss preserves the admitted approach, promise revocation fences it");
+                return report;
+            }
+            std::fprintf(stderr,
+                         "external course mode=%u movement=%u refusal=%u time=%g\n",
+                         unsigned(mode),
+                         unsigned(report.problem.movement),
+                         unsigned(report.problem.refusal),
+                         waiting.time);
+            break;
+        }
+        if (journey.finished())
+            break;
+    }
+    const auto report = journey.passageReport();
+    require((mode == ExternalCourse::reference || mode == ExternalCourse::clear
+             || mode == ExternalCourse::brake)
+                && journey.finished() && held && !report.regionalBytes && !report.protectedHold
+                && appliedStop == (mode == ExternalCourse::brake),
+            "finish the observed course and settle any independently proved stop");
+    const auto last = *journey.memberObservation(2);
+    const auto finalExternal = neighbor.observe(last.time);
+    require(finalExternal && finalExternal->state.position.x > 2
+                && last.state.position == demo.lanes.back().goal + demo.passageStride,
+            "the autonomous body advances independently while the group reaches its goals");
+    std::printf(
+        "external course mode=%u population=%zu inputs=%zu regional=%zu nav=%llu host=%llu fallback=%llu\n",
+        unsigned(mode),
+        report.peakPopulationBytes,
+        report.neighborInputBytes,
+        report.peakRegionalBytes,
+        static_cast<unsigned long long>(report.navigationWork),
+        static_cast<unsigned long long>(report.physicalWork),
+        static_cast<unsigned long long>(report.fallbackWork));
+    return report;
+}
+
+void externalPassageCourses() {
+    const auto reference = externalPassageCourse(ExternalCourse::reference);
+    const auto clear = externalPassageCourse(ExternalCourse::clear);
+    require(clear.peakRegionalBytes == reference.peakRegionalBytes
+                && clear.peakPopulationBytes > reference.peakPopulationBytes
+                && clear.navigationWork > reference.navigationWork
+                && clear.physicalWork > reference.physicalWork,
+            "the outside actor costs observation work while region residency stays the same");
+    externalPassageCourse(ExternalCourse::interception);
+    externalPassageCourse(ExternalCourse::lostTransfer);
+    externalPassageCourse(ExternalCourse::revoked);
+    externalPassageCourse(ExternalCourse::brake);
+}
+
 rgn::studio::RegionalPassageReport
 rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string_view scenario) {
     using namespace rgn::studio;
@@ -3027,6 +3192,8 @@ int main(int argc, char** argv) {
             comparePartialCourses();
         else if (name == "partial-brake-course")
             partialBrakeCourses();
+        else if (name == "external-course")
+            externalPassageCourses();
         else if (name == "joint-brake-ground")
             jointBrakeCourse(rgn::studio::SceneDomain::ground);
         else if (name == "joint-brake-volume")

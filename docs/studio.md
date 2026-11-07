@@ -4244,3 +4244,63 @@ l'hôte Studio avec couverture disponible pour la reprise.
 Qualification de T58. Les 96 tests ciblés passent sur Windows et Linux.
 Sept cas du binaire régional passent sous ASan/UBSan sur Linux.
 Le [guide des tests](../tools/test/DEVELOPMENT.md) fixe le périmètre.
+
+
+<a id="studio-regional-external-actor"></a>
+
+### Un voisin autonome dans un passage régional — T59
+
+L'hôte fournit les observations externes, leur repère, une région de
+complétude et une borne de vitesse valable jusqu'à une échéance.
+Le flux ajoute ses enregistrements sous le plafond du groupe.
+L'index et le balayage existants traitent les traversées, les maintiens
+et l'enveloppe des voisins externes. L'autorité de l'acteur autonome
+reste chez son hôte. Les créneaux utilisant ce flux passent par
+ForceGroup. Les observations de prévision alimentent la recherche
+du calendrier. Une observation réelle couvre l'admission de chaque
+départ, transfert et freinage.
+
+La transaction garde une preuve de phase de taille O(1), liée à la
+révision de la promesse et à la fin de l'intervalle vérifié. La perte
+d'échantillon et la révocation de la promesse ont des effets distincts.
+Le banc de perte d'échantillon atteint le repos au point de transfert
+sous la preuve en cours, puis refuse le transfert. La révocation
+interdit le pas suivant et laisse la dernière observation confirmée,
+avec un résultat de couverture indécidable et des baux encore
+protégés. Un freinage vérifié utilise des observations fraîches,
+puis règle ses propres reçus.
+
+La vitesse instantanée décrit un instant. Les déplacements futurs
+exigent une borne. Une preuve réciproque exigerait une politique
+compatible du voisin.
+L'enveloppe de vitesse appliquée ici couvre les déplacements
+possibles sur l'intervalle, au prix de refus conservateurs. Le
+calendrier du banc utilise la loi affine de l'acteur pour les
+prévisions. Un autre hôte doit fournir une prévision conservatrice
+dans le repère du passage et garantir les limites qu'il publie.
+[Van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
+
+Le banc Volume suit trois corps sur deux passages partiels et un
+quatrième corps autonome. L'interception de la pose maintenue refuse
+le créneau avant tout effet. Le parcours libre, la perte d'échantillon
+au transfert, la révocation en mouvement et le freinage avec reprise
+qualifient les autres comportements. Les gardes de couverture sont
+testées dans le modèle Studio. Le raccord Minecraft demeure distinct.
+
+| Deux passages partiels Volume | Pic index (o) | Capacité d'entrée (o) | Pic régional (o) | Travail navigation | Travail physique | Freinage et reçus |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Référence | 1 036 | 648 | 1 712 | 12 024 | 10 822 | 0 |
+| Voisin autonome | 1 256 | 864 | 1 712 | 12 298 | 10 910 | 0 |
+| Voisin et fermeture | 1 256 | 864 | 1 712 | 15 336 | 12 393 | 161 |
+
+Le pic index vient de la statistique d'allocation du snapshot natif.
+La capacité d'entrée compte les enregistrements retenus entre captures.
+Elle exclut le chevauchement temporaire des tampons pendant une croissance.
+Le parcours régional et les réglages de preuve sont identiques dans
+les deux premières lignes.
+
+Les 108 tests ciblés passent sur Windows et Linux. Le nouveau banc
+et sept régressions régionales passent sous ASan/UBSan sur Linux.
+Le [guide des tests](../tools/test/DEVELOPMENT.md) fixe le périmètre.

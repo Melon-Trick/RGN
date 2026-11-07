@@ -35,6 +35,28 @@ d'une observation suffisante.
 [Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
 [Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
 
+### P02 — Séparer la prévision et l'admission observée
+
+Le pilote compose les corps contrôlés et les observations externes
+dans le même index de voisinage. Le flux de l'hôte fournit la région
+de complétude, le repère et une promesse de déplacement versionnée
+avec échéance. Le calendrier consomme des prévisions sous cette
+promesse. Le départ, le transfert et le freinage requièrent chacun
+une observation fraîche. L'exécution garde l'identité de la
+promesse et la fin de la phase prouvée, sans retenir le snapshot.
+Une perte d'échantillon permet de finir la seule phase déjà prouvée.
+Une révocation empêche le pas suivant. Un arrêt est confirmé par
+les reçus d'une preuve distincte.
+
+L'hôte conserve l'autorité sur le voisin autonome.
+Une trajectoire qui supposerait sa coopération ou prolongerait
+la seule vitesse instantanée aurait d'autres préconditions. Le
+contrôle utilise l'enveloppe de déplacement du service existant.
+Les créneaux série historiques de la paire exigeraient un raccord
+d'admission séparé. Le pilote utilise les créneaux ForceGroup en
+présence du flux. Les sources de P01 motivent l'intervalle prouvé,
+la non-réciprocité de l'acteur et la distinction entre refus et arrêt.
+
 ### Critères de fin
 
 1. Qualifier un parcours régional à trois corps avec un voisin autonome
@@ -50,10 +72,8 @@ d'une observation suffisante.
    comme référence. Rejouer les cas ciblés et les régressions directes
    sur Windows et Linux, puis sous ASan/UBSan.
 
-### Prochaine action
+### Validation
 
-Comparer les points où le calendrier régional estime un état futur
-et ceux où ForceGroup reçoit les observations qui autorisent les
-effets. Tracer la validité de la couverture sur un transfert et sur
-un maintien. Identifier l'interface d'observation qui peut être
-partagée avec le banc de voisin indépendant.
+Le [banc T59](docs/studio.md#studio-regional-external-actor) vérifie
+les quatre critères sur le parcours Studio Volume. Les 108 tests
+ciblés par OS et les huit cas instrumentés sous ASan/UBSan passent.

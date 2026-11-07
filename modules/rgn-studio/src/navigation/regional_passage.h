@@ -4,6 +4,9 @@
 #include "scene/regional_passage.h"
 
 namespace rgn::studio {
+namespace simulation {
+class ExternalNeighborFeed;
+}
 enum class RegionalPassageDelivery {
     normal,
     unknownOnce,
@@ -23,17 +26,20 @@ struct RegionalPassageReport : RegionalPassageInspection {
     std::optional<std::array<MovementObservation, 2>> recoveryStops;
     SearchStatus itineraryStatus{SearchStatus::inProgress};
     std::size_t simultaneousPassages{};
+    std::size_t peakPopulationBytes{}, neighborInputBytes{};
 };
 
 // Ground or Volume scenario. Joint passages share one scene clock and submit
-// each physical effect to its body owner. The desktop projects the leading pair.
+// each physical effect to its body owner. An optional feed must outlive the
+// passage and is sampled only on its owner thread. The desktop projects the pair.
 class RegionalPassage final : public JourneyControl {
 public:
     RegionalPassage(const PreviewScene&,
                     RegionalPassageSettings,
                     CoordinatedJourneySettings,
                     RegionalPassageDelivery,
-                    std::pmr::memory_resource&);
+                    std::pmr::memory_resource&,
+                    const simulation::ExternalNeighborFeed* external = nullptr);
     ~RegionalPassage();
     void frame(double elapsed);
     [[nodiscard]] SearchSourceStatus publishAvailability(SourceRevision missing) noexcept;

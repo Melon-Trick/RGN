@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "body_boxes.h"
+#include "external_neighbor_feed.h"
 #include "force_trace_guard.h"
 #include <array>
 #include <bit>
@@ -30,7 +31,7 @@ struct LinearActor {
 
 // Authored development actor. Its position depends only on the physical
 // clock and its own law. It has no execution owner or reciprocal policy.
-class LinearNeighbor final : public ForceTraceGuard {
+class LinearNeighbor final : public ForceTraceGuard, public ExternalNeighborFeed {
 public:
     // Additional actors share the primary actor's clock, source revision
     // and observation limits. The immutable span outlives this provider.
@@ -47,6 +48,49 @@ public:
     }
     std::optional<SourceRevision> boundsRevision() const noexcept override {
         return boundsRevoked_ ? std::nullopt : std::optional(settings_.source);
+    }
+    std::optional<ExternalNeighborBounds> bounds() const noexcept override {
+        const auto revision = boundsRevision();
+        return revision
+                   ? std::optional{ExternalNeighborBounds{*revision,
+                                                          std::numeric_limits<double>::max(),
+                                                          settings_.population.maximumActorSpeed}}
+                   : std::nullopt;
+    }
+    ExternalNeighborCapture capture(double time,
+                                    NeighborSample sample,
+                                    ExternalNeighborSink& output,
+                                    WorkContext& context) const override {
+        if (!boundsRevision()
+            || (sample == NeighborSample::observed && !observationsAvailable(time)))
+            return {NeighborStatus::stale};
+        if (!settings_.coverage)
+            return {NeighborStatus::missingCoverage};
+        if (additional_.size() >= output.remaining())
+            return {NeighborStatus::actorLimit};
+        // One affine sample and one outer envelope per external actor. O(E)
+        // time and appended storage; the caller builds the combined index.
+        if (!context.work.consume(additional_.size() + 1))
+            return {NeighborStatus::workLimit};
+        const auto append =
+            [&](MovementBody body, Vec3 initial, Vec3 velocity, const BodyBoxes& shape) {
+                if (!validSpeed(velocity))
+                    return NeighborStatus::invalidSettings;
+                const auto observed = observeActor(body, initial, velocity, time);
+                const auto actor = observed ? snapshotActor(*observed, shape) : std::nullopt;
+                if (!actor)
+                    return NeighborStatus::numericRange;
+                return output.offer(*actor) ? NeighborStatus::ready : NeighborStatus::actorLimit;
+            };
+        if (const auto status =
+                append(settings_.body, settings_.initial, settings_.velocity, settings_.shape);
+            status != NeighborStatus::ready)
+            return {status};
+        for (const auto& actor : additional_)
+            if (const auto status = append(actor.body, actor.initial, actor.velocity, actor.shape);
+                status != NeighborStatus::ready)
+                return {status};
+        return {NeighborStatus::ready, settings_.trace.frame, settings_.coverage};
     }
     void revokeBounds() noexcept {
         boundsRevoked_ = true;
