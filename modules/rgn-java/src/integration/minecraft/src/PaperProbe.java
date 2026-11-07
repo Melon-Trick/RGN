@@ -47,7 +47,7 @@ import static rgn.minecraft.probe.TickJourney.subtract;
 
 /** Disposable-server harness. Server owns motion and collision. */
 public final class PaperProbe extends JavaPlugin implements Listener {
-    private enum Case { ARRIVAL, BLOCKED, STOP, REPAIRED }
+    private enum Case { ARRIVAL, BLOCKED, STOP, REPAIRED, CLOSED_IN_MOTION }
 
     private static final Case[] CASES = Case.values();
     private static final Material SOLID = Material.STONE;
@@ -113,6 +113,8 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             }
             if (currentCase() == Case.STOP && journey.advances() == STOP_AFTER) {
                 journey.requestStop();
+            } else if (currentCase() == Case.CLOSED_IN_MOTION && journey.advances() == STOP_AFTER) {
+                closeWhileMoving();
             }
             journey.start(tick);
         } catch (RuntimeException | Error error) {
@@ -137,10 +139,23 @@ public final class PaperProbe extends JavaPlugin implements Listener {
                     "arrival receipt mismatch");
                 finish(observed, report.work());
             } else if (report.phase() == Phase.INTERRUPTED) {
-                require(currentCase() == Case.STOP && report.authority() == Authority.FREE
+                require((currentCase() == Case.STOP || currentCase() == Case.CLOSED_IN_MOTION)
+                    && report.authority() == Authority.FREE && report.arrival().isEmpty()
+                    && report.pendingSequence() == 0 && observed.owner().isEmpty()
                     && journey.advances() == STOP_AFTER
                     && length(subtract(observed.state().position(), START)) > POSITION_ERROR,
                     "interruption receipt mismatch");
+                if (currentCase() == Case.CLOSED_IN_MOTION) {
+                    var blocked = settleRepair(Status.NO_PATH);
+                    planWork = blocked.plan().work();
+                    require(blocked.plan().status() == Status.NO_PATH && blocked.episode() == 2
+                        && blocked.snapshotWorld().equals(observed.source())
+                        && blocked.liveWorld().equals(observed.source())
+                        && observed.time() == STOP_AFTER + 1
+                        && length(observed.state().velocity()) <= STOP_ERROR
+                        && terrain.bodyAt(observed.state().position(), true).maximum().x() < WALL_X,
+                        "the revised route is blocked and the body stopped before the wall");
+                }
                 finish(observed, report.work());
             } else {
                 require(report.phase() == Phase.ACTIVE,
@@ -193,10 +208,14 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         if (currentCase() == Case.REPAIRED) {
             return prepareRepair(tick, reading);
         }
-        terrain = capture(reading);
-        require(!terrain.triangles().isEmpty(), "empty collision surface");
         var revision = new Revision(1, scenario + 1);
         var initial = initial(reading, revision, 1);
+        if (currentCase() == Case.CLOSED_IN_MOTION) {
+            admitSession(tick, initial, openSession(reading, initial));
+            return true;
+        }
+        terrain = capture(reading);
+        require(!terrain.triangles().isEmpty(), "empty collision surface");
         plan = planner.open(Fixture.request(terrain, initial), terrain);
         ++planningCalls;
         for (int slice = 0; slice < PLANNING_SLICES && plan.report().status() == Status.PLANNING; ++slice) {
@@ -219,16 +238,10 @@ public final class PaperProbe extends JavaPlugin implements Listener {
 
     private boolean prepareRepair(int tick, Reading reading) {
         if (session == null) {
-            terrain = capture(reading);
             var initial = initial(reading, new Revision(1, scenario + 1), 1);
-            var request = Fixture.request(terrain, initial);
-            var input = new Input(request, new Revision(3, 1), new Revision(4, 1),
-                LIMITS.searchBytes(), LIMITS.sourceStates());
-            session = planner.openSession(input, Strategy.D_STAR_LITE, terrain,
-                (id, phase, bounds, work) -> terrain.validate(id, phase, bounds, work));
-            ++planningCalls;
-            require(settleRepair(Status.READY).plan().phases() > 0, "initial passage is open");
-            changeWall(reading, true, Status.NO_PATH);
+            openSession(reading, initial);
+            changeWall(reading, true);
+            settleRepair(Status.NO_PATH);
             require(session.phase(0).isEmpty(), "closure must retire the open plan");
             var refused = session.admit(new Revision(reading.identity(), scenario + 1), LIMITS.work());
             require(!refused.committed() && refused.execution().isEmpty(), "blocked plan cannot admit the body");
@@ -237,17 +250,47 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         }
         require(terrain.current(world), "blocked snapshot changed between ticks");
         // prepare() has already observed the same stationary, supported body on a later tick.
-        var reopened = changeWall(reading, false, Status.READY);
+        changeWall(reading, false);
+        var reopened = settleRepair(Status.READY);
         var observed = initial(reading, reopened.liveWorld(), reopened.episode());
-        var admission = session.admit(new Revision(reading.identity(), scenario + 1), LIMITS.work());
-        ++planningCalls;
-        require(admission.status() == Status.READY && admission.committed(), "repaired route admission");
-        planWork = reopened.plan().work();
-        begin(tick, observed, reopened.plan(), session.execution());
+        admitSession(tick, observed, reopened);
         return true;
     }
 
-    private GroundSession.Report changeWall(Reading reading, boolean closed, Status expected) {
+    private GroundSession.Report openSession(Reading reading, Observation initial) {
+        terrain = capture(reading);
+        var request = Fixture.request(terrain, initial);
+        var input = new Input(request, new Revision(3, 1), new Revision(4, 1),
+            LIMITS.searchBytes(), LIMITS.sourceStates());
+        session = planner.openSession(input, Strategy.D_STAR_LITE, terrain,
+            (id, phase, bounds, work) -> terrain.validate(id, phase, bounds, work));
+        ++planningCalls;
+        var prepared = settleRepair(Status.READY);
+        require(prepared.plan().phases() > 0, "initial passage is open");
+        return prepared;
+    }
+
+    private void admitSession(int tick, Observation observed, GroundSession.Report prepared) {
+        var admission = session.admit(new Revision(observed.body(), scenario + 1), LIMITS.work());
+        ++planningCalls;
+        require(admission.status() == Status.READY && admission.committed(), "route admission");
+        planWork = prepared.plan().work();
+        begin(tick, observed, prepared.plan(), session.execution());
+    }
+
+    private void closeWhileMoving() {
+        var last = journey.observed();
+        var reading = physical.read();
+        require(!journey.awaitingTick() && last.owner().isPresent()
+            && length(last.state().velocity()) > STOP_ERROR
+            && reading.position().equals(last.state().position())
+            && terrain.bodyAt(reading.position(), true).maximum().x() < WALL_X,
+            "close the passage ahead of a settled moving body");
+        var revised = changeWall(reading, true);
+        journey.requestStopAfterEdit(terrain, revised.liveWorld());
+    }
+
+    private GroundSession.Report changeWall(Reading reading, boolean closed) {
         var before = session.report();
         var range = session.canonicalRange().orElseThrow();
         require(range.source().equals(before.source()) && range.states() > 1
@@ -277,7 +320,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             && repair.session().episode() == before.episode() + 1
             && repair.session().graph().equals(change.toGraph())
             && repair.session().snapshotWorld().equals(worldRevision), "repair adoption: " + repair);
-        return settleRepair(expected);
+        return repair.session();
     }
 
     private GroundSession.Report settleRepair(Status expected) {
@@ -294,7 +337,7 @@ public final class PaperProbe extends JavaPlugin implements Listener {
         require(prepared.status() == Status.READY && prepared.phases() > 0 && prepared.duration() > 0
             && prepared.duration() <= JOURNEY_LIMIT && prepared.duration() == Math.rint(prepared.duration()),
             "fixture expected a bounded tick-aligned path: " + prepared);
-        journey = new TickJourney(execution, terrain, physical, () -> terrain.current(world),
+        journey = new TickJourney(execution, terrain, physical, snapshot -> snapshot.current(world),
             observed, tick, (int) prepared.duration());
     }
 
@@ -321,7 +364,8 @@ public final class PaperProbe extends JavaPlugin implements Listener {
             plan.close();
         } else {
             repairEvidence = " repair_episode=" + session.report().episode()
-                + " canonical_states=" + session.canonicalRange().orElseThrow().states();
+                + " canonical_states=" + session.canonicalRange().orElseThrow().states()
+                + " advances=" + journey.advances() + " world_revision=" + observed.source().revision();
             session.close();
         }
         var velocity = physical.read().velocity();

@@ -662,6 +662,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [réparation Paper T75](docs/build.md#minecraft-ground-terrain-repair)
   vérifie la fermeture et la réouverture sur la même source D* Lite,
   puis l'arrivée du corps depuis l'observation du départ.
+  La [fermeture en mouvement T76](docs/build.md#minecraft-ground-closure-in-motion)
+  qualifie l'arrêt observé sous le grant engagé quand le terrain change.
+  Le raccord physique après cet arrêt reste à qualifier sur serveur.
   Les autres mouvements, domaines, gabarits en serveur et scénarios
   multi-agent restent à qualifier.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un

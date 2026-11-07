@@ -632,6 +632,12 @@ Vérifier la plage dense réelle, son absence pour Volume et les refus de
 quota. Rejouer `test_runner.py` puis le `run.py` Minecraft avec
 `--check-contract --run-server` dans le banc isolé déjà autorisé.
 Vérifier le blocage sur un tick et l'arrivée physique après réouverture.
+Pour T76, rejouer le protocole de console et le même
+`run.py --check-contract --run-server` sur Windows et Linux x64.
+Le banc de ticks conserve la clé d'un effet non réglé et refuse une
+révision périmée. Le serveur ferme le passage après 32 avances et
+vérifie que le tick suivant confirme le stop avant la convergence
+de la réparation bloquée. Les quatre parcours précédents doivent passer.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

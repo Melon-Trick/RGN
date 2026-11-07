@@ -311,6 +311,10 @@ final class TerrainContract {
         return slab(Barrier.OPEN, SHAPE);
     }
 
+    static Terrain slabWithWall() {
+        return slab(Barrier.WALL, SHAPE);
+    }
+
     private static Terrain slab(Barrier barrier, Bounds shape) {
         var region = Fixture.REGION;
         var cells = new boolean[region.area() * (region.ceiling() - region.floor())];

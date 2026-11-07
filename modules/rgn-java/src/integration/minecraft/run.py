@@ -46,9 +46,9 @@ PROPERTIES = (
     "spawn-protection=0\npause-when-empty-seconds=-1\nenable-rcon=false\nenable-query=false\n"
 )
 SPIGOT_FIXTURE = "world-settings:\n  default:\n    entity-activation-range:\n      misc: 0\n"
-SERVER_EVENTS = ("ARRIVAL", "BLOCKED", "STOP", "REPAIRED", "DONE")
+SERVER_EVENTS = ("ARRIVAL", "BLOCKED", "STOP", "REPAIRED", "CLOSED_IN_MOTION", "DONE")
 PROBE_LOG = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] RGN_MINECRAFT_(.*)")
-PASS_EVENT = re.compile(r"PASS (ARRIVAL|BLOCKED|STOP|REPAIRED) tick=[0-9]+(?:\.[0-9]+)? position=.+")
+PASS_EVENT = re.compile(rf"PASS ({'|'.join(SERVER_EVENTS[:-1])}) tick=[0-9]+(?:\.[0-9]+)? position=.+")
 
 
 def digest(path):

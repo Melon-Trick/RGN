@@ -3,8 +3,9 @@ package rgn.minecraft.probe;
 
 import java.util.Optional;
 import java.util.OptionalLong;
-import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import rgn.GroundExecution;
+import rgn.GroundExecution.Authority;
 import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
@@ -34,11 +35,12 @@ final class TickJourney {
                    boolean supported, boolean valid) {}
 
     private final GroundExecution execution;
-    private final Terrain terrain;
     private final Body body;
-    private final BooleanSupplier currentTerrain;
+    private final Predicate<Terrain> currentTerrain;
     private final int firstTick;
     private final int duration;
+    private Terrain terrain;
+    private Revision collisionSource;
     private Observation observed;
     private Command pending;
     private int advances;
@@ -47,12 +49,13 @@ final class TickJourney {
     private long liveReads;
 
     TickJourney(GroundExecution execution, Terrain terrain, Body body,
-                BooleanSupplier currentTerrain, Observation initial, int firstTick, int duration) {
+                Predicate<Terrain> currentTerrain, Observation initial, int firstTick, int duration) {
         this.execution = execution;
         this.terrain = terrain;
         this.body = body;
         this.currentTerrain = currentTerrain;
         this.observed = initial;
+        this.collisionSource = initial.source();
         this.firstTick = firstTick;
         this.duration = duration;
     }
@@ -68,7 +71,18 @@ final class TickJourney {
         require(pending == null && length(observed.state().velocity()) > STOP_ERROR,
             "stop requires a settled moving observation");
         ++calls;
-        execution.requestInterruption();
+        var stop = execution.requestInterruption();
+        require(stop.interruptionRequested() && stop.pendingSequence() == 0
+            && stop.authority() == Authority.OWNED, "stop requires the existing authority");
+    }
+
+    void requestStopAfterEdit(Terrain replacement, Revision source) {
+        require(pending == null, "prior tick did not settle its command");
+        require(source.identity() == collisionSource.identity() && source.revision() > collisionSource.revision(),
+            "edited collision source must advance the world revision");
+        requestStop();
+        terrain = replacement;
+        collisionSource = source;
     }
 
     void start(int tick) {
@@ -79,6 +93,8 @@ final class TickJourney {
         require(before.position().equals(observed.state().position()),
             "body moved outside the observed tick");
         var command = propose();
+        require(collisionSource.equals(observed.source()) || command.kind() == CommandKind.INTERRUPT,
+            "a revised collision snapshot only permits the stop");
         if (command.kind() == CommandKind.BEGIN || command.kind() == CommandKind.TRANSITION) {
             boolean begin = command.kind() == CommandKind.BEGIN;
             var owner = Optional.of(command.execution());
@@ -168,7 +184,7 @@ final class TickJourney {
     }
 
     private Reading checkedReading() {
-        require(currentTerrain.getAsBoolean(), "live collision coverage changed");
+        require(currentTerrain.test(terrain), "live collision coverage changed");
         liveReads += terrain.cellCount();
         var reading = body.read();
         require(reading.valid() && reading.supported() && reading.identity() == observed.body()
@@ -178,7 +194,9 @@ final class TickJourney {
 
     private Observation next(Reading reading, double time, Vec3 velocity, Optional<Revision> owner) {
         var state = new State(reading.position(), velocity, OptionalLong.of(Terrain.SUPPORT), 0);
-        return new Observation(reading.identity(), observed.source(), observed.version() + 1, time, state, owner);
+        // A stop after an edit still compares against the last confirmed command
+        // origin. Only the newly read physical outcome carries the new revision.
+        return new Observation(reading.identity(), collisionSource, observed.version() + 1, time, state, owner);
     }
 
     private GroundExecution.Report receipt(Command command, Disposition disposition,

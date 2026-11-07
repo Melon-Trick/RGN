@@ -1595,11 +1595,10 @@ x64 (WSL), avec Paper `26.1.2-74-ver/26.1.2@e4e17fc`.
 [Paper, lecture après le tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
 [Birrell et Nelson, identification d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
 
-Le [lanceur Paper](#minecraft-ground-server) exige désormais la séquence
-`ARRIVAL`, `BLOCKED`, `STOP`, `REPAIRED`, `DONE`. Le lot qualifie
-une obstruction ajoutée avant admission, à appuis et source fixes. Une
-modification des appuis exige une nouvelle source. L'édition pendant
-un déplacement et la sélection spatiale des arcs restent ouvertes.
+Le [lanceur Paper](#minecraft-ground-server) ajoute le cas `REPAIRED`.
+Le lot qualifie une obstruction ajoutée avant admission, à appuis
+et source fixes. Une modification des appuis exige une nouvelle source.
+La sélection spatiale des arcs reste ouverte.
 
 Les cinq cas de session natifs, les contrats C et Java Ground/Volume,
 le paquet installé et le banc Paper hors serveur et en serveur passent
@@ -1607,6 +1606,40 @@ sur les deux plateformes. Les tests C et Java utilisent la plage réelle
 pour la fermeture et la réouverture, puis vérifient les refus sous quotas.
 Le protocole du lanceur refuse notamment une séquence privée de
 `REPAIRED`.
+
+<a id="minecraft-ground-closure-in-motion"></a>
+
+## Fermeture d'un passage Paper pendant le déplacement
+
+T76 ferme le même passage après 32 avances confirmées de l'ArmorStand.
+Le serveur lit le corps au début du tick suivant. Il capture le mur et
+publie la nouvelle révision sur le thread propriétaire. Le nouvel épisode
+de D* Lite adopte le lot de collisions pendant que l'autorité précédente
+est encore engagée. Elle émet seulement l'interruption, sous son grant
+initial. Le conducteur compare l'origine de l'ordre à la dernière
+observation confirmée. Le reçu, émis après le tick physique, porte la
+révision publiée. La recherche du nouvel épisode se poursuit après la
+libération du corps et se termine avec `NO_PATH`.
+[LaValle, retour d'état et planification](https://lavalle.pl/planning/ch8.pdf) ·
+[Birrell et Nelson, identité et résultat d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[Paper, fin du tick serveur](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[Koenig et Likhachev, réparation D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+
+Hors serveur, le banc rejette une édition pendant un effet au résultat
+inconnu et une révision non avancée. Après réconciliation, il garde
+l'origine de l'ordre et atteste le résultat sous la nouvelle révision.
+Sur Windows et Linux x64 (WSL), le reçu du tick 33 indique la position
+(5,106617, 80, 8,412296), une vitesse horizontale nulle et une
+autorité libre sans arrivée. Le bord du corps reste à environ
+2,64 blocs du mur. L'épisode bloqué consomme 1 765 381 crédits
+de planification et l'autorité initiale en consomme 198.
+Les deux serveurs Paper épinglés rejouent aussi les quatre parcours
+précédents et sortent avec le code 0.
+
+Le lanceur exige l'ordre `ARRIVAL`, `BLOCKED`, `STOP`, `REPAIRED`,
+`CLOSED_IN_MOTION`, `DONE`. Le scénario suppose un mur devant un corps
+qui peut s'arrêter sur son support. Une fermeture dans le corps, une
+perte de couverture et la reprise après freinage sont des cas distincts.
 
 ## Validation T03 — cinq catégories
 

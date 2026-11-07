@@ -38,6 +38,7 @@ final class TickContract {
 
     private static void exercise(GroundPlanner planner, boolean stop) {
         var terrain = TerrainContract.slab();
+        var closed = TerrainContract.slabWithWall();
         var initial = new Observation(TerrainContract.BODY, new Revision(1, 1), 1, 0,
             new State(START, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), Optional.empty());
         try (var plan = planner.open(Fixture.request(terrain, initial), terrain)) {
@@ -47,8 +48,8 @@ final class TickContract {
             var prepared = plan.report();
             require(prepared.status() == Status.READY && prepared.phases() == 2, "two fixture phases");
             var execution = plan.admit(new Revision(2, 1));
-            var body = new Body();
-            var journey = new TickJourney(execution, terrain, body, () -> body.covered,
+            var body = new Body(terrain);
+            var journey = new TickJourney(execution, terrain, body, snapshot -> body.covered && body.terrain == snapshot,
                 initial, FIRST_TICK, (int) prepared.duration());
             if (stop) {
                 rejected(() -> journey.start(FIRST_TICK + 1), "unexpected start tick");
@@ -93,6 +94,8 @@ final class TickContract {
                             "refused close while pending");
                     }
                     rejected(() -> journey.start(tick + 1), "prior tick did not settle its command");
+                    rejected(() -> journey.requestStopAfterEdit(closed, new Revision(1, 2)),
+                        "prior tick did not settle its command");
                     require(execution.report().pendingSequence() == sequence && body.writes == 1,
                         "single effect while reconciling");
                 }
@@ -102,14 +105,22 @@ final class TickContract {
                     "successful settlement: " + settled);
             }
             if (stop) {
-                journey.requestStop();
+                var moving = journey.observed();
+                var edited = new Revision(1, 2);
+                rejected(() -> journey.requestStopAfterEdit(closed, initial.source()),
+                    "edited collision source must advance the world revision");
+                body.terrain = closed;
+                journey.requestStopAfterEdit(closed, edited);
+                require(journey.observed().equals(moving), "edit keeps the last confirmed command origin");
                 journey.start(FIRST_TICK + advances);
                 body.tick();
                 var stopped = journey.end(FIRST_TICK + advances);
                 require(stopped.phase() == Phase.INTERRUPTED && stopped.authority() == Authority.FREE
                     && body.writes == advances + 1 && journey.observed().state().velocity().equals(ZERO)
-                    && length(subtract(body.position, START)) > POSITION_ERROR, "observed stop in motion");
-                System.out.println("PASS tick ordering, lost outcome reconciliation and observed stop");
+                    && journey.observed().source().equals(edited) && stopped.arrival().isEmpty()
+                    && body.position.equals(moving.state().position())
+                    && length(subtract(body.position, START)) > POSITION_ERROR, "observed stop under the revised world");
+                System.out.println("PASS tick ordering, lost outcome reconciliation and revised stop");
             } else {
                 var arrived = execution.report();
                 require(arrived.phase() == Phase.COMPLETED && arrived.authority() == Authority.FREE
@@ -141,10 +152,15 @@ final class TickContract {
         private Vec3 position = START;
         private Vec3 velocity = ZERO;
         private Bounds shape = TerrainContract.SHAPE;
+        private Terrain terrain;
         private Vec3 command;
         private boolean covered = true;
         private boolean failAfterWrite;
         private int writes;
+
+        Body(Terrain terrain) {
+            this.terrain = terrain;
+        }
 
         @Override
         public Reading read() {
