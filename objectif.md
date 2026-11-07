@@ -5,51 +5,48 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T48 — Attendre le détail natif d'un parcours glissant
+## Tâche courante — T49 — Réduire les reconstructions du détail glissant
 
 ### Contexte et exigences
 
-[T47](docs/studio.md#studio-regional-availability) relie la
-notification de l'hôte à un parcours Volume à un corps.
-Le [parcours Studio à fenêtres glissantes](docs/studio.md#studio-regional-joint-transaction)
-charge déjà le détail natif sous un plafond commun en Ground et
-Volume. U02, U07 et U08 demandent de maintenir la progression
-observée et de borner le travail lorsque le monde détaillé manque.
+Le [détail partagé](docs/studio.md#studio-regional-native-course)
+déduplique les chargements simultanés. La carte retire le dernier
+bail à la jonction. Une région déjà utilisée comme successeur peut
+alors être reconstruite quand elle devient courante.
+[T48](docs/studio.md#studio-rolling-regional-detail) mesure un pic
+stable sur 2 et 8 passages et une attente sans détail résident.
+U07 et U08 demandent de réduire le travail en conservant ces bornes.
 
-### P01 — Attendre à une frontière physique réglée
+### P01 — Mesurer puis comparer le transfert d'un bail natif
 
-Exercer une région indisponible après un passage confirmé, au
-point où les corps sont libérés et physiquement au repos. Le
-fournisseur et le conducteur existants doivent exposer le manque
-sans exclure le port. Retirer le raffinement et les fenêtres
-encore inactifs. À la publication d'une nouvelle révision,
-reprendre sous les mêmes crédits avec le préfixe, les états
-observés et les destinations initiales.
+Mesurer les reconstructions et les crédits de génération de
+Ground et Volume séparément des contrôles physiques. Capturer
+un profil CPU opt-in dans l'arbre existant sous taille bornée.
+Si les mesures confirment la reconstruction du successeur,
+évaluer la conservation temporaire d'un seul détail immuable
+au passage d'une fenêtre à l'autre. La même révision et le même
+quota doivent couvrir ce transfert. Une attente, une annulation
+ou une révision périmée rendent le détail.
 
-Replanifier à chaque image répéterait une requête sans nouvelle
-information. Laisser avancer un agent hors couverture rendrait
-son admission invalide. La frontière au repos évite de demander
-un nouvel arrêt dans cette tranche. Les trois références
-motivent le chargement versionné, le suivi du préfixe et
-l'admission à partir d'observations réglées.
+Comparer à la restitution immédiate et à un cache persistant.
+La restitution conserve le contrat actuel. Un cache persistant
+ajouterait une politique de résidence et de rétention au-delà du
+besoin. Detour motive la gestion par tuile, Gregg la lecture des
+piles CPU et Google Benchmark la mesure répétée hors capture.
 [Detour](https://recastnav.com/classdtNavMesh.html) ·
-[LaValle](https://lavalle.pl/planning/ch7.pdf) ·
-[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+[Gregg](https://www.brendangregg.com/flamegraphs.html) ·
+[Google Benchmark](https://google.github.io/benchmark/user_guide.html#benchmark_repetitions)
 
 ### Critères de fin
 
-1. En Ground et Volume, régler un préfixe avant l'indisponibilité
-   et attendre sous les plafonds de détail et de fenêtres.
-2. Une notification périmée, un refus de budget et une annulation
-   restent distincts et ne produisent aucun effet physique.
-3. Un événement récent permet de reprendre depuis les deux états
-   confirmés puis de confirmer les destinations initiales.
-4. Mesurer le travail et la résidence à deux longueurs et
-   rejouer les parcours de reprise et de transfert concernés.
+1. Établir un profil et des compteurs reproductibles sur deux longueurs.
+2. Mesurer le gain net sur le chargement et le pic régional. Garder
+   l'optimisation uniquement si elle réduit le travail sous les plafonds.
+3. Qualifier la parité physique, les quotas, la révision périmée et
+   la restitution des fenêtres, y compris durant l'attente T48.
+4. Rejouer les régressions directes et documenter les hypothèses du gain.
 
 ### Prochaine action
 
-Identifier dans `PassageMap` le point de publication du détail
-et dans `RegionalPassage` la frontière où les deux reçus sont
-déjà réglés. Garder la transition d'attente indépendante du
-choix du fournisseur Ground ou Volume.
+Reproduire les comptes de construction du fournisseur et isoler
+les piles CPU de génération Ground sur un parcours glissant.
