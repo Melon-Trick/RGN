@@ -48,6 +48,8 @@ PreviewDefinition defaultExternalPreview(ExternalNeighborScene mode) {
     auto value = defaultVolumePreview();
     if (mode != ExternalNeighborScene::passage)
         value.obstacles.clear();
+    if (mode == ExternalNeighborScene::transitionDetour)
+        value.obstacles.push_back(@external_transitionObstacle@);
     return value;
 }
 JourneySettings defaultExternalJourneySettings() {
@@ -67,6 +69,7 @@ simulation::LinearNeighborSettings defaultExternalNeighbor(ExternalNeighborScene
             break;
         case ExternalNeighborScene::conflict:
         case ExternalNeighborScene::detour:
+        case ExternalNeighborScene::transitionDetour:
             initial = Vec3@external_conflict@;
             break;
         case ExternalNeighborScene::signalLoss:

@@ -517,6 +517,12 @@ Rejouer les deux nouveaux cas et `external-loss` sous ASan/UBSan avec
 forces instrumenté. Le scénario desktop borné sous Xvfb utilise
 `--domain volume --neighbor detour --scenario forward --simulation-delta 0.125 --frames 64`.
 
+T36b étend le même scope à `external-transition-detour` et
+`external-detour-cancel`. Rejouer ces deux cas avec le binaire Volume
+instrumenté, ainsi que `external-detour`, `external-loss` et le cas
+`external-motion` du binaire de forces instrumenté. Sous Xvfb, vérifier
+`--domain volume --neighbor transition-detour --scenario forward --simulation-delta 0.125 --frames 128`.
+
 T21b/D109–D110 raccorde la preuve au départ, aux pas et à l'arrêt
 du simulateur avec un voisin indépendant. Cibler
 `^rgn[.]studio-(force-(external-|stopping$|maintenance$|capabilities$|validity$|resources$|mixed-interruption$)|coordinated-(crossing|interruption)$|volume-journeys$)`

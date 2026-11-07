@@ -361,6 +361,7 @@ private:
     void synchronize();
     void settleCommand(const ExecutionReceipt&);
     bool currentExternalDeparture() const noexcept;
+    bool restartExternal();
     void refreshNeighbor() noexcept;
     std::size_t allowedModels(std::span<const std::string>,
                               std::span<std::shared_ptr<const MovementModel>>) const;
@@ -392,7 +393,7 @@ private:
     std::optional<MovementPhasePolicyReport> policy_;
     std::optional<JourneyCommand> command_;
     std::optional<RecoveryIntent> recovery_;
-    bool externalReverse_{};
+    bool externalReverse_{}, externalRerouteAllowed_{};
     JourneyPhase phase_{JourneyPhase::idle};
     bool playing_{}, simulationRunning_{};
     bool gazeUnavailable_{};

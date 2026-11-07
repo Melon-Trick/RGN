@@ -111,6 +111,7 @@ function(configureVolumePreview)
         previewVector(external_${key} externalNeighbor ${key})
     endforeach()
     previewBox(external_coverage externalNeighbor coverage)
+    previewBox(external_transitionObstacle externalNeighbor transitionObstacle)
     foreach(key observationsUntil physicalStep holdDuration horizon maximumSpeed maximumRadius margin
         directionTolerance timeTolerance velocityTolerance trackingError maximumActors maximumLeafActors maximumRetainedBytes maximumNeighbors
         maximumScratchBytes maximumSubdivision)

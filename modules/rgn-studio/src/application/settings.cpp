@@ -26,6 +26,7 @@ bool validNeighbor(const Settings& settings) noexcept {
         case ExternalNeighborScene::passage:
         case ExternalNeighborScene::conflict:
         case ExternalNeighborScene::detour:
+        case ExternalNeighborScene::transitionDetour:
         case ExternalNeighborScene::signalLoss:
             return settings.domain == SceneDomain::volume && !settings.coordinated
                    && settings.following != true
@@ -149,6 +150,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.neighbor = ExternalNeighborScene::conflict;
             else if (value == "detour")
                 settings.neighbor = ExternalNeighborScene::detour;
+            else if (value == "transition-detour")
+                settings.neighbor = ExternalNeighborScene::transitionDetour;
             else if (value == "signal-loss")
                 settings.neighbor = ExternalNeighborScene::signalLoss;
             else

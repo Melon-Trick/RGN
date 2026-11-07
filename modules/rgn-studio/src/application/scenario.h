@@ -120,6 +120,7 @@ public:
                 return phase == JourneyPhase::arrived && report.external->sampled
                        && receipt.status == ExecutionReceiptStatus::applied;
             case ExternalNeighborScene::detour:
+            case ExternalNeighborScene::transitionDetour:
                 return phase == JourneyPhase::arrived && report.external->sampled
                        && report.external->detourPrepared
                        && receipt.status == ExecutionReceiptStatus::applied;

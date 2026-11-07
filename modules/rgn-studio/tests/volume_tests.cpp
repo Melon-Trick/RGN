@@ -622,6 +622,94 @@ void externalDetour(bool available) {
                 directArrival.time);
 }
 
+void externalTransitionDetour(bool cancel) {
+    Memory memory;
+    const SceneBuilders builders{builder, volumeBuilder};
+    const auto definition = defaultExternalPreview(ExternalNeighborScene::transitionDetour);
+    PreviewScene world(definition, builders, {1, 1}, memory);
+    auto settings = defaultExternalJourneySettings();
+    settings.rerouteAfterExternalRefusal = true;
+    auto neighbor = defaultExternalNeighbor(ExternalNeighborScene::transitionDetour);
+    SceneJourney journey(world, builders, settings, {1}, memory, neighbor);
+    require(journey.plan(), "plan the original Volume course");
+    ready(journey);
+    const auto original = journey.report().proposal;
+    require(original && original->phases > 1, "the original course has an applied prefix");
+    for (unsigned tick = 0;
+         tick < 32
+         && (journey.phase() == JourneyPhase::ready || journey.phase() == JourneyPhase::executing);
+         ++tick)
+        journey.step();
+    const auto refused = journey.report();
+    const auto frontier = journey.view().observation;
+    require(refused.phase == JourneyPhase::stopping && refused.command
+                && refused.command->kind == MovementCommandKind::transition && refused.external
+                && refused.external->receipt
+                && refused.external->receipt->status == ExecutionReceiptStatus::declined
+                && frontier.owner == refused.command->execution && frontier.time > 0
+                && frontier.state.velocity == Vec3{} && frontier.state.position != definition.spawn,
+            "a transition refusal preserves the actually applied prefix and its owner");
+    journey.step();
+    const auto pending = journey.report();
+    const auto held = journey.view().observation;
+    require(pending.phase == JourneyPhase::stopping && pending.command
+                && pending.command->kind == MovementCommandKind::interrupt && pending.external
+                && pending.external->receipt
+                && pending.external->receipt->status == ExecutionReceiptStatus::unknown
+                && held.owner == frontier.owner && held.version == frontier.version
+                && held.time == frontier.time && held.state == frontier.state && pending.proposal
+                && pending.proposal->revision == original->revision,
+            "an unresolved stop leaves the old owner and prevents a replacement plan");
+    if (cancel)
+        journey.interrupt();
+    journey.step();
+    const auto stopped = journey.view().observation;
+    require(!stopped.owner && stopped.version > frontier.version && stopped.time == frontier.time
+                && stopped.state == frontier.state && journey.physicalUsed() > pending.physicalWork
+                && journey.navigationUsed() >= pending.navigationWork,
+            "settlement releases authority at the observed frontier without resetting grants");
+    if (cancel) {
+        require(journey.phase() == JourneyPhase::stopped
+                    && !journey.report().external->detourPrepared,
+                "explicit interruption while the receipt is unknown cancels the detour");
+        return;
+    }
+    require(journey.phase() == JourneyPhase::planning,
+            "only the applied stop starts the replacement search");
+    ready(journey);
+    const auto replacement = journey.report();
+    require(replacement.external && replacement.external->detourPrepared && replacement.proposal
+                && replacement.proposal->revision != original->revision,
+            "the replacement uses a different execution episode");
+    finish(journey);
+    const auto arrival = journey.view().observation;
+    require(journey.phase() == JourneyPhase::arrived && !arrival.owner
+                && (arrival.state.position - definition.goal).length() < 1e-6
+                && arrival.time > stopped.time,
+            "the alternate course reaches the original goal after the confirmed stop");
+    std::printf("external transition detour nav=%llu host=%llu peak=%zu stop=%.17g arrival=%.17g\n",
+                static_cast<unsigned long long>(journey.navigationUsed()),
+                static_cast<unsigned long long>(journey.physicalUsed()),
+                memory.peak,
+                stopped.time,
+                arrival.time);
+    Memory directMemory;
+    PreviewScene directWorld(definition, builders, {1, 1}, directMemory);
+    neighbor.initial.z = 10;
+    SceneJourney direct(directWorld, builders, settings, {1}, directMemory, neighbor);
+    require(direct.plan(), "plan the same course with a clear crossing");
+    finish(direct);
+    const auto directArrival = direct.view().observation;
+    require(direct.phase() == JourneyPhase::arrived && !direct.report().external->detourPrepared
+                && directArrival.time < arrival.time && directArrival.state == arrival.state,
+            "compare the observed detour to the same course with a clear crossing");
+    std::printf("external clear transition nav=%llu host=%llu peak=%zu arrival=%.17g\n",
+                static_cast<unsigned long long>(direct.navigationUsed()),
+                static_cast<unsigned long long>(direct.physicalUsed()),
+                directMemory.peak,
+                directArrival.time);
+}
+
 void profile(unsigned count) {
     require(count > 0, "positive profile count");
     std::uint64_t navigation{}, physics{}, ticks{};
@@ -704,6 +792,10 @@ int main(int argc, char** argv) {
             externalDetour(true);
         else if (category == "external-no-detour")
             externalDetour(false);
+        else if (category == "external-transition-detour")
+            externalTransitionDetour(false);
+        else if (category == "external-detour-cancel")
+            externalTransitionDetour(true);
         else
             throw std::runtime_error("Unknown Volume category");
         std::printf("studio Volume %s: passed\n", argv[1]);

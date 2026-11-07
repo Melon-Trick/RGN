@@ -62,6 +62,7 @@ int main() {
         return 10;
     if (!accepts({"--domain", "volume", "--neighbor", "passage"})
         || !accepts({"--domain", "volume", "--neighbor", "detour"})
+        || !accepts({"--domain", "volume", "--neighbor", "transition-detour"})
         || !accepts({"--domain",
                      "volume",
                      "--neighbor",

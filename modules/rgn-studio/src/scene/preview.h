@@ -16,6 +16,7 @@ enum class ExternalNeighborScene {
     passage,
     conflict,
     detour,
+    transitionDetour,
     signalLoss
 };
 enum class LocalSteeringScene {

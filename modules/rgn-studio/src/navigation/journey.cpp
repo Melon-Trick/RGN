@@ -83,9 +83,12 @@ MovementState supported(const simulation::SceneWorld& world, Vec3 position) {
         throw std::invalid_argument("Position outside supported development surfaces");
     return {position, {}, support, 0};
 }
-bool sameStop(const MovementObservation& a, const MovementObservation& b) noexcept {
-    return !a.owner && !b.owner && a.body.value == b.body.value && a.source == b.source
+bool sameObservation(const MovementObservation& a, const MovementObservation& b) noexcept {
+    return a.owner == b.owner && a.body.value == b.body.value && a.source == b.source
            && a.state == b.state && a.version == b.version && a.time == b.time;
+}
+bool sameStop(const MovementObservation& a, const MovementObservation& b) noexcept {
+    return !a.owner && sameObservation(a, b);
 }
 }
 simulation::SceneWorld makeSceneWorld(const PreviewScene& scene,
@@ -741,6 +744,7 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
     if (!restarting) {
         externalDeparture_.reset();
         externalReverse_ = reverse;
+        externalRerouteAllowed_ = settings_.rerouteAfterExternalRefusal;
         recovery_.reset();
         if (settings_.resumeAfterDeviation)
             recovery_.emplace(RecoveryIntent{scene_.revision(), reverse});
@@ -953,6 +957,12 @@ void SceneJourney::synchronize() {
         if (recovery_ && recovery_->inspection.phase != JourneyRecoveryPhase::cancelled)
             recovery_->inspection.phase = JourneyRecoveryPhase::arrived;
     } else if (report.phase == ExecutionPhase::interrupted) {
+        if (externalRerouteAllowed_ && externalDeparture_) {
+            const auto stopped = execution_->stopped();
+            if (stopped && sameStop(*stopped, host_.snapshot())
+                && externalDeparture_->confirmStop(*stopped) && restartExternal())
+                return;
+        }
         if (recovery_ && !recovery_->inspection.stop
             && recovery_->inspection.phase == JourneyRecoveryPhase::braking) {
             const auto stopped = execution_->stopped();
@@ -978,22 +988,25 @@ void SceneJourney::synchronize() {
         phase_ = JourneyPhase::stopped;
         playing_ = false;
     } else if (report.phase == ExecutionPhase::failed) {
-        if (externalDeparture_ && externalDeparture_->filtering() && currentExternalDeparture()
-            && !navigation_->exhausted() && !physical_->exhausted()) {
-            const auto playing = playing_;
-            const auto simulating = simulationRunning_;
-            if (planAttempt(externalReverse_, true)) {
-                playing_ = playing;
-                simulationRunning_ = simulating;
-                return;
-            }
-            if (phase_ == JourneyPhase::failed)
-                return;
-        }
-        fail("Movement execution failed");
+        if (!restartExternal())
+            fail("Movement execution failed");
     } else if (report.interruptionRequested) {
         phase_ = JourneyPhase::stopping;
     }
+}
+bool SceneJourney::restartExternal() {
+    if (!externalRerouteAllowed_ || !currentExternalDeparture() || navigation_->exhausted()
+        || physical_->exhausted())
+        return false;
+    externalRerouteAllowed_ = false;
+    const auto playing = playing_;
+    const auto simulating = simulationRunning_;
+    if (planAttempt(externalReverse_, true)) {
+        playing_ = playing;
+        simulationRunning_ = simulating;
+        return true;
+    }
+    return phase_ == JourneyPhase::failed;
 }
 bool SceneJourney::currentExternalDeparture() const noexcept {
     return externalDeparture_ && neighbor_
@@ -1007,11 +1020,11 @@ void SceneJourney::settleCommand(const ExecutionReceipt& receipt) {
     const bool connecting =
         kind == MovementCommandKind::transition && execution_->report().recoveryNeeded;
     std::optional<navigation_detail::RefusedDeparture> departure;
-    if (settings_.rerouteAfterExternalRefusal && neighbor_ && !externalDeparture_
-        && kind == MovementCommandKind::begin && receipt.observation
-        && receipt.execution == pending.execution() && receipt.sequence == pending.sequence()
-        && pending.before().state.velocity == Vec3{}
-        && sameStop(pending.before(), *receipt.observation)) {
+    if (externalRerouteAllowed_ && neighbor_ && !externalDeparture_
+        && (kind == MovementCommandKind::begin || kind == MovementCommandKind::transition)
+        && receipt.observation && receipt.execution == pending.execution()
+        && receipt.sequence == pending.sequence() && pending.before().state.velocity == Vec3{}
+        && sameObservation(pending.before(), *receipt.observation)) {
         if (const auto bounds = host_.externalDepartureRefusal(receipt))
             departure.emplace(world_, pending.before(), *bounds, pending.candidate());
     }
@@ -1108,6 +1121,7 @@ void SceneJourney::play() noexcept {
     }
 }
 void SceneJourney::interrupt() noexcept {
+    externalRerouteAllowed_ = false;
     if (recovery_ && (plan_ || execution_))
         recovery_->inspection.phase = JourneyRecoveryPhase::cancelled;
     if (plan_) {

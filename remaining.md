@@ -468,8 +468,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie T21b sur trois scènes de passage, de conflit et de perte
   d'observation. Le [détour T36a](docs/studio.md#external-departure-detour)
   reprend le même but après un refus avant effet, sous la même observation
-  et les grants restants. La reprise après arrêt engagé et la qualification
-  d'autres hôtes restent ouvertes.
+  et les grants restants. Le [détour T36b](docs/studio.md#external-transition-detour)
+  attend l'arrêt confirmé après un préfixe appliqué, puis repart au même
+  instant depuis la pose observée. Les départs après freinage avec changement
+  de pose ou d'heure et les autres hôtes restent à qualifier.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

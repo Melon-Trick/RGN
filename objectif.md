@@ -62,6 +62,26 @@ temps nécessite une prévision bornée pour ses intervalles.
 [ORCA, séparation et réciprocité](https://gamma-web.iacs.umd.edu/ORCA/)
 [Dellin et Srinivasa, sélection et validation des arcs](https://arxiv.org/abs/1603.03490)
 
+### P03 — Réconcilier l'arrêt avant de remplacer une route engagée
+
+Une transition refusée conserve l'autorité précédente. Le conducteur
+attend le reçu d'arrêt appliqué, avec un propriétaire libéré et une
+nouvelle version. Le refus peut suivre cet arrêt si le corps, sa pose
+au repos, la scène, l'horloge et la borne du voisin correspondent encore.
+Un changement de pose ou d'heure écarte cette preuve et laisse l'arrêt
+confirmé. Le nouvel itinéraire garde le but et les grants de l'intention.
+Une annulation explicite retire la possibilité de reprise automatique.
+
+Cette preuve O(1) ne contient aucune trajectoire copiée. L'arrêt de la
+phase en cours et la validation du nouveau balayage restent des effets
+distincts, réglés par les mêmes propriétaires et leurs reçus. Le chemin
+alternatif reste soumis aux contrôles de chaque phase, y compris après
+ce premier départ. Une nouvelle preuve temporelle devient nécessaire
+si le freinage change l'état du départ.
+[Hönig et al., exécution fondée sur la progression observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Phillips et Likhachev, validité temporelle des intervalles](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Dellin et Srinivasa, validation des arcs](https://arxiv.org/abs/1603.03490)
+
 ### Critères de fin
 
 1. Observer l'arrivée au même but après une route bloquée par un voisin

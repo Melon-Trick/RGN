@@ -23,6 +23,15 @@ public:
     const MovementObservation& observed() const noexcept {
         return observed_;
     }
+    bool confirmStop(const MovementObservation& stopped) noexcept {
+        if (!observed_.owner || stopped.owner || stopped.version <= observed_.version
+            || stopped.body.value != observed_.body.value || stopped.source != observed_.source
+            || stopped.time != observed_.time || stopped.state != observed_.state
+            || stopped.state.velocity != Vec3{})
+            return false;
+        observed_ = stopped;
+        return true;
+    }
     SourceRevision bounds() const noexcept {
         return bounds_;
     }

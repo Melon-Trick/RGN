@@ -2929,8 +2929,7 @@ RSS et les objets qui utilisent l'allocateur ordinaire.
 Un graphe à portée réduite conserve le départ intact quand aucune route
 alternative ne peut être préparée. Un reçu inconnu et une borne révoquée
 sont exercés sur le cache de reçus de l'hôte. La perte de signal après
-engagement suit le repli observé. Le raccord depuis un arrêt confirmé
-après une transition refusée reste dans T36. Une attente ou une recherche
+engagement suit le repli observé. Une attente ou une recherche
 par intervalles sûrs exigerait sa propre couverture temporelle.
 [Dellin et Srinivasa, validation d'arcs](https://arxiv.org/abs/1603.03490) ·
 [Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
@@ -2943,3 +2942,46 @@ la position (14, 4, 4) à 4 s, au repos et avec l'autorité libérée.
 Le formatage épinglé et le nommage des 12 fichiers C++ modifiés passent
 via sept unités Linux. Les autres unités restent hors périmètre.
 [Commandes ciblées](../tools/test/DEVELOPMENT.md).
+
+<a id="external-transition-detour"></a>
+
+### Détour après un arrêt confirmé à la jonction — T36b
+
+Le scénario `--domain volume --neighbor transition-detour --scenario forward`
+place un solide éloigné qui divise le volume libre. Le premier segment
+est appliqué avant que le voisin empêche l'admission de la transition.
+Le reçu du refus identifie l'ancien propriétaire, la commande et la
+borne du voisin. Le conducteur demande l'arrêt par l'autorité existante.
+
+Le reçu d'arrêt est d'abord inconnu et l'ancien propriétaire reste engagé.
+Le pas de sûreté valide le maintien au repos. Il règle ensuite l'arrêt
+avec une nouvelle version et libère le propriétaire. À pose et heure
+identiques, la preuve du refus est admissible pour une recherche depuis
+cette nouvelle observation, sous la même borne externe. Le détour
+réutilise le filtre et les grants de T36a. La commande suivante reçoit
+une nouvelle preuve de l'hôte. Une annulation pendant le règlement
+laisse le corps arrêté. Une modification de la pose ou de l'heure
+invalide le refus ancien et exige une preuve au nouveau départ.
+
+| Parcours | Arrêt simulé | Arrivée simulée | Navigation (crédits) | Hôte (crédits) | Pic PMR (octets) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Traversée dégagée | — | 6 s | 2 305 | 1 608 | 3 016 |
+| Transition refusée puis détour | 2 s | 12 s | 27 857 | 3 380 | 12 680 |
+
+Le coût du détour comprend le préfixe, le refus, le règlement et le
+second plan. Les deux cas partagent la géométrie et la destination.
+Le voisin du cas dégagé emprunte une ligne distincte. Le pic PMR suit
+le monde, les requêtes et les preuves du banc, hors RSS et objets
+alloués par l'allocateur ordinaire. L'information retenue pour le refus
+est O(1). Les résultats concernent le profil Volume à jonctions au repos.
+[Hönig et al., progression observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[RFC 5531, corrélation et effet inconnu](https://www.rfc-editor.org/rfc/rfc5531.html#section-5) ·
+[Phillips et Likhachev, portée temporelle](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf).
+
+T36 est qualifiée pour ces parcours Volume. Les 21 tests ciblés passent
+sur Windows et Linux. Les cinq cas instrumentés passent sous ASan/UBSan
+sur Linux. Sous Xvfb, la variante `transition-detour` atteint (14, 4, 4)
+à 12 s simulées et publie un reçu d'arrivée avec le corps au repos et
+le propriétaire libéré. Le formatage épinglé et le nommage des dix
+fichiers C++ modifiés passent via cinq unités Linux. Les autres unités
+restent hors périmètre. [Commandes ciblées](../tools/test/DEVELOPMENT.md).

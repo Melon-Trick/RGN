@@ -20,6 +20,7 @@
   "externalNeighbor": {
     "passage": [5,4,7],
     "conflict": [8,4,4],
+    "transitionObstacle": [[12,12,12],[13,13,13]],
     "signalLoss": [8,4,10],
     "velocity": [0,0,0.03125],
     "half": [0.25,0.35,0.25],

@@ -1363,7 +1363,7 @@ private:
             if (!checkTraceWithHold(motion, request.duration, context)) {
                 const auto problem = state_.lastPhysicsProblem;
                 const auto receipt = declined(c, problem);
-                if (!transition && traceGuard_->boundsRevision() == observedBounds
+                if (traceGuard_->boundsRevision() == observedBounds
                     && (problem.movement == MovementStatus::refused
                         || (problem.movement == MovementStatus::unsupported
                             && problem.refusal == MovementRefusal::coverage)))
