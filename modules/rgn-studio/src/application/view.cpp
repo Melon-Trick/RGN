@@ -13,6 +13,30 @@
 
 namespace rgn::studio {
 namespace {
+void smoothingInspection(const JourneyReport& report, const JourneyControl& journey) {
+    if (const auto& settings = journey.configuration().values().smoothing) {
+        ImGui::TextUnformatted("Passes de lissage actives");
+        for (const auto& key : settings->strategies())
+            ImGui::BulletText("%s", key.c_str());
+    }
+    if (report.smoothing) {
+        const auto& stage = *report.smoothing;
+        ImGui::TextWrapped("Lissage physique : %s (statut %d)",
+                           stage.committed ? "publie" : "refuse",
+                           static_cast<int>(stage.report.status));
+        ImGui::TextWrapped("Tentatives : %zu ; raccourcis : %zu%s",
+                           stage.report.statistics.attempts,
+                           stage.report.statistics.shortcuts,
+                           stage.report.statistics.attemptLimited ? " ; plafond atteint" : "");
+        ImGui::TextWrapped("Travail lissage : %llu", static_cast<unsigned long long>(stage.work));
+        ImGui::TextWrapped("%zu passes terminees, %zu remodelages, %zu refuses",
+                           stage.report.statistics.completedPasses,
+                           stage.report.statistics.reshapes,
+                           stage.report.statistics.rejectedReshapes);
+    } else
+        ImGui::TextWrapped("Lissage physique : %s",
+                           journey.settings().smoothing.enabled ? "en attente" : "desactive");
+}
 const char* commandName(MovementCommandKind kind) noexcept {
     switch (kind) {
         case MovementCommandKind::begin:
@@ -511,6 +535,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                    static_cast<unsigned long long>(receipt->sequence),
                                    receiptName(receipt->status));
         }
+        if (journey_.settings().smoothing.enabled)
+            smoothingInspection(report, journey_);
     } else if (!report.localSteering && !report.passage) {
         ImGui::Text("Action : %zu", report.action);
         ImGui::Text("Modele : %.*s",
@@ -527,29 +553,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                static_cast<unsigned long long>(proposal.revision.identity),
                                static_cast<unsigned long long>(proposal.revision.revision));
         }
-        if (const auto& settings = journey_.configuration().values().smoothing) {
-            ImGui::TextUnformatted("Passes de lissage actives");
-            for (const auto& key : settings->strategies())
-                ImGui::BulletText("%s", key.c_str());
-        }
-        if (report.smoothing) {
-            const auto& stage = *report.smoothing;
-            ImGui::TextWrapped("Lissage physique : %s (statut %d)",
-                               stage.committed ? "publie" : "refuse",
-                               static_cast<int>(stage.report.status));
-            ImGui::TextWrapped("Tentatives : %zu ; raccourcis : %zu%s",
-                               stage.report.statistics.attempts,
-                               stage.report.statistics.shortcuts,
-                               stage.report.statistics.attemptLimited ? " ; plafond atteint" : "");
-            ImGui::TextWrapped("Travail lissage : %llu",
-                               static_cast<unsigned long long>(stage.work));
-            ImGui::TextWrapped("%zu passes terminees, %zu remodelages, %zu refuses",
-                               stage.report.statistics.completedPasses,
-                               stage.report.statistics.reshapes,
-                               stage.report.statistics.rejectedReshapes);
-        } else
-            ImGui::TextWrapped("Lissage physique : %s",
-                               journey_.settings().smoothing.enabled ? "en attente" : "desactive");
+        smoothingInspection(report, journey_);
         if (report.following) {
             const auto& stage = *report.following;
             ImGui::TextWrapped("Suivi : %s ; preparation %d",

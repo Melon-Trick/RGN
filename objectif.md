@@ -33,9 +33,27 @@ des départs ou refuser le lot sous ses limites existantes. Cette
 tranche couvre les guides préparés de la scène mixte. La retouche
 du suivi pendant un créneau et les groupes régionaux conservent
 leurs qualifications propres.
-[Ratliff et al., lissage sous contraintes](https://personalrobotics.cs.washington.edu/publications/ratliff2009chomp.pdf) ·
-[Hönig et al., calendrier sous contraintes cinématiques](https://ojs.aaai.org/index.php/ICAPS/article/view/13796) ·
-[Čáp et al., coordination de trajectoires](https://repository.tudelft.nl/record/uuid%3A4955cbc8-9815-4a88-b52a-2c4eacafd69a)
+[Ratliff et al., lissage sous contraintes](https://www.cs.cmu.edu/~mzucker/icra09-chomp.pdf) ·
+[Hönig et al., calendrier sous contraintes cinématiques](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
+[Čáp et al., coordination de trajectoires](https://arxiv.org/abs/1409.2399)
+
+### P02 — Partager la préparation du guide et vérifier ses durées finales
+
+Les permissions de lissage et le repérage des ports appartiennent
+à la préparation Studio commune. Le plan du groupe publie sa révision
+lissée avant de transférer la séquence à l'ordonnanceur. Les maintiens
+sont préparés sur ses durées réelles. Le rapport expose la transformation,
+ses ressources et son refus avant admission. L'alternative d'une
+seconde préparation par actionneur dupliquerait le guide et laisserait
+le calendrier vérifier l'ancienne géométrie.
+
+Catmull–Rom redistribue les durées dans un tronçon. L'horizon de
+population continue de limiter chaque phase finale. Le profil du
+banc positif fournit explicitement son horizon, et le banc de refus
+conserve l'horizon nominal. L'ordonnanceur ne le prolonge jamais
+pendant la transformation. Les sources de P01 distinguent raffinement,
+durées et preuves de séparation. Le calendrier mixte Studio couvre
+un itinéraire mobile et les compagnons en maintien.
 
 ### Critères de fin
 
@@ -48,8 +66,18 @@ leurs qualifications propres.
 4. Rejouer les catégories de lissage et de coordination mixte
    directement concernées sur Windows et Linux x64.
 
+### Validation
+
+Le détour coordonné remodèle deux segments avant calendrier et
+préserve ses deux ports. La preuve et les reçus utilisent le guide
+final. Le reçu différé suspend l'avance jusqu'à sa résolution.
+Les refus de quota, d'horizon et de séparation précèdent les effets.
+Les 46 tests ciblés et le scénario graphique passent sur Windows
+et Linux x64. Les quatre cas du lot passent aussi sous ASan et
+UBSan Linux. Le contrôle de nommage couvre les unités et les
+en-têtes modifiés sans diagnostic.
+
 ### Prochaine action
 
-Suivre les séquences mixtes du planificateur jusqu'au premier
-calendrier. Identifier le point d'insertion où la révision lissée
-peut remplacer le guide avant toute preuve de séparation.
+Archiver la qualification, puis passer au calendrier de deux
+itinéraires mixtes mobiles.

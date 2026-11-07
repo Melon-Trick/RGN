@@ -73,6 +73,13 @@ public:
             editPhaseName(edit.phase));
         if (settings_.coordinationWindow)
             std::printf("RGN Coordination windows: settled=%zu\n", coordination.settledWindows);
+        if (const auto& smoothing = report.smoothing)
+            std::printf(
+                "RGN Coordination smoothing: committed=%s status=%u passes=%zu reshapes=%zu\n",
+                smoothing->committed ? "yes" : "no",
+                static_cast<unsigned>(smoothing->report.status),
+                smoothing->report.statistics.completedPasses,
+                smoothing->report.statistics.reshapes);
         if (coordination.recovery) {
             const auto& recovery = *coordination.recovery;
             std::printf("RGN Coordination recovery: phase=%s stop=%.17g\n",

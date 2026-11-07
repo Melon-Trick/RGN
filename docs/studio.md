@@ -2590,7 +2590,8 @@ mesurées. [Baraff, contact et non-pénétration](https://www.cs.cmu.edu/~baraff
 [Catto, contraintes de contact](https://box2d.org/files/ErinCatto_IterativeDynamicsSlides_GDC2005.pdf) ·
 [MuJoCo, modèle de contact](https://mujoco.readthedocs.io/en/stable/computation/#contact)
 
-Le lissage d'un calendrier coordonné relève d'une qualification distincte.
+Le [lissage avant calendrier coordonné](#studio-coordinated-mixed-smoothing)
+utilise la même préparation.
 Le [suivi des tronçons mixtes](#studio-mixed-following) utilise le guide
 issu du lissage quand il est admis. Les 28 tests ciblés de T81
 passent sous Windows et Linux x64, et les trois nouvelles catégories
@@ -2727,6 +2728,44 @@ confirme les deux reçus finaux et les deux poses sans propriétaire
 à 16 secondes simulées. Windows utilise D3D11 sans sa couche de
 débogage. Linux utilise Xvfb et Mesa. Le banc vérifie aussi le
 maintien en vol, le reçu différé et l'arrêt à la frontière finale.
+
+<a id="studio-coordinated-mixed-smoothing"></a>
+
+### Lissage du guide avant calendrier mixte — T84
+
+Le lissage du trajet individuel et celui du groupe partagent la
+préparation des permissions, les jonctions fixes et le registre
+natif. Le groupe transforme le guide du corps mobile avant de
+transférer la séquence au calendrier. Les maintiens des compagnons
+sont préparés sur les phases finales, et la séparation est vérifiée
+sur ces balayages et durées. Le lissage conserve les états complets
+et les durées des ports. Appliquer les passes après le calendrier
+pourrait invalider sa preuve malgré des extrémités inchangées.
+[Ratliff et al., lissage sous contraintes](https://www.cs.cmu.edu/~mzucker/icra09-chomp.pdf) ·
+[Hönig et al., calendrier sous contraintes cinématiques](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
+[Čáp et al., coordination de trajectoires](https://arxiv.org/abs/1409.2399)
+
+Le repérage des ports prend O(M+P) pour M modèles et P phases, avec
+un tableau de taille fixe. Il dépense P crédits de préparation.
+Le registre garde ses quotas d'entrée et de sortie. Le calendrier
+emprunte la séquence finale et les maintiens déjà nécessaires.
+Le rapport de lissage est de taille constante. Une chaîne peut
+redistribuer la durée d'un tronçon sans changer sa durée totale.
+Chaque phase reste soumise à l'horizon de population configuré.
+Un refus de quota, d'horizon ou de séparation précède toute
+commande. Le groupe expose ce résultat dans son inspecteur.
+
+Le test de détour utilise gradient projeté puis Catmull–Rom, avec
+deux remodelages, deux ports préservés et un seul propriétaire par
+corps. Le reçu différé bloque la suite du créneau, puis les reçus
+finaux confirment la destination et le maintien à la même horloge.
+Le desktop active le profil compilé via `--domain mixed --coordination on
+--smoothing on`. L'aller-retour du profil par défaut admet une passe
+et confirme les deux reçus à 16 s simulées sur Windows et Linux x64.
+Les 46 tests ciblés passent sur ces deux plateformes. Les quatre cas
+de lissage coordonné passent sous ASan et UBSan Linux. Ce calendrier
+accepte un corps mobile et ses compagnons en maintien.
+[Portée des tests](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-mixed-resume"></a>
 

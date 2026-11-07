@@ -61,6 +61,7 @@ struct Settings {
     std::optional<double> recoveryImpulse;
     // Presence overrides the journey's compiled configuration; false is explicit.
     std::optional<bool> following;
+    std::optional<bool> smoothing;
     bool playerView{};
     bool coordinated{};
     bool simultaneousCoordination{};

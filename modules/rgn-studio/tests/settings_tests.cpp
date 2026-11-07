@@ -42,6 +42,14 @@ int main() {
                      "--simulation-delta",
                      "0.05"}))
         return 9;
+    const auto smoothed = parseArguments(
+        std::array{"--domain"sv, "mixed"sv, "--coordination"sv, "on"sv, "--smoothing"sv, "on"sv});
+    if (inherited.settings->smoothing || !smoothed.settings || smoothed.settings->smoothing != true
+        || !accepts({"--smoothing", "on", "--smoothing", "off", "--coordination", "on"})
+        || !refuses({"--smoothing", "maybe"})
+        || !refuses({"--domain", "volume", "--coordination", "on", "--smoothing", "on"})
+        || !refuses({"--domain", "volume", "--neighbor", "passage", "--smoothing", "on"}))
+        return 22;
     if (!accepts({"--domain", "ground"}) || !accepts({"--domain", "volume"})
         || !refuses({"--domain", "unknown"}))
         return 8;

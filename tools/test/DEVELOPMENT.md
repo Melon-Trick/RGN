@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour le lissage avant calendrier mixte T84, reconstruire
+`rgn.studio-coordinated`, `rgn.studio-smoothing`, `rgn.studio-following`,
+`rgn.studio-journey`, `rgn.studio-settings` et `rgn.studio`.
+Cibler `^rgn[.]studio-(coordinated-mixed-|smoothing-|following-|mixed-|resume-|settings$)`
+sous Windows et Linux. Rejouer les quatre catégories `mixed-smoothing*`
+avec `rgn.studio-coordinated-sanitized` sous ASan et UBSan Linux.
+Le scénario graphique utilise `--domain mixed --coordination on --smoothing on
+--scenario roundtrip --simulation-delta 0.125 --frames 360`.
+
 Pour la reprise mixte T83, reconstruire `rgn.studio-following`,
 `rgn.studio-journey`, `rgn.studio-force`, `rgn.studio-settings`,
 `rgn.studio-smoothing`, `rgn.studio-coordinated` et `rgn.studio`.

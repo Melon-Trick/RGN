@@ -62,6 +62,13 @@ bool validCoordination(const Settings& settings) noexcept {
                    || settings.scenario == Scenario::roundtrip
                    || settings.scenario == Scenario::interrupt));
 }
+bool validSmoothing(const Settings& settings) noexcept {
+    return settings.smoothing != true
+           || ((!settings.coordinated || settings.domain == SceneDomain::mixed)
+               && settings.neighbor == ExternalNeighborScene::none
+               && settings.localSteering == LocalSteeringScene::none
+               && !isRegionalRecovery(settings.scenario) && !isRegionalPassage(settings.scenario));
+}
 }
 bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
@@ -74,6 +81,7 @@ bool Settings::valid() const noexcept {
            && (!simultaneousCoordination || coordinated) && validNeighbor(*this)
            && (!coordinationWindow || (coordinated && *coordinationWindow > 0))
            && validLocalSteering(*this) && validRecovery(*this) && validPassage(*this)
+           && validSmoothing(*this)
            && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
            && (!simulationDelta
                || ((scenario != Scenario::none || localSteering != LocalSteeringScene::none)
@@ -134,6 +142,10 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             accepted = value == "on" || value == "off";
             if (accepted)
                 settings.following = value == "on";
+        } else if (option == "--smoothing") {
+            accepted = value == "on" || value == "off";
+            if (accepted)
+                settings.smoothing = value == "on";
         } else if (option == "--player-view") {
             accepted = value == "on" || value == "off";
             if (accepted)
@@ -247,6 +259,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
         return {
             .error =
                 "Le passage regional exige Ground ou Volume, sans autre coordination, suivi ni vue joueur"};
+    if (!validSmoothing(settings))
+        return {.error = "Le lissage exige un trajet individuel standard ou un calendrier mixte"};
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
     return {.settings = std::move(settings)};

@@ -210,7 +210,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   compose deux passes entre les ports d'un guide individuel et qualifie
   la réception sur appui ainsi que la conservation du guide après refus.
   Le [suivi T82](docs/studio.md#studio-mixed-following) adapte la vitesse
-  entre les ports du même trajet et vérifie l'arrêt sur refus. Le
+  entre les ports du même trajet et vérifie l'arrêt sur refus.
+  Le [lissage coordonné T84](docs/studio.md#studio-coordinated-mixed-smoothing)
+  compose les passes avant l'admission du calendrier mixte et vérifie
+  les refus sur quota, horizon et séparation. Le
   [lacet T62](docs/studio.md#studio-yaw-planned-journeys) qualifie
   les empreintes tournantes sur une carte, en Ground ou Volume.
   Les orientations générales et les jonctions dans les autres
