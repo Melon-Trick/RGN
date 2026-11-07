@@ -4,6 +4,7 @@ package rgn;
 import java.util.List;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.State;
+import rgn.GroundRequest.Vec3;
 import rgn.VolumeRequest.Domain;
 import rgn.VolumeRequest.Variant;
 
@@ -23,4 +24,7 @@ public record MixedRequest(GroundRequest ground, Volume volume, Port departure, 
 
     /** The Ground endpoint is world-space. The Volume endpoint is Volume-local. */
     public record Port(State ground, State volume, Move transfer) {}
+
+    /** Scalar-first rotation from Volume axes to world axes, with per-component round-trip bounds. */
+    public record Frame(double scalar, Vec3 vector, double maximumPositionError, double maximumVelocityError) {}
 }

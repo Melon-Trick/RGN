@@ -36,6 +36,17 @@ ci-dessous décrivent les conventions de rotation et d'ordre des composantes.
 [SciPy Rotation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.from_quat.html) ·
 [Eigen QuaternionBase](https://libeigen.gitlab.io/eigen/docs-nightly/classEigen_1_1QuaternionBase.html)
 
+### P02 — Ajouter un descripteur de repère emprunté
+
+L'entrée additive accepte un quaternion et deux bornes d'erreur dans
+un descripteur fixe. L'origine reste celle de la région Volume. Le
+budget d'entrée couvre ce descripteur et le grant charge sa conversion.
+L'assembleur mixte partage la construction des sources, des ports et
+du plan avec l'entrée translatée. `JoinedMovementSource` vérifie les
+aller-retours des états transportés. Les sources de P01 motivent un
+quaternion sans échelle géométrique et une conversion dans un seul
+propriétaire natif.
+
 ### Critères de fin
 
 1. En C et Java, retrouver les mêmes états et vitesses mondiales dans
@@ -51,6 +62,6 @@ ci-dessous décrivent les conventions de rotation et d'ordre des composantes.
 
 ### Prochaine action
 
-Tracer l'origine et les repères du `MixedSource` puis définir la frontière
-additive C et son wrapper Java. Reprendre l'oracle des vitesses de T60
-pour le premier cas de qualification dans les bindings.
+Les contrats ciblés sont qualifiés sur Windows et Linux x64.
+[Résultats](docs/build.md#rotated-mixed-binding). Clore T94 puis ouvrir
+la qualification de deux corps coordonnés sur Paper.

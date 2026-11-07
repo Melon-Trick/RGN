@@ -29,6 +29,7 @@ import rgn.GroundRequest.Triangle;
 import rgn.GroundRequest.Up;
 import rgn.GroundRequest.Vec3;
 import rgn.MixedRequest.Port;
+import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.Volume;
 import rgn.VolumeHost.Classification;
 import rgn.VolumeHost.Region;
@@ -44,13 +45,21 @@ public final class MixedContract {
     private static final double STEP = .125;
     private static final double ERROR = 1e-6;
     private static final List<Long> MODELS = List.of(3L, 4L, 5L, 6L, 3L);
+    private static final Frame CARDINAL = new Frame(1, new Vec3(0, 1, 0), 0, 0);
+    private static final Frame NONCARDINAL = new Frame(2, new Vec3(0, 1, 0), 1e-10, 1e-12);
+
+    private enum FrameCase { TRANSLATED, CARDINAL, NONCARDINAL }
 
     private MixedContract() {}
 
     public static void main(String[] args) throws Exception {
         var planner = MixedPlanner.load(Path.of(args[0]));
-        journey(planner, false);
-        journey(planner, true);
+        journey(planner, false, FrameCase.TRANSLATED);
+        journey(planner, true, FrameCase.TRANSLATED);
+        journey(planner, false, FrameCase.CARDINAL);
+        journey(planner, false, FrameCase.NONCARDINAL);
+        journey(planner, true, FrameCase.NONCARDINAL);
+        frameFailures(planner);
         failures(planner);
         System.out.println("mixed Java: arrival, airborne receipt reconciliation, callbacks, ports, quotas");
     }
@@ -104,11 +113,46 @@ public final class MixedContract {
         return new State(point, state.velocity(), support, state.hostState());
     }
 
-    private static void journey(MixedPlanner planner, boolean stop) {
-        var request = fixture(4096, 4_000_000, 4);
+    private static MixedRequest orient(MixedRequest request, FrameCase mode) {
+        return switch (mode) {
+            case TRANSLATED -> request;
+            case CARDINAL -> withFrame(request, new Vec3(3, 2, -2),
+                new Bounds(new Vec3(-4, 0, 0), new Vec3(6, 4, 10)),
+                new Vec3(-2, 1, 1), new Vec3(-2, 1, 9), new Vec3(0, 1, 1), new Vec3(0, -1, 1));
+            case NONCARDINAL -> withFrame(request, new Vec3(4, 2, 0),
+                new Bounds(new Vec3(-4, 0, -4), new Vec3(10, 4, 10)),
+                new Vec3(0, 1, 0), new Vec3(24.0 / 5, 1, 32.0 / 5), new Vec3(1, 1, 0), new Vec3(1, -1, 0));
+        };
+    }
+
+    private static MixedRequest withFrame(MixedRequest request, Vec3 origin, Bounds bounds,
+                                          Vec3 start, Vec3 end, Vec3 startVelocity, Vec3 endVelocity) {
+        var air = request.volume();
+        var volume = new Volume(new Domain(origin, bounds, air.domain().maximumDepth()), air.variants(), air.moves(),
+            air.temporaryBytes(), air.retainedBytes(), air.cells(), air.sourceBytes(), air.sourceScratchBytes(),
+            air.proposalsPerState());
+        return new MixedRequest(request.ground(), volume,
+            new Port(request.departure().ground(), new State(start, startVelocity, OptionalLong.empty(), 0),
+                request.departure().transfer()),
+            new Port(request.arrival().ground(), new State(end, endVelocity, OptionalLong.empty(), 0),
+                request.arrival().transfer()));
+    }
+
+    private static boolean near(Vec3 a, Vec3 b) {
+        return Math.abs(a.x() - b.x()) < ERROR && Math.abs(a.y() - b.y()) < ERROR
+            && Math.abs(a.z() - b.z()) < ERROR;
+    }
+
+    private static void journey(MixedPlanner planner, boolean stop, FrameCase mode) {
+        var request = orient(fixture(4096, 4_000_000, 4), mode);
         var ground = request.ground();
         var world = new Host();
-        try (var plan = planner.open(request, world, world::classify)) {
+        world.localBounds = request.volume().domain().localBounds();
+        try (var plan = switch (mode) {
+            case TRANSLATED -> planner.open(request, world, world::classify);
+            case CARDINAL -> planner.open(request, world, world::classify, CARDINAL);
+            case NONCARDINAL -> planner.open(request, world, world::classify, NONCARDINAL);
+        }) {
             int classified = world.classifications;
             int sampled = world.samples;
             var report = plan.report();
@@ -122,6 +166,16 @@ public final class MixedContract {
                 var phase = plan.phase(i).orElseThrow();
                 require(phase.model().identity() == MODELS.get(i) && phase.initial().equals(previous),
                     "exact world-space phase continuity and model identity");
+                if (i == 2 && mode != FrameCase.TRANSLATED) {
+                    // Independent world-space oracles for the two declared frames.
+                    double vx = mode == FrameCase.CARDINAL ? 1 : .6;
+                    double vz = mode == FrameCase.CARDINAL ? 0 : -.8;
+                    require(near(phase.initial().position(), new Vec3(4, 3, 0))
+                        && near(phase.terminal().position(), new Vec3(12, 3, 0))
+                        && near(phase.initial().velocity(), new Vec3(vx, 1, vz))
+                        && near(phase.terminal().velocity(), new Vec3(vx, -1, vz)),
+                        "world positions and velocities agree with the rotation oracle");
+                }
                 previous = phase.terminal();
             }
             require(previous.equals(ground.goal()), "exact terminal anchor");
@@ -136,6 +190,9 @@ public final class MixedContract {
                 require(command.execution().equals(EXECUTION) && proposal.report().authority() == Authority.UNKNOWN,
                     "same authority across the journey");
                 if (command.kind() == CommandKind.TRANSITION) {
+                    require(near(host.current.state().position(), command.phase().initial().position())
+                        && near(host.current.state().velocity(), command.phase().initial().velocity()),
+                        "junction uses observed world position and velocity");
                     ++transitions;
                 }
                 var applied = host.apply(command, references(execution, command), MixedContract::observeContact);
@@ -168,6 +225,39 @@ public final class MixedContract {
                     && Math.abs(arrival.state().position().x() - ground.goal().position().x()) < ERROR
                     && arrival.state().support().equals(ground.goal().support()), "observed landing and arrival");
             }
+        }
+    }
+
+    private static void frameFailures(MixedPlanner planner) {
+        var request = orient(fixture(4096, 4_000_000, 4), FrameCase.NONCARDINAL);
+        rejectFrame(planner, request, new Frame(0, ZERO, 0, 0), Status.INVALID);
+        rejectFrame(planner, request, new Frame(2, new Vec3(0, 1, 0), -1, 0), Status.INVALID);
+        var wrong = new Port(request.arrival().ground(), ground(4), request.arrival().transfer());
+        rejectFrame(planner, new MixedRequest(request.ground(), request.volume(), request.departure(), wrong),
+            NONCARDINAL, Status.INVALID);
+        rejectFrame(planner, request, new Frame(2, new Vec3(0, 1, 0), 1e-10, 0), Status.NUMERIC_RANGE);
+        var precision = withFrame(request, new Vec3(4, 2, 2), request.volume().domain().localBounds(),
+            new Vec3(0x1p-52, 1, 0), request.arrival().volume().position(),
+            request.departure().volume().velocity(), request.arrival().volume().velocity());
+        rejectFrame(planner, precision, new Frame(2, new Vec3(0, 1, 0), 0, 1e-12), Status.NUMERIC_RANGE);
+        rejectFrame(planner, orient(fixture(4096, 9, 4), FrameCase.CARDINAL), CARDINAL, Status.WORK_LIMIT);
+        rejectFrame(planner, orient(fixture(1, 4_000_000, 4), FrameCase.CARDINAL), CARDINAL, Status.MEMORY_LIMIT);
+    }
+
+    private static void rejectFrame(MixedPlanner planner, MixedRequest request, Frame frame, Status expected) {
+        var host = new Host();
+        host.localBounds = request.volume().domain().localBounds();
+        try (var plan = planner.open(request, host, host::classify, frame)) {
+            var report = plan.report();
+            for (int i = 0; report.status() == Status.PLANNING && i < 128; ++i) {
+                report = plan.advance(32);
+            }
+            require(report.status() == expected && report.phases() == 0, "expected frame failure " + expected + " got " + report);
+        } catch (PlanningException refusal) {
+            require(refusal.report().status() == expected, "expected frame failure " + expected + " got " + refusal.report());
+        }
+        if (expected == Status.INVALID || expected == Status.MEMORY_LIMIT || expected == Status.WORK_LIMIT) {
+            require(host.samples == 0 && host.classifications == 0, "frame and quota preflight precede host queries");
         }
     }
 
@@ -208,6 +298,7 @@ public final class MixedContract {
 
     private static final class Host implements GroundHost {
         int samples, classifications, validations;
+        Bounds localBounds = new Bounds(ZERO, new Vec3(10, 4, 4));
         RuntimeException classifyFailure;
         Status classifyStatus = Status.READY;
         boolean refuseTransfer;
@@ -224,7 +315,7 @@ public final class MixedContract {
             if (classifyFailure != null) {
                 throw classifyFailure;
             }
-            require(bounds.minimum().x() == 0 && bounds.maximum().x() == 10, "local classifier bounds");
+            require(bounds.equals(localBounds), "local classifier bounds");
             return new Classification(classifyStatus, Region.FREE, 1);
         }
 

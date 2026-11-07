@@ -15,6 +15,11 @@ struct MixedSource {
     std::optional<JoinedMovementSource> joined;
 };
 
+struct VolumeFrame {
+    RigidRotation rotation;
+    double maximumPositionError, maximumVelocityError;
+};
+
 bool validPort(const RgnMixedPort& port) noexcept {
     return valid(port.ground) && port.ground.hasSupport && valid(port.volume)
            && !port.volume.hasSupport && std::isfinite(port.transfer.duration)
@@ -25,7 +30,8 @@ bool withinLimits(RgnGroundInput input,
                   uint64_t triangles,
                   uint64_t groundMoves,
                   uint64_t variants,
-                  uint64_t volumeMoves) noexcept {
+                  uint64_t volumeMoves,
+                  bool hasFrame) noexcept {
     constexpr auto ports = std::tuple_size_v<decltype(MixedSource::links)>;
     if (variants > input.inputBytes / sizeof(VolumeMovementVariant) || input.movementChoices < ports
         || volumeMoves > input.movementChoices - ports
@@ -41,8 +47,9 @@ bool withinLimits(RgnGroundInput input,
         wireBytes -= count * size;
         return true;
     };
-    if (!reserve(ports, sizeof(RgnMixedPort)) || !reserve(triangles, sizeof(RgnTriangle))
-        || !reserve(groundMoves, sizeof(RgnMove)) || !reserve(variants, sizeof(RgnVolumeVariant))
+    if ((hasFrame && !reserve(1, sizeof(RgnMixedFrame))) || !reserve(ports, sizeof(RgnMixedPort))
+        || !reserve(triangles, sizeof(RgnTriangle)) || !reserve(groundMoves, sizeof(RgnMove))
+        || !reserve(variants, sizeof(RgnVolumeVariant))
         || !reserve(volumeMoves, sizeof(RgnVolumeMove)))
         return false;
     input.inputBytes -= variants * sizeof(VolumeMovementVariant);
@@ -51,6 +58,7 @@ bool withinLimits(RgnGroundInput input,
 
 RgnStatus build(RgnPlan& plan,
                 const RgnMixedInput& input,
+                const VolumeFrame& frame,
                 const RgnMixedHost& host,
                 std::span<const RgnTriangle> triangles,
                 std::span<const RgnMove> groundMoves,
@@ -131,13 +139,16 @@ RgnStatus build(RgnPlan& plan,
     source->links = {{{{departure}, *airStart, takeoff.model, input.departure.transfer.duration},
                       {*airEnd, {arrival}, landing.model, input.arrival.transfer.duration}}};
     WorkContext context{plan.work, memory};
-    auto joined = JoinedMovementSource::build(
-        {*source->ground, {}},
-        {*source->volume, plan.volume->origin(), {}, ground.positionError, ground.velocityError},
-        source->links,
-        body,
-        sourceRevision,
-        context);
+    auto joined = JoinedMovementSource::build({*source->ground, {}},
+                                              {*source->volume,
+                                               plan.volume->origin(),
+                                               frame.rotation,
+                                               frame.maximumPositionError,
+                                               frame.maximumVelocityError},
+                                              source->links,
+                                              body,
+                                              sourceRevision,
+                                              context);
     if (!joined.source)
         return wire(joined.status);
     source->joined.emplace(std::move(*joined.source));
@@ -167,6 +178,34 @@ RgnStatus rgnMixedPlan(const RgnMixedInput* input,
                        const RgnMixedHost* host,
                        RgnPlan** handle,
                        RgnPlanReport* output) {
+    return rgnMixedPlanInFrame(input,
+                               nullptr,
+                               triangles,
+                               triangleCount,
+                               groundMoves,
+                               groundMoveCount,
+                               variants,
+                               variantCount,
+                               volumeMoves,
+                               volumeMoveCount,
+                               host,
+                               handle,
+                               output);
+}
+
+RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
+                              const RgnMixedFrame* frame,
+                              const RgnTriangle* triangles,
+                              uint64_t triangleCount,
+                              const RgnMove* groundMoves,
+                              uint64_t groundMoveCount,
+                              const RgnVolumeVariant* variants,
+                              uint64_t variantCount,
+                              const RgnVolumeMove* volumeMoves,
+                              uint64_t volumeMoveCount,
+                              const RgnMixedHost* host,
+                              RgnPlan** handle,
+                              RgnPlanReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -177,7 +216,12 @@ RgnStatus rgnMixedPlan(const RgnMixedInput* input,
         || !variantCount || !volumeMoves || !volumeMoveCount || !host || !host->sample
         || !host->classify || !host->validate)
         return output->status = rgnInvalid;
-    if (!withinLimits(input->ground, triangleCount, groundMoveCount, variantCount, volumeMoveCount))
+    if (!withinLimits(input->ground,
+                      triangleCount,
+                      groundMoveCount,
+                      variantCount,
+                      volumeMoveCount,
+                      frame != nullptr))
         return output->status = rgnMemoryLimit;
 
     const CallGuard call;
@@ -188,8 +232,23 @@ RgnStatus rgnMixedPlan(const RgnMixedInput* input,
             || !plan->work.consume(variantCount) || !plan->work.consume(volumeMoveCount)
             || !plan->work.consume(std::tuple_size_v<decltype(MixedSource::links)>))
             return planReport(*output, *plan, rgnWorkLimit);
+        VolumeFrame volumeFrame{{}, input->ground.positionError, input->ground.velocityError};
+        if (frame) {
+            // Convert the fixed descriptor once in O(1) time and scratch.
+            // The joined source reuses the rotation for every transported state.
+            if (!plan->work.consume(1))
+                return planReport(*output, *plan, rgnWorkLimit);
+            const auto rotation =
+                RigidRotation::fromQuaternion(frame->scalar, vector(frame->vector));
+            if (!rotation || !std::isfinite(frame->maximumPositionError)
+                || !std::isfinite(frame->maximumVelocityError) || frame->maximumPositionError < 0
+                || frame->maximumVelocityError < 0)
+                return planReport(*output, *plan, rgnInvalid);
+            volumeFrame = {*rotation, frame->maximumPositionError, frame->maximumVelocityError};
+        }
         const auto status = build(*plan,
                                   *input,
+                                  volumeFrame,
                                   *host,
                                   {triangles, triangleCount},
                                   {groundMoves, groundMoveCount},

@@ -1,5 +1,12 @@
 # Validation pendant la conception de la refonte
 
+Pour les repères mixtes T94, cibler `:rgn-java:testNative`,
+`:rgn-java:testMixedJava`, `:rgn-java:testGroundJava` et
+`:rgn-java:testVolumeJava` sur Windows et Linux x64. Rejouer
+`rgn.joined-movement-` dans les arbres kernel existants. Vérifier
+les deux rotations, les vitesses observées aux ports, les limites
+distinctes de conversion, les refus et la translation historique.
+
 Pour les dimensions T93, cibler `:rgn-java:testNative`,
 `:rgn-java:testDimensionJava`, `:rgn-java:testGroundJava`,
 `:rgn-java:testGroundSessionJava`, `:rgn-java:testMixedJava` et

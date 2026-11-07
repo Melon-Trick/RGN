@@ -276,6 +276,11 @@ typedef struct RgnMixedInput {
     RgnVolumeRegionInput volume;
     RgnMixedPort departure, arrival;
 } RgnMixedInput;
+typedef struct RgnMixedFrame {
+    double scalar;
+    RgnVec3 vector;
+    double maximumPositionError, maximumVelocityError;
+} RgnMixedFrame;
 typedef struct RgnMixedHost {
     RgnGroundSample sample;
     RgnVolumeClassify classify;
@@ -343,6 +348,24 @@ RGN_JAVA_API RgnStatus rgnMixedPlan(const RgnMixedInput* input,
                                     const RgnMixedHost* host,
                                     RgnPlan** plan,
                                     RgnPlanReport* report);
+// A finite nonzero scalar-first quaternion rotates Volume-local axes into
+// the shared world frame. Origin still comes from input->volume. Error
+// bounds apply per component to position and velocity round trips.
+// A null frame selects the translated rgnMixedPlan contract. Otherwise
+// inputBytes also covers the borrowed descriptor, copied during opening.
+RGN_JAVA_API RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
+                                           const RgnMixedFrame* frame,
+                                           const RgnTriangle* triangles,
+                                           uint64_t triangleCount,
+                                           const RgnMove* groundMoves,
+                                           uint64_t groundMoveCount,
+                                           const RgnVolumeVariant* variants,
+                                           uint64_t variantCount,
+                                           const RgnVolumeMove* volumeMoves,
+                                           uint64_t volumeMoveCount,
+                                           const RgnMixedHost* host,
+                                           RgnPlan** plan,
+                                           RgnPlanReport* report);
 // Fixed canonical Ground source. The nested strategy field uses the
 // incremental strategy catalogue for this entry point.
 // The initial planning snapshot supplies both callbacks; the live world only

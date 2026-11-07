@@ -47,7 +47,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
         for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnGroundPlanChecked",
-            "rgnVolumePlan", "rgnMixedPlan", "rgnPrepareGroundSequence",
+            "rgnVolumePlan", "rgnMixedPlan", "rgnMixedPlanInFrame", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange",
             "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair", "rgnSessionRepairFrom",
             "rgnSessionCopyPath", "rgnSessionReanchor",
@@ -59,7 +59,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
-            "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost",
+            "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnMixedFrame",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
             "RgnVolumeSessionInput",
             "RgnSessionPath", "RgnSessionDeparture",

@@ -1591,10 +1591,11 @@ validateur reste dans l'arène confinée du plan jusqu'à sa fermeture.
 Deux plans séparés auraient imposé une jonction gérée par l'hôte sans la
 même preuve physique ni le même propriétaire. Une copie du planificateur
 en Java aurait également doublé les contrôles. L'ajout de l'entrée mixte
-conserve le layout des entrées Ground et Volume existantes. Le volume
-est translaté avec axes communs. La recherche peut retenir un trajet au
-sol si celui-ci est accessible et préférable. Les rotations, la réparation
-mixte et l'admission de groupe restent à qualifier dans les bindings.
+conserve le layout des entrées Ground et Volume existantes. La recherche
+peut retenir un trajet au sol si celui-ci est accessible et préférable.
+T90 qualifie la translation à axes communs et [T94](#rotated-mixed-binding)
+étend le contrat aux repères tournés. La réparation et l'admission
+groupée des trajets mixtes restent à qualifier dans les bindings.
 [OpenJDK jextract](https://raw.githubusercontent.com/openjdk/jextract/master/README.md) ·
 [Java 25 Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
 [Microsoft x64 ABI](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
@@ -1622,6 +1623,47 @@ sur chaque plateforme. clang-format 22.1.8 est conforme. L'audit clang-tidy
 Linux couvre les dix unités de compilation du transport et des contrats,
 ainsi que leurs en-têtes, sans diagnostic. Les autres produits sont hors de
 cet audit ciblé. [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="rotated-mixed-binding"></a>
+
+## Repère Volume tourné dans les bindings mixtes — T94
+
+`rgnMixedPlanInFrame` et la surcharge `MixedPlanner.open` avec `Frame`
+ajoutent un quaternion scalaire d'abord et deux bornes d'aller-retour.
+Le quaternion fini non nul est converti une fois par `RigidRotation`.
+Le Volume garde son origine et son classificateur local. Le graphe joint
+transporte les positions par rotation et translation, et les vitesses
+par rotation. Le validateur de phases reçoit les états et enveloppes
+dans le repère monde. Les deux ports et l'exécution gardent le même
+corps et le même propriétaire natif.
+
+Le descripteur est emprunté pendant l'ouverture et facturé au plafond
+d'entrée. La conversion charge le grant partagé. Les erreurs de
+position et de vitesse sont vérifiées séparément, par composante, par
+la source jointe. Les tolérances d'exécution restent celles de Ground.
+L'entrée translatée et la nouvelle entrée passent par le même
+assembleur. Un quaternion décrit une rotation propre sans échelle.
+Des matrices libres auraient demandé des contrôles additionnels.
+Le repère de Volume et l'orientation physique du corps sont distincts.
+[NASA NAIF](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/rotation.html) ·
+[SciPy Rotation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.from_quat.html) ·
+[Eigen QuaternionBase](https://libeigen.gitlab.io/eigen/docs-nightly/classEigen_1_1QuaternionBase.html)
+
+Les bancs C et Java couvrent les trajets translaté, cardinal et non
+cardinal, l'arrêt après reçu inconnu, la classification locale et les
+refus. Le cas cardinal transforme les vitesses aux ports en `(1, ±1, 0)`.
+Le cas non cardinal donne `(0.6, ±1, -0.8)` en repère monde. Les deux
+confirment l'arrivée après les cinq phases et quatre jonctions du guide.
+Le quaternion nul, la borne invalide et le port incompatible sont
+refusés. Un seuil nul sur chaque grandeur fait ressortir séparément
+la perte en position et la perte en vitesse. Le descripteur supplémentaire
+est couvert par les refus de travail et de mémoire.
+
+Les cinq contrats C, les trois contrats Java ciblés et les 14 régressions
+natives du graphe joint passent sur Windows et Linux x64. clang-format
+22.1.8 est conforme. L'audit clang-tidy Linux couvre les 15 unités et
+les en-têtes du transport sans diagnostic. Les autres produits restent
+hors de cet audit ciblé. [Portée des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="group-start-binding"></a>
 

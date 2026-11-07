@@ -87,6 +87,7 @@ static RgnMixedInput fixture(void) {
 
 typedef struct Host {
     unsigned samples, classifications, validations;
+    RgnBounds localBounds;
     RgnStatus classification;
     int refuseTransfer;
 } Host;
@@ -119,8 +120,12 @@ static RgnStatus classify(
     void* user, const RgnBounds* bounds, uint32_t* region, uint64_t available, uint64_t* work) {
     Host* host = user;
     ++host->classifications;
-    require(bounds->minimum.x == 0 && bounds->maximum.x == 10,
-            "classifier uses Volume-local bounds");
+    const RgnBounds expected = host->localBounds;
+    require(
+        bounds->minimum.x == expected.minimum.x && bounds->maximum.x == expected.maximum.x
+            && bounds->minimum.y == expected.minimum.y && bounds->maximum.y == expected.maximum.y
+            && bounds->minimum.z == expected.minimum.z && bounds->maximum.z == expected.maximum.z,
+        "classifier uses Volume-local bounds");
     if (!available)
         return rgnWorkLimit;
     *work = 1;
@@ -159,11 +164,15 @@ static RgnStatus validate(void* user,
 }
 
 static RgnStatus prepare(const RgnMixedInput* input,
+                         const RgnMixedFrame* frame,
                          const RgnMixedHost* host,
                          RgnPlan** plan,
                          RgnPlanReport* report) {
     const RgnMove ground = motion(3, rgnContinuousSupport, rgnSupportRequired, 4);
     const RgnVolumeMove volume = {motion(5, rgnEndpointSupport, rgnSupportForbidden, 10), 40};
+    if (frame)
+        return rgnMixedPlanInFrame(
+            input, frame, platforms, 4, &ground, 1, &variant, 1, &volume, 1, host, plan, report);
     return rgnMixedPlan(
         input, platforms, 4, &ground, 1, &variant, 1, &volume, 1, host, plan, report);
 }
@@ -200,17 +209,49 @@ static void advance(RgnPlan* plan, const RgnExecutionCommand* command, RgnObserv
         observed->hasOwner = 0;
 }
 
-static void journey(int interrupt) {
+enum FrameCase {
+    translated,
+    cardinal,
+    noncardinal
+};
+
+static RgnMixedFrame orient(RgnMixedInput* input, enum FrameCase mode) {
+    if (mode == cardinal) {
+        // The independent +90 degree Y oracle maps (x,y,z) to (z,y,-x).
+        input->volume.localBounds = (RgnBounds){{-4, 0, 0}, {6, 4, 10}};
+        input->departure.volume.position = (RgnVec3){-2, 1, 1};
+        input->arrival.volume.position = (RgnVec3){-2, 1, 9};
+        input->departure.volume.velocity = (RgnVec3){0, 1, 1};
+        input->arrival.volume.velocity = (RgnVec3){0, -1, 1};
+        return (RgnMixedFrame){1, {0, 1, 0}, 0, 0};
+    }
+    // Quaternion (2,0,1,0) has cos=3/5, sin=4/5 around Y.
+    input->volume.origin = (RgnVec3){4, 2, 0};
+    input->volume.localBounds = (RgnBounds){{-4, 0, -4}, {10, 4, 10}};
+    input->departure.volume.position = (RgnVec3){0, 1, 0};
+    input->arrival.volume.position = (RgnVec3){24.0 / 5, 1, 32.0 / 5};
+    input->departure.volume.velocity = (RgnVec3){1, 1, 0};
+    input->arrival.volume.velocity = (RgnVec3){1, -1, 0};
+    return (RgnMixedFrame){2, {0, 1, 0}, 1e-10, 1e-12};
+}
+
+static void journey(int interrupt, enum FrameCase mode) {
     Host host = {0};
     const RgnMixedHost callbacks = {sample, classify, validate, &host};
     RgnMixedInput input = fixture();
+    RgnMixedFrame frame = {0};
+    if (mode != translated)
+        frame = orient(&input, mode);
+    host.localBounds = input.volume.localBounds;
     RgnPlan* plan = NULL;
     RgnPlanReport planning;
-    RgnStatus status = prepare(&input, &callbacks, &plan, &planning);
+    RgnStatus status =
+        prepare(&input, mode == translated ? NULL : &frame, &callbacks, &plan, &planning);
     require(plan && host.classifications && host.samples, "both child sources constructed");
     const unsigned samples = host.samples, classifications = host.classifications;
     // Construction borrows the request and geometry arrays only for the call.
     input.departure.transfer.model.identity = 0;
+    frame.scalar = 0;
     status = finish(plan, &planning, status);
     if (status != rgnReady)
         fprintf(stderr, "mixed status=%u work=%llu\n", status, (unsigned long long)planning.work);
@@ -222,6 +263,14 @@ static void journey(int interrupt) {
         require(rgnPlanPhase(plan, i, &phase) == rgnReady
                     && phase.model.identity == (i == 4 ? 3 : i + 3),
                 "path uses ground, both declared ports, and Volume in order");
+        if (i == 2 && mode != translated) {
+            const double vx = mode == cardinal ? 1 : .6, vz = mode == cardinal ? 0 : -.8;
+            require(near(phase.initial.position, (RgnVec3){4, 3, 0})
+                        && near(phase.terminal.position, (RgnVec3){12, 3, 0})
+                        && near(phase.initial.velocity, (RgnVec3){vx, 1, vz})
+                        && near(phase.terminal.velocity, (RgnVec3){vx, -1, vz}),
+                    "world positions and nonzero velocities match the independent rotation oracle");
+        }
     }
 
     const RgnRevision grant = {10, 1};
@@ -246,7 +295,8 @@ static void journey(int interrupt) {
         } else if (command.kind == rgnCommandTransition) {
             ++transitions;
             require(observed.hasOwner
-                        && near(observed.state.position, command.phase.initial.position),
+                        && near(observed.state.position, command.phase.initial.position)
+                        && near(observed.state.velocity, command.phase.initial.velocity),
                     "junction preserves physical state and ownership");
         } else {
             require(interrupt && command.kind == rgnCommandInterrupt, "explicit interruption only");
@@ -295,23 +345,69 @@ static void journey(int interrupt) {
     require(rgnPlanDestroy(plan) == rgnReady, "destroy released mixed plan");
 }
 
-static void reject(RgnMixedInput input, Host host, int missingClassifier, RgnStatus expected) {
+static void rejectInFrame(RgnMixedInput input,
+                          const RgnMixedFrame* frame,
+                          Host host,
+                          int missingClassifier,
+                          RgnStatus expected) {
+    host.localBounds = input.volume.localBounds;
     RgnMixedHost callbacks = {sample, missingClassifier ? NULL : classify, validate, &host};
     RgnPlan* plan = NULL;
     RgnPlanReport report;
-    RgnStatus status = prepare(&input, &callbacks, &plan, &report);
+    RgnStatus status = prepare(&input, frame, &callbacks, &plan, &report);
     status = finish(plan, &report, status);
     if (status != expected)
         fprintf(stderr, "mixed rejection expected=%u got=%u\n", expected, status);
     require(status == expected && report.status == status && report.work <= input.ground.work,
             "explicit bounded mixed refusal");
+    if (frame && (expected == rgnInvalid || expected == rgnMemoryLimit || expected == rgnWorkLimit))
+        require(!host.samples && !host.classifications,
+                "frame and quota preflight precede host queries");
     if (plan)
         require(rgnPlanDestroy(plan) == rgnReady, "refused plan has no execution authority");
 }
 
+static void reject(RgnMixedInput input, Host host, int missingClassifier, RgnStatus expected) {
+    rejectInFrame(input, NULL, host, missingClassifier, expected);
+}
+
+static void frameFailures(void) {
+    RgnMixedInput input = fixture();
+    const RgnMixedFrame valid = orient(&input, noncardinal);
+    RgnMixedFrame frame = {0};
+    rejectInFrame(input, &frame, (Host){0}, 0, rgnInvalid);
+    frame = valid;
+    frame.maximumPositionError = -1;
+    rejectInFrame(input, &frame, (Host){0}, 0, rgnInvalid);
+    input.arrival.volume.hasSupport = 1;
+    rejectInFrame(input, &valid, (Host){0}, 0, rgnInvalid);
+    input.arrival.volume.hasSupport = 0;
+    frame = valid;
+    frame.maximumVelocityError = 0;
+    rejectInFrame(input, &frame, (Host){0}, 0, rgnNumericRange);
+    frame = valid;
+    frame.maximumPositionError = 0;
+    input.volume.origin.z = 2;
+    input.departure.volume.position.x = 0x1p-52;
+    rejectInFrame(input, &frame, (Host){0}, 0, rgnNumericRange);
+
+    input = fixture();
+    frame = orient(&input, cardinal);
+    input.ground.work = 9;
+    rejectInFrame(input, &frame, (Host){0}, 0, rgnWorkLimit);
+    input.ground.work = 4000000;
+    input.ground.inputBytes = 4 * sizeof(RgnTriangle) + 2 * sizeof(RgnMixedPort) + sizeof(RgnMove)
+                              + sizeof(RgnVolumeVariant) + sizeof(RgnVolumeMove);
+    rejectInFrame(input, &frame, (Host){0}, 0, rgnMemoryLimit);
+}
+
 int main(void) {
-    journey(0);
-    journey(1);
+    journey(0, translated);
+    journey(1, translated);
+    journey(0, cardinal);
+    journey(0, noncardinal);
+    journey(1, noncardinal);
+    frameFailures();
     reject(fixture(), (Host){0}, 1, rgnInvalid);
     reject(fixture(), (Host){.classification = rgnStale}, 0, rgnStale);
     reject(fixture(), (Host){.refuseTransfer = 1}, 0, rgnNoPath);

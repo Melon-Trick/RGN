@@ -6,9 +6,11 @@ import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
 import rgn.GroundPlanner.Plan;
+import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.Port;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnMixedHost;
+import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedInput;
 import rgn.internal.ffm.RgnMixedPort;
 import rgn.internal.ffm.RgnNative;
@@ -28,13 +30,23 @@ public final class MixedPlanner {
 
     /** The host validates every phase in world coordinates. Only classification is Volume-local. */
     public Plan open(MixedRequest request, GroundHost host, Classifier classifier) {
+        return openMixed(request, host, classifier, null);
+    }
+
+    /** Rotate Volume-local axes into the world frame while preserving the region's origin. */
+    public Plan open(MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
+        return openMixed(request, host, classifier, Objects.requireNonNull(frame));
+    }
+
+    private Plan openMixed(MixedRequest request, GroundHost host, Classifier classifier, Frame frame) {
         Objects.requireNonNull(host);
         Objects.requireNonNull(classifier);
         var ground = GroundWire.geometry(request.ground());
         var volume = request.volume();
         var air = VolumeWire.inputs(volume.variants(), volume.moves());
         var limits = request.ground().limits();
-        if (ground.wireBytes() + air.wireBytes() + PORT_COUNT * RgnMixedPort.sizeof() > limits.inputBytes()
+        long frameBytes = frame == null ? 0 : RgnMixedFrame.sizeof();
+        if (ground.wireBytes() + air.wireBytes() + PORT_COUNT * RgnMixedPort.sizeof() + frameBytes > limits.inputBytes()
             || (long) ground.moveCount() + air.moveCount() + PORT_COUNT > limits.movementChoices()) {
             throw GroundPlanner.inputLimit();
         }
@@ -58,9 +70,21 @@ public final class MixedPlanner {
             RgnMixedHost.sample(callbacks, callback.sampler(host, call));
             RgnMixedHost.classify(callbacks, VolumePlanner.classifier(call, callback, classifier));
             RgnMixedHost.validate(callbacks, callback.validator(host::validate, lifetime));
-            return RgnNative.rgnMixedPlan(input, ground.triangles(call), ground.triangleCount(),
-                ground.moves(call), ground.moveCount(), air.variants(call), air.variantCount(),
-                air.moves(call), air.moveCount(), callbacks, handle, report);
+            var triangles = ground.triangles(call);
+            var groundMoves = ground.moves(call);
+            var variants = air.variants(call);
+            var volumeMoves = air.moves(call);
+            if (frame == null) {
+                return RgnNative.rgnMixedPlan(input, triangles, ground.triangleCount(), groundMoves,
+                    ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
+            }
+            var orientation = RgnMixedFrame.allocate(call);
+            RgnMixedFrame.scalar(orientation, frame.scalar());
+            GroundWire.write(RgnMixedFrame.vector(orientation), frame.vector());
+            RgnMixedFrame.maximumPositionError(orientation, frame.maximumPositionError());
+            RgnMixedFrame.maximumVelocityError(orientation, frame.maximumVelocityError());
+            return RgnNative.rgnMixedPlanInFrame(input, orientation, triangles, ground.triangleCount(), groundMoves,
+                ground.moveCount(), variants, air.variantCount(), volumeMoves, air.moveCount(), callbacks, handle, report);
         });
     }
 

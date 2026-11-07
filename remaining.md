@@ -210,6 +210,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [raccord non cardinal T60](docs/kernel.md#noncardinal-movement-frames)
   qualifie un trajet Ground–Volume–Ground, une fenêtre régionale et
   les limites d'erreur distinctes pour les positions et les vitesses.
+  [T94](docs/build.md#rotated-mixed-binding) transporte ces repères et
+  les vitesses aux deux ports dans les bindings C et Java.
   Le [trajet mixte Studio](docs/studio.md#studio-mixed-journey) relie les deux
   providers, la physique, l'édition et la fenêtre Windows. La
   [reprise aérienne](docs/studio.md#studio-mixed-resume) repart de la pose
