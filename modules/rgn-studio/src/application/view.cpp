@@ -492,7 +492,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                                                                            : "orange");
         if (coordination->calendar.status == SearchStatus::noPath)
             ImGui::TextWrapped("Aucun calendrier compatible avec ces routes.");
-        for (std::size_t i = 0; i < coordination->routes.size(); ++i) {
+        for (std::size_t i = 0; i < std::min(coordination->memberCount, std::size_t{2}); ++i) {
             const auto& route = coordination->routes[i];
             const auto color = i ? "Orange" : "Vert";
             if (route.status == SearchStatus::found)

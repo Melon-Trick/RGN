@@ -2,6 +2,7 @@
 #include "navigation/coordinated_journey.h"
 #include "navigation/coordinated_control.h"
 #include <rgn/support/quota_resource.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
@@ -119,7 +120,7 @@ void groundCrossing(bool interrupt) {
         const auto delta = a.state.position - b.state.position;
         require(a.time == b.time && (std::abs(delta.x) > extent.x || std::abs(delta.z) > extent.z),
                 "the observed body boxes stay synchronized and separated");
-        for (std::size_t i = 0; i < before.size(); ++i) {
+        for (std::size_t i = 0; i < report.memberCount; ++i) {
             const auto& body = report.observations[i];
             require(body.state.support == MovementSupport{1}
                         && body.state.position.y == fixture.definition.origin.y
@@ -155,7 +156,7 @@ void groundCrossing(bool interrupt) {
     require(sawHold && journey.released()
                 && report.phase == (interrupt ? JourneyPhase::stopped : JourneyPhase::arrived),
             "the supported motion and hold settle and release both authorities");
-    for (const auto& body : report.observations)
+    for (const auto& body : std::span(report.observations).first(report.memberCount))
         require(!body.owner && body.state.velocity == Vec3{}, "both released bodies are at rest");
     if (interrupt)
         require(sawPendingStop && report.settledSlots == 1
@@ -498,7 +499,7 @@ void recovery(PreviewScene& scene,
             break;
     }
     require(journey.released() && report.recovery, "both stopped bodies release their owners");
-    for (const auto& receipt : report.receipts)
+    for (const auto& receipt : std::span(report.receipts).first(report.memberCount))
         require(receipt && receipt->status == ExecutionReceiptStatus::applied,
                 "both terminal receipts are applied");
     if (test == RecoveryCase::cancelled) {
@@ -522,7 +523,7 @@ void recovery(PreviewScene& scene,
                 && report.observations[1].state.position == options.secondGoal + offset
                 && report.planningWork > beforePlan && report.physicalWork > prefix.physicalWork,
             "the recovered group reaches both original goals under cumulative budgets");
-    for (std::size_t i = 0; i < report.observations.size(); ++i)
+    for (std::size_t i = 0; i < report.memberCount; ++i)
         require(journey.prepared(i)->request().initial == (*report.recovery->stop)[i].state,
                 "each replacement route starts at its confirmed stop");
     std::printf("Group recovery stop=%.3f arrival=%.3f planning=%llu physical=%llu peak=%zu\n",
@@ -614,7 +615,7 @@ void simultaneousCrossing(bool conflict) {
                     && arrived.observations[0].state.position == scene.definition.goal
                     && arrived.observations[1].state.position == options.secondGoal,
                 "both routes reach their goals under the physically admitted schedule");
-        for (const auto& receipt : arrived.receipts)
+        for (const auto& receipt : std::span(arrived.receipts).first(arrived.memberCount))
             require(receipt && receipt->status == ExecutionReceiptStatus::applied,
                     "both final physical receipts are confirmed");
         std::printf(
@@ -658,6 +659,163 @@ void simultaneousCrossing(bool conflict) {
         require(tight.phase() == JourneyPhase::stopped && tight.released(),
                 "the shared stop settles both owners");
     }
+}
+
+void threeAgents(std::string_view mode) {
+    const bool ground = mode == "three-ground";
+    const bool conflict = mode == "three-contention" || mode == "three-refused";
+    const bool quota = mode == "three-quota";
+    RecastGroundBuilder groundBuilder;
+    SparseVolumeBuilder volumeBuilder;
+    QuotaResource memory{8 * 1024 * 1024, *std::pmr::new_delete_resource()};
+    auto definition = ground ? defaultCoordinatedGroundPreview() : defaultVolumePreview();
+    auto profile = coordinatedJourneySettings(ground ? defaultJourneySettings()
+                                                     : defaultVolumeJourneySettings());
+    auto options = ground ? defaultGroundCoordinationSettings() : defaultCoordinationSettings();
+    options.simultaneous = true;
+    options.maximumSlots = mode == "three-refused" ? 1 : 12;
+    options.neighbors.maximumActors = 3;
+    options.neighbors.maximumLeafActors = 3;
+    options.separation.maximumMembers = 3;
+    options.separation.maximumNeighbors = 3;
+    if (quota)
+        options.transactionBytes = 1;
+    if (ground) {
+        definition.localBounds = *Aabb::fromCorners({-1, -2, -7}, {10, 6, 10});
+        definition.platforms = {*Aabb::fromCorners({0, -1, -6}, {9, -.5, -2}),
+                                *Aabb::fromCorners({0, -1, -1}, {9, -.5, 3}),
+                                *Aabb::fromCorners({0, -1, 4}, {9, -.5, 8})};
+        options.secondSpawn = {2, 0, -4};
+        options.secondGoal = {7, 0, -4};
+        options.third = CoordinationEndpoints{{2, 0, 6}, {7, 0, 6}};
+    } else {
+        definition.obstacles.clear();
+        if (conflict) {
+            definition.spawn.z = definition.goal.z = 8;
+            options.third = CoordinationEndpoints{{2, 8, 4}, {14, 8, 4}};
+        } else {
+            options.secondSpawn = {2, 4, 12};
+            options.secondGoal = {14, 4, 12};
+            options.third = CoordinationEndpoints{{2, 4, 8}, {14, 4, 8}};
+        }
+    }
+    const SceneBuilders builders{groundBuilder, volumeBuilder};
+    PreviewScene scene(definition, builders, {1, 1}, memory);
+    const auto sceneBytes = memory.resident();
+    std::optional<CoordinatedJourney> driver;
+    auto& journey = driver.emplace(scene, profile, options, memory);
+    const auto initial = journey.report();
+    const auto same = [](const auto& left, const auto& right) {
+        return left.body.value == right.body.value && left.source == right.source
+               && left.version == right.version && left.time == right.time
+               && left.state == right.state && left.owner == right.owner;
+    };
+    prepare(journey);
+    auto report = journey.report();
+    if (mode == "three-refused" || quota) {
+        if (quota) {
+            require(report.phase == JourneyPhase::ready, "prepare the three valid routes");
+            journey.step();
+            report = journey.report();
+        }
+        require(report.phase == JourneyPhase::failed && journey.released()
+                    && report.execution.movement
+                           == (quota ? MovementStatus::memoryLimit : MovementStatus::refused)
+                    && (quota
+                        || (report.calendar.status == SearchStatus::noPath
+                            && report.physicalWork == 0)),
+                "distinguish transaction quota from a physically inadmissible horizon");
+        for (std::size_t i = 0; i < report.memberCount; ++i)
+            require(same(initial.observations[i], report.observations[i]) && !report.receipts[i],
+                    "refusal publishes no physical effect for any member");
+        driver.reset();
+        require(memory.resident() == sceneBytes, "refused pilot returns its tracked allocations");
+        return;
+    }
+    require(report.memberCount == 3 && report.phase == JourneyPhase::ready,
+            "three route proposals and their shared calendar are ready");
+    bool together{}, ordered{}, delayed{};
+    double slotBegin{};
+    for (unsigned tick = 0; tick < 2000 && journey.phase() != JourneyPhase::arrived; ++tick) {
+        const auto before = journey.report();
+        if (before.phase == JourneyPhase::ready)
+            slotBegin = before.observations[0].time;
+        const bool withholding = conflict && !delayed && before.settledSlots > 0
+                                 && before.phase == JourneyPhase::executing
+                                 && before.observations[0].time + profile.physicalStep
+                                        == slotBegin + profile.volume->duration;
+        if (withholding)
+            require(journey.deferNextReceipt(2), "delay the third member's terminal receipt");
+        journey.step();
+        report = journey.report();
+        require(report.phase != JourneyPhase::failed, "admitted three-body step remains physical");
+        const auto countMoving = std::ranges::count(report.moving, true);
+        together =
+            together
+            || (countMoving == 3 && std::ranges::all_of(report.observations, [](const auto& actor) {
+                    return actor.state.velocity != Vec3{};
+                }));
+        ordered = ordered || (countMoving > 0 && countMoving < 3);
+        for (std::size_t i = 0; i < report.memberCount; ++i) {
+            const auto& actor = report.observations[i];
+            require(actor.time == report.observations[0].time
+                        && (!ground || (actor.state.support && actor.state.velocity.y == 0)),
+                    "all active bodies share one clock and preserve their domain");
+            for (std::size_t j = 0; j < i; ++j)
+                require((actor.state.position - report.observations[j].state.position).length()
+                            > 1.55,
+                        "every observed pair stays separated");
+        }
+        if (withholding) {
+            require(report.receipts[2] && report.receipts[0] && report.receipts[1]
+                        && report.receipts[2]->status == ExecutionReceiptStatus::unknown
+                        && report.receipts[0]->status == ExecutionReceiptStatus::applied
+                        && report.receipts[1]->status == ExecutionReceiptStatus::applied
+                        && report.settledSlots == before.settledSlots && !journey.released(),
+                    "the unknown receipt retains the confirmed prefix and prevents release");
+            journey.step();
+            const auto waiting = journey.report();
+            require(waiting.physicalWork == report.physicalWork
+                        && waiting.completedPhases == report.completedPhases,
+                    "the unknown receipt prevents further work and progress");
+            for (std::size_t i = 0; i < report.memberCount; ++i)
+                require(same(waiting.observations[i], report.observations[i]),
+                        "the unresolved transaction prevents any further body effects");
+            require(journey.deliverDeferredReceipt(), "deliver the actual cached receipt once");
+            journey.step();
+            const auto settled = journey.report();
+            require(settled.settledSlots == before.settledSlots + 1,
+                    "settle the terminal slot without reapplying its effects");
+            for (std::size_t i = 0; i < report.memberCount; ++i)
+                require(same(settled.observations[i], waiting.observations[i]),
+                        "delivery changes the receipt state without another body effect");
+            delayed = true;
+        }
+    }
+    report = journey.report();
+    require(report.phase == JourneyPhase::arrived && journey.released()
+                && (conflict ? ordered && delayed : together),
+            "three destinations settle with the physically admitted schedule");
+    const std::array goals{definition.goal, options.secondGoal, options.third->goal};
+    for (std::size_t i = 0; i < report.memberCount; ++i) {
+        const auto expected = goals[i] + (ground ? definition.origin : Vec3{});
+        require(!report.observations[i].owner
+                    && (report.observations[i].state.position - expected).length()
+                           <= profile.execution.positionTolerance
+                    && report.receipts[i]
+                    && report.receipts[i]->status == ExecutionReceiptStatus::applied,
+                "each goal and final receipt is independently confirmed");
+    }
+    std::printf("three %.*s slots=%zu nav=%llu host=%llu scratch_peak=%zu peak=%zu\n",
+                int(mode.size()),
+                mode.data(),
+                report.settledSlots,
+                static_cast<unsigned long long>(report.planningWork),
+                static_cast<unsigned long long>(report.physicalWork),
+                report.peakWindowBytes,
+                memory.peak());
+    driver.reset();
+    require(memory.resident() == sceneBytes, "settled pilot returns its tracked allocations");
 }
 
 void blocked(bool simultaneous = false, bool rolling = false) {
@@ -737,7 +895,7 @@ void interruption() {
     const auto edited = journey.report();
     require(edited.phase == JourneyPhase::idle && !journey.prepared(0) && !journey.prepared(1),
             "scene publication retires every old proposal");
-    for (std::size_t i = 0; i < edited.observations.size(); ++i) {
+    for (std::size_t i = 0; i < edited.memberCount; ++i) {
         const auto& before = stopped.observations[i];
         const auto& after = edited.observations[i];
         require(after.body.value == before.body.value && after.state == before.state
@@ -805,7 +963,7 @@ void planningSlices() {
                     && expansions(after) - expansions(before) <= 1
                     && after.planningWork >= before.planningWork && after.physicalWork == 0,
                 "one step consumes at most one expansion from the same attempt");
-        for (std::size_t member = 0; member < start.observations.size(); ++member)
+        for (std::size_t member = 0; member < start.memberCount; ++member)
             require(after.observations[member].state == start.observations[member].state
                         && after.observations[member].version == start.observations[member].version
                         && !after.observations[member].owner,
@@ -949,6 +1107,8 @@ int main(int argc, char** argv) {
             rollingBoundary();
         else if (mode == "rolling-refused")
             blocked(true, true);
+        else if (mode.starts_with("three-"))
+            threeAgents(mode);
         else if (mode == "ground-interruption")
             groundCrossing(true);
         else if (mode == "ground-refusals")

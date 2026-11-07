@@ -1425,6 +1425,11 @@ Rejouer les quatre catégories `rolling-detail-*` sous ASan
 et UBSan. Lancer `--scenario regional-passage-availability
 --simulation-delta 0.125 --frames 288` en Ground et Volume.
 
+Pour T50, garder le filtre et les cibles Studio de T47.
+Rejouer les cinq catégories `three-*` dans
+`rgn.studio-coordinated-sanitized` sous Linux. Les scénarios
+desktop à deux agents restent les régressions de présentation.
+
 Pour T49, garder le filtre et les cibles Studio de T47.
 Sous ASan et UBSan, rejouer `native-details`,
 `handoff-detail-quota`, `joint-course-ground`,

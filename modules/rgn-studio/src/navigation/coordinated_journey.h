@@ -4,6 +4,10 @@
 #include <rgn/motion/coordination.h>
 
 namespace rgn::studio {
+struct CoordinationEndpoints {
+    Vec3 spawn, goal;
+};
+
 struct CoordinatedJourneySettings {
     Vec3 secondSpawn, secondGoal; // Scene-local, like the first body's endpoints.
     std::uint64_t maximumSlots;
@@ -15,18 +19,19 @@ struct CoordinatedJourneySettings {
     std::string supportMovement{}; // Explicit Studio catalogue selection for Ground.
     bool simultaneous{};
     bool rolling{}; // maximumSlots applies to each admitted window.
+    std::optional<CoordinationEndpoints> third{};
 };
 
 struct CoordinatedJourneyReport : CoordinationInspection {
     JourneyPhase phase;
-    std::array<MovementObservation, 2> observations;
+    std::array<MovementObservation, studioCoordinationCapacity> observations;
     ExecutionProblem execution;
     std::uint64_t planningWork, physicalWork;
-    std::array<std::size_t, 2> routeBytes{};
+    std::array<std::size_t, studioCoordinationCapacity> routeBytes{};
     std::size_t peakWindowBytes{};
 };
 
-// Two persistent bodies in a closed development scene. An explicit plan owns
+// Persistent bodies in a closed development scene. An explicit plan owns
 // its own grants and borrows the published geometry. The scene outlives the
 // journey; replaceScene is its owner-thread publication boundary.
 class CoordinatedJourney {
@@ -38,6 +43,9 @@ public:
     ~CoordinatedJourney();
     bool plan(bool reverse = false); // Start from the observed poses and shared clock.
     void step();
+    // Development host can withhold one applied receipt and deliver it later.
+    bool deferNextReceipt(std::size_t member) noexcept;
+    bool deliverDeferredReceipt() noexcept;
     void interrupt() noexcept;
     // Explicit development disturbance applied by the engaged physical host.
     bool disturb(std::size_t member, Vec3 impulse);
@@ -46,6 +54,8 @@ public:
     const JourneySettings& settings() const noexcept;
     const NavigationConfiguration& configuration() const noexcept;
     JourneyPhase phase() const noexcept;
+    // The existing desktop view displays the leading pair. report() exposes
+    // the full active prefix for development scenarios with another member.
     std::array<MovementObservation, 2> observations() const noexcept;
     CoordinatedJourneyReport report() const noexcept;
     const MovementSequence* prepared(std::size_t member) const noexcept;

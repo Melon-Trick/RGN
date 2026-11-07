@@ -3189,6 +3189,55 @@ conforme. Les deux scénarios graphiques arrivent dans les mêmes
 fenêtres sur les deux OS, y compris avec une impulsion suivie d'un
 arrêt puis d'une reprise sous l'intention initiale.
 
+<a id="studio-three-agent-coordination"></a>
+
+### Coordination physique de trois agents — T50
+
+Le pilote de Studio accepte une troisième paire départ/but
+et initialise seulement les hôtes actifs. Les routes, le
+calendrier et la transaction physique traitent la même tranche
+de membres. Les quotas du calendrier, du voisinage et de la
+séparation restent explicites. Les enregistrements temporaires
+utilisent une capacité fixe et le travail de préparation est
+O(G) pour G membres, hors recherches, géométrie et preuves de
+séparation. L'édition vérifie aussi toutes les paires présentes.
+
+Le banc Ground utilise trois voies supportées distinctes. Le
+banc Volume exerce trois trajectoires simultanées puis un
+croisement qui demande deux créneaux. Le même croisement est
+refusé sous un horizon d'un créneau. Un scratch insuffisant
+refuse également la transaction avant effet, avec un statut
+de quota distinct. Les trois corps gardent une horloge commune.
+
+Dans le croisement, l'hôte diffère le reçu terminal du
+troisième agent après un créneau déjà confirmé. Les deux autres
+reçus sont réglés. Le pilote conserve le préfixe, suspend
+les effets suivants et règle le créneau à la livraison du
+reçu conservé. Le règlement consomme son crédit de validation
+et les observations restent identiques. Le banc vérifie le
+retour des allocations suivies à la destruction du pilote.
+[Silver](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+[Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Parcours | Créneaux | Crédits navigation | Crédits physiques | Pic fenêtre PMR (o) | Pic PMR suivi (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ground, voies séparées | 4 | 115 431 | 3 076 | 131 232 | 150 404 |
+| Volume, voies séparées | 1 | 1 125 | 1 010 | 131 136 | 143 676 |
+| Volume, croisement | 2 | 3 771 | 1 924 | 131 168 | 143 708 |
+
+Le pic fenêtre inclut le scratch de transaction, le chemin
+et les allocations de la recherche de calendrier. Le pic
+suivi exclut le rendu, le RSS et les allocations hors PMR.
+La qualification à trois agents utilise le pilote CPU de
+Studio. La présentation desktop garde ses deux corps.
+
+Les 84 tests ciblés passent sous Windows et Linux, avec les
+mêmes compteurs à trois agents. Les cinq cas T50 passent
+sous ASan et UBSan. Le desktop Ground et Volume à deux
+agents confirme les arrivées sous D3D11 et Xvfb. Le formatage
+et le nommage des cinq fichiers C++ modifiés passent.
+
 <a id="external-force-admission"></a>
 
 ### Commandes physiques face à un voisin indépendant — T21b/D109

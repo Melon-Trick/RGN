@@ -172,7 +172,8 @@ if(BUILD_TESTING)
                      ground-crossing ground-interruption ground-refusals ground-edits
                      recovery-ground recovery-volume recovery-cancelled recovery-refused recovery-quota
                      recovery-decimal simultaneous-crossing simultaneous-fallback simultaneous-blocked
-                     rolling-ground rolling-volume rolling-boundary rolling-refused)
+                     rolling-ground rolling-volume rolling-boundary rolling-refused
+                     three-ground three-volume three-contention three-refused three-quota)
         add_test(NAME "rgn.studio-coordinated-${category}" COMMAND rgn.studio-coordinated "${category}")
         set_tests_properties("rgn.studio-coordinated-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

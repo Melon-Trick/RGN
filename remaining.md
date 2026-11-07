@@ -470,8 +470,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie l'avance conjointe sous séparation et le retour aux avances
   individuelles en cas de conflit. Les [fenêtres T41](docs/studio.md#studio-rolling-coordination)
   qualifient les trajets au-delà de l'horizon d'admission dans une
-  scène fermée, sous crédits cumulés. Les sous-groupes arbitraires
-  restent ouverts. La
+  scène fermée, sous crédits cumulés. Le [pilote CPU T50](docs/studio.md#studio-three-agent-coordination)
+  qualifie trois agents Ground et Volume avec contention, quota
+  et reçu individuel différé. Le choix de sous-groupes simultanés
+  arbitraires reste ouvert. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
