@@ -5,78 +5,51 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T64 — Qualifier le passage à l'échelle de la coordination physique
+## Tâche courante — T65 — Réduire la résidence des fenêtres Ground par corps
 
 ### Contexte et exigences
 
-U02, U07 et U08 demandent une navigation multi-agent sobre
-et vérifiable jusqu'à l'exécution. Les [seuils T63](docs/kernel.md#reference-performance-thresholds)
-couvrent trois corps sur huit passages régionaux. Le
-[contrôleur Studio](docs/studio.md#studio-regional-group-course)
-expose déjà le nombre de membres et leurs observations. Il faut
-mesurer la croissance de la coordination au-delà de trois corps
-et vérifier les refus lorsque les ressources ne suffisent plus.
+U02, U07 et U08 demandent une navigation multi-agent et régionale
+sobre. Le [banc T64](docs/studio.md#studio-regional-population-scale)
+mesure 122 208 octets de fenêtres vivantes par corps Ground et
+384 en Volume, avec un pic de détail partagé stable. À 16 corps,
+les fenêtres Ground retiennent 1 955 328 octets.
 
-### P01 — Augmenter la population dans le parcours existant
+### P01 — Auditer la frontière entre échantillons, vues et baux
 
-Réutiliser les baux régionaux, les vagues d'admission et les
-autorités individuelles. Étudier d'abord des populations de
-3, 8 et 16 corps à résolution constante, sur supports et en
-volume, avec un cas séparé de contention. Examiner le travail
-de préparation et de conduite, le coût des paires, la mémoire
-des détails partagés et la mémoire individuelle. Vérifier
-l'arrivée ou le refus par les reçus et les corps observés.
+Le provider de Studio partage le maillage par tuile et construit
+une source Ground pour chaque fenêtre et corps. La fenêtre native
+garde ces sources avec le graphe joint, qui contrôle encore leurs
+révisions pendant l'exécution. Distinguer la table des états
+échantillonnés, son index, les ancres, le modèle, les données de
+recherche et les garanties nécessaires à l'autorité.
 
-Une population de particules isolerait le coût du voisinage
-sans exercer les commandes physiques. Une nouvelle recherche
-conjointe changerait le problème mesuré et le coût de stockage.
-Les couloirs déclarés permettent de reproduire les verdicts
-avec l'architecture actuelle. Les seuils obtenus couvrent
-les corps, les géométries et les densités effectivement testés.
-[van den Berg et al.](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
-[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796) ·
-[Turpin et al.](https://roboticsproceedings.org/rss09/p30.pdf)
-
-### P02 — Séparer les deux preuves de séparation
-
-Le banc conserve l'étendue des tuiles, la résolution et le
-nombre de passages pour les trois tailles. Le calendrier et
-le groupe physique exposent séparément le travail déjà chargé
-par le vérificateur commun. Les trois compteurs couvrent les
-bornes initiales, le voisinage et les balayages. Les mesures
-sont prises avant de réutiliser les reçus et ne consomment
-aucun crédit supplémentaire. Une exécution refusée peut
-avoir déjà dépensé du travail de preuve.
-
-Déduire le coût des paires du seul nombre de corps mélangerait
-la résolution du calendrier, les contrôles des formes et les
-pas physiques. Un instrument par paire ajouterait du stockage
-au chemin mesuré. Les compteurs existants isolent les parties
-mesurables avec un état constant. Le pic PMR global complète
-les pics attribués aux propriétaires.
-[van den Berg et al.](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
-[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796) ·
-[Kalibera et Jones](https://kar.kent.ac.uk/33611/)
+Une vue sur des états immuables pourrait amortir la construction
+pour les corps compatibles. Elle doit préserver les identités,
+les variantes offertes, les modèles et la révision du sampler.
+Une libération après préparation demanderait une preuve distincte
+de validité et de durée de vie. Réduire le nombre d'échantillons
+changerait le graphe et pourrait retirer un chemin. Comparer
+ces options sur les mêmes mouvements et les mêmes refus avant
+de choisir l'implémentation.
+[Detour, contexte de requête](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Botea et al., HPA*](https://citeseerx.ist.psu.edu/document?doi=b0f0432ba69e4d730b93a75e3d19c8e9d811efac) ·
+[Pivtoraiko et al.](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf)
 
 ### Critères de fin
 
-1. Exécuter des populations croissantes sur Ground et Volume,
-   avec les mêmes services, des observations par membre et
-   une arrivée confirmée pour chaque corps.
-2. Exercer la contention, le quota et les reçus non résolus,
-   avec refus explicite ou maintien prouvé.
-3. Mesurer les ressources par propriétaire, le travail par
-   corps et par passage, et attribuer le coût des paires.
-4. Rejouer les cas et régressions directes sur Windows et Linux.
+1. Attribuer le coût par corps aux données de source et aux
+   baux, puis mesurer la réduction sur 3, 8 et 16 corps Ground.
+2. Préserver les chemins et reçus, les identités des ancres,
+   les variantes, l'expiration et les refus de quota.
+3. Mesurer les pics individuels et partagés, ainsi que le
+   coût de construction et de recherche avant et après.
+4. Rejouer les cas Ground, Volume et les régressions directes
+   de révision et de transfert sous Windows et Linux.
 
-### Validation et prochaine action
+### Prochaine action
 
-Le [banc T64](docs/studio.md#studio-regional-population-scale)
-confirme 3, 8 et 16 arrivées sur Ground et Volume, avec
-reçu différé, contention et refus de quota. Les mesures
-séparent les fenêtres, le détail, le snapshot et les crédits
-de séparation. Seize contrôles ciblés passent sur chaque OS
-et quatre catégories passent sous ASan/UBSan. Format épinglé
-et nommage des quatre fichiers C++ vérifiés. Consigner la
-tranche puis auditer les 122 208 octets de fenêtres Ground
-par corps, avec parité des mouvements et des révisions.
+Instrumenter la composition de la source Ground dans la fenêtre
+et vérifier quels états et index sont effectivement identiques
+entre corps sous le même détail natif. Isoler les données dont
+la révision doit rester consultable après le transfert.
