@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "scene/regional_passage.h"
+#include <array>
 #include <stdexcept>
 
 namespace rgn::studio {
@@ -11,7 +12,7 @@ Aabb configuredBox(Vec3 low, Vec3 high) {
     return *box;
 }
 }
-RegionalPassageSettings regionalPassageSettings(SceneDomain domain, bool parallel) noexcept {
+RegionalPassageSettings regionalPassageSettings(SceneDomain domain, bool parallel) {
     RegionalPassageSettings settings{
             {RegionalPassageLane{Vec3@passage_0_spawn@, Vec3@passage_0_frontier@, Vec3@passage_0_goal@, Vec3@passage_0_alternateFrontier@},
              RegionalPassageLane{Vec3@passage_1_spawn@, Vec3@passage_1_frontier@, Vec3@passage_1_goal@, Vec3@passage_1_alternateFrontier@}},
@@ -58,7 +59,7 @@ PreviewDefinition regionalPassagePreview() {
     return scene;
 }
 PreviewDefinition groundRegionalPassagePreview(const RegionalPassageSettings& settings) {
-    if (!settings.passages)
+    if (!settings.passages || settings.lanes.empty())
         throw std::invalid_argument("A Ground course needs at least one passage");
     auto scene = defaultPreview();
     const auto offset = settings.passageStride * static_cast<double>(settings.passages - 1);
@@ -75,7 +76,7 @@ PreviewDefinition groundRegionalPassagePreview(const RegionalPassageSettings& se
 PreviewDefinition regionalCoursePreview(SceneDomain domain, const RegionalPassageSettings& settings) {
     if (domain == SceneDomain::ground)
         return groundRegionalPassagePreview(settings);
-    if (!settings.passages)
+    if (!settings.passages || settings.lanes.empty())
         throw std::invalid_argument("A regional course needs at least one passage");
     auto scene = regionalPassagePreview();
     const auto offset = settings.passageStride * static_cast<double>(settings.passages - 1);

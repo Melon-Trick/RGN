@@ -1,8 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "preview.h"
-#include <array>
 #include <cstdint>
+#include <vector>
 
 namespace rgn::studio {
 struct RegionalPassageLane {
@@ -10,7 +10,7 @@ struct RegionalPassageLane {
     std::optional<Vec3> alternateFrontier{};
 };
 struct RegionalPassageSettings {
-    std::array<RegionalPassageLane, 2> lanes;
+    std::vector<RegionalPassageLane> lanes;
     double phaseDuration, physicalStep, maximumBrakeDuration;
     std::size_t maximumWindowBytes, maximumJointBytes;
     std::uint64_t fallbackWork;
@@ -31,5 +31,5 @@ PreviewDefinition regionalPassagePreview();
 PreviewDefinition groundRegionalPassagePreview(const RegionalPassageSettings&);
 PreviewDefinition regionalCoursePreview(SceneDomain, const RegionalPassageSettings&);
 RegionalPassageSettings regionalPassageSettings(SceneDomain = SceneDomain::volume,
-                                                bool parallel = false) noexcept;
+                                                bool parallel = false);
 }

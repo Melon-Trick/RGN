@@ -25,8 +25,8 @@ struct RegionalPassageReport : RegionalPassageInspection {
     std::size_t simultaneousPassages{};
 };
 
-// Two-body Ground or Volume scenario. step() advances the one scene clock;
-// each physical effect is submitted to the existing owner of that body.
+// Ground or Volume scenario. Joint passages share one scene clock and submit
+// each physical effect to its body owner. The desktop projects the leading pair.
 class RegionalPassage final : public JourneyControl {
 public:
     RegionalPassage(const PreviewScene&,
@@ -38,6 +38,8 @@ public:
     void frame(double elapsed);
     [[nodiscard]] SearchSourceStatus publishAvailability(SourceRevision missing) noexcept;
     RegionalPassageReport passageReport() const noexcept;
+    std::size_t memberCount() const noexcept;
+    std::optional<MovementObservation> memberObservation(std::size_t member) const noexcept;
     bool finished() const noexcept;
     bool request(JourneyAction) noexcept override;
     bool requestEdit(const PreviewDefinition&, const JourneySettings&) override {

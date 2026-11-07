@@ -583,8 +583,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Ground et Volume, avec retour à l'ordre individuel en cas de conflit.
   Le [rattachement T57](docs/studio.md#studio-regional-group-binding)
   qualifie une transaction physique à trois sur deux fenêtres par
-  corps, avec maintien et reçu inconnu. Le pilote de passage à
-  cardinalité variable et son détail partagé restent ouverts.
+  corps, avec maintien et reçu inconnu. Le [pilote T57](docs/studio.md#studio-regional-group-course)
+  enchaîne les créneaux complets à trois sur deux puis huit passages Volume.
+  La résidence des tuiles reste celle de la paire. Les créneaux partiels
+  avec maintien dans la région courante restent ouverts.
   Le [freinage régional T45](docs/studio.md#studio-regional-joint-brake)
   qualifie l'arrêt des deux corps pendant le créneau commun, le
   règlement des baux et la reprise depuis les deux états observés.

@@ -4102,3 +4102,49 @@ sur Linux. Sous Xvfb, la variante `transition-detour` atteint (14, 4, 4)
 le propriétaire libéré. Le formatage épinglé et le nommage des dix
 fichiers C++ modifiés passent via cinq unités Linux. Les autres unités
 restent hors périmètre. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
+
+<a id="studio-regional-group-course"></a>
+
+### Parcours régional conjoint avec trois corps — T57
+
+Le pilote prend une liste de couloirs bornée par la configuration du groupe
+et par l'encodage du calendrier. Chaque corps garde son hôte, ses fenêtres
+et ses reçus. Les leases de la même région partagent le détail immuable.
+Le pilote réserve les lectures de reçus avant l'application physique et
+garde les fenêtres sortantes jusqu'au règlement du dernier reçu. La vue
+desktop conserve les deux premières observations et le pilote expose les
+observations par membre au banc.
+
+La transaction porte sur le créneau entier. Une décomposition par paires
+exigerait une preuve supplémentaire des interactions entre paires. Une
+route physique complète augmenterait la résidence avec sa longueur.
+L'horizon régional, le détail partagé et le règlement suivent les décisions
+P01–P03 de T57. [Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Detour](https://recastnav.com/classdtNavMesh.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+Le banc Volume suit les trois positions et les trois horloges à chaque
+frame. Le troisième corps traverse une frontière à pose constante pendant
+que les deux autres se déplacent. Le banc diffère son reçu et vérifie que
+la résidence reste protégée. Un plafond de fenêtres dimensionné pour la
+paire et une intersection des trajectoires refusent chacun le créneau
+avant le moindre effet. Le banc vérifie la libération des leases à
+l'arrivée et après ces refus.
+
+| Corps × passages | Pic fenêtres (o) | Pic tuiles (o) | Pic régional (o) | Résumés (o) | Tuiles construites | Travail navigation | Travail physique |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 × 2 | 768 | 812 | 1 328 | 320 | 3 | 4 443 | 3 262 |
+| 3 × 2 | 1 152 | 812 | 1 712 | 480 | 3 | 5 664 | 5 178 |
+| 3 × 8 | 1 152 | 812 | 1 712 | 1 632 | 9 | 19 483 | 20 678 |
+
+Ces compteurs Linux mesurent les allocations régionales et le travail chargé
+par les grants. Les maxima des fenêtres et des tuiles peuvent être atteints
+à des instants différents. Les résumés restent des données de l'itinéraire.
+Le calendrier exige une phase préparée par segment et exécute un créneau
+complet au-delà de la paire. Les créneaux partiels et le maintien sur la
+seule région courante restent à raccorder.
+
+Validation de cette unité. Les 56 tests régionaux passent sur Windows et
+Linux. Le parcours à trois, le rattachement, le parcours Volume à deux,
+le freinage Ground et les refus de la paire passent aussi sous ASan/UBSan
+sur Linux.

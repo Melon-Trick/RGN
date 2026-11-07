@@ -56,6 +56,26 @@ deux hôtes à trois, avec un maintien au premier segment.
 Les sources de P01 motivent l'horizon borné, la rétention
 du détail et le règlement séparé des reçus.
 
+### P03 — Exécuter un créneau conjoint pour le groupe configuré
+
+Le pilote dimensionne les hôtes, observations, commandes et reçus sur les
+couloirs configurés. Les fenêtres physiques restent propres à chaque corps
+et partagent le même détail régional immuable. Une transaction valide tout
+le groupe et les baux sortants restent protégés jusqu'au dernier reçu.
+Une phase stationnaire peut transférer la couverture d'un corps à pose
+constante, avec la même validation physique qu'une trajectoire mobile.
+
+La première unité traite un créneau conjoint complet. Le créneau série
+existant reste celui de la paire. Lorsque le créneau complet est rejeté
+pour un groupe plus grand, le pilote renvoie un résultat hors capacité.
+Un sous-groupe de déplacement peut encore être admissible. Le banc
+reprend le même modèle Volume pour deux et trois corps et mesure
+séparément les fenêtres actives, les tuiles et les résumés de route.
+Les sources de P01 fondent la décomposition en fenêtres, la propriété des
+tuiles et le règlement sur reçus. Le choix du créneau complet est une
+limite de cette unité d'intégration. Le [banc et ses résultats](docs/studio.md#studio-regional-group-course)
+sont documentés, avec 56 tests régionaux par OS et cinq cas instrumentés.
+
 ### Critères de fin
 
 1. Faire traverser plusieurs fenêtres à plus de deux corps
@@ -71,10 +91,9 @@ du détail et le règlement séparé des reçus.
 
 ### Prochaine action
 
-Étendre le pilote de passage et son fournisseur de détail
-au-delà de la paire. Dimensionner le calendrier, les
-observations et les reçus sur la liste configurée. Composer
-le maintien des membres hors mouvement avec leur région
-courante. Rejouer plusieurs passages sur la même scène et
-mesurer le plafond agrégé, puis vérifier les quatre critères
-de fin. Le banc de frontière ne qualifie pas ce parcours.
+Raccorder les créneaux partiels du calendrier existant au pilote régional.
+Utiliser la région courante et les observations pour les maintiens des
+membres qui ne traversent pas. Qualifier un conflit du créneau complet
+résolu par un sous-groupe, puis rejouer les critères de fin. Le maintien
+à pose constante de P03 qualifie un transfert stationnaire dans un
+créneau complet.
