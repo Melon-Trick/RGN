@@ -39,6 +39,22 @@ les mêmes garde-fous de séparation et de réception que le Volume.
 [Hönig et al., exécution et progression observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
 [Li et al., résolution à horizon borné](https://arxiv.org/abs/2005.07371)
 
+### P02 — Profil de créneau et repères de l'hôte
+
+La scène Ground sélectionne un seul mouvement continu déclaré par Studio.
+Sa durée résolue fixe le créneau commun aux déplacements et aux maintiens.
+Les phases préparées doivent commencer et finir au repos. Les variantes à
+durées hétérogènes nécessiteraient un calendrier capable de représenter
+leurs recouvrements. Le banc garde le calendrier et l'admission actuels.
+
+Ground utilise le repère physique du maillage et l'oracle de contact pour
+ses deux corps. Volume conserve son repère physique local. Une édition
+garde le domaine et le repère, et revalide les poses et les appuis des deux
+corps avant publication. Le maintien est un mouvement soumis au même
+contrôle de séparation que le déplacement. Ces choix appliquent les
+références P01 au profil à jonctions au repos. Les réactions à des écarts
+en cours de créneau et la coordination à horizon glissant restent ouvertes.
+
 ### Critères de fin
 
 1. Deux corps issus de routes du provider Ground arrivent au but dans

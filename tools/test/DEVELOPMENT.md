@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+T37 reconstruit `rgn.studio-coordinated`, `rgn.studio-journey`,
+`rgn.studio-settings` et `rgn.studio` sous Windows et Linux.
+Cibler `^rgn[.]studio-(coordinated-|journey-(journeys|controls)$|settings$|help$)`
+et `^rgn[.]coordination-schedule-(corridor|replay-boundary)$` dans le kernel.
+Sous ASan/UBSan, lancer `ground-crossing`, `ground-interruption`,
+`ground-refusals`, `ground-edits` et `crossing` dans
+`rgn.studio-coordinated-sanitized`. Dans le desktop, lancer
+`--domain ground --coordination on --frames 440 --simulation-delta 0.05`
+avec les scénarios `forward`, `interrupt` et `edit`.
+
 T27c/P03 ajoute `--build-player-adapters` au contrat du banc Minecraft
 avec Fabric Loader et Fabric API locaux vérifiés. Rejouer
 `--check-client-input --check-contract --build-player-adapters`

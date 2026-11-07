@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/coordinated_journey.h"
 #include "navigation/coordinated_control.h"
+#include <rgn/support/quota_resource.h>
+#include <cmath>
 #include <cstdio>
 #include <stdexcept>
 #include <string_view>
@@ -62,6 +64,176 @@ void run(CoordinatedJourney& journey) {
                 "observed bodies stay synchronized and separated");
     }
     throw std::runtime_error("coordinated journey did not terminate");
+}
+
+struct GroundScene {
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    PreviewDefinition definition = defaultCoordinatedGroundPreview();
+    CoordinatedJourneySettings options = defaultGroundCoordinationSettings();
+    JourneySettings profile = defaultCoordinatedGroundJourneySettings();
+    PreviewScene scene{definition, {ground, volume}, {1, 1}, *std::pmr::new_delete_resource()};
+    QuotaResource memory{8 * 1024 * 1024, *std::pmr::new_delete_resource()};
+};
+
+void groundCrossing(bool interrupt) {
+    GroundScene fixture;
+    CoordinatedJourney journey(fixture.scene, fixture.profile, fixture.options, fixture.memory);
+    const auto initial = journey.observations();
+    prepare(journey);
+    auto report = journey.report();
+    if (report.phase != JourneyPhase::ready)
+        std::fprintf(
+            stderr,
+            "Ground plan phase=%u routes=%u/%u calendar=%u movement=%u refusal=%u work=%llu\n",
+            static_cast<unsigned>(report.phase),
+            static_cast<unsigned>(report.routes[0].status),
+            static_cast<unsigned>(report.routes[1].status),
+            static_cast<unsigned>(report.calendar.status),
+            static_cast<unsigned>(report.execution.movement),
+            static_cast<unsigned>(report.execution.refusal),
+            static_cast<unsigned long long>(report.planningWork));
+    require(report.phase == JourneyPhase::ready && report.calendar.status == SearchStatus::found
+                && report.routes[0].status == SearchStatus::found
+                && report.routes[1].status == SearchStatus::found && report.physicalWork == 0,
+            "Ground routes and calendar prepare without issuing commands");
+    for (std::size_t i = 0; i < initial.size(); ++i)
+        require(initial[i].state.support == MovementSupport{1} && !initial[i].owner
+                    && report.observations[i].state == initial[i].state,
+                "planning preserves both initial supported states");
+
+    bool sawHold = false;
+    bool sawPendingStop = false;
+    const auto& envelope = fixture.definition.body.envelope();
+    const auto extent = envelope.maximum() - envelope.minimum();
+    for (unsigned step = 0; step < 1000; ++step) {
+        const auto before = report.observations;
+        journey.step();
+        report = journey.report();
+        const auto& a = report.observations[0];
+        const auto& b = report.observations[1];
+        const auto delta = a.state.position - b.state.position;
+        require(a.time == b.time && (std::abs(delta.x) > extent.x || std::abs(delta.z) > extent.z),
+                "the observed body boxes stay synchronized and separated");
+        for (std::size_t i = 0; i < before.size(); ++i) {
+            const auto& body = report.observations[i];
+            require(body.state.support == MovementSupport{1}
+                        && body.state.position.y == fixture.definition.origin.y
+                        && body.state.velocity.y == 0 && report.receipts[i],
+                    "each observed command has a receipt and preserves the platform");
+            const auto status = report.receipts[i]->status;
+            if (report.phase == JourneyPhase::stopping
+                && status == ExecutionReceiptStatus::unknown) {
+                require(body.owner.has_value(), "an unsettled stop retains the authority");
+                sawPendingStop = true;
+            } else {
+                require(status == ExecutionReceiptStatus::applied,
+                        "each settled command has an applied receipt");
+            }
+        }
+        if (report.movingMember && a.time > before[0].time) {
+            const auto moving = *report.movingMember;
+            const auto holding = 1 - moving;
+            require(report.observations[holding].state == before[holding].state,
+                    "the waiting body holds its supported pose");
+            if (report.observations[moving].state.velocity != Vec3{}) {
+                sawHold = true;
+                require(a.owner && b.owner, "both active commands own their respective bodies");
+                if (interrupt && report.phase == JourneyPhase::executing)
+                    journey.interrupt();
+            }
+        }
+        if (report.phase == JourneyPhase::arrived || report.phase == JourneyPhase::stopped
+            || report.phase == JourneyPhase::failed)
+            break;
+    }
+    require(sawHold && journey.released()
+                && report.phase == (interrupt ? JourneyPhase::stopped : JourneyPhase::arrived),
+            "the supported motion and hold settle and release both authorities");
+    for (const auto& body : report.observations)
+        require(!body.owner && body.state.velocity == Vec3{}, "both released bodies are at rest");
+    if (interrupt)
+        require(sawPendingStop && report.settledSlots == 1
+                    && report.settledSlots + 1 < report.calendar.pathSize,
+                "interruption stays pending until the current slot settles");
+    else
+        require(report.settledSlots + 1 == report.calendar.pathSize
+                    && (report.observations[0].state.position - fixture.definition.origin
+                        - fixture.definition.goal)
+                               .length()
+                           < fixture.profile.execution.positionTolerance
+                    && (report.observations[1].state.position - fixture.definition.origin
+                        - fixture.options.secondGoal)
+                               .length()
+                           < fixture.profile.execution.positionTolerance,
+                "both physical arrivals are observed in the translated Ground scene");
+    std::printf("Ground slots=%zu time=%.3f planning=%llu physical=%llu peak=%zu\n",
+                report.settledSlots,
+                report.observations[0].time,
+                static_cast<unsigned long long>(report.planningWork),
+                static_cast<unsigned long long>(report.physicalWork),
+                fixture.memory.peak());
+}
+
+void groundRefusals() {
+    GroundScene fixture;
+    for (const bool noSupport : {false, true}) {
+        auto options = fixture.options;
+        if (noSupport)
+            options.secondGoal.y += 1;
+        else
+            options.secondGoal = fixture.definition.goal;
+        CoordinatedJourney journey(fixture.scene, fixture.profile, options, fixture.memory);
+        const auto initial = journey.observations();
+        prepare(journey);
+        const auto report = journey.report();
+        require(report.phase == JourneyPhase::failed && report.physicalWork == 0
+                    && journey.released(),
+                "a failed Ground admission has no effect");
+        for (std::size_t i = 0; i < initial.size(); ++i)
+            require(report.observations[i].version == initial[i].version
+                        && report.observations[i].state == initial[i].state && !report.receipts[i],
+                    "refusal leaves both bodies and their receipts untouched");
+        if (noSupport)
+            require(report.execution.refusal == MovementRefusal::support,
+                    "an unsupported goal retains its physical refusal");
+        else
+            require(report.routes[0].status == SearchStatus::found
+                        && report.routes[1].status == SearchStatus::found
+                        && report.calendar.status == SearchStatus::noPath,
+                    "two individually valid routes cannot share an occupied endpoint");
+    }
+}
+
+void groundEdits() {
+    GroundScene fixture;
+    const SceneBuilders builders{fixture.ground, fixture.volume};
+    CoordinatedControl control(
+        fixture.scene, builders, fixture.profile, fixture.options, fixture.memory);
+    const auto initial = control.view();
+    require(initial.observation.state.position
+                    == fixture.definition.spawn + fixture.definition.origin
+                && initial.companion->state.position
+                       == fixture.options.secondSpawn + fixture.definition.origin,
+            "the view projects both Ground bodies into the world exactly once");
+    auto unsupported = fixture.definition;
+    unsupported.platforms.front() = *Aabb::fromCorners({0, -1, 0}, {9, -.5, 6});
+    require(control.requestEdit(unsupported, control.settings()), "stage a Ground edit");
+    control.frame(0);
+    require(control.editReport().phase == EditPhase::refused
+                && control.editReport().issue == EditIssue::bodyState
+                && fixture.scene.revision() == SourceRevision{1, 1},
+            "loss of the second body's support refuses publication");
+    require(control.requestEdit(fixture.definition, control.settings()), "stage a supported edit");
+    control.frame(0);
+    const auto published = control.view();
+    require(control.editReport().phase == EditPhase::published
+                && fixture.scene.revision() == SourceRevision{1, 2}
+                && published.observation.state == initial.observation.state
+                && published.companion->state == initial.companion->state
+                && published.observation.time == initial.observation.time
+                && published.companion->time == initial.companion->time,
+            "publication retains the physical poses, supports and common clock");
 }
 
 void crossing() {
@@ -374,6 +546,14 @@ int main(int argc, char** argv) {
             planningSlices();
         else if (mode == "controls")
             windowControls();
+        else if (mode == "ground-crossing")
+            groundCrossing(false);
+        else if (mode == "ground-interruption")
+            groundCrossing(true);
+        else if (mode == "ground-refusals")
+            groundRefusals();
+        else if (mode == "ground-edits")
+            groundEdits();
         else
             return 2;
         return 0;

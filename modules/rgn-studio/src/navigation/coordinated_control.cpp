@@ -121,11 +121,13 @@ bool CoordinatedControl::requestEdit(const PreviewDefinition& definition,
                                      const JourneySettings& draft) {
     if (edit_ || action_ != JourneyAction::none)
         return false;
-    if (!draft.volume || draft.mixed || draft.smoothing.enabled || draft.following.enabled
-        || draft.resumeAfterDeviation || definition.domain != SceneDomain::volume
+    if (definition.domain != scene_.definition().domain || definition.domain == SceneDomain::mixed
+        || bool(draft.volume) != (definition.domain == SceneDomain::volume) || draft.mixed
+        || draft.smoothing.enabled || draft.following.enabled || draft.resumeAfterDeviation
         || draft.strategy.size() > draft.maximumStrategyKeyLength
-        || draft.volume->variants.size()
-               > draft.volume->source.maximumRetainedBytes / sizeof(VolumeMovementVariant)) {
+        || (draft.volume
+            && draft.volume->variants.size()
+                   > draft.volume->source.maximumRetainedBytes / sizeof(VolumeMovementVariant))) {
         finishEdit(EditIssue::settings);
         return false;
     }
@@ -203,7 +205,8 @@ void CoordinatedControl::rebuildGuide() {
             guideLimited_ = true;
             return;
         }
-        const auto origin = scene_.definition().origin;
+        const auto& definition = scene_.definition();
+        const auto origin = definition.domain == SceneDomain::volume ? definition.origin : Vec3{};
         for (const auto* route : {first, second})
             if (route)
                 for (const auto& phase : route->phases()) {
@@ -238,8 +241,9 @@ JourneyReport CoordinatedControl::report() const noexcept {
 
 JourneyView CoordinatedControl::view() const noexcept {
     auto observed = journey_.observations();
-    for (auto& body : observed)
-        body.state.position = body.state.position + scene_.definition().origin;
+    if (scene_.definition().domain == SceneDomain::volume)
+        for (auto& body : observed)
+            body.state.position = body.state.position + scene_.definition().origin;
     const std::span<const PredictionSegment> guide = guide_;
     return {observed[0], guide.first(firstSegments_), observed[1], guide.subspan(firstSegments_)};
 }

@@ -12,6 +12,7 @@ struct CoordinatedJourneySettings {
     AvoidancePopulationSettings population;
     CoordinationLimits separation;
     double trackingError;
+    std::string supportMovement{}; // Explicit Studio catalogue selection for Ground.
 };
 
 struct CoordinatedJourneyReport : CoordinationInspection {

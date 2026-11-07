@@ -16,5 +16,16 @@
   "maximumBuildWork": 20000000,
   "maximumTemporaryBytes": 16777216,
   "maximumRetainedBytes": 4194304,
-  "maximumCells": 1048576
+  "maximumCells": 1048576,
+  "coordination": {
+    "origin": [16, 2, -8],
+    "spawn": [2, 0, 1],
+    "goal": [7, 0, 1],
+    "secondSpawn": [4, 0, -1],
+    "secondGoal": [4, 0, 4],
+    "platforms": [[[0, -1, -2], [9, -0.5, 6]]],
+    "localBounds": [[-1, -2, -3], [10, 6, 7]],
+    "supportMovement": "rgn.walk",
+    "physicalStep": 0.125
+  }
 }

@@ -2539,6 +2539,55 @@ Le formateur et le nommage des dix unités modifiées passent. Sokol
 utilise le périphérique D3D11 standard sur ce poste après le refus
 de la couche de débogage.
 
+<a id="coordinated-ground-desktop"></a>
+
+### Parcours coordonné Ground — T37
+
+Les deux routes viennent du provider Ground et empruntent le conducteur
+coordonné existant. La scène Studio sélectionne explicitement un mouvement
+à appui continu dans son catalogue. Sa durée résolue fixe le créneau des
+déplacements et des maintiens. Le choix d'une durée commune permet de
+qualifier les jonctions au repos avec le calendrier existant. Des phases
+de durées différentes demanderaient une représentation de leurs recouvrements.
+La position est convertie dans le repère du maillage et l'oracle résout
+l'appui de chaque corps. Les routes, leurs maintiens et la publication
+restent soumis aux contrôles physiques et de séparation.
+[Detour Crowd](https://recastnav.com/group__crowd.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Li et al.](https://arxiv.org/abs/2005.07371)
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--coordination','on'
+```
+
+La scène translatée fait croiser deux routes avec maintien du pair.
+Le scénario d'interruption poursuit seulement le créneau admis jusqu'au
+repos. Les deux autorités restent détenues pendant le reçu inconnu.
+Une destination hors appui et une destination commune sont refusées
+avant effet. Une édition qui retire l'appui du deuxième corps est refusée
+et une édition compatible conserve les poses observées et l'horloge.
+
+| Scénario | Créneaux réglés | Temps simulé (s) | Crédits de planification | Crédits physiques | Pic PMR (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Croisement | 10 | 10 | 129 336 | 3 968 | 137 232 |
+| Interruption | 1 | 1 | 129 336 | 284 | 137 232 |
+
+Le pic compte les demandes PMR du conducteur et exclut la scène construite
+en amont, les allocations hors PMR et le rendu. Les crédits de planification
+incluent la génération et la vérification des routes et du calendrier.
+
+Les 14 tests Studio et les deux contrats de calendrier passent sur
+Windows et Linux. Les cinq cas ciblés passent sous ASan/UBSan. Le
+nommage couvre les 11 fichiers C++ modifiés et le formateur épinglé
+est conforme. Les scénarios desktop `forward`, `interrupt` et `edit`
+se terminent sur Windows/D3D11 et Linux/Xvfb avec les deux autorités
+libérées. L'édition publie la révision 2 et le nouvel itinéraire mène
+aux mêmes arrivées en `(23, 2, -7)` et `(20, 2, -4)` au temps 10.
+
+Ce lot couvre deux corps sur des appuis horizontaux coplanaires. La reprise
+coordonnée après un écart observé, les phases hétérogènes et les autres
+hôtes restent au backlog.
+
 La scène utilise deux hôtes de test Volume, des durées communes,
 des avances sérialisées et un profil partagé. Les points de
 l'agent orange viennent du catalogue de scène. La géométrie, le

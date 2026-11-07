@@ -1,5 +1,5 @@
 // Original RGN code; see modules/LICENSE. Generated from the owned scene catalogue.
-#include "scene/preview.h"
+#include "navigation/coordinated_control.h"
 #include <array>
 #include <stdexcept>
 
@@ -18,5 +18,30 @@ PreviewDefinition defaultPreview(){
          @minimumRegionAreaCells@,@mergeRegionAreaCells@,@maximumVerticesPerPolygon@,@maximumInputError@},
         {@maximumTemporaryBytes@,@maximumRetainedBytes@,@maximumCells@},@localBounds@,
         @maximumGeometryBytes@,@maximumBuildWork@,SceneDomain::ground,{}};
+}
+PreviewDefinition defaultCoordinatedGroundPreview() {
+    auto value = defaultPreview();
+    value.origin = @coordination_origin@;
+    value.spawn = @coordination_spawn@;
+    value.goal = @coordination_goal@;
+    value.platforms = {@coordinationPlatforms@};
+    value.obstacles.clear();
+    value.localBounds = @coordinationBounds@;
+    return value;
+}
+JourneySettings defaultCoordinatedGroundJourneySettings() {
+    auto value = defaultJourneySettings();
+    value.physicalStep = @coordination_physicalStep@;
+    value.execution.maximumStep = value.physicalStep;
+    value.smoothing.enabled = false;
+    value.following.enabled = false;
+    return value;
+}
+CoordinatedJourneySettings defaultGroundCoordinationSettings() {
+    auto value = defaultCoordinationSettings();
+    value.secondSpawn = @coordination_secondSpawn@;
+    value.secondGoal = @coordination_secondGoal@;
+    value.supportMovement = "@coordination_supportMovement@";
+    return value;
 }
 } // namespace rgn::studio

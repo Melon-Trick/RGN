@@ -94,16 +94,20 @@ int main(int argc, char* argv[]) {
                 && (parsed.settings->maximumFrames || !control.report().problem.empty());
             return result ? result : incomplete ? 1 : 0;
         }
-        rgn::studio::PreviewScene scene(external ? rgn::studio::defaultExternalPreview(neighbor)
-                                        : parsed.settings->coordinated
-                                            ? rgn::studio::defaultCoordinatedPreview()
-                                        : mixed  ? rgn::studio::defaultMixedPreview()
-                                        : volume ? rgn::studio::defaultVolumePreview()
-                                                 : rgn::studio::defaultPreview(),
-                                        builders,
-                                        {1, 1},
-                                        memory);
+        const bool coordinatedGround = parsed.settings->coordinated && !volume;
+        rgn::studio::PreviewScene scene(
+            external                       ? rgn::studio::defaultExternalPreview(neighbor)
+            : coordinatedGround            ? rgn::studio::defaultCoordinatedGroundPreview()
+            : parsed.settings->coordinated ? rgn::studio::defaultCoordinatedPreview()
+            : mixed                        ? rgn::studio::defaultMixedPreview()
+            : volume                       ? rgn::studio::defaultVolumePreview()
+                                           : rgn::studio::defaultPreview(),
+            builders,
+            {1, 1},
+            memory);
         auto journeySettings = external ? rgn::studio::defaultExternalJourneySettings()
+                               : coordinatedGround
+                                   ? rgn::studio::defaultCoordinatedGroundJourneySettings()
                                : mixed  ? rgn::studio::defaultMixedJourneySettings()
                                : volume ? rgn::studio::defaultVolumeJourneySettings()
                                         : rgn::studio::defaultJourneySettings();
@@ -117,11 +121,13 @@ int main(int argc, char* argv[]) {
         if (parsed.settings->coordinated) {
             journeySettings.smoothing.enabled = false;
             journeySettings.following.enabled = false;
-            rgn::studio::CoordinatedControl journey(scene,
-                                                    builders,
-                                                    std::move(journeySettings),
-                                                    rgn::studio::defaultCoordinationSettings(),
-                                                    memory);
+            rgn::studio::CoordinatedControl journey(
+                scene,
+                builders,
+                std::move(journeySettings),
+                coordinatedGround ? rgn::studio::defaultGroundCoordinationSettings()
+                                  : rgn::studio::defaultCoordinationSettings(),
+                memory);
             rgn::studio::CoordinatedScenarioDriver driver(*parsed.settings, scene, journey);
             const auto result = showStudio(*parsed.settings, scene, journey, driver);
             return result ? result : driver.finished() ? 0 : 1;

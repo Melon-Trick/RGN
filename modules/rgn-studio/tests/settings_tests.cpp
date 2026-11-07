@@ -56,7 +56,8 @@ int main() {
                      "resume",
                      "--frames",
                      "20"})
-        || !refuses({"--domain", "ground", "--coordination", "on"})
+        || !accepts({"--domain", "ground", "--coordination", "on"})
+        || !refuses({"--domain", "mixed", "--coordination", "on"})
         || !refuses({"--domain", "volume", "--coordination", "on", "--following", "on"})
         || !refuses({"--domain", "volume", "--coordination", "true"}))
         return 10;

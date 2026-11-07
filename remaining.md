@@ -457,7 +457,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [raccord de la reprise et des éditions D106](docs/studio.md#coordinated-volume-edits)
   conserve les deux hôtes et leur horloge. La
   [fenêtre coordonnée D107](docs/studio.md#coordinated-volume-desktop)
-  qualifie T21a sur deux agents Volume. La
+  qualifie T21a sur deux agents Volume. Le [parcours Ground T37](docs/studio.md#coordinated-ground-desktop)
+  raccorde deux routes avec appuis observés au même conducteur et qualifie
+  le maintien, l'arrêt de créneau, les refus avant effet et l'édition. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)

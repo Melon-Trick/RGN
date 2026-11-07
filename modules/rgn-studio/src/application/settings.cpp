@@ -61,7 +61,7 @@ bool Settings::valid() const noexcept {
            && (domain == SceneDomain::ground || domain == SceneDomain::volume
                || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0)
-           && (!coordinated || (domain == SceneDomain::volume && following != true))
+           && (!coordinated || (domain != SceneDomain::mixed && following != true))
            && validNeighbor(*this) && validLocalSteering(*this) && validRecovery(*this)
            && validPassage(*this)
            && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
@@ -201,8 +201,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             return {.error = "Valeur invalide pour " + std::string(option)};
     }
     if (settings.coordinated
-        && (settings.domain != SceneDomain::volume || settings.following == true))
-        return {.error = "La coordination Studio exige Volume et le suivi desactive"};
+        && (settings.domain == SceneDomain::mixed || settings.following == true))
+        return {.error = "La coordination Studio exige Ground ou Volume et le suivi desactive"};
     if (!validNeighbor(settings))
         return {.error =
                     "Le voisin externe exige Volume seul et un scenario forward ou interactif"};

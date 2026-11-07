@@ -337,8 +337,10 @@ private:
     bool running() const noexcept {
         return playing_ || (simulationRunning_ && airborneIdle());
     }
-    static NavigationConfiguration
-    profile(const JourneySettings&, SourceRevision, std::pmr::memory_resource&);
+    static NavigationConfiguration profile(const JourneySettings&,
+                                           SourceRevision,
+                                           std::pmr::memory_resource&,
+                                           std::string_view movement = {});
     struct EditRequest {
         PreviewDefinition definition;
         JourneySettings settings;

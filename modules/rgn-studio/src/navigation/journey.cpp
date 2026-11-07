@@ -150,7 +150,8 @@ simulation::SceneWorld makeSceneWorld(const PreviewScene& scene,
 }
 NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
                                               SourceRevision revision,
-                                              std::pmr::memory_resource& memory) {
+                                              std::pmr::memory_resource& memory,
+                                              std::string_view movement) {
     const auto nonnegative = [](double value) { return std::isfinite(value) && value >= 0; };
     const auto positive = [&](double value) { return nonnegative(value) && value > 0; };
     const auto holdingForce = settings.gravity * (-settings.physics.mass);
@@ -229,7 +230,8 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
         throw std::bad_alloc();
     if (!available.catalogue)
         throw std::invalid_argument("Development movement catalogue refused");
-    const auto selected = selectedModels(settings);
+    const auto selected = movement.empty() ? selectedModels(settings)
+                                           : std::span<const std::string_view>{&movement, 1};
     NavigationSettings values{settings.strategy,
                               settings.searchLimits,
                               settings.checks,
