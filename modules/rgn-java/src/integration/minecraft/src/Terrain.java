@@ -203,6 +203,19 @@ final class Terrain implements GroundHost {
 
     @Override
     public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
+        if (phase.initial().support().orElse(0) != SUPPORT) {
+            ++validationCalls;
+            return new Validation(Status.REFUSED, 0);
+        }
+        return validateSurface(body, phase, reference, availableWork, false);
+    }
+
+    Validation validateConnectedSupport(long body, Phase phase, Bounds reference, long availableWork) {
+        return validateSurface(body, phase, reference, availableWork, true);
+    }
+
+    private Validation validateSurface(long body, Phase phase, Bounds reference, long availableWork,
+                                       boolean checkLabels) {
         ++validationCalls;
         var support = phase.initial().support();
         if (body != this.body || phase.contact() != Contact.CONTINUOUS_SUPPORT || support.isEmpty()
@@ -216,7 +229,7 @@ final class Terrain implements GroundHost {
             return new Validation(Status.REFUSED, 0);
         }
         return swept(new Bounds(add(reference.minimum(), shape.minimum()),
-            add(reference.maximum(), shape.maximum())), availableWork, support);
+            add(reference.maximum(), shape.maximum())), availableWork, checkLabels ? support : OptionalLong.empty());
     }
 
     Validation swept(Bounds envelope, long availableWork) {

@@ -170,7 +170,7 @@ final class PaperMixedPlan implements GroundHost, TickJourney.Collision {
             return new Validation(Status.REFUSED, 0);
         }
         if (phase.contact() == Contact.CONTINUOUS_SUPPORT) {
-            return ground.validate(identity, phase, world, work);
+            return ground.validateConnectedSupport(identity, phase, world, work);
         }
         var initial = phase.initial();
         var terminal = phase.terminal();

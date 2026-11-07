@@ -2055,8 +2055,14 @@ le corps verticalement. Une demande ascendante de 0,125 bloc
 quitte ensuite ce support.
 
 `MixedPlanner` partage la capture des blocs et l'autorité du pilote.
-Ground vérifie le support étiqueté sous chaque cellule du balayage
-dans sa boucle existante. Les ports relient un état sur support
+Dans le trajet mixte, Ground vérifie le support étiqueté sous chaque
+cellule du balayage dans sa boucle existante. Le banc Ground
+historique conserve l'admission de son seul support observable.
+Le premier raccord l'avait ouverte aux autres supports et le
+cas de réouverture coûtait 4 277 887 crédits sur Windows. Avec la
+restriction rétablie, le même cas revient à 552 608 crédits sous
+Linux, au niveau mesuré avant T98.
+Les ports relient un état sur support
 et un état libre. Leur balayage exclut le contact exact avec la face
 validée et vérifie tout recouvrement intérieur au-dessus. Le
 raccord depuis la pose observée accepte une correction horizontale

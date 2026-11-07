@@ -51,9 +51,14 @@ vertical incluait la chute du dernier tick et faisait refuser le
 segment Ground suivant. Un changement de gravité en cours de tick
 aurait ajouté un second effet à synchroniser.
 
-Les balayages Ground facturent les mêmes cellules et vérifient
-l'identifiant réel du support. Le premier essai a trouvé deux
-identifiants de part et d'autre du mur. Pour les ports verticaux, la
+Les balayages Ground facturent les mêmes cellules et le trajet mixte
+vérifie l'identifiant réel du support. Le premier essai a trouvé deux
+identifiants de part et d'autre du mur. Le banc Ground historique
+conserve son contrat à un seul support, le seul qu'il peut confirmer
+dans ses reçus. Une première ouverture aux supports distincts y
+faisait passer la réparation d'environ 553 000 à 4,28 millions de
+crédits. Les deux contrats partagent le même balayage.
+Pour les ports verticaux, la
 face d'appui seule borne la marge inférieure. Les cellules dont
 l'intérieur intersecte le volume restant sont vérifiées. Le Volume
 libre conserve le balayage fermé habituel. Ces choix restent dans le
@@ -74,5 +79,7 @@ Les alternatives et les sources de P01 s'appliquent à ce raccord.
 ### Prochaine action
 
 Le guide de cinq phases et les deux refus passent sur Paper sous
-Windows et Linux. Attendre les régressions Ground, groupe et Volume
-qui partagent le pilote et la capture, puis consigner le résultat.
+Windows et Linux. Le banc Ground Linux revient à 552 608 crédits
+après rétablissement du contrat à un seul support. Terminer les
+régressions groupe et Volume, puis vérifier le code final avec le
+guide mixte sur les deux systèmes et le coût Ground sur Windows.
