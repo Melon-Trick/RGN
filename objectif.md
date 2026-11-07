@@ -41,6 +41,43 @@ de corps et de contact.
 [OMPL](https://ompl.kavrakilab.org/stateValidation.html) ·
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P02 — Distinguer le repos en appui du repos libre
+
+Les quatre contrôles Volume de référence passent. Le transfert exige
+actuellement l'absence d'appui, y compris pour le corps qui attend.
+Le repos Ground doit conserver un appui identifié et le programme
+doit exiger son contrôle continu. La vérification du mouvement
+réel et la preuve de séparation restent deux contrôles distincts.
+Un seuil spatial unique ou le seul résultat du raster ne prouvent
+ni le repos ni le balayage du corps. Les contacts mixtes et les
+transitions à impulsion restent hors du transfert coordonné.
+
+Le fournisseur conserve deux baux de détail immuable pour le domaine
+choisi. Les boîtes sont intersectées avec la région avant le raster
+Ground. La scène complète reste accessible à l'oracle physique.
+Les deux acteurs partagent le raster et les solides immuables, puis
+construisent chacun leurs ancres et leur source. Les choix s'appuient
+sur les trois sources de P01, respectivement pour le découpage,
+la validation indépendante et le transfert observé.
+
+### P03 — Conserver la recherche locale entre deux frames
+
+Le test Ground montre que la recherche d'un passage reste en cours
+après la première tranche d'expansions. Conserver une seule requête
+locale et son bail jusqu'à sa réponse, dans le même conducteur et
+sous les mêmes crédits. Augmenter la tranche aurait seulement repoussé
+le problème. La mémoire des fenêtres inclut la fenêtre en préparation
+et la scène Studio ne préconstruit plus le maillage complet pour ce
+scénario. Detour, OMPL et Hönig et al. (P01) guident respectivement
+la durée de vie du détail, la séparation entre recherche et validation
+et l'ouverture du mouvement après les preuves et reçus nécessaires.
+
+Le premier tracé au sol ne laissait aucune permutation certifiable
+avec l'enveloppe conservatrice des corps Ground. Les jonctions de
+la scène d'essai sont placées pour laisser une marge géométrique
+vérifiable, tout en conservant le croisement des deux itinéraires,
+le gabarit d'origine et les contrôles de séparation existants.
+
 ### Critères de fin
 
 1. Deux corps Ground règlent plusieurs passages régionaux sous
@@ -54,6 +91,6 @@ de corps et de contact.
 
 ### Prochaine action
 
-Auditer `passage_regions`, `RegionalPassage` et les gardes
-`ForceGroup` qui supposent le vol. Rejouer le corpus Volume
-de référence avant de raccorder les détails et les ancres Ground.
+Les [résultats T42](docs/studio.md#studio-regional-ground-course)
+documentent le corpus et les limites. Vérifier le nommage puis
+remplacer cette tâche par la reprise régionale coordonnée.

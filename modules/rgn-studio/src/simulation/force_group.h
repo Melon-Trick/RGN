@@ -88,7 +88,7 @@ public:
         const std::array before{waiting.snapshot(), moving.snapshot()};
         if (hold.coordination() || hold.regionalRevision() || !travel.regionalRevision()
             || hold.candidate().request().initial != hold.candidate().request().terminal
-            || before[0].state.velocity != Vec3{} || before[0].time != before[1].time)
+            || !waiting.regionalRest(before[0].state) || before[0].time != before[1].time)
             return {ExecutionIssue::invalidInput};
 
         const auto current = [&](std::size_t i) {
@@ -96,8 +96,8 @@ public:
             const auto& command = *commands[i];
             if (!work.consume(1))
                 return failure(MovementStatus::workLimit);
-            if (host.group_ || host.local_ || host.playerInput_ || host.traceGuard_
-                || host.state_.stop || host.settings_.constraint != ForceConstraint::freeSpace
+            if (!host.regionalAvailable() || host.state_.stop
+                || !host.regionalContact(command.candidate().program().contact)
                 || command.kind() != MovementCommandKind::advance)
                 return unsupported();
             if (!host.state_.active || !host.state_.receipt

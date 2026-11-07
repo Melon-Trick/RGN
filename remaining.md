@@ -546,7 +546,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sur les deux longueurs. Les refus, le reçu inconnu et la restitution sont
   qualifiés dans ce corpus Volume. Le [filtrage partagé T35](docs/studio.md#studio-regional-box-index)
   réduit le travail du détail et du contrôle physique en présence de solides
-  éloignés, avec un coût d'index mesuré séparément. L'échelle multi-agent,
+  éloignés, avec un coût d'index mesuré séparément. Le
+  [parcours Ground T42](docs/studio.md#studio-regional-ground-course)
+  enchaîne deux puis huit passages coordonnés au sol, charge le détail
+  Ground partagé sous quota et exerce le reçu retardé et le freinage.
+  L'échelle multi-agent,
   le monde hôte dynamique et les objectifs de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.

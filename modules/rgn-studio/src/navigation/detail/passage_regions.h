@@ -6,9 +6,14 @@
 #include <rgn/support/quota_resource.h>
 
 namespace rgn::studio::navigation_detail {
+struct PassageDetail {
+    Aabb bounds;
+    std::unique_ptr<GroundMesh> ground;
+    std::unique_ptr<Volume> volume;
+};
 struct PassageDetailLoad {
     SearchSourceStatus status;
-    std::shared_ptr<const Volume> volume;
+    std::shared_ptr<const PassageDetail> detail;
 };
 
 // Shared immutable navigation detail. The host scene and aggregate quota
@@ -42,10 +47,9 @@ public:
     }
 
 private:
-    struct Detail;
     struct Slot {
         SourceRevision revision{};
-        std::weak_ptr<const Volume> volume;
+        std::weak_ptr<const PassageDetail> detail;
     };
     const PreviewScene& scene_;
     const RegionalPassageSettings& settings_;
@@ -58,15 +62,17 @@ private:
     std::uint64_t work_{};
 };
 
-// Per-body source state and configuration. Only the immutable Volume is shared.
+// Per-body source state and configuration. Only the immutable detail is shared.
 class PassageRegions final : public RegionalMovementProvider {
 public:
     PassageRegions(PassageMap&,
                    std::size_t,
                    const RegionalPassageSettings&,
                    const JourneySettings&,
+                   simulation::SceneWorld&,
                    const std::shared_ptr<const MovementModel>&) noexcept;
     RegionalMovementLoad load(SourceRevision, WorkBudget&, std::pmr::memory_resource&) override;
+    MovementState resting(Vec3 position) const;
 
 private:
     struct Lease;
@@ -74,6 +80,7 @@ private:
     std::size_t member_;
     const RegionalPassageSettings& settings_;
     const JourneySettings& profile_;
+    simulation::SceneWorld& world_;
     const std::shared_ptr<const MovementModel>& model_;
 };
 }

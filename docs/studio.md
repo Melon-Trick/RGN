@@ -2730,6 +2730,65 @@ Les 24 tests Studio et 11 contrats natifs passent sur chaque OS.
 Les cinq cas ciblés passent sous ASan/UBSan. Le nommage couvre
 les 16 fichiers C++ modifiés et le formateur épinglé est conforme.
 
+<a id="studio-regional-ground-course"></a>
+
+### Parcours régional Ground sous forces — T42
+
+Le même conducteur régional prépare et règle les passages de deux
+corps en appui sur un sol coplanaire. Il construit le raster Ground
+par région à partir des solides intersectés, avec un repère local.
+Les deux corps partagent le détail immuable et construisent chacun
+leur source avec des ancres dont l'appui est interrogé auprès de l'hôte.
+Le mode régional
+de l'aperçu réserve la géométrie complète au rendu et à la physique.
+Il charge uniquement le détail de navigation emprunté par les fenêtres.
+
+Une requête locale peut rester en cours après une tranche
+d'expansions. Le conducteur garde une requête active et son bail,
+sous le budget cumulé, pendant que les deux corps restent au repos.
+Au transfert, le modèle doit prouver l'appui continu et l'absence
+d'impulsion. L'hôte vérifie la trajectoire réellement appliquée
+et l'admission vérifie sa séparation avec le pair immobile.
+Les baux restent valides pendant un reçu inconnu et sont rendus
+après confirmation de l'arrivée ou de l'arrêt.
+[Detour](https://recastnav.com/classdtNavMesh.html) ·
+[OMPL](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Passages | Pic fenêtres (o) | Pic détail (o) | Pic régional (o) | Résumés (o) |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 31 296 | 43 328 | 53 760 | 320 |
+| 8 | 31 296 | 43 328 | 53 760 | 1 088 |
+
+Les compteurs PMR incluent la fenêtre en cours de préparation. Le
+pic du détail inclut le scratch de raster. Le pic régional est
+mesuré sur les allocations simultanées. L'index, les résumés, les
+enregistrements du solveur, le rendu et la scène complète se
+mesurent séparément. Le corpus de huit passages construit seize
+détails et en réutilise trente-deux fois. Les tests exercent aussi
+le reçu retardé, le freinage groupé et le refus sous quota de détail.
+Les phases durent deux secondes dans cette scène. Le maintien du
+pair pendant deux phases reste ainsi dans la durée maximale de
+cinq secondes déclarée par le modèle hôte.
+Les contrôles continus et le gabarit Ground ont été conservés après
+le refus d'un premier tracé trop serré. Les jonctions du parcours
+qualifié sont au repos. Les contacts mixtes et la reprise après
+modification du monde restent ouverts.
+
+Les 55 tests ciblés passent sur Windows et Linux. Les cinq contrôles
+ASan/UBSan passent. Le formateur épinglé et l'audit de nommage des
+17 fichiers C++ modifiés passent. Les lancements Studio Windows/D3D11 et Linux/Xvfb
+confirment les arrivées à 12 et 16 s, avec un reçu retardé dans la
+variante dédiée. La variante de freinage confirme l'arrêt des deux
+corps à 11,125 s après trois transferts, avec restitution des baux.
+Sur le corpus Volume, le propriétaire commun ajoute 56 octets au pic
+du détail et 112 octets au pic régional, indépendamment de la longueur
+dans les deux parcours mesurés.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-unknown','--simulation-delta','0.125','--frames','180'
+```
+
 <a id="studio-rolling-coordination"></a>
 
 ### Coordination par fenêtres successives — T41

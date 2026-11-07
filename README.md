@@ -157,6 +157,8 @@ groupe restent ouverts.
 Le [banc régional natif](docs/kernel.md#regional-route-scale) exécute jusqu'à
 128 fenêtres Ground ou Volume sous quotas. Le [parcours coordonné Studio](docs/studio.md#studio-regional-native-course)
 enchaîne deux à huit passages Volume avec un détail partagé entre deux corps.
+Le [parcours Ground](docs/studio.md#studio-regional-ground-course) exerce
+les mêmes longueurs avec des appuis continus et des rasters chargés à la demande.
 Les fenêtres et le détail sont rendus après les reçus, sous un plafond commun.
 Les mesures séparent la résidence des crédits de construction, dont la
 croissance sur des scènes plus grandes reste à traiter.

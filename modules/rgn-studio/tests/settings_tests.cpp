@@ -226,7 +226,10 @@ int main() {
             {"--domain", "volume", "--scenario", "regional-passage-revoked", "--frames", "40"})
         || !accepts(
             {"--domain", "volume", "--scenario", "regional-passage-brake", "--frames", "64"})
-        || !refuses({"--domain", "ground", "--scenario", "regional-passage", "--frames", "144"})
+        || !accepts({"--domain", "ground", "--scenario", "regional-passage", "--frames", "144"})
+        || !accepts(
+            {"--domain", "ground", "--scenario", "regional-passage-unknown", "--frames", "180"})
+        || !refuses({"--domain", "mixed", "--scenario", "regional-passage", "--frames", "180"})
         || !refuses({"--domain",
                      "volume",
                      "--scenario",

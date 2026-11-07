@@ -94,7 +94,7 @@ bool sameStop(const MovementObservation& a, const MovementObservation& b) noexce
 simulation::SceneWorld makeSceneWorld(const PreviewScene& scene,
                                       const JourneySettings& settings,
                                       MovementBody body,
-                                      bool borrowVolumeGeometry) {
+                                      bool borrowSceneObstacles) {
     const auto& d = scene.definition();
     const auto free = d.domain == SceneDomain::volume;
     const auto mixed = d.domain == SceneDomain::mixed;
@@ -127,7 +127,7 @@ simulation::SceneWorld makeSceneWorld(const PreviewScene& scene,
                             p.maximum().z + d.origin.z});
     }
     const auto physicalOrigin = free ? Vec3{} : d.origin;
-    if (free && borrowVolumeGeometry)
+    if (borrowSceneObstacles && physicalOrigin == Vec3{})
         box.sceneObstacles = d.obstacles;
     else
         for (const auto& obstacle : d.obstacles) {

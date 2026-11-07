@@ -1032,6 +1032,8 @@ private:
         Brake brake;
     };
     bool regionalAvailable() const noexcept;
+    bool regionalRest(const MovementState&) const noexcept;
+    bool regionalContact(MovementContact) const noexcept;
     bool coordinatedRegional() const noexcept;
     bool retainsRest(double duration) const noexcept;
     ExecutionProblem regionalCommandProblem(const MovementCommand&) const noexcept;
@@ -1380,9 +1382,8 @@ private:
         if (coordinatedTransfer) {
             const auto& request = c.candidate().request();
             const auto& movement = c.candidate().program();
-            if (request.initial.support || request.terminal.support
-                || request.initial.velocity != Vec3{} || request.terminal.velocity != Vec3{}
-                || movement.initialVelocityChange != Vec3{}
+            if (!regionalRest(request.initial) || !regionalRest(request.terminal)
+                || !regionalContact(movement.contact) || movement.initialVelocityChange != Vec3{}
                 || movement.terminalVelocityChange != Vec3{}
                 || motion.sample(request.duration).velocity != Vec3{})
                 return declined(c,

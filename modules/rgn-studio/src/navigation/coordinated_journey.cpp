@@ -102,8 +102,9 @@ struct CoordinatedJourney::Host {
 
     static std::array<SceneWorld, members> makeWorlds(const PreviewScene& scene,
                                                       const JourneySettings& settings) {
-        return {makeSceneWorld(scene, settings, {1}, true),
-                makeSceneWorld(scene, settings, {2}, true)};
+        const bool borrowObstacles = scene.definition().domain == SceneDomain::volume;
+        return {makeSceneWorld(scene, settings, {1}, borrowObstacles),
+                makeSceneWorld(scene, settings, {2}, borrowObstacles)};
     }
     static MovementState endpoint(const PreviewScene& scene, const SceneWorld& world, Vec3 local) {
         if (scene.definition().domain == SceneDomain::ground) {

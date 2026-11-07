@@ -48,7 +48,7 @@ bool validRecovery(const Settings& settings) noexcept {
 }
 bool validPassage(const Settings& settings) noexcept {
     return !isRegionalPassage(settings.scenario)
-           || (settings.domain == SceneDomain::volume && !settings.coordinated
+           || (settings.domain != SceneDomain::mixed && !settings.coordinated
                && settings.following != true && !settings.playerView);
 }
 }
@@ -223,7 +223,9 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             .error =
                 "Les scenarios de reprise exigent --recovery-impulse non nul. regional-recovery utilise Volume seul"};
     if (!validPassage(settings))
-        return {.error = "Le passage regional exige Volume seul, sans suivi ni vue joueur"};
+        return {
+            .error =
+                "Le passage regional exige Ground ou Volume, sans autre coordination, suivi ni vue joueur"};
     if (!settings.valid())
         return {.error = "Dimensions/police/budget invalides ; une capture exige --frames > 0"};
     return {.settings = std::move(settings)};

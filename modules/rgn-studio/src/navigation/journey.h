@@ -83,7 +83,7 @@ simulation::LinearNeighborSettings defaultExternalNeighbor(ExternalNeighborScene
 simulation::SceneWorld makeSceneWorld(const PreviewScene&,
                                       const JourneySettings&,
                                       MovementBody,
-                                      bool borrowVolumeGeometry = false);
+                                      bool borrowSceneObstacles = false);
 enum class JourneyPhase {
     idle,
     planning,

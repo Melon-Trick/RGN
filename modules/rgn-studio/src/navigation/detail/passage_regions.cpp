@@ -6,10 +6,72 @@
 namespace rgn::studio::navigation_detail {
 using Status = SearchSourceStatus;
 
-struct PassageMap::Detail {
-    std::unique_ptr<Volume> volume;
-    explicit Detail(std::unique_ptr<Volume> value) noexcept : volume(std::move(value)) {}
-};
+namespace {
+Status buildGround(PassageDetail& detail,
+                   const PreviewDefinition& definition,
+                   const BoxIndex* index,
+                   Vec3 origin,
+                   SourceRevision revision,
+                   WorkBudget& work,
+                   QuotaResource& memory) {
+    std::pmr::vector<Triangle> triangles(&memory);
+    // Clip only intersecting solids. P platform visits and the charged
+    // index traversal produce K clipped boxes, O(K) triangle scratch.
+    // Raster work and memory are accounted separately by the builder.
+    const auto emit = [&](const Aabb& box) {
+        if (!work.consume(1))
+            return false;
+        const auto a = box.minimum(), b = box.maximum();
+        const auto low = detail.bounds.minimum(), high = detail.bounds.maximum();
+        const Vec3 start{std::max(a.x, low.x), std::max(a.y, low.y), std::max(a.z, low.z)};
+        const Vec3 end{std::min(b.x, high.x), std::min(b.y, high.y), std::min(b.z, high.z)};
+        if (start.x < end.x && start.y < end.y && start.z < end.z)
+            forBoxTriangle(*Aabb::fromCorners(start, end), {}, [&](Triangle triangle) {
+                triangles.push_back(triangle);
+            });
+        return true;
+    };
+    for (const auto& platform : definition.platforms)
+        if (!emit(platform))
+            return Status::workLimit;
+    if (index) {
+        if (!index->visitOverlapping(detail.bounds, work, emit))
+            return Status::workLimit;
+    } else
+        for (const auto& obstacle : definition.obstacles)
+            if (!emit(obstacle))
+                return Status::workLimit;
+    const auto local =
+        Aabb::fromCorners(detail.bounds.minimum() - origin, detail.bounds.maximum() - origin);
+    if (!local)
+        return Status::numericRange;
+    auto built = RecastGroundBuilder().build(
+        {triangles, {origin, GroundUpAxis::positiveY}, *local, revision},
+        definition.ground,
+        definition.groundLimits,
+        work,
+        memory);
+    if (built.mesh) {
+        detail.ground = std::move(built.mesh);
+        return Status::ready;
+    }
+    switch (built.status) {
+        case GroundBuildStatus::workLimit:
+            return Status::workLimit;
+        case GroundBuildStatus::temporaryMemoryLimit:
+        case GroundBuildStatus::retainedMemoryLimit:
+        case GroundBuildStatus::cellLimit:
+            return Status::memoryLimit;
+        case GroundBuildStatus::allocationFailure:
+            return memory.exhausted() && !memory.allocationFailed() ? Status::memoryLimit
+                                                                    : Status::allocationFailure;
+        case GroundBuildStatus::empty:
+            return Status::missingData;
+        default:
+            return Status::invalid;
+    }
+}
+}
 
 PassageMap::PassageMap(const PreviewScene& scene,
                        const RegionalPassageSettings& settings,
@@ -36,13 +98,13 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
     if (!work.consume(1))
         return {Status::workLimit, {}};
     auto& slot = slots_[region % slots_.size()];
-    if (const auto resident = slot.volume.lock()) {
+    if (const auto resident = slot.detail.lock()) {
         if (slot.revision != revision)
             return {Status::memoryLimit, {}};
         ++hits_;
         return {Status::ready, resident};
     }
-    slot.volume.reset();
+    slot.detail.reset();
     auto before = work.used();
     try {
         const auto tile = std::min<std::uint64_t>(region, settings_.passages - 1);
@@ -52,36 +114,45 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
         if (!bounds)
             return {Status::numericRange, {}};
         const auto& definition = scene_.definition();
-        BoxVolumeGeometry geometry(
-            definition.platforms, definition.obstacles, revision, obstacleIndex_);
-        const auto& configuration = *definition.volume;
-        auto built = SparseVolumeBuilder().build(geometry,
-                                                 {*bounds, {}, revision},
-                                                 configuration.settings,
-                                                 configuration.limits,
-                                                 work,
-                                                 memory_);
+        PassageDetail detail{*bounds, {}, {}};
+        auto status = Status::ready;
+        if (definition.domain == SceneDomain::ground) {
+            status =
+                buildGround(detail, definition, obstacleIndex_, offset, revision, work, memory_);
+        } else if (definition.volume) {
+            BoxVolumeGeometry geometry(
+                definition.platforms, definition.obstacles, revision, obstacleIndex_);
+            const auto& configuration = *definition.volume;
+            auto built = SparseVolumeBuilder().build(geometry,
+                                                     {*bounds, {}, revision},
+                                                     configuration.settings,
+                                                     configuration.limits,
+                                                     work,
+                                                     memory_);
+            detail.volume = std::move(built.volume);
+            if (!detail.volume)
+                status = work.exhausted() ? Status::workLimit
+                         : (memory_.exhausted() && !memory_.allocationFailed())
+                                 || built.status == VolumeStatus::temporaryMemoryLimit
+                                 || built.status == VolumeStatus::retainedMemoryLimit
+                                 || built.status == VolumeStatus::cellLimit
+                             ? Status::memoryLimit
+                         : built.status == VolumeStatus::allocationFailure
+                             ? Status::allocationFailure
+                             : Status::invalid;
+        } else {
+            status = Status::invalid;
+        }
         work_ += work.used() - before;
         before = work.used();
-        if (!built.volume) {
-            if (work.exhausted())
-                return {Status::workLimit, {}};
-            if ((memory_.exhausted() && !memory_.allocationFailed())
-                || built.status == VolumeStatus::temporaryMemoryLimit
-                || built.status == VolumeStatus::retainedMemoryLimit
-                || built.status == VolumeStatus::cellLimit)
-                return {Status::memoryLimit, {}};
-            return {built.status == VolumeStatus::allocationFailure ? Status::allocationFailure
-                                                                    : Status::invalid,
-                    {}};
-        }
-        auto owner = std::allocate_shared<Detail>(std::pmr::polymorphic_allocator<Detail>(&memory_),
-                                                  std::move(built.volume));
-        std::shared_ptr<const Volume> volume(owner, owner->volume.get());
+        if (status != Status::ready)
+            return {status, {}};
+        auto owner = std::allocate_shared<PassageDetail>(
+            std::pmr::polymorphic_allocator<PassageDetail>(&memory_), std::move(detail));
         slot.revision = revision;
-        slot.volume = volume;
+        slot.detail = owner;
         ++builds_;
-        return {Status::ready, std::move(volume)};
+        return {Status::ready, std::move(owner)};
     } catch (const std::bad_alloc&) {
         work_ += work.used() - before;
         return {memory_.allocationFailed() ? Status::allocationFailure : Status::memoryLimit, {}};
@@ -92,12 +163,12 @@ void PassageMap::retireExpired() noexcept {
     // Two weak slots, O(1) work and storage. An expired control block is
     // released promptly, while a live window's strong lease stays intact.
     for (auto& slot : slots_)
-        if (slot.volume.expired())
-            slot.volume.reset();
+        if (slot.detail.expired())
+            slot.detail.reset();
 }
 
 struct PassageRegions::Lease {
-    std::shared_ptr<const Volume> volume;
+    std::shared_ptr<const PassageDetail> detail;
     std::unique_ptr<MovementSource> source;
 };
 
@@ -105,41 +176,73 @@ PassageRegions::PassageRegions(PassageMap& map,
                                std::size_t member,
                                const RegionalPassageSettings& settings,
                                const JourneySettings& profile,
+                               simulation::SceneWorld& world,
                                const std::shared_ptr<const MovementModel>& model) noexcept
-    : map_(map), member_(member), settings_(settings), profile_(profile), model_(model) {}
+    : map_(map), member_(member), settings_(settings), profile_(profile), world_(world),
+      model_(model) {}
+
+MovementState PassageRegions::resting(Vec3 position) const {
+    return {position, {}, world_.contact(position, {}), 0};
+}
 
 RegionalMovementLoad
 PassageRegions::load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) {
     const auto detail = map_.load(revision, work);
-    if (!detail.volume)
+    if (!detail.detail)
         return {detail.status, {}};
+    // At most two O(P) contact lookups over P platform rectangles.
+    if (!work.consume(world_.platforms.size()) || !work.consume(world_.platforms.size()))
+        return {Status::workLimit, {}};
     const auto region = revision.identity - PassageMap::at(0).identity;
-    const auto initial = MovementState{map_.point(member_, 2 * region), {}, {}, 0};
-    const auto terminal = region == settings_.passages
-                              ? initial
-                              : MovementState{map_.point(member_, 2 * region + 1), {}, {}, 0};
+    const auto initial = resting(map_.point(member_, 2 * region));
+    const auto terminal =
+        region == settings_.passages ? initial : resting(map_.point(member_, 2 * region + 1));
     const std::array times{settings_.phaseDuration};
-    const auto& configured = *profile_.volume;
+    const auto range = profile_.volume ? profile_.volume->generationDistance
+                                       : profile_.generationDistances.front();
     const std::array choices{MovementChoice{
         model_,
-        configured.generationDistance.value_or(configured.movement.limits.maximumRange),
+        range.value_or(
+            (profile_.volume ? profile_.volume->movement : profile_.walk).limits.maximumRange),
         times}};
-    auto source = buildVolumeMovementSource(*detail.volume,
-                                            initial,
-                                            terminal,
-                                            configured.variants,
-                                            choices,
-                                            {member_ + 1},
-                                            configured.source,
-                                            revision,
-                                            work,
-                                            memory);
-    if (!source.source)
-        return {source.status, {}};
+    std::unique_ptr<MovementSource> source;
+    if (detail.detail->ground) {
+        if (!initial.support || !terminal.support)
+            return {Status::missingData, {}};
+        const std::array anchors{initial, terminal};
+        auto built = buildGroundMovementSource(*detail.detail->ground,
+                                               world_,
+                                               choices,
+                                               {member_ + 1},
+                                               profile_.generation,
+                                               profile_.sourceLimits,
+                                               revision,
+                                               work,
+                                               memory,
+                                               anchors);
+        if (!built.source)
+            return {built.status, {}};
+        source = std::move(built.source);
+    } else {
+        const auto& configured = *profile_.volume;
+        auto built = buildVolumeMovementSource(*detail.detail->volume,
+                                               initial,
+                                               terminal,
+                                               configured.variants,
+                                               choices,
+                                               {member_ + 1},
+                                               configured.source,
+                                               revision,
+                                               work,
+                                               memory);
+        if (!built.source)
+            return {built.status, {}};
+        source = std::move(built.source);
+    }
     auto lease = std::allocate_shared<Lease>(std::pmr::polymorphic_allocator<Lease>(&memory));
-    lease->volume = detail.volume;
-    lease->source = std::move(source.source);
+    lease->detail = detail.detail;
+    lease->source = std::move(source);
     return {Status::ready,
-            LoadedMovementRegion{{lease, lease->source.get()}, detail.volume->bounds()}};
+            LoadedMovementRegion{{lease, lease->source.get()}, detail.detail->bounds}};
 }
 }

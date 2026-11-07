@@ -20,5 +20,6 @@ struct RegionalPassageSettings {
     std::size_t maximumIndexBytes;
 };
 PreviewDefinition regionalPassagePreview();
-RegionalPassageSettings regionalPassageSettings() noexcept;
+PreviewDefinition groundRegionalPassagePreview(const RegionalPassageSettings&);
+RegionalPassageSettings regionalPassageSettings(SceneDomain = SceneDomain::volume) noexcept;
 }

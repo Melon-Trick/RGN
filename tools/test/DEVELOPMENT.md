@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+T42 reconstruit `rgn.studio-force-regional`, `rgn.studio-coordinated`,
+`rgn.studio-settings` et `rgn.studio` dans les arbres Windows et Linux.
+Cibler `^rgn[.]studio-(force-regional-|coordinated-|settings$|help$)`.
+Sous ASan/UBSan, lancer les quatre modes `ground-course-*` et
+`course-residence` dans `rgn.studio-force_regional-sanitized`.
+Dans le desktop, lancer `--domain ground --scenario regional-passage
+--simulation-delta 0.125 --frames 180`, puis `regional-passage-unknown`
+et `regional-passage-brake` avec les mêmes bornes.
+
 T41 reconstruit `rgn.navigation-following-contracts`,
 `rgn.regional-movement-contracts`, `rgn.studio-coordinated`,
 `rgn.studio-settings` et le desktop sur Windows et Linux. Cibler

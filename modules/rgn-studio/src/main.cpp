@@ -52,8 +52,15 @@ int main(int argc, char* argv[]) {
         auto& memory = *std::pmr::new_delete_resource();
         if (rgn::studio::isRegionalPassage(parsed.settings->scenario)) {
             using namespace rgn::studio;
-            const PreviewScene scene(regionalPassagePreview(), builders, {1, 1}, memory);
-            const auto demo = regionalPassageSettings();
+            const auto domain = parsed.settings->domain;
+            const auto demo = regionalPassageSettings(domain);
+            const PreviewScene scene(domain == SceneDomain::ground
+                                         ? groundRegionalPassagePreview(demo)
+                                         : regionalPassagePreview(),
+                                     builders,
+                                     {1, 1},
+                                     memory,
+                                     PreviewNavigation::regional);
             auto coordination = defaultCoordinationSettings();
             coordination.population.horizon = demo.phaseDuration;
             const auto scenario = parsed.settings->scenario;

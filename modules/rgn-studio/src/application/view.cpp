@@ -748,7 +748,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
     }
     ImGui::Separator();
     ImGui::Text("Triangles : %zu", scene_.triangles().size());
-    if (volume || mixed) {
+    if ((volume || mixed) && scene_.volume().volume) {
         const auto& statistics = scene_.volume().statistics;
         ImGui::TextWrapped(
             "Volume : %zu feuilles, %zu libres", statistics.leaves, statistics.freeLeaves);
@@ -757,7 +757,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::TextWrapped("Pic scratch : %zu octets", statistics.peakTemporaryBytes);
         ImGui::TextWrapped("Topologie : %zu octets", statistics.retainedBytes);
     }
-    if (!volume) {
+    if (!volume && scene_.ground().mesh) {
         const auto& ground = scene_.ground();
         ImGui::Text("Polygones : %zu", ground.mesh->polygons().size());
         ImGui::Text("Travail Ground : %llu",

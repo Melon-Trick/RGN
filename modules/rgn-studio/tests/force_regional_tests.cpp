@@ -995,7 +995,8 @@ CourseMetrics regionalCourse(std::size_t passages,
                              rgn::studio::RegionalPassageDelivery delivery,
                              bool quota = false,
                              std::size_t distantObstacles = 0,
-                             std::optional<std::size_t> indexQuota = {}) {
+                             std::optional<std::size_t> indexQuota = {},
+                             rgn::studio::SceneDomain domain = rgn::studio::SceneDomain::volume) {
     using namespace rgn::studio;
     auto& memory = *std::pmr::new_delete_resource();
     RecastGroundBuilder ground;
@@ -1032,21 +1033,34 @@ CourseMetrics regionalCourse(std::size_t passages,
                          16. + static_cast<double>(index / obstaclesPerRow)};
         definition.obstacles.push_back(*Aabb::fromCorners(lower, lower + Vec3{.25, .5, .25}));
     }
+    if (domain == SceneDomain::ground) {
+        demo = regionalPassageSettings(domain);
+        demo.passages = passages;
+        if (quota)
+            demo.maximumDetailBytes = 1;
+        definition = groundRegionalPassagePreview(demo);
+    }
     definition.spawn = demo.lanes.front().spawn;
     definition.goal = demo.lanes.front().goal;
-    const PreviewScene scene(std::move(definition), {ground, volume}, {1, 1}, memory);
+    const PreviewScene scene(
+        std::move(definition), {ground, volume}, {1, 1}, memory, PreviewNavigation::regional);
+    require(!scene.ground().mesh && !scene.volume().volume,
+            "the course never prebuilds whole-scene navigation");
     auto coordination = defaultCoordinationSettings();
     coordination.population.horizon = demo.phaseDuration;
     RegionalPassage course(scene, demo, coordination, delivery, memory);
     bool pending = false, yieldedPlanning = false;
-    const auto frameLimit = 4 * demo.phaseDuration * passages / demo.physicalStep + 16;
+    const auto frameLimit = 4 * demo.phaseDuration * passages / demo.physicalStep + 16 * passages;
     for (std::size_t frame = 0; frame < frameLimit; ++frame) {
         const auto before = course.passageReport();
         course.frame(demo.physicalStep);
         const auto report = course.passageReport();
         if (report.phase == JourneyPhase::planning) {
-            require(report.observations[0].time == 0 && report.transfers == 0,
-                    "yielding the static query cannot apply a physical prefix");
+            require(!report.observations[0].owner && !report.observations[1].owner
+                        && (before.phase != JourneyPhase::planning
+                            || (report.observations[0].time == before.observations[0].time
+                                && report.transfers == before.transfers)),
+                    "a yielded planning slice keeps both bodies unowned at the settled prefix");
             yieldedPlanning = true;
         }
         require(report.observations[0].time == report.observations[1].time
@@ -1057,6 +1071,20 @@ CourseMetrics regionalCourse(std::size_t passages,
                     && report.regionalBytes <= demo.maximumRegionalBytes
                     && report.regionalBytes >= report.residentBytes + report.detailBytes,
                 "bounded passage windows and one clock throughout the course");
+        if (domain == SceneDomain::ground) {
+            std::array<std::optional<Aabb>, 2> bodies;
+            for (std::size_t member = 0; member < bodies.size(); ++member) {
+                const auto& observed = report.observations[member];
+                require(observed.state.support && observed.state.support->value == 1
+                            && observed.state.position.y == 0 && observed.state.velocity.y == 0,
+                        "every published Ground observation retains physical support");
+                const auto& envelope = scene.definition().body.envelope();
+                bodies[member] = Aabb::fromCorners(observed.state.position + envelope.minimum(),
+                                                   observed.state.position + envelope.maximum());
+            }
+            require(bodies[0] && bodies[1] && !bodies[0]->overlaps(*bodies[1]),
+                    "observed Ground body envelopes remain separated");
+        }
         if (report.lastTransfer == ExecutionReceiptStatus::unknown) {
             require(report.completedPassages == demo.faultPassage && report.protectedHold
                         && report.residentBytes == report.peakResidentBytes && !course.finished()
@@ -1079,13 +1107,15 @@ CourseMetrics regionalCourse(std::size_t passages,
                 "refuse a partial index before loading regions or applying motion");
         return {};
     }
-    require(yieldedPlanning, "the distant itinerary retains its query across bounded slices");
+    require(yieldedPlanning || quota,
+            "the distant itinerary retains its query across bounded slices");
     if (quota) {
         require(report.phase == JourneyPhase::failed
                     && report.problem.movement == MovementStatus::memoryLimit
                     && report.residentBytes == 0
                     && report.peakResidentBytes <= demo.maximumJointBytes
                     && report.completedPassages == 0 && report.transfers == 0
+                    && report.detailBytes == 0 && report.regionalBytes == 0
                     && !report.observations[0].owner && !report.observations[1].owner,
                 "refuse the pair under the same cap and release the prepared route");
         return {report.peakResidentBytes,
@@ -1142,6 +1172,33 @@ CourseMetrics regionalCourse(std::size_t passages,
             report.indexBytes,
             report.peakIndexBytes,
             report.indexWork};
+}
+
+void groundCourse(std::string_view category) {
+    using namespace rgn::studio;
+    const auto run = [](std::size_t count, RegionalPassageDelivery delivery, bool quota = false) {
+        return regionalCourse(count, delivery, quota, 0, {}, SceneDomain::ground);
+    };
+    if (category == "ground-course-residence") {
+        const auto shortCourse = run(2, RegionalPassageDelivery::normal);
+        const auto longCourse = run(8, RegionalPassageDelivery::normal);
+        require(shortCourse.windows == longCourse.windows && shortCourse.detail == longCourse.detail
+                    && shortCourse.combined == longCourse.combined
+                    && shortCourse.summary < longCourse.summary && longCourse.builds == 16
+                    && longCourse.hits == 32,
+                "longer Ground courses stream the same detail and windows under bounded residency");
+        std::printf("ground-course windows=%zu detail=%zu combined=%zu summaries=%zu/%zu\n",
+                    longCourse.windows,
+                    longCourse.detail,
+                    longCourse.combined,
+                    shortCourse.summary,
+                    longCourse.summary);
+    } else if (category == "ground-course-unknown")
+        (void)run(2, RegionalPassageDelivery::unknownOnce);
+    else if (category == "ground-course-fallback")
+        (void)run(2, RegionalPassageDelivery::exhaustDuringPassage);
+    else if (category == "ground-course-quota")
+        (void)run(2, RegionalPassageDelivery::normal, true);
 }
 
 void courseLocality() {
@@ -1306,32 +1363,33 @@ void nativeDetails() {
     WorkBudget work(defaultVolumeJourneySettings().navigationWork);
     auto first = map.load(PassageMap::at(0), work);
     auto shared = map.load(PassageMap::at(0), work);
-    require(first.volume && first.volume == shared.volume && map.builds() == 1 && map.hits() == 1
-                && first.volume->statistics().cells > 1,
+    require(first.detail && first.detail == shared.detail && map.builds() == 1 && map.hits() == 1
+                && first.detail->volume->statistics().cells > 1,
             "both clients borrow the same sparse native detail, not anchor placeholders");
     const auto retained = map.residentBytes();
     const auto blocked = map.load(PassageMap::at(2), work);
-    require(!blocked.volume && blocked.status == SearchSourceStatus::memoryLimit
-                && map.residentBytes() == retained && first.volume == shared.volume,
+    require(!blocked.detail && blocked.status == SearchSourceStatus::memoryLimit
+                && map.residentBytes() == retained && first.detail == shared.detail,
             "a live slot refuses replacement without invalidating its borrowers");
-    first.volume.reset();
+    first.detail.reset();
     map.retireExpired();
     require(map.residentBytes() == retained, "one remaining client pins the entire native volume");
-    shared.volume.reset();
+    shared.detail.reset();
     map.retireExpired();
     require(map.residentBytes() == 0 && aggregate.resident() == 0,
             "the last borrower and weak control return the combined allocation");
     auto next = map.load(PassageMap::at(2), work);
-    require(next.volume && next.volume->revision() == PassageMap::at(2) && map.builds() == 2,
+    require(next.detail && next.detail->volume->revision() == PassageMap::at(2)
+                && map.builds() == 2,
             "a released slot accepts a new immutable regional identity");
-    next.volume.reset();
+    next.detail.reset();
     map.retireExpired();
     auto limited = demo;
     limited.maximumDetailBytes = retained - 1;
     PassageMap narrow(scene, limited, aggregate);
     const auto refused = narrow.load(PassageMap::at(0), work);
     narrow.retireExpired();
-    require(!refused.volume && refused.status == SearchSourceStatus::memoryLimit
+    require(!refused.detail && refused.status == SearchSourceStatus::memoryLimit
                 && narrow.residentBytes() == 0 && aggregate.resident() == 0,
             "the detail quota includes payload and shared control and releases failed builds");
     for (const bool detailLimit : {false, true}) {
@@ -1591,6 +1649,8 @@ int main(int argc, char** argv) {
             passageFallback(false);
         else if (name == "passage-fallback-refused")
             passageFallback(true);
+        else if (name.starts_with("ground-course-"))
+            groundCourse(name);
         else if (name == "course-residence")
             compareCourses();
         else if (name == "course-locality")

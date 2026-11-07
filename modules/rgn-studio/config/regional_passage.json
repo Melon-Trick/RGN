@@ -17,5 +17,17 @@
   "maximumRegionalBytes": 196608,
   "maximumIndexBytes": 65536,
   "maximumWindowBytes": 65536,
-  "maximumJointBytes": 131072
+  "maximumJointBytes": 131072,
+  "ground": {
+    "lanes": [
+      { "spawn": [2, 0, 1], "frontier": [3.75, 0, 1.75], "goal": [4.5, 0, 3.5] },
+      { "spawn": [2, 0, 3.5], "frontier": [2.75, 0, 1.75], "goal": [4.5, 0, 1] }
+    ],
+    "bounds": [[0, -1, 0], [5, 2, 5]],
+    "platform": [[0, -1, 0], [5, -0.5, 5]],
+    "passageStride": [2.5, 0, 0],
+    "passages": 2,
+    "faultPassage": 1,
+    "phaseDuration": 2
+  }
 }

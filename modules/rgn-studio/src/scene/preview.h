@@ -34,6 +34,10 @@ struct SceneBuilders {
     const GroundBuilder& ground;
     const VolumeBuilder& volume;
 };
+enum class PreviewNavigation {
+    wholeScene,
+    regional
+};
 struct PreviewDefinition {
     Vec3 origin;
     simulation::BodyBoxes body;
@@ -57,7 +61,11 @@ bool fitsSceneGeometry(const PreviewDefinition&) noexcept;
 // Geometry cap covers vector payload, excluding allocator metadata/control.
 class PreviewScene {
 public:
-    PreviewScene(PreviewDefinition, SceneBuilders, SourceRevision, std::pmr::memory_resource&);
+    PreviewScene(PreviewDefinition,
+                 SceneBuilders,
+                 SourceRevision,
+                 std::pmr::memory_resource&,
+                 PreviewNavigation = PreviewNavigation::wholeScene);
     const PreviewDefinition& definition() const noexcept {
         return definition_;
     }

@@ -17,7 +17,8 @@ bool fitsSceneGeometry(const PreviewDefinition& definition) noexcept {
 PreviewScene::PreviewScene(PreviewDefinition definition,
                            SceneBuilders builders,
                            SourceRevision revision,
-                           std::pmr::memory_resource& memory)
+                           std::pmr::memory_resource& memory,
+                           PreviewNavigation navigation)
     : definition_(std::move(definition)), bounds_(definition_.localBounds), revision_(revision),
       ground_{GroundBuildStatus::invalidInput, {}, {}},
       volume_{VolumeStatus::invalidInput, {}, {}} {
@@ -80,6 +81,8 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
     if (!worldBounds)
         throw std::invalid_argument("Invalid preview world bounds");
     bounds_ = *worldBounds;
+    if (navigation == PreviewNavigation::regional)
+        return;
     if (ground) {
         ground_ = builders.ground.build(
             {triangles_, {d.origin, GroundUpAxis::positiveY}, d.localBounds, revision},
