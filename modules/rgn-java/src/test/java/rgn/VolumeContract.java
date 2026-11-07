@@ -26,6 +26,7 @@ import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Vec3;
+import rgn.GroundSession.Change;
 
 import static rgn.ExecutionDriver.SAMPLE_WORK;
 import static rgn.ExecutionDriver.expectRetained;
@@ -51,6 +52,7 @@ public final class VolumeContract {
         observedArrival(planner);
         stopAfterUnknown(planner);
         staleBeforeEffect(planner);
+        incremental(planner);
     }
 
     private static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
@@ -280,6 +282,106 @@ public final class VolumeContract {
         return Math.abs(left.x() - right.x()) <= TOLERANCE
             && Math.abs(left.y() - right.y()) <= TOLERANCE
             && Math.abs(left.z() - right.z()) <= TOLERANCE;
+    }
+
+    private static void incremental(VolumePlanner planner) {
+        var request = fixture(1024, 1 << 20, GOAL);
+        var source = new Revision(30, 1);
+        var graph = new Revision(40, 1);
+        var initial = new Host();
+        var live = new Host();
+        var blocked = new Host();
+        blocked.solid = true;
+        var reopened = new Host();
+        var input = new VolumePlanner.SessionInput(request, source, graph, 1 << 20, 3);
+        // The fixed source is the two anchors and one variant of the free root.
+        long[] ids = {0, 1, 2};
+        try (var session = planner.openSession(input, initial, live::validate)) {
+            var before = finish(session, Status.READY);
+            sessionAnchors(session, before);
+            long classified = initial.classifications, validated = initial.validations;
+            var graph2 = new Revision(40, 2);
+            var world2 = new Revision(1, 2);
+            var request2 = new Revision(2, 2);
+            var change = new Change(source, graph, graph2, request2, world2, 4_000_000, 1 << 20);
+            var replaced = new Change(new Revision(30, 2), graph, graph2, request2, world2, 4_000_000, 1 << 20);
+            var restart = session.repair(replaced, ids, blocked::validate);
+            require(restart.status() == Status.UNSUPPORTED
+                && restart.disposition() == GroundSession.Disposition.RESTART_REQUIRED
+                && !restart.committed() && restart.session().equals(before), "new tree requires restart");
+            var stale = new Change(source, graph2, new Revision(40, 3), request2, world2, 4_000_000, 1 << 20);
+            require(session.repair(stale, ids, blocked::validate).status() == Status.STALE,
+                "wrong base graph rejected");
+            var budget = session.repair(change, new long[]{0, 1, 2, 3}, blocked::validate);
+            require(budget.status() == Status.MEMORY_LIMIT && !budget.committed() && budget.session().equals(before)
+                && blocked.validations == 0, "transfer quota preserves session");
+
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
+            require(session.admit(EXECUTION, 4_000_000).committed(), "admit incremental Volume");
+            var begin = session.propose(host.current, STEP).command().orElseThrow();
+            session.acknowledge(host.apply(begin, null));
+            var proposal = session.propose(host.current, STEP);
+            var command = proposal.command().orElseThrow();
+            var samples = session.samplePending(command.sequence(), host.current.source(), SAMPLE_WORK);
+            require(samples.status() == Status.READY && samples.work() > 0, "sample pending Volume advance");
+            var applied = host.apply(command, samples.references().orElseThrow());
+            var repair = session.repair(change, ids, blocked::validate);
+            require(repair.status() == Status.READY && repair.committed()
+                && repair.session().snapshotWorld().equals(world2)
+                && repair.session().liveWorld().equals(request.world()), "adopt only the planning snapshot");
+            live.solid = true;
+            require(session.publishWorld(world2) == Status.READY, "publish the observed Volume world");
+            finish(session, Status.NO_PATH);
+            require(blocked.validations > 0 && session.phase(0).isEmpty(), "blocked Volume route");
+            host.revise();
+            var pending = session.propose(host.current, STEP);
+            require(pending.command().isEmpty() && pending.report().pendingSequence() == command.sequence()
+                && pending.report().work() == proposal.report().work(), "repair preserves pending Volume effect");
+            var unknown = new Receipt(command.execution(), command.sequence(), Disposition.UNKNOWN,
+                Issue.NONE, Status.READY, Optional.empty());
+            require(session.acknowledge(unknown).authority() == Authority.UNKNOWN, "effect remains uncertain");
+            try {
+                session.close();
+                throw new AssertionError("Closed with an unresolved Volume receipt");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.AUTHORITY_UNRESOLVED, "authority retains Volume plan");
+            }
+            require(session.requestInterruption().interruptionRequested()
+                && session.acknowledge(applied).authority() == Authority.OWNED, "settle the old physical receipt");
+            var stop = session.propose(host.current, STEP).command().orElseThrow();
+            require(stop.kind() == CommandKind.INTERRUPT, "Volume stop under revised world");
+            var stopped = session.acknowledge(host.apply(stop, null));
+            require(stopped.phase() == GroundExecution.Phase.INTERRUPTED && stopped.authority() == Authority.FREE
+                && host.current.state().velocity().equals(ZERO) && host.effects == 3, "observed Volume stop");
+
+            var world3 = new Revision(1, 3);
+            var graph3 = new Revision(40, 3);
+            live.solid = false;
+            require(session.publishWorld(world3) == Status.READY
+                && session.repair(new Change(source, graph2, graph3, new Revision(2, 3), world3,
+                    4_000_000, 1 << 20), ids, reopened::validate).committed(), "reopen on the original tree");
+            var restored = finish(session, Status.READY);
+            sessionAnchors(session, restored);
+            require(restored.graph().equals(graph3) && reopened.validations > 0
+                && initial.classifications == classified && initial.validations == validated,
+                "repair retains canonical tree and retires initial callbacks");
+        }
+        System.out.println("PASS Java Volume LPA* repair, pending receipt and unchanged local anchors");
+    }
+
+    private static GroundSession.Report finish(NavigationSession session, Status expected) {
+        var report = session.report();
+        for (int step = 0; step < 128 && report.plan().status() == Status.PLANNING; step++) {
+            report = session.advance(32);
+        }
+        require(report.plan().status() == expected, "expected Volume session " + expected + " got " + report);
+        return report;
+    }
+
+    private static void sessionAnchors(NavigationSession session, GroundSession.Report report) {
+        require(session.phase(0).orElseThrow().initial().equals(START)
+            && session.phase(report.plan().phases() - 1).orElseThrow().terminal().equals(GOAL),
+            "exact local anchors after repair");
     }
 
     private static void reject(VolumePlanner planner, VolumeRequest request, Host host,

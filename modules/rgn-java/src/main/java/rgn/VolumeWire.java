@@ -3,6 +3,7 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
 import rgn.VolumeRequest.Move;
 import rgn.VolumeRequest.Variant;
 import rgn.internal.ffm.RgnVolumeInput;
@@ -12,8 +13,56 @@ import rgn.internal.ffm.RgnVolumeVariant;
 final class VolumeWire {
     private VolumeWire() {}
 
+    static Inputs inputs(VolumeRequest request) {
+        var variants = request.variants();
+        var moves = request.moves();
+        int variantCount = variants.size();
+        int moveCount = moves.size();
+        var limits = request.limits().preparation();
+        long wireBytes = RgnVolumeVariant.sizeof() * variantCount + RgnVolumeMove.sizeof() * moveCount;
+        if (wireBytes > limits.inputBytes() || moveCount > limits.movementChoices()) {
+            throw GroundPlanner.inputLimit();
+        }
+        return new Inputs(variants, moves, variantCount, moveCount);
+    }
+
+    // Copy V variants and M choices in O(V + M) time and temporary arena bytes.
+    // Native conversion and retained source data have separate accounting.
+    record Inputs(List<Variant> variants, List<Move> moves, int variantCount, int moveCount) {
+        MemorySegment variants(Arena call) {
+            var output = RgnVolumeVariant.allocateArray(variantCount, call);
+            int index = 0;
+            for (var variant : variants) {
+                write(RgnVolumeVariant.asSlice(output, index++), variant);
+            }
+            requireSize(index, variantCount);
+            return output;
+        }
+
+        MemorySegment moves(Arena call) {
+            var output = RgnVolumeMove.allocateArray(moveCount, call);
+            int index = 0;
+            for (var move : moves) {
+                write(RgnVolumeMove.asSlice(output, index++), move);
+            }
+            requireSize(index, moveCount);
+            return output;
+        }
+    }
+
+    private static void requireSize(int actual, int expected) {
+        if (actual != expected) {
+            throw new IllegalArgumentException("Volume input lists changed during open");
+        }
+    }
+
     static MemorySegment input(Arena arena, VolumeRequest request) {
         var output = RgnVolumeInput.allocate(arena);
+        writeInput(output, request);
+        return output;
+    }
+
+    static void writeInput(MemorySegment output, VolumeRequest request) {
         var domain = request.domain();
         var settings = request.settings();
         var execution = settings.execution();
@@ -51,7 +100,6 @@ final class VolumeWire {
         RgnVolumeInput.sequenceBytes(output, preparation.sequenceBytes());
         RgnVolumeInput.samplingBytes(output, preparation.samplingBytes());
         RgnVolumeInput.movementChoices(output, preparation.movementChoices());
-        return output;
     }
 
     static void write(MemorySegment output, Variant value) {

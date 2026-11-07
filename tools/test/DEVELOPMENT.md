@@ -605,6 +605,10 @@ et `:rgn-java:testBindingPackage` sur Windows et Linux x64 avec jextract
 local. Le dernier rejoue aussi les régressions Ground et Volume depuis
 le paquet. Vérifier les révisions, les arènes de snapshots et le refus
 de fermeture lorsque le reçu d'une commande manque.
+Pour T71, cibler les deux contrats C, `:rgn-java:testGroundSessionJava`,
+`:rgn-java:testVolumeJava` et le paquet des deux plateformes. Vérifier
+le trajet local, le blocage/réouverture, les refus, le classificateur
+emprunté pendant la construction et le reçu en attente.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

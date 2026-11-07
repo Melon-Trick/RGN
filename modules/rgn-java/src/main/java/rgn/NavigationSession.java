@@ -1,0 +1,207 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.Objects;
+import java.util.Optional;
+import rgn.GroundExecution.Observation;
+import rgn.GroundExecution.Proposal;
+import rgn.GroundExecution.Receipt;
+import rgn.GroundExecution.SampleResult;
+import rgn.GroundHost.Validator;
+import rgn.GroundPlanner.HostCallbacks;
+import rgn.GroundPlanner.Phase;
+import rgn.GroundPlanner.Plan;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Revision;
+import rgn.GroundSession.Admission;
+import rgn.GroundSession.Change;
+import rgn.GroundSession.Disposition;
+import rgn.GroundSession.Repair;
+import rgn.GroundSession.Report;
+import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnRepairReport;
+import rgn.internal.ffm.RgnRevision;
+import rgn.internal.ffm.RgnSessionAdmissionReport;
+import rgn.internal.ffm.RgnSessionReport;
+
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+/** Owner-thread repair and observed execution shared by Ground and Volume. */
+public class NavigationSession implements AutoCloseable {
+    private final Plan plan;
+    private final GroundExecution execution;
+    private final MemorySegment reportBuffer;
+    private final long changedStates;
+    private Arena snapshot;
+
+    NavigationSession(Plan plan, Arena snapshot, long changedStates) {
+        this.plan = plan;
+        this.snapshot = snapshot;
+        this.changedStates = changedStates;
+        execution = new GroundExecution(plan, plan.handle(), plan.lifetime());
+        reportBuffer = RgnSessionReport.allocate(plan.lifetime());
+    }
+
+    @FunctionalInterface
+    interface OpenSession {
+        int open(Arena call, Arena lifetime, Arena snapshot, HostCallbacks callbacks,
+                 MemorySegment handle, MemorySegment report);
+    }
+
+    @FunctionalInterface
+    interface Factory<S extends NavigationSession> {
+        S create(Plan plan, Arena snapshot, long changedStates);
+    }
+
+    static <S extends NavigationSession> S open(long changedStates, Factory<S> factory, OpenSession open) {
+        var snapshot = Arena.ofConfined();
+        Plan owner = null;
+        boolean transferred = false;
+        try {
+            owner = GroundPlanner.openNative(true, (call, lifetime, callbacks, handle, report) -> {
+                var output = RgnSessionReport.allocate(call);
+                int status = open.open(call, lifetime, snapshot, callbacks, handle, output);
+                report.copyFrom(RgnSessionReport.plan(output));
+                return status;
+            });
+            var result = factory.create(owner, snapshot, changedStates);
+            transferred = true;
+            return result;
+        } finally {
+            if (!transferred) {
+                if (owner != null) {
+                    owner.close();
+                }
+                snapshot.close();
+            }
+        }
+    }
+
+    public Report report() {
+        plan.requireOpen();
+        var status = Status.fromWire(RgnNative.rgnSessionReport(plan.handle(), reportBuffer));
+        checkAccess(status);
+        var report = SessionWire.report(reportBuffer);
+        if (status != report.plan().status()) {
+            throw new LinkageError("RGN session report did not match its status " + status);
+        }
+        return report;
+    }
+
+    public Report advance(long maximumSteps) {
+        plan.advance(maximumSteps);
+        return report();
+    }
+
+    public Optional<Phase> phase(long index) {
+        return plan.phase(index);
+    }
+
+    /** Publish the revision already observed by the live validator. */
+    public Status publishWorld(Revision world) {
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            var revision = RgnRevision.allocate(call);
+            GroundWire.write(revision, world);
+            return Status.fromWire(RgnNative.rgnSessionPublishWorld(plan.handle(), revision));
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** Borrow the complete list of affected canonical IDs for this call. */
+    public Repair repair(Change change, long[] ids, Validator validator) {
+        plan.requireOpen();
+        Objects.requireNonNull(validator);
+        if (ids.length > changedStates || ids.length > change.inputBytes() / JAVA_LONG.byteSize()) {
+            return new Repair(Status.MEMORY_LIMIT, Disposition.REFUSED, false, 0, report(),
+                Optional.empty());
+        }
+        plan.enterNative();
+        Arena staged = null;
+        try (var call = Arena.ofConfined()) {
+            staged = Arena.ofConfined();
+            var validate = plan.callbacks().validator(validator, staged);
+            var output = RgnRepairReport.allocate(call);
+            // Copy N IDs in O(N) time and temporary transfer bytes. The Java
+            // buffer and native conversion are bounded separately by inputBytes.
+            var changed = ids.length == 0 ? MemorySegment.NULL : call.allocateFrom(JAVA_LONG, ids);
+            int code = RgnNative.rgnSessionRepair(plan.handle(), SessionWire.change(call, change),
+                changed, ids.length, validate, MemorySegment.NULL, output);
+            boolean committed = RgnRepairReport.committed(output) != 0;
+            if (committed) {
+                var retired = snapshot;
+                snapshot = staged;
+                staged = null;
+                retired.close();
+            }
+            var status = Status.fromWire(code);
+            checkAccess(status);
+            return new Repair(status, Disposition.fromWire(RgnRepairReport.disposition(output)),
+                committed, RgnRepairReport.updateWork(output),
+                SessionWire.report(RgnRepairReport.session(output)),
+                Optional.ofNullable(plan.callbackFailure()));
+        } finally {
+            try {
+                if (staged != null) {
+                    staged.close();
+                }
+            } finally {
+                plan.leaveNative();
+            }
+        }
+    }
+
+    public Admission admit(Revision identity, long maximumWork) {
+        if (maximumWork < 0) {
+            throw new IllegalArgumentException("Negative execution work grant");
+        }
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            var revision = RgnRevision.allocate(call);
+            GroundWire.write(revision, identity);
+            var output = RgnSessionAdmissionReport.allocate(call);
+            var status = Status.fromWire(RgnNative.rgnSessionAdmit(plan.handle(), revision, maximumWork, output));
+            var report = RgnSessionAdmissionReport.hasExecution(output) != 0
+                ? Optional.of(execution.readAdmission(RgnSessionAdmissionReport.execution(output)))
+                : Optional.<GroundExecution.Report>empty();
+            return new Admission(status, RgnSessionAdmissionReport.committed(output) != 0, report,
+                Optional.ofNullable(plan.callbackFailure()));
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    public Proposal propose(Observation observation, double step) {
+        return execution.propose(observation, step);
+    }
+
+    public GroundExecution.Report acknowledge(Receipt receipt) {
+        return execution.acknowledge(receipt);
+    }
+
+    public GroundExecution.Report requestInterruption() {
+        return execution.requestInterruption();
+    }
+
+    public SampleResult samplePending(long sequence, Revision currentSource, long maximumWork) {
+        return execution.samplePending(sequence, currentSource, maximumWork);
+    }
+
+    private static void checkAccess(Status status) {
+        if (status == Status.REENTRANT || status == Status.WRONG_THREAD) {
+            throw new PlanningException(new GroundPlanner.Report(status, 0, 0, 0, 0), null);
+        }
+    }
+
+    @Override
+    public void close() {
+        plan.close();
+        if (snapshot.scope().isAlive()) {
+            snapshot.close();
+        }
+    }
+}

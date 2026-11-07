@@ -47,8 +47,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
         for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnVolumePlan", "rgnPrepareGroundSequence",
-            "rgnGroundSession", "rgnSessionReport", "rgnGroundSessionPublishWorld",
-            "rgnGroundSessionRepair", "rgnSessionAdmit",
+            "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit",
+            "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair",
             "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample"))
@@ -56,6 +56,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnGroundChange", "RgnRepairReport",
+            "RgnVolumeSessionInput",
             "RgnSessionAdmissionReport",
             "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",

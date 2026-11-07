@@ -2,18 +2,19 @@
 package rgn;
 
 import java.io.IOException;
+import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Objects;
+import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Revision;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeClassify;
 import rgn.internal.ffm.RgnVolumeHost;
-import rgn.internal.ffm.RgnVolumeMove;
-import rgn.internal.ffm.RgnVolumeVariant;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
@@ -29,41 +30,47 @@ public final class VolumePlanner {
 
     public Plan open(VolumeRequest request, VolumeHost host) {
         Objects.requireNonNull(host);
-        var variants = request.variants();
-        var moves = request.moves();
-        int variantCount = variants.size();
-        int moveCount = moves.size();
-        var limits = request.limits().preparation();
-        long wireBytes = RgnVolumeVariant.sizeof() * variantCount + RgnVolumeMove.sizeof() * moveCount;
-        if (wireBytes > limits.inputBytes() || moveCount > limits.movementChoices()) {
-            throw GroundPlanner.inputLimit();
-        }
+        var data = VolumeWire.inputs(request);
         return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
-            var callbacks = RgnVolumeHost.allocate(call);
-            var classifier = RgnVolumeClassify.allocate(
-                (user, bounds, region, available, work) ->
-                    classify(host, callback, bounds, region, available, work), call);
-            RgnVolumeHost.classify(callbacks, classifier);
-            RgnVolumeHost.validate(callbacks, callback.validator(host::validate, lifetime));
-
-            // O(V + M) transfer time and temporary arena bytes for variants and moves.
-            // Counts and wire bytes are checked before allocation. Native retained data
-            // and callback work use the separate quotas of the C transport.
-            var variantData = RgnVolumeVariant.allocateArray(variantCount, call);
-            int index = 0;
-            for (var variant : variants) {
-                VolumeWire.write(RgnVolumeVariant.asSlice(variantData, index++), variant);
-            }
-            requireSize(index, variantCount);
-            var moveData = RgnVolumeMove.allocateArray(moveCount, call);
-            index = 0;
-            for (var move : moves) {
-                VolumeWire.write(RgnVolumeMove.asSlice(moveData, index++), move);
-            }
-            requireSize(index, moveCount);
-            return RgnNative.rgnVolumePlan(VolumeWire.input(call, request), variantData, variantCount,
-                moveData, moveCount, callbacks, handle, report);
+            var hostData = volumeHost(call, lifetime, callback, host);
+            return RgnNative.rgnVolumePlan(VolumeWire.input(call, request), data.variants(call),
+                data.variantCount(), data.moves(call), data.moveCount(), hostData, handle, report);
         });
+    }
+
+    /** The Volume search strategy field is superseded by this session's LPA* strategy. */
+    public record SessionInput(VolumeRequest volume, Revision source, Revision graph,
+                               long searchScratchBytes, long changedStates) {
+        public SessionInput {
+            if (searchScratchBytes < 0 || changedStates < 0) {
+                throw new IllegalArgumentException("Session limits must be nonnegative");
+            }
+        }
+    }
+
+    public NavigationSession openSession(SessionInput input, VolumeHost initial, Validator live) {
+        Objects.requireNonNull(initial);
+        Objects.requireNonNull(live);
+        var data = VolumeWire.inputs(input.volume());
+        return NavigationSession.open(input.changedStates(), NavigationSession::new,
+            (call, lifetime, snapshot, callback, handle, report) -> {
+                var host = volumeHost(call, snapshot, callback, initial);
+                var liveValidator = callback.validator(live, lifetime);
+                return RgnNative.rgnVolumeSession(SessionWire.input(call, input), data.variants(call),
+                    data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
+                    MemorySegment.NULL, handle, report);
+            });
+    }
+
+    private static MemorySegment volumeHost(Arena call, Arena validatorLifetime, HostCallbacks callback,
+                                             VolumeHost host) {
+        var output = RgnVolumeHost.allocate(call);
+        var classifier = RgnVolumeClassify.allocate(
+            (user, bounds, region, available, work) ->
+                classify(host, callback, bounds, region, available, work), call);
+        RgnVolumeHost.classify(output, classifier);
+        RgnVolumeHost.validate(output, callback.validator(host::validate, validatorLifetime));
+        return output;
     }
 
     private static int classify(VolumeHost host, HostCallbacks callback, MemorySegment bounds,
@@ -79,9 +86,4 @@ public final class VolumePlanner {
         }
     }
 
-    private static void requireSize(int actual, int expected) {
-        if (actual != expected) {
-            throw new IllegalArgumentException("Volume input lists changed during open");
-        }
-    }
 }

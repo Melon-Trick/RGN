@@ -99,8 +99,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   couvre en C la réparation et l'autorité observée sur les deux plateformes.
   Le [binding de session Ground T70](docs/build.md#java-ground-session)
   couvre la même réparation en Java, y compris le remplacement des arènes
-  et les reçus. La parité des autres capacités du kernel et le raccord
-  Minecraft restent à faire.
+  et les reçus. La [session Volume T71](docs/build.md#volume-revisable-session)
+  partage ce propriétaire en C et Java et vérifie le blocage, la réouverture
+  et le reçu en attente. La parité des autres capacités du kernel et le
+  raccord Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

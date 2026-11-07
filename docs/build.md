@@ -1437,6 +1437,38 @@ le thread propriétaire, l'arrivée observée et le freinage avec
 réconciliation d'un reçu. Les contrats C et les régressions
 Java Ground et Volume passent sur les deux plateformes.
 
+<a id="volume-revisable-session"></a>
+
+## Session Volume révisable depuis C et Java
+
+`rgnVolumeSession` et `VolumePlanner.openSession` ouvrent la session
+LPA* sur le provider Volume. Les ancres, variantes et phases restent
+locales. Le classificateur est emprunté pendant la construction
+de l'arbre. Les validateurs du snapshot et du monde courant ont
+des durées de vie distinctes, comme pour Ground.
+
+`rgnSessionRepair`, `rgnSessionPublishWorld` et les appels
+d'exécution servent aux deux providers. Le propriétaire Java
+`NavigationSession` conserve le handle et l'arène du snapshot.
+Les types de rapport historiques de Ground servent aussi à Volume
+pour la compatibilité. Un lot répare les passages sur l'arbre
+canonique fixe. Une source remplacée demande un redémarrage
+explicite, car ses IDs pourraient désigner d'autres états.
+[Museth, topologies clairsemées](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
+[Koenig et al., réparation des coûts](https://idm-lab.org/bib/abstracts/papers/aij04.pdf) ·
+[Oracle, arènes de callbacks](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
+T71 passe en C et depuis le paquet Java sur Windows et Linux x64.
+Le banc fixe deux ancres locales avec vitesse et état hôte et
+une variante de cellule. Le blocage rend le trajet indisponible,
+puis la réouverture restitue les ancres exactes. Les refus de
+quota, révision et remplacement de source gardent l'ancien épisode.
+Le classificateur ne revient pas après construction et la
+réparation conserve la commande et le grant en attente. Les
+reçus et l'arrêt observé permettent de fermer la session.
+Les régressions Ground et Volume statiques et la session Ground
+passent sur les deux plateformes.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

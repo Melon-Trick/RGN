@@ -6,14 +6,17 @@ import java.lang.foreign.MemorySegment;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Input;
 import rgn.GroundSession.Report;
+import rgn.VolumePlanner.SessionInput;
 import rgn.internal.ffm.RgnGroundChange;
 import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnGroundSessionInput;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSessionReport;
+import rgn.internal.ffm.RgnVolumeInput;
+import rgn.internal.ffm.RgnVolumeSessionInput;
 
-final class GroundSessionWire {
-    private GroundSessionWire() {}
+final class SessionWire {
+    private SessionWire() {}
 
     static MemorySegment input(Arena arena, Input input) {
         var output = RgnGroundSessionInput.allocate(arena);
@@ -24,6 +27,18 @@ final class GroundSessionWire {
         GroundWire.write(RgnGroundSessionInput.graph(output), input.graph());
         RgnGroundSessionInput.searchScratchBytes(output, input.searchScratchBytes());
         RgnGroundSessionInput.changedStates(output, input.changedStates());
+        return output;
+    }
+
+    static MemorySegment input(Arena arena, SessionInput input) {
+        var output = RgnVolumeSessionInput.allocate(arena);
+        var volume = RgnVolumeSessionInput.volume(output);
+        VolumeWire.writeInput(volume, input.volume());
+        RgnVolumeInput.strategy(volume, RgnNative.rgnLpaStar());
+        GroundWire.write(RgnVolumeSessionInput.source(output), input.source());
+        GroundWire.write(RgnVolumeSessionInput.graph(output), input.graph());
+        RgnVolumeSessionInput.searchScratchBytes(output, input.searchScratchBytes());
+        RgnVolumeSessionInput.changedStates(output, input.changedStates());
         return output;
     }
 

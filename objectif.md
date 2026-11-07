@@ -37,6 +37,34 @@ canonique fixe et la stratégie LPA* déjà transportée par Ground.
 [Koenig et al., changements LPA*](https://idm-lab.org/bib/abstracts/papers/aij04.pdf) ·
 [Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
 
+### P02 — Séparer l'ouverture du provider du cycle de session
+
+Le classificateur Volume est emprunté pendant la construction.
+L'arbre, ses variantes et ses ancres locales sont fixés pour la
+session. Les réparations transmettent les IDs affectés et changent
+le validateur de snapshot. Le validateur courant reste séparé
+pour l'assemblage et les effets. L'identité de source permet de
+refuser le réemploi des IDs après remplacement de l'arbre.
+Ground et Volume partagent le propriétaire C, le grant adopté,
+la publication du monde et la réparation. Les symboles Ground
+existants délèguent aux mêmes opérations pour leurs consommateurs.
+[Museth, topologie des volumes clairsemés](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
+[Koenig et al., réparation de coûts](https://idm-lab.org/bib/abstracts/papers/aij04.pdf) ·
+[Oracle, durées de vie des callbacks](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
+### P03 — Une session Java commune et deux ouvertures
+
+Le type NavigationSession partage l'arène du snapshot, le handle
+et les appels d'exécution. GroundSession spécialise seulement
+l'ouverture et conserve les types de résultats déjà utilisés
+par ses consommateurs. VolumePlanner fournit le classificateur
+de construction et ses deux validateurs. Le classificateur est
+libéré après l'ouverture ; la durée du snapshot et celle du
+validateur courant suivent le même contrat que Ground.
+[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[OpenJDK, upcalls et layouts générés](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Koenig et al., réparation à source stable](https://idm-lab.org/bib/abstracts/papers/aij04.pdf)
+
 ### Critères de fin
 
 1. Ouvrir la session Volume depuis C et Java avec le noyau commun.

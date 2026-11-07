@@ -268,7 +268,7 @@ public final class GroundSessionContract {
     private static Arena snapshot(GroundSession session) {
         try {
             // Test the actual FFM scopes without adding lifecycle hooks to the public API.
-            var field = GroundSession.class.getDeclaredField("snapshot");
+            var field = NavigationSession.class.getDeclaredField("snapshot");
             field.setAccessible(true);
             return (Arena) field.get(session);
         } catch (ReflectiveOperationException error) {
