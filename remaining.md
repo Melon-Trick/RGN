@@ -523,6 +523,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   vérifient les coûts par propriétaire du corridor à 512, de deux trajets
   régionaux à 2 044 unités et de trois corps sur huit passages.
   Les temps répétés et les cas de refus accompagnent ces seuils de corpus.
+  Le [banc T64](docs/studio.md#studio-regional-population-scale)
+  exécute 3, 8 et 16 corps sur Ground et Volume et isole les
+  crédits de séparation. Le détail reste partagé. Les fenêtres
+  individuelles Ground représentent la plus forte résidence mesurée.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure
   des trajets préparés jusqu'à 512 unités de portée et isole les coûts de
   recherche, de construction et de validation. L'[index local Ground](docs/kernel.md#ground-proposal-index)

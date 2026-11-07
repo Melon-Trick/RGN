@@ -2021,6 +2021,180 @@ void compareTripleCourses() {
     tripleCourse(2, TripleCourse::conflict);
 }
 
+rgn::studio::RegionalPassageReport scaledCourse(rgn::studio::SceneDomain domain,
+                                                std::size_t members,
+                                                std::optional<std::size_t> jointLimit = {},
+                                                bool conflict = false) {
+    using namespace rgn::studio;
+    const bool ground = domain == SceneDomain::ground;
+    auto demo = regionalPassageSettings(domain, true);
+    const auto first = demo.lanes.front().spawn;
+    demo.lanes.clear();
+    demo.lanes.reserve(members);
+    // Hold the tile extent and raster/octree settings fixed for 3, 8 and
+    // 16 members. Only the number of parallel lanes changes.
+    constexpr double width = 34, laneSpacing = 2;
+    const auto low = demo.regionBounds.minimum(), high = demo.regionBounds.maximum();
+    demo.regionBounds = *Aabb::fromCorners(low, {high.x, high.y, width});
+    for (std::size_t member = 0; member < members; ++member) {
+        const auto spawn = first + Vec3{0, 0, laneSpacing * static_cast<double>(member)};
+        demo.lanes.push_back({spawn, spawn + demo.passageStride * .5, spawn + demo.passageStride});
+    }
+    if (conflict) {
+        demo.passages = 1;
+        demo.faultPassage = 0;
+        // Both bodies are separated at rest and both individual legs are
+        // reachable. Their first legs cross in the one permitted slot.
+        auto& a = demo.lanes[0];
+        auto& b = demo.lanes[1];
+        const auto nearby = a.spawn.z + 1.5;
+        b.spawn.z = nearby;
+        a.frontier.z = a.goal.z = nearby;
+        b.frontier.z = b.goal.z = a.spawn.z;
+    }
+    demo.maximumDetailBytes = 1 << 20;
+    demo.maximumRegionalBytes = 4 << 20;
+    demo.maximumWindowBytes = 256 << 10;
+    demo.maximumJointBytes = jointLimit.value_or(2 << 20);
+    auto definition = regionalCoursePreview(domain, demo);
+    definition.obstacles.clear();
+    if (ground) {
+        const auto platform = definition.platforms.front();
+        const auto top = platform.maximum();
+        definition.platforms = {*Aabb::fromCorners(platform.minimum(), {top.x, top.y, width})};
+    }
+    QuotaResource memory(8 << 20, *std::pmr::new_delete_resource());
+    RecastGroundBuilder groundBuilder;
+    SparseVolumeBuilder volumeBuilder;
+    const PreviewScene scene(std::move(definition),
+                             {groundBuilder, volumeBuilder},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    auto options = tripleCoordinationSettings(demo, false);
+    RegionalPassage journey(scene, demo, options, RegionalPassageDelivery::unknownOnce, memory);
+    require(journey.memberCount() == members && !journey.memberObservation(members),
+            "scaled course exposes every member and no out-of-range observation");
+    bool pending{};
+    const auto frameLimit =
+        demo.passages
+        * (static_cast<std::size_t>(4 * demo.phaseDuration / demo.physicalStep) + 32 * members);
+    for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        const auto before = journey.passageReport();
+        journey.frame(demo.physicalStep);
+        const auto after = journey.passageReport();
+        for (std::size_t member = 0; member < members; ++member)
+            require(journey.memberObservation(member)->time == after.observations.front().time,
+                    "every member shares the observed physical clock");
+        if (after.lastTransfer == ExecutionReceiptStatus::unknown) {
+            pending = true;
+            require(after.protectedHold && after.residentBytes == before.residentBytes
+                        && after.detailBytes == before.detailBytes && after.residentBytes > 0
+                        && after.transfers == members * demo.faultPassage,
+                    "the unresolved receipt retains every outgoing window and the shared detail");
+        }
+        if (journey.finished() || after.phase == JourneyPhase::failed)
+            break;
+    }
+    const auto report = journey.passageReport();
+    if (jointLimit || conflict) {
+        const auto expected =
+            jointLimit ? MovementStatus::memoryLimit : MovementStatus::unsupported;
+        if (report.problem.movement != expected)
+            std::fprintf(stderr,
+                         "scaled refusal ground=%d members=%zu issue=%u movement=%u refusal=%u\n",
+                         ground,
+                         members,
+                         unsigned(report.problem.issue),
+                         unsigned(report.problem.movement),
+                         unsigned(report.problem.refusal));
+        require(report.phase == JourneyPhase::failed && report.problem.movement == expected
+                    && !report.transfers && !report.regionalBytes,
+                "the refused group releases every staged lease without publishing");
+        if (jointLimit)
+            require(report.peakResidentBytes <= *jointLimit,
+                    "the smaller group quota bounds the refused preparation");
+        else
+            require(report.calendarProof.sweeps > 0 && report.admissionProof.sweeps == 0,
+                    "the crossing is checked in the calendar before a physical admission");
+        for (std::size_t member = 0; member < members; ++member) {
+            const auto body = *journey.memberObservation(member);
+            require(!body.owner && body.time == 0
+                        && body.state.position == demo.lanes[member].spawn,
+                    "a refused group leaves all bodies at their initial observations");
+        }
+        return report;
+    }
+    if (!journey.finished())
+        std::fprintf(
+            stderr,
+            "scaled course ground=%d members=%zu phase=%u issue=%u movement=%u refusal=%u detail=%zu windows=%zu regional=%zu nav=%llu host=%llu\n",
+            ground,
+            members,
+            unsigned(report.phase),
+            unsigned(report.problem.issue),
+            unsigned(report.problem.movement),
+            unsigned(report.problem.refusal),
+            report.peakDetailBytes,
+            report.peakResidentBytes,
+            report.peakRegionalBytes,
+            static_cast<unsigned long long>(report.navigationWork),
+            static_cast<unsigned long long>(report.physicalWork));
+    require(journey.finished() && pending && report.unknownReceipts == 1
+                && report.transfers == members * demo.passages
+                && report.simultaneousPassages == demo.passages && !report.regionalBytes,
+            "all passages complete and the final receipts release the regional leases");
+    for (std::size_t member = 0; member < members; ++member) {
+        const auto body = *journey.memberObservation(member);
+        const auto goal =
+            demo.lanes[member].goal + demo.passageStride * static_cast<double>(demo.passages - 1);
+        require(body.state.position == goal && body.state.velocity == Vec3{} && !body.owner,
+                "every member arrives at its own declared goal at rest");
+    }
+    const auto proofWork = [](const CoordinationProofWork& work) {
+        return work.rootBounds + work.neighborhood + work.sweeps;
+    };
+    require(report.calendarProof.sweeps > 0 && report.admissionProof.sweeps > 0
+                && proofWork(report.calendarProof) <= report.navigationWork
+                && proofWork(report.admissionProof) <= report.physicalWork,
+            "calendar and admitted pair sweeps are each charged to their owner");
+    std::printf(
+        "scaled-course ground=%d members=%zu passages=%zu windows=%zu detail=%zu regional=%zu summaries=%zu population=%zu inputs=%zu aggregate=%zu nav=%llu host=%llu\n",
+        ground,
+        members,
+        demo.passages,
+        report.peakResidentBytes,
+        report.peakDetailBytes,
+        report.peakRegionalBytes,
+        report.routeBytes,
+        report.peakPopulationBytes,
+        report.neighborInputBytes,
+        memory.peak(),
+        static_cast<unsigned long long>(report.navigationWork),
+        static_cast<unsigned long long>(report.physicalWork));
+    std::printf("scaled-proof calendar=%llu/%llu/%llu admission=%llu/%llu/%llu\n",
+                static_cast<unsigned long long>(report.calendarProof.rootBounds),
+                static_cast<unsigned long long>(report.calendarProof.neighborhood),
+                static_cast<unsigned long long>(report.calendarProof.sweeps),
+                static_cast<unsigned long long>(report.admissionProof.rootBounds),
+                static_cast<unsigned long long>(report.admissionProof.neighborhood),
+                static_cast<unsigned long long>(report.admissionProof.sweeps));
+    return report;
+}
+
+void compareScaledCourses(rgn::studio::SceneDomain domain) {
+    const auto three = scaledCourse(domain, 3);
+    const auto eight = scaledCourse(domain, 8);
+    const auto sixteen = scaledCourse(domain, 16);
+    require(three.peakDetailBytes == eight.peakDetailBytes
+                && eight.peakDetailBytes == sixteen.peakDetailBytes
+                && three.detailBuilds == sixteen.detailBuilds
+                && three.peakResidentBytes < eight.peakResidentBytes
+                && eight.peakResidentBytes < sixteen.peakResidentBytes,
+            "shared tile detail remains stable while the live body windows grow");
+    scaledCourse(domain, 16, eight.peakResidentBytes);
+}
+
 void comparePartialCourses() {
     const auto shorter = tripleCourse(2, TripleCourse::partial);
     const auto longer = tripleCourse(8, TripleCourse::partial);
@@ -3195,7 +3369,14 @@ int main(int argc, char** argv) {
             (void)jointCourse(rgn::studio::SceneDomain::ground, 2, true, true);
         else if (name == "joint-course-triple")
             compareTripleCourses();
-        else if (name == "joint-course-partial")
+        else if (name == "joint-course-scale-ground")
+            compareScaledCourses(rgn::studio::SceneDomain::ground);
+        else if (name == "joint-course-scale-volume")
+            compareScaledCourses(rgn::studio::SceneDomain::volume);
+        else if (name == "joint-course-scale-conflict") {
+            scaledCourse(rgn::studio::SceneDomain::ground, 8, {}, true);
+            scaledCourse(rgn::studio::SceneDomain::volume, 8, {}, true);
+        } else if (name == "joint-course-partial")
             comparePartialCourses();
         else if (name == "partial-brake-course")
             partialBrakeCourses();

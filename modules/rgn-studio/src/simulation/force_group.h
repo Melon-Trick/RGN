@@ -119,8 +119,11 @@ public:
                            std::span<std::byte> scratch,
                            WorkBudget& work,
                            const AvoidancePopulation* population = nullptr,
-                           std::optional<ForceGroupStep> continuation = {}) {
-        return transact(commands, scratch, work, population, continuation, nullptr);
+                           std::optional<ForceGroupStep> continuation = {},
+                           CoordinationProofWork* admissionWork = nullptr) {
+        if (admissionWork)
+            *admissionWork = {};
+        return transact(commands, scratch, work, population, continuation, nullptr, admissionWork);
     }
 
     // Select the brake at the current synchronized boundary. The duration
@@ -132,7 +135,7 @@ public:
                                std::span<std::byte> scratch,
                                WorkBudget& work) {
         const BrakeRequest brake{engagements, duration};
-        return transact(commands, scratch, work, &population, {}, &brake);
+        return transact(commands, scratch, work, &population, {}, &brake, nullptr);
     }
 
     // A regional phase can use a different local clock from its peer's
@@ -439,7 +442,8 @@ private:
                               WorkBudget& work,
                               const AvoidancePopulation* population,
                               std::optional<ForceGroupStep> continuation,
-                              const BrakeRequest* brake) {
+                              const BrakeRequest* brake,
+                              CoordinationProofWork* admissionWork) {
         if (const auto problem = validateMembers(commands, work);
             problem.issue != ExecutionIssue::none)
             return problem;
@@ -589,7 +593,8 @@ private:
                 }
             }
             if (entering) {
-                const auto checked = verifyStart(commands, staged, *population, context);
+                const auto checked =
+                    verifyStart(commands, staged, *population, context, admissionWork);
                 if (checked.issue != ExecutionIssue::none)
                     return checked;
             }
@@ -808,7 +813,8 @@ private:
     ExecutionProblem verifyStart(std::span<const ForceGroupCommand> commands,
                                  std::span<ForceHost> staged,
                                  const AvoidancePopulation& population,
-                                 WorkContext& context) const {
+                                 WorkContext& context,
+                                 CoordinationProofWork* admissionWork) const {
         std::pmr::vector<ForceTrajectory> paths(&context.memory);
         std::pmr::vector<CoordinatedPhase> phases(&context.memory);
         paths.reserve(staged.size());
@@ -840,7 +846,10 @@ private:
                               path,
                               entry.trackingError});
         }
-        const auto checked = verifyCoordinatedPhases(population, phases, limits_, context);
+        const auto checked =
+            admissionWork
+                ? verifyCoordinatedPhases(population, phases, limits_, context, *admissionWork)
+                : verifyCoordinatedPhases(population, phases, limits_, context);
         if (checked.status == MovementStatus::ready)
             return {};
         return {ExecutionIssue::movementFailure, checked.status, checked.refusal};

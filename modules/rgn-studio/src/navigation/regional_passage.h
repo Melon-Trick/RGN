@@ -27,6 +27,8 @@ struct RegionalPassageReport : RegionalPassageInspection {
     SearchStatus itineraryStatus{SearchStatus::inProgress};
     std::size_t simultaneousPassages{};
     std::size_t peakPopulationBytes{}, neighborInputBytes{};
+    // Charged parts of the planned and applied whole-phase separation proofs.
+    CoordinationProofWork calendarProof{}, admissionProof{};
 };
 
 // Ground or Volume scenario. Joint passages share one scene clock and submit

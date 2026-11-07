@@ -1523,6 +1523,14 @@ au binaire régional normal et au binaire instrumenté. Le nouveau cas
 exerce Ground et Volume, un maintien pendant le freinage, le reçu retardé,
 la reprise et un grant Volume à un crédit du succès.
 
+Pour T64, reconstruire `rgn.studio-force-regional` sur Windows et Linux.
+Cibler
+`^rgn[.]studio-force-regional-(joint-course-|joint-brake-|partial-brake-course$|coordinated$|coordinated-unknown$)`.
+Rejouer `joint-course-scale-ground`, `joint-course-scale-volume`,
+`joint-course-scale-conflict` et `joint-course-partial` sous Linux avec
+`rgn.studio-force_regional-sanitized`. Les cas d'échelle rapportent les
+pics par propriétaire et les crédits du calendrier et de l'admission.
+
 Pour T59, ajouter la cible `rgn.studio-volume` et les filtres
 `^rgn[.]studio-force-external-(motion|stopping|limits|fallback)$`
 et `^rgn[.]studio-volume-external-` aux régressions T58.

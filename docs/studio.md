@@ -4304,6 +4304,70 @@ Linux. Le parcours à trois, le rattachement, le parcours Volume à deux,
 le freinage Ground et les refus de la paire passent aussi sous ASan/UBSan
 sur Linux.
 
+<a id="studio-regional-population-scale"></a>
+
+### Coordination régionale de 3, 8 et 16 corps — T64
+
+Le banc réutilise le contrôleur régional, deux passages et une
+seule vague par passage. La largeur des tuiles et leur résolution
+restent fixes lorsque le nombre de couloirs passe de 3 à 8 puis 16.
+Chaque corps arrive à son but déclaré, au repos et sans autorité
+restante. Un reçu de transfert inconnu retient les baux et le détail
+pour tous les membres jusqu'au règlement. À 16 corps, le quota
+dimensionné pour huit refuse la préparation sans modifier les corps.
+Avec huit corps, les deux premiers couloirs se croisent dans le cas
+de contention. Le calendrier refuse l'unique vague avant admission.
+
+| Domaine | Corps | Fenêtres vivantes (o) | Pic détail (o) | Pic préparation régionale (o) | Pic PMR hôte (o) | Navigation / physique (crédits) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 3 | 366 624 | 157 928 | 387 152 | 555 808 | 2 945 980 / 2 565 |
+| Ground | 8 | 977 664 | 157 928 | 998 192 | 1 217 408 | 3 147 199 / 9 448 |
+| Ground | 16 | 1 955 328 | 157 928 | 1 975 856 | 2 276 000 | 3 437 303 / 27 748 |
+| Volume | 3 | 1 152 | 176 | 1 328 | 172 052 | 4 606 / 3 966 |
+| Volume | 8 | 3 072 | 176 | 3 248 | 226 432 | 13 529 / 14 464 |
+| Volume | 16 | 6 144 | 176 | 6 320 | 313 472 | 31 661 / 41 876 |
+
+Le détail partagé garde le même pic. Le maximum des fenêtres
+actives représente 122 208 octets par corps Ground et 384 en
+Volume sur ce corpus. Les résumés passent de 480 à 2 560 octets,
+et le pic du snapshot de population de 1 036 à 3 896 octets.
+Le pic PMR hôte inclut le tampon de transaction et les demandes
+des propriétaires qui utilisent sa ressource. Ces pics peuvent
+se recouvrir. Le RSS et les allocations hors PMR sont distincts.
+
+Par corps et par passage, le coût physique Ground évolue de
+428 à 591 puis 867 crédits. Volume évolue de 661 à 904 puis
+1 309 crédits. La navigation Ground évolue de 490 997 à
+196 700 puis 107 416 crédits par corps et passage, avec
+amortissement du détail. Volume évolue de 768 à 846 puis 989.
+
+| Corps | Paires possibles par phase | Calendrier, bornes / voisinage / balayages | Admission, bornes / voisinage / balayages |
+| ---: | ---: | ---: | ---: |
+| 3 | 3 | 12 / 84 / 32 | 0 / 84 / 20 |
+| 8 | 28 | 32 / 544 / 252 | 0 / 544 / 140 |
+| 16 | 120 | 64 / 2 112 / 1 020 | 0 / 2 112 / 540 |
+
+Les crédits de séparation concordent entre Ground et Volume.
+Le vérificateur commun charge les balayages d'intervalles et
+les bornes supplémentaires. Il examine chaque paire interne
+une fois par preuve, avec un coût dépendant du découpage des
+intervalles. Les colonnes expriment des crédits de travail.
+L'admission utilise les trajectoires
+intégrées et les bornes analytiques de l'actuateur. Le
+branchement de télémétrie retient un nombre constant de compteurs
+et ne construit ni trace ni journal par paire.
+
+Les scènes qualifient des groupes synchronisés dans l'hôte de
+forces Studio, avec un cas de conflit, un quota réduit et
+un reçu différé. Les résultats couvrent cette géométrie et
+ces densités. Les 16 contrôles ciblés passent sous Windows
+et Linux et quatre catégories passent sous ASan/UBSan Linux.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md) ·
+[van den Berg et al.](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796) ·
+[Turpin et al.](https://roboticsproceedings.org/rss09/p30.pdf) ·
+[Kalibera et Jones](https://kar.kent.ac.uk/33611/)
+
 <a id="studio-regional-partial-course"></a>
 
 ### Traversées par sous-groupe avec maintien local — fin de T57

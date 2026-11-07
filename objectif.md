@@ -37,6 +37,27 @@ les corps, les géométries et les densités effectivement testés.
 [Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796) ·
 [Turpin et al.](https://roboticsproceedings.org/rss09/p30.pdf)
 
+### P02 — Séparer les deux preuves de séparation
+
+Le banc conserve l'étendue des tuiles, la résolution et le
+nombre de passages pour les trois tailles. Le calendrier et
+le groupe physique exposent séparément le travail déjà chargé
+par le vérificateur commun. Les trois compteurs couvrent les
+bornes initiales, le voisinage et les balayages. Les mesures
+sont prises avant de réutiliser les reçus et ne consomment
+aucun crédit supplémentaire. Une exécution refusée peut
+avoir déjà dépensé du travail de preuve.
+
+Déduire le coût des paires du seul nombre de corps mélangerait
+la résolution du calendrier, les contrôles des formes et les
+pas physiques. Un instrument par paire ajouterait du stockage
+au chemin mesuré. Les compteurs existants isolent les parties
+mesurables avec un état constant. Le pic PMR global complète
+les pics attribués aux propriétaires.
+[van den Berg et al.](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796) ·
+[Kalibera et Jones](https://kar.kent.ac.uk/33611/)
+
 ### Critères de fin
 
 1. Exécuter des populations croissantes sur Ground et Volume,
@@ -48,9 +69,14 @@ les corps, les géométries et les densités effectivement testés.
    corps et par passage, et attribuer le coût des paires.
 4. Rejouer les cas et régressions directes sur Windows et Linux.
 
-### Prochaine action
+### Validation et prochaine action
 
-Suivre les allocations et les quotas du contrôleur régional.
-Identifier ce qui dépend du nombre de corps, de régions et
-de paires. Faire varier la taille de population dans le banc
-existant sans altérer l'oracle physique.
+Le [banc T64](docs/studio.md#studio-regional-population-scale)
+confirme 3, 8 et 16 arrivées sur Ground et Volume, avec
+reçu différé, contention et refus de quota. Les mesures
+séparent les fenêtres, le détail, le snapshot et les crédits
+de séparation. Seize contrôles ciblés passent sur chaque OS
+et quatre catégories passent sous ASan/UBSan. Format épinglé
+et nommage des quatre fichiers C++ vérifiés. Consigner la
+tranche puis auditer les 122 208 octets de fenêtres Ground
+par corps, avec parité des mouvements et des révisions.

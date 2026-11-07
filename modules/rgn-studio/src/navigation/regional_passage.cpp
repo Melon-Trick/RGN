@@ -57,6 +57,13 @@ constexpr ExecutionProblem failed(MovementStatus status,
                                   MovementRefusal refusal = MovementRefusal::none) noexcept {
     return {ExecutionIssue::movementFailure, status, refusal};
 }
+void addProofWork(CoordinationProofWork& total, const CoordinationProofWork& measured) noexcept {
+    // O(1) work and retained storage. These disjoint parts are charged
+    // by the same cumulative grant, including work in a refused proof.
+    total.rootBounds += measured.rootBounds;
+    total.neighborhood += measured.neighborhood;
+    total.sweeps += measured.sweeps;
+}
 Status proofFailure(MovementStatus status) noexcept {
     switch (status) {
         case MovementStatus::workLimit:
@@ -563,8 +570,10 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
                 auto& trace = traces.emplace_back(*model, *candidates[i], context);
                 phases.push_back({i, before[i], *candidates[i], trace, options.trackingError});
             }
-            const auto checked =
-                verifyCoordinatedPhases(*snapshot.population, phases, options.separation, context);
+            CoordinationProofWork measured;
+            const auto checked = verifyCoordinatedPhases(
+                *snapshot.population, phases, options.separation, context, measured);
+            addProofWork(calendarProof, measured);
             if (checked.status != MovementStatus::ready)
                 return {checked.status == MovementStatus::refused
                                 || (checked.status == MovementStatus::unsupported
@@ -650,6 +659,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::pmr::vector<NeighborObservation> neighborInputs;
     std::optional<ExternalNeighborBounds> phaseEvidence;
     std::size_t peakPopulationBytes{};
+    CoordinationProofWork calendarProof{}, admissionProof{};
     std::pmr::vector<std::optional<MovementCommand>> proposals;
     std::pmr::vector<ForceGroupCommand> commands;
     std::pmr::vector<MovementEngagement> engagements;
@@ -1316,7 +1326,10 @@ void RegionalPassage::Run::stepJoint() {
             return;
         }
     }
-    const auto applied = group.apply(commands, scratch, physics, admission ? &*admission : nullptr);
+    CoordinationProofWork measured;
+    const auto applied =
+        group.apply(commands, scratch, physics, admission ? &*admission : nullptr, {}, &measured);
+    addProofWork(admissionProof, measured);
     if (applied.issue != ExecutionIssue::none) {
         rejectJoint(applied);
         return;
@@ -2047,7 +2060,9 @@ RegionalPassageReport RegionalPassage::passageReport() const noexcept {
             run.itineraryStatus,
             run.simultaneousPassages,
             run.peakPopulationBytes,
-            run.neighborInputs.capacity() * sizeof(NeighborObservation)};
+            run.neighborInputs.capacity() * sizeof(NeighborObservation),
+            run.calendarProof,
+            run.admissionProof};
 }
 std::size_t RegionalPassage::memberCount() const noexcept {
     return run_->members;
