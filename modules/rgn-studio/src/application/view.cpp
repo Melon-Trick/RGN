@@ -678,7 +678,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                 mixed ? simulation::demonstration::keys::transfer : std::string_view{};
             smoothingInput(draftSettings_.smoothing, journey_.configuration(), protectedModel);
             ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
-            ImGui::BeginDisabled(mixed || report.external.has_value());
+            ImGui::BeginDisabled(report.external.has_value());
             ImGui::Checkbox("Reprendre apres deviation", &draftSettings_.resumeAfterDeviation);
             ImGui::EndDisabled();
             auto& following = draftSettings_.following;
@@ -709,10 +709,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
                 journey_.configuration(), "Autoriser au suivi", following.models, protectedModel);
             if (ImGui::TreeNode("Quotas du suivi")) {
                 countInput("Phases anticipees", following.settings.maximumLookAheadPhases);
-                ImGui::BeginDisabled(mixed);
                 countInput("Phases de raccord apres deviation (0 = desactive)",
                            following.settings.maximumRecoveryPhases);
-                ImGui::EndDisabled();
                 countInput("Candidats maximaux", following.settings.maximumCandidates);
                 countInput("Octets temporaires de suivi", following.settings.maximumScratchBytes);
                 countInput("Octets retenus de policy", following.maximumPolicyBytes);

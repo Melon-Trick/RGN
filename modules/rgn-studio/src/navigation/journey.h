@@ -358,8 +358,8 @@ private:
         if (!settings_.mixed)
             return settled;
         const auto observed = host_.snapshot();
-        return !observed.owner && !observed.state.support
-               && (settled || (phase_ == JourneyPhase::failed && !physical_->exhausted()));
+        return !observed.owner && !observed.state.support && !physical_->exhausted()
+               && (settled || phase_ == JourneyPhase::failed);
     }
     bool running() const noexcept {
         return playing_ || (simulationRunning_ && airborneIdle());

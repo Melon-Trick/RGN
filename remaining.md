@@ -427,6 +427,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   reprend après un arrêt dévié jusqu'à la destination initiale par
   un autre port. La [reprise locale Studio T28e](docs/studio.md#studio-deviation-recovery)
   qualifie le raccord, le freinage et la relance Ground et Volume.
+  La [reprise mixte T83](docs/studio.md#studio-mixed-automatic-recovery)
+  raccorde le vol sans changer d'autorité ou repart d'un arrêt observé
+  sous les crédits cumulés. Elle couvre la descente perturbée, l'annulation
+  et le refus de couverture ou de travail.
   La [reprise régionale T78](docs/kernel.md#regional-resumption-after-world-edit)
   ajoute l'adoption d'une révision physique après l'arrêt, avec un
   connecteur validé et un pic de détail stable sur 4 et 12 régions.

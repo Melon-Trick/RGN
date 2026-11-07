@@ -43,8 +43,8 @@ bool validRecovery(const Settings& settings) noexcept {
         && (settings.domain != SceneDomain::volume || settings.coordinated
             || settings.following == true || settings.playerView))
         return false;
-    return settings.domain != SceneDomain::mixed && settings.recoveryImpulse
-           && std::isfinite(*settings.recoveryImpulse) && *settings.recoveryImpulse != 0;
+    return settings.recoveryImpulse && std::isfinite(*settings.recoveryImpulse)
+           && *settings.recoveryImpulse != 0;
 }
 bool validPassage(const Settings& settings) noexcept {
     return !isRegionalPassage(settings.scenario)

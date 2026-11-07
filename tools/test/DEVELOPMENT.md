@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour la reprise mixte T83, reconstruire `rgn.studio-following`,
+`rgn.studio-journey`, `rgn.studio-force`, `rgn.studio-settings`,
+`rgn.studio-smoothing`, `rgn.studio-coordinated` et `rgn.studio`.
+Cibler `^rgn[.]studio-(following-|resume-|mixed-|force-mixed-|smoothing-mixed-|coordinated-mixed-|settings$)`
+sous Windows et Linux. Sous ASan et UBSan Linux, rejouer
+`mixed-recovery-local`, `mixed-recovery-replan`, `mixed-recovery-cancellation`
+et `mixed-recovery-landing` avec `rgn.studio-following-sanitized`, puis
+`resume-automatic-refusals` avec `rgn.studio-journey-sanitized`.
+Le scénario desktop individuel utilise `--domain mixed --scenario recovery
+--recovery-impulse .25 --simulation-delta 0.125 --frames 240`.
+
 Pour le suivi physique mixte T82, reconstruire `rgn.navigation-contracts`
 et `rgn.navigation-following-contracts` dans l'arbre kernel et cibler
 `^rgn[.]navigation-(following-|configuration$|selection$|validity$|resources$)`.

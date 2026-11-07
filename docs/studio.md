@@ -2633,13 +2633,57 @@ l'appui final après 26 secondes simulées sous une seule autorité.
 Un plafond de coût incompatible avec le premier arc de vol donne
 un arrêt observé en l'air après le décollage, sous la même autorité
 jusqu'à sa libération. Un quota de politique nul refuse avant commande.
-Le suivi sous calendrier coordonné et la reprise automatique mixte
-restent des qualifications distinctes. Les 28 tests Studio passent
+Le suivi sous calendrier coordonné relève d'une qualification distincte.
+La [reprise mixte T83](#studio-mixed-automatic-recovery) compose le
+raccord local et le freinage avec ce suivi. Les 28 tests Studio passent
 sur Windows et Linux x64, dont quatre nouveaux cas rejoués sous ASan
 et UBSan Linux. Les dix tests natifs ciblés passent sur les deux
 plateformes après alignement du sol du banc de composition avec le
 bas du corps. Le contrôle du nommage couvre les unités modifiées
 et l'API projetée. [Portée des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="studio-mixed-automatic-recovery"></a>
+
+### Reprise après déviation sur un trajet mixte — T83
+
+Le profil fixe le nombre de phases de raccord et peut autoriser un
+nouveau plan après arrêt. Au raccord, la politique native utilise
+l'état observé, les modèles autorisés et les jonctions fixes du guide.
+Le raccord conserve l'identité d'exécution et ne saute pas un port.
+Un écart qui dépasse ce raccord entraîne un freinage. La recherche
+jointe ne repart que depuis le reçu d'arrêt confirmé par l'observation
+dans la scène. L'annulation et les limites des crédits s'appliquent à
+cette même intention, qui autorise au plus une relance automatique.
+Une demande explicite depuis le vol conserve
+le crédit de maintien pendant le calcul et ouvre son nouveau crédit à
+l'admission. La relance automatique conserve les deux crédits cumulés.
+[Brock et Khatib, réparation locale](https://ai.stanford.edu/manips/publications/pdfs/Brock_1999_ISER.pdf) ·
+[Fox, Burgard et Thrun, arrêt réalisable](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
+[Koenig et Likhachev, replanification depuis l'état courant](https://publications.ri.cmu.edu/d-lite)
+
+Pendant une réception, l'actuateur compare l'observation à la
+descente effectivement intégrée. Une interruption nominale peut
+achever cette descente. Si le corps a dévié, le freinage vérifie son
+propre balayage depuis la pose et la vitesse observées. Une évaluation
+du polynôme coûte O(1) en temps et en mémoire, hors validation du
+balayage et coût du freinage. Poursuivre l'ancienne intégration
+après une impulsion effacerait l'écart. Un freinage systématique
+écarterait une réception dont la trajectoire reste valide.
+[LaValle, validation d'un segment complet](https://lavalle.pl/planning/ch5.pdf)
+
+Le banc couvre cinq catégories. Un raccord en vol préserve le port et
+l'autorité. Une impulsion en milieu de vol entraîne un arrêt et une
+relance, avec les deux compteurs de travail monotones. Une réception
+perturbée freine avant de préparer un nouvel appui. L'annulation pendant
+le freinage libère l'autorité sans nouveau plan. L'indisponibilité de
+géométrie ou l'épuisement du crédit de navigation au départ observé
+préserve la pose et le maintien sous le crédit physique restant.
+
+Le scénario graphique individuel confirme l'arrêt à 3,274 s et l'arrivée
+sur appui à 8,274 s simulées sous Windows et Linux x64. Les 36 régressions
+ciblées passent sur les deux plateformes. Les cinq catégories de reprise passent sous
+ASan et UBSan Linux. Clang-tidy couvre les unités et les en-têtes
+modifiés sans diagnostic. [Portée des tests](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-mixed-group-transactions"></a>
 

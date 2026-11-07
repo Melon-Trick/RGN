@@ -1211,6 +1211,49 @@ void recoveryCoverage() {
             "missing planning coverage keeps the observed stop and refuses arrival");
 }
 
+void mixedAutomaticRefusals() {
+    for (const auto fault : {VolumeStatus::missingData, VolumeStatus::workLimit}) {
+        FaultVolumeBuilder volume;
+        auto& memory = *std::pmr::new_delete_resource();
+        PreviewScene geometry(defaultMixedPreview(), {builder, volume}, {1, 1}, memory);
+        auto options = defaultMixedJourneySettings();
+        options.resumeAfterDeviation = true;
+        SceneJourney journey(geometry, {builder, volume}, options, {1}, memory);
+        require(journey.plan(), "the first mixed plan sees all its volume");
+        ready(journey);
+        for (unsigned tick = 0; tick < 256 && journey.currentModel() != "rgn.flight"; ++tick)
+            journey.step();
+        const auto before = journey.view().observation;
+        require(journey.currentModel() == "rgn.flight" && before.owner && !before.state.support
+                    && journey.disturb({0, 0, .25}),
+                "inject a mid-flight deviation under the original owner");
+        journey.step();
+        require(journey.phase() == JourneyPhase::stopping, "the old owner requests a brake");
+        const auto physical = journey.physicalUsed();
+        volume.fault = LocateFault{{}, fault};
+        finish(journey);
+        const auto report = journey.report();
+        const auto stopped = journey.view().observation;
+        const bool refused = fault == VolumeStatus::missingData
+                                 ? report.source == SearchSourceStatus::missingData
+                                 : report.navigation.issue == NavigationIssue::workLimit
+                                       && report.navigationWork == options.navigationWork;
+        require(report.phase == JourneyPhase::failed && refused && report.recovery
+                    && report.recovery->phase == JourneyRecoveryPhase::refused
+                    && report.recovery->stop && !stopped.owner && !stopped.state.support
+                    && stopped.state == report.recovery->stop->state
+                    && stopped.time == report.recovery->stop->time && stopped.time > before.time
+                    && stopped.state.velocity == Vec3{} && report.physicalWork > physical,
+                "automatic refusal preserves the observed hold and cumulative budgets");
+        journey.step();
+        require(journey.phase() == JourneyPhase::failed && !journey.view().observation.owner
+                    && journey.view().observation.state == stopped.state
+                    && journey.navigationUsed() == report.navigationWork
+                    && journey.physicalUsed() > report.physicalWork,
+                "only the physical hold remains after a missing or exhausted plan");
+    }
+}
+
 void mixedResumeRefusals() {
     const auto config = defaultMixedJourneySettings();
     for (const auto status : {VolumeStatus::missingData, VolumeStatus::workLimit}) {
@@ -1331,6 +1374,8 @@ int main(int argc, char** argv) {
             recoveryCoverage();
         } else if (category == "resume-publication")
             mixedResumePublication();
+        else if (category == "resume-automatic-refusals")
+            mixedAutomaticRefusals();
         else if (category == "edit-admission")
             editAdmission();
         else if (category == "edit-publication")

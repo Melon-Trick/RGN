@@ -183,8 +183,18 @@ int main() {
                      "--recovery-impulse",
                      ".25"})
         || !refuses({"--scenario", "recovery", "--frames", "20", "--recovery-impulse", "0"})
+        || !accepts({"--domain",
+                     "mixed",
+                     "--scenario",
+                     "recovery",
+                     "--frames",
+                     "20",
+                     "--recovery-impulse",
+                     ".25"})
         || !refuses({"--domain",
                      "mixed",
+                     "--coordination",
+                     "on",
                      "--scenario",
                      "recovery",
                      "--frames",

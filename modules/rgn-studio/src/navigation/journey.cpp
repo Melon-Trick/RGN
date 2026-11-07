@@ -58,8 +58,7 @@ bool validStages(const JourneySettings& settings) noexcept {
             return std::ranges::find(models, simulation::demonstration::keys::transfer)
                    != models.end();
         };
-        if (!settings.volume || settings.resumeAfterDeviation
-            || following.settings.maximumRecoveryPhases || grantsTransfer(smoothing.models)
+        if (!settings.volume || grantsTransfer(smoothing.models)
             || grantsTransfer(following.models))
             return false;
     }
@@ -919,7 +918,12 @@ void SceneJourney::admitPrepared() {
         if (!plan_->execution(execution_, {attempt_, 1}))
             throw std::runtime_error("Prepared execution transfer refused");
     }
-    if (settings_.mixed && !host_.snapshot().state.support)
+    // An explicit airborne request keeps the old holding grant through
+    // planning and opens its execution grant at admission. An automatic
+    // restart inherits both grants from the interrupted intent.
+    const bool recovering =
+        recovery_ && recovery_->inspection.phase == JourneyRecoveryPhase::replanning;
+    if (settings_.mixed && !host_.snapshot().state.support && !recovering)
         physical_.emplace(settings_.physicalWork);
     retirePlanner();
     phase_ = JourneyPhase::ready;
@@ -965,20 +969,21 @@ void SceneJourney::synchronize() {
         if (recovery_ && !recovery_->inspection.stop
             && recovery_->inspection.phase == JourneyRecoveryPhase::braking) {
             const auto stopped = execution_->stopped();
-            if (stopped && sameStop(*stopped, host_.snapshot())
-                && recovery_->source == scene_.revision() && !requestedEdit_ && !pendingEdit_
-                && !navigation_->exhausted() && !physical_->exhausted()) {
-                const bool playing = playing_;
-                const bool simulating = simulationRunning_;
+            if (stopped && sameStop(*stopped, host_.snapshot())) {
                 recovery_->inspection.stop = stopped;
-                recovery_->inspection.phase = JourneyRecoveryPhase::replanning;
-                if (planAttempt(recovery_->reverse, true)) {
-                    playing_ = playing;
-                    simulationRunning_ = simulating;
-                    return;
+                if (recovery_->source == scene_.revision() && !requestedEdit_ && !pendingEdit_
+                    && !navigation_->exhausted() && !physical_->exhausted()) {
+                    const bool playing = playing_;
+                    const bool simulating = simulationRunning_;
+                    recovery_->inspection.phase = JourneyRecoveryPhase::replanning;
+                    if (planAttempt(recovery_->reverse, true)) {
+                        playing_ = playing;
+                        simulationRunning_ = simulating;
+                        return;
+                    }
+                    if (phase_ == JourneyPhase::failed)
+                        return;
                 }
-                if (phase_ == JourneyPhase::failed)
-                    return;
             }
         }
         if (recovery_ && recovery_->inspection.phase != JourneyRecoveryPhase::cancelled)

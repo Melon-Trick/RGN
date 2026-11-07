@@ -47,7 +47,9 @@ public:
             const auto report = journey_.report();
             if (report.phase == JourneyPhase::executing && report.command
                 && report.command->kind == MovementCommandKind::advance
-                && !report.command->phaseFinal) {
+                && !report.command->phaseFinal
+                && (settings_.domain != SceneDomain::mixed
+                    || report.model == simulation::demonstration::keys::flight)) {
                 if (!journey_.disturb({0, 0, *settings_.recoveryImpulse}))
                     throw std::runtime_error("Scenario impulse refused");
                 disturbed_ = true;

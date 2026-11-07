@@ -705,7 +705,7 @@ void profile(bool flight, unsigned count) {
         peak);
 }
 
-SourceRevision disturbJourney(SceneJourney& journey, bool boundary) {
+SourceRevision disturbJourney(SceneJourney& journey, bool boundary, std::string_view model = {}) {
     require(journey.plan(), "prepare a route with opted-in recovery");
     ready(journey);
     for (unsigned tick = 0; tick < 1000 && journey.phase() != JourneyPhase::failed; ++tick) {
@@ -713,7 +713,7 @@ SourceRevision disturbJourney(SceneJourney& journey, bool boundary) {
         const auto report = journey.report();
         const auto before = journey.view().observation;
         if (!before.owner || !report.command || report.command->kind != MovementCommandKind::advance
-            || report.command->phaseFinal != boundary)
+            || report.command->phaseFinal != boundary || (!model.empty() && report.model != model))
             continue;
         const Vec3 impulse{0, 0, boundary ? .015625 : .25};
         require(journey.disturb(impulse), "inject an explicit physical impulse in Studio");
@@ -725,6 +725,136 @@ SourceRevision disturbJourney(SceneJourney& journey, bool boundary) {
         return *before.owner;
     }
     throw std::runtime_error("Could not reach the requested Studio phase boundary");
+}
+
+JourneySettings mixedRecoverySettings() {
+    auto options = mixedFollowing();
+    options.resumeAfterDeviation = true;
+    options.following.settings.maximumRecoveryPhases = 2;
+    return options;
+}
+
+void mixedRecovery(bool boundary) {
+    const auto fixture = mixedDetour();
+    auto geometry = scene(fixture);
+    const auto options = mixedRecoverySettings();
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    const auto original = disturbJourney(journey, boundary, "rgn.flight");
+    auto navigation = journey.navigationUsed();
+    auto physical = journey.physicalUsed();
+    const auto& receiving = options.mixed->ports.back();
+    bool sawBrake = false, sawSearch = false, newOwner = false, sawPort = false;
+    for (unsigned tick = 0;
+         tick < 10000 && journey.phase() != JourneyPhase::arrived
+         && journey.phase() != JourneyPhase::failed && journey.phase() != JourneyPhase::stopped;
+         ++tick) {
+        journey.step();
+        const auto report = journey.report();
+        const auto observation = journey.view().observation;
+        require(report.recovery && report.navigationWork >= navigation
+                    && report.physicalWork >= physical,
+                "mixed recovery preserves both cumulative grants");
+        navigation = report.navigationWork;
+        physical = report.physicalWork;
+        sawBrake |= report.recovery->phase == JourneyRecoveryPhase::braking;
+        sawSearch |= report.recovery->phase == JourneyRecoveryPhase::replanning;
+        if (observation.owner && observation.owner != original) {
+            newOwner = true;
+            require(sawBrake && sawSearch && report.recovery->stop && !report.recovery->stop->owner
+                        && !report.recovery->stop->state.support
+                        && report.recovery->stop->state.velocity == Vec3{},
+                    "new mixed execution requires the observed airborne stop");
+        }
+        const auto& state = observation.state;
+        sawPort |= !state.support
+                   && (state.position - (fixture.origin + receiving.airborne)).length()
+                          <= options.execution.positionTolerance
+                   && (state.velocity + receiving.departureVelocity).length()
+                          <= options.execution.velocityTolerance;
+    }
+    const auto report = journey.report();
+    const auto observation = journey.view().observation;
+    if (report.phase != JourneyPhase::arrived)
+        std::fprintf(stderr,
+                     "mixed recovery boundary=%d phase=%d recovery=%d issue=%d movement=%d "
+                     "source=%d search=%d cause=%.*s\n",
+                     boundary,
+                     int(report.phase),
+                     int(report.recovery->phase),
+                     int(report.execution.issue),
+                     int(report.execution.movement),
+                     int(report.source),
+                     int(report.search.status),
+                     int(report.problem.size()),
+                     report.problem.data());
+    require(report.phase == JourneyPhase::arrived && report.recovery
+                && report.recovery->phase == JourneyRecoveryPhase::arrived && sawPort
+                && !observation.owner && observation.state.support == MovementSupport{2}
+                && (observation.state.position - (fixture.origin + fixture.goal)).length()
+                       <= options.execution.positionTolerance,
+            "mixed recovery reaches the original goal through the receiving port");
+    require(boundary ? report.recovery->connections == 1 && !sawBrake && !sawSearch && !newOwner
+                     : report.recovery->connections == 0 && sawBrake && sawSearch && newOwner,
+            "boundary deviation reconnects while mid-phase deviation stops and replans");
+}
+
+void mixedRecoveryCancellation() {
+    auto geometry = scene(mixedDetour());
+    const auto options = mixedRecoverySettings();
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    const auto owner = disturbJourney(journey, false, "rgn.flight");
+    journey.step();
+    require(journey.phase() == JourneyPhase::stopping, "airborne deviation requests braking");
+    journey.step();
+    require(journey.phase() == JourneyPhase::stopping && journey.view().observation.owner == owner
+                && !journey.report().recovery->stop,
+            "an unresolved interrupt retains the first authority");
+    journey.interrupt();
+    finish(journey);
+    require(journey.phase() == JourneyPhase::stopped && !journey.view().observation.owner
+                && journey.view().observation.state.velocity == Vec3{}
+                && journey.report().recovery->phase == JourneyRecoveryPhase::cancelled
+                && !journey.report().recovery->stop,
+            "cancellation releases the aircraft after braking and suppresses replanning");
+}
+
+void mixedRecoveryLanding() {
+    const auto fixture = defaultMixedPreview();
+    auto geometry = scene(fixture);
+    const auto options = mixedRecoverySettings();
+    SceneJourney journey(
+        geometry, {ground, volume}, options, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "mixed landing guide starts");
+    ready(journey);
+    for (unsigned tick = 0; tick < 256; ++tick) {
+        journey.step();
+        const auto report = journey.report();
+        if (report.model == "rgn.transfer" && report.command && !report.command->phaseFinal
+            && report.command->terminalVelocity == Vec3{})
+            break;
+    }
+    const auto landing = journey.report();
+    const auto before = journey.view().observation;
+    require(landing.model == "rgn.transfer" && landing.command && !landing.command->phaseFinal
+                && landing.command->terminalVelocity == Vec3{} && before.owner
+                && !before.state.support && before.state.velocity.y < 0
+                && journey.disturb({0, 0, .25}),
+            "disturb the committed descent before its terminal contact");
+    finish(journey);
+    const auto report = journey.report();
+    const auto observation = journey.view().observation;
+    require(report.recovery && report.recovery->stop && !report.recovery->stop->owner
+                && !report.recovery->stop->state.support
+                && report.recovery->stop->state.velocity == Vec3{}
+                && report.recovery->stop->state.position.z > before.state.position.z,
+            "brake from the disturbed observation before considering a new landing");
+    require(report.phase == JourneyPhase::arrived && !observation.owner
+                && observation.state.support == MovementSupport{2}
+                && (observation.state.position - (fixture.origin + fixture.goal)).length()
+                       <= options.execution.positionTolerance,
+            "the replanned descent reaches the same supported goal");
 }
 
 void recoveryJourneys(bool flight) {
@@ -873,6 +1003,14 @@ int main(int argc, char** argv) {
             mixedRefusals();
         else if (name == "mixed-edits")
             mixedEdits();
+        else if (name == "mixed-recovery-local")
+            mixedRecovery(true);
+        else if (name == "mixed-recovery-replan")
+            mixedRecovery(false);
+        else if (name == "mixed-recovery-cancellation")
+            mixedRecoveryCancellation();
+        else if (name == "mixed-recovery-landing")
+            mixedRecoveryLanding();
         else
             return 2;
         std::printf("Studio following %s passed\n", argv[1]);

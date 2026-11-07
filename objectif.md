@@ -43,7 +43,32 @@ individuel du simulateur. Les calendriers coordonnés et les
 parcours régionaux gardent leurs propres propriétaires.
 [Brock et Khatib, modification locale sous contraintes](https://ai.stanford.edu/manips/publications/pdfs/Brock_1999_ISER.pdf) ·
 [Fox, Burgard et Thrun, trajectoires compatibles avec l'arrêt](https://publications.ri.cmu.edu/the-dynamic-window-approach-to-collision-avoidance) ·
-[Koenig et Likhachev, replanification depuis l'état courant](https://www.cs.cmu.edu/afs/cs/Web/People/motionplanning/papers/sbp_papers/integrated3/koenig_dstarlite_aaai02b.pdf)
+[Koenig et Likhachev, replanification depuis l'état courant](https://publications.ri.cmu.edu/d-lite)
+
+### P02 — Conserver les crédits et distinguer les reçus
+
+Le trajet mixte utilise la politique de raccord existante et ses
+permissions de port. Le raccord conserve l'identité d'exécution.
+La relance attend un reçu d'arrêt et la même observation du corps
+dans la scène. Elle conserve les crédits de navigation et de
+physique. Une demande explicite depuis le vol conserve son crédit
+de maintien pendant la recherche et ouvre son crédit d'exécution
+à l'admission. Réutiliser la règle d'une demande explicite pour
+la relance prolongerait implicitement l'intention au-delà de son
+plafond. Les trois sources de P01 distinguent réparation locale,
+arrêt réalisable et nouveau départ.
+
+### P03 — Vérifier le départ de la descente restante
+
+L'actuateur peut poursuivre une descente validée jusqu'à l'appui
+si sa position, sa vitesse et son état observés correspondent à
+la trajectoire physique en cours. Après un écart, il prépare le
+freinage depuis l'observation et vérifie ce balayage. Poursuivre
+l'ancienne intégration après une impulsion effacerait l'écart.
+Imposer un freinage à chaque interruption de descente écarterait
+une réception déjà prouvée. Ce choix réutilise les contraintes
+d'arrêt de P01 et la validation sur toute la trajectoire.
+[LaValle, validation de segments](https://lavalle.pl/planning/ch5.pdf)
 
 ### Critères de fin
 
@@ -56,9 +81,17 @@ parcours régionaux gardent leurs propres propriétaires.
 4. Les catégories de suivi et de reprise mixtes concernées passent
    sous Windows et Linux x64.
 
+### Validation
+
+Le raccord aérien confirme la réception sous le propriétaire initial.
+Le freinage depuis le vol ou la descente perturbée confirme un arrêt
+observé puis l'arrivée sous le nouveau propriétaire, avec les crédits
+cumulés. Annulation, manque de couverture et épuisement de navigation
+restent distincts. Les 36 tests Studio passent sous Windows et Linux
+x64, et les cinq nouvelles catégories passent sous ASan et UBSan Linux.
+Le scénario graphique rejoue l'arrivée sur appui après arrêt.
+
 ### Prochaine action
 
-Auditer le traitement des reçus mixtes au raccord et à l'arrêt.
-Vérifier que l'admission depuis le vol distingue une demande
-explicite d'une reprise sous les crédits existants, puis éprouver
-le raccord de même domaine sur le détour de T82.
+Archiver la qualification puis passer au lissage avant admission
+coordonnée.
