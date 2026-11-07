@@ -16,6 +16,7 @@
 #include <rgn/motion/yield.h>
 #include <rgn/navigation/navigation.h>
 #include <array>
+#include <bit>
 #include <charconv>
 #include <cstdio>
 #include <functional>
@@ -3038,6 +3039,203 @@ void compoundBody() {
             "sub-ULP separation stays indeterminate under the declared bound");
 }
 
+// Independent affine reference and monotone Cayley parameter. These fixture
+// controls are supplied by the host and are never built into the kernel.
+struct YawFixtureTrace final : MovementTrajectory, YawSweep {
+    explicit YawFixtureTrace(std::optional<MovementSupport> support) : support(support) {}
+
+    std::optional<MovementSupport> support;
+    SourceRevision version{308, 1};
+    YawChart chart{YawChart::opposite};
+    double initial{-1}, terminal{1};
+    bool covered{true};
+
+    double duration() const noexcept override {
+        return 1;
+    }
+    double height() const noexcept {
+        return support ? .125 : 3.;
+    }
+    static double longitudinal(double time) noexcept {
+        return std::fma(2, time, -1);
+    }
+    MovementState state(double time) const noexcept {
+        const auto parameter = std::lerp(initial, terminal, time);
+        return {{0, height(), longitudinal(time)},
+                {0, 0, 2},
+                support,
+                std::bit_cast<std::uint64_t>(parameter)};
+    }
+    MovementSampleResult sample(double time) override {
+        const auto pose = state(time);
+        return {MovementStatus::ready,
+                {pose.position, pose.velocity, {}, pose.hostState, MovementSampleContact{support}}};
+    }
+    MovementBoundsResult bounds(double begin, double end) override {
+        if (!(begin >= 0 && begin <= end && end <= duration()))
+            return {MovementStatus::invalidInput, {}};
+        using interval_detail::down;
+        using interval_detail::up;
+        return {MovementStatus::ready,
+                Aabb::fromCorners({0, height(), down(longitudinal(begin))},
+                                  {0, height(), up(longitudinal(end))})};
+    }
+    std::optional<YawRange> yawRange(double begin, double end) const noexcept override {
+        if (!covered || !(begin >= 0 && begin <= end && end <= duration()))
+            return {};
+        const auto first = std::lerp(initial, terminal, begin);
+        const auto last = std::lerp(initial, terminal, end);
+        return YawRange::fromCayley(std::min(first, last), std::max(first, last), chart);
+    }
+};
+
+struct YawFixtureModel final : MovementModel {
+    explicit YawFixtureModel(YawFixtureTrace& trace) : trace(trace) {}
+
+    YawFixtureTrace& trace;
+    SourceRevision revision() const noexcept override {
+        return trace.version;
+    }
+    MovementPrediction predict(const MovementRequest& request, Vec3, WorkContext&) const override {
+        if (request.duration != trace.duration() || request.initial != trace.state(0)
+            || request.terminal != trace.state(trace.duration()))
+            return {MovementStatus::unsupported, MovementRefusal::capability, {}};
+        return {MovementStatus::ready,
+                MovementRefusal::none,
+                {{},
+                 {},
+                 1,
+                 0,
+                 trace.support ? MovementContact::continuousSupport
+                               : MovementContact::endpointSupport}};
+    }
+    MovementSampleResult
+    sample(const MovementCandidate&, double time, WorkContext&) const override {
+        return trace.sample(time);
+    }
+    MovementBoundsResult
+    bounds(const MovementCandidate&, double begin, double end, WorkContext&) const override {
+        return trace.bounds(begin, end);
+    }
+};
+
+struct YawFixtureWorld final : BoxBodyWorld {
+    YawFixtureWorld(BoxBodyWorld world, const YawFixtureModel& model)
+        : BoxBodyWorld(std::move(world)), model(model) {}
+
+    const YawFixtureModel& model;
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& path,
+                               WorkContext& context) override {
+        if (candidate.modelRevision() != model.revision())
+            return answer(MovementStatus::unsupported, MovementRefusal::capability);
+        return validateBody(candidate, path, context, &model.trace);
+    }
+    MovementBodyCheck
+    validateActual(MovementBody actual, MovementTrajectory& path, WorkContext& context) override {
+        return validateActualBody(actual, path, context, &model.trace);
+    }
+};
+
+void orientedBodySweep(bool supported) {
+    constexpr MovementBody body{1};
+    const auto box = [](Vec3 low, Vec3 high) { return *Aabb::fromCorners(low, high); };
+    const std::array parts{box({-.125, -.125, -.125}, {.125, .125, .125}),
+                           box({.875, -.125, -.125}, {1.125, .125, .125})};
+    YawFixtureTrace trace(supported ? std::optional{MovementSupport{1}} : std::nullopt);
+    const YawFixtureModel model(trace);
+    YawFixtureWorld world(
+        BoxBodyWorld(
+            body, {307, 1}, {0, -8, 0}, BodyBoxes(parts, sizeof(parts)), false, trace.height(), 4),
+        model);
+    const auto obstacle = [&](double x, double z) {
+        const Vec3 center{x, trace.height(), z}, half{.0625, .0625, .0625};
+        return box(center - half, center + half);
+    };
+    world.obstacles = {obstacle(-1, 0)};
+    Memory memory;
+    WorkBudget work(credits);
+    WorkContext context{work, memory};
+    const auto actual = [&] { return world.validateActual(body, trace, context); };
+    const auto prepared = [&] {
+        const MovementRequest request{
+            trace.state(0), trace.state(trace.duration()), body, trace.duration()};
+        return prepareMovement(model, request, world, {4096, 1e-7, 1e-7}, work, memory);
+    };
+    // At +/-90 degrees the displaced box lies along Z; the -X obstacle
+    // can only be touched between the two individually free poses.
+    for (const auto time : {0., trace.duration()}) {
+        const auto pose = trace.yawRange(time, time);
+        const auto reference = trace.bounds(time, time);
+        require(pose && reference.bounds, "endpoint poses have complete bounds");
+        for (const auto& part : parts) {
+            const auto placed = pose->outer(*reference.bounds, part);
+            require(placed && !placed->overlaps(world.obstacles.front()),
+                    "both endpoint placements are separated from the obstacle");
+        }
+    }
+    require(actual().refusal == MovementRefusal::collision
+                && prepared().refusal == MovementRefusal::collision,
+            "preparation and actual sweep witness the mid-turn contact");
+
+    trace.chart = YawChart::direct;
+    ++trace.version.revision;
+    ++world.version.revision;
+    memory.peak = memory.live;
+    const auto before = work.used();
+    require(actual().status == MovementStatus::ready, "the opposite arc proves separation");
+    const auto orientedWork = work.used() - before;
+    const auto orientedPeak = memory.peak;
+    memory.peak = memory.live;
+    const auto fixedStart = work.used();
+    require(world.BoxBodyWorld::validateActual(body, trace, context).status
+                == MovementStatus::ready,
+            "fixed boxes clear the same obstacle");
+    const auto fixedWork = work.used() - fixedStart;
+    require(orientedWork > 0 && orientedPeak == 0 && memory.peak == 0
+                && prepared().status == MovementStatus::ready,
+            "the conclusive sweep uses no scratch allocation and prepares a candidate");
+    std::printf(
+        "yaw sweep support=%d fixed_work=%llu yaw_work=%llu shape_bytes=%zu sweep_peak=%zu\n",
+        supported,
+        static_cast<unsigned long long>(fixedWork),
+        static_cast<unsigned long long>(orientedWork),
+        world.shape.retainedBytes(),
+        orientedPeak);
+
+    WorkBudget shortWork(orientedWork - 1);
+    WorkContext shortContext{shortWork, memory};
+    require(world.validateActual(body, trace, shortContext).status == MovementStatus::workLimit,
+            "a short sweep grant refuses before completing the oriented check");
+
+    // This obstacle is inside the coarse independent translation/yaw
+    // bounds. Along the actual arc the offset center has z=p-sin(yaw),
+    // with |p-sin(yaw)| <= 1 and each local half-axis at most 1/8.
+    world.obstacles = {obstacle(.8, 1.375)};
+    ++world.version.revision;
+    memory.peak = memory.live;
+    require(actual().status == MovementStatus::ready && memory.peak > 0 && memory.live == 0,
+            "subdivision certifies a clear arc and releases its scratch");
+
+    trace.initial = trace.terminal = .5;
+    ++trace.version.revision;
+    world.obstacles = {obstacle(.6, -.8)};
+    ++world.version.revision;
+    require(actual().refusal == MovementRefusal::collision,
+            "the inner cube witnesses contact in a noncardinal pose");
+    trace.covered = false;
+    ++trace.version.revision;
+    ++world.version.revision;
+    const auto missing = actual();
+    require(missing.status == MovementStatus::unsupported
+                && missing.refusal == MovementRefusal::coverage
+                && prepared().refusal == MovementRefusal::coverage,
+            "a missing orientation interval cannot authorize either path");
+    require(!YawRange::fromCayley(-2, 0, YawChart::direct)
+                && !YawRange::fromCayley(1, -1, YawChart::opposite),
+            "invalid chart parameters cannot produce a bound");
+}
+
 struct MixedFixture {
     static constexpr MovementBody body{1};
     static constexpr SourceRevision authority{122, 1};
@@ -3334,6 +3532,10 @@ int main(int argc, char** argv) {
             resources();
         else if (category == "compound-body")
             compoundBody();
+        else if (category == "yaw-sweep-ground")
+            orientedBodySweep(true);
+        else if (category == "yaw-sweep-volume")
+            orientedBodySweep(false);
         else if (category == "mixed-journey")
             mixedJourney();
         else if (category == "mixed-interruption")

@@ -828,6 +828,16 @@ Rejouer `noncardinal`, `noncardinal-errors`, `regional-noncardinal`,
 et exécuter leurs consommateurs. Dans Studio, cibler
 `^rgn[.]studio-(force-regional-|force-mixed-|journey-journeys$)`.
 
+La première unité T61 ajoute `yaw-sweep-ground` et `yaw-sweep-volume`
+à `rgn.studio-force`. Construire aussi `rgn.studio-force-regional` et cibler
+`^rgn[.]studio-force-`. Rejouer les deux nouveaux cas, `compound-body`
+et `mixed-journey` avec `rgn.studio-force-sanitized` sous Linux.
+Reconstruire les cibles noyau `rgn.movement-contracts`,
+`rgn.journey-contracts`, `rgn.catalogue-contracts`, `rgn.profile-contracts`,
+`rgn.volume-movement-contracts` et `rgn.execution-contracts` et cibler
+`^rgn[.](movement-physical|journey-composition|catalogue-integration|profile-integration|volume-movement-routes|execution-journeys)$`
+pour vérifier les liens directs du monde de boîtes.
+
 T18e/D80 couvre le parcours physique dans un plan et le choix de passage
 selon l'empreinte. Cibler
 `^rgn[.](planar-movement-|ground-(generation|parameters)$|ground-levels-(relief|frame)$|joined-movement-(journey|frame)$|navigation-(journeys|snapshot-admission)$)`

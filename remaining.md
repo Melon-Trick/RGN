@@ -26,6 +26,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et intégration. Les [parcours composés Studio](docs/studio.md#studio-compound-journeys)
   qualifient la forme de scène, le changement de route Ground et Volume,
   l'édition, les quotas et l'affichage Windows pour des boîtes à orientation fixe.
+  Le [balayage en lacet T61](docs/studio.md#studio-yaw-box-sweep) qualifie
+  une borne continue de translation et de rotation sur support et en
+  volume. Le propriétaire physique et ses reçus restent à raccorder.
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
   qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.

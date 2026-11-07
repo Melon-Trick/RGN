@@ -34,6 +34,30 @@ d'admission et d'exécution.
 [Redon et al.](https://diglib.eg.org/items/13aac165-e652-4c78-a0a6-0b42305f0753) ·
 [Gilbert, Johnson et Keerthi](https://graphics.stanford.edu/courses/cs164-09-spring/Handouts/paper_GJKoriginal.pdf)
 
+### P02 — Partager le balayage continu des boîtes
+
+Le monde de boîtes accepte un encadrement de lacet fourni par
+l'hôte pour la même trajectoire et le même temps local. Deux
+cartes bornées de Cayley couvrent le lacet. Sur une carte, les
+projections se calculent par intervalles à partir des extrêmes
+et du maximum du cosinus. Le monde réutilise son découpage
+temporel, son index et le même budget. Une boîte extérieure
+séparée prouve le dégagement. Une boîte intérieure témoin prouve
+le contact, avec le cas cardinal exact et un cube inscrit pour
+une pose générale. L'absence de ces preuves donne un refus
+de couverture.
+
+La preuve par poses isolées laisserait un intervalle inconnu.
+Une distance convexe continue serait plus précise pour certaines
+configurations et demanderait un autre contrôle de convergence.
+L'encadrement des boîtes réutilise les contrats du monde de
+forces et borne le stockage en fonction de la profondeur.
+Le premier banc exerce les deux chemins de validation avec un
+modèle de test qui porte son propre état d'orientation.
+[Shuster](https://malcolmdshuster.com/Pub_1993h_J_Repsurv_scan.pdf) ·
+[Redon et al.](https://diglib.eg.org/items/13aac165-e652-4c78-a0a6-0b42305f0753) ·
+[Gottschalk et al.](https://techreports.cs.unc.edu/papers/96-013.pdf)
+
 ### Critères de fin
 
 1. Vérifier une trajectoire de translation et de rotation d'un corps
@@ -48,8 +72,13 @@ d'admission et d'exécution.
 
 ### Prochaine action
 
-Tracer le passage de la forme composée et de l'état d'orientation
-dans la génération, la validation et les reçus Studio. Identifier
-les enveloppes réutilisables, les endroits qui supposent des axes
-fixes, et préparer une scène dont le contact intermédiaire est
-vérifiable indépendamment.
+Le [banc géométrique](docs/studio.md#studio-yaw-box-sweep)
+qualifie le contact, le dégagement, la subdivision et la couverture
+sur support et en volume. Les 119 tests ciblés par OS et quatre
+cas ASan/UBSan passent.
+
+Raccorder le même encadrement à la phase du propriétaire ForceHost.
+Lier la loi d'orientation au programme validé, aux limites
+angulaires et à l'état intégré, puis vérifier le même angle dans
+l'observation et le reçu physique. Le banc doit exercer les commandes
+sur support et en volume.

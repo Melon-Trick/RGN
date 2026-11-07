@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "body_boxes.h"
+#include "yaw_boxes.h"
 #include "scene/box_index.h"
 #include <rgn/movement/movement.h>
 #include <cmath>
@@ -65,10 +66,13 @@ struct BoxBodyWorld : ForceWorld {
     validate(const MovementCandidate& c, MovementTrajectory& path, WorkContext& context) override {
         return validateBody(c, path, context);
     }
-    MovementBodyCheck
-    validateBody(const MovementCandidate& c, MovementTrajectory& path, WorkContext& context) {
-        if (c.request().body.value != body.value || c.request().initial.hostState != 0
-            || c.request().terminal.hostState != 0)
+    MovementBodyCheck validateBody(const MovementCandidate& c,
+                                   MovementTrajectory& path,
+                                   WorkContext& context,
+                                   const YawSweep* yaw = nullptr) {
+        if (c.request().body.value != body.value
+            || (!yaw
+                && (c.request().initial.hostState != 0 || c.request().terminal.hostState != 0)))
             return answer(MovementStatus::unsupported, MovementRefusal::capability);
         if (!kicks
             && (c.program().initialVelocityChange != Vec3{}
@@ -82,10 +86,18 @@ struct BoxBodyWorld : ForceWorld {
         if (c.program().contact == MovementContact::continuousSupport
             && (whole.bounds->minimum().y != plane || whole.bounds->maximum().y != plane))
             return answer(MovementStatus::refused, MovementRefusal::support);
-        return validateGeometry(path, *whole.bounds, context);
+        return validateGeometry(path, *whole.bounds, context, yaw);
     }
     MovementBodyCheck
     validateActual(MovementBody actual, MovementTrajectory& path, WorkContext& context) override {
+        return validateActualBody(actual, path, context);
+    }
+    // An oriented host supplies the orientation of the same requested or
+    // integrated trace. A missing angular bound is a coverage refusal.
+    MovementBodyCheck validateActualBody(MovementBody actual,
+                                         MovementTrajectory& path,
+                                         WorkContext& context,
+                                         const YawSweep* yaw = nullptr) {
         if (!context.work.consume(1))
             return answer(MovementStatus::workLimit);
         if (actual.value != body.value)
@@ -97,7 +109,7 @@ struct BoxBodyWorld : ForceWorld {
             return answer(whole.status);
         if (!whole.bounds)
             return answer(MovementStatus::invalidInput);
-        return validateGeometry(path, *whole.bounds, context);
+        return validateGeometry(path, *whole.bounds, context, yaw);
     }
 
 private:
@@ -126,11 +138,18 @@ private:
     // parts, B obstacles and depth D, O(2^D * P * (B+1)) work and O(D) scratch
     // worst case, excluding trajectory callbacks/allocator. A conclusive first
     // interval needs no allocation. Each interval, part and tested pair is charged.
-    MovementBodyCheck
-    validateGeometry(MovementTrajectory& path, const Aabb& whole, WorkContext& context) {
-        if (solids().empty())
-            return answer(outerBodyBox(whole, shape.envelope()) ? MovementStatus::ready
-                                                                : MovementStatus::numericRange);
+    MovementBodyCheck validateGeometry(MovementTrajectory& path,
+                                       const Aabb& whole,
+                                       WorkContext& context,
+                                       const YawSweep* yaw) {
+        if (solids().empty()) {
+            const auto rotation = yaw ? yaw->yawRange(0, path.duration()) : std::nullopt;
+            if (yaw && !rotation)
+                return answer(MovementStatus::unsupported, MovementRefusal::coverage);
+            const auto envelope = rotation ? rotation->outer(whole, shape.envelope())
+                                           : outerBodyBox(whole, shape.envelope());
+            return answer(envelope ? MovementStatus::ready : MovementStatus::numericRange);
+        }
         struct Interval {
             double begin, end;
             unsigned depth;
@@ -138,7 +157,7 @@ private:
         std::pmr::vector<Interval> pending(&context.memory);
         Interval interval{0, path.duration(), 0};
         auto bound = MovementBoundsResult{MovementStatus::ready, whole};
-        const bool stationary = whole.minimum() == whole.maximum();
+        const bool stationary = !yaw && whole.minimum() == whole.maximum();
         bool unproven = false;
         for (;;) {
             if (!context.work.consume(1))
@@ -147,11 +166,15 @@ private:
                 return answer(bound.status);
             if (!bound.bounds)
                 return answer(MovementStatus::invalidInput);
+            const auto rotation = yaw ? yaw->yawRange(interval.begin, interval.end) : std::nullopt;
+            if (yaw && !rotation)
+                return answer(MovementStatus::unsupported, MovementRefusal::coverage);
             bool uncertain = false;
             for (const auto& part : shape.parts()) {
                 if (!context.work.consume(1))
                     return answer(MovementStatus::workLimit);
-                const auto swept = outerBodyBox(*bound.bounds, part);
+                const auto swept = rotation ? rotation->outer(*bound.bounds, part)
+                                            : outerBodyBox(*bound.bounds, part);
                 if (!swept)
                     return answer(MovementStatus::numericRange);
                 const auto overlap = overlapsObstacle(*swept, context);
@@ -169,10 +192,14 @@ private:
                     return answer(instant.status);
                 if (!instant.bounds)
                     return answer(MovementStatus::invalidInput);
+                const auto pose = yaw ? yaw->yawRange(middle, middle) : std::nullopt;
+                if (yaw && !pose)
+                    return answer(MovementStatus::unsupported, MovementRefusal::coverage);
                 for (const auto& part : shape.parts()) {
                     if (!context.work.consume(1))
                         return answer(MovementStatus::workLimit);
-                    const auto witness = innerBodyBox(*instant.bounds, part);
+                    const auto witness = pose ? pose->inner(*instant.bounds, part)
+                                              : innerBodyBox(*instant.bounds, part);
                     if (!witness)
                         continue;
                     const auto overlap = overlapsObstacle(*witness, context);

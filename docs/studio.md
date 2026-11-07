@@ -1020,6 +1020,52 @@ passent sur Windows et Linux. Quatre cas Studio passent aussi sous
 ASan/UBSan. Le formatage et le nommage des huit unités modifiées
 passent. Voir la [portée reproductible](../tools/test/DEVELOPMENT.md).
 
+<a id="studio-yaw-box-sweep"></a>
+
+### Balayage continu de boîtes en lacet — première unité T61
+
+Le modèle et l'intégrateur hôtes peuvent fournir à la validation une
+borne de lacet sur le même intervalle que la position de référence.
+Le monde de boîtes réutilise son index et sa subdivision. Deux cartes
+de Cayley bornées couvrent le lacet autour de l'axe vertical.
+Une carte fixe représente un demi-tour autour de son cap de référence.
+Le cosinus et le sinus sont encadrés par des opérations dirigées et
+deux évaluations d'extrémités. Le contact au sol conserve la même
+hauteur de référence.
+
+Une projection extérieure séparée établit le dégagement. Pour
+établir un contact, le test à un instant utilise une boîte exacte aux
+poses cardinales ou une boîte inscrite centrée sur la partie orientée.
+Si le témoin reste indécidable à la profondeur demandée, le monde
+renvoie un refus de couverture. Les poses seules laisseraient les
+intervalles entre elles à prouver. Une preuve de distance convexe
+pourrait résoudre des configurations que l'enveloppe refuse.
+[Shuster](https://malcolmdshuster.com/Pub_1993h_J_Repsurv_scan.pdf) ·
+[Gottschalk et al.](https://techreports.cs.unc.edu/papers/96-013.pdf) ·
+[Redon et al.](https://diglib.eg.org/items/13aac165-e652-4c78-a0a6-0b42305f0753)
+
+Pour P parties, B obstacles et profondeur D, le parcours coûte au
+pire O(2^D × P × (B + 1)) et O(D) espace temporaire, hors callbacks
+et index. La borne angulaire est calculée une fois par intervalle,
+avec O(1) travail et espace. Sur la scène de référence, le premier
+intervalle coûte 6 crédits en translation et 6 avec lacet, avec
+0 octet de scratch dans les deux cas. Les deux boîtes partagent
+96 octets de données de forme. Le cas résolu par subdivision
+libère son tampon à la fin du contrôle.
+
+Les bancs Ground et Volume exercent la préparation via un modèle
+hôte et la validation d'une trace physique fournie. Ils établissent
+le contact d'une boîte déportée entre deux poses libres, le
+dégagement d'un autre arc, la subdivision, un témoin à une pose
+non cardinale et les refus de couverture ou de crédit. Le raccord
+de l'état angulaire à la commande et au reçu ForceHost reste à
+qualifier dans T61.
+
+Les 113 tests de forces Studio et les six régressions natives ciblées
+passent sur Windows et Linux. Quatre cas Studio passent sous
+ASan/UBSan. Les quatre fichiers C++ modifiés passent les contrôles
+de format et de nommage. [Périmètre des tests](../tools/test/DEVELOPMENT.md)
+
 <a id="studio-compound-journeys"></a>
 
 ## Corps composés dans les parcours natifs — T18b/D76

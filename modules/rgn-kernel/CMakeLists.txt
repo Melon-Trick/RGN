@@ -580,11 +580,12 @@ if(BUILD_TESTING)
     set(studioForceRoot "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
     set(studioForceSources ../rgn-studio/src/scene/box_index.cpp
         ../rgn-studio/src/simulation/player_input.cpp
-        ../rgn-studio/src/simulation/force_player_input.cpp)
-    set(studioForceTests coordination-group coordination-permits execution movement-graph
+        ../rgn-studio/src/simulation/force_player_input.cpp
+        ../rgn-studio/src/simulation/yaw_boxes.cpp)
+    set(studioForceTests catalogue coordination-group coordination-permits execution journey movement movement-graph
         navigation navigation-following navigation-session navigation-smoothing neighbor
-        path-following phase phase-policy sequence smoothing steering steering-execution
-        steering-range steering-realization)
+        path-following phase phase-policy profile sequence smoothing steering steering-execution
+        steering-range steering-realization volume-movement)
     add_library(rgn.test-studio-force STATIC ${studioForceSources})
     target_include_directories(rgn.test-studio-force PRIVATE "${studioForceRoot}")
     target_link_libraries(rgn.test-studio-force PRIVATE RGN::Kernel)
