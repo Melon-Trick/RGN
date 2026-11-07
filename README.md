@@ -169,6 +169,9 @@ Le [scénario Volume d'attente](docs/studio.md#studio-regional-availability)
 rend ses fenêtres pendant l'arrêt et reprend après la publication du détail.
 Le [parcours glissant à deux corps](docs/studio.md#studio-rolling-regional-detail)
 exerce la même attente entre passages au sol et en vol.
+[Les créneaux partiels](docs/studio.md#studio-regional-partial-course)
+font traverser un sous-groupe pendant que les autres corps tiennent
+leur pose dans leur tuile courante.
 Les fenêtres et le détail sont rendus après les reçus, sous un plafond commun.
 Les mesures séparent la résidence des crédits de construction, dont la
 croissance sur des scènes plus grandes reste à traiter.

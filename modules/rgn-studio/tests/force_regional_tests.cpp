@@ -1838,36 +1838,50 @@ rgn::studio::RegionalPassageReport jointCourse(rgn::studio::SceneDomain domain,
 
 enum class TripleCourse {
     parallel,
+    partial,
     quota,
     conflict
 };
 
 rgn::studio::RegionalPassageReport
-tripleCourse(std::size_t passages, TripleCourse mode, std::optional<std::size_t> windowLimit = {}) {
+tripleCourse(std::size_t passages,
+             TripleCourse mode,
+             std::optional<std::size_t> windowLimit = {},
+             rgn::studio::SceneDomain domain = rgn::studio::SceneDomain::volume) {
     using namespace rgn::studio;
     auto& memory = *std::pmr::new_delete_resource();
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;
-    auto demo = regionalPassageSettings(SceneDomain::volume, true);
+    auto demo = regionalPassageSettings(domain, true);
     demo.passages = passages;
-    // Both endpoints of the first leg lie in one free leaf. On the second
-    // leg the third body transfers between regions at the same physical pose.
-    // The conflict case uses the first lane so its frontier conflicts with
-    // an actual candidate, while both bodies start separately.
-    const Vec3 spawn{1, 4, mode == TripleCourse::conflict ? demo.lanes.front().spawn.z : 10};
+    const bool partial = mode == TripleCourse::partial;
+    // In the parallel Volume case both endpoints of the first leg are in
+    // one free leaf, and the third body transfers at constant pose. The
+    // conflict and partial cases put it in the first lane with separate
+    // resting poses but conflicting trajectories in a common slot.
+    const Vec3 spawn =
+        domain == SceneDomain::ground
+            ? Vec3{0.5, 0, demo.lanes.front().spawn.z}
+            : Vec3{1,
+                   4,
+                   partial || mode == TripleCourse::conflict ? demo.lanes.front().spawn.z : 10};
     const auto goal = spawn + demo.passageStride;
+    const auto conflictFrontier =
+        domain == SceneDomain::ground ? Vec3{2.25, 0, spawn.z} : demo.lanes.front().frontier;
     demo.lanes.push_back(
-        {spawn, mode == TripleCourse::conflict ? demo.lanes.front().frontier : goal, goal});
+        {spawn, partial || mode == TripleCourse::conflict ? conflictFrontier : goal, goal});
     if (windowLimit)
         demo.maximumJointBytes = *windowLimit;
-    const PreviewScene scene(regionalCoursePreview(SceneDomain::volume, demo),
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
                              {ground, volume},
                              {1, 1},
                              memory,
                              PreviewNavigation::regional);
     auto options = defaultCoordinationSettings();
     options.simultaneous = true;
-    options.maximumSlots = 1;
+    options.maximumSlots = partial ? 2 : 1;
+    if (partial)
+        options.subgroups = {{0b011}};
     options.population.horizon = demo.phaseDuration;
     options.neighbors.maximumActors = options.neighbors.maximumLeafActors = demo.lanes.size();
     options.separation.maximumMembers = demo.lanes.size();
@@ -1876,7 +1890,7 @@ tripleCourse(std::size_t passages, TripleCourse mode, std::optional<std::size_t>
     require(journey.memberCount() == demo.lanes.size()
                 && !journey.memberObservation(journey.memberCount()),
             "observations are available for exactly the configured members");
-    bool pending{}, held{};
+    bool pending{}, held{}, heldAfterTransfer{};
     const auto frameLimit =
         static_cast<std::size_t>((4 * demo.phaseDuration / demo.physicalStep + 16) * passages);
     for (std::size_t frame = 0; frame < frameLimit; ++frame) {
@@ -1897,20 +1911,25 @@ tripleCourse(std::size_t passages, TripleCourse mode, std::optional<std::size_t>
                         && report.transfers == demo.lanes.size() * demo.faultPassage,
                     "a deferred receipt preserves all outgoing windows and detail");
         }
-        const auto secondLegStart = (2 * before.completedPassages + 1) * demo.phaseDuration;
-        if (lastBefore.time >= secondLegStart && last.time > lastBefore.time
-            && before.completedPassages == report.completedPassages) {
-            require(last.state == lastBefore.state
-                        && report.observations[0].state.position
-                               != before.observations[0].state.position,
-                    "the third body holds while the first physically advances");
-            held = true;
+        if (last.time > lastBefore.time) {
+            const auto elapsed =
+                lastBefore.time - (partial ? 4 : 2) * before.completedPassages * demo.phaseDuration;
+            if (partial && elapsed >= 2 * demo.phaseDuration) {
+                for (std::size_t member = 0; member < before.observations.size(); ++member)
+                    require(report.observations[member].state == before.observations[member].state,
+                            "the first two bodies hold in the arrival tile");
+                heldAfterTransfer = heldAfterTransfer || last.state != lastBefore.state;
+            } else if (partial || elapsed >= demo.phaseDuration) {
+                require(last.state == lastBefore.state,
+                        "the third body holds while the first wave advances");
+                held = held || report.observations[0].state != before.observations[0].state;
+            }
         }
         if (journey.finished() || report.phase == JourneyPhase::failed)
             break;
     }
     const auto report = journey.passageReport();
-    if (mode != TripleCourse::parallel) {
+    if (!partial && mode != TripleCourse::parallel) {
         const auto status =
             mode == TripleCourse::quota ? MovementStatus::memoryLimit : MovementStatus::unsupported;
         require(report.phase == JourneyPhase::failed && report.problem.movement == status
@@ -1933,8 +1952,9 @@ tripleCourse(std::size_t passages, TripleCourse mode, std::optional<std::size_t>
                      unsigned(report.problem.refusal),
                      report.completedPassages);
     require(journey.finished() && held && pending && report.unknownReceipts == 1
+                && (!partial || heldAfterTransfer)
                 && report.transfers == demo.lanes.size() * passages
-                && report.simultaneousPassages == passages && !report.protectedHold
+                && report.simultaneousPassages == (partial ? 0 : passages) && !report.protectedHold
                 && !report.regionalBytes,
             "finish every triple passage and release all leases");
     for (std::size_t member = 0; member < journey.memberCount(); ++member) {
@@ -1946,7 +1966,9 @@ tripleCourse(std::size_t passages, TripleCourse mode, std::optional<std::size_t>
                 "observe the final destination of every member");
     }
     std::printf(
-        "triple course passages=%zu windows=%zu detail=%zu regional=%zu summaries=%zu builds=%zu nav=%llu host=%llu\n",
+        "triple course domain=%u partial=%d passages=%zu windows=%zu detail=%zu regional=%zu summaries=%zu builds=%zu nav=%llu host=%llu\n",
+        unsigned(domain),
+        partial,
         passages,
         report.peakResidentBytes,
         report.peakDetailBytes,
@@ -1974,6 +1996,18 @@ void compareTripleCourses() {
     require(quota.peakResidentBytes > 0 && quota.peakResidentBytes <= pair.peakResidentBytes,
             "the pair-sized quota refuses during bounded preparation");
     tripleCourse(2, TripleCourse::conflict);
+}
+
+void comparePartialCourses() {
+    const auto shorter = tripleCourse(2, TripleCourse::partial);
+    const auto longer = tripleCourse(8, TripleCourse::partial);
+    require(shorter.peakResidentBytes == longer.peakResidentBytes
+                && shorter.peakDetailBytes == longer.peakDetailBytes
+                && shorter.peakRegionalBytes == longer.peakRegionalBytes
+                && shorter.detailBuilds == 3 && longer.detailBuilds == 9
+                && shorter.routeBytes < longer.routeBytes,
+            "a partial schedule keeps the same two-tile cap over the longer course");
+    tripleCourse(2, TripleCourse::partial, {}, rgn::studio::SceneDomain::ground);
 }
 
 void compareJointCourses(rgn::studio::SceneDomain domain) {
@@ -2855,6 +2889,8 @@ int main(int argc, char** argv) {
             (void)jointCourse(rgn::studio::SceneDomain::ground, 2, true, true);
         else if (name == "joint-course-triple")
             compareTripleCourses();
+        else if (name == "joint-course-partial")
+            comparePartialCourses();
         else if (name == "joint-brake-ground")
             jointBrakeCourse(rgn::studio::SceneDomain::ground);
         else if (name == "joint-brake-volume")

@@ -1467,11 +1467,11 @@ Pour T56, garder le filtre Studio de T47. Exécuter
 Rejouer ces trois catégories ainsi que `ground-crossing`
 et `recovery-ground` sous ASan/UBSan Linux.
 
-Pour le pilote et la frontière physique T57, reconstruire
-`rgn.studio-force-regional` et cibler
-`^rgn[.]studio-force-regional-`. Rejouer
-`joint-course-triple`, `bound-regional-group`, `joint-course-volume`,
-`joint-brake-ground` et `paired-refusals` dans
+Pour T57, reconstruire `rgn.studio-force-regional`,
+`rgn.studio-coordinated` et `rgn.studio-force`. Cibler
+`^rgn[.]studio-(force-regional-|coordinated-|force-(stopping|validity|resources|mixed-interruption|mixed-refusals)$)`.
+Rejouer `joint-course-partial`, `joint-course-triple`, `bound-regional-group`,
+`joint-course-volume`, `joint-brake-ground` et `paired-refusals` dans
 `rgn.studio-force_regional-sanitized` sous Linux.
 
 Pour T50, garder le filtre et les cibles Studio de T47.

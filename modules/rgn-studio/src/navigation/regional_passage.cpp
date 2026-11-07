@@ -9,6 +9,7 @@
 #include <rgn/planning/coordination_schedule.h>
 #include <rgn/navigation/regional_route.h>
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <deque>
 #include <limits>
@@ -34,7 +35,7 @@ using Observations = std::pmr::vector<MovementObservation>;
 constexpr std::uint64_t
 bodyIdentity(std::size_t body, std::uint64_t pairBase, std::uint64_t kind) noexcept {
     constexpr auto groupBase = std::uint64_t{1} << 63;
-    constexpr std::uint64_t identitiesPerMember = 5;
+    constexpr std::uint64_t identitiesPerMember = 6;
     return body < pairMembers ? pairBase + body
                               : groupBase + (body - pairMembers) * identitiesPerMember + kind;
 }
@@ -231,6 +232,7 @@ struct Actor {
     PassageRegions regions;
     ForceHost host;
     std::optional<MovementExecution> route, hold;
+    std::shared_ptr<const navigation_detail::PassageDetail> holdDetail;
     std::unique_ptr<NavigationPlan> successor;
     std::array<std::optional<MovementCandidate>, legsPerBody> candidates;
     PassageRoute topology;
@@ -312,13 +314,15 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
           receiptWork(stopReceiptWork(members)), physical{physics, memory}, scratch(&memory),
           observations(members, &memory), neighborInputs(&memory), proposals(members, &memory),
           commands(&memory), engagements(&memory), arrivals(members, &memory),
-          guides(members, &memory), jointReceipts(members, &memory) {
+          guides(members, &memory), jointReceipts(members, &memory), calendarLegs(members, &memory),
+          waves(&memory) {
         const auto& settings = this->options;
         if (scene.definition().domain == SceneDomain::mixed || scene.definition().origin != Vec3{}
             || !model || !settings.maximumSlots
             || settings.population.horizon < this->demo.phaseDuration
-            || !settings.additionalMembers.empty() || !settings.subgroups.empty()
-            || settings.maximumAutomaticSubgroups
+            || !settings.additionalMembers.empty()
+            || (members == pairMembers
+                && (!settings.subgroups.empty() || settings.maximumAutomaticSubgroups))
             || (settings.simultaneous && delivery != RegionalPassageDelivery::normal
                 && delivery != RegionalPassageDelivery::unknownOnce
                 && delivery != RegionalPassageDelivery::closeJointPort
@@ -331,6 +335,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
         neighborInputs.reserve(members);
         commands.reserve(members);
         engagements.reserve(members);
+        waves.reserve(members);
         // Actor contains references to its own world and coverage. Append
         // stable deque elements once, with O(G) storage under the host resource.
         for (std::size_t member = 0; member < members; ++member) {
@@ -344,8 +349,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
         return actors.front().world.revision();
     }
     Status exhaustionStatus() const noexcept override {
-        // The joint group currently proves only a full wave. Its rejection
-        // cannot prove that no serial or partial wave could pass.
+        // The host proposes a bounded subset of possible schedules.
         return members == pairMembers ? Status::ready : Status::unsupported;
     }
     std::span<MovementObservation> observe() {
@@ -427,15 +431,28 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
                                context.work,
                                context.memory);
     }
+    // O(1) lookup and envelope test. The shared lease adds no tile allocation.
+    std::shared_ptr<const navigation_detail::PassageDetail>
+    holdTile(std::size_t member, const MovementState& state, bool crossed) const noexcept {
+        auto tile = regions.borrowResident(regions.detailRevision(crossing + crossed));
+        const auto position = Aabb::fromCorners(state.position, state.position);
+        const auto box =
+            position ? outerBodyBox(*position, actors[member].world.physics.shape.envelope())
+                     : std::nullopt;
+        if (!tile || !box || tile->bounds.classify(box->minimum()) != PointRelation::inside
+            || tile->bounds.classify(box->maximum()) != PointRelation::inside)
+            return {};
+        return tile;
+    }
     CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
-        const auto member = slot.movingMember();
         const auto indices = std::views::iota(std::size_t{0}, members);
         const bool joint =
             std::ranges::all_of(indices, [&](auto index) { return slot.moves(index); });
-        if (members > pairMembers && !joint)
-            return {Status::ready, false};
-        if (!member && !joint)
+        if (slot.holds())
             return {Status::ready, false}; // This closed, static scene has no timed wait goals.
+        if (!joint && members > pairMembers && delivery == RegionalPassageDelivery::closeJointPort
+            && crossing == demo.faultPassage)
+            return {Status::ready, false}; // Early-stop recovery requires a full wave here.
         // The stopped-departure proof binds the displaced body's exact
         // version. Resume it first, before it could receive a new hold.
         if (restarting()) {
@@ -445,17 +462,28 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
                 return {Status::ready, false};
         }
         auto before = observe();
-        std::optional<MovementCandidate> held;
-        if (member) {
-            const auto peer = 1 - *member;
-            if (slot.progress[peer])
-                before[peer].state = actors[peer].candidates.back()->request().terminal;
-            auto hold = holdFor(peer, before[peer], demo.phaseDuration, context);
+        // At most one checked hold per inactive member, reused across both
+        // phases. O(G) scratch and hold preparations under the search grant.
+        std::pmr::vector<std::optional<MovementCandidate>> holds(&context.memory);
+        if (!joint)
+            holds.resize(members);
+        for (std::size_t i = 0; i < members; ++i) {
+            if (slot.moves(i))
+                continue;
+            if (slot.progress[i] && !actors[i].passageFinished)
+                before[i].state = actors[i].candidates.back()->request().terminal;
+            if (members > pairMembers) {
+                if (!context.work.consume(1))
+                    return {Status::workLimit, false};
+                if (!holdTile(i, before[i].state, slot.progress[i] || actors[i].passageFinished))
+                    return {Status::ready, false};
+            }
+            auto hold = holdFor(i, before[i], demo.phaseDuration, context);
             if (!hold.candidate)
                 return {hold.status == MovementStatus::refused ? Status::ready
                                                                : proofFailure(hold.status),
                         false};
-            held = std::move(hold.candidate);
+            holds[i] = std::move(hold.candidate);
         }
         // Two legs per member. O(G) temporary records under the search
         // allocator; continuous verification keeps its own bounded scratch.
@@ -468,7 +496,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
             phases.clear();
             traces.clear();
             for (std::size_t i = 0; i < members; ++i) {
-                candidates[i] = slot.moves(i) ? &*actors[i].candidates[leg] : &*held;
+                candidates[i] = slot.moves(i) ? &*actors[i].candidates[leg] : &*holds[i];
                 before[i].state = candidates[i]->request().initial;
                 before[i].time = slot.begin + demo.phaseDuration * leg;
             }
@@ -508,6 +536,14 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     bool validateSlotStart();
     void startSlot();
     ExecutionProblem prepareJointCommands(std::span<const MovementObservation>);
+    ExecutionProblem prepareWaveHolds(std::size_t leg);
+    bool waveMoves(std::size_t member) const noexcept {
+        return members == pairMembers || (waves[currentSlot] & (std::uint64_t{1} << member));
+    }
+    MovementExecution& waveExecution(std::size_t member) noexcept {
+        auto& actor = actors[member];
+        return waveMoves(member) ? *actor.route : *actor.hold;
+    }
     void stepJoint();
     void rejectJoint(ExecutionProblem);
     void settleJointTransfer();
@@ -570,6 +606,10 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     std::pmr::vector<std::array<PredictionSegment, legsPerBody>> guides;
     std::optional<ExecutionReceiptStatus> lastTransfer, lastStop;
     std::pmr::vector<ExecutionReceipt> jointReceipts;
+    std::pmr::vector<std::uint64_t> calendarLegs;
+    std::optional<CoordinationSchedule> calendar;
+    std::unique_ptr<SearchQuery> calendarQuery;
+    std::pmr::vector<std::uint64_t> waves;
     bool pendingJointReceipts{};
     std::optional<std::size_t> closedMember;
     std::optional<Observations> recoveryStops;
@@ -722,7 +762,7 @@ void RegionalPassage::Run::planPassage() {
             actors[*closedMember].topology.invalidate();
         phase = JourneyPhase::executing;
         stage = Stage::start;
-    } else
+    } else if (phase == JourneyPhase::failed)
         discardPlans();
 }
 
@@ -738,10 +778,13 @@ void RegionalPassage::Run::planItineraries() {
 
 void RegionalPassage::Run::discardPlans() noexcept {
     refinement.reset();
+    calendarQuery.reset();
+    calendar.reset();
     for (auto& actor : actors) {
-        actor.route.reset(); // Only called before either planned route owns a body.
+        actor.route.reset(); // No planned route owns a body at this boundary.
         actor.successor.reset();
         actor.hold.reset();
+        actor.holdDetail.reset();
         actor.search.reset();
         actor.candidates = {};
     }
@@ -855,32 +898,40 @@ bool RegionalPassage::Run::stageSuccessors() {
 }
 
 bool RegionalPassage::Run::planCalendar() {
-    std::pmr::vector<std::uint64_t> slotsPerMember(members, &memory);
-    for (std::size_t member = 0; member < members; ++member)
-        slotsPerMember[member] = !actors[member].passageFinished;
-    auto calendar = CoordinationSchedule::build(*this,
-                                                slotsPerMember,
-                                                {actors.front().host.snapshot().time,
-                                                 legsPerBody * demo.phaseDuration,
-                                                 profile.execution.timeTolerance,
-                                                 members,
-                                                 options.maximumSlots,
-                                                 options.simultaneous},
-                                                {108, passageEpoch() + 1},
-                                                navigation);
-    if (!calendar.schedule) {
-        refuse(navigation.exhausted() ? MovementStatus::workLimit
-                                      : MovementStatus::invalidSettings);
-        return false;
+    if (!calendarQuery) {
+        for (std::size_t member = 0; member < members; ++member)
+            calendarLegs[member] = !actors[member].passageFinished;
+        auto built = CoordinationSchedule::build(*this,
+                                                 calendarLegs,
+                                                 {actors.front().host.snapshot().time,
+                                                  legsPerBody * demo.phaseDuration,
+                                                  profile.execution.timeTolerance,
+                                                  members,
+                                                  options.maximumSlots,
+                                                  options.simultaneous,
+                                                  false,
+                                                  options.subgroups,
+                                                  options.maximumAutomaticSubgroups},
+                                                 {108, passageEpoch() + 1},
+                                                 navigation);
+        if (!built.schedule) {
+            refuse(navigation.exhausted() ? MovementStatus::workLimit
+                                          : MovementStatus::invalidSettings);
+            return false;
+        }
+        calendar.emplace(std::move(*built.schedule));
+        SearchRegistry registry;
+        auto query = registry.create(
+            profile.strategy, *calendar, {0}, navigation, profile.searchLimits, memory);
+        if (!query.query) {
+            refuse(navigation.exhausted() ? MovementStatus::workLimit : MovementStatus::refused);
+            return false;
+        }
+        calendarQuery = std::move(query.query);
     }
-    SearchRegistry registry;
-    auto query = registry.create(
-        profile.strategy, *calendar.schedule, {0}, navigation, profile.searchLimits, memory);
-    if (!query.query) {
-        refuse(navigation.exhausted() ? MovementStatus::workLimit : MovementStatus::refused);
+    const auto report = calendarQuery->advance(profile.searchExpansionsPerTick);
+    if (report.status == SearchStatus::inProgress)
         return false;
-    }
-    const auto report = query.query->advance(profile.searchExpansionsPerTick);
     std::pmr::vector<SearchPathStep> storage(members + 1, &memory);
     if (report.status != SearchStatus::found || report.pathSize < 2
         || report.pathSize > storage.size()) {
@@ -891,23 +942,33 @@ bool RegionalPassage::Run::planCalendar() {
         return false;
     }
     auto path = std::span(storage).first(report.pathSize);
-    if (query.query->copyPath(path) != SearchCopyStatus::copied) {
+    if (calendarQuery->copyPath(path) != SearchCopyStatus::copied) {
         refuse(navigation.exhausted() ? MovementStatus::workLimit : MovementStatus::stale);
         return false;
     }
     std::pmr::vector<std::uint64_t> progress(members, &memory);
+    waves.clear();
     for (std::size_t i = 0; i + 1 < path.size(); ++i) {
-        const auto slot = calendar.schedule->readSlot(report, path, i, progress, navigation);
+        const auto slot = calendar->readSlot(report, path, i, progress, navigation);
         if (!slot.slot || slot.slot->holds()) {
             refuse(navigation.exhausted() ? MovementStatus::workLimit
                                           : MovementStatus::invalidInput);
             return false;
         }
-        if (!slot.slot->movingMember())
+        if (members > pairMembers) {
+            std::uint64_t moving{};
+            for (std::size_t member = 0; member < members; ++member)
+                if (slot.slot->moves(member))
+                    moving |= std::uint64_t{1} << member;
+            waves.push_back(moving);
+            jointSlot = true;
+        } else if (!slot.slot->movingMember())
             jointSlot = true;
         else if (i < order.size())
             order[i] = slot.slot->movingMember();
     }
+    calendarQuery.reset();
+    calendar.reset();
     if (!jointSlot && delivery == RegionalPassageDelivery::closeJointPort
         && crossing == demo.faultPassage) {
         refuse(MovementStatus::unsupported);
@@ -1015,7 +1076,7 @@ void RegionalPassage::Run::startSlot() {
 
 void RegionalPassage::Run::settleJointTransfer() {
     for (std::size_t member = 0; member < members; ++member) {
-        const auto result = actors[member].route->acknowledge(jointReceipts[member]);
+        const auto result = waveExecution(member).acknowledge(jointReceipts[member]);
         if (result.event != ExecutionEvent::began) {
             fail(result.report.problem);
             return;
@@ -1023,7 +1084,9 @@ void RegionalPassage::Run::settleJointTransfer() {
     }
     pendingJointReceipts = false;
     lastTransfer = ExecutionReceiptStatus::applied;
-    transfers += members;
+    transfers += members == pairMembers
+                     ? members
+                     : static_cast<std::size_t>(std::popcount(waves[currentSlot]));
     stage = Stage::traverse;
 }
 
@@ -1041,11 +1104,46 @@ void RegionalPassage::Run::rejectJoint(ExecutionProblem issue) {
     fail(issue);
 }
 
+ExecutionProblem RegionalPassage::Run::prepareWaveHolds(std::size_t leg) {
+    WorkContext context{navigation, memory};
+    for (std::size_t member = 0; member < members; ++member) {
+        if (waveMoves(member))
+            continue;
+        auto& actor = actors[member];
+        const auto before = actor.host.snapshot();
+        if (!navigation.consume(1))
+            return failed(MovementStatus::workLimit);
+        if (before.owner || before.state.velocity != Vec3{})
+            return {ExecutionIssue::staleObservation};
+        if (leg == 0) {
+            // A hold owns a shared lease only on its current tile. O(1)
+            // lookup and retained reference per inactive member, under the
+            // same tile quota. The complete host sweep is charged separately.
+            actor.holdDetail = holdTile(member, before.state, actor.passageFinished);
+            if (!actor.holdDetail)
+                return failed(MovementStatus::missingData, MovementRefusal::coverage);
+        }
+        const auto hold = holdFor(member, before, demo.phaseDuration, context);
+        if (!hold.candidate)
+            return failed(hold.status, hold.refusal);
+        actor.hold.emplace(
+            model,
+            *hold.candidate,
+            actor.world,
+            profile.execution,
+            SourceRevision{bodyIdentity(member, 109, 5),
+                           (passageEpoch() * members + currentSlot) * legsPerBody + leg + 1},
+            navigation,
+            memory);
+    }
+    return {};
+}
+
 ExecutionProblem
 RegionalPassage::Run::prepareJointCommands(std::span<const MovementObservation> before) {
     commands.clear();
     for (std::size_t member = 0; member < members; ++member) {
-        auto proposal = actors[member].route->propose(before[member], demo.physicalStep);
+        auto proposal = waveExecution(member).propose(before[member], demo.physicalStep);
         if (!proposal.command)
             return proposal.update.report.problem;
         proposals[member] = std::move(proposal.command);
@@ -1088,11 +1186,21 @@ void RegionalPassage::Run::stepJoint() {
             refuse(bound);
             return;
         }
-        for (std::size_t member = 0; member < members; ++member)
+        for (std::size_t member = 0; member < members; ++member) {
+            if (!waveMoves(member))
+                continue;
             if (const auto issue = offerPort(member); issue.issue != ExecutionIssue::none) {
                 rejectJoint(issue);
                 return;
             }
+        }
+    }
+    if (stage == Stage::start || stage == Stage::transfer) {
+        const auto issue = prepareWaveHolds(stage == Stage::start ? 0 : 1);
+        if (issue.issue != ExecutionIssue::none) {
+            rejectJoint(issue);
+            return;
+        }
     }
 
     // Reserve the receipt reads before committing any effects. Commands and
@@ -1133,8 +1241,9 @@ void RegionalPassage::Run::stepJoint() {
     }
     if (stage == Stage::transfer) {
         pendingJointReceipts = true;
-        if (delivery == RegionalPassageDelivery::unknownOnce && crossing == demo.faultPassage) {
-            const auto delayed = members > pairMembers ? members - 1 : 0;
+        if (delivery == RegionalPassageDelivery::unknownOnce && crossing == demo.faultPassage
+            && !unknownReceipts) {
+            const auto delayed = members > pairMembers ? std::bit_width(waves[currentSlot]) - 1 : 0;
             const auto& command = commands[delayed].command;
             const auto pending = actors[delayed].route->acknowledge(
                 {command.execution(), command.sequence(), ExecutionReceiptStatus::unknown});
@@ -1149,13 +1258,17 @@ void RegionalPassage::Run::stepJoint() {
         settleJointTransfer();
         return;
     }
-    const auto expected = stage == Stage::start              ? ExecutionEvent::began
-                          : commands.front().command.final() ? ExecutionEvent::completed
-                                                             : ExecutionEvent::advanced;
+    const auto active = members > pairMembers ? std::countr_zero(waves[currentSlot]) : 0;
+    const auto& reference = commands[active].command;
+    const auto expected = stage == Stage::start ? ExecutionEvent::began
+                          : reference.final()   ? ExecutionEvent::completed
+                                                : ExecutionEvent::advanced;
     auto nextDetail = expected == ExecutionEvent::completed ? borrowNextDetail() : nullptr;
     for (std::size_t member = 0; member < members; ++member) {
-        const auto result = actors[member].route->acknowledge(jointReceipts[member]);
-        if (result.event != expected) {
+        const auto result = waveExecution(member).acknowledge(jointReceipts[member]);
+        const auto event =
+            !waveMoves(member) && reference.phaseFinal() ? ExecutionEvent::completed : expected;
+        if (result.event != event) {
             fail(result.report.problem);
             return;
         }
@@ -1169,15 +1282,26 @@ void RegionalPassage::Run::stepJoint() {
         }
         for (std::size_t member = 0; member < members; ++member) {
             auto& actor = actors[member];
+            if (!waveMoves(member)) {
+                actor.hold.reset();
+                actor.holdDetail.reset();
+                continue;
+            }
             if (crossing + 1 == demo.passages)
                 arrivals[member] = actor.route->arrival()->time;
+            actor.passageFinished = true;
             actor.route.reset();
             actor.candidates = {};
         }
         regions.retireExpired();
-        ++simultaneousPassages;
+        if (members > pairMembers && ++currentSlot < waves.size()) {
+            stage = Stage::start;
+            return;
+        }
+        if (members == pairMembers || waves.size() == 1)
+            ++simultaneousPassages;
         finishPassage(std::move(nextDetail));
-    } else if (commands.front().command.regionalContinuation()) {
+    } else if (reference.regionalContinuation()) {
         stage = Stage::transfer;
     }
 }

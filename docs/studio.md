@@ -4140,11 +4140,60 @@ l'arrivée et après ces refus.
 Ces compteurs Linux mesurent les allocations régionales et le travail chargé
 par les grants. Les maxima des fenêtres et des tuiles peuvent être atteints
 à des instants différents. Les résumés restent des données de l'itinéraire.
-Le calendrier exige une phase préparée par segment et exécute un créneau
-complet au-delà de la paire. Les créneaux partiels et le maintien sur la
-seule région courante restent à raccorder.
+Cette première unité exigeait une phase préparée par segment et un
+créneau complet au-delà de la paire.
 
 Validation de cette unité. Les 56 tests régionaux passent sur Windows et
 Linux. Le parcours à trois, le rattachement, le parcours Volume à deux,
 le freinage Ground et les refus de la paire passent aussi sous ASan/UBSan
 sur Linux.
+
+<a id="studio-regional-partial-course"></a>
+
+### Traversées par sous-groupe avec maintien local — fin de T57
+
+Le calendrier existant évalue les sous-groupes déclarés ou configurés
+sur un passage. Il conserve la requête et son grant entre frames. Une
+transaction couvre chaque créneau et vérifie le groupe entier. Les
+membres qui restent à leur pose gardent un bail sur leur tuile courante
+et utilisent une phase stationnaire à chaque segment. Le deuxième
+maintien débute dans la même transaction que les transferts des autres
+membres, sur la même horloge et après une preuve fraîche. Le dernier
+reçu appliqué autorise la libération des fenêtres sortantes. Le pilote
+conserve O(G) masques pour G membres, avec au plus G créneaux
+progressifs et O(G) références de maintien. La recherche, les
+comparaisons physiques et les callbacks consomment leurs grants.
+
+Des transactions par sous-groupes indépendants demanderaient une
+preuve intergroupe. Un transfert stationnaire utilise la couverture de
+deux tuiles même si le corps n'en a besoin que d'une. Le créneau partiel
+combine maintien local et transfert sous le même contrôle des corps,
+dans l'horizon borné du passage. [Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al.](https://whoenig.github.io/publications/2019_RA-L_Hoenig.pdf)
+
+En Volume, le même conflit refuse le passage imposé en un seul créneau
+et passe en deux créneaux. Au sol comme en Volume, deux corps traversent
+puis tiennent leur pose d'arrivée pendant que le troisième les rejoint.
+Le banc observe les maintiens des deux côtés de la frontière, le reçu
+différé, l'horloge commune, les destinations et la libération finale.
+Le quota dimensionné pour la paire et une révision devenue périmée
+sont vérifiés par les bancs associés du lot T57.
+
+| Domaine × passages | Pic fenêtres (o) | Pic tuiles (o) | Pic régional (o) | Résumés (o) | Tuiles construites | Travail navigation | Travail physique |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Volume × 2 | 1 152 | 812 | 1 712 | 480 | 3 | 12 024 | 10 822 |
+| Volume × 8 | 1 152 | 812 | 1 712 | 1 632 | 9 | 44 923 | 43 258 |
+| Ground × 2 | 46 944 | 43 328 | 53 760 | 480 | 3 | 564 594 | 5 371 |
+
+Le Volume conserve les mêmes pics qu'au créneau complet à trois. Le
+deuxième créneau augmente les crédits physiques et de calendrier.
+Les résumés augmentent avec la longueur parcourue. La variante
+partielle qualifiée s'applique aux traversées préparées à une phase par
+segment. La fermeture en mouvement dans un créneau partiel reste un
+cas distinct, avec freinage coordonné à qualifier.
+
+Qualification de T57. Les 95 tests régionaux, coordonnés et régressions
+directes de la transaction passent sur Windows et Linux. Les six cas
+ciblés sous ASan/UBSan passent sur Linux. Le périmètre et les commandes
+sont décrits dans le [guide des tests](../tools/test/DEVELOPMENT.md).

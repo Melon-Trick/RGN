@@ -434,7 +434,22 @@ private:
         if (const auto problem = validateMembers(commands, work);
             problem.issue != ExecutionIssue::none)
             return problem;
-        const auto& first = commands.front().command;
+        const auto* representative = &commands.front().command;
+        if (regionalCoordination_ && !brake && !representative->regionalRevision()) {
+            // A hold can precede the first mover in host order. O(G)
+            // charged lookup and O(1) scratch for the shared phase clock.
+            for (const auto& entry : commands) {
+                if (!work.consume(1))
+                    return failure(MovementStatus::workLimit);
+                if (entry.command.regionalRevision()) {
+                    representative = &entry.command;
+                    break;
+                }
+            }
+            if (!representative->regionalRevision())
+                return unsupported();
+        }
+        const auto& first = *representative;
         const bool starting = first.kind() == MovementCommandKind::begin;
         const auto& active = hosts_.front()->state_.active;
         const bool regional = brake ? (active ? active->regionalRevision().has_value()
@@ -473,15 +488,17 @@ private:
                 return failure(MovementStatus::workLimit);
             const auto& command = commands[i].command;
             const auto kind = command.kind();
+            const bool hold =
+                regional && regionalCoordination_ && !brake && !command.regionalRevision();
             allStopping = allStopping && kind == MovementCommandKind::interrupt;
             const bool fits =
                 brake ? kind == MovementCommandKind::interrupt && command.begin() == step->begin
-                : entering ? kind == first.kind()
+                : entering ? kind == (hold ? MovementCommandKind::begin : first.kind())
                            : (kind == MovementCommandKind::advance && command.begin() == step->begin
                               && command.end() == step->end)
                                  || (kind == MovementCommandKind::interrupt && continuation);
             if (!fits || (!regional && !command.releasesAtPhaseEnd())
-                || command.regionalRevision().has_value() != (regional && !brake)
+                || (!hold && command.regionalRevision().has_value() != (regional && !brake))
                 || command.candidate().request().duration != duration || command.coordination())
                 return {ExecutionIssue::invalidInput};
             const auto& request = command.candidate().request();
@@ -494,9 +511,11 @@ private:
                     || !hosts_[i]->regionalRest(request.terminal)
                     || !hosts_[i]->regionalContact(program.contact)
                     || command.phaseFinal() != first.phaseFinal()
-                    || command.final() != first.final()
-                    || command.regionalContinuation().has_value()
-                           != first.regionalContinuation().has_value()))
+                    || (hold ? request.initial != request.terminal || !command.releasesAtPhaseEnd()
+                                   || command.regionalContinuation().has_value()
+                             : command.final() != first.final()
+                                   || command.regionalContinuation().has_value()
+                                          != first.regionalContinuation().has_value())))
                 return unsupported();
             const auto& receipt = hosts_[i]->state_.receipt;
             repeated = repeated && sameReceipt(receipt, command)
@@ -548,7 +567,8 @@ private:
                     const auto prepared = stage(shadow, command, step, context);
                     if (prepared.issue != ExecutionIssue::none)
                         return prepared;
-                    if (regional && !entering && command.phaseFinal()
+                    if (regional && !entering
+                        && (command.phaseFinal() || !command.regionalRevision())
                         && shadow.state_.body != command.candidate().request().terminal)
                         return {ExecutionIssue::deviation};
                     if (shadow.state_.clock != staged.front().state_.clock)
@@ -789,7 +809,7 @@ private:
             const auto& entry = commands[i];
             const auto& candidate = entry.command.candidate();
             const auto& request = candidate.request();
-            if (entry.command.regionalRevision()) {
+            if (entry.command.regionalRevision() || regionalCoordination_) {
                 // One analytic endpoint per body, O(1) scratch. The whole
                 // swept proof and contact query costs are separate.
                 const auto end = host.state_.motion.sample(request.duration);

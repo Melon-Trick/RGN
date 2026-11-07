@@ -205,7 +205,7 @@ if(BUILD_TESTING)
                      ground-course-residence ground-course-unknown ground-course-fallback ground-course-quota
                      closure-ground closure-volume closure-unavailable closure-stale
                      joint-regional-ground joint-regional-volume joint-regional-conflict bound-regional-group
-                     joint-course-ground joint-course-volume joint-course-conflict joint-course-quota joint-course-triple
+                     joint-course-ground joint-course-volume joint-course-conflict joint-course-quota joint-course-triple joint-course-partial
                      joint-brake-ground joint-brake-volume joint-brake-quota joint-brake-coverage
                      availability-wait availability-early availability-cancel availability-budget
                      rolling-detail-ground rolling-detail-volume rolling-detail-cancel rolling-detail-budget
