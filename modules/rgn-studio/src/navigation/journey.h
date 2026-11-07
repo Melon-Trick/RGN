@@ -370,14 +370,12 @@ private:
         JourneySettings settings;
     };
     struct EditCandidate;
-    struct MixedSource;
     struct RecoveryIntent {
         SourceRevision source;
         bool reverse;
         JourneyRecoveryInspection inspection{};
     };
     bool planAttempt(bool reverse, bool restarting);
-    NavigationBuild planMixed(NavigationBuilder&, MovementState, MovementState, bool reverse);
     void retirePlanner() noexcept;
     void stageEdit();
     void publishEdit();
@@ -407,7 +405,6 @@ private:
     simulation::ForceHost host_;
     std::optional<WorkBudget> navigation_, physical_;
     std::optional<navigation_detail::RefusedDeparture> externalDeparture_;
-    std::unique_ptr<MixedSource> mixedSource_;
     std::unique_ptr<NavigationPlan> plan_;
     std::vector<PredictionSegment> prediction_;
     GazeTrack gaze_;
