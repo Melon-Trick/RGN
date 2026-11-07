@@ -712,18 +712,18 @@ Metrics run(Domain domain, std::uint64_t count) {
                     observed.owner = command.execution();
                 }
                 ++observed.version;
-                const auto beforeReceipt = memory.live;
-                execution->acknowledge({command.execution(),
-                                        command.sequence(),
-                                        ExecutionReceiptStatus::applied,
-                                        {},
-                                        observed,
-                                        {},
-                                        request.revision});
+                const auto update = execution->acknowledge({command.execution(),
+                                                            command.sequence(),
+                                                            ExecutionReceiptStatus::applied,
+                                                            {},
+                                                            observed,
+                                                            {},
+                                                            request.revision});
                 if (command.final())
                     require(
-                        memory.live + loaded.statistics.residentBytes == beforeReceipt,
-                        "final receipt returns both native leases while authority remains inspectable");
+                        update.event == ExecutionEvent::completed && memory.live == 0
+                            && execution->regionalResidentBytes() == 0,
+                        "final receipt returns the guide and both native leases before teardown");
             }
             require(crossed && execution->arrival()
                         && execution->arrival()->state == endpoints.terminal
