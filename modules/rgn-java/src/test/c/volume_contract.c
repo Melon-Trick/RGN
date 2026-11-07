@@ -161,6 +161,12 @@ static void journey(int detour) {
     require(rgnPlanDestroy(plan) == rgnReady && host.validations == validated
                 && host.classifications == classified,
             "destroy does not call host");
+    printf("volume detour=%d phases=%llu cost=%.0f duration=%.0f work=%llu\n",
+           detour,
+           (unsigned long long)report.phases,
+           report.cost,
+           report.duration,
+           (unsigned long long)report.work);
 }
 
 static void rejected(RgnVolumeInput input, Host host, RgnStatus expected) {

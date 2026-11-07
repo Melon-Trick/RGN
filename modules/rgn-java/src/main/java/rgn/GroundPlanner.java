@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import rgn.GroundHost.Validation;
+import rgn.GroundRequest.Bounds;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Revision;
@@ -106,7 +108,7 @@ public final class GroundPlanner {
         private final Report report;
 
         private PlanningException(Report report, Throwable cause) {
-            super("Ground planning: " + report.status(), cause);
+            super("RGN planning: " + report.status(), cause);
             this.report = report;
         }
 
@@ -174,7 +176,7 @@ public final class GroundPlanner {
         });
     }
 
-    private static PlanningException inputLimit() {
+    static PlanningException inputLimit() {
         return new PlanningException(new Report(Status.MEMORY_LIMIT, 0, 0, 0, 0), null);
     }
 
@@ -225,23 +227,44 @@ public final class GroundPlanner {
     }
 
     @FunctionalInterface
-    private interface OpenNative {
+    private interface OpenGround {
         int open(Arena call, MemorySegment callbacks, MemorySegment handle, MemorySegment report);
     }
 
-    private Plan openNative(GroundHost host, OpenNative prepare) {
-        var callback = new HostCallbacks(Objects.requireNonNull(host));
+    @FunctionalInterface
+    interface OpenNative {
+        int open(Arena call, Arena lifetime, HostCallbacks callbacks, MemorySegment handle,
+                 MemorySegment report);
+    }
+
+    @FunctionalInterface
+    interface PhaseValidator {
+        Validation validate(long body, Phase phase, Bounds bounds, long availableWork);
+    }
+
+    private Plan openNative(GroundHost host, OpenGround prepare) {
+        Objects.requireNonNull(host);
+        return openNative(host::validate, (call, lifetime, callback, handle, report) -> {
+            var callbacks = RgnGroundHost.allocate(call);
+            RgnGroundHost.sample(callbacks, RgnGroundSample.allocate(
+                (user, polygon, point, output, available, work) ->
+                    callback.sample(host, polygon, point, output, available, work), lifetime));
+            RgnGroundHost.validate(callbacks, callback.validator(lifetime));
+            return prepare.open(call, callbacks, handle, report);
+        });
+    }
+
+    static Plan openNative(PhaseValidator validate, OpenNative prepare) {
+        var callback = new HostCallbacks(validate);
         var lifetime = Arena.ofConfined();
         var handle = MemorySegment.NULL;
         boolean transferred = false;
         try (var call = Arena.ofConfined()) {
-            var callbacks = RgnGroundHost.allocate(call);
-            RgnGroundHost.sample(callbacks, RgnGroundSample.allocate(callback::sample, lifetime));
-            RgnGroundHost.validate(callbacks, RgnValidatePhase.allocate(callback::validate, lifetime));
             var result = lifetime.allocate(ADDRESS);
             var reportBuffer = RgnPlanReport.allocate(lifetime);
-            var code = Status.fromWire(prepare.open(call, callbacks, result, reportBuffer));
+            int status = prepare.open(call, lifetime, callback, result, reportBuffer);
             handle = result.get(ADDRESS, 0);
+            var code = Status.fromWire(status);
             var report = readReport(code, reportBuffer);
             if (code != Status.READY && code != Status.PLANNING) {
                 throw new PlanningException(report, callback.failure);
@@ -297,7 +320,7 @@ public final class GroundPlanner {
         public Report advance(long maximumExpansions) {
             requireOpen();
             if (executionArena != null) {
-                throw new IllegalStateException("Ground plan has transferred to execution");
+                throw new IllegalStateException("RGN plan has transferred to execution");
             }
             if (maximumExpansions < 0) {
                 throw new IllegalArgumentException("Negative expansion limit");
@@ -321,7 +344,7 @@ public final class GroundPlanner {
             requireOpen();
             Objects.requireNonNull(execution);
             if (report.status() != Status.READY || executionArena != null) {
-                throw new IllegalStateException("A prepared, untransferred Ground plan is required");
+                throw new IllegalStateException("A prepared, untransferred RGN plan is required");
             }
             enterNative();
             Arena buffers = null;
@@ -371,14 +394,14 @@ public final class GroundPlanner {
 
         private void requireOwner() {
             if (Thread.currentThread() != owner) {
-                throw new WrongThreadException("Ground plan belongs to another thread");
+                throw new WrongThreadException("RGN plan belongs to another thread");
             }
         }
 
         void requireOpen() {
             requireOwner();
             if (!lifetime.scope().isAlive() || busy) {
-                throw new IllegalStateException("Ground plan is closed or inside a callback");
+                throw new IllegalStateException("RGN plan is closed or inside a callback");
             }
         }
 
@@ -404,15 +427,24 @@ public final class GroundPlanner {
         return GroundWire.report(buffer);
     }
 
-    private static final class HostCallbacks {
-        private final GroundHost host;
+    static final class HostCallbacks {
+        private final PhaseValidator validator;
         private Throwable failure;
 
-        private HostCallbacks(GroundHost host) {
-            this.host = host;
+        private HostCallbacks(PhaseValidator validator) {
+            this.validator = validator;
         }
 
-        private int sample(MemorySegment user, int polygon, MemorySegment point,
+        MemorySegment validator(Arena lifetime) {
+            return RgnValidatePhase.allocate(this::validate, lifetime);
+        }
+
+        int failed(Throwable error) {
+            failure = error;
+            return Status.CALLBACK_FAILURE.wire;
+        }
+
+        private int sample(GroundHost host, int polygon, MemorySegment point,
                            MemorySegment output, long available, MemorySegment work) {
             try {
                 var result = host.sample(polygon, GroundWire.point(point.reinterpret(RgnVec3.sizeof())),
@@ -422,24 +454,22 @@ public final class GroundPlanner {
                 }
                 return outcome(result.status(), result.work(), available, work);
             } catch (Throwable error) {
-                failure = error;
-                return Status.CALLBACK_FAILURE.wire;
+                return failed(error);
             }
         }
 
         private int validate(MemorySegment user, long body, MemorySegment phase,
                              MemorySegment bounds, long available, MemorySegment work) {
             try {
-                var result = host.validate(body, GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())),
+                var result = validator.validate(body, GroundWire.phase(phase.reinterpret(RgnPhase.sizeof())),
                     GroundWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), available);
                 return outcome(result.status(), result.work(), available, work);
             } catch (Throwable error) {
-                failure = error;
-                return Status.CALLBACK_FAILURE.wire;
+                return failed(error);
             }
         }
 
-        private static int outcome(Status status, long used, long available, MemorySegment work) {
+        static int outcome(Status status, long used, long available, MemorySegment work) {
             if (used < 0 || used > available) {
                 return Status.WORK_LIMIT.wire;
             }

@@ -43,18 +43,19 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
-        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnPrepareGroundSequence",
+        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnVolumePlan", "rgnPrepareGroundSequence",
             "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
-            "RgnMove", "RgnGroundInput", "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnPhase", "RgnPlanReport", "RgnGroundHost",
+            "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
+            "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport",
             "RgnReferenceSample", "RgnExecutionSamples")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
-        for (name in listOf("RgnGroundSample", "RgnValidatePhase"))
+        for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
@@ -62,6 +63,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "NumericRange", "AuthorityUnresolved", "PositiveX", "PositiveY", "PositiveZ", "NegativeX", "NegativeY",
             "NegativeZ", "AStar", "Dijkstra", "Spatial", "GravityPlane", "ContinuousSupport",
             "EndpointSupport", "TakeoffAndLanding", "SupportAny", "SupportRequired", "SupportForbidden",
+            "VolumeFree", "VolumeBlocked", "VolumeMixed", "VolumeUnknown", "VolumeMixedUnknown",
             "ExecReady", "ExecActive", "ExecAwaitingReceipt", "ExecNeedsInterruption", "ExecCompleted",
             "ExecInterrupted", "ExecFailed", "AuthorityFree", "AuthorityOwned", "AuthorityUnknown",
             "CommandBegin", "CommandAdvance", "CommandInterrupt", "CommandTransition",
@@ -80,14 +82,16 @@ sourceSets.main {
     java.srcDir(generateFfm)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
+val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java",
+    "rgn/VolumeContract.java")
 sourceSets.test {
-    java.exclude("rgn/GroundContract.java", "rgn/GroundExecutionContract.java")
+    java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
 }
-val groundContract = sourceSets.create("groundContract") {
+val bindingContract = sourceSets.create("bindingContract") {
     java.srcDir("src/test/java")
-    java.include("rgn/GroundContract.java", "rgn/GroundExecutionContract.java")
-    java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/groundContract/$platform"))
+    java.include(contractSources)
+    java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/bindingContract/$platform"))
     compileClasspath += sourceSets.main.get().output
 }
 
@@ -98,23 +102,27 @@ val javaJar = tasks.named<Jar>("jar") {
 
 @Suppress("UNCHECKED_CAST")
 val nativeDirectory = extensions.getByName("nativeDirectory") as Provider<Directory>
-val testGroundJava = tasks.register<JavaExec>("testGroundJava") {
-    dependsOn(groundContract.classesTaskName, "buildNative", javaJar)
-    group = "verification"
-    mainClass.set("rgn.GroundContract")
-    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
-    classpath = groundContract.output + files(javaJar.flatMap { it.archiveFile })
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
-    doFirst {
-        val name = if (windows) "rgn_java.dll" else "librgn_java.so"
-        val root = nativeDirectory.get().asFile
-        val configuration = providers.gradleProperty("rgn.configuration").getOrElse("Debug")
-        val library = root.resolve(name).takeIf { it.isFile } ?: root.resolve("$configuration/$name")
-        require(library.isFile) { "Native library not found: $library" }
-        args(library.absolutePath)
-        if (providers.gradleProperty("rgn.measureGround").orNull == "true") {
-            args("measure")
+fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>? = null) =
+    tasks.register<JavaExec>(taskName) {
+        dependsOn(bindingContract.classesTaskName, "buildNative", javaJar)
+        group = "verification"
+        mainClass.set(entryPoint)
+        javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+        classpath = bindingContract.output + files(javaJar.flatMap { it.archiveFile })
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+        doFirst {
+            val name = if (windows) "rgn_java.dll" else "librgn_java.so"
+            val root = nativeDirectory.get().asFile
+            val configuration = providers.gradleProperty("rgn.configuration").getOrElse("Debug")
+            val library = root.resolve(name).takeIf { it.isFile } ?: root.resolve("$configuration/$name")
+            require(library.isFile) { "Native library not found: $library" }
+            args(library.absolutePath)
+            if (measure?.orNull == "true") {
+                args("measure")
+            }
         }
     }
-}
-tasks.named("check") { dependsOn(testGroundJava) }
+val testGroundJava = bindingTest("testGroundJava", "rgn.GroundContract",
+    providers.gradleProperty("rgn.measureGround"))
+val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
+tasks.named("check") { dependsOn(testGroundJava, testVolumeJava) }

@@ -1,0 +1,42 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.util.List;
+import rgn.GroundRequest.Bounds;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.State;
+import rgn.GroundRequest.Strategy;
+import rgn.GroundRequest.Vec3;
+
+/** Positions and velocities are local. Input lists are borrowed for the call to open. */
+public record VolumeRequest(Revision world, Revision request, long body, Domain domain,
+                            Vec3 gravity, State start, State goal, List<Variant> variants,
+                            List<Move> moves, Settings settings, Limits limits) {
+    /** Origin locates the domain for host-side conversions. */
+    public record Domain(Vec3 origin, Bounds localBounds, int maximumDepth) {
+        public Domain {
+            if (maximumDepth < 0) {
+                throw new IllegalArgumentException("Depth must be nonnegative");
+            }
+        }
+    }
+
+    public record Variant(Vec3 velocity, long hostState) {}
+
+    public record Move(GroundRequest.Move movement, double maximumControlAcceleration) {}
+
+    public record Settings(Strategy strategy, GroundSequenceRequest.Settings execution) {}
+
+    public record Limits(GroundSequenceRequest.Limits preparation, long volumeTemporaryBytes,
+                         long volumeRetainedBytes, long volumeCells, long sourceBytes,
+                         long sourceScratchBytes, long proposalsPerState, long searchStates,
+                         long queueEntries, long searchBytes, long pathBytes) {
+        public Limits {
+            if (volumeTemporaryBytes < 0 || volumeRetainedBytes < 0 || volumeCells < 0
+                || sourceBytes < 0 || sourceScratchBytes < 0 || proposalsPerState < 0
+                || searchStates < 0 || queueEntries < 0 || searchBytes < 0 || pathBytes < 0) {
+                throw new IllegalArgumentException("Limits must be nonnegative");
+            }
+        }
+    }
+}

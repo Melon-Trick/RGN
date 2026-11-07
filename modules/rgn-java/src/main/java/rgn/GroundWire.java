@@ -99,7 +99,7 @@ final class GroundWire {
         write(RgnSampledStep.sweep(output), value.sweep());
     }
 
-    private static void write(MemorySegment output, Bounds value) {
+    static void write(MemorySegment output, Bounds value) {
         write(RgnBounds.minimum(output), value.minimum());
         write(RgnBounds.maximum(output), value.maximum());
     }

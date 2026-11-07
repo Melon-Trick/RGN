@@ -1236,6 +1236,43 @@ la couverture inconnue, les révisions, les quotas et les callbacks
 invalides. L'avancement ne rappelle pas le classificateur et la
 destruction n'appelle aucun callback.
 
+<a id="java-volume-preparation"></a>
+
+## Préparation Volume depuis Java
+
+`VolumePlanner.open` transmet la requête et les callbacks à
+`rgnVolumePlan` avec les layouts générés pour la plateforme.
+`VolumeHost` reçoit des valeurs locales copiées et le crédit disponible.
+Le classificateur et les buffers d'entrée vivent dans l'arène
+d'ouverture ; le validateur reste dans l'arène confinée du plan.
+Le propriétaire Java existant (`GroundPlanner.Plan`) gère l'avancement,
+l'inspection et la fermeture pour les deux providers.
+Le nom historique des types de données partagés préserve les
+consommateurs Ground.
+[OpenJDK, upcalls jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[Microsoft, ABI des records x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
+
+L'entrée Java vérifie le volume des tableaux avant leur allocation.
+Le contrat C borne séparément ses conversions et le noyau borne ses
+propres allocations. Les exceptions d'hôte sont ramenées au consommateur
+Java avec leur cause et le statut natif. Le classificateur n'est plus
+appelé après l'ouverture. La validation physique reste un engagement de
+l'hôte sous la révision indiquée.
+
+T66 est qualifiée sur Windows et Linux x64 avec jextract 25.
+Les contrats C et le JAR Java 25 donnent les mêmes rapports sur
+les deux plateformes. Le direct utilise une phase, un coût et une
+durée de 2, et 130 crédits. Le détour utilise 11 phases, un coût et
+une durée de 22, et 107 362 crédits. Les ancres locales et les états
+de jonction sont vérifiés avec une origine non nulle.
+Les bancs vérifient la couverture indisponible, les quotas et la
+révision périmée. Le banc Java vérifie également les exceptions
+d'hôte, l'accès depuis un autre thread et le refus après fermeture.
+Les régressions Ground C et Java passent, y compris l'exécution
+Ground et les séquences déclarées. Cette qualification Volume
+couvre la préparation et l'inspection du plan.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

@@ -576,10 +576,12 @@ avec `:rgn-java:testNative` et `:rgn-java:testGroundJava`. Contrôler
 l'absence de projection, la collision, les quotas, les durées de
 phases distinctes, la vitesse de jonction et l'arrivée observée.
 
-Pour le raccord C de T66, reconstruire `rgn_java_contract` et
-`rgn_java_volume_contract` dans les arbres Java Windows et Linux.
-Cibler `^rgn[.]java-(ground|volume)-contract$`. Vérifier trajet
-direct, détour, couverture, quotas et durée de vie des callbacks.
+Pour T66, cibler `:rgn-java:testNative`, `:rgn-java:testGroundJava`
+et `:rgn-java:testVolumeJava` sous Windows et Linux x64 avec jextract
+local et `-Prgn.testRegex=^rgn[.]java-`. Comparer les lignes
+`volume detour=` du banc Java et de `rgn_java_volume_contract`.
+Vérifier les ancres et phases, la couverture, les quotas, les révisions,
+les exceptions d'hôte et la fermeture.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

@@ -55,6 +55,20 @@ la stabilité de la révision pendant ses callbacks.
 [LaValle, planning avec contraintes différentielles](https://lavalle.pl/planning/ch14.pdf) ·
 [OpenJDK, upcalls générés](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
 
+### P03 — Un propriétaire Java et deux durées de vie
+
+Ajouter la requête et l'hôte Volume avec les records générés depuis
+le même en-tête. Le classificateur et les buffers de transfert vivent
+dans l'arène d'ouverture ; le validateur vit dans l'arène du plan.
+Le plan, ses statuts et ses phases réutilisent les types de la façade
+Ground pour garder la compatibilité des consommateurs existants.
+Un second propriétaire Java dupliquerait les règles de fermeture,
+de thread et de traitement des exceptions. Le nom qualifié du type
+partagé reste lié à la façade historique pendant cette tranche.
+[OpenJDK, upcalls jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[Microsoft, passage des records x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
+
 ### Critères de fin
 
 1. Préparer depuis C et Java un trajet Volume avec le même
