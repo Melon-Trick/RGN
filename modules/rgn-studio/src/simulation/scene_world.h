@@ -19,6 +19,8 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
           anchorBoundary_(anchorBoundary) {}
     BoxBodyWorld physics;
     std::vector<Platform> platforms;
+    // Optional finite host offers. Empty retains the un-oriented ground policy.
+    std::vector<std::uint64_t> groundPoses;
     std::optional<Aabb> domain; // Explicit known world envelope for the free-space scene.
     // Opt-in mixed contacts. The global horizontal reference plane bounds
     // the lowest body position, including in gaps between platforms.
@@ -151,8 +153,19 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
             const auto& p = platforms[i];
             if (world->x < p.x0 || world->x > p.x1 || world->z < p.z0 || world->z > p.z1)
                 continue;
-            if (!sink.offer({{world->x, plane(), world->z}, {}, MovementSupport{i + 1}, 0}))
-                return SearchSourceStatus::invalid;
+            MovementState state{{world->x, plane(), world->z}, {}, MovementSupport{i + 1}, 0};
+            if (groundPoses.empty()) {
+                if (!sink.offer(state))
+                    return SearchSourceStatus::invalid;
+                continue;
+            }
+            // V offered poses per sampled support, O(V) time and O(1)
+            // temporary storage. The sink charges and bounds retained states.
+            for (const auto pose : groundPoses) {
+                state.hostState = pose;
+                if (!sink.offer(state))
+                    return SearchSourceStatus::invalid;
+            }
         }
         return SearchSourceStatus::ready;
     }

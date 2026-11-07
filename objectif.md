@@ -42,6 +42,26 @@ l'orientation. Dans Studio, le sampler Ground émet un état hôte nul
 et la configuration Volume refuse les variantes non nulles. Ces
 frontières sont les premiers points à traiter.
 
+### P02 — Composer le profil orienté dans le parcours de Studio
+
+Le profil de développement sélectionne un modèle externe dans le
+catalogue existant. Il porte une carte de lacet, ses limites et les
+poses d'ancrage de l'hôte. Ground offre les variantes du profil à
+ses positions déjà échantillonnées. Volume conserve sa liste de
+variantes existante. Une nouvelle scène ne peut publier l'état
+observé qu'avec la même interprétation de la carte et après avoir
+validé l'emprise orientée au repos. Le corps conserve son état opaque.
+
+Un second parcours spécial dupliquerait la recherche et le cycle
+d'autorité. Une projection des angles lors d'une édition pourrait
+changer la pose physique observée. On réutilise les mêmes propriétaires
+et on refuse les compositions dont l'actuateur ne couvre pas encore le
+lacet. Le rendu utilise le style existant d'une phase ordinaire et
+conserve la clé réelle du modèle dans son inspection.
+[Pivtoraiko, Knepper et Kelly](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf) ·
+[Shuster](https://malcolmdshuster.com/Pub_1993h_J_Repsurv_scan.pdf) ·
+[Redon et al.](https://diglib.eg.org/items/13aac165-e652-4c78-a0a6-0b42305f0753)
+
 ### Critères de fin
 
 1. Vérifier sur Ground et en Volume que deux poses de même position
@@ -53,7 +73,7 @@ frontières sont les premiers points à traiter.
 4. Rejouer ces cas et leurs régressions directes sous Windows/Linux,
    dont les cas instrumentés ASan/UBSan.
 
-### Validation intermédiaire et prochaine action
+### Validation et prochaine action
 
 Le [banc des variantes de lacet](docs/studio.md#studio-yaw-planned-journeys)
 passe par les providers Ground et Volume, le builder commun et
@@ -61,10 +81,14 @@ ForceHost. Deux états sont proposés au même point. La géométrie
 écarte le cap fixe et le chemin conserve le cap retenu jusque
 dans le reçu de la jonction. Le banc couvre aussi la variante
 absente, les limites de ressources et l'expiration avant engagement.
-Huit tests ciblés passent par OS et trois cas passent sous ASan/UBSan.
 
-Raccorder ce contrat à la composition de `SceneJourney`.
-Auditer la déclaration de modèle externe déjà prévue par le
-catalogue, les ancres, le sampler et le traitement de la pose
-lors d'une publication de scène. Qualifier le parcours depuis
-l'entrée habituelle de Studio.
+Le parcours `SceneJourney` confirme l'aller et le retour avec le
+profil hôte, le cap de rendu issu de l'observation, le refus d'une
+impulsion, la publication compatible et les refus par obstacle ou
+changement de carte. Le bureau compile. Les 35 contrôles ciblés
+passent sur Windows et Linux, cinq cas sous ASan/UBSan. Les neuf
+fichiers C++ sont couverts par le contrôle de nommage et le format
+épinglé passe.
+
+Consigner T62 dans le lot de livraison, puis traiter les seuils
+de performance du backlog avec les corpus existants.

@@ -126,19 +126,25 @@ public:
             vertex(t.b);
             vertex(t.c);
         }
-        const auto drawBody = [&](const MovementObservation& body, std::span<const Aabb> shape) {
+        const auto drawBody = [&](const MovementObservation& body,
+                                  std::span<const Aabb> shape,
+                                  const std::optional<simulation::YawHeading>& yaw) {
+            // One observed heading, O(1) per submitted vertex and no shape copy.
+            const auto transform = [&](Vec3 p) {
+                return (yaw ? yaw->rotate(p) : p) + body.state.position;
+            };
             for (const auto& part : shape)
-                forBoxTriangle(part, body.state.position, [&](const Triangle& t) {
-                    vertex(t.a);
-                    vertex(t.b);
-                    vertex(t.c);
+                forBoxTriangle(part, {}, [&](const Triangle& t) {
+                    vertex(transform(t.a));
+                    vertex(transform(t.b));
+                    vertex(transform(t.c));
                 });
         };
         sgl_c3f(.2F, .8F, .4F);
-        drawBody(motion.observation, parts);
+        drawBody(motion.observation, parts, motion.observedHeading);
         if (motion.companion) {
             sgl_c3f(1.F, .55F, .16F);
-            drawBody(*motion.companion, companionParts);
+            drawBody(*motion.companion, companionParts, {});
         }
         sgl_end();
         if (!motion.prediction.empty()) {

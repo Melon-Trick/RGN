@@ -4,6 +4,7 @@
 #include "simulation/movement_descriptions.h"
 #include <rgn/planning/joined_movement.h>
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -41,6 +42,17 @@ bool validModels(const JourneySettings& settings, std::span<const std::string> m
 bool validStages(const JourneySettings& settings) noexcept {
     const auto& smoothing = settings.smoothing;
     const auto& following = settings.following;
+    if (const auto& yaw = settings.orientation) {
+        if (!yaw->model || yaw->key.empty()
+            || yaw->key.size() > settings.profile.catalogue.maximumKeyBytes || settings.mixed
+            || smoothing.enabled || following.enabled || settings.resumeAfterDeviation
+            || settings.rerouteAfterExternalRefusal
+            || yaw->groundVariants.size() > settings.sourceLimits.maximumStates
+            || yaw->groundVariants.size()
+                   > settings.sourceLimits.maximumBytes / sizeof(std::uint64_t)
+            || yaw->groundVariants.empty() != settings.volume.has_value())
+            return false;
+    }
     if (settings.mixed
         && (!settings.volume || smoothing.enabled || following.enabled
             || settings.resumeAfterDeviation))
@@ -77,11 +89,16 @@ bool validStages(const JourneySettings& settings) noexcept {
            && following.weights.size() <= settings.profile.maximumFollowingCandidates
            && following.weights.size() <= settings.profile.maximumFollowingBytes / sizeof(double);
 }
-MovementState supported(const simulation::SceneWorld& world, Vec3 position) {
+bool validPose(std::uint64_t token, const simulation::YawActuatorSettings& settings) noexcept {
+    const auto parameter = std::bit_cast<double>(token);
+    return simulation::YawRange::fromCayley(parameter, parameter, settings.chart).has_value();
+}
+MovementState
+supported(const simulation::SceneWorld& world, Vec3 position, std::uint64_t pose = 0) {
     const auto support = world.contact(position, {});
     if (!support && !world.platforms.empty())
         throw std::invalid_argument("Position outside supported development surfaces");
-    return {position, {}, support, 0};
+    return {position, {}, support, pose};
 }
 bool sameObservation(const MovementObservation& a, const MovementObservation& b) noexcept {
     return a.owner == b.owner && a.body.value == b.body.value && a.source == b.source
@@ -138,6 +155,14 @@ simulation::SceneWorld makeSceneWorld(const PreviewScene& scene,
             box.obstacles.push_back(*bounds);
         }
     simulation::SceneWorld result{std::move(box), std::move(surfaces)};
+    if (const auto& yaw = settings.orientation) {
+        if (!yaw->model)
+            throw std::invalid_argument("Missing oriented movement model");
+        result.physics.yaw = simulation::YawActuatorProfile{yaw->model->revision(), yaw->actuator};
+        // Keep the sampler's own revision-stable V tokens. One O(V) bounded
+        // setup copy, with no per-plan or per-sample copy of the table.
+        result.groundPoses = yaw->groundVariants;
+    }
     if (free || mixed) {
         result.domain = Aabb::fromCorners(d.localBounds.minimum() + physicalOrigin,
                                           d.localBounds.maximum() + physicalOrigin);
@@ -175,31 +200,54 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
         || (settings.volume
             && (!holdingForce.finite() || holdingForce.length() > settings.physics.maximumForce)))
         throw std::invalid_argument("Invalid journey settings");
+    WorkBudget work(settings.profile.work);
     if (settings.volume) {
-        if (!positive(settings.volume->duration) || settings.volume->variants.empty()
+        if ((!settings.orientation && !positive(settings.volume->duration))
+            || settings.volume->variants.empty()
             || settings.volume->variants.size()
                    > settings.volume->source.maximumRetainedBytes / sizeof(VolumeMovementVariant))
             throw std::invalid_argument("Invalid Volume variants/duration");
+        if (settings.orientation && !work.consume(settings.volume->variants.size()))
+            throw std::invalid_argument("Oriented Volume profile work limit");
         for (const auto& variant : settings.volume->variants)
-            if (!variant.velocity.finite() || variant.hostState != 0)
+            if (settings.orientation
+                    ? variant.velocity != Vec3{}
+                          || !validPose(variant.hostState, settings.orientation->actuator)
+                    : !variant.velocity.finite() || variant.hostState != 0)
                 throw std::invalid_argument("Unsupported physical Volume variant");
     }
-    if (!settings.volume || settings.mixed)
+    if (!settings.orientation && (!settings.volume || settings.mixed))
         for (const auto duration : settings.durations)
             if (!positive(duration))
                 throw std::invalid_argument("Invalid movement duration");
-    const std::array descriptions{settings.walk, settings.jump, settings.dash};
     std::array<MovementCatalogueInput, modelKeys.size()> declarations{};
-    for (std::size_t i = 0; i < descriptions.size(); ++i) {
-        declarations[i] = {
-            modelKeys[i],
-            {10 + i, revision.revision},
-            descriptions[i],
-            {settings.generationDistances[i].value_or(descriptions[i].limits.maximumRange),
-             std::span<const double>(&settings.durations[i], 1)}};
+    std::size_t count{};
+    if (const auto& yaw = settings.orientation) {
+        if (!movement.empty() || !positive(yaw->duration) || !nonnegative(yaw->maximumDistance)
+            || !nonnegative(yaw->actuator.maximumSpeed)
+            || !nonnegative(yaw->actuator.maximumAcceleration) || !work.consume(2)
+            || !work.consume(yaw->groundVariants.size()) || !validPose(yaw->spawn, yaw->actuator)
+            || !validPose(yaw->goal, yaw->actuator)
+            || !std::ranges::all_of(yaw->groundVariants,
+                                    [&](auto pose) { return validPose(pose, yaw->actuator); }))
+            throw std::invalid_argument("Invalid oriented movement profile");
+        declarations[count++] = {
+            yaw->key,
+            yaw->model->revision(),
+            yaw->model,
+            {yaw->maximumDistance, std::span<const double>(&yaw->duration, 1)}};
+        movement = yaw->key;
+    } else {
+        const std::array descriptions{settings.walk, settings.jump, settings.dash};
+        for (std::size_t i = 0; i < descriptions.size(); ++i)
+            declarations[count++] = {
+                modelKeys[i],
+                {10 + i, revision.revision},
+                descriptions[i],
+                {settings.generationDistances[i].value_or(descriptions[i].limits.maximumRange),
+                 std::span<const double>(&settings.durations[i], 1)}};
     }
-    auto count = descriptions.size();
-    if (settings.volume) {
+    if (settings.volume && !settings.orientation) {
         const auto& volume = *settings.volume;
         declarations[count++] = {
             modelKeys[3],
@@ -222,7 +270,6 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
             mixed.transfer,
             {mixed.transfer.limits.maximumRange, std::span<const double>(&mixed.duration, 1)}};
     }
-    WorkBudget work(settings.profile.work);
     auto available = MovementCatalogueBuilder()
                          .entries(std::span(declarations).first(count))
                          .build(revision, settings.profile.catalogue, work, memory);
@@ -288,15 +335,16 @@ SceneJourney::SceneJourney(PreviewScene& scene,
                       scene.definition().spawn
                           + (scene.definition().domain == SceneDomain::volume
                                  ? Vec3{}
-                                 : scene.definition().origin)),
+                                 : scene.definition().origin),
+                      settings_.orientation ? settings_.orientation->spawn : 0),
             settings_.physics,
             nullptr,
             nullptr,
             neighbor_ ? &*neighbor_ : nullptr),
       gaze_(memory) {
     if (neighbor_
-        && (!settings_.volume || settings_.mixed || settings_.following.enabled
-            || settings_.resumeAfterDeviation
+        && (!settings_.volume || settings_.mixed || settings_.orientation
+            || settings_.following.enabled || settings_.resumeAfterDeviation
             || (settings_.rerouteAfterExternalRefusal && settings_.smoothing.enabled)))
         throw std::invalid_argument(
             "External neighbor requires a Volume profile with rest endpoints");
@@ -327,6 +375,11 @@ JourneyView SceneJourney::view() const noexcept {
         if (cue)
             cue->point = cue->point + origin;
     }
+    const auto* yaw = world_.yawActuator();
+    const auto heading =
+        yaw ? simulation::YawRange::displayHeading(
+                  std::bit_cast<double>(observation.state.hostState), yaw->settings.chart)
+            : std::nullopt;
     return {observation,
             prediction_,
             external,
@@ -334,7 +387,9 @@ JourneyView SceneJourney::view() const noexcept {
             neighbor_ ? neighbor_->parts() : std::span<const Aabb>{},
             {},
             cue,
-            gazeUnavailable_};
+            gazeUnavailable_,
+            {},
+            heading};
 }
 namespace {
 // One exact world state alongside the supported graph. Native IDs and edges
@@ -487,7 +542,7 @@ void SceneJourney::stageEdit() {
         else if (!request.settings.following.enabled)
             registry.reset();
         pendingEdit_ = std::make_unique<EditCandidate>(EditCandidate{std::move(candidate),
-                                                                     request.settings,
+                                                                     std::move(request.settings),
                                                                      std::move(physical),
                                                                      std::move(configured),
                                                                      std::move(registry)});
@@ -512,17 +567,28 @@ void SceneJourney::publishEdit() {
     auto& candidate = *pendingEdit_;
     const auto before = host_.snapshot();
     const auto support = candidate.world.contact(before.state.position, before.state.velocity);
+    const auto* oldYaw = world_.yawActuator();
+    const auto* yaw = candidate.world.yawActuator();
+    const bool sameChart =
+        oldYaw && yaw ? oldYaw->settings.chart == yaw->settings.chart : oldYaw == yaw;
     auto issue = EditIssue::none;
     if (!host_.canPublishScene()
-        || ((!candidate.settings.volume || candidate.settings.mixed) && !support)
-        || before.state.hostState != 0)
+        || ((!candidate.settings.volume || candidate.settings.mixed) && !support) || !sameChart
+        || (!yaw && before.state.hostState != 0))
         issue = EditIssue::bodyState;
     else {
         WorkBudget work(candidate.settings.physicalWork);
         WorkContext context{work, memory_};
+        const auto held =
+            yaw ? simulation::YawPhase::build(
+                      {before.state, before.state, body_, candidate.settings.physicalStep},
+                      yaw->settings)
+                : simulation::YawPhaseBuild{MovementStatus::ready};
         const simulation::ForceMotion still{before.state.position, {}, {}, {}};
-        simulation::ForceTrajectory pose(still, 0, 0);
-        const auto checked = candidate.world.validateActual(body_, pose, context);
+        simulation::ForceTrajectory pose(still, 0, 0, held.phase ? &*held.phase : nullptr);
+        const auto checked = held.status == MovementStatus::ready
+                                 ? candidate.world.validateActual(body_, pose, context)
+                                 : candidate.world.physics.answer(held.status, held.refusal);
         if (checked.status == MovementStatus::workLimit)
             issue = EditIssue::workLimit;
         else if (checked.status == MovementStatus::refused
@@ -768,7 +834,9 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
             (reverse ? scene_.definition().spawn : scene_.definition().goal)
             + (scene_.definition().domain == SceneDomain::volume ? Vec3{}
                                                                  : scene_.definition().origin);
-        const auto terminal = supported(world_, destination);
+        const auto& yaw = settings_.orientation;
+        const auto terminal =
+            supported(world_, destination, yaw ? (reverse ? yaw->spawn : yaw->goal) : 0);
         SearchRegistry search;
         NavigationBuilder composer;
         auto& planningWorld =
@@ -797,14 +865,15 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
         return false;
     }
 }
-std::size_t SceneJourney::modelIndex(const MovementModel& model) const {
+const CatalogueMovement& SceneJourney::modelEntry(const MovementModel& model) const {
     for (const auto& selected : configured_.movements())
-        if (selected.entry->choice().model.get() == &model) {
-            const auto style = std::find(modelKeys.begin(), modelKeys.end(), selected.entry->key());
-            if (style != modelKeys.end())
-                return static_cast<std::size_t>(style - modelKeys.begin());
-        }
+        if (selected.entry->choice().model.get() == &model)
+            return *selected.entry;
     throw std::runtime_error("Unknown profile model");
+}
+std::size_t SceneJourney::modelIndex(const MovementModel& model) const {
+    const auto style = std::find(modelKeys.begin(), modelKeys.end(), modelEntry(model).key());
+    return style == modelKeys.end() ? 0 : static_cast<std::size_t>(style - modelKeys.begin());
 }
 std::size_t
 SceneJourney::allowedModels(std::span<const std::string> keys,
@@ -1082,7 +1151,7 @@ void SceneJourney::advance() {
             synchronize();
             break;
         }
-        modelName_ = modelKeys[modelIndex(*proposal.command->model())];
+        modelName_ = modelEntry(*proposal.command->model()).key();
         const auto& command = *proposal.command;
         command_ = JourneyCommand{command.execution(),
                                   command.sequence(),
@@ -1143,8 +1212,8 @@ void SceneJourney::interrupt() noexcept {
     }
 }
 bool SceneJourney::disturb(Vec3 impulse) {
-    if (!execution_ || execution_->pending() || neighbor_ || requestedEdit_ || pendingEdit_
-        || execution_->report().phase != ExecutionPhase::active || !impulse.finite()
+    if (settings_.orientation || !execution_ || execution_->pending() || neighbor_ || requestedEdit_
+        || pendingEdit_ || execution_->report().phase != ExecutionPhase::active || !impulse.finite()
         || impulse.length() > settings_.physics.maximumImpulseSpeed)
         return false;
     const auto observed = host_.snapshot();

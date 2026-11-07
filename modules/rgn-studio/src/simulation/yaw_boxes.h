@@ -8,6 +8,12 @@ enum class YawChart {
     direct,
     opposite
 };
+struct YawHeading {
+    double cosine, sine;
+    [[nodiscard]] Vec3 rotate(Vec3 local) const noexcept {
+        return {cosine * local.x + sine * local.z, local.y, -sine * local.x + cosine * local.z};
+    }
+};
 
 // The parameter is tan(yaw / 2) in [-1, 1] around the chart's reference
 // heading. The two charts cover yaw without an unbounded tangent. Positive
@@ -16,6 +22,9 @@ class YawRange {
 public:
     [[nodiscard]] static std::optional<YawRange>
     fromCayley(double minimum, double maximum, YawChart chart) noexcept;
+    // Presentation of one observed pose, never a collision bound.
+    [[nodiscard]] static std::optional<YawHeading> displayHeading(double parameter,
+                                                                  YawChart chart) noexcept;
     [[nodiscard]] std::optional<Aabb> outer(const Aabb& reference, const Aabb& part) const noexcept;
     [[nodiscard]] std::optional<Aabb> inner(const Aabb& reference, const Aabb& part) const noexcept;
 

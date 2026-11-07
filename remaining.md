@@ -33,7 +33,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   repos sous la même autorité, dans le modèle de forces Studio.
   Le [banc T62](docs/studio.md#studio-yaw-planned-journeys) passe par
   la recherche et exécute deux phases avec une jonction orientée,
-  sur support et en volume. Le raccord à `SceneJourney` reste ouvert.
+  sur support et en volume. `SceneJourney` accepte le profil hôte
+  orienté et préserve la pose lors d'une édition compatible.
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
   qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.
@@ -185,9 +186,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [trajet mixte Studio](docs/studio.md#studio-mixed-journey) relie les deux
   providers, la physique, l'édition et la fenêtre Windows. La
   [reprise aérienne](docs/studio.md#studio-mixed-resume) repart de la pose
-  observée, dans le Volume ou via un raccord déclaré. Restent les empreintes
-  tournantes et la qualification des jonctions
-  dans les autres hôtes cibles.
+  observée, dans le Volume ou via un raccord déclaré. Le
+  [lacet T62](docs/studio.md#studio-yaw-planned-journeys) qualifie
+  les empreintes tournantes sur une carte, en Ground ou Volume.
+  Les orientations générales et les jonctions dans les autres
+  hôtes cibles restent ouvertes.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,

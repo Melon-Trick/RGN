@@ -232,6 +232,113 @@ void refusals() {
                 "an expired proposal cannot engage the actuator or change its pose");
     }
 }
+
+JourneySettings orientedProfile(bool ground) {
+    auto settings = ground ? defaultJourneySettings() : defaultVolumeJourneySettings();
+    settings.smoothing.enabled = false;
+    settings.following.enabled = false;
+    settings.gaze.reset();
+    settings.physicalStep = settings.execution.maximumStep = step;
+    settings.orientation =
+        OrientedJourneySettings{"host.cubic-yaw",
+                                std::make_shared<YawExecutionModel>(angular),
+                                angular,
+                                duration,
+                                4,
+                                variants[0].hostState,
+                                ground ? variants[1].hostState : variants[0].hostState,
+                                ground ? std::vector{variants[0].hostState, variants[1].hostState}
+                                       : std::vector<std::uint64_t>{}};
+    if (settings.volume)
+        settings.volume->variants.assign(variants.begin(), variants.end());
+    return settings;
+}
+
+void play(SceneJourney& journey, JourneyAction plan, const MovementState& terminal) {
+    require(journey.request(plan), "Studio queues the oriented plan");
+    journey.frame(0);
+    bool oriented{};
+    std::optional<SourceRevision> owner;
+    for (unsigned tick = 0; tick < 128 && journey.phase() != JourneyPhase::arrived; ++tick) {
+        if (journey.phase() == JourneyPhase::failed)
+            throw std::runtime_error(std::string(journey.problem()));
+        journey.step();
+        const auto observation = journey.view().observation;
+        if (!observation.owner)
+            continue;
+        if (!owner)
+            owner = observation.owner;
+        require(owner == observation.owner && journey.currentModel() == "host.cubic-yaw",
+                "the Studio controller retains the same authority and shows the host key");
+        oriented = oriented || observation.state.hostState != 0;
+        const auto before = observation.version;
+        require(!journey.disturb({.125, 0, 0}) && journey.view().observation.version == before,
+                "the angular actuator refuses an unmodeled impulse");
+    }
+    require(journey.phase() == JourneyPhase::arrived && oriented
+                && journey.view().observation.state == terminal
+                && !journey.view().observation.owner,
+            "the Studio route observes and arrives with the configured orientation");
+    const auto heading = journey.view().observedHeading;
+    const auto axis = terminal.hostState == 0 ? Vec3{1, 0, 0} : Vec3{0, 0, 1};
+    require(heading && heading->rotate({1, 0, 0}) == axis,
+            "the viewport receives the same heading as the observed token");
+}
+
+void studioJourney() {
+    for (const bool ground : {true, false}) {
+        RecastGroundBuilder groundBuilder;
+        SparseVolumeBuilder volumeBuilder;
+        SceneBuilders builders{groundBuilder, volumeBuilder};
+        auto draft = definition(ground);
+        if (ground)
+            draft.obstacles.clear();
+        auto& memory = *std::pmr::new_delete_resource();
+        PreviewScene scene(draft, builders, worldRevision, memory);
+        SceneJourney journey(scene, builders, orientedProfile(ground), body, memory);
+        require(journey.view().observation.state == pose(ground, -2), "oriented spawn is observed");
+        play(journey, JourneyAction::planForward, pose(ground, 2, variants[ground ? 1 : 0]));
+        play(journey, JourneyAction::planReverse, pose(ground, -2));
+    }
+}
+
+void studioPublication() {
+    RecastGroundBuilder groundBuilder;
+    SparseVolumeBuilder volumeBuilder;
+    SceneBuilders builders{groundBuilder, volumeBuilder};
+    auto draft = definition(true);
+    draft.obstacles.clear();
+    auto& memory = *std::pmr::new_delete_resource();
+    PreviewScene scene(draft, builders, worldRevision, memory);
+    const auto profile = orientedProfile(true);
+    SceneJourney journey(scene, builders, profile, body, memory);
+    play(journey, JourneyAction::planForward, pose(true, 2, variants[1]));
+    const auto stopped = journey.view().observation;
+    auto obstructed = draft;
+    obstructed.obstacles = {box({-.0625, .0625, 2.9375}, {.0625, .1875, 3.0625})};
+    require(journey.requestEdit(obstructed, profile), "queue an oriented collision edit");
+    journey.frame(0);
+    require(journey.editReport().issue == EditIssue::collision
+                && force_detail::sameObservation(stopped, journey.view().observation),
+            "a replacement obstacle touching only the rotated part cannot publish");
+
+    auto changedChart = profile;
+    changedChart.orientation->actuator.chart = YawChart::opposite;
+    require(journey.requestEdit(draft, changedChart), "queue an incompatible chart edit");
+    journey.frame(0);
+    require(journey.editReport().issue == EditIssue::bodyState
+                && force_detail::sameObservation(stopped, journey.view().observation),
+            "a replacement chart cannot reinterpret the observed token");
+
+    require(journey.requestEdit(draft, profile), "queue compatible oriented scene");
+    journey.frame(0);
+    const auto published = journey.view().observation;
+    require(journey.editReport().phase == EditPhase::published
+                && published.source.revision == stopped.source.revision + 1
+                && published.state == stopped.state && published.time == stopped.time,
+            "compatible publication preserves the complete oriented pose and time");
+    play(journey, JourneyAction::planReverse, pose(true, -2));
+}
 }
 
 int main(int argc, char** argv) {
@@ -244,6 +351,10 @@ int main(int argc, char** argv) {
             journey(false);
         else if (category == "refusals")
             refusals();
+        else if (category == "studio")
+            studioJourney();
+        else if (category == "publication")
+            studioPublication();
         else
             throw std::invalid_argument("unknown oriented journey category");
         return 0;

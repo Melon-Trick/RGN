@@ -754,6 +754,7 @@ public:
         state_.appliedForce = force;
     }
     void impulse(Vec3 impulse) {
+        requirePhysics(!scene_.yawActuator(), "angular actuator does not admit external impulses");
         state_.body.velocity = state_.body.velocity + impulse;
         state_.nominal.reset();
         ++state_.version;

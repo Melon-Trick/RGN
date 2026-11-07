@@ -2,6 +2,7 @@
 #include "yaw_boxes.h"
 #include "body_boxes.h"
 #include <algorithm>
+#include <numeric>
 
 namespace rgn::studio::simulation {
 namespace {
@@ -61,6 +62,14 @@ std::optional<Aabb> YawRange::rotated(const Aabb& part) const noexcept {
         return {};
     return Aabb::fromCorners({projectedX.lo, low.y, projectedZ.lo},
                              {projectedX.hi, high.y, projectedZ.hi});
+}
+
+std::optional<YawHeading> YawRange::displayHeading(double parameter, YawChart chart) noexcept {
+    const auto pose = fromCayley(parameter, parameter, chart);
+    if (!pose)
+        return {};
+    return YawHeading{std::midpoint(pose->cosine_.lo, pose->cosine_.hi),
+                      std::midpoint(pose->sine_.lo, pose->sine_.hi)};
 }
 
 std::optional<Aabb> YawRange::outer(const Aabb& reference, const Aabb& part) const noexcept {

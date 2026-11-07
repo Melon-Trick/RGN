@@ -45,6 +45,15 @@ struct JourneyFollowingSettings {
     std::size_t maximumPolicyBytes;
     std::vector<std::string> models; // explicit HOST permission, never automatic selection
 };
+// An opt-in Studio host profile. Tokens encode Cayley parameters in actuator.chart.
+struct OrientedJourneySettings {
+    std::string key;
+    std::shared_ptr<const MovementModel> model;
+    simulation::YawActuatorSettings actuator;
+    double duration, maximumDistance;
+    std::uint64_t spawn, goal;
+    std::vector<std::uint64_t> groundVariants;
+};
 struct JourneySettings {
     MovementDescription walk, dash, jump;
     std::array<double, 3> durations;
@@ -74,6 +83,7 @@ struct JourneySettings {
     std::optional<GazeSettings> gaze{};
     bool resumeAfterDeviation{};
     bool rerouteAfterExternalRefusal{};
+    std::optional<OrientedJourneySettings> orientation{};
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
@@ -114,6 +124,7 @@ struct JourneyView {
     std::optional<GazeCue> gaze{};
     bool gazeUnavailable{};
     std::span<const PredictionSegment> closedRegionalGuide{};
+    std::optional<simulation::YawHeading> observedHeading{};
 };
 enum class JourneyAction {
     none,
@@ -381,6 +392,7 @@ private:
     std::size_t allowedModels(std::span<const std::string>,
                               std::span<std::shared_ptr<const MovementModel>>) const;
     void fail(const char*);
+    const CatalogueMovement& modelEntry(const MovementModel&) const;
     std::size_t modelIndex(const MovementModel&) const;
     PreviewScene& scene_;
     SceneBuilders builders_;

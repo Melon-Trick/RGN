@@ -839,11 +839,13 @@ Reconstruire les cibles noyau `rgn.movement-contracts`,
 `^rgn[.](movement-physical|journey-composition|catalogue-integration|profile-integration|volume-movement-routes|execution-journeys)$`
 pour vérifier les liens directs du monde de boîtes.
 
-Pour la première unité T62, construire `rgn.studio-yaw-journey` et
-`rgn.studio-force`, puis cibler `^rgn[.]studio-(yaw-journey-|force-yaw-)`.
-Sous Linux, rejouer `ground`, `volume` et `refusals` avec
-`rgn.studio-yaw_journey-sanitized`. Ces cas couvrent les variantes de pose,
-la recherche, la jonction exécutée, les quotas et la révision caduque.
+Pour T62, construire `rgn.studio-yaw-journey`, `rgn.studio-force`,
+`rgn.studio-journey`, `rgn.studio-volume` et `rgn.studio`, puis cibler
+`^rgn[.]studio-(yaw-journey-|force-yaw-|journey-|edit-|volume-|help$)`.
+Sous Linux, rejouer `ground`, `volume`, `refusals`, `studio` et
+`publication` avec `rgn.studio-yaw_journey-sanitized`. Ces cas couvrent
+les variantes, la jonction, les quotas, la révision, la composition
+`SceneJourney`, le cap transmis au rendu et la publication au repos.
 
 T18e/D80 couvre le parcours physique dans un plan et le choix de passage
 selon l'empreinte. Cibler

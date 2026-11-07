@@ -1116,7 +1116,7 @@ fichiers C++ du lot analysés.
 
 <a id="studio-yaw-planned-journeys"></a>
 
-### Recherche et jonction de poses orientées — première unité T62
+### Recherche et jonction de poses orientées — T62
 
 Le banc utilise la même scène de boîtes pour préparer et exécuter
 un détour sur support et en volume. Le sampler Ground et les
@@ -1143,10 +1143,37 @@ Sur Windows et Linux x64, Ground utilise 879 crédits de navigation, 425
 crédits hôtes et un pic de 464 octets alloués par la source.
 Volume utilise respectivement 655, 354 et 112. Le pic de la source
 exclut le solveur, la géométrie et les autres propriétaires. Le
-banc compose les services du Studio CPU. Les huit cas ciblés
-passent sur les deux OS et les trois nouveaux cas passent sous
-ASan/UBSan. Le chargement des variantes orientées par
-`SceneJourney` reste à raccorder.
+banc compose les services du Studio CPU.
+
+Le parcours habituel `SceneJourney` accepte un profil orienté
+fourni en C++. Il sélectionne dans le catalogue le modèle
+externe, sa durée, sa portée, la carte et les poses hôtes.
+Ground offre les variantes déclarées aux points déjà échantillonnés
+et Volume réutilise les variantes de son profil. A* et l'exécution
+gardent les mêmes interfaces. Les commandes aller et retour
+partent de la pose observée et reprennent les poses d'ancrage
+déclarées. L'inspecteur conserve la clé réelle du modèle et le
+viewport fait tourner chaque boîte autour de la référence observée.
+
+Une édition attend le repos sous l'ancien monde. La publication
+conserve la carte et le jeton angulaire, contrôle l'emprise complète
+au repos et refuse un obstacle qui ne touche que la partie tournée.
+Le banc vérifie une publication compatible, les refus de collision
+et de changement de carte, puis le trajet retour depuis la pose
+préservée. L'offre de V variantes coûte O(V) temps et O(1) espace
+temporaire par support échantillonné, sous les quotas du sampler.
+La copie de la table au montage est O(V) et le rendu applique
+O(1) opérations par sommet sans dupliquer la forme.
+
+Le profil qualifié cible un seul propriétaire direct, une carte de
+lacet et des extrémités au repos. Les impulsions externes, le suivi
+orienté combiné aux stratégies locales, les transitions entre
+domaines et les groupes restent hors de ce contrat Studio.
+La déclaration du profil se fait par l'API C++ du Studio.
+Le bureau compile sur Windows et Linux. Les 35 contrôles ciblés
+passent sur les deux OS et cinq catégories passent sous ASan/UBSan.
+Le banc vérifie le cap transmis au viewport. Le contrôle du rendu
+est couvert au niveau de la pose et de la compilation du bureau.
 [Périmètre des tests](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-compound-journeys"></a>

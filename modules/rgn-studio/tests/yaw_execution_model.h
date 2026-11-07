@@ -51,9 +51,15 @@ struct YawExecutionModel final : MovementModel {
                                 double end,
                                 WorkContext&) const override {
         const auto a = position(candidate.request(), begin), b = position(candidate.request(), end);
+        const auto lower = [](double a, double b) {
+            return a == b ? a : interval_detail::down(std::min(a, b));
+        };
+        const auto upper = [](double a, double b) {
+            return a == b ? a : interval_detail::up(std::max(a, b));
+        };
         return {MovementStatus::ready,
-                Aabb::fromCorners({a.x, a.y, interval_detail::down(std::min(a.z, b.z))},
-                                  {b.x, b.y, interval_detail::up(std::max(a.z, b.z))})};
+                Aabb::fromCorners({lower(a.x, b.x), lower(a.y, b.y), lower(a.z, b.z)},
+                                  {upper(a.x, b.x), upper(a.y, b.y), upper(a.z, b.z)})};
     }
 };
 
