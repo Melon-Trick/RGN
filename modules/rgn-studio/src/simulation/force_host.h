@@ -87,9 +87,24 @@ struct ForceMotion {
                 position); // Exact whole-interval bound; body extent is added by geometry queries.
         using namespace rgn::interval_detail;
         const Interval t{down(begin - originTime), up(end - originTime)};
-        const auto t2 = mul(mul(t, t), {.5, .5}), t3 = mul(mul(mul(t, t), t), {1. / 6, 1. / 6});
+        if (!t.valid())
+            return {};
+        // Square extrema come from the closest/farthest endpoints from
+        // zero, and the cube is monotone. Share two endpoint squares and
+        // round each product outwards. O(1) time and scratch for a 3D
+        // polynomial, no retained state. Sweep and contact checks are
+        // separate. Overflow still refuses an enclosure.
+        const auto leftSquare = t.lo * t.lo;
+        const auto rightSquare = t.hi * t.hi;
+        const Interval square{t.lo > 0   ? std::max(0., down(leftSquare))
+                              : t.hi < 0 ? std::max(0., down(rightSquare))
+                                         : 0.,
+                              up(std::max(leftSquare, rightSquare))};
+        const Interval cube{t.lo == 0 ? 0. : down(t.lo * (t.lo < 0 ? up(leftSquare) : square.lo)),
+                            t.hi == 0 ? 0. : up(t.hi * (t.hi < 0 ? square.lo : up(rightSquare)))};
+        const auto t2 = scale(square, .5), t3 = scale(cube, 1. / 6);
         const auto axis = [&](double p, double v, double a, double j) {
-            return translated(add(add(mul({v, v}, t), mul({a, a}, t2)), mul({j, j}, t3)), p);
+            return translated(add(add(scale(t, v), scale(t2, a)), scale(t3, j)), p);
         };
         const auto x = axis(position.x, velocity.x, acceleration.x, jerk.x),
                    y = axis(position.y, velocity.y, acceleration.y, jerk.y),
@@ -97,6 +112,21 @@ struct ForceMotion {
         if (!x.valid() || !y.valid() || !z.valid())
             return {};
         return Aabb::fromCorners({x.lo, y.lo, z.lo}, {x.hi, y.hi, z.hi});
+    }
+
+private:
+    static rgn::interval_detail::Interval scale(rgn::interval_detail::Interval value,
+                                                double coefficient) {
+        using namespace rgn::interval_detail;
+        if (!value.valid() || !std::isfinite(coefficient))
+            return invalid();
+        if (coefficient == 0 || zero(value))
+            return {0, 0};
+        // Fixed coefficient: two endpoint products and O(1) space. A
+        // negative coefficient reverses endpoint order.
+        if (coefficient < 0)
+            std::swap(value.lo, value.hi);
+        return {down(value.lo * coefficient), up(value.hi * coefficient)};
     }
 };
 struct ForceTrajectory final : MovementTrajectory, YawSweep {

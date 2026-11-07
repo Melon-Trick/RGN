@@ -10513,6 +10513,73 @@ arguments régionaux hors corpus sont refusés sur Windows et Linux.
 Les bancs mixte et régional court passent sous ASan et UBSan Linux.
 [Commandes et périmètre](../tools/test/DEVELOPMENT.md)
 
+<a id="studio-force-trajectory-bounds"></a>
+
+### Bornes des trajectoires intégrées Studio — T89
+
+Le modèle de forces évalue les termes carrés et cubiques à partir
+des deux carrés d'extrémité. L'intervalle carré commence à zéro
+quand le temps local traverse zéro. Le cube est monotone et son
+arrondi tient compte du signe de l'extrémité. Les coefficients
+fixes sélectionnent deux produits selon leur signe. Le calcul
+garde un arrondi extérieur à chaque opération, les constantes
+exactes et le refus en cas de débordement.
+
+Pour une trajectoire 3D, les coûts de calcul et de mémoire
+temporaire sont O(1), avec zéro état retenu. Le monde continue
+de vérifier la couverture, les corps et leurs contacts sous les
+mêmes quotas. Le produit d'intervalles générique reste partagé
+par les autres calculs. Les consommateurs Studio comprennent les
+trajectoires intégrées, les arrêts et les transactions de groupe.
+[IEEE 1788.1, intervalles binaires](https://standards.ieee.org/ieee/1788.1/6074/) ·
+[Boost Interval, puissances entières](https://live.boost.org/doc/libs/1_68_0/libs/numeric/interval/doc/interval.htm) ·
+[Rump, inclusion après arrondi](https://www.tuhh.de/ti3/rump/intlab/ActaNumerica2010.pdf)
+
+L'oracle évalue les extrémités et les racines de la dérivée
+en `long double`, avec une évaluation indépendante de la
+trajectoire de forces. Les fenêtres couvrent les deux signes,
+le passage par zéro et le temps de longueur nulle. Un second
+banc vérifie les temps sous-normaux, le cas stationnaire exact,
+les entrées non finies et le refus du débordement.
+
+La référence et la variante rejouent chacune neuf processus
+Debug par OS sur la machine T88. La table indique la médiane
+[minimum–maximum] en millisecondes. Le rejeu physique cumule
+les 83 appels du banc, avec la publication et les reçus.
+
+| OS | Mesure | Avant | Après |
+| --- | --- | ---: | ---: |
+| Windows | Planification | 46,522 [44,547–49,898] | 46,064 [43,389–70,406] |
+| Windows | Rejeu physique | 79,99 [76,699–83,292] | 39,778 [38,931–71,983] |
+| Windows | Appel de rejeu le plus long | 19,985 [18,695–22,395] | 9,859 [9,116–17,893] |
+| Linux | Planification | 42,997 [41,089–55,327] | 41,861 [38,91–45,514] |
+| Linux | Rejeu physique | 81,574 [79,414–106,573] | 43,811 [41,723–50,816] |
+| Linux | Appel de rejeu le plus long | 20,844 [19,354–26,947] | 10,732 [10,147–14,512] |
+
+La médiane du rejeu physique diminue de **50,3 % sur Windows**
+et **46,3 % sur Linux**. Les crédits de planification et de
+physique restent à 64 227 et 49 645. Les compteurs d'octets,
+les phases, les reçus, les 9 unités de temps simulé et l'erreur
+finale de zéro concordent. Les six parcours régionaux Studio
+Ground et Volume à 3, 8 et 16 corps sur huit passages gardent
+les mêmes verdicts, crédits et pics PMR que T88. Le diagnostic
+compare les builds Debug sur cet hôte.
+
+La capture Linux emploie le même protocole T88, avec 40 processus
+et le même événement à 199 Hz. Le poids total échantillonné passe
+de 5,281 s à 3,372 s. Le poids inclusif de `ForceMotion::bounds`
+passe de **49,38 % à 30,55 %**. La capture optimisée contient
+671 échantillons, avec une trame sans symbole dans 96,27 % du
+poids. Les pourcentages inclusifs se recouvrent. L'archive
+contient les répétitions avant et après, les empreintes et
+le SVG. Elle occupe 49 809 octets, après retrait des traces
+brutes. [Preuves T89](evidence/t89-mixed-calendar.zip)
+
+Les 50 CTests ciblés passent sur chaque OS. Les deux oracles et
+quatre cas physiques passent sous ASan et UBSan Linux. La
+spécialisation est retenue dans le modèle de forces Studio.
+[Commandes de validation](../tools/test/DEVELOPMENT.md)
+
 <a id="regional-mixed-coverage"></a>
 
 ## Relais régional entre domaines et couverture perdue — T19e/D96

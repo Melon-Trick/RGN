@@ -566,6 +566,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   les deux OS. Elle couvre 2 044 unités en natif, deux corps en mixte
   et jusqu'à 16 corps sur le banc régional Studio. Le FlameGraph et
   les mesures répétées sont archivés avec leur périmètre.
+  [T89](docs/kernel.md#studio-force-trajectory-bounds) réduit le temps du
+  rejeu mixte Debug à crédits, octets et résultat physique constants.
   Les [seuils T63](docs/kernel.md#reference-performance-thresholds)
   vérifient les coûts par propriétaire du corridor à 512, de deux trajets
   régionaux à 2 044 unités et de trois corps sur huit passages.

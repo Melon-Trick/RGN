@@ -3563,6 +3563,77 @@ struct MixedFixture {
     }
 };
 
+void trajectoryBounds() {
+    const std::array motions{ForceMotion{{1, -2, 3}, {2, -3, .75}, {-1, 2, 0}, {.5, -1, 0}, 1.25},
+                             ForceMotion{{-3, 4, -1}, {-.5, 1, 0}, {3, -2, 1}, {-2, 0, .5}, -2.5}};
+    const std::array windows{std::array{-4., -1.},
+                             std::array{0., 6.},
+                             std::array{-2., 3.},
+                             std::array{-1., 0.},
+                             std::array{0., 0.}};
+    const auto components = [](Vec3 value) { return std::array{value.x, value.y, value.z}; };
+    for (const auto& motion : motions) {
+        const auto position = components(motion.position), velocity = components(motion.velocity);
+        const auto acceleration = components(motion.acceleration), jerk = components(motion.jerk);
+        for (const auto& [begin, end] : windows) {
+            const auto bounds = motion.bounds(motion.originTime + begin, motion.originTime + end);
+            require(bool(bounds), "the signed polynomial window has a finite enclosure");
+            const auto low = components(bounds->minimum()), high = components(bounds->maximum());
+            for (std::size_t axis = 0; axis < low.size(); ++axis) {
+                // Independent oracle: evaluate endpoints and derivative
+                // roots using Horner's rule in the wider reference type.
+                const long double a = jerk[axis] / 2.L, b = acceleration[axis], c = velocity[axis];
+                const auto check = [&](long double time) {
+                    if (time < begin || time > end)
+                        return;
+                    const auto point = ((a / 3 * time + b / 2) * time + c) * time + position[axis];
+                    require(low[axis] <= point && point <= high[axis],
+                            "the envelope contains every analytical extremum");
+                };
+                check(begin);
+                check(end);
+                if (a != 0) {
+                    const auto discriminant = b * b - 4 * a * c;
+                    if (discriminant >= 0) {
+                        const auto root = std::sqrt(discriminant);
+                        check((-b - root) / (2 * a));
+                        check((-b + root) / (2 * a));
+                    }
+                } else if (b != 0)
+                    check(-c / b);
+            }
+            for (unsigned i = 0; i <= 32; ++i)
+                require(
+                    bounds->classify(
+                        motion.sample(motion.originTime + begin + (end - begin) * i / 32).position)
+                        != PointRelation::outside,
+                    "the numerical actuator samples remain inside the enclosure");
+        }
+    }
+}
+
+void trajectoryBoundsExtremes() {
+    constexpr auto tiny = std::numeric_limits<double>::denorm_min();
+    constexpr auto limit = std::numeric_limits<double>::max();
+    constexpr auto infinity = std::numeric_limits<double>::infinity();
+    const ForceMotion rest{{1, -2, 3}, {}, {}, {}, limit};
+    const auto exact = rest.bounds(-limit, limit);
+    require(exact && exact->minimum() == rest.position && exact->maximum() == rest.position,
+            "an exact constant trajectory retains its plane even at extreme times");
+    const ForceMotion motion{{}, {1, -1, 0}, {1, 0, -1}, {-1, 1, 0}, 0};
+    const auto subnormal = motion.bounds(-tiny, tiny);
+    require(subnormal && subnormal->classify({}) != PointRelation::outside
+                && subnormal->classify(motion.sample(-tiny).position) != PointRelation::outside
+                && subnormal->classify(motion.sample(tiny).position) != PointRelation::outside,
+            "outward rounding covers a subnormal interval spanning zero");
+    require(!motion.bounds(1, 0) && !motion.bounds(0, infinity) && !motion.bounds(-limit, limit),
+            "reversed, infinite and overflowing time ranges refuse");
+    const ForceMotion overflow{{}, {limit, 0, 0}, {}, {}, 0};
+    require(!overflow.bounds(0, 2), "a finite coefficient product that overflows refuses");
+    const ForceMotion invalid{{}, {infinity, 0, 0}, {}, {}, 0};
+    require(!invalid.bounds(0, 0), "a non-finite coefficient refuses even at the origin");
+}
+
 void mixedJourney() {
     MixedFixture fixture;
     fixture.start();
@@ -3757,6 +3828,10 @@ int main(int argc, char** argv) {
             mixedJourney();
         else if (category == "mixed-interruption")
             mixedInterruption();
+        else if (category == "trajectory-bounds")
+            trajectoryBounds();
+        else if (category == "trajectory-bounds-extremes")
+            trajectoryBoundsExtremes();
         else if (category == "mixed-refusals")
             mixedRefusals();
         else if (category == "external-motion")

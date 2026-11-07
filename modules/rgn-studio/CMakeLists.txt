@@ -246,6 +246,7 @@ if(BUILD_TESTING)
     foreach(category stopping maintenance capabilities validity resources compound-body yaw-sweep-ground yaw-sweep-volume
                      yaw-execution-ground yaw-execution-volume yaw-execution-refusals
                      mixed-journey mixed-interruption mixed-refusals
+                     trajectory-bounds trajectory-bounds-extremes
                      external-motion external-stopping external-limits external-fallback
                      local-ground local-volume local-fallback local-revoked local-brake-refusal
                      hover-stationary hover-recovery hover-freshness hover-refusals

@@ -38,6 +38,23 @@ si des intervalles plus serrés modifient la subdivision.
 [Boost Interval, carré et puissances entières](https://live.boost.org/doc/libs/1_68_0/libs/numeric/interval/doc/interval.htm) ·
 [Rump, résultats rigoureux en virgule flottante](https://www.tuhh.de/ti3/rump/intlab/ActaNumerica2010.pdf)
 
+### P02 — Spécialisation locale et protocole de comparaison
+
+Les bornes de `ForceMotion` alimentent les trajectoires intégrées,
+les arrêts et les transactions Studio. Calculer deux carrés
+d'extrémités et réutiliser leurs encadrements pour les cubes. Un
+produit par un coefficient fixe choisit ses deux extrémités selon
+le signe. Les opérations restent dans le modèle physique Studio.
+Le produit générique des autres consommateurs garde son contrat.
+Les sources de P01 motivent la spécialisation et l'inclusion après
+arrondi.
+
+Comparer neuf exécutions indépendantes de `mixed-joint-profile`
+avant et après sur les mêmes arbres Debug. Rejouer aussi les
+parcours régionaux Studio de T88, et comparer le profil Linux à
+40 exécutions séparées. Le passage de bornes à la validation de
+géométrie et au balayage garde les quotas existants.
+
 ### Critères de fin
 
 1. Vérifier les bornes par un oracle indépendant sur les temps
@@ -50,7 +67,15 @@ si des intervalles plus serrés modifient la subdivision.
 4. Garder la modification seulement si les garanties sont préservées
    et le bénéfice est mesurable. Documenter le résultat dans `docs/`.
 
-### Prochaine action
+### Validation et prochaine action
 
-Identifier les autres consommateurs de `ForceMotion::bounds` et
-reproduire le coût du banc mixte avant d'essayer la spécialisation.
+Les 50 CTests ciblés passent sur Windows et Linux. Les deux
+oracles et quatre cas physiques passent sous ASan et UBSan.
+Le rejeu physique médian diminue de 50,3 % et de 46,3 %,
+respectivement. Les verdicts, les phases et les compteurs du
+banc mixte et des six parcours régionaux concordent. La capture
+Linux séparée confirme une baisse du poids inclusif des bornes.
+[Résultats et preuves](docs/kernel.md#studio-force-trajectory-bounds)
+
+Archiver la spécialisation mesurée et poursuivre la parité des
+bindings pour les guides mixtes.

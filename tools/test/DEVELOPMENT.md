@@ -1,5 +1,20 @@
 # Validation pendant la conception de la refonte
 
+Pour les bornes de trajectoire intégrée T89, reconstruire
+`rgn.studio-force`, `rgn.studio-coordinated` et
+`rgn.studio-force-regional` dans les arbres Studio Windows et Linux.
+Cibler `^rgn[.]studio-(force-(trajectory-bounds.*|local-(ground|volume|fallback|revoked|brake-refusal)|mixed-|yaw-sweep-|compound-body)|coordinated-(mixed-|timeline-|ground-crossing$|crossing$)|force-regional-(joint-course-scale-(ground|volume|conflict)|joint-regional-(ground|volume|conflict)|joint-brake-(ground|volume|coverage)))`.
+Sous ASan et UBSan Linux, rejouer `trajectory-bounds`,
+`trajectory-bounds-extremes`, `local-ground`, `local-volume`,
+`mixed-refusals` avec `rgn.studio-force-sanitized` et
+`mixed-joint-timing` avec `rgn.studio-coordinated-sanitized`.
+
+Pour le chronométrage Debug, rejouer neuf fois `mixed-joint-profile`
+sur chaque plateforme avant et après. Reprendre le banc régional T88
+sur huit passages et 3, 8 et 16 corps dans les deux domaines.
+Rejouer 40 processus pour le profil Linux séparé, sous les limites
+T88. Les commandes de validation et de compilation restent hors mesure.
+
 Pour l'enveloppe T88, réutiliser les arbres Debug Windows/Linux
 et reconstruire `rgn.long-distance-contracts`,
 `rgn.native-regional-contracts`, `rgn.studio-coordinated` et
