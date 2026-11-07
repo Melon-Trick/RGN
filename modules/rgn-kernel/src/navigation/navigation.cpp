@@ -724,7 +724,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                                                WorkBudget& work,
                                                std::pmr::memory_resource& upstream,
                                                std::optional<RegionalMovementWindow> regional,
-                                               const RegionalStoppedDeparture* departure) const {
+                                               const RegionalDeparture* departure) const {
     if (busy_) {
         fault_ = true;
         return {{NavigationIssue::invalidInput}, {}};
@@ -855,21 +855,18 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                     NavigationIssue::unsupported);
             require(work.consume(1), NavigationIssue::workLimit);
             Plan::StoppedDeparture stopped{
-                departure->observation, departure->previous.executionRevision(), {}};
+                departure->observation, departure->previousExecution, {}};
             if (departure->observation.state != initial) {
-                if (!departure->connector)
+                if (!departure->connectorModel)
                     throw Failure{navigation_detail::movementProblem(MovementStatus::unsupported,
                                                                      MovementRefusal::endpoint)};
-                const auto& connector = *departure->connector;
-                require(connector.model && connector.model.use_count() > 0,
-                        NavigationIssue::invalidInput);
                 // One optional connector reuses the physical preparer, under
                 // the same work and scratch as endpoint lookup. O(1) owned
                 // control; the model/world's own work and scratch are bounded
                 // separately by the existing preparation checks.
                 const auto prepared = prepareMovement(
-                    *connector.model,
-                    {departure->observation.state, initial, *body_, connector.duration},
+                    *departure->connectorModel,
+                    {departure->observation.state, initial, *body_, departure->connectorDuration},
                     *world_,
                     settings.checks,
                     work,
@@ -879,10 +876,12 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                     throw Failure{
                         navigation_detail::movementProblem(prepared.status, prepared.refusal)};
                 require(bool(prepared.candidate), NavigationIssue::invalidInput);
-                stopped.connector.emplace(PreparedMovementPhase{
-                    connector.model, *prepared.candidate, 0, connector.duration});
+                stopped.connector.emplace(PreparedMovementPhase{departure->connectorModel,
+                                                                *prepared.candidate,
+                                                                0,
+                                                                departure->connectorDuration});
             } else
-                require(!departure->connector, NavigationIssue::invalidInput);
+                require(!departure->connectorModel, NavigationIssue::invalidInput);
             plan->departure_ = std::make_unique<Plan::StoppedDeparture>(std::move(stopped));
             plan->report_.controlBytes += sizeof(Plan::StoppedDeparture);
         }

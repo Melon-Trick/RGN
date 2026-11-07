@@ -3,6 +3,7 @@
 #include "detail/stopped_observation.h"
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <limits>
 #include <tuple>
 #include <utility>
@@ -251,16 +252,35 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
         return failure({NavigationIssue::invalidSettings});
     if (configuration_->hasMovements())
         return failure({NavigationIssue::unsupported});
+    std::optional<RegionalDeparture> acceptedDeparture;
     if (departure) {
         const auto stopped = departure->previous.stopped();
         if (!stopped || index != 0 || path.empty() || path.front().state != departure->anchor
             || path.back().state != departure->destination || stopped->body.value != body_->value)
             return failure({NavigationIssue::invalidInput});
-        if (!navigation_detail::confirmsStoppedState(*stopped, departure->observation)
+        if (!navigation_detail::confirmsStoppedDeparture(
+                *stopped, departure->observation, departure->connector.has_value())
             || departure->observation.source != repair.worldRevision_)
             return failure(sourceProblem(Status::stale));
+        if (departure->connector) {
+            const auto& connector = *departure->connector;
+            if (!connector.model || !connector.model.use_count())
+                return failure({NavigationIssue::invalidInput});
+            if (!std::isfinite(connector.duration) || connector.duration <= 0)
+                return failure({NavigationIssue::invalidInput,
+                                Status::ready,
+                                SearchCreationStatus::ready,
+                                MovementStatus::invalidInput});
+        }
         if (!repair.work_.consume(1))
             return failure({NavigationIssue::workLimit});
+        // O(1) staged values and one shared model reference. Provider callbacks
+        // cannot replace the accepted observation or the old execution identity.
+        acceptedDeparture =
+            RegionalDeparture{departure->observation,
+                              departure->previous.executionRevision(),
+                              departure->connector ? departure->connector->model : nullptr,
+                              departure->connector ? departure->connector->duration : 0};
     }
 
     std::optional<RegionalMovementWindow> window;
@@ -308,7 +328,7 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                              repair.work_,
                              memory,
                              std::move(window),
-                             departure);
+                             acceptedDeparture ? &*acceptedDeparture : nullptr);
     if (repair.revision() != search.revision)
         return failure(sourceProblem(Status::stale));
     return RegionalRouteRefinement(repair, search.revision, edge, std::move(build));

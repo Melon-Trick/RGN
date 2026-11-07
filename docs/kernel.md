@@ -4740,8 +4740,9 @@ une fenêtre. Un reçu inconnu, une observation périmée ou une autre
 destination sont refusés à ce stade. L'ancien guide et ses fenêtres
 sont libérés au règlement de l'exécution régionale. L'observation
 confirmée reste disponible même après cette libération. La topologie
-peut changer de révision. La preuve d'arrêt reste liée à la révision
-du monde physique dans laquelle l'arrêt a été confirmé.
+peut changer de révision. T28d garde la révision physique du reçu.
+[T78](#regional-resumption-after-world-edit) ajoute le cas d'une édition
+du monde après l'arrêt.
 
 Lorsque le corps est hors ancre, l'hôte fournit un modèle autorisé
 et une durée. Le monde valide le mouvement de l'arrêt réel à l'état
@@ -4792,6 +4793,51 @@ Les 42 tests ciblés passent sous Windows et Linux avec les mêmes
 compteurs. Les trois bancs de reprise passent sous ASan et UBSan.
 Le formatage et le nommage des sept fichiers C++ modifiés passent.
 
+<a id="regional-resumption-after-world-edit"></a>
+
+## Reprise régionale après révision du monde physique
+
+Une nouvelle révision physique invalide l'ancienne vue. Le
+raffinement T78 exige un reçu d'arrêt appliqué, un échantillon
+plus récent du même corps libre dans le même état complet et un
+connecteur explicite sous la nouvelle révision. La session et le
+raffinement utilisent la même règle de fraîcheur. Le raffinement valide
+la provenance avant de charger une fenêtre. L'observation, l'identité précédente
+et la référence au modèle sont copiées en O(1) espace et temps.
+Le préparateur valide le connecteur jusqu'à l'ancre. L'exécution
+précédente sert à établir la preuve d'arrêt avant le chargement.
+L'hôte fournit la destination abstraite du suffixe. Le raffinement
+vérifie qu'elle correspond au dernier état du chemin sélectionné.
+La première commande demande une nouvelle
+identité et confirme encore l'état observé.
+[Botea, Müller et Schaeffer, abstraction et raffinement](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
+[Pivtoraiko, Knepper et Kelly, continuité physique](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[Birrell et Nelson, preuve d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
+
+Le banc ferme un port derrière le corps arrêté, refait la sélection
+sur la nouvelle vue et observe le raccord et l'arrivée à la destination
+initiale. Une observation périmée, simplement réétiquetée, modifiée
+ou sans connecteur est refusée avant chargement. Un connecteur
+sans durée positive est refusé à ce stade aussi. Le quota de détail
+et la couverture physique sont exercés séparément. Si la première
+fenêtre a été nécessaire pour vérifier un raccord, elle est rendue
+au refus. Les cas historiques de résultat inconnu et de reprise
+dans une même révision sont rejoués.
+
+| Domaine | Régions du parcours initial | Crédits cumulés | Crédits de reprise | Pic physique PMR (o) | Fenêtres résidentes (o) | Pic des résumés (o) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 4 | 3 791 598 | 2 374 946 | 94 184 | 48 800 | 800 |
+| Ground | 12 | 9 458 686 | 8 041 962 | 94 184 | 48 800 | 1 696 |
+| Volume | 4 | 155 329 | 91 867 | 12 432 | 2 272 | 800 |
+| Volume | 12 | 402 465 | 338 931 | 12 432 | 2 272 | 1 696 |
+
+Mesures identiques sur Windows et Linux x64. Les crédits de reprise
+incluent les refus du banc et la préparation du raccord. Les deux
+longueurs gardent le même pic de détail physique dans chaque domaine.
+Les résumés abstraits croissent avec le trajet. Les 14 cas ciblés
+passent sur les deux plateformes. Ces mesures portent sur le PMR
+du banc, hors contrôle fixe, RSS et actuation de l'hôte.
+Les trois cas de reprise passent aussi sous ASan et UBSan sous Linux.
 
 <a id="regional-availability-recovery"></a>
 

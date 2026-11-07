@@ -20,11 +20,15 @@ inline bool confirmsStoppedState(const MovementObservation& previous,
                                                    : current.time >= previous.time);
 }
 
-// Only use this to stage a new physically validated connector. It does not
-// qualify admission or refresh an existing movement/stop certificate.
-inline bool reobservedStopAfterEdit(const MovementObservation& previous,
-                                    const MovementObservation& current) noexcept {
-    return sameStoppedBody(previous, current) && current.source.identity == previous.source.identity
+// Only a freshly validated connector can carry the stopped state into a
+// newer world revision. Admission still uses the strict same-epoch check.
+inline bool confirmsStoppedDeparture(const MovementObservation& previous,
+                                     const MovementObservation& current,
+                                     bool hasConnector) noexcept {
+    if (current.source == previous.source)
+        return confirmsStoppedState(previous, current);
+    return hasConnector && sameStoppedBody(previous, current)
+           && current.source.identity == previous.source.identity
            && current.source.revision > previous.source.revision
            && current.version > previous.version && current.time >= previous.time;
 }

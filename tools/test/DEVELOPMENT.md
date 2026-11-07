@@ -1401,6 +1401,13 @@ Pour T28d, reconstruire `rgn.native-regional-contracts`,
 Rejouer `restart-ground`, `restart-volume` et `restart-refusals` avec
 `rgn.native-regional-sanitized` dans l'arbre Linux existant.
 
+Pour T78, reconstruire `rgn.native-regional-contracts` et
+`rgn.navigation-session-contracts` sur Windows et Linux, puis cibler
+`^rgn[.](native-regional-(restart-|availability-|repair-)|navigation-session-stop-(canonical|connector|reopened|refresh)$)`.
+Rejouer les trois catégories `restart-*` sous ASan et UBSan.
+Comparer la résidence physique et les résumés sur 4 et 12 régions
+après édition, et les refus avant et après le premier chargement.
+
 Pour T46, reconstruire `rgn.native-regional-contracts`,
 `rgn.regional-movement-contracts` et `rgn.joined-movement-contracts`
 sous Windows et Linux. Cibler

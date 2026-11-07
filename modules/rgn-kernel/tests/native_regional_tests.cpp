@@ -1621,13 +1621,15 @@ MovingMetrics movingRoute(Domain domain,
 enum class StoppedRouteCase {
     alternate,
     refusals,
-    restored
+    restored,
+    edited
 };
 
 MovingMetrics resumeStoppedRoute(Domain domain,
                                  std::uint64_t count,
                                  StoppedRouteCase scenario = StoppedRouteCase::alternate) {
     const bool restored = scenario == StoppedRouteCase::restored;
+    const bool edited = scenario == StoppedRouteCase::edited;
     Atlas atlas(domain, true);
     AtlasTopology topology(atlas, count);
     PhysicalWorld world(domain);
@@ -1772,6 +1774,52 @@ MovingMetrics resumeStoppedRoute(Domain domain,
                 && outgoing->stopped() && !outgoing->arrival() && !host.observed.owner
                 && outgoing->regionalResidentBytes() == 0 && memory.live == 0,
             "applied interruption releases all prefix detail without recording arrival");
+
+    if (edited) {
+        // Close the port behind the stopped body. The same destination
+        // remains reachable through the alternate forward suffix.
+        world.blockedPort = true;
+        ++world.version.revision;
+        require(repair->revision() == SourceRevision{}
+                    && refine(0, windowBytes, &departure).report().problem.issue
+                           == NavigationIssue::stale
+                    && atlas.loads == loads && memory.live == 0,
+                "a physical edit stales the old view without bringing back released detail");
+        require(select(departure.anchor) == SearchStatus::found
+                    && path.back().state == departure.destination,
+                "a new view adopts the physical revision under the same cumulative work grant");
+        const auto rejectBeforeLoad = [&](const RegionalStoppedDeparture& candidate,
+                                          NavigationIssue issue) {
+            require(refine(0, windowBytes, &candidate).report().problem.issue == issue
+                        && atlas.loads == loads && memory.live == 0 && !host.observed.owner,
+                    "a malformed or stale stop cannot load regional detail");
+        };
+        rejectBeforeLoad(departure, NavigationIssue::stale);
+        auto restamped = departure;
+        restamped.observation.source = world.revision();
+        rejectBeforeLoad(restamped, NavigationIssue::stale);
+        hold(host.observed, world);
+        host.observed.source = world.revision();
+        departure.observation = host.observed;
+        auto changed = departure;
+        changed.observation.state.position.z += .125;
+        rejectBeforeLoad(changed, NavigationIssue::stale);
+        auto absent = departure;
+        absent.connector.reset();
+        rejectBeforeLoad(absent, NavigationIssue::stale);
+        auto invalid = departure;
+        invalid.connector->duration = 0;
+        rejectBeforeLoad(invalid, NavigationIssue::invalidInput);
+        require(refine(0, 512, &departure).report().problem.source == Status::memoryLimit
+                    && memory.live == 0 && !host.observed.owner,
+                "new-world preparation cannot escape the detail quota");
+        world.unavailableDeparture = departure.observation.state;
+        require(refine(0, windowBytes, &departure).report().problem.movement
+                        == MovementStatus::missingData
+                    && memory.live == 0 && !host.observed.owner,
+                "the first window is retired if the connector lacks new-world coverage");
+        world.unavailableDeparture.reset();
+    }
 
     if (restored) {
         std::pmr::vector<SearchPathStep>(&summaryMemory).swap(path);
@@ -1927,9 +1975,10 @@ MovingMetrics resumeStoppedRoute(Domain domain,
     incoming.reset();
     require(memory.live == 0, "every physical window and preparation byte is returned");
     std::printf(
-        "regional-stop domain=%s restored=%d windows=%llu work=%llu recovery=%llu peak=%zu joint=%zu summary=%zu\n",
+        "regional-stop domain=%s restored=%d edited=%d windows=%llu work=%llu recovery=%llu peak=%zu joint=%zu summary=%zu\n",
         domain == Domain::ground ? "ground" : "volume",
         restored,
+        edited,
         static_cast<unsigned long long>(count),
         static_cast<unsigned long long>(work.used()),
         static_cast<unsigned long long>(work.used() - beforeRecovery),
@@ -2500,12 +2549,15 @@ int main(int argc, char** argv) {
             }
         } else if (category == "restart-ground" || category == "restart-volume") {
             const auto domain = category == "restart-ground" ? Domain::ground : Domain::volume;
-            const auto shortRoute = resumeStoppedRoute(domain, 4);
-            const auto longRoute = resumeStoppedRoute(domain, 12);
-            require(shortRoute.peak == longRoute.peak
+            for (const auto scenario : {StoppedRouteCase::alternate, StoppedRouteCase::edited}) {
+                const auto shortRoute = resumeStoppedRoute(domain, 4, scenario);
+                const auto longRoute = resumeStoppedRoute(domain, 12, scenario);
+                require(
+                    shortRoute.peak == longRoute.peak
                         && shortRoute.jointResidence == longRoute.jointResidence
                         && shortRoute.work < longRoute.work,
                     "longer restart retains the same peak detail and accounts for additional work");
+            }
         } else if (category == "restart-refusals") {
             resumeStoppedRoute(Domain::ground, 4, StoppedRouteCase::refusals);
             resumeStoppedRoute(Domain::volume, 4, StoppedRouteCase::refusals);

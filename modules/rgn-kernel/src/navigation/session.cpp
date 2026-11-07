@@ -272,12 +272,9 @@ public:
         try {
             if (departure) {
                 const auto& observation = departure->observation;
-                const bool confirmed =
-                    navigation_detail::confirmsStoppedState(*stopped, observation);
-                const bool revisedConnector =
-                    departure->connector
-                    && navigation_detail::reobservedStopAfterEdit(*stopped, observation);
-                if ((!confirmed && !revisedConnector) || current_->revision() != observation.source
+                if (!navigation_detail::confirmsStoppedDeparture(
+                        *stopped, observation, departure->connector.has_value())
+                    || current_->revision() != observation.source
                     || snapshot->revision() != observation.source)
                     return settled({Status::invalidUpdate, SearchStatus::stale, 0},
                                    {NavigationIssue::stale});

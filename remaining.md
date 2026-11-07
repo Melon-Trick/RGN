@@ -420,6 +420,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   reprend après un arrêt dévié jusqu'à la destination initiale par
   un autre port. La [reprise locale Studio T28e](docs/studio.md#studio-deviation-recovery)
   qualifie le raccord, le freinage et la relance Ground et Volume.
+  La [reprise régionale T78](docs/kernel.md#regional-resumption-after-world-edit)
+  ajoute l'adoption d'une révision physique après l'arrêt, avec un
+  connecteur validé et un pic de détail stable sur 4 et 12 régions.
   Le [banc régional de forces](docs/studio.md#studio-regional-force-handoff)
   qualifie le permis, le repli et le détour physique après l'arrêt.
   Le [scénario régional Studio](docs/studio.md#studio-regional-recovery-desktop)

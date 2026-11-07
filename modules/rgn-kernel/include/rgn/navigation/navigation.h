@@ -447,13 +447,19 @@ private:
                                                 std::pmr::memory_resource&,
                                                 const AvoidancePhaseInput*,
                                                 std::optional<SourceRevision>) const;
+    struct RegionalDeparture {
+        MovementObservation observation;
+        SourceRevision previousExecution;
+        std::shared_ptr<const MovementModel> connectorModel;
+        double connectorDuration{};
+    };
     NavigationBuild buildStatic(MovementState initial,
                                 MovementState terminal,
                                 SourceRevision,
                                 WorkBudget&,
                                 std::pmr::memory_resource&,
                                 std::optional<RegionalMovementWindow>,
-                                const RegionalStoppedDeparture* = nullptr) const;
+                                const RegionalDeparture* = nullptr) const;
     SteeringEvaluation evaluateSteering(const SteeringRegistry&,
                                         std::span<const SteeringTerm>,
                                         const SteeringComposition*,

@@ -21,6 +21,8 @@ struct RegionalStopConnector {
 // Borrow the interrupted execution only for refinement creation. The caller
 // supplies the anchor and the original abstract destination in the current
 // topology, plus an authorized movement if the stop is off the anchor.
+// After a world edit, use a fresh observation of the same free body and
+// exact stopped state, and an explicit connector validated in the new world.
 struct RegionalStoppedDeparture {
     const MovementExecution& previous;
     MovementObservation observation;
