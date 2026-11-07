@@ -10433,6 +10433,32 @@ Le banc distingue un conflit prouvé d'une observation manquante.
 L'[actuation Studio](studio.md#studio-simultaneous-coordination)
 qualifie la séparation, les reçus et l'arrêt de deux corps.
 
+<a id="coordination-progressing-prefix"></a>
+
+## Créneaux de progression bornés — T41
+
+Le calendrier peut accepter un préfixe. Il termine dès que toutes
+les limites visibles sont atteintes ou à l'horizon si au moins une
+phase a avancé. Un horizon rempli d'attentes ne donne aucune
+progression. Chaque arc coûte G+1−M, avec G corps et M avances.
+Une arrivée visible avant l'horizon a priorité. Entre deux préfixes
+à l'horizon, le coût favorise le nombre de phases avancées. La borne
+de recherche est le minimum du nombre de créneaux restant à
+l'horizon et de la borne du calendrier complet.
+
+Le chemin copié vérifie la frontière au même titre que les arcs
+individuels. Une fin falsifiée sans progression est refusée avant
+écriture des compteurs. Le banc A*/Dijkstra exerce une attente
+imposée puis une avance à l'horizon, avec le même coût. Le progrès
+est garanti pour le préfixe sélectionné. L'existence d'un autre
+chemin hors de la fenêtre reste inconnue en cas de refus.
+[Silver](https://ocs.aaai.org/Library/AIIDE/2005/aiide05-020.php) ·
+[Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+Le [conducteur Studio](studio.md#studio-rolling-coordination) renouvelle
+la fenêtre après les reçus, en conservant les routes et les budgets.
+
 <a id="coordination-group-braking"></a>
 
 ## Freinage anticipé d'un groupe engagé — T20b/D99

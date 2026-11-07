@@ -2718,8 +2718,9 @@ de deux créneaux par paire. Le pic PMR exclut la scène et le rendu.
 La limite ramenée à un créneau accepte les routes séparées et refuse
 le croisement sans effet. L'échange impossible reste refusé avec
 le mode simultané. Le coût additionnel sur le croisement inclut
-l'évaluation de la proposition conjointe. Les sous-groupes arbitraires,
-les créneaux de durées différentes et l'horizon glissant restent ouverts.
+l'évaluation de la proposition conjointe. Les sous-groupes arbitraires
+et les créneaux de durées différentes restent ouverts. Les
+[fenêtres successives](#studio-rolling-coordination) ont leur banc T41.
 
 Dans les scènes fournies, le desktop confirme les deux arrivées en
 7 créneaux Ground au lieu de 10 et en 3 créneaux Volume au lieu de 6.
@@ -2728,6 +2729,47 @@ et Linux/Xvfb avec les deux autorités libérées.
 Les 24 tests Studio et 11 contrats natifs passent sur chaque OS.
 Les cinq cas ciblés passent sous ASan/UBSan. Le nommage couvre
 les 16 fichiers C++ modifiés et le formateur épinglé est conforme.
+
+<a id="studio-rolling-coordination"></a>
+
+### Coordination par fenêtres successives — T41
+
+`--coordination-window 2` fixe ici un horizon de deux créneaux.
+Le conducteur emprunte les routes déjà préparées et limite les
+compteurs visibles aux phases accessibles dans la fenêtre.
+Il incrémente le progrès seulement après le règlement du créneau.
+À la jonction, il vérifie les deux reçus et leurs observations
+avant d'ouvrir un calendrier d'identité nouvelle, sous les mêmes
+crédits de planification et de physique. Les routes et leurs buts
+restent résidents, ainsi que le guide s'il a pu être construit.
+L'annulation de l'intention,
+une nouvelle révision ou un quota épuisé empêchent toute nouvelle
+commande. La scène fermée garde les corps au repos pendant la recherche.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--coordination','simultaneous','--coordination-window','2'
+```
+
+| Domaine | Fenêtres | Créneaux | Crédits de planification | Crédits physiques | Pic PMR de fenêtre (o) | Routes résidentes (o) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 4 | 7 | 127 452 | 2 901 | 133 192 | 2 960 |
+| Volume | 2 | 3 | 6 701 | 2 319 | 132 528 | 1 776 |
+
+Le pic compte la recherche du calendrier, sa copie et le tampon
+de transaction. La préparation des routes, les allocations hors PMR
+et le rendu sont distincts. Les fenêtres ne copient pas les phases.
+Pour G corps et un horizon H, les compteurs visibles sont bornés
+par H par corps. Le graphe n'est pas matérialisé et les plafonds de
+recherche restent applicables. Les fenêtres n'allègent pas la
+résidence des routes déjà préparées. La couverture des longs trajets
+régionaux et la progression dans un environnement dynamique restent ouvertes.
+
+Les 25 tests Studio et les 12 contrats natifs passent sur Windows
+et Linux. Les cinq cas ciblés passent sous ASan/UBSan. Le nommage
+couvre les 14 fichiers C++ modifiés et le formateur épinglé est
+conforme. Les deux scénarios graphiques arrivent dans les mêmes
+fenêtres sur les deux OS, y compris avec une impulsion suivie d'un
+arrêt puis d'une reprise sous l'intention initiale.
 
 <a id="external-force-admission"></a>
 

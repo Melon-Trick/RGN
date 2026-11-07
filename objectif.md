@@ -47,6 +47,28 @@ les contacts ni les reçus continus de RGN.
 [Li et al.](https://arxiv.org/abs/2005.07371) ·
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P02 — Préfixe prouvé et phases confirmées
+
+Le calendrier accepte une arrivée aux limites visibles ou un
+préfixe qui avance au moins une phase à l'horizon. Une attente
+seule ne peut pas renouveler la fenêtre indéfiniment. Pour G
+corps et M avances, le coût G+1−M favorise l'arrivée visible et,
+à horizon égal, le nombre de phases avancées. Le conducteur
+borne aussi chaque radix à l'horizon. Il emprunte les phases
+des routes déjà préparées.
+
+Les reçus terminaux des deux propriétaires valident les progrès
+à la jonction. Le calendrier suivant reçoit un nouvel identifiant,
+les poses observées, les mêmes buts et les grants restants. Une
+nouvelle recherche de route relève de la reprise après déviation.
+Le mode est opté avec un plafond configurable de créneaux.
+
+Un sous-but imposé d'avance pourrait exiger le passage d'un corps
+qui doit d'abord attendre son pair. La recherche de préfixe garde
+les choix conjoints, individuels et les attentes certifiées. La
+progression reste limitée aux routes et à l'horizon déclarés.
+Les trois sources de P01 motivent la séparation du plan et des effets.
+
 ### Critères de fin
 
 1. Deux parcours Ground et Volume dépassent leur horizon local et

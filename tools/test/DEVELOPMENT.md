@@ -1,5 +1,17 @@
 # Validation pendant la conception de la refonte
 
+T41 reconstruit `rgn.navigation-following-contracts`,
+`rgn.regional-movement-contracts`, `rgn.studio-coordinated`,
+`rgn.studio-settings` et le desktop sur Windows et Linux. Cibler
+`^rgn[.](coordination-schedule-|regional-movement-passage-)` et
+`^rgn[.]studio-(coordinated-|settings$|help$)`.
+Sous ASan/UBSan, lancer `schedule-prefix` dans
+`rgn.navigation-following-sanitized` et les quatre modes `rolling-*`
+dans `rgn.studio-coordinated-sanitized`. Le desktop lance Ground et
+Volume avec `--coordination simultaneous --coordination-window 2
+--scenario forward --frames 560 --simulation-delta 0.05`, puis
+`--scenario recovery --recovery-impulse 0.25` avec les mêmes bornes.
+
 T40 reconstruit `rgn.navigation-following-contracts` et
 `rgn.regional-movement-contracts`, puis les cibles Studio
 `coordinated`, `force-regional`, `settings` et le desktop.

@@ -3,6 +3,7 @@
 #include "detail/candidate_trace.h"
 #include "simulation/force_group.h"
 #include <rgn/planning/coordination_schedule.h>
+#include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -97,7 +98,7 @@ struct CoordinatedJourney::Host {
     std::array<ForceHost, members> hosts;
     std::array<ForceHost*, members> bound{&hosts[0], &hosts[1]};
     const bool boundGroup;
-    std::uint64_t requests{}, executions{}, snapshots{};
+    std::uint64_t requests{}, calendars{}, executions{}, snapshots{};
 
     static std::array<SceneWorld, members> makeWorlds(const PreviewScene& scene,
                                                       const JourneySettings& settings) {
@@ -154,7 +155,8 @@ struct CoordinatedJourney::Host {
                 ? source.ground().mesh && !profile.volume && !options.supportMovement.empty()
                 : domain == SceneDomain::volume && source.volume().volume && profile.volume;
         return geometry && !profile.mixed && !profile.smoothing.enabled
-               && !profile.following.enabled && boundGroup;
+               && !profile.following.enabled && (!options.rolling || options.maximumSlots)
+               && boundGroup;
     }
     bool usable(const NavigationConfiguration& profile) const noexcept {
         if (profile.movements().size() != 1)
@@ -176,16 +178,19 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     const JourneySettings& settings;
     const CoordinatedJourneySettings& options;
     std::pmr::memory_resource& memory;
+    QuotaResource windowMemory;
     WorkBudget planning, physical;
     std::array<MovementState, members> goals;
     std::array<MovementObservation, members> starts;
     std::array<std::unique_ptr<MovementSequence>, members> routes;
     std::shared_ptr<const MovementModel> model;
     std::array<std::uint64_t, members> legs{};
+    std::array<std::uint64_t, members> windowBase{}, windowLegs{};
     std::optional<CoordinationSchedule> schedule;
     std::unique_ptr<NavigationPlan> routePlan;
     std::unique_ptr<SearchQuery> calendarQuery;
     std::size_t routeMember{};
+    std::size_t windowSlot{};
     std::pmr::vector<SearchPathStep> path;
     std::pmr::vector<std::byte> scratch;
     std::array<std::optional<MovementExecution>, members> owners;
@@ -196,14 +201,17 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
 
     Attempt(Host& host, bool reverse)
         : host(host), scene(host.scene), epoch(scene.revision()), settings(host.settings),
-          options(host.options), memory(host.memory), planning(settings.navigationWork),
-          physical(settings.physicalWork),
+          options(host.options), memory(host.memory),
+          // Account for the window separately. Search, path and transaction
+          // retain their individual quotas and borrow the same upstream.
+          windowMemory(std::numeric_limits<std::size_t>::max(), memory),
+          planning(settings.navigationWork), physical(settings.physicalWork),
           goals{Host::endpoint(scene,
                                host.worlds[0],
                                reverse ? scene.definition().spawn : scene.definition().goal),
                 Host::endpoint(
                     scene, host.worlds[1], reverse ? options.secondSpawn : options.secondGoal)},
-          starts(host.observed()), path(&memory), scratch(&memory) {}
+          starts(host.observed()), path(&windowMemory), scratch(&windowMemory) {}
 
     SourceRevision revision() const noexcept override {
         return scene.revision();
@@ -237,6 +245,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     }
 
     MovementState at(std::size_t member, std::size_t progress) const noexcept {
+        progress += windowBase[member];
         return progress ? routes[member]->phases()[progress - 1].candidate.request().terminal
                         : routes[member]->request().initial;
     }
@@ -388,6 +397,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             return;
         }
         legs[member] = routes[member]->phases().size();
+        state.routeBytes[member] = report.sequence.residentBytes;
         for (const auto& phase : routes[member]->phases()) {
             const auto& request = phase.candidate.request();
             if (phase.model != model || request.duration != slotDuration
@@ -402,10 +412,22 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     }
 
     void buildCalendar() {
+        if (host.calendars == std::numeric_limits<std::uint64_t>::max()) {
+            fail(MovementStatus::numericRange);
+            return;
+        }
         SearchRegistry registry;
         const auto startTime = starts[0].time;
+        // A window borrows the routes. O(G) time and retained counters for G
+        // bodies. Clipping each radix bounds the search independently of the
+        // number of phases retained by the route preparation.
+        windowBase = state.completedPhases;
+        for (std::size_t i = 0; i < members; ++i) {
+            const auto remaining = legs[i] - windowBase[i];
+            windowLegs[i] = options.rolling ? std::min(remaining, options.maximumSlots) : remaining;
+        }
         if (legs[0] == 0 && legs[1] == 0) {
-            WorkContext context{planning, memory};
+            WorkContext context{planning, windowMemory};
             const std::array<std::uint64_t, members> progress{};
             const auto hold =
                 check({0, startTime, startTime + slotDuration, progress, {}}, context);
@@ -416,14 +438,15 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             }
         }
         auto built = CoordinationSchedule::build(*this,
-                                                 legs,
+                                                 windowLegs,
                                                  {startTime,
                                                   slotDuration,
                                                   settings.execution.timeTolerance,
                                                   members,
                                                   options.maximumSlots,
-                                                  options.simultaneous},
-                                                 {9, host.requests},
+                                                  options.simultaneous,
+                                                  options.rolling},
+                                                 {9, ++host.calendars},
                                                  planning);
         if (!built.schedule) {
             fail(planning.exhausted() ? MovementStatus::workLimit
@@ -432,7 +455,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
         schedule.emplace(std::move(*built.schedule));
         auto query = registry.create(
-            settings.strategy, *schedule, {0}, planning, settings.searchLimits, memory);
+            settings.strategy, *schedule, {0}, planning, settings.searchLimits, windowMemory);
         if (!query.query) {
             fail(MovementStatus::invalidSettings);
             return;
@@ -517,12 +540,16 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             owner.reset();
         routes = {};
         legs = {};
-        std::pmr::vector<SearchPathStep>(&memory).swap(path);
-        std::pmr::vector<std::byte>(&memory).swap(scratch);
+        std::pmr::vector<SearchPathStep>(&windowMemory).swap(path);
+        std::pmr::vector<std::byte>(&windowMemory).swap(scratch);
         routeMember = 0;
+        windowSlot = 0;
         state.routes = {};
         state.calendar = {};
-        state.settledSlots = 0;
+        state.routeBytes = {};
+        state.completedPhases = {};
+        if (!options.rolling)
+            state.settledSlots = 0;
         stopMode = StopMode::none;
         starts = observed;
         state.recovery->stop = starts;
@@ -568,9 +595,13 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         return !failed;
     }
     void openSlot() {
+        if (state.settledSlots == std::numeric_limits<std::size_t>::max()) {
+            fail(MovementStatus::numericRange);
+            return;
+        }
         std::array<std::uint64_t, members> progress;
         const auto selected =
-            schedule->readSlot(state.calendar, path, state.settledSlots, progress, physical);
+            schedule->readSlot(state.calendar, path, windowSlot, progress, physical);
         if (!selected.slot) {
             fail(selected.status == SearchSourceStatus::workLimit ? MovementStatus::workLimit
                                                                   : MovementStatus::stale);
@@ -648,6 +679,37 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
         return false;
     }
+    void finishWindow() {
+        const auto actual = host.observed();
+        const bool arrived = state.completedPhases == legs;
+        if (!host.released() || actual[0].time != actual[1].time
+            || (!arrived && (!options.rolling || state.completedPhases == windowBase))) {
+            fail({ExecutionIssue::invalidReceipt});
+            return;
+        }
+        for (std::size_t i = 0; i < members; ++i) {
+            const auto arrival = owners[i]->arrival();
+            if (!arrival || !force_detail::sameObservation(*arrival, actual[i])) {
+                fail({ExecutionIssue::invalidReceipt});
+                return;
+            }
+        }
+        ++state.settledWindows;
+        if (arrived) {
+            state.phase = JourneyPhase::arrived;
+            if (state.recovery)
+                state.recovery->phase = JourneyRecoveryPhase::arrived;
+            return;
+        }
+        // Retire the calendar after settlement. Reuse bounded path and
+        // transaction capacity and keep both routes and their grants.
+        schedule.reset();
+        path.clear();
+        windowSlot = 0;
+        starts = actual;
+        state.phase = JourneyPhase::planning;
+    }
+
     void step() {
         if (state.phase != JourneyPhase::planning && state.phase != JourneyPhase::ready
             && state.phase != JourneyPhase::executing && state.phase != JourneyPhase::stopping)
@@ -709,10 +771,12 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 return;
             }
         ++state.settledSlots;
+        ++windowSlot;
+        if (!stopped)
+            for (std::size_t i = 0; i < members; ++i)
+                state.completedPhases[i] += state.moving[i];
         state.moving = {};
-        state.phase = stopped                                 ? JourneyPhase::stopped
-                      : state.settledSlots + 1 == path.size() ? JourneyPhase::arrived
-                                                              : JourneyPhase::ready;
+        state.phase = stopped ? JourneyPhase::stopped : JourneyPhase::ready;
         if (stopped && state.recovery && state.recovery->phase == JourneyRecoveryPhase::braking) {
             const auto actual = host.observed();
             for (std::size_t i = 0; i < members; ++i) {
@@ -723,8 +787,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 }
             }
             replan(actual);
-        } else if (state.phase == JourneyPhase::arrived && state.recovery)
-            state.recovery->phase = JourneyRecoveryPhase::arrived;
+        } else if (!stopped && windowSlot == path.size() - 1)
+            finishWindow();
     }
 };
 
@@ -942,6 +1006,7 @@ CoordinatedJourneyReport CoordinatedJourney::report() const noexcept {
     if (attempt_) {
         result.planningWork = attempt_->planning.used();
         result.physicalWork = attempt_->physical.used();
+        result.peakWindowBytes = attempt_->windowMemory.peak();
     } else {
         result.execution = startProblem_;
     }

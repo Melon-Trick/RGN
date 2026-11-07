@@ -467,6 +467,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
                            other.state.velocity.length(),
                            other.owner ? "tenu" : "libre");
         ImGui::Text("Creneaux confirmes : %zu", coordination->settledSlots);
+        if (settings_.coordinationWindow)
+            ImGui::Text("Fenetres confirmees : %zu", coordination->settledWindows);
         if (coordination->recovery) {
             const auto& recovery = *coordination->recovery;
             ImGui::TextUnformatted(journeyRecoveryPhaseName(recovery.phase));

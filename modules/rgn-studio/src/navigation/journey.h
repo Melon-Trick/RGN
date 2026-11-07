@@ -195,6 +195,8 @@ struct CoordinationInspection {
     std::array<SearchReport, 2> routes;
     SearchReport calendar;
     std::size_t settledSlots{};
+    std::size_t settledWindows{};
+    std::array<std::uint64_t, 2> completedPhases{};
     std::array<bool, 2> moving{};
     std::array<std::optional<ExecutionReceipt>, 2> receipts;
     std::optional<CoordinatedRecoveryInspection> recovery;

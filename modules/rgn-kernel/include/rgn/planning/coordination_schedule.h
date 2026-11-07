@@ -58,6 +58,7 @@ struct CoordinationScheduleSettings {
     std::size_t maximumMembers;
     std::uint64_t maximumSlots;
     bool simultaneous{};
+    bool progressingPrefix{};
 };
 struct CoordinationScheduleBuild;
 struct CoordinationSlotRead {
@@ -68,7 +69,9 @@ struct CoordinationSlotRead {
 // Implicit schedule of ordered legs. Start at state zero. Action zero is a
 // joint hold; member i uses action i+1. Simultaneous mode adds one action
 // (member count + 1) advancing all unfinished members, if at least two remain.
-// Each edge costs one slot. The shared registry owns search state, frontier,
+// Complete mode minimizes slot count. Prefix mode also accepts a nonempty
+// advance at the horizon and ranks it by G+1 minus advances per slot.
+// The shared registry owns search state, frontier,
 // path and their limits. This view borrows immutable leg counts and world;
 // the supplied revision covers those inputs, their identities and the clock.
 // The result ranks tentative slots. Real admission uses fresh observations
@@ -106,6 +109,7 @@ private:
                          SourceRevision worldRevision,
                          std::uint64_t width) noexcept;
     SearchSourceStatus health(const WorkBudget&) const noexcept;
+    bool goal(std::uint64_t index, std::uint64_t packed) const noexcept;
 
     CoordinationScheduleWorld& world_;
     std::span<const std::uint64_t> legs_;

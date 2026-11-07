@@ -47,12 +47,13 @@ CoordinationScheduleBuild CoordinationSchedule::build(CoordinationScheduleWorld&
     if (legs.empty() || !valid(revision) || !valid(worldRevision)
         || !std::isfinite(settings.startTime) || !std::isfinite(settings.slotDuration)
         || settings.slotDuration <= 0 || !std::isfinite(settings.clockTolerance)
-        || settings.clockTolerance < 0)
+        || settings.clockTolerance < 0 || (settings.progressingPrefix && !settings.maximumSlots))
         return {Status::invalid, {}};
     if (legs.size() > settings.maximumMembers)
         return {Status::stateLimit, {}};
     if (settings.maximumSlots > maximumExactSlot
-        || (settings.simultaneous && legs.size() >= maximumId))
+        || (settings.simultaneous && legs.size() >= maximumId)
+        || (settings.progressingPrefix && legs.size() >= maximumExactSlot))
         return {Status::numericRange, {}};
     if (!work.consume(legs.size()))
         return {Status::workLimit, {}};
@@ -90,6 +91,11 @@ Status CoordinationSchedule::health(const WorkBudget& work) const noexcept {
     return revision() == revision_ ? Status::ready : Status::stale;
 }
 
+bool CoordinationSchedule::goal(std::uint64_t index, std::uint64_t packed) const noexcept {
+    return packed == width_ - 1
+           || (settings_.progressingPrefix && index == settings_.maximumSlots && packed != 0);
+}
+
 Status CoordinationSchedule::exhaustionStatus() const noexcept {
     if (revision() != revision_)
         return Status::stale;
@@ -110,14 +116,14 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
         || index >= path.size() - 1 || path.size() - 1 > settings_.maximumSlots
         || path.front().state != SearchState{0} || path.front().action
         || path.back().state.value / width_ != path.size() - 1
-        || path.back().state.value % width_ != width_ - 1)
+        || !goal(path.size() - 1, path.back().state.value % width_))
         return {Status::invalid, {}};
     if (progress.size() < legs_.size())
         return {Status::stateLimit, {}};
     const auto from = path[index].state.value;
     const auto& next = path[index + 1];
     const auto lastAction = static_cast<std::uint64_t>(legs_.size()) + settings_.simultaneous;
-    if (from / width_ != index || from % width_ == width_ - 1 || !next.action
+    if (from / width_ != index || goal(index, from % width_) || !next.action
         || next.action->value > lastAction)
         return {Status::invalid, {}};
     const auto begin = timeAt(index, settings_), end = timeAt(index + 1, settings_);
@@ -172,10 +178,11 @@ CoordinationSlotRead CoordinationSchedule::readSlot(const SearchReport& report,
 SearchEvaluation CoordinationSchedule::evaluate(SearchState id, WorkContext& context) {
     if (const auto status = health(context.work); status != Status::ready)
         return {status, false, 0};
-    if (id.value / width_ > settings_.maximumSlots)
+    const auto index = id.value / width_;
+    if (index > settings_.maximumSlots)
         return {Status::invalid, false, 0};
     auto packed = id.value % width_;
-    if (packed == width_ - 1)
+    if (goal(index, packed))
         return {Status::ready, true, 0};
     if (!context.work.consume(legs_.size()))
         return {Status::workLimit, false, 0};
@@ -187,7 +194,9 @@ SearchEvaluation CoordinationSchedule::evaluate(SearchState id, WorkContext& con
     // A serial slot advances at most one leg overall. A simultaneous slot
     // advances at most one leg per member. Both bounds remain admissible
     // after truncation to the configured exact double slot count.
-    return {Status::ready, false, static_cast<double>(std::min(remaining, settings_.maximumSlots))};
+    const auto horizon =
+        settings_.progressingPrefix ? settings_.maximumSlots - index : settings_.maximumSlots;
+    return {Status::ready, false, static_cast<double>(std::min(remaining, horizon))};
 }
 
 Status
@@ -197,7 +206,7 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
     const auto index = id.value / width_, packed = id.value % width_;
     if (index > settings_.maximumSlots)
         return Status::invalid;
-    if (index == settings_.maximumSlots || packed == width_ - 1)
+    if (index == settings_.maximumSlots || goal(index, packed))
         return Status::ready;
     const auto begin = timeAt(index, settings_), end = timeAt(index + 1, settings_);
     if (!validInterval(begin, end, settings_))
@@ -229,13 +238,16 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
         place *= legs_[member] + 1;
     }
     const auto available = settings_.maximumSlots - index;
-    if (remaining > available)
+    if (!settings_.progressingPrefix && remaining > available)
         return Status::ready;
     if (!context.work.consume(legs_.size()))
         return Status::workLimit;
     const auto next = (index + 1) * width_ + packed;
     Status status = Status::ready;
-    const auto emit = [&](CoordinationAdvance advance, std::uint64_t target, SearchAction action) {
+    const auto emit = [&](CoordinationAdvance advance,
+                          std::uint64_t target,
+                          SearchAction action,
+                          std::size_t advancing) {
         if (!context.work.consume(1)) {
             status = Status::workLimit;
             return false;
@@ -244,26 +256,32 @@ CoordinationSchedule::expand(SearchState id, SearchTransitionSink& output, WorkC
         status = health(context.work);
         if (status == Status::ready)
             status = checked.status;
+        const double cost =
+            settings_.progressingPrefix ? static_cast<double>(legs_.size() - advancing + 1) : 1;
         return status == Status::ready
-               && (!checked.admissible || output.offer({{target}, action, 1, 0}));
+               && (!checked.admissible || output.offer({{target}, action, cost, 0}));
     };
     if (unfinished > 1
-        && !emit(legs_, next + jointDelta, {static_cast<std::uint64_t>(legs_.size()) + 1}))
+        && !emit(
+            legs_, next + jointDelta, {static_cast<std::uint64_t>(legs_.size()) + 1}, unfinished))
         return status;
     // When the lower bound equals the available slots, a single advance
     // must lower that bound. The O(A) decode already counted the longest
     // routes. This avoids proofs for impossible edges with O(1) extra state.
-    const bool tight = settings_.simultaneous && remaining == available;
+    const bool tight =
+        !settings_.progressingPrefix && settings_.simultaneous && remaining == available;
     place = 1;
     for (std::size_t member = 0; member < legs_.size(); ++member) {
         const auto left = legs_[member] - progress[member];
         if (left && (!tight || (longestRoutes == 1 && left == remaining))
-            && !emit(member, next + place, {member + 1}))
+            && !emit(member, next + place, {member + 1}, 1))
             return status;
         place *= legs_[member] + 1;
     }
-    if (remaining < available)
-        emit({}, next, {0});
+    const bool hold =
+        settings_.progressingPrefix ? packed != 0 || available > 1 : remaining < available;
+    if (hold)
+        emit({}, next, {0}, 0);
     return status;
 }
 } // namespace rgn

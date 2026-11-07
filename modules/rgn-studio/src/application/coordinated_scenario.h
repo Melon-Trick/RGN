@@ -66,6 +66,8 @@ public:
             static_cast<unsigned>(coordination.calendar.status),
             static_cast<unsigned long long>(edit.revision.revision),
             editPhaseName(edit.phase));
+        if (settings_.coordinationWindow)
+            std::printf("RGN Coordination windows: settled=%zu\n", coordination.settledWindows);
         if (coordination.recovery) {
             const auto& recovery = *coordination.recovery;
             std::printf("RGN Coordination recovery: phase=%s stop=%.17g\n",

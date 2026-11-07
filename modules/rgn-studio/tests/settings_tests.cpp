@@ -49,9 +49,14 @@ int main() {
         parseArguments(std::array{"--domain"sv, "volume"sv, "--coordination"sv, "on"sv});
     const auto simultaneous =
         parseArguments(std::array{"--domain"sv, "volume"sv, "--coordination"sv, "simultaneous"sv});
+    const auto rolling = parseArguments(
+        std::array{"--coordination-window"sv, "2"sv, "--coordination"sv, "simultaneous"sv});
     if (!coordinated.settings || !coordinated.settings->coordinated
         || coordinated.settings->simultaneousCoordination || !simultaneous.settings
         || !simultaneous.settings->coordinated || !simultaneous.settings->simultaneousCoordination
+        || !rolling.settings || rolling.settings->coordinationWindow != 2
+        || !refuses({"--coordination-window", "2"})
+        || !refuses({"--coordination", "on", "--coordination-window", "0"})
         || !accepts({"--domain",
                      "volume",
                      "--coordination",

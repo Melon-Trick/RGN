@@ -84,7 +84,7 @@ void CoordinatedControl::frame(double elapsed) {
         case JourneyAction::step:
             playing_ = false;
             journey_.step();
-            if (journey_.phase() == JourneyPhase::planning)
+            if (journey_.phase() == JourneyPhase::planning && !journey_.prepared(0))
                 clearGuide();
             return;
         case JourneyAction::interrupt:
@@ -96,7 +96,7 @@ void CoordinatedControl::frame(double elapsed) {
     }
     if (journey_.phase() == JourneyPhase::planning) {
         journey_.step();
-        if (journey_.phase() != JourneyPhase::planning)
+        if (journey_.phase() != JourneyPhase::planning && guide_.empty() && !guideLimited_)
             rebuildGuide();
         return;
     }
@@ -109,9 +109,10 @@ void CoordinatedControl::frame(double elapsed) {
             [&] { return journey_.observations()[0].time; },
             [&] { journey_.step(); });
     }
-    if (journey_.phase() == JourneyPhase::planning)
-        clearGuide();
-    else if (invalidClock_ || !physical(journey_.phase()))
+    if (journey_.phase() == JourneyPhase::planning) {
+        if (!journey_.prepared(0))
+            clearGuide();
+    } else if (invalidClock_ || !physical(journey_.phase()))
         playing_ = false;
     if (edit_) {
         if (journey_.released())

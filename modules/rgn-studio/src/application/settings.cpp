@@ -62,6 +62,7 @@ bool Settings::valid() const noexcept {
            && (scenario == Scenario::none || maximumFrames > 0)
            && (!coordinated || (domain != SceneDomain::mixed && following != true))
            && (!simultaneousCoordination || coordinated) && validNeighbor(*this)
+           && (!coordinationWindow || (coordinated && *coordinationWindow > 0))
            && validLocalSteering(*this) && validRecovery(*this) && validPassage(*this)
            && (scenario != Scenario::resume || domain == SceneDomain::mixed || coordinated)
            && (!simulationDelta
@@ -133,6 +134,11 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
                 settings.coordinated = value != "off";
                 settings.simultaneousCoordination = value == "simultaneous";
             }
+        } else if (option == "--coordination-window") {
+            std::uint64_t slots{};
+            accepted = parse(value, slots) && slots > 0;
+            if (accepted)
+                settings.coordinationWindow = slots;
         } else if (option == "--local-steering") {
             accepted = true;
             if (value == "retarget")
@@ -204,6 +210,8 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
     if (settings.coordinated
         && (settings.domain == SceneDomain::mixed || settings.following == true))
         return {.error = "La coordination Studio exige Ground ou Volume et le suivi desactive"};
+    if (settings.coordinationWindow && !settings.coordinated)
+        return {.error = "Une fenetre de creneaux exige la coordination Studio"};
     if (!validNeighbor(settings))
         return {.error =
                     "Le voisin externe exige Volume seul et un scenario forward ou interactif"};

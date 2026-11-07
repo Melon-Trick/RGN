@@ -3122,6 +3122,56 @@ void scheduleSimultaneous() {
     checkOutcome(unknown, SearchStatus::missingData);
 }
 
+void schedulePrefix() {
+    struct Oracle final : CoordinationScheduleWorld {
+        bool onlyHold{};
+        SourceRevision revision() const noexcept override {
+            return {92, 1};
+        }
+        SlotStatus exhaustionStatus() const noexcept override {
+            return SlotStatus::ready;
+        }
+        CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext&) override {
+            return {SlotStatus::ready,
+                    slot.holds()
+                        || (!onlyHold && slot.index == 1 && slot.moves(0) && !slot.moves(1))};
+        }
+    } oracle;
+    constexpr std::array<std::uint64_t, 2> legs{2, 2};
+    WorkBudget work(credits);
+    rgn_tests::TrackingResource memory;
+    std::array<SearchPathStep, 3> path;
+    auto built = CoordinationSchedule::build(
+        oracle, legs, {0, Corridor::duration, 0, legs.size(), 2, true, true}, {95, 1}, work);
+    require(built.schedule.has_value(), "build a progressing-prefix schedule");
+    for (const auto algorithm : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+        const auto report = chooseSlots(*built.schedule, algorithm, work, memory, path);
+        require(report.status == SearchStatus::found && report.cost == 5 && report.pathSize == 3,
+                "a proved hold and one advance produce a progressing prefix");
+        std::array<std::uint64_t, 2> progress;
+        const auto hold = built.schedule->readSlot(report, path, 0, progress, work);
+        const auto advance = built.schedule->readSlot(report, path, 1, progress, work);
+        require(hold.slot && hold.slot->holds() && advance.slot && advance.slot->moves(0)
+                    && !advance.slot->moves(1),
+                "replay the copied prefix before either route is complete");
+        --path.back().state.value;
+        progress.fill(99);
+        require(built.schedule->readSlot(report, path, 0, progress, work).status
+                        == SlotStatus::invalid
+                    && progress == std::array<std::uint64_t, 2>{99, 99},
+                "a forged zero-progress endpoint cannot publish a slot");
+    }
+    Oracle stationary;
+    stationary.onlyHold = true;
+    auto blocked = CoordinationSchedule::build(
+        stationary, legs, {0, Corridor::duration, 0, legs.size(), 2, true, true}, {95, 2}, work);
+    require(
+        blocked.schedule
+            && chooseSlots(*blocked.schedule, searchAlgorithms::aStar, work, memory, path).status
+                   == SearchStatus::noPath,
+        "holding for the whole horizon is no progress");
+}
+
 void corridorDenied() {
     for (const bool ground : {true, false}) {
         Corridor corridor(ground, false);
@@ -3318,6 +3368,8 @@ int main(int argc, char** argv) {
             scheduleEpochs();
         else if (c == "schedule-simultaneous")
             scheduleSimultaneous();
+        else if (c == "schedule-prefix")
+            schedulePrefix();
         else if (c == "schedule-replay-stale")
             scheduleReplayStale();
         else if (c == "schedule-replay-receipts")

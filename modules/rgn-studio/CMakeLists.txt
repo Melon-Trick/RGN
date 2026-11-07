@@ -157,7 +157,8 @@ if(BUILD_TESTING)
     foreach(category crossing blocked interruption resources planning controls
                      ground-crossing ground-interruption ground-refusals ground-edits
                      recovery-ground recovery-volume recovery-cancelled recovery-refused recovery-quota
-                     recovery-decimal simultaneous-crossing simultaneous-fallback simultaneous-blocked)
+                     recovery-decimal simultaneous-crossing simultaneous-fallback simultaneous-blocked
+                     rolling-ground rolling-volume rolling-boundary rolling-refused)
         add_test(NAME "rgn.studio-coordinated-${category}" COMMAND rgn.studio-coordinated "${category}")
         set_tests_properties("rgn.studio-coordinated-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

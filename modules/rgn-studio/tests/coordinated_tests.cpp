@@ -180,6 +180,158 @@ void groundCrossing(bool interrupt) {
                 fixture.memory.peak());
 }
 
+void horizonRefusal() {
+    GroundScene fixture;
+    fixture.options.maximumSlots = 2;
+    fixture.options.simultaneous = true;
+    CoordinatedJourney journey(fixture.scene, fixture.profile, fixture.options, fixture.memory);
+    prepare(journey);
+    const auto report = journey.report();
+    require(report.routes[0].status == SearchStatus::found
+                && report.routes[1].status == SearchStatus::found
+                && report.calendar.status == SearchStatus::noPath && report.physicalWork == 0,
+            "the complete-route calendar refuses the short horizon before any motion");
+}
+
+void rollingArrival(PreviewScene& scene,
+                    JourneySettings profile,
+                    CoordinatedJourneySettings options) {
+    options.maximumSlots = 2;
+    options.rolling = true;
+    options.simultaneous = true;
+    QuotaResource memory{8 * 1024 * 1024, *std::pmr::new_delete_resource()};
+    CoordinatedJourney journey(scene, profile, options, memory);
+    prepare(journey);
+    require(journey.phase() == JourneyPhase::ready, "the short first window is admitted");
+    const std::array routes{journey.prepared(0), journey.prepared(1)};
+    const auto initial = journey.report();
+    require(routes[0] && routes[1]
+                && (routes[0]->phases().size() > options.maximumSlots
+                    || routes[1]->phases().size() > options.maximumSlots),
+            "at least one prepared route extends beyond the local horizon");
+    const auto bounds = scene.definition().body.envelope();
+    const auto extent = bounds.maximum() - bounds.minimum();
+    bool together = false, waited = false;
+    auto report = initial;
+    auto calendarRevision = report.calendar.revision;
+    for (unsigned step = 0; step < 10000; ++step) {
+        const auto before = report;
+        journey.step();
+        report = journey.report();
+        const auto& a = report.observations[0];
+        const auto& b = report.observations[1];
+        const auto gap = a.state.position - b.state.position;
+        require(a.time == b.time && a.time >= before.observations[0].time
+                    && (std::abs(gap.x) > extent.x || std::abs(gap.y) > extent.y
+                        || std::abs(gap.z) > extent.z),
+                "windows keep the physical clock monotone and the bodies separated");
+        require(journey.prepared(0) == routes[0] && journey.prepared(1) == routes[1]
+                    && report.planningWork >= before.planningWork
+                    && report.physicalWork >= before.physicalWork,
+                "window refresh borrows both routes and uses cumulative grants");
+        if (before.phase == JourneyPhase::planning)
+            require(a.time == before.observations[0].time
+                        && report.physicalWork == before.physicalWork,
+                    "refreshing the calendar publishes no motion");
+        if (before.phase == JourneyPhase::planning && report.phase == JourneyPhase::ready) {
+            require(report.calendar.revision.identity == calendarRevision.identity
+                        && report.calendar.revision.revision > calendarRevision.revision,
+                    "a copied calendar belongs to one window revision");
+            calendarRevision = report.calendar.revision;
+        }
+        if (report.settledWindows > before.settledWindows)
+            require(journey.released() && report.receipts[0] && report.receipts[1]
+                        && report.receipts[0]->status == ExecutionReceiptStatus::applied
+                        && report.receipts[1]->status == ExecutionReceiptStatus::applied,
+                    "each new window starts after both terminal receipts");
+        if (a.time > before.observations[0].time && report.phase == JourneyPhase::executing) {
+            together = together || (report.moving[0] && report.moving[1]);
+            waited = waited || (report.moving[0] != report.moving[1]);
+        }
+        if (report.phase == JourneyPhase::arrived || report.phase == JourneyPhase::failed)
+            break;
+    }
+    const bool ground = scene.definition().domain == SceneDomain::ground;
+    const auto origin = ground ? scene.definition().origin : Vec3{};
+    require(
+        report.phase == JourneyPhase::arrived && report.settledWindows > 1 && together
+            && (!ground || waited)
+            && (report.observations[0].state.position - scene.definition().goal - origin).length()
+                   <= profile.execution.positionTolerance
+            && (report.observations[1].state.position - options.secondGoal - origin).length()
+                   <= profile.execution.positionTolerance
+            && report.completedPhases[0] == routes[0]->phases().size()
+            && report.completedPhases[1] == routes[1]->phases().size(),
+        "both original goals are observed after concurrent advances and required waits");
+    std::printf(
+        "rolling %s windows=%zu slots=%zu planning=%llu physical=%llu windowPeak=%zu routes=%zu\n",
+        ground ? "ground" : "volume",
+        report.settledWindows,
+        report.settledSlots,
+        static_cast<unsigned long long>(report.planningWork),
+        static_cast<unsigned long long>(report.physicalWork),
+        report.peakWindowBytes,
+        report.routeBytes[0] + report.routeBytes[1]);
+}
+
+void rollingBoundary() {
+    enum class Outcome {
+        cancel,
+        stale,
+        budget
+    };
+    for (const auto outcome : {Outcome::cancel, Outcome::stale, Outcome::budget}) {
+        GroundScene fixture;
+        fixture.options.maximumSlots = 2;
+        fixture.options.rolling = true;
+        fixture.options.simultaneous = true;
+        if (outcome == Outcome::budget) {
+            CoordinatedJourney reference(
+                fixture.scene, fixture.profile, fixture.options, fixture.memory);
+            prepare(reference);
+            require(reference.phase() == JourneyPhase::ready, "measure the first window budget");
+            fixture.profile.navigationWork = reference.report().planningWork;
+        }
+        CoordinatedJourney journey(fixture.scene, fixture.profile, fixture.options, fixture.memory);
+        prepare(journey);
+        require(journey.phase() == JourneyPhase::ready, "first window starts");
+        for (unsigned step = 0; step < 1000; ++step) {
+            if (journey.phase() != JourneyPhase::ready
+                && journey.phase() != JourneyPhase::executing)
+                break;
+            journey.step();
+        }
+        const auto settled = journey.report();
+        require(settled.phase == JourneyPhase::planning && settled.settledWindows == 1
+                    && settled.physicalWork > 0 && journey.released(),
+                "the first window settles before the next query");
+        if (outcome == Outcome::cancel)
+            journey.interrupt();
+        else if (outcome == Outcome::stale)
+            fixture.scene = PreviewScene(fixture.definition,
+                                         {fixture.ground, fixture.volume},
+                                         {1, 2},
+                                         *std::pmr::new_delete_resource());
+        for (unsigned step = 0; step < 1000 && journey.phase() == JourneyPhase::planning; ++step)
+            journey.step();
+        const auto refused = journey.report();
+        require(refused.settledWindows == 1 && refused.physicalWork == settled.physicalWork
+                    && refused.observations[0].version == settled.observations[0].version
+                    && refused.observations[1].version == settled.observations[1].version,
+                "no command crosses a cancelled, stale or over-budget boundary");
+        if (outcome == Outcome::cancel)
+            require(refused.phase == JourneyPhase::stopped
+                        && refused.planningWork == settled.planningWork,
+                    "interruption stops the intent without restarting the search");
+        else
+            require(refused.phase == JourneyPhase::failed
+                        && refused.execution.movement
+                               == (outcome == Outcome::stale ? MovementStatus::stale
+                                                             : MovementStatus::workLimit),
+                    "the refusal distinguishes stale observations from the remaining budget");
+    }
+}
+
 void groundRefusals() {
     GroundScene fixture;
     for (const bool noSupport : {false, true}) {
@@ -508,9 +660,12 @@ void simultaneousCrossing(bool conflict) {
     }
 }
 
-void blocked(bool simultaneous = false) {
+void blocked(bool simultaneous = false, bool rolling = false) {
     Scene scene;
     scene.settings.simultaneous = simultaneous;
+    scene.settings.rolling = rolling;
+    if (rolling)
+        scene.settings.maximumSlots = 1;
     scene.settings.secondSpawn = scene.definition.goal;
     scene.settings.secondGoal = scene.definition.spawn;
     CoordinatedJourney journey(scene.scene, scene.profile, scene.settings, scene.memory);
@@ -777,6 +932,23 @@ int main(int argc, char** argv) {
             windowControls();
         else if (mode == "ground-crossing")
             groundCrossing(false);
+        else if (mode == "rolling-ground") {
+            horizonRefusal();
+            GroundScene fixture;
+            rollingArrival(fixture.scene, fixture.profile, fixture.options);
+        } else if (mode == "rolling-volume") {
+            Scene fixture;
+            fixture.scene = PreviewScene(defaultCoordinatedPreview(),
+                                         {fixture.ground, fixture.volume},
+                                         {1, 2},
+                                         fixture.memory);
+            rollingArrival(fixture.scene,
+                           coordinatedJourneySettings(fixture.profile),
+                           defaultCoordinationSettings());
+        } else if (mode == "rolling-boundary")
+            rollingBoundary();
+        else if (mode == "rolling-refused")
+            blocked(true, true);
         else if (mode == "ground-interruption")
             groundCrossing(true);
         else if (mode == "ground-refusals")

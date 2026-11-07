@@ -14,6 +14,7 @@ struct CoordinatedJourneySettings {
     double trackingError;
     std::string supportMovement{}; // Explicit Studio catalogue selection for Ground.
     bool simultaneous{};
+    bool rolling{}; // maximumSlots applies to each admitted window.
 };
 
 struct CoordinatedJourneyReport : CoordinationInspection {
@@ -21,6 +22,8 @@ struct CoordinatedJourneyReport : CoordinationInspection {
     std::array<MovementObservation, 2> observations;
     ExecutionProblem execution;
     std::uint64_t planningWork, physicalWork;
+    std::array<std::size_t, 2> routeBytes{};
+    std::size_t peakWindowBytes{};
 };
 
 // Two persistent bodies in a closed development scene. An explicit plan owns

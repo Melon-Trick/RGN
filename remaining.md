@@ -468,8 +468,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   décimal avec un pair en avance nominale et les raccords en mouvement
   restent ouverts. [T40](docs/studio.md#studio-simultaneous-coordination)
   qualifie l'avance conjointe sous séparation et le retour aux avances
-  individuelles en cas de conflit. Les sous-groupes arbitraires et
-  l'horizon glissant restent ouverts. La
+  individuelles en cas de conflit. Les [fenêtres T41](docs/studio.md#studio-rolling-coordination)
+  qualifient les trajets au-delà de l'horizon d'admission dans une
+  scène fermée, sous crédits cumulés. Les sous-groupes arbitraires
+  et l'intégration régionale des fenêtres restent ouverts. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
