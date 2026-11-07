@@ -5,6 +5,7 @@
 #include <rgn/planning/joined_movement.h>
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/regional_route.h>
+#include "../src/support/quota_resource.h"
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
 #include <algorithm>
@@ -107,13 +108,38 @@ model(Domain domain, double maximumRange = reach, SourceRevision revision = mode
     return std::move(built.model);
 }
 
-struct Tile {
+struct TileDetail {
     TileGeometry geometry;
     std::unique_ptr<GroundMesh> mesh;
     std::unique_ptr<Volume> volume;
-    std::unique_ptr<MovementSource> source;
 
-    explicit Tile(SourceRevision revision) : geometry(revision) {}
+    explicit TileDetail(SourceRevision revision) : geometry(revision) {}
+};
+
+struct Tile : TileDetail {
+    using TileDetail::TileDetail;
+    std::unique_ptr<MovementSource> source;
+};
+
+struct SharedTile {
+    std::shared_ptr<TileDetail> detail;
+    std::unique_ptr<MovementSource> source;
+};
+
+struct SharedDetails {
+    detail::QuotaResource memory;
+    std::span<std::weak_ptr<TileDetail>> slots;
+    std::size_t builds{}, hits{};
+
+    SharedDetails(std::size_t limit,
+                  std::pmr::memory_resource& upstream,
+                  std::span<std::weak_ptr<TileDetail>> slots)
+        : memory(limit, upstream), slots(slots) {}
+
+    ~SharedDetails() {
+        for (auto& slot : slots)
+            slot.reset();
+    }
 };
 
 struct Atlas final : RegionalMovementProvider {
@@ -125,6 +151,8 @@ struct Atlas final : RegionalMovementProvider {
     std::optional<std::uint64_t> absent;
     std::size_t loads{};
     std::uint64_t loadWork{};
+    MovementBody actor = body;
+    SharedDetails* shared{};
 
     explicit Atlas(Domain domain,
                    bool moving = false,
@@ -138,19 +166,17 @@ struct Atlas final : RegionalMovementProvider {
                 {{firstRegion + index + 1, 1}, entryId},
                 open ? std::optional(RegionalMovementPort{exitId, entryId, movement, duration})
                      : std::nullopt,
-                body,
+                actor,
                 {53, index + 1}};
     }
 
     RegionalMovementRequest localRequest(std::uint64_t index) const {
         const SourceRevision region{firstRegion + index, 1};
-        return {{region, entryId}, {region, exitId}, {}, body, {53, index + 1}};
+        return {{region, entryId}, {region, exitId}, {}, actor, {53, index + 1}};
     }
 
-    Status buildGround(Tile& tile,
-                       std::span<const MovementChoice> choices,
-                       WorkBudget& work,
-                       std::pmr::memory_resource& memory) const {
+    Status
+    buildGroundDetail(TileDetail& tile, WorkBudget& work, std::pmr::memory_resource& memory) const {
         constexpr auto left = floorStrip(0, wallBegin, 0);
         constexpr auto passage = floorStrip(wallBegin, wallEnd, wallTop);
         constexpr auto right = floorStrip(wallEnd, tileSize, 0);
@@ -167,14 +193,22 @@ struct Atlas final : RegionalMovementProvider {
                                                                 : Status::invalid;
         require(built.mesh->polygons().size() > 1, "Ground region has native polygon detail");
         tile.mesh = std::move(built.mesh);
+        return Status::ready;
+    }
+
+    Status buildGroundSource(TileDetail& tile,
+                             std::unique_ptr<MovementSource>& result,
+                             std::span<const MovementChoice> choices,
+                             WorkBudget& work,
+                             std::pmr::memory_resource& memory) const {
         const std::array anchors{anchor(domain, false, moving), anchor(domain, true, moving)};
         auto source = buildGroundMovementSource(*tile.mesh,
                                                 tile.geometry,
                                                 choices,
-                                                body,
+                                                actor,
                                                 {2, .5},
                                                 {256, windowBytes},
-                                                revision,
+                                                tile.geometry.revision(),
                                                 work,
                                                 memory,
                                                 anchors);
@@ -183,15 +217,13 @@ struct Atlas final : RegionalMovementProvider {
             require(states.size() > anchors.size() && states[entryId.value] == anchors[0]
                         && states[exitId.value] == anchors[1],
                     "Ground region retains both anchor IDs");
-            tile.source = std::move(source.source);
+            result = std::move(source.source);
         }
         return source.status;
     }
 
-    Status buildVolume(Tile& tile,
-                       std::span<const MovementChoice> choices,
-                       WorkBudget& work,
-                       std::pmr::memory_resource& memory) const {
+    Status
+    buildVolumeDetail(TileDetail& tile, WorkBudget& work, std::pmr::memory_resource& memory) const {
         const auto revision = tile.geometry.revision();
         auto built =
             SparseVolumeBuilder().build(tile.geometry,
@@ -205,23 +237,99 @@ struct Atlas final : RegionalMovementProvider {
         require(built.statistics.branches > 1 && built.statistics.freeLeaves > 1,
                 "Volume region has sparse native detail");
         tile.volume = std::move(built.volume);
+        return Status::ready;
+    }
+
+    Status buildVolumeSource(TileDetail& tile,
+                             std::unique_ptr<MovementSource>& result,
+                             std::span<const MovementChoice> choices,
+                             WorkBudget& work,
+                             std::pmr::memory_resource& memory) const {
         const std::array variants{VolumeMovementVariant{{}, 7}};
         auto source = buildVolumeMovementSource(*tile.volume,
                                                 anchor(domain, false, moving),
                                                 anchor(domain, true, moving),
                                                 variants,
                                                 choices,
-                                                body,
+                                                actor,
                                                 {windowBytes, windowBytes, 512},
-                                                revision,
+                                                tile.geometry.revision(),
                                                 work,
                                                 memory);
         if (source.source) {
             require(source.initialState == entryId && source.goalState == exitId,
                     "Volume region keeps its declared anchor identities");
-            tile.source = std::move(source.source);
+            result = std::move(source.source);
         }
         return source.status;
+    }
+
+    Status buildDetail(TileDetail& tile, WorkBudget& work, std::pmr::memory_resource& memory) {
+        return domain == Domain::ground ? buildGroundDetail(tile, work, memory)
+                                        : buildVolumeDetail(tile, work, memory);
+    }
+
+    RegionalMovementLoad
+    loadTile(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) {
+        const auto finish = [&](auto owner, TileDetail& tile) -> RegionalMovementLoad {
+            const std::array times{duration};
+            const std::array choices{MovementChoice{movement, reach, times}};
+            const auto status = domain == Domain::ground
+                                    ? buildGroundSource(tile, owner->source, choices, work, memory)
+                                    : buildVolumeSource(tile, owner->source, choices, work, memory);
+            if (status != Status::ready || !owner->source)
+                return {status, {}};
+            ++loads;
+            const auto offset = origin(revision.identity - firstRegion, translation);
+            return {Status::ready,
+                    LoadedMovementRegion{{owner, owner->source.get()},
+                                         box(offset, offset + Vec3{tileSize, tileSize, tileSize}),
+                                         offset,
+                                         {},
+                                         roundTripError}};
+        };
+        if (!shared) {
+            auto tile = std::allocate_shared<Tile>(std::pmr::polymorphic_allocator<Tile>(&memory),
+                                                   revision);
+            if (const auto status = buildDetail(*tile, work, memory); status != Status::ready)
+                return {status, {}};
+            return finish(tile, *tile);
+        }
+
+        const auto index = revision.identity - firstRegion;
+        if (index >= shared->slots.size())
+            return {Status::missingData, {}};
+        // One indexed lookup and one lease per region and body. A hit does
+        // O(1) work and allocates no detail. A miss pays the normal build,
+        // once, under the shared quota. The weak slot retains only the fixed
+        // allocate_shared control allocation after the last lease.
+        auto& slot = shared->slots[index];
+        auto detail = slot.lock();
+        if (detail) {
+            ++shared->hits;
+        } else {
+            slot.reset();
+            try {
+                detail = std::allocate_shared<TileDetail>(
+                    std::pmr::polymorphic_allocator<TileDetail>(&shared->memory), revision);
+            } catch (const std::bad_alloc&) {
+                return {shared->memory.allocationFailed() ? Status::allocationFailure
+                                                          : Status::memoryLimit,
+                        {}};
+            }
+            if (const auto status = buildDetail(*detail, work, shared->memory);
+                status != Status::ready)
+                return {shared->memory.exhausted() && !shared->memory.allocationFailed()
+                            ? Status::memoryLimit
+                            : status,
+                        {}};
+            slot = detail;
+            ++shared->builds;
+        }
+        auto owner =
+            std::allocate_shared<SharedTile>(std::pmr::polymorphic_allocator<SharedTile>(&memory));
+        owner->detail = detail;
+        return finish(std::move(owner), *detail);
     }
 
     RegionalMovementLoad
@@ -231,23 +339,9 @@ struct Atlas final : RegionalMovementProvider {
         if (revision.revision != 1)
             return {Status::stale, {}};
         const auto before = work.used();
-        auto tile =
-            std::allocate_shared<Tile>(std::pmr::polymorphic_allocator<Tile>(&memory), revision);
-        const std::array times{duration};
-        const std::array choices{MovementChoice{movement, reach, times}};
-        const auto status = domain == Domain::ground ? buildGround(*tile, choices, work, memory)
-                                                     : buildVolume(*tile, choices, work, memory);
+        auto loaded = loadTile(revision, work, memory);
         loadWork += work.used() - before;
-        if (status != Status::ready || !tile->source)
-            return {status, {}};
-        ++loads;
-        const auto offset = origin(revision.identity - firstRegion, translation);
-        return {Status::ready,
-                LoadedMovementRegion{{tile, tile->source.get()},
-                                     box(offset, offset + Vec3{tileSize, tileSize, tileSize}),
-                                     offset,
-                                     {},
-                                     roundTripError}};
+        return loaded;
     }
 };
 
@@ -368,6 +462,7 @@ struct PhysicalWorld final : MovementWorld {
     bool blockedPort;
     Vec3 translation;
     SourceRevision version = worldRevision;
+    MovementBody actor = body;
 
     PhysicalWorld(Domain domain, bool blocked = false, Vec3 translation = atlasOrigin)
         : domain(domain), blockedPort(blocked), translation(translation) {}
@@ -437,7 +532,7 @@ struct PhysicalWorld final : MovementWorld {
         if (unavailableDeparture == request.initial)
             return wholeMovement(MovementStatus::missingData);
         const auto expected = support(domain);
-        if (candidate.modelRevision() != modelRevision || request.body.value != body.value
+        if (candidate.modelRevision() != modelRevision || request.body.value != actor.value
             || (domain == Domain::ground
                 && (request.initial.velocity.y != 0 || request.terminal.velocity.y != 0))
             || request.initial.support != expected || request.terminal.support != expected
@@ -501,7 +596,7 @@ NavigationBuild plan(RegionalMovementWindow window,
     const auto config = fixtureConfiguration();
     SearchRegistry registry;
     return NavigationBuilder()
-        .body(body, world)
+        .body(world.actor, world)
         .configuration(config)
         .search(registry)
         .buildRegional(std::move(window), work, memory);
@@ -708,7 +803,7 @@ struct MovingHost {
         const auto token = command.regionalContinuation();
         const auto kind = command.kind();
         const auto& movement = command.candidate().request();
-        require(movement.body.value == body.value
+        require(movement.body.value == observed.body.value
                     && (kind == MovementCommandKind::interrupt
                         || (command.before().version == observed.version
                             && command.before().state == observed.state
@@ -784,6 +879,261 @@ struct MovingMetrics {
     std::uint64_t renewal{};
     std::size_t peak{}, jointResidence{}, phases{}, summaryPeak{}, pathBytes{};
 };
+
+struct InterleavedRoute {
+    Atlas atlas;
+    AtlasTopology topology;
+    PhysicalWorld world;
+    detail::QuotaResource memory;
+    TrackingResource summaryMemory;
+    std::pmr::vector<SearchPathStep> path{&summaryMemory};
+    WorkBudget work{credits};
+    SearchReport route;
+    std::optional<MovingHost> host;
+    std::optional<MovementExecution> execution;
+    SourceRevision owner;
+    std::uint64_t sequence{};
+    std::size_t phaseCount{}, nextPhaseCount{};
+
+    InterleavedRoute(Domain domain,
+                     std::uint64_t start,
+                     std::uint64_t length,
+                     MovementBody actor,
+                     SharedDetails* details,
+                     std::pmr::memory_resource& upstream)
+        : atlas(domain, true), topology(atlas, start + length), world(domain),
+          memory(windowBytes, upstream), owner{70 + actor.value, 1} {
+        atlas.actor = actor;
+        atlas.shared = details;
+        world.actor = actor;
+        route = selectRoute(topology,
+                            {start},
+                            domain == Domain::ground ? searchAlgorithms::aStar
+                                                     : searchAlgorithms::dijkstra,
+                            {64, 128, windowBytes},
+                            work,
+                            summaryMemory,
+                            path);
+        require(route.status == SearchStatus::found && route.pathSize == length + 1,
+                "each body selects its own complete itinerary");
+    }
+
+    SourceRevision revision(std::size_t index) const noexcept {
+        return {owner.identity, index + 1};
+    }
+
+    std::unique_ptr<NavigationPlan> prepare(std::size_t index) {
+        auto resolved = resolveRegionalStep(
+            topology, route, path, index, atlas.actor, revision(index), windowBytes, work, memory);
+        require(resolved.status == Status::ready && resolved.request,
+                "resolve the body's current route step");
+        auto loaded =
+            RegionalMovementWindow::build(atlas, *resolved.request, windowBytes, work, memory);
+        require(loaded.status == Status::ready && loaded.window, "acquire native window leases");
+        auto built = plan(std::move(*loaded.window), world, work, memory);
+        require(built.plan && built.plan->advance(4096).phase == NavigationPhase::ready,
+                "prepare and validate each body's native movement independently");
+        return std::move(built.plan);
+    }
+
+    void start() {
+        auto first = prepare(0);
+        phaseCount = first->prepared()->phases().size();
+        host.emplace(MovingHost{
+            world,
+            {atlas.actor, world.revision(), 1, 0, first->prepared()->request().initial, {}},
+            revision(0),
+            {}});
+        require(first->execution(execution, owner), "one execution authority per body");
+    }
+
+    void stage(std::size_t index) {
+        auto next = prepare(index);
+        nextPhaseCount = next->prepared()->phases().size();
+        host->permit = PortPermit{{owner.identity + 2, index},
+                                  revision(index - 1),
+                                  revision(index),
+                                  next->prepared()->request().initial};
+        require(next->stageRegional(*execution, host->permit->id, windowBytes)
+                    == MovementStatus::ready,
+                "stage the next native window while other bodies retain their leases");
+    }
+
+    MovementCommand propose() {
+        auto result = execution->propose(host->observed, step);
+        require(result.command && result.command->execution() == owner
+                    && result.command->sequence() == ++sequence,
+                "ordered commands remain under the body's own authority");
+        return *result.command;
+    }
+
+    void traverse(bool revoke) {
+        for (std::size_t tick = 0; tick < 3 * phaseCount; ++tick) {
+            const auto command = propose();
+            auto receipt = host->apply(command);
+            require(receipt.status == ExecutionReceiptStatus::applied,
+                    "analytic host applies movement for the correct body");
+            execution->acknowledge(receipt);
+            if (command.final()) {
+                const auto arrival = execution->arrival();
+                auto expected = anchor(atlas.domain, true, true);
+                expected.position = expected.position + origin(topology.destination - 1);
+                require(arrival && arrival->state == expected && host->observed.state == expected
+                            && !host->observed.owner && execution->regionalResidentBytes() == 0,
+                        "arrival at this body's actual destination releases its leases");
+                return;
+            }
+            if (!command.regionalContinuation())
+                continue;
+            host->permit->available = !revoke;
+            const auto transition = propose();
+            const auto transferred = execution->acknowledge(host->apply(transition));
+            if (revoke) {
+                require(transferred.event == ExecutionEvent::declined && host->observed.owner
+                            && execution->regionalResidentBytes() > 0,
+                        "revocation retains the original authority until the stop receipt");
+                const auto stop = propose();
+                const auto stopped = execution->acknowledge(host->apply(stop));
+                require(stopped.event == ExecutionEvent::interrupted && execution->stopped()
+                            && !execution->arrival() && !host->observed.owner
+                            && host->observed.state.velocity == Vec3{}
+                            && execution->regionalResidentBytes() == 0,
+                        "only the affected body stops and releases its windows");
+            } else {
+                require(transferred.event == ExecutionEvent::began && host->observed.owner == owner,
+                        "valid transfer retains the body's authority");
+                phaseCount = nextPhaseCount;
+            }
+            return;
+        }
+        throw std::runtime_error("regional traversal did not reach a frontier");
+    }
+};
+
+struct SharedMetrics {
+    std::uint64_t work{}, load{};
+    std::size_t jointPeak{}, detailPeak{}, leaderPeak{}, followerPeak{}, builds{}, hits{};
+    std::size_t summaryPeak{};
+};
+
+SharedMetrics sharedRoutes(Domain domain, bool share, bool revoke = false) {
+    constexpr std::size_t length = 12;
+    TrackingResource joint;
+    std::array<std::weak_ptr<TileDetail>, length + 1> slots;
+    SharedDetails shared(windowBytes, joint, slots);
+    InterleavedRoute leader(domain, 1, length, {2}, share ? &shared : nullptr, joint);
+    InterleavedRoute follower(domain, 0, length, body, share ? &shared : nullptr, joint);
+    leader.start();
+    follower.start();
+    for (std::size_t index = 0; index < length; ++index) {
+        const bool followerActive = !revoke || index == 0;
+        if (index + 1 < length) {
+            leader.stage(index + 1);
+            if (followerActive)
+                follower.stage(index + 1);
+        }
+        // The lead body is one region ahead. Both have resident leases
+        // before either advances. Advancing the leader first keeps the
+        // two fixture paths separated; this is not joint admission.
+        leader.traverse(false);
+        if (followerActive)
+            follower.traverse(revoke);
+        require(leader.host->observed.state.position.x - follower.host->observed.state.position.x
+                    >= (revoke ? 2 * radius : tileSize),
+                "the lead body retains spatial separation through every fixture leg");
+    }
+    require(
+        leader.execution->arrival()
+            && (revoke ? bool(follower.execution->stopped()) : bool(follower.execution->arrival())),
+        "the unaffected route arrives even if the other route loses its permit");
+    leader.execution.reset();
+    follower.execution.reset();
+    require(leader.memory.resident() == 0 && follower.memory.resident() == 0
+                && std::ranges::all_of(slots, [](const auto& slot) { return slot.expired(); }),
+            "both private guides and all shared geometry payload have been released");
+    for (auto& slot : slots)
+        slot.reset();
+    require(joint.live == 0 && shared.memory.resident() == 0,
+            "the shared slot controls also return their allocations");
+    return {leader.work.used() + follower.work.used(),
+            leader.atlas.loadWork + follower.atlas.loadWork,
+            joint.peak,
+            shared.memory.peak(),
+            leader.memory.peak(),
+            follower.memory.peak(),
+            shared.builds,
+            shared.hits,
+            leader.summaryMemory.peak + follower.summaryMemory.peak};
+}
+
+void sharedComparison(Domain domain) {
+    const auto isolated = sharedRoutes(domain, false);
+    const auto shared = sharedRoutes(domain, true);
+    require(shared.builds == 13 && shared.hits == 33 && shared.jointPeak < isolated.jointPeak
+                && shared.leaderPeak < isolated.leaderPeak
+                && shared.followerPeak < isolated.followerPeak && shared.load < isolated.load
+                && shared.work - shared.load == isolated.work - isolated.load
+                && shared.summaryPeak == isolated.summaryPeak,
+            "sharing only reduces native detail allocation and construction work");
+    std::printf("shared-regional domain=%s private-mode peak=%zu work=%llu load=%llu "
+                "shared-mode peak=%zu detail=%zu leader=%zu follower=%zu work=%llu load=%llu "
+                "builds=%zu hits=%zu summary-peaks=%zu\n",
+                domain == Domain::ground ? "ground" : "volume",
+                isolated.jointPeak,
+                static_cast<unsigned long long>(isolated.work),
+                static_cast<unsigned long long>(isolated.load),
+                shared.jointPeak,
+                shared.detailPeak,
+                shared.leaderPeak,
+                shared.followerPeak,
+                static_cast<unsigned long long>(shared.work),
+                static_cast<unsigned long long>(shared.load),
+                shared.builds,
+                shared.hits,
+                shared.summaryPeak);
+}
+
+void sharedRefusals(Domain domain) {
+    sharedRoutes(domain, true, true);
+    TrackingResource privateMemory, upstream;
+    std::array<std::weak_ptr<TileDetail>, 2> slots;
+    Atlas atlas(domain, true);
+    WorkBudget work(credits);
+    const auto load = [&](SharedDetails& shared, SourceRevision revision) {
+        atlas.shared = &shared;
+        return atlas.load(revision, work, privateMemory);
+    };
+    const SourceRevision initial{firstRegion, 1}, next{firstRegion + 1, 1};
+    std::size_t oneBuildPeak{};
+    {
+        SharedDetails calibration(windowBytes, upstream, slots);
+        require(load(calibration, initial).region.has_value(), "calibrate one native detail");
+        oneBuildPeak = calibration.memory.peak();
+        slots.front().reset();
+    }
+    SharedDetails capped(oneBuildPeak, upstream, slots);
+    auto active = load(capped, initial);
+    require(active.status == Status::ready && active.region, "first detail fits the shared cap");
+    const auto resident = capped.memory.resident();
+    const auto rejected = RegionalMovementWindow::build(
+        atlas, atlas.localRequest(1), windowBytes, work, privateMemory);
+    require(rejected.status == Status::memoryLimit && !rejected.window
+                && capped.memory.resident() == resident && capped.builds == 1
+                && !slots.front().expired() && slots.back().expired(),
+            "second detail exceeds the shared cap without evicting an active lease");
+    require(load(capped, {initial.identity, 2}).status == Status::stale
+                && capped.memory.resident() == resident,
+            "a different revision cannot borrow active detail");
+    auto stillActive = load(capped, initial);
+    require(stillActive.region && capped.hits == 1, "an active detail remains usable at the cap");
+    stillActive.region.reset();
+    active.region.reset();
+    slots.front().reset();
+    require(load(capped, next).region.has_value() && capped.builds == 2,
+            "the next detail fits after the old lease has been released");
+    slots.back().reset();
+    require(upstream.live == 0 && privateMemory.live == 0, "quota refusal leaves no live data");
+}
 
 enum class RegionalDeviation {
     none,
@@ -1946,7 +2296,14 @@ int main(int argc, char** argv) {
             coverage();
         else if (category == "resources")
             resources();
-        else if (category == "moving-ground")
+        else if (category == "shared-ground")
+            sharedComparison(Domain::ground);
+        else if (category == "shared-volume")
+            sharedComparison(Domain::volume);
+        else if (category == "shared-refusals") {
+            sharedRefusals(Domain::ground);
+            sharedRefusals(Domain::volume);
+        } else if (category == "moving-ground")
             moving(Domain::ground);
         else if (category == "moving-volume")
             moving(Domain::volume);

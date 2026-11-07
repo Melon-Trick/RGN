@@ -593,6 +593,13 @@ dans `rgn.joined-movement-sanitized`, puis `distant-unavailable` dans
 `rgn.native-regional-sanitized`. Les mesures de portée D95 restent la
 référence pour le chargement natif à résolution fixe.
 
+T29 compare deux parcours régionaux intercalés avec et sans détail
+partagé. Reconstruire `rgn.native-regional-contracts` et sélectionner
+`^rgn[.]native-regional-(shared-|moving-(ground|volume)$|routed-(ground|volume)$|resources$|distant-unavailable$)`.
+Les catégories `shared-ground` et `shared-volume` affichent les crédits
+et pics PMR. Rejouer ces deux catégories et `shared-refusals` avec
+`rgn.native-regional-sanitized` sous Linux.
+
 T19e/D95 mesure la portée régionale à résolution fixe et le transport
 des ancres à grande translation. Cibler
 `^rgn[.](native-regional-|joined-movement-(rotated|frame-errors)$)` sous

@@ -39,6 +39,22 @@ initial reste un corpus contrôlé, sans objectif de débit produit.
 [Silver, recherche coopérative fenêtrée](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
 [van den Berg et al., évitement local et hypothèses de couverture](https://gamma-web.iacs.umd.edu/ORCA/)
 
+### P02 — Mesurer le partage à la frontière du fournisseur
+
+Les sources Ground et Volume incorporent l'identité du corps dans
+leurs demandes de mouvement. Le banc partage le maillage ou le volume
+sparse par révision, avec une source privée par corps sous le quota de
+la fenêtre. Il compare la même construction native avec et sans partage.
+Un fournisseur de test propriétaire du quota partagé sérialise les
+acquisitions et remet les baux aux fenêtres. Aucun partage mutable de
+source ni changement d'API pour cette mesure. Les compteurs distinguent
+les allocations PMR et les contrôles fixes hors PMR. Une table de test
+bornée suffit à mesurer la durée des baux et le refus de quota avant
+d'étudier un cache destiné à la production.
+[Detour, maillage et état de requête](https://recastnav.com/classdtNavMeshQuery.html) ·
+[OpenVDB, arbre et accès à la grille](https://www.openvdb.org/documentation/doxygen/overview.html) ·
+[C++, propriétaires faibles et verrouillage](https://eel.is/c++draft/util.smartptr.weak)
+
 ### Critères de fin
 
 1. Exercer plusieurs parcours sur les mêmes régions et vérifier

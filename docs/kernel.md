@@ -10085,6 +10085,74 @@ catégories passent sous ASan/UBSan. Formatage et nommage vérifiés.
 Les [mesures D95](#regional-route-scale) et cette qualification ferment
 T19e pour le corpus décrit. Voir les [commandes](../tools/test/DEVELOPMENT.md).
 
+<a id="shared-regional-residence"></a>
+
+## Résidence de deux parcours régionaux intercalés — T29
+
+Les deux corps parcourent chacun 12 fenêtres sur l'atlas D95,
+avec un décalage d'une région et des destinations distinctes.
+Chaque corps sélectionne sa route abstraite, prépare ses propres
+phases et conserve son autorité jusqu'à l'arrivée. Les fenêtres
+suivantes sont préparées pendant que les fenêtres courantes restent
+résidentes. Le même banc rejoue les trajets avec construction
+privée, puis avec partage du détail par révision.
+
+Le fournisseur de test partage uniquement les maillages Ground
+et volumes sparse. Chaque source de mouvement garde son corps,
+ses ancres et son quota privé. Un chargement partagé acquiert un
+bail fort sous le quota commun. L'accès à un détail résident coûte
+O(1) en temps et n'alloue pas de détail supplémentaire. Un défaut
+reconstruit la géométrie sous le quota commun et les crédits du
+demandeur. Le coût de construction natif reste celui de la région.
+La table du banc occupe O(R) emplacements faibles pour R régions
+déclarées. Le dernier bail rend la géométrie. Les contrôles faibles
+restent comptés jusqu'à la libération des emplacements.
+
+Partager une source de mouvement complète confondrait l'identité
+du corps et l'état de recherche. Un cache persistant sans limite
+masquerait le coût commun. Le banc utilise l'extension existante
+du fournisseur et mesure séparément les deux postes.
+[Detour, maillage et état de requête](https://recastnav.com/classdtNavMeshQuery.html) ·
+[OpenVDB, arbre et accès à la grille](https://www.openvdb.org/documentation/doxygen/overview.html) ·
+[C++, propriétaires faibles et verrouillage](https://eel.is/c++draft/util.smartptr.weak)
+
+| Domaine | Chargement privé, crédits | Chargement partagé, crédits | Total privé, crédits | Total partagé, crédits | Pic PMR privé (o) | Pic PMR partagé (o) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 13 607 122 | 3 861 661 | 16 316 494 | 6 571 033 | 144 464 | 119 336 |
+| Volume | 24 380 | 6 989 | 757 382 | 739 991 | 17 960 | 17 008 |
+
+Les deux domaines passent de 46 constructions de détail à
+13 constructions et 33 réutilisations. Le travail hors
+chargement est identique. Le rejeu D95 d'un corps à 12 fenêtres
+redonne 8 158 247 crédits Ground et 378 691 crédits Volume,
+exactement la moitié du travail intercalé en mode privé. En
+mode partagé, le pic PMR du détail
+commun est de 61 984 octets Ground et 3 040 octets Volume.
+Le pic privé par corps est de 67 952 octets Ground et 10 376
+octets Volume. Ces pics séparés peuvent survenir à des instants
+différents. Le pic global de la table vient d'un compteur unique,
+en dehors des résumés abstraits dont les pics privés totalisent
+3 392 octets. Les compteurs excluent le RSS, les contrôles fixes
+hors PMR, le monde physique et les modèles de l'hôte.
+
+La révocation du permis du corps suiveur déclenche un arrêt
+confirmé et libère ses baux. Le premier corps atteint toujours
+sa destination. Un plafond calculé à partir d'une seule
+construction force le refus de la suivante, conserve le détail
+actif et permet le chargement après libération. Les deux autorités
+sont actives. Le banc applique leurs commandes successivement
+et maintient la séparation des corps par son ordre d'exécution.
+L'admission conjointe d'un passage en conflit et un fournisseur
+de production restent à qualifier.
+
+Les neuf tests ciblés passent sous Windows et Linux, avec les
+mêmes compteurs. Les trois nouvelles catégories couvrent le
+partage en Ground, le partage en Volume, la révocation sélective
+et les refus de révision ou de quota. Elles passent aussi sous
+ASan et UBSan. Le formatage et le nommage du fichier C++ touché
+sont vérifiés.
+[Commandes ciblées](../tools/test/DEVELOPMENT.md).
+
 <a id="coordination-slot-search"></a>
 
 ## Sélection de créneaux sérialisés — T20a/D97

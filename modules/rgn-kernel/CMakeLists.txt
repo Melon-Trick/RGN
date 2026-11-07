@@ -531,7 +531,8 @@ if(BUILD_TESTING)
             curved-collision local-ground local-volume local-refusals local-observation
             routed-ground routed-volume route-selection route-refusals
             repair-ground repair-volume repair-refusals repair-revisions
-            scale-ground scale-volume far-precision far-refused distant-unavailable)
+            scale-ground scale-volume far-precision far-refused distant-unavailable
+            shared-ground shared-volume shared-refusals)
         add_test(NAME "rgn.native-regional-${category}" COMMAND rgn.native-regional-contracts "${category}")
         set_tests_properties("rgn.native-regional-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
