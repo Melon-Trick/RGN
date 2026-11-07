@@ -15,6 +15,44 @@ endif()
 if(WIN32)
     set_target_properties(rgn_java PROPERTIES PREFIX "")
 endif()
+if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # The C boundary owns its allocations and catches exceptions internally.
+    target_link_options(rgn_java PRIVATE -static -static-libgcc -static-libstdc++)
+endif()
+
+if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$"
+    AND (CMAKE_SYSTEM_NAME STREQUAL "Linux"
+    OR (MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")))
+    if(MINGW)
+        file(REAL_PATH "${CMAKE_CXX_COMPILER}" rgnCompiler)
+        get_filename_component(rgnCompilerBin "${rgnCompiler}" DIRECTORY)
+        set(RGN_JAVA_MINGW_NOTICES "${rgnCompilerBin}/../licenses" CACHE PATH
+            "License directories from the MinGW toolchain used to link rgn_java")
+        install(FILES "${RGN_JAVA_MINGW_NOTICES}/gcc/COPYING3"
+            "${RGN_JAVA_MINGW_NOTICES}/gcc/COPYING.RUNTIME"
+            DESTINATION licenses/gcc COMPONENT rgnJavaPackage)
+        install(FILES "${RGN_JAVA_MINGW_NOTICES}/winpthreads/COPYING"
+            "${RGN_JAVA_MINGW_NOTICES}/winpthreads/COPYING.winpthreads"
+            DESTINATION licenses/winpthreads COMPONENT rgnJavaPackage)
+        install(FILES "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING"
+            "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING.MinGW-w64.txt"
+            "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING.MinGW-w64-runtime.txt"
+            DESTINATION licenses/mingw-crt COMPONENT rgnJavaPackage)
+    endif()
+    set(rgnRecastDir "../rgn-kernel/src/world/ground/recast")
+    install(FILES ../LICENSE DESTINATION licenses RENAME RGN.txt COMPONENT rgnJavaPackage)
+    install(FILES "${rgnRecastDir}/License.txt" DESTINATION licenses
+        RENAME Recast.txt COMPONENT rgnJavaPackage)
+    install(FILES "${rgnRecastDir}/manifest.json" DESTINATION licenses
+        RENAME Recast.provenance.json COMPONENT rgnJavaPackage)
+    install(FILES src/main/packaging/README.txt DESTINATION . COMPONENT rgnJavaPackage)
+    install(TARGETS rgn_java
+        RUNTIME DESTINATION native COMPONENT rgnJavaPackage
+        LIBRARY DESTINATION native COMPONENT rgnJavaPackage)
+else()
+    install(CODE "message(FATAL_ERROR \"The RGN Java package requires x64 Linux or Windows with GNU/MinGW\")"
+        COMPONENT rgnJavaPackage)
+endif()
 
 include(CTest)
 if(BUILD_TESTING)

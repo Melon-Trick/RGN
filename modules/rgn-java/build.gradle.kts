@@ -1,3 +1,6 @@
+import java.nio.file.Files
+import java.nio.file.LinkOption
+
 plugins { `java-library` }
 apply(from = rootProject.file("gradle/native.gradle.kts"))
 
@@ -83,7 +86,7 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/VolumeContract.java")
+    "rgn/VolumeContract.java", "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -95,28 +98,98 @@ val bindingContract = sourceSets.create("bindingContract") {
     compileClasspath += sourceSets.main.get().output
 }
 
+val platformClassifier = "${platform.lowercase()}-x64"
 val javaJar = tasks.named<Jar>("jar") {
-    archiveClassifier.set("${platform.lowercase()}-x64")
+    archiveClassifier.set(platformClassifier)
     from(rootProject.file("modules/LICENSE")) { into("META-INF") }
 }
 
 @Suppress("UNCHECKED_CAST")
 val nativeDirectory = extensions.getByName("nativeDirectory") as Provider<Directory>
-fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>? = null) =
+@Suppress("UNCHECKED_CAST")
+val cmakeCommand = extensions.getByName("nativeCmakeCommand") as Provider<String>
+val bindingPackage = layout.buildDirectory.dir("package/$platformClassifier")
+val packageReady = bindingPackage.map { it.file("READY") }
+val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
+val libraryName = if (windows) "rgn_java.dll" else "librgn_java.so"
+
+fun requireOwnedPackage() {
+    val owner = layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
+    val destination = bindingPackage.get().asFile.toPath().toAbsolutePath().normalize()
+    require(destination.parent == owner.resolve("package")) { "Invalid RGN package directory: $destination" }
+    for (folder in listOf(owner, destination.parent, destination, destination.resolve("lib"),
+        destination.resolve("native"), destination.resolve("licenses"),
+        destination.resolve("licenses/gcc"), destination.resolve("licenses/winpthreads"),
+        destination.resolve("licenses/mingw-crt"))) {
+        if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS)) {
+            require(folder.toRealPath() == folder) { "Redirected RGN package directory: $folder" }
+        }
+    }
+}
+
+val installBindingNative = tasks.register<Exec>("installBindingNative") {
+    dependsOn("buildNative")
+    doFirst {
+        requireOwnedPackage()
+        Files.deleteIfExists(packageReady.get().asFile.toPath())
+        commandLine(cmakeCommand.get(), "--install", nativeDirectory.get().asFile.absolutePath,
+            "--config", configuration.get(), "--prefix", bindingPackage.get().asFile.absolutePath,
+            "--component", "rgnJavaPackage", "--strip")
+    }
+}
+
+val packageBinding = tasks.register<Copy>("packageBinding") {
+    group = "distribution"
+    description = "Install the local Java binding and stripped native library for this platform."
+    dependsOn(installBindingNative)
+    from(javaJar.flatMap { it.archiveFile })
+    into(bindingPackage.map { it.dir("lib") })
+    outputs.file(packageReady)
+    doFirst { requireOwnedPackage() }
+    doLast { Files.createFile(packageReady.get().asFile.toPath()) }
+}
+
+tasks.register<Delete>("cleanBindingPackage") {
+    group = "distribution"
+    description = "Remove only this platform's local binding package."
+    delete(bindingPackage)
+    doFirst { requireOwnedPackage() }
+}
+
+fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>? = null,
+                packaged: Boolean = false) =
     tasks.register<JavaExec>(taskName) {
-        dependsOn(bindingContract.classesTaskName, "buildNative", javaJar)
+        dependsOn(bindingContract.classesTaskName, if (packaged) packageBinding else "buildNative", javaJar)
         group = "verification"
         mainClass.set(entryPoint)
         javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
         classpath = bindingContract.output + files(javaJar.flatMap { it.archiveFile })
         jvmArgs("--enable-native-access=ALL-UNNAMED")
         doFirst {
-            val name = if (windows) "rgn_java.dll" else "librgn_java.so"
-            val root = nativeDirectory.get().asFile
-            val configuration = providers.gradleProperty("rgn.configuration").getOrElse("Debug")
-            val library = root.resolve(name).takeIf { it.isFile } ?: root.resolve("$configuration/$name")
+            val library = if (packaged) {
+                val directory = bindingPackage.get()
+                val jar = directory.file("lib/${javaJar.get().archiveFileName.get()}").asFile
+                classpath = bindingContract.output + files(jar)
+                workingDir(directory.asFile)
+                val isolated = environment.toMutableMap()
+                if (windows) {
+                    isolated.keys.removeIf { it.equals("PATH", ignoreCase = true) }
+                    val systemRoot = requireNotNull(System.getenv("SystemRoot")) { "SystemRoot is required" }
+                    isolated["PATH"] = file(systemRoot).resolve("System32").absolutePath
+                } else {
+                    isolated.remove("LD_LIBRARY_PATH")
+                    isolated.remove("LD_PRELOAD")
+                }
+                setEnvironment(isolated)
+                args(directory.file("native/$libraryName").asFile.absolutePath, jar.absolutePath)
+                directory.file("native/$libraryName").asFile
+            } else {
+                val root = nativeDirectory.get().asFile
+                root.resolve("${configuration.get()}/$libraryName").takeIf { it.isFile }
+                    ?: root.resolve(libraryName)
+            }
             require(library.isFile) { "Native library not found: $library" }
-            args(library.absolutePath)
+            if (!packaged) args(library.absolutePath)
             if (measure?.orNull == "true") {
                 args("measure")
             }
@@ -125,4 +198,5 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
 val testGroundJava = bindingTest("testGroundJava", "rgn.GroundContract",
     providers.gradleProperty("rgn.measureGround"))
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
+bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") { dependsOn(testGroundJava, testVolumeJava) }

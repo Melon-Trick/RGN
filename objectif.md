@@ -37,6 +37,28 @@ dépendances dynamiques explicites selon leur coût et leur provenance.
 [Oracle, System.load](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.html#load(java.lang.String)) ·
 [Microsoft, recherche de DLL](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order)
 
+### P02 — Un répertoire installé et un runtime Windows lié statiquement
+
+Qualifier un répertoire local opt-in par plateforme. Gradle place
+le JAR dans son sous-répertoire ; CMake installe la bibliothèque
+sans les symboles de débogage, les notices et le mode d'emploi.
+Les binaires du build restent disponibles pour le profilage.
+Le répertoire fixe est réutilisé et son nettoyage est ciblé.
+Une archive supplémentaire créerait une seconde copie locale.
+
+Sur MinGW/GNU, lier statiquement les runtimes C++ et threads dans
+la DLL du transport. La frontière C ne transfère ni objet C++
+ni allocation à libérer dans le JVM. Vérifier les imports obtenus
+et fournir les notices de la toolchain utilisée. Une installation
+des DLL dynamiques privées demanderait à l'hôte de contrôler leur
+recherche et de séparer les versions. Sous Linux, conserver les
+bibliothèques système du runtime GNU. Le binaire Debug audité
+requiert GLIBC_2.35, GLIBCXX_3.4.29, CXXABI_1.3.9 et GCC_3.4.
+[GCC, options de liaison](https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html) ·
+[CMake, installation et composants](https://cmake.org/cmake/help/latest/command/install.html) ·
+[Microsoft, dépendances de DLL](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order) ·
+[FSF, exception des bibliothèques GCC](https://www.gnu.org/licenses/gcc-exception-3.1.html)
+
 ### Critères de fin
 
 1. Produire un paquet local par plateforme à partir des sorties

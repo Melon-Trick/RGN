@@ -93,8 +93,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   couvre le trajet direct et le détour avec parité C/Java, quotas et durée
   de vie des callbacks. L'[exécution Volume T67](docs/build.md#java-volume-execution)
   vérifie les jonctions, l'arrivée, le freinage et les reçus incertains en C
-  et Java. La distribution, la parité des autres capacités du kernel et le
-  raccord Minecraft restent à faire.
+  et Java. Le [paquet local T68](docs/build.md#java-local-package) assemble
+  le JAR et sa bibliothèque sur Windows/Linux x64 et les qualifie hors
+  de l'arbre de compilation. La parité des autres capacités du kernel et
+  le raccord Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

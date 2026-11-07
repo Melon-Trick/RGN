@@ -196,6 +196,8 @@ ou l'arrêt observé.
 La [préparation Volume en Java](docs/build.md#java-volume-preparation)
 et son [exécution observée](docs/build.md#java-volume-execution) réutilisent
 le propriétaire Ground et passent les contrats C/Java sur Windows et Linux x64.
+Le [paquet Java local](docs/build.md#java-local-package) rassemble le JAR,
+la bibliothèque native et leurs notices pour chacune de ces plateformes.
 
 Les [règles de travail et conventions](AGENTS.md) sont regroupées en un seul fichier.
 L’objectif Codex suit [la tâche courante](objectif.md) ; les réalisations sont

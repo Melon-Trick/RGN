@@ -1300,6 +1300,60 @@ Cette qualification couvre un hôte de test déterministe. La
 physique des hôtes réels et la sécurité de leur freinage restent
 à qualifier avec leurs propres géométries et commandes.
 
+<a id="java-local-package"></a>
+
+## Paquet local du binding Java x64
+
+Le paquet de développement T68 se construit explicitement avec
+le jextract 25 local. Il contient le JAR propre à la plateforme,
+la bibliothèque native sans symboles de débogage, le mode
+d'emploi et les notices. Le consommateur ajoute le JAR à son
+classpath, autorise l'accès natif et fournit le chemin de la
+bibliothèque à `GroundPlanner.load` ou `VolumePlanner.load`.
+
+```text
+./gradlew --offline :rgn-java:packageBinding "-Prgn.jextract=<chemin-absolu>"
+./gradlew --offline :rgn-java:testBindingPackage "-Prgn.jextract=<chemin-absolu>"
+./gradlew --offline :rgn-java:cleanBindingPackage
+```
+
+La sortie est `build/gradle/products/rgn-java/package/<plateforme>-x64`.
+`READY` marque la fin de l'installation du couple JAR/bibliothèque.
+Une nouvelle installation retire d'abord ce marqueur. CMake installe
+les fichiers natifs et Gradle copie le JAR au même emplacement fixe.
+Le build natif garde ses symboles et le runtime Java ne crée aucun
+fichier. Le clean cible le paquet de la plateforme courante et
+refuse les redirections des répertoires possédés.
+[Gradle, gestion des fichiers](https://docs.gradle.org/current/userguide/working_with_files.html) ·
+[CMake, installation](https://cmake.org/cmake/help/latest/command/install.html) ·
+[Oracle, chargement explicite](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.html#load(java.lang.String))
+
+Sous Windows, GNU/MinGW 13.1 lie libgcc, libstdc++ et winpthreads
+dans la DLL. Les seuls imports observés sont `KERNEL32.dll` et
+`msvcrt.dll`. Le paquet inclut les notices de la toolchain.
+Si celle-ci les fournit ailleurs que dans `../licenses` depuis
+son répertoire `bin`, régler `RGN_JAVA_MINGW_NOTICES` dans son
+cache CMake. Sous Linux, l'ELF qualifié sur Ubuntu 24.04 x64 exige
+les symboles `GLIBC_2.35`, `GLIBCXX_3.4.29`, `CXXABI_1.3.9`
+et `GCC_3.4`. Les versions exactes se lisent avec
+`readelf --version-info` sur chaque nouveau binaire. Les paquets
+conservent la licence RGN et la licence/provenance de Recast.
+[GCC, liaison statique des runtimes](https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html) ·
+[FSF, exception GCC](https://www.gnu.org/licenses/gcc-exception-3.1.html) ·
+[Microsoft, recherche des DLL](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order) ·
+[GNU Binutils, readelf](https://sourceware.org/binutils/docs/binutils/readelf.html)
+
+Le paquet pèse environ 2,13 Mo sous Windows et 2,17 Mo sous Linux
+avec les sorties Debug installées sans symboles. Le consommateur
+de test vérifie l'origine du JAR et rejoue Ground et Volume
+avec le chemin de bibliothèque installé. Le processus Windows
+reçoit un `PATH` limité à System32 ; Linux tourne sans chemins de
+bibliothèques supplémentaires. Les chemins absents, les fichiers
+du mauvais type et le binaire de l'autre plateforme sont refusés.
+Le nettoyage puis la reconstruction des deux paquets ont été
+vérifiés avec les empreintes du build natif et de l'autre paquet.
+La qualification porte sur ces outils, ces ABI et ces plateformes.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

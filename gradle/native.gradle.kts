@@ -26,6 +26,8 @@ fun cached(key: String): String? {
 fun cmake(): String = providers.gradleProperty("rgn.cmake").orNull
     ?: cached("CMAKE_COMMAND") ?: "cmake"
 
+extensions.add("nativeCmakeCommand", providers.provider { cmake() })
+
 fun ctest(): String = providers.gradleProperty("rgn.ctest").orNull ?: run {
     val command = java.io.File(cmake())
     if (command.parentFile == null) "ctest" else java.io.File(command.parentFile,

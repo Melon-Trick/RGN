@@ -585,6 +585,12 @@ les exceptions d'hôte et la fermeture.
 Pour T67, réutiliser ces commandes et comparer aussi les lignes
 `volume observed`. Vérifier les jonctions, l'arrivée, le freinage,
 les références refusées et la fermeture avec un reçu incertain.
+Pour T68, cibler `:rgn-java:testNative` et
+`:rgn-java:testBindingPackage` sur Windows et Linux x64. Vérifier
+les imports du paquet et les versions des symboles Linux. Rejouer
+`BindingPackageContract` en passant le binaire de l'autre plateforme
+en troisième argument. Comparer les empreintes de l'autre paquet et
+du build natif avant et après `:rgn-java:cleanBindingPackage`.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et
