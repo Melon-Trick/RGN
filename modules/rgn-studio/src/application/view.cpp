@@ -388,6 +388,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
     if (const auto& external = report.external) {
         ImGui::TextWrapped("Capteur : %s", external->sampled ? "actuel" : "perime ou absent");
         ImGui::Text("Borne : %s", external->boundsValid ? "valide" : "revoquee");
+        if (external->detourPrepared)
+            ImGui::TextUnformatted("Detour prepare depuis le depart refuse");
         if (const auto& peer = motion.companion)
             ImGui::TextWrapped("Orange : %.3f %.3f %.3f a %.3f s",
                                peer->state.position.x,

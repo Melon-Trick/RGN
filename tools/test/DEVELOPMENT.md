@@ -510,6 +510,13 @@ et `external-loss` dans `rgn.studio-volume-sanitized`. Vérifier les
 trois scènes dans la fenêtre Windows avec `--domain volume --neighbor`,
 `--scenario forward` et des pas de simulation de 0,125 s.
 
+T36a ajoute `external-detour` et `external-no-detour` au binaire Volume.
+Cibler `^rgn[.]studio-(volume-(external-|journeys$|edits$)|force-external-|force-regional-(paired-frontier|paired-stop|course-residence)$|following-recovery-|settings$|help$)`.
+Rejouer les deux nouveaux cas et `external-loss` sous ASan/UBSan avec
+`rgn.studio-volume-sanitized`, puis `external-motion` avec le binaire de
+forces instrumenté. Le scénario desktop borné sous Xvfb utilise
+`--domain volume --neighbor detour --scenario forward --simulation-delta 0.125 --frames 64`.
+
 T21b/D109–D110 raccorde la preuve au départ, aux pas et à l'arrêt
 du simulateur avec un voisin indépendant. Cibler
 `^rgn[.]studio-(force-(external-|stopping$|maintenance$|capabilities$|validity$|resources$|mixed-interruption$)|coordinated-(crossing|interruption)$|volume-journeys$)`

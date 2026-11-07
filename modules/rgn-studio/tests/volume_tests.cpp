@@ -483,7 +483,8 @@ void externalScenario(ExternalNeighborScene mode) {
     const SceneBuilders builders{builder, volumeBuilder};
     const auto definition = defaultExternalPreview(mode);
     PreviewScene scene(definition, builders, {1, 1}, memory);
-    const auto settings = defaultExternalJourneySettings();
+    auto settings = defaultExternalJourneySettings();
+    settings.rerouteAfterExternalRefusal = mode == ExternalNeighborScene::signalLoss;
     SceneJourney journey(scene, builders, settings, {1}, memory, defaultExternalNeighbor(mode));
     auto app = defaultSettings();
     app.domain = SceneDomain::volume;
@@ -512,12 +513,113 @@ void externalScenario(ExternalNeighborScene mode) {
     if (mode == ExternalNeighborScene::signalLoss)
         require(end.companion->time == initial.companion->time
                     && end.companion->state == initial.companion->state
-                    && end.observation.time > end.companion->time,
+                    && end.observation.time > end.companion->time
+                    && !journey.report().external->detourPrepared,
                 "the inspector does not synthesize a new sample after signal loss");
     if (mode == ExternalNeighborScene::conflict)
         require(end.observation.version == initial.observation.version
                     && end.observation.state == initial.observation.state,
                 "the refused first movement leaves the initial observation intact");
+}
+
+void externalDetour(bool available) {
+    Memory memory;
+    const SceneBuilders builders{builder, volumeBuilder};
+    auto definition = defaultExternalPreview(ExternalNeighborScene::detour);
+    auto settings = defaultExternalJourneySettings();
+    settings.rerouteAfterExternalRefusal = true;
+    auto neighbor = defaultExternalNeighbor(ExternalNeighborScene::detour);
+    if (!available) {
+        // The direct segment remains within range, while the free leaf's
+        // center is farther away and supplies no alternative departure.
+        definition.goal = {6, 4, 4};
+        neighbor.initial = {4, 4, 4};
+        settings.volume->generationDistance = 5;
+    }
+    PreviewScene world(definition, builders, {1, 1}, memory);
+    SceneJourney journey(world, builders, settings, {1}, memory, neighbor);
+    require(journey.plan(), "plan the original Volume route");
+    ready(journey);
+    const auto original = journey.report().proposal;
+    const auto before = journey.view().observation;
+    const auto navigation = journey.navigationUsed();
+    journey.step();
+    const auto unchanged = journey.view().observation;
+    if (journey.phase() != JourneyPhase::planning)
+        std::fprintf(
+            stderr,
+            "detour departure phases=%zu phase=%d issue=%d movement=%d refusal=%d clock=%g nav=%llu host=%llu\n",
+            original ? original->phases : 0,
+            static_cast<int>(journey.phase()),
+            static_cast<int>(journey.report().execution.issue),
+            static_cast<int>(journey.report().execution.movement),
+            static_cast<int>(journey.report().execution.refusal),
+            unchanged.time,
+            static_cast<unsigned long long>(journey.navigationUsed()),
+            static_cast<unsigned long long>(journey.physicalUsed()));
+    require(
+        journey.phase() == JourneyPhase::planning && !unchanged.owner
+            && unchanged.version == before.version && unchanged.time == before.time
+            && unchanged.state == before.state && journey.navigationUsed() >= navigation
+            && journey.physicalUsed() > 0,
+        "a settled departure refusal starts a new search without applying motion or refunding work");
+    const auto refusedWork = journey.physicalUsed();
+    if (!available) {
+        finish(journey);
+        const auto refused = journey.view().observation;
+        require(
+            journey.phase() == JourneyPhase::failed
+                && journey.report().search.status == SearchStatus::noPath
+                && refused.state == before.state && refused.time == before.time
+                && refused.version == before.version && !refused.owner
+                && journey.physicalUsed() == refusedWork,
+            "the exhausted alternative search leaves the original no-effect observation intact");
+        return;
+    }
+    ready(journey);
+    const auto replacement = journey.report().proposal;
+    require(original && replacement && replacement->revision != original->revision
+                && journey.report().external->detourPrepared
+                && replacement->phases > original->phases && journey.physicalUsed() == refusedWork,
+            "find an alternate guide from the unchanged physical departure");
+    finish(journey);
+    const auto arrival = journey.view().observation;
+    if (journey.phase() != JourneyPhase::arrived)
+        std::fprintf(
+            stderr,
+            "external detour failed phase=%d issue=%d movement=%d refusal=%d time=%.17g position=%.17g,%.17g,%.17g\n",
+            static_cast<int>(journey.phase()),
+            static_cast<int>(journey.report().execution.issue),
+            static_cast<int>(journey.report().execution.movement),
+            static_cast<int>(journey.report().execution.refusal),
+            arrival.time,
+            arrival.state.position.x,
+            arrival.state.position.y,
+            arrival.state.position.z);
+    require(journey.phase() == JourneyPhase::arrived && !arrival.owner
+                && (arrival.state.position - definition.goal).length() < 1e-6,
+            "physically reach the original destination with the alternate route");
+    std::printf("external detour nav=%llu host=%llu peak=%zu arrival=%.17g\n",
+                static_cast<unsigned long long>(journey.navigationUsed()),
+                static_cast<unsigned long long>(journey.physicalUsed()),
+                memory.peak,
+                arrival.time);
+    Memory directMemory;
+    PreviewScene directWorld(definition, builders, {1, 1}, directMemory);
+    neighbor.initial.z = 10; // Keep the same moving body clear of the direct segment.
+    SceneJourney direct(directWorld, builders, settings, {1}, directMemory, neighbor);
+    require(direct.plan(), "plan the comparison route under the same grants");
+    finish(direct);
+    const auto directArrival = direct.view().observation;
+    require(direct.phase() == JourneyPhase::arrived && !direct.report().external->detourPrepared
+                && directArrival.time < arrival.time
+                && (directArrival.state.position - definition.goal).length() < 1e-6,
+            "the unobstructed comparison reaches the same destination directly");
+    std::printf("external direct nav=%llu host=%llu peak=%zu arrival=%.17g\n",
+                static_cast<unsigned long long>(direct.navigationUsed()),
+                static_cast<unsigned long long>(direct.physicalUsed()),
+                directMemory.peak,
+                directArrival.time);
 }
 
 void profile(unsigned count) {
@@ -598,6 +700,10 @@ int main(int argc, char** argv) {
             externalScenario(ExternalNeighborScene::conflict);
         else if (category == "external-loss")
             externalScenario(ExternalNeighborScene::signalLoss);
+        else if (category == "external-detour")
+            externalDetour(true);
+        else if (category == "external-no-detour")
+            externalDetour(false);
         else
             throw std::runtime_error("Unknown Volume category");
         std::printf("studio Volume %s: passed\n", argv[1]);

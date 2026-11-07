@@ -364,6 +364,16 @@ public:
     const std::optional<ExecutionReceipt>& latestReceipt() const noexcept {
         return state_.receipt;
     }
+    std::optional<SourceRevision>
+    externalDepartureRefusal(const ExecutionReceipt& receipt) const noexcept {
+        const auto& cached = state_.receipt;
+        if (receipt.status != ExecutionReceiptStatus::declined || !cached
+            || cached->status != receipt.status || cached->execution != receipt.execution
+            || cached->sequence != receipt.sequence || !traceGuard_
+            || traceGuard_->boundsRevision() != state_.externalDepartureRefusal)
+            return {};
+        return state_.externalDepartureRefusal;
+    }
     // Register only one staged successor. A new proof at an observed
     // frontier replaces the old permission after the new brake is validated.
     ExecutionProblem offerRegionalContinuation(const ForceRegionalPassage&, WorkContext&);
@@ -1209,8 +1219,10 @@ private:
     ExecutionReceipt declined(const MovementCommand& c, ExecutionProblem problem) {
         ExecutionReceipt result{
             c.execution(), c.sequence(), ExecutionReceiptStatus::declined, problem, snapshot()};
-        if (!state_.owner || state_.owner == c.execution())
+        if (!state_.owner || state_.owner == c.execution()) {
+            state_.externalDepartureRefusal.reset();
             state_.receipt = result;
+        }
         return result;
     }
     ExecutionReceipt appliedProblem(const MovementCommand& c, ExecutionProblem problem) {
@@ -1346,9 +1358,18 @@ private:
             observedBounds = traceGuard_->boundsRevision();
             if (!observedBounds || !observedBounds->identity || !observedBounds->revision)
                 return declined(c, {ExecutionIssue::movementFailure, MovementStatus::stale});
-            if (!checkTrace(whole, &c.candidate(), context)
-                || !checkTraceWithHold(motion, request.duration, context))
+            if (!checkTrace(whole, &c.candidate(), context))
                 return declined(c, state_.lastPhysicsProblem);
+            if (!checkTraceWithHold(motion, request.duration, context)) {
+                const auto problem = state_.lastPhysicsProblem;
+                const auto receipt = declined(c, problem);
+                if (!transition && traceGuard_->boundsRevision() == observedBounds
+                    && (problem.movement == MovementStatus::refused
+                        || (problem.movement == MovementStatus::unsupported
+                            && problem.refusal == MovementRefusal::coverage)))
+                    state_.externalDepartureRefusal = observedBounds;
+                return receipt;
+            }
             if (traceGuard_->boundsRevision() != observedBounds)
                 return declined(c, {ExecutionIssue::movementFailure, MovementStatus::stale});
         }
@@ -1572,6 +1593,7 @@ private:
         std::optional<SourceRevision> owner{};
         std::optional<MovementCommand> active{}, stop{};
         std::optional<ExecutionReceipt> receipt{};
+        std::optional<SourceRevision> externalDepartureRefusal{};
         ExecutionProblem lastPhysicsProblem{};
         std::optional<Brake> brake{};
         std::optional<NominalProof> nominal{};

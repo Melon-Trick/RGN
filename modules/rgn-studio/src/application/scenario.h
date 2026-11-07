@@ -119,6 +119,10 @@ public:
             case ExternalNeighborScene::passage:
                 return phase == JourneyPhase::arrived && report.external->sampled
                        && receipt.status == ExecutionReceiptStatus::applied;
+            case ExternalNeighborScene::detour:
+                return phase == JourneyPhase::arrived && report.external->sampled
+                       && report.external->detourPrepared
+                       && receipt.status == ExecutionReceiptStatus::applied;
             case ExternalNeighborScene::conflict:
                 return phase == JourneyPhase::failed && view.observation.time == 0
                        && receipt.status == ExecutionReceiptStatus::declined

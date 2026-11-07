@@ -2524,6 +2524,18 @@ void externalMotion() {
                 && untouched.state == initial.state && untouched.version == initial.version
                 && untouched.time == initial.time && !untouched.owner,
             "the actual crossing is denied before the first effect");
+    const auto proof = conflict.host.externalDepartureRefusal(denied);
+    require(proof && proof == conflict.neighbor->boundsRevision(),
+            "the correlated no-effect refusal carries the observed neighbor bound");
+    WorkBudget empty(0);
+    WorkContext unavailable{empty, conflict.memory};
+    const auto unknown = conflict.host.reconcile(denied.execution, denied.sequence, unavailable);
+    require(unknown.status == ExecutionReceiptStatus::unknown
+                && !conflict.host.externalDepartureRefusal(unknown),
+            "an unknown receipt cannot authorize an exclusion for the same command");
+    conflict.neighbor->revokeBounds();
+    require(!conflict.host.externalDepartureRefusal(denied),
+            "revoking the neighbor bound retires the departure refusal");
 
     Fixture bypass({2, 0, 0}, {}, settings(), config);
     const MovementState goal{{4, 5, 4}, {}, {}, 0};

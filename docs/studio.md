@@ -2895,3 +2895,51 @@ Les trois catégories et huit régressions CPU directes passent sur
 Windows et Linux. Les trois catégories passent sous ASan/UBSan
 Linux. Le format C++ et le nommage ciblé passent.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="external-departure-detour"></a>
+
+### Détour après un refus avant le premier effet — T36a
+
+Le scénario `--domain volume --neighbor detour --scenario forward` utilise
+le même voisin que `conflict`. Le profil du scénario autorise une reprise
+par intention. L'hôte associe le refus de la preuve externe à son reçu de
+départ et à la révision de la borne. SceneJourney attend un reçu réglé et
+vérifie la pose au repos, l'absence de propriétaire, la version, l'heure et
+la fraîcheur de l'observation avant de lancer la recherche suivante.
+
+La nouvelle recherche masque le mouvement refusé, identifié par le modèle,
+les deux états, le corps et la durée. La vue emprunte le monde physique et
+réutilise le provider Volume, le registre et la destination. Le filtre est
+retiré avant la transmission du plan à l'exécution. L'hôte contrôle de
+nouveau le balayage et le maintien terminal de chaque commande. Le refus
+reste lié à cet épisode de recherche et à cette observation. La mémoire
+propre au refus est O(1), et le filtre coûte O(1) par candidat, hors
+validation, solveur et allocateur. La reprise conserve les grants cumulés.
+
+Les deux parcours ci-dessous ont le même but. Le voisin de comparaison
+se déplace à l'écart du segment direct. Les mesures PMR comprennent les
+allocations du monde de test, du plan et de la preuve. Elles excluent le
+RSS et les objets qui utilisent l'allocateur ordinaire.
+
+| Parcours | Arrivée simulée | Navigation (crédits) | Hôte (crédits) | Pic PMR (octets) |
+| --- | ---: | ---: | ---: | ---: |
+| Direct | 2 s | 260 | 481 | 2 840 |
+| Refus puis détour | 4 s | 656 | 1 239 | 2 840 |
+
+Un graphe à portée réduite conserve le départ intact quand aucune route
+alternative ne peut être préparée. Un reçu inconnu et une borne révoquée
+sont exercés sur le cache de reçus de l'hôte. La perte de signal après
+engagement suit le repli observé. Le raccord depuis un arrêt confirmé
+après une transition refusée reste dans T36. Une attente ou une recherche
+par intervalles sûrs exigerait sa propre couverture temporelle.
+[Dellin et Srinivasa, validation d'arcs](https://arxiv.org/abs/1603.03490) ·
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Koenig et Likhachev, réparation du graphe](https://publications.ri.cmu.edu/d-lite).
+
+Les 19 tests ciblés passent sur chacun des deux OS, avec les mêmes
+compteurs. Les deux variantes de détour, la perte de signal et le test
+de reçu de l'hôte passent sous ASan/UBSan Linux. Le scénario Xvfb atteint
+la position (14, 4, 4) à 4 s, au repos et avec l'autorité libérée.
+Le formatage épinglé et le nommage des 12 fichiers C++ modifiés passent
+via sept unités Linux. Les autres unités restent hors périmètre.
+[Commandes ciblées](../tools/test/DEVELOPMENT.md).

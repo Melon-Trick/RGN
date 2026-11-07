@@ -466,8 +466,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   rejoint le point d'arrêt déjà prouvé si la borne reste valide.
   La [fenêtre Volume D111](docs/studio.md#external-volume-desktop)
   qualifie T21b sur trois scènes de passage, de conflit et de perte
-  d'observation. La replanification autour d'un voisin et la
-  qualification d'autres hôtes restent ouvertes.
+  d'observation. Le [détour T36a](docs/studio.md#external-departure-detour)
+  reprend le même but après un refus avant effet, sous la même observation
+  et les grants restants. La reprise après arrêt engagé et la qualification
+  d'autres hôtes restent ouvertes.
 - [ ] Fixer les objectifs mesurables : mémoire, CPU, échelle multi-agent,
   très longue distance, précision et domaine de la première tranche.
   La [référence Ground/Volume](docs/kernel.md#long-distance-baseline) mesure

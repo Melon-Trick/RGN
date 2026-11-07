@@ -40,6 +40,28 @@ le registre existants.
 [Koenig et Likhachev, D* Lite](https://publications.ri.cmu.edu/d-lite) ·
 [Phillips et Likhachev, SIPP](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf)
 
+### P02 — Écarter un départ refusé sans effet, sous la même observation
+
+L'hôte peut refuser le premier ordre après contrôle du balayage et du
+maintien terminal. Il lie ce refus à l'identité de commande et à la
+révision de la borne externe. Après règlement, SceneJourney vérifie la
+pose au repos, la version, l'horloge et la fraîcheur de l'observation.
+Une vue de recherche écarte le mouvement refusé à ce départ précis.
+Elle réutilise le provider Volume, la destination, le builder et les
+grants restants. L'hôte vérifie de nouveau chaque commande du détour.
+
+Ce raccord opté effectue une seule recherche de reprise par intention.
+Il retient O(1) données et ne modifie ni le graphe ni la géométrie.
+Le refus concerne un mouvement à un instant donné. Une recherche après
+arrêt et changement d'instant devra obtenir une preuve fraîche, et le
+règlement d'une commande inconnue reste préalable à toute reprise.
+Une attente nécessite sa propre couverture physique. Un solveur espace
+temps nécessite une prévision bornée pour ses intervalles.
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Koenig et Likhachev, départ mobile et réparation](https://publications.ri.cmu.edu/d-lite) ·
+[ORCA, séparation et réciprocité](https://gamma-web.iacs.umd.edu/ORCA/)
+[Dellin et Srinivasa, sélection et validation des arcs](https://arxiv.org/abs/1603.03490)
+
 ### Critères de fin
 
 1. Observer l'arrivée au même but après une route bloquée par un voisin
@@ -51,7 +73,11 @@ le registre existants.
 
 ### Prochaine action
 
-Tracer le scénario de conflit avant effet et le repli après engagement
-dans les contrôles Volume. Identifier la preuve datée disponible à
-chaque frontière et le point où un candidat alternatif peut réutiliser
-le builder et les grants du parcours.
+Le [départ sans effet T36a](docs/studio.md#external-departure-detour)
+réutilise le builder et les grants. Raccorder ensuite le refus d'une
+transition après un préfixe appliqué. Quand le corps est au repos,
+`ForceHost::safetyTick` valide le maintien puis publie l'arrêt sans
+avancer l'horloge. Vérifier ce cas et la validité de la borne après
+libération. Un arrêt qui change l'heure ou l'état exige une preuve
+adaptée au nouveau départ. Exercer le reçu d'arrêt inconnu dans ce
+raccord avant de conclure T36.

@@ -291,7 +291,8 @@ SceneJourney::SceneJourney(PreviewScene& scene,
       gaze_(memory) {
     if (neighbor_
         && (!settings_.volume || settings_.mixed || settings_.following.enabled
-            || settings_.resumeAfterDeviation))
+            || settings_.resumeAfterDeviation
+            || (settings_.rerouteAfterExternalRefusal && settings_.smoothing.enabled)))
         throw std::invalid_argument(
             "External neighbor requires a Volume profile with rest endpoints");
     refreshNeighbor();
@@ -738,6 +739,8 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
     const bool resume = settings_.mixed && !initial.support;
     retireRoute();
     if (!restarting) {
+        externalDeparture_.reset();
+        externalReverse_ = reverse;
         recovery_.reset();
         if (settings_.resumeAfterDeviation)
             recovery_.emplace(RecoveryIntent{scene_.revision(), reverse});
@@ -762,7 +765,9 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
         const auto terminal = supported(world_, destination);
         SearchRegistry search;
         NavigationBuilder composer;
-        composer.body(body_, world_).configuration(configured_).search(search);
+        auto& planningWorld =
+            externalDeparture_ ? static_cast<MovementWorld&>(*externalDeparture_) : world_;
+        composer.body(body_, planningWorld).configuration(configured_).search(search);
         if (settings_.volume && !settings_.mixed) {
             const auto& volume = *settings_.volume;
             composer.volume(*scene_.volume().volume, volume.variants, volume.source);
@@ -813,6 +818,10 @@ SceneJourney::allowedModels(std::span<const std::string> keys,
     return count;
 }
 void SceneJourney::found() {
+    if (externalDeparture_ && !currentExternalDeparture()) {
+        fail("External departure observation changed during planning");
+        return;
+    }
     if (recovery_ && recovery_->inspection.phase == JourneyRecoveryPhase::replanning
         && (!recovery_->inspection.stop || !sameStop(*recovery_->inspection.stop, host_.snapshot())
             || recovery_->source != scene_.revision())) {
@@ -901,8 +910,12 @@ void SceneJourney::found() {
             fail("Path following admission refused");
             return;
         }
-    } else if (!plan_->execution(execution_, {attempt_, 1}))
-        throw std::runtime_error("Prepared execution transfer refused");
+    } else {
+        if (externalDeparture_)
+            externalDeparture_->releaseFilter();
+        if (!plan_->execution(execution_, {attempt_, 1}))
+            throw std::runtime_error("Prepared execution transfer refused");
+    }
     if (settings_.mixed && !host_.snapshot().state.support)
         physical_.emplace(settings_.physicalWork);
     retirePlanner();
@@ -964,17 +977,47 @@ void SceneJourney::synchronize() {
         execution_.reset();
         phase_ = JourneyPhase::stopped;
         playing_ = false;
-    } else if (report.phase == ExecutionPhase::failed)
+    } else if (report.phase == ExecutionPhase::failed) {
+        if (externalDeparture_ && externalDeparture_->filtering() && currentExternalDeparture()
+            && !navigation_->exhausted() && !physical_->exhausted()) {
+            const auto playing = playing_;
+            const auto simulating = simulationRunning_;
+            if (planAttempt(externalReverse_, true)) {
+                playing_ = playing;
+                simulationRunning_ = simulating;
+                return;
+            }
+            if (phase_ == JourneyPhase::failed)
+                return;
+        }
         fail("Movement execution failed");
-    else if (report.interruptionRequested) {
+    } else if (report.interruptionRequested) {
         phase_ = JourneyPhase::stopping;
     }
 }
+bool SceneJourney::currentExternalDeparture() const noexcept {
+    return externalDeparture_ && neighbor_
+           && sameStop(externalDeparture_->observed(), host_.snapshot())
+           && neighbor_->observationsAvailable(externalDeparture_->observed().time)
+           && neighbor_->boundsRevision() == externalDeparture_->bounds();
+}
 void SceneJourney::settleCommand(const ExecutionReceipt& receipt) {
-    const auto kind = execution_->pending()->kind();
+    const auto& pending = *execution_->pending();
+    const auto kind = pending.kind();
     const bool connecting =
         kind == MovementCommandKind::transition && execution_->report().recoveryNeeded;
+    std::optional<navigation_detail::RefusedDeparture> departure;
+    if (settings_.rerouteAfterExternalRefusal && neighbor_ && !externalDeparture_
+        && kind == MovementCommandKind::begin && receipt.observation
+        && receipt.execution == pending.execution() && receipt.sequence == pending.sequence()
+        && pending.before().state.velocity == Vec3{}
+        && sameStop(pending.before(), *receipt.observation)) {
+        if (const auto bounds = host_.externalDepartureRefusal(receipt))
+            departure.emplace(world_, pending.before(), *bounds, pending.candidate());
+    }
     const auto update = execution_->acknowledge(receipt);
+    if (departure && update.event == ExecutionEvent::declined)
+        externalDeparture_.emplace(std::move(*departure));
     if (!recovery_ || recovery_->inspection.phase == JourneyRecoveryPhase::cancelled
         || update.event != ExecutionEvent::began)
         return;
@@ -1152,7 +1195,8 @@ JourneyReport SceneJourney::report() const noexcept {
                               ? std::optional(ExternalInspection{
                                     lastNeighbor_ && lastNeighbor_->time == host_.snapshot().time,
                                     neighbor_->boundsRevision().has_value(),
-                                    command_ ? host_.latestReceipt() : std::nullopt})
+                                    command_ ? host_.latestReceipt() : std::nullopt,
+                                    externalDeparture_ && !externalDeparture_->filtering()})
                               : std::nullopt;
     return {phase_,
             running(),

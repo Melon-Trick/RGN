@@ -66,6 +66,7 @@ simulation::LinearNeighborSettings defaultExternalNeighbor(ExternalNeighborScene
             initial = Vec3@external_passage@;
             break;
         case ExternalNeighborScene::conflict:
+        case ExternalNeighborScene::detour:
             initial = Vec3@external_conflict@;
             break;
         case ExternalNeighborScene::signalLoss:

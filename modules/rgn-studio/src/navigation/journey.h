@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include "detail/refused_departure.h"
 #include "simulation/linear_neighbor.h"
 #include "presentation/player_gaze.h"
 #include "scene/preview.h"
@@ -72,6 +73,7 @@ struct JourneySettings {
     std::optional<MixedJourneySettings> mixed{};
     std::optional<GazeSettings> gaze{};
     bool resumeAfterDeviation{};
+    bool rerouteAfterExternalRefusal{};
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
@@ -169,6 +171,7 @@ struct CoordinationInspection {
 struct ExternalInspection {
     bool sampled, boundsValid;
     std::optional<ExecutionReceipt> receipt;
+    bool detourPrepared{};
 };
 struct LocalSteeringInspection {
     bool targetChanged, proofRevoked;
@@ -357,6 +360,7 @@ private:
     void found();
     void synchronize();
     void settleCommand(const ExecutionReceipt&);
+    bool currentExternalDeparture() const noexcept;
     void refreshNeighbor() noexcept;
     std::size_t allowedModels(std::span<const std::string>,
                               std::span<std::shared_ptr<const MovementModel>>) const;
@@ -374,6 +378,7 @@ private:
     std::optional<MovementObservation> lastNeighbor_;
     simulation::ForceHost host_;
     std::optional<WorkBudget> navigation_, physical_;
+    std::optional<navigation_detail::RefusedDeparture> externalDeparture_;
     std::unique_ptr<MixedSource> mixedSource_;
     std::unique_ptr<NavigationPlan> plan_;
     std::vector<PredictionSegment> prediction_;
@@ -387,6 +392,7 @@ private:
     std::optional<MovementPhasePolicyReport> policy_;
     std::optional<JourneyCommand> command_;
     std::optional<RecoveryIntent> recovery_;
+    bool externalReverse_{};
     JourneyPhase phase_{JourneyPhase::idle};
     bool playing_{}, simulationRunning_{};
     bool gazeUnavailable_{};
