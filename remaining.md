@@ -722,8 +722,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   ajoute l'arrêt progressif, le maintien, le reçu retardé et le refus
   avant interruption. Le [parcours Volume T97](docs/build.md#minecraft-volume-server)
   qualifie le détour, le refus et l'arrêt d'un mannequin à gravité
-  neutralisée sur les deux plateformes. Les transitions entre domaines,
-  les autres gabarits et le vol du joueur restent à qualifier.
+  neutralisée sur les deux plateformes. Le [guide mixte T98](docs/build.md#minecraft-mixed-server)
+  qualifie le décollage, la réception et les refus avant effet sur
+  les deux plateformes. Les autres gabarits et le vol du joueur
+  restent à qualifier.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un
   [banc Studio T27a](docs/studio.md#player-directional-input)
   pour les diagonales et le déplacement relatif à la caméra, avec

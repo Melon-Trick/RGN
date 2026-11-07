@@ -2042,6 +2042,46 @@ Les six parcours Ground et les huit scénarios groupés qui partagent
 le pilote passent également sous Windows et Linux x64.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="minecraft-mixed-server"></a>
+
+## Transitions Ground–Volume observées sur Paper — T98
+
+Le banc Paper 26.1.2 build 74 utilise le même mannequin à gravité
+neutralisée pendant le trajet. La calibration exerce quatre ticks
+réels. Le premier descend de 0,6 bloc sans appui. Le second est
+tronqué à 0,4 bloc par le sol et Paper confirme l'appui à y=80.
+Le déplacement horizontal suivant conserve l'appui sans déplacer
+le corps verticalement. Une demande ascendante de 0,125 bloc
+quitte ensuite ce support.
+
+`MixedPlanner` partage la capture des blocs et l'autorité du pilote.
+Ground vérifie le support étiqueté sous chaque cellule du balayage
+dans sa boucle existante. Les ports relient un état sur support
+et un état libre. Leur balayage exclut le contact exact avec la face
+validée et vérifie tout recouvrement intérieur au-dessus. Le
+raccord depuis la pose observée accepte une correction horizontale
+bornée par la tolérance de position. La réception demande une
+petite avance normale que Paper tronque sur la face vérifiée.
+Le reçu distingue le déplacement du tick de la vitesse normale
+post-impact utilisée par la phase suivante. Deux plans séparés
+auraient laissé ces frontières entre deux autorités.
+[LaValle, planification hybride](https://msl.cs.uiuc.edu/~lavalle/planning/book.pdf) ·
+[Detour, liens explicites](https://github.com/recastnavigation/recastnavigation/blob/main/Detour/Include/DetourNavMesh.h) ·
+[Paper, contrats d'entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html).
+
+Sous Windows et Linux x64, le guide de cinq phases quitte l'appui au
+tick 122 avec un déplacement vertical mesuré de 0,003296 bloc
+sur ce tick. Il retrouve le support 71 au tick 480 avec une
+vitesse normale nulle et arrive à (12,49835, 80, 8,5) au tick 600.
+Les deux ports conservent le même propriétaire et la même révision
+du monde. Les 600 déplacements réglés se terminent au reçu 605.
+Une obstruction au-dessus du départ donne `NO_PATH` après un
+balayage de port en collision. Une case de réception sans support
+est refusée avant l'ouverture du plan. Les deux refus publient
+zéro déplacement. Le banc couvre des ports quasi verticaux,
+des blocs pleins et une horloge serveur isolée.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

@@ -97,6 +97,10 @@ public final class PaperProbe extends JavaPlugin implements Listener {
                 new PaperVolumeProbe(this);
                 return;
             }
+            if (Boolean.getBoolean("rgn.minecraft.mixed.probe")) {
+                new PaperMixedProbe(this);
+                return;
+            }
             planner = GroundPlanner.load(Path.of(System.getProperty("rgn.minecraft.native")));
             getServer().getPluginManager().registerEvents(this, this);
         } catch (Exception | LinkageError error) {

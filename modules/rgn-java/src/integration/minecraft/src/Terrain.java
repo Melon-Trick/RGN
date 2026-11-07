@@ -33,7 +33,7 @@ final class Terrain implements GroundHost {
     private final List<Bounds> obstacles;
     private long validationCalls;
 
-    private Terrain(BlockSnapshot snapshot, Bounds shape, long body) {
+    Terrain(BlockSnapshot snapshot, Bounds shape, long body) {
         this.snapshot = snapshot;
         this.region = snapshot.region();
         contactShape = shape;
@@ -204,9 +204,10 @@ final class Terrain implements GroundHost {
     @Override
     public Validation validate(long body, Phase phase, Bounds reference, long availableWork) {
         ++validationCalls;
-        if (body != this.body || phase.contact() != Contact.CONTINUOUS_SUPPORT
-            || phase.initial().support().orElse(0) != SUPPORT
-            || phase.terminal().support().orElse(0) != SUPPORT) {
+        var support = phase.initial().support();
+        if (body != this.body || phase.contact() != Contact.CONTINUOUS_SUPPORT || support.isEmpty()
+            || !support.equals(phase.terminal().support())
+            || phase.initial().position().y() != phase.terminal().position().y()) {
             return new Validation(Status.REFUSED, 0);
         }
         double supportHeight = region.floor() + 1.0;
@@ -215,10 +216,14 @@ final class Terrain implements GroundHost {
             return new Validation(Status.REFUSED, 0);
         }
         return swept(new Bounds(add(reference.minimum(), shape.minimum()),
-            add(reference.maximum(), shape.maximum())), availableWork);
+            add(reference.maximum(), shape.maximum())), availableWork, support);
     }
 
     Validation swept(Bounds envelope, long availableWork) {
+        return swept(envelope, availableWork, OptionalLong.empty());
+    }
+
+    private Validation swept(Bounds envelope, long availableWork, OptionalLong support) {
         var low = envelope.minimum();
         var high = envelope.maximum();
         int minX = block(low.x());
@@ -236,7 +241,7 @@ final class Terrain implements GroundHost {
                     return new Validation(Status.WORK_LIMIT, used);
                 }
                 ++used;
-                if (!floorAt(x, z)) {
+                if (!floorAt(x, z) || support.isPresent() && supports.at(floorIndex(x, z)) != support.orElseThrow()) {
                     return new Validation(Status.REFUSED, used);
                 }
             }

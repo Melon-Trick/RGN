@@ -7,13 +7,10 @@ import java.util.logging.Level;
 import com.destroystokyo.paper.event.server.ServerTickEndEvent;
 import com.destroystokyo.paper.event.server.ServerTickStartEvent;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.entity.Mannequin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.util.Vector;
 import rgn.GroundRequest.Vec3;
 import rgn.VolumePlanner;
 import rgn.minecraft.probe.PaperVolumeJourney.Scenario;
@@ -38,7 +35,7 @@ final class PaperVolumeProbe implements Listener, Body {
     private final PaperProbe plugin;
     private final World world;
     private final VolumePlanner planner;
-    private Mannequin body;
+    private PaperMannequin body;
     private Calibration calibration = Calibration.VOLUME_AXES;
     private Reading before;
     private int scenarioIndex;
@@ -178,25 +175,19 @@ final class PaperVolumeProbe implements Listener, Body {
     }
 
     private void spawn(Vec3 position) {
-        body = world.spawn(new Location(world, position.x(), position.y(), position.z()), Mannequin.class, mannequin -> {
-            mannequin.setPersistent(false);
-            mannequin.setInvulnerable(true);
-            mannequin.setImmovable(false);
-            mannequin.setGravity(false);
-        });
+        body = new PaperMannequin(world, position);
     }
 
     @Override
     public Reading read() {
-        var value = PaperProbe.readBody(world, body);
-        require(value.valid() && !value.supported() && !body.hasGravity() && !body.isImmovable(),
-            "Volume body is no longer in free space: " + value);
+        var value = body.read();
+        require(!value.supported(), "Volume body is no longer in free space: " + value);
         return value;
     }
 
     @Override
     public void drive(Vec3 delta) {
-        body.setVelocity(new Vector(delta.x(), delta.y(), delta.z()));
+        body.drive(delta);
     }
 
     private void shutdown() {

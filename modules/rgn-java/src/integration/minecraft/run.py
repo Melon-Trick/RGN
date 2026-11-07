@@ -56,7 +56,11 @@ VOLUME_EVENTS = (
     "VOLUME_AXES", "VOLUME_CONTACT", "VOLUME_REST", "VOLUME_DETOUR", "VOLUME_BLOCKED",
     "VOLUME_UNKNOWN", "VOLUME_QUOTA", "VOLUME_STOP", "DONE",
 )
-MODE_EVENTS = {"ground": SERVER_EVENTS, "group": GROUP_EVENTS, "volume": VOLUME_EVENTS}
+MIXED_EVENTS = (
+    "MIXED_APPROACH", "MIXED_CONTACT", "MIXED_SUPPORT", "MIXED_LIFT",
+    "MIXED_GUIDE", "MIXED_OBSTRUCTED", "MIXED_NO_SUPPORT", "DONE",
+)
+MODE_EVENTS = {"ground": SERVER_EVENTS, "group": GROUP_EVENTS, "volume": VOLUME_EVENTS, "mixed": MIXED_EVENTS}
 PASS_NAMES = "|".join(name for events in MODE_EVENTS.values() for name in events[:-1])
 PASS_EVENT = re.compile(rf"PASS ({PASS_NAMES}) tick=[0-9]+(?:\.[0-9]+)? position=.+")
 
@@ -412,6 +416,7 @@ def main():
     server_mode.add_argument("--run-server", dest="server_mode", action="store_const", const="ground")
     server_mode.add_argument("--run-group-server", dest="server_mode", action="store_const", const="group")
     server_mode.add_argument("--run-volume-server", dest="server_mode", action="store_const", const="volume")
+    server_mode.add_argument("--run-mixed-server", dest="server_mode", action="store_const", const="mixed")
     args = parser.parse_args()
     run_probe = args.server_mode is not None
     tools = args.jdk.resolve(strict=True) / "bin"

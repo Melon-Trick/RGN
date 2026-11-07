@@ -39,6 +39,16 @@ final class TickJourney {
         boolean coversShape(Bounds actual);
         OptionalLong support();
         Validation swept(Bounds envelope, long work);
+
+        default OptionalLong support(Reading reading) { return support(); }
+
+        default Validation swept(Command command, Vec3 from, Vec3 to, Bounds envelope, long work) {
+            return swept(envelope, work);
+        }
+
+        default Vec3 actuatorDelta(Command command, Vec3 delta) { return delta; }
+
+        default Vec3 observedVelocity(Reading reading, Vec3 displacement) { return displacement; }
     }
 
     private record GroundCollision(Terrain terrain, Predicate<Terrain> live) implements Collision {
@@ -220,11 +230,11 @@ final class TickJourney {
             var velocity = subtract(after.position(), observed.state().position());
             boolean release = command.finalAdvance() || command.kind() == CommandKind.INTERRUPT;
             if (release) {
-                double residual = collision.support().isPresent() ? horizontal(after.velocity()) : length(after.velocity());
+                double residual = after.supported() ? horizontal(after.velocity()) : length(after.velocity());
                 require(length(velocity) <= STOP_ERROR && residual <= STOP_ERROR,
                     "physical motion remains after release request: " + velocity + ", " + after.velocity());
             }
-            var result = next(after, observed.time() + 1, velocity,
+            var result = next(after, observed.time() + 1, collision.observedVelocity(after, velocity),
                 release ? Optional.empty() : observed.owner());
             var report = receipt(command, Disposition.APPLIED, Optional.of(result));
             require(report.pendingSequence() == 0, "physical receipt remains unresolved: " + report);
@@ -267,10 +277,10 @@ final class TickJourney {
             }
             require(command.end() - command.begin() <= 1, "unsupported controller interval");
             var step = step(current, target);
-            var clearance = collision.swept(step.sweep(), collision.cellCount());
+            var clearance = collision.swept(command, current, target, step.sweep(), collision.cellCount());
             require(clearance.status() == Status.READY, "tick sweep: " + clearance.status());
             hostWork += clearance.work();
-            return new Prepared(command, step);
+            return new Prepared(command, new Step(collision.actuatorDelta(command, step.delta()), step.sweep()));
         } catch (RuntimeException | Error error) {
             try {
                 receipt(command, Disposition.DECLINED, Optional.of(observed));
@@ -319,14 +329,14 @@ final class TickJourney {
         require(collision.current(), "live collision coverage changed");
         liveReads += collision.cellCount();
         var reading = body.read();
-        require(reading.valid() && reading.supported() == collision.support().isPresent()
+        require(reading.valid() && reading.supported() == collision.support(reading).isPresent()
             && reading.identity() == observed.body() && collision.coversShape(reading.shape()),
             "live body or support changed");
         return reading;
     }
 
     private Observation next(Reading reading, double time, Vec3 velocity, Optional<Revision> owner) {
-        var state = new State(reading.position(), velocity, collision.support(), observed.state().hostState());
+        var state = new State(reading.position(), velocity, collision.support(reading), observed.state().hostState());
         // A stop after an edit still compares against the last confirmed command
         // origin. Only the newly read physical outcome carries the new revision.
         return new Observation(reading.identity(), collisionSource, observed.version() + 1, time, state, owner);

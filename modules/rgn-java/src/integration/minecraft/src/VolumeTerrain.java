@@ -51,7 +51,7 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
 
     @Override
     public Classification classify(Bounds bounds, long availableWork) {
-        return scan(bounds, availableWork);
+        return scan(bounds, availableWork, true);
     }
 
     @Override
@@ -65,7 +65,14 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
 
     @Override
     public Validation swept(Bounds envelope, long availableWork) {
-        var query = scan(envelope, availableWork);
+        return clearance(scan(envelope, availableWork, true));
+    }
+
+    Validation sweptAtContact(Bounds envelope, long availableWork) {
+        return clearance(scan(envelope, availableWork, false));
+    }
+
+    private static Validation clearance(Classification query) {
         if (query.status() != Status.READY) {
             return new Validation(query.status(), query.work());
         }
@@ -76,23 +83,23 @@ final class VolumeTerrain implements VolumeHost, TickJourney.Collision {
         }, query.work());
     }
 
-    private Classification scan(Bounds local, long availableWork) {
+    private Classification scan(Bounds local, long availableWork, boolean includeFaces) {
         var low = add(local.minimum(), origin);
         var high = add(local.maximum(), origin);
         if (!snapshot.covers(new Bounds(low, high))) {
             return new Classification(Status.READY, Region.UNKNOWN, 0);
         }
         var capture = snapshot.region();
-        int minX = Math.max(capture.minX(), cell(Math.nextDown(low.x())));
-        int minY = Math.max(capture.floor(), cell(Math.nextDown(low.y())));
-        int minZ = Math.max(capture.minZ(), cell(Math.nextDown(low.z())));
-        int maxX = Math.min(capture.maxX() - 1, cell(high.x()));
-        int maxY = Math.min(capture.ceiling() - 1, cell(high.y()));
-        int maxZ = Math.min(capture.maxZ() - 1, cell(high.z()));
+        int minX = Math.max(capture.minX(), cell(includeFaces ? Math.nextDown(low.x()) : low.x()));
+        int minY = Math.max(capture.floor(), cell(includeFaces ? Math.nextDown(low.y()) : low.y()));
+        int minZ = Math.max(capture.minZ(), cell(includeFaces ? Math.nextDown(low.z()) : low.z()));
+        int maxX = Math.min(capture.maxX() - 1, cell(includeFaces ? high.x() : Math.nextDown(high.x())));
+        int maxY = Math.min(capture.ceiling() - 1, cell(includeFaces ? high.y() : Math.nextDown(high.y())));
+        int maxZ = Math.min(capture.maxZ() - 1, cell(includeFaces ? high.z() : Math.nextDown(high.z())));
         boolean free = false;
         boolean solid = false;
         long used = 0;
-        // Include face contacts within the capture. At most C cells for the
+        // At most C cells for the
         // covered box, one credit per inspected cell and O(1) scratch. Once
         // both states occur, further reads cannot change the classification.
         for (int x = minX; x <= maxX; ++x) {

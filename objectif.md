@@ -32,9 +32,33 @@ géométrique ne prouverait pas le contact. Préserver les hypothèses
 de T97 sur le mannequin et les blocs pleins. Mesurer la présence ou
 l'absence d'appui à la fin des ticks qui traversent les ports et
 garder le vol du joueur connecté dans sa propre qualification.
-[LaValle, planification hybride](https://www.lavalle.pl/planning/) ·
+[LaValle, planification hybride](https://msl.cs.uiuc.edu/~lavalle/planning/book.pdf) ·
 [Detour, liens explicites hors maillage](https://github.com/recastnavigation/recastnavigation/blob/main/Detour/Include/DetourNavMesh.h) ·
 [Paper, contrats physiques d'entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html)
+
+### P02 — Un contact mesuré sans changer la gravité
+
+Le même mannequin reste à gravité neutralisée pendant les trois modes.
+La calibration Windows vérifie l'approche libre, la collision verticale,
+le déplacement horizontal sur appui et le décollage. Pour une
+réception ou une avance sur support, le contrôleur demande un léger
+déplacement sous la face dont la présence a été validée. Paper le
+tronque à la face et confirme l'appui. Les reçus dérivent la vitesse
+du déplacement réalisé sur les axes tangents et lisent l'appui
+Paper avant de résoudre son identité dans la capture. La vitesse
+normale au contact est celle mesurée après impact. Le déplacement
+vertical incluait la chute du dernier tick et faisait refuser le
+segment Ground suivant. Un changement de gravité en cours de tick
+aurait ajouté un second effet à synchroniser.
+
+Les balayages Ground facturent les mêmes cellules et vérifient
+l'identifiant réel du support. Le premier essai a trouvé deux
+identifiants de part et d'autre du mur. Pour les ports verticaux, la
+face d'appui seule borne la marge inférieure. Les cellules dont
+l'intérieur intersecte le volume restant sont vérifiées. Le Volume
+libre conserve le balayage fermé habituel. Ces choix restent dans le
+périmètre des blocs pleins et des ports verticaux de la fixture.
+Les alternatives et les sources de P01 s'appliquent à ce raccord.
 
 ### Critères de fin
 
@@ -49,6 +73,6 @@ garder le vol du joueur connecté dans sa propre qualification.
 
 ### Prochaine action
 
-Tracer les repères et les états d'entrée de `MixedPlanner`, puis
-calibrer la réception sur le mannequin avant de relier les deux
-ports au pilote de ticks existant.
+Le guide de cinq phases et les deux refus passent sur Paper sous
+Windows et Linux. Attendre les régressions Ground, groupe et Volume
+qui partagent le pilote et la capture, puis consigner le résultat.

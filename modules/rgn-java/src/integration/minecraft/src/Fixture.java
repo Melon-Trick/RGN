@@ -41,18 +41,21 @@ final class Fixture {
     }
 
     static GroundRequest request(Terrain terrain, Observation observed) {
-        var frame = new Vec3(REGION.minX(), REGION.floor() + 1, REGION.minZ());
+        var settings = new Settings(Strategy.A_STAR, 1, 1, POSITION_ERROR, VELOCITY_ERROR, 0, 1);
+        return new GroundRequest(observed.source(), new Revision(2, observed.source().revision()),
+            observed.body(), mesh(terrain, REGION), GRAVITY, observed.state(),
+            new State(GOAL, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), List.of(motion(DURATION)), settings, LIMITS);
+    }
+
+    static Mesh mesh(Terrain terrain, Region region) {
+        var frame = new Vec3(region.minX(), region.floor() + 1, region.minZ());
         var shape = terrain.shape();
-        var mesh = new Mesh(terrain.triangles(), frame, Up.POSITIVE_Y,
-            new Bounds(new Vec3(0, -1, 0), new Vec3(REGION.maxX() - REGION.minX(), 4,
-                REGION.maxZ() - REGION.minZ())), .25, .125,
+        return new Mesh(terrain.triangles(), frame, Up.POSITIVE_Y,
+            new Bounds(new Vec3(0, -1, 0), new Vec3(region.maxX() - region.minX(),
+                region.ceiling() - frame.y(), region.maxZ() - region.minZ())), .25, .125,
             shape.maximum().y() - shape.minimum().y(),
             Math.max(shape.maximum().x() - shape.minimum().x(),
                 shape.maximum().z() - shape.minimum().z()) / 2,
             .25, 1e-5, 45, 1.3F, 12, 0, 0, 6);
-        var settings = new Settings(Strategy.A_STAR, 1, 1, POSITION_ERROR, VELOCITY_ERROR, 0, 1);
-        return new GroundRequest(observed.source(), new Revision(2, observed.source().revision()),
-            observed.body(), mesh, GRAVITY, observed.state(),
-            new State(GOAL, ZERO, OptionalLong.of(Terrain.SUPPORT), 0), List.of(motion(DURATION)), settings, LIMITS);
     }
 }

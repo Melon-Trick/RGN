@@ -1,5 +1,10 @@
 # Validation pendant la conception de la refonte
 
+Pour les transitions Paper T98, cibler le protocole du lanceur et
+`run.py --check-contract --run-mixed-server`. Rejouer les modes
+Ground, groupe et Volume sur les deux systèmes, dans la même fixture
+en série. Ils partagent les balayages, le port mannequin ou le pilote.
+
 Pour Paper Volume T97, lancer les tests du lanceur et
 `run.py --check-contract --run-volume-server` sous Windows et Linux
 x64. Rejouer `--run-server` et `--run-group-server` sur le même
