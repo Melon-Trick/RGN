@@ -5,56 +5,53 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T75 — Qualifier une réparation de terrain sur Paper
+## Tâche courante — T76 — Fermer un passage Paper pendant le déplacement
 
 ### Contexte et exigences
 
-U03, U05, U18 et U21 demandent une réparation incrémentale pilotée
-par l'hôte, avec la géométrie et le corps réels. Le
-[banc Paper Ground](docs/build.md#minecraft-ground-server) vérifie
-trois scènes séparées. Les [bindings de session](docs/build.md#binding-atomic-repair-departure)
-réparent et réadmettent sur un graphe révisé hors serveur. Il manque
-une fermeture suivie d'une réouverture sur le même terrain Paper,
-avec un lot complet d'états fourni sans hypothèse sur leur nombre.
+U03, U05, U18 et U21 demandent que le monde réel, les décisions
+de planification et l'autorité d'exécution gardent leurs contrats.
+[T75](docs/build.md#minecraft-ground-terrain-repair) qualifie une
+fermeture avant admission et l'arrivée après réouverture. Le
+[banc d'arrêt](docs/build.md#minecraft-ground-server) arrête un corps
+en mouvement sans édition. Il faut les composer sur une autorité
+engagée quand un mur apparaît assez loin pour permettre l'arrêt.
 
-### P01 — Décrire les IDs de la source Ground générée
+### P01 — Adopter l'édition entre deux effets physiques réglés
 
-La source Ground générée possède une plage dense issue de la table
-de ses états. Exposer la plage exacte et sa révision en lecture
-constante, via le propriétaire qui connaît cette table. C et Java
-doivent distinguer une plage prise en charge d'une source sans ce
-contrat. Le lot du banc énumère la plage sous les quotas de réparation.
-Les IDs d'un seul chemin manquent des arcs susceptibles de rouvrir.
-Une recherche spatiale des arcs concernés serait préférable sur de
-grands mondes mais requiert leurs enveloppes et une preuve de couverture.
-Le sur-ensemble complet est réservé à une petite fixture bornée.
+À une frontière de tick, confirmer le résultat de l'ancienne
+commande et lire le corps. Réutiliser la capture de collision et la
+réparation du banc, publier la révision au thread propriétaire et
+demander l'interruption avant tout nouvel avancement. L'adoption du
+snapshot de planification garde le propriétaire et le grant actifs.
+Si un effet n'a pas de résultat établi, préserver sa clé et son
+autorité jusqu'à réconciliation. Une édition entre proposition et
+reçu n'est pas simulée par un reçu synthétique.
 
-### P02 — Réviser les obstacles en gardant les mêmes appuis
-
-Dans le banc isolé, conserver les appuis et la politique d'échantillonnage
-du graphe. Modifier une obstruction, capturer un snapshot de validation
-et publier la révision sur le tick propriétaire. Vérifier le blocage,
-rouvrir dans la même session, puis exécuter depuis l'état physique
-observé. Réutiliser la boucle de reçus du banc. Toute édition modifiant
-les états canoniques exige une nouvelle source. Le lot ne qualifie
-que les éditions de la zone de collision à topologie d'appuis fixe.
-
-[Koenig et Likhachev, réutilisation et modification du graphe](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) ·
-[Pivtoraiko, Knepper et Kelly, identités d'états et arcs physiquement faisables](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
-[Paper, lecture à la fin du tick serveur](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html)
+Rejouer l'ancienne trajectoire franchirait une géométrie révoquée.
+Recréer la session perdrait le reçu qui autorise la libération.
+Le banc borne la géométrie et la distance de freinage par le choix
+de la zone où il édite. Une fermeture dans le corps ou une perte
+de couverture exige son propre contrat. La reprise physique après
+l'arrêt restera une qualification distincte.
+[LaValle, planification avec retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Birrell et Nelson, identité d'un effet et résultat](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[Paper, fin du tick serveur](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[Koenig et Likhachev, changement du graphe et réparation](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
 
 ### Critères de fin
 
-1. Qualifier la plage Ground, sa provenance et l'absence de ce contrat
-   pour une source qui ne le propose pas. Exercer les quotas du lot.
-2. Sur le serveur Paper isolé, fermer et rouvrir le passage, vérifier
-   les états de planification et l'absence de déplacement pendant le refus.
-3. Observer le mouvement réadmis et l'arrivée du corps sur Paper.
-4. Rejouer les tests ciblés Ground C/Java et le banc Paper statique
-   pour protéger la géométrie, les reçus et les autres parcours.
+1. Observer un corps mobile sous une autorité connue, puis une
+   fermeture réelle sur Paper avant la prochaine commande.
+2. Vérifier que le même grant émet l'interruption, que l'ancien trajet
+   n'avance plus et que le reçu confirme la libération sans arrivée.
+3. Vérifier la position et la vitesse du corps à l'arrêt, le refus
+   du trajet sous la nouvelle révision et l'ordre des événements.
+4. Rejouer les contrats ciblés de tick et les scénarios Paper existants
+   sur Windows et Linux x64.
 
 ### Prochaine action
 
-Vérifier le domaine exact des IDs du provider Ground et exposer la
-plage avec la révision de source, puis raccorder la session au
-banc Paper dans son arbre de test réutilisable.
+Identifier dans le banc le point entre le reçu de fin de tick et la
+proposition suivante. Étendre le raccord du monde courant pour
+transmettre la nouvelle révision à l'arrêt sous l'autorité existante.
