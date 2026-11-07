@@ -57,6 +57,21 @@ reçus individuels et les autorités existantes. L'horizon borné de
 Silver, le cycle des tuiles de Detour et le règlement observé de
 Hönig et al. motivent le raccord à la planification de P01.
 
+### P03 — Choisir le créneau avant d'engager ses propriétaires
+
+Conserver les deux successeurs préparés jusqu'au choix du
+calendrier. Le créneau commun rattache les mêmes hôtes au groupe
+à une frontière au repos, sans reconstruire les fenêtres. Un
+créneau individuel garde le protocole de permis du pair. Le
+rattachement est rendu après règlement des deux arrivées.
+
+Recalculer les successeurs après avoir choisi le mode doublerait
+le travail des fenêtres. Engager les deux modes en parallèle
+introduirait deux propriétaires. La fenêtre bornée de Silver,
+les tuiles de Detour et les dépendances observées de Hönig et al.
+motivent le choix dans le calendrier existant et la conservation
+des baux. Les deux protocoles gardent leurs preuves physiques.
+
 ### Critères de fin
 
 1. Deux agents franchissent une jonction régionale dans un créneau
@@ -70,12 +85,7 @@ Hönig et al. motivent le raccord à la planification de P01.
 
 ### Prochaine action
 
-La [transaction conjointe](docs/studio.md#studio-regional-joint-transaction)
-est raccordée au banc des fenêtres du noyau. L'intégrer au
-calendrier de `RegionalPassage` sous les mêmes quotas. Sélectionner
-le créneau commun à partir des deux traces préparées, puis
-garder le créneau individuel pour les cas de séparation refusée.
-Exercer les passages successifs avec le détail Ground et Volume.
-Vérifier comment choisir le mode avant d'engager les deux
-propriétaires. Aujourd'hui la transaction conjointe lie ses hôtes
-à un groupe et le mode sérialisé utilise les permis du pair.
+Le [calendrier T44](docs/studio.md#studio-regional-joint-transaction)
+qualifie les deux longueurs, le repli individuel et le reçu
+retardé. Après la validation des builds et des conventions,
+ouvrir le lot du freinage conjoint en cours de fenêtre régionale.

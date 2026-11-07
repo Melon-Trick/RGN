@@ -18,6 +18,13 @@
   "maximumIndexBytes": 65536,
   "maximumWindowBytes": 65536,
   "maximumJointBytes": 131072,
+  "parallel": {
+    "groundSpawns": [[2, 0, 1], [2, 0, 3.5]],
+    "volumeSpawns": [[2, 4, 1], [2, 4, 3.5]],
+    "passageStride": [2.5, 0, 0],
+    "passages": 2,
+    "faultPassage": 1
+  },
   "ground": {
     "lanes": [
       { "spawn": [2, 0, 1], "frontier": [3.75, 0, 1.75], "goal": [4.5, 0, 3.5], "alternateFrontier": [3.875, 0, 1.875] },

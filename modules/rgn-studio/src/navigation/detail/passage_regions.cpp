@@ -81,7 +81,7 @@ PassageMap::PassageMap(const PreviewScene& scene,
 Vec3 PassageMap::point(std::size_t member, std::size_t node) const noexcept {
     constexpr std::size_t legs = 2;
     const auto passage = std::min(node / legs, settings_.passages - 1);
-    const auto& lane = settings_.lanes[(member + passage) % settings_.lanes.size()];
+    const auto& lane = settings_.lanes[settings_.laneAt(member, passage)];
     const auto local = node - passage * legs;
     return (local == 0   ? lane.spawn
             : local == 1 ? lane.frontier
@@ -91,7 +91,7 @@ Vec3 PassageMap::point(std::size_t member, std::size_t node) const noexcept {
 
 std::optional<Vec3> PassageMap::alternateFrontier(std::size_t member,
                                                   std::size_t passage) const noexcept {
-    const auto& lane = settings_.lanes[(member + passage) % settings_.lanes.size()];
+    const auto& lane = settings_.lanes[settings_.laneAt(member, passage)];
     if (!lane.alternateFrontier || *lane.alternateFrontier == lane.frontier)
         return {};
     return *lane.alternateFrontier + settings_.passageStride * static_cast<double>(passage);

@@ -58,6 +58,12 @@ function(configureRegionalPassage)
             previewVector(passage_${index}_${field} lanes ${index} ${field})
             previewVector(passage_ground_${index}_${field} ground lanes ${index} ${field})
         endforeach()
+        previewVector(passage_parallel_ground_${index} parallel groundSpawns ${index})
+        previewVector(passage_parallel_volume_${index} parallel volumeSpawns ${index})
+    endforeach()
+    previewVector(passage_parallel_stride parallel passageStride)
+    foreach(field passages faultPassage)
+        string(JSON passage_parallel_${field} GET "${previewSettings}" parallel ${field})
     endforeach()
     previewVector(passage_bodyHalf bodyHalf)
     previewVector(passage_passageStride passageStride)
@@ -195,7 +201,8 @@ if(BUILD_TESTING)
                      native-details course-locality course-index-quota box-index
                      ground-course-residence ground-course-unknown ground-course-fallback ground-course-quota
                      closure-ground closure-volume closure-unavailable closure-stale
-                     joint-regional-ground joint-regional-volume joint-regional-conflict)
+                     joint-regional-ground joint-regional-volume joint-regional-conflict
+                     joint-course-ground joint-course-volume joint-course-conflict joint-course-quota)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()

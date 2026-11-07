@@ -2888,10 +2888,45 @@ Le banc relie deux fenêtres du noyau par corps, avec appui
 continu au sol et déplacement libre en volume. Les refus de
 scratch, de bail révoqué, de jonction déviée et de séparation
 laissent les deux états et reçus précédents en place. Le
-calendrier régional de Studio doit encore sélectionner cette
-transaction et mesurer sa résidence sur plusieurs passages.
-Les 60 tests ciblés passent sur Windows et Linux. Les trois
-catégories de transaction régionale passent sous ASan/UBSan.
+calendrier régional de Studio choisit le créneau commun lorsque
+les deux phases préparées sont séparables. Le banc croisé garde
+l'ordre individuel vérifié. Un quota garde son statut de refus.
+Les successeurs restent dans le budget des fenêtres pendant ce
+choix et sont transférés aux propriétaires existants.
+
+À la frontière au repos, les deux hôtes passent sous l'autorité
+du groupe pour le créneau commun. Le conducteur garde au plus
+deux reçus en attente. Dans le banc, le retard d'un reçu suspend
+l'avance et maintient les deux fenêtres sortantes. Les arrivées
+réglées rendent l'autorité du groupe et les fenêtres. Une
+préparation refusée avant le départ rend les offres et les baux.
+L'interruption conjointe d'un créneau régional en mouvement reste
+un lot distinct.
+
+| Domaine et passages | Pic fenêtres (o) | Pic détail (o) | Pic régional (o) | Résumés (o) | Crédits navigation | Crédits physiques |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground, 2 | 31 296 | 43 328 | 53 760 | 320 | 708 312 | 1 598 |
+| Ground, 8 | 31 296 | 43 328 | 53 760 | 1 088 | 2 833 138 | 6 122 |
+| Volume, 2 | 768 | 812 | 1 328 | 320 | 4 792 | 3 272 |
+| Volume, 8 | 768 | 812 | 1 328 | 1 088 | 15 265 | 13 076 |
+
+Le pic régional mesure les allocations simultanées, avec le
+scratch du détail. Les résumés et le scratch de transaction sont
+comptés séparément. Les voies croisées au sol terminent deux
+passages sérialisés avec le même pic régional de 53 760 octets.
+Le test de quota alloue de quoi copier les deux hôtes, puis
+exerce le refus du scratch des preuves avant tout effet.
+
+Les 66 tests ciblés passent sur Windows et Linux, avec les
+régressions du transfert sérialisé et de la reprise T43. Les
+quatre catégories de parcours passent sous ASan/UBSan. Studio
+confirme les deux arrivées à 8 s en Ground et 16 s en Volume,
+avec un reçu retardé dans chaque domaine et sur chaque système.
+Le formateur épinglé et l'audit des douze fichiers C++ passent.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-joint','--simulation-delta','0.125','--frames','180'
+```
 
 <a id="studio-rolling-coordination"></a>
 

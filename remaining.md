@@ -471,7 +471,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   individuelles en cas de conflit. Les [fenêtres T41](docs/studio.md#studio-rolling-coordination)
   qualifient les trajets au-delà de l'horizon d'admission dans une
   scène fermée, sous crédits cumulés. Les sous-groupes arbitraires
-  et l'intégration régionale des fenêtres restent ouverts. La
+  restent ouverts. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)
@@ -553,8 +553,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [reprise T43](docs/studio.md#studio-regional-closure) exerce une
   fermeture de port avec arrêt conjoint et détour Ground ou Volume.
   La [transaction conjointe T44](docs/studio.md#studio-regional-joint-transaction)
-  exerce le franchissement simultané de deux fenêtres du noyau.
-  Son intégration au calendrier régional et la mesure en parcours restent ouvertes.
+  exerce le calendrier régional simultané sur deux et huit passages
+  Ground et Volume, avec retour à l'ordre individuel en cas de conflit.
+  Le freinage conjoint pendant le créneau régional reste ouvert.
   L'échelle multi-agent,
   le monde hôte dynamique et les objectifs de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,

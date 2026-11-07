@@ -20,6 +20,7 @@ struct RegionalPassageReport : RegionalPassageInspection {
     ExecutionProblem problem;
     std::optional<std::array<MovementObservation, 2>> recoveryStops;
     SearchStatus itineraryStatus{SearchStatus::inProgress};
+    std::size_t simultaneousPassages{};
 };
 
 // Two-body Ground or Volume scenario. step() advances the one scene clock;

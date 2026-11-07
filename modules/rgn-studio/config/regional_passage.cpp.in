@@ -11,7 +11,7 @@ Aabb configuredBox(Vec3 low, Vec3 high) {
     return *box;
 }
 }
-RegionalPassageSettings regionalPassageSettings(SceneDomain domain) noexcept {
+RegionalPassageSettings regionalPassageSettings(SceneDomain domain, bool parallel) noexcept {
     RegionalPassageSettings settings{
             {RegionalPassageLane{Vec3@passage_0_spawn@, Vec3@passage_0_frontier@, Vec3@passage_0_goal@, Vec3@passage_0_alternateFrontier@},
              RegionalPassageLane{Vec3@passage_1_spawn@, Vec3@passage_1_frontier@, Vec3@passage_1_goal@, Vec3@passage_1_alternateFrontier@}},
@@ -29,6 +29,18 @@ RegionalPassageSettings regionalPassageSettings(SceneDomain domain) noexcept {
         settings.passages = @passage_ground_passages@;
         settings.faultPassage = @passage_ground_faultPassage@;
         settings.phaseDuration = @passage_ground_phaseDuration@;
+    }
+    if (parallel) {
+        const std::array spawns = domain == SceneDomain::ground
+            ? std::array{Vec3@passage_parallel_ground_0@, Vec3@passage_parallel_ground_1@}
+            : std::array{Vec3@passage_parallel_volume_0@, Vec3@passage_parallel_volume_1@};
+        settings.passageStride = Vec3@passage_parallel_stride@;
+        settings.passages = @passage_parallel_passages@;
+        settings.faultPassage = @passage_parallel_faultPassage@;
+        settings.exchangeLanes = false;
+        for (std::size_t i = 0; i < spawns.size(); ++i)
+            settings.lanes[i] = {spawns[i], spawns[i] + settings.passageStride * .5,
+                                 spawns[i] + settings.passageStride};
     }
     return settings;
 }
@@ -50,12 +62,25 @@ PreviewDefinition groundRegionalPassagePreview(const RegionalPassageSettings& se
     const auto offset = settings.passageStride * static_cast<double>(settings.passages - 1);
     const auto platform = @passage_ground_platform@;
     scene.spawn = settings.lanes.front().spawn;
-    scene.goal = settings.lanes[(settings.passages - 1) % settings.lanes.size()].goal + offset;
+    scene.goal = settings.lanes[settings.laneAt(0, settings.passages - 1)].goal + offset;
     scene.localBounds = settings.regionBounds.merged(configuredBox(
         settings.regionBounds.minimum() + offset, settings.regionBounds.maximum() + offset));
     scene.platforms = {platform.merged(configuredBox(platform.minimum() + offset,
                                                     platform.maximum() + offset))};
     scene.obstacles.clear();
+    return scene;
+}
+PreviewDefinition regionalCoursePreview(SceneDomain domain, const RegionalPassageSettings& settings) {
+    if (domain == SceneDomain::ground)
+        return groundRegionalPassagePreview(settings);
+    if (!settings.passages)
+        throw std::invalid_argument("A regional course needs at least one passage");
+    auto scene = regionalPassagePreview();
+    const auto offset = settings.passageStride * static_cast<double>(settings.passages - 1);
+    scene.spawn = settings.lanes.front().spawn;
+    scene.goal = settings.lanes[settings.laneAt(0, settings.passages - 1)].goal + offset;
+    scene.localBounds = settings.regionBounds.merged(configuredBox(
+        settings.regionBounds.minimum() + offset, settings.regionBounds.maximum() + offset));
     return scene;
 }
 }

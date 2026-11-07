@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
         auto parsed = rgn::studio::parseArguments(arguments);
         if (parsed.help) {
             std::puts(
-                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off|simultaneous] [--coordination-window N] [--neighbor passage|conflict|detour|transition-detour|signal-loss] [--local-steering retarget|signal-loss|revoked] [--following on|off] [--player-view on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume|recovery|regional-recovery|regional-passage|regional-passage-unknown|regional-passage-revoked|regional-passage-brake|regional-passage-closure] [--recovery-impulse speed] [--simulation-delta seconds]");
+                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off|simultaneous] [--coordination-window N] [--neighbor passage|conflict|detour|transition-detour|signal-loss] [--local-steering retarget|signal-loss|revoked] [--following on|off] [--player-view on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume|recovery|regional-recovery|regional-passage|regional-passage-unknown|regional-passage-revoked|regional-passage-brake|regional-passage-closure|regional-passage-joint] [--recovery-impulse speed] [--simulation-delta seconds]");
             return 0;
         }
         if (!parsed.settings) {
@@ -53,25 +53,26 @@ int main(int argc, char* argv[]) {
         if (rgn::studio::isRegionalPassage(parsed.settings->scenario)) {
             using namespace rgn::studio;
             const auto domain = parsed.settings->domain;
-            const auto demo = regionalPassageSettings(domain);
-            const PreviewScene scene(domain == SceneDomain::ground
-                                         ? groundRegionalPassagePreview(demo)
-                                         : regionalPassagePreview(),
+            const auto scenario = parsed.settings->scenario;
+            const bool joint = scenario == Scenario::regionalPassageJoint;
+            const auto demo = regionalPassageSettings(domain, joint);
+            const PreviewScene scene(regionalCoursePreview(domain, demo),
                                      builders,
                                      {1, 1},
                                      memory,
                                      PreviewNavigation::regional);
             auto coordination = defaultCoordinationSettings();
             coordination.population.horizon = demo.phaseDuration;
-            const auto scenario = parsed.settings->scenario;
-            const auto delivery =
-                scenario == Scenario::regionalPassageUnknown ? RegionalPassageDelivery::unknownOnce
-                : scenario == Scenario::regionalPassageRevoked
-                    ? RegionalPassageDelivery::revokeBeforeTransfer
-                : scenario == Scenario::regionalPassageBrake
-                    ? RegionalPassageDelivery::exhaustDuringPassage
-                : scenario == Scenario::regionalPassageClosure ? RegionalPassageDelivery::closePort
-                                                               : RegionalPassageDelivery::normal;
+            coordination.simultaneous = joint;
+            const auto delivery = joint || scenario == Scenario::regionalPassageUnknown
+                                      ? RegionalPassageDelivery::unknownOnce
+                                  : scenario == Scenario::regionalPassageRevoked
+                                      ? RegionalPassageDelivery::revokeBeforeTransfer
+                                  : scenario == Scenario::regionalPassageBrake
+                                      ? RegionalPassageDelivery::exhaustDuringPassage
+                                  : scenario == Scenario::regionalPassageClosure
+                                      ? RegionalPassageDelivery::closePort
+                                      : RegionalPassageDelivery::normal;
             RegionalPassage passage(scene, demo, coordination, delivery, memory);
             RegionalPassageScenario driver(*parsed.settings, passage);
             const auto result = showStudio(*parsed.settings, scene, passage, driver);

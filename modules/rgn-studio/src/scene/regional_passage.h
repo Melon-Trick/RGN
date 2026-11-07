@@ -19,8 +19,15 @@ struct RegionalPassageSettings {
     Aabb regionBounds;
     std::size_t maximumDetailBytes, maximumRegionalBytes;
     std::size_t maximumIndexBytes;
+    bool exchangeLanes{true};
+
+    std::size_t laneAt(std::size_t member, std::size_t passage) const noexcept {
+        return (member + (exchangeLanes ? passage : 0)) % lanes.size();
+    }
 };
 PreviewDefinition regionalPassagePreview();
 PreviewDefinition groundRegionalPassagePreview(const RegionalPassageSettings&);
-RegionalPassageSettings regionalPassageSettings(SceneDomain = SceneDomain::volume) noexcept;
+PreviewDefinition regionalCoursePreview(SceneDomain, const RegionalPassageSettings&);
+RegionalPassageSettings regionalPassageSettings(SceneDomain = SceneDomain::volume,
+                                                bool parallel = false) noexcept;
 }

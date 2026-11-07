@@ -1,10 +1,13 @@
 # Validation pendant la conception de la refonte
 
 Pour la transaction régionale conjointe T44, reconstruire
-`rgn.studio-force-regional` et `rgn.studio-coordinated`.
-Cibler `^rgn[.]studio-(force-regional-|coordinated-)` sur
-Windows et Linux. Sous ASan/UBSan, rejouer les trois modes
-`joint-regional-*` dans `rgn.studio-force_regional-sanitized`.
+`rgn.studio-force-regional`, `rgn.studio-coordinated`,
+`rgn.studio-settings` et `rgn.studio`. Cibler
+`^rgn[.]studio-(force-regional-|coordinated-|settings$|help$)`
+sur Windows et Linux. Sous ASan/UBSan, rejouer les quatre modes
+`joint-course-*` dans `rgn.studio-force_regional-sanitized`.
+Lancer le desktop en Ground et Volume avec
+`--scenario regional-passage-joint --simulation-delta 0.125 --frames 180`.
 
 Pour la fermeture T43, reconstruire `rgn.studio-force-regional`,
 `rgn.studio-settings` et `rgn.studio` sur Windows et Linux. Cibler

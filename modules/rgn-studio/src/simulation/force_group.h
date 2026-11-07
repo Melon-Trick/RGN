@@ -50,6 +50,53 @@ public:
         return true;
     }
 
+    // Attach a settled regional slot before either execution starts. The
+    // caller retains the host list and settles both receipts before release.
+    bool bindRegionalSlot(std::span<ForceHost* const> hosts) noexcept {
+        if (!hosts_.empty() || hosts.size() != 2 || hosts.size() > limits_.maximumMembers
+            || !hosts.front() || !hosts.back()
+            || hosts.front()->identity_.value == hosts.back()->identity_.value)
+            return false;
+        auto* serial = hosts.front()->coordination_;
+        if (!serial)
+            return false;
+        for (const auto* host : hosts)
+            if (!host || host->group_ || host->coordination_ != serial
+                || !host->coordinatedRegional() || !host->regionalAvailable()
+                || !regionalIdle(*host) || host->protection()
+                || !host->regionalRest(host->state_.body))
+                return false;
+        regionalCoordination_ = serial;
+        hosts_ = hosts;
+        for (auto* host : hosts_) {
+            host->group_ = this;
+            host->coordination_ = nullptr;
+            host->regional_->mode = ForceRegionalSettings::Mode::direct;
+        }
+        return true;
+    }
+
+    bool releaseRegionalSlot() noexcept {
+        if (!regionalCoordination_)
+            return false;
+        for (const auto* host : hosts_)
+            if (!regionalIdle(*host) || !host->regionalRest(host->state_.body))
+                return false;
+        for (auto* host : hosts_) {
+            host->group_ = nullptr;
+            host->coordination_ = regionalCoordination_;
+            host->regional_->mode = ForceRegionalSettings::Mode::coordinatedRest;
+        }
+        regionalCoordination_ = nullptr;
+        hosts_ = {};
+        lastStep_.reset();
+        return true;
+    }
+
+    bool regionalSlotBound() const noexcept {
+        return regionalCoordination_ != nullptr;
+    }
+
     // During an active phase, a population and an explicit step select a
     // mixed transaction. Each interrupt brakes then holds to the common
     // nominal end. Later steps must keep supplying a current population.
@@ -330,6 +377,12 @@ public:
     }
 
 private:
+    static bool regionalIdle(const ForceHost& host) noexcept {
+        const auto& state = host.state_;
+        return !state.owner && !state.active && !state.stop && !state.brake && !state.regionalOffer
+               && !state.regionalBoundary;
+    }
+
     static bool regionalPair(const ForceHost& waiting, const ForceHost& moving) noexcept {
         return &waiting != &moving && waiting.identity_.value != moving.identity_.value
                && waiting.coordination_ && waiting.coordination_ == moving.coordination_
@@ -984,6 +1037,7 @@ private:
 
     const CoordinationLimits limits_;
     std::span<ForceHost* const> hosts_;
+    ForceCoordination* regionalCoordination_{};
     std::optional<ForceGroupStep> lastStep_;
     Mode lastMode_{Mode::nominal};
 };

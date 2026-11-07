@@ -1440,6 +1440,116 @@ void regionalClosure(rgn::studio::SceneDomain domain,
         static_cast<unsigned long long>(report.fallbackWork));
 }
 
+rgn::studio::RegionalPassageReport jointCourse(rgn::studio::SceneDomain domain,
+                                               std::size_t passages,
+                                               bool parallel,
+                                               bool quota = false) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto demo = regionalPassageSettings(domain, parallel);
+    demo.passages = passages;
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    auto coordination = defaultCoordinationSettings();
+    coordination.simultaneous = true;
+    if (quota)
+        coordination.transactionBytes = ForceGroup::regionalStagingBytes();
+    coordination.population.horizon = demo.phaseDuration;
+    RegionalPassage journey(scene,
+                            demo,
+                            coordination,
+                            parallel ? RegionalPassageDelivery::unknownOnce
+                                     : RegionalPassageDelivery::normal,
+                            memory);
+    bool pending{};
+    const auto frameLimit =
+        static_cast<std::size_t>((4 * demo.phaseDuration / demo.physicalStep + 16) * passages);
+    for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        const auto before = journey.passageReport();
+        journey.frame(demo.physicalStep);
+        const auto report = journey.passageReport();
+        require(report.observations[0].time == report.observations[1].time
+                    && report.regionalBytes <= demo.maximumRegionalBytes
+                    && report.residentBytes <= demo.maximumJointBytes
+                    && report.regionalBytes >= report.residentBytes + report.detailBytes,
+                "both actors share one observed clock under the regional budgets");
+        if (report.lastTransfer == ExecutionReceiptStatus::unknown) {
+            pending = true;
+            require(report.protectedHold && report.residentBytes == before.residentBytes
+                        && report.detailBytes == before.detailBytes && report.residentBytes > 0
+                        && report.transfers == 2 * demo.faultPassage
+                        && report.simultaneousPassages == demo.faultPassage,
+                    "delayed joint receipt retains both outgoing windows and the group authority");
+        }
+        if (journey.finished() || report.phase == JourneyPhase::failed)
+            break;
+    }
+    const auto report = journey.passageReport();
+    if (quota) {
+        require(
+            report.phase == JourneyPhase::failed
+                && report.problem.movement == MovementStatus::memoryLimit && !report.regionalBytes
+                && !report.protectedHold && !report.transfers && report.observations[0].time == 0
+                && report.observations[1].time == 0 && !report.observations[0].owner
+                && !report.observations[1].owner,
+            "an insufficient transaction quota leaves both bodies untouched and releases the group");
+        return report;
+    }
+    if (!journey.finished())
+        std::fprintf(
+            stderr,
+            "joint course phase=%u issue=%u movement=%u refusal=%u passages=%zu transfers=%zu time=%g\n",
+            unsigned(report.phase),
+            unsigned(report.problem.issue),
+            unsigned(report.problem.movement),
+            unsigned(report.problem.refusal),
+            report.completedPassages,
+            report.transfers,
+            report.observations[0].time);
+    require(journey.finished() && report.completedPassages == passages
+                && report.simultaneousPassages == (parallel ? passages : 0)
+                && report.transfers == 2 * passages && pending == parallel
+                && report.unknownReceipts == (parallel ? 1 : 0) && !report.protectedHold
+                && !report.regionalBytes
+                && report.observations[0].time
+                       == (parallel ? 2 : 4) * demo.phaseDuration * passages,
+            "select a common slot only with a separation proof and settle the complete course");
+    for (std::size_t member = 0; member < demo.lanes.size(); ++member) {
+        const auto& lane = demo.lanes[demo.laneAt(member, passages - 1)];
+        require(report.arrivals[member] && !report.observations[member].owner
+                    && report.observations[member].state.position
+                           == lane.goal + demo.passageStride * static_cast<double>(passages - 1),
+                "each physical owner reaches its configured destination");
+    }
+    std::printf(
+        "joint course passages=%zu simultaneous=%zu windows=%zu detail=%zu regional=%zu summaries=%zu nav=%llu host=%llu\n",
+        passages,
+        report.simultaneousPassages,
+        report.peakResidentBytes,
+        report.peakDetailBytes,
+        report.peakRegionalBytes,
+        report.routeBytes,
+        static_cast<unsigned long long>(report.navigationWork),
+        static_cast<unsigned long long>(report.physicalWork));
+    return report;
+}
+
+void compareJointCourses(rgn::studio::SceneDomain domain) {
+    const auto shorter = jointCourse(domain, 2, true);
+    const auto longer = jointCourse(domain, 8, true);
+    require(shorter.peakResidentBytes == longer.peakResidentBytes
+                && shorter.peakDetailBytes == longer.peakDetailBytes
+                && shorter.peakRegionalBytes == longer.peakRegionalBytes
+                && shorter.routeBytes < longer.routeBytes
+                && shorter.navigationWork < longer.navigationWork,
+            "shared regional detail and windows stay bounded across route lengths");
+}
+
 void groundCourse(std::string_view category) {
     using namespace rgn::studio;
     const auto run = [](std::size_t count, RegionalPassageDelivery delivery, bool quota = false) {
@@ -1917,6 +2027,14 @@ int main(int argc, char** argv) {
             jointRegional(false);
         else if (name == "joint-regional-conflict")
             jointRegional(false, true);
+        else if (name == "joint-course-ground")
+            compareJointCourses(rgn::studio::SceneDomain::ground);
+        else if (name == "joint-course-volume")
+            compareJointCourses(rgn::studio::SceneDomain::volume);
+        else if (name == "joint-course-conflict")
+            (void)jointCourse(rgn::studio::SceneDomain::ground, 2, false);
+        else if (name == "joint-course-quota")
+            (void)jointCourse(rgn::studio::SceneDomain::ground, 2, true, true);
         else if (name == "passage-fallback")
             passageFallback(false);
         else if (name == "passage-fallback-refused")

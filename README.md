@@ -161,6 +161,8 @@ Le [parcours Ground](docs/studio.md#studio-regional-ground-course) exerce
 les mêmes longueurs avec des appuis continus et des rasters chargés à la demande.
 La [reprise après fermeture d'un passage](docs/studio.md#studio-regional-closure)
 confirme les deux arrêts avant de prendre un détour en Ground ou Volume.
+Le [calendrier régional simultané](docs/studio.md#studio-regional-joint-transaction)
+choisit un créneau commun sous preuve de séparation et charge le détail sous quota.
 Les fenêtres et le détail sont rendus après les reçus, sous un plafond commun.
 Les mesures séparent la résidence des crédits de construction, dont la
 croissance sur des scènes plus grandes reste à traiter.
