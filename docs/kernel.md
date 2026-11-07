@@ -4780,6 +4780,59 @@ compteurs. Les trois bancs de reprise passent sous ASan et UBSan.
 Le formatage et le nommage des sept fichiers C++ modifiés passent.
 
 
+<a id="regional-availability-recovery"></a>
+
+## Reprise après retour du détail régional — T46
+
+Le fournisseur signale `missingData` sur le successeur. Le pilote
+conserve le préfixe confirmé et demande l'interruption à l'autorité
+active. Après règlement du reçu d'arrêt, les fenêtres et le chemin
+périmé peuvent être rendus. L'hôte conserve l'intention et publie
+la disponibilité par une révision de la même topologie.
+
+`RegionalRouteRepair::refreshTopology` vérifie que cette révision
+est publiée, strictement plus récente et compatible avec la révision
+du monde physique. Elle garde le grant existant, incrémente la
+révision de requête et retire les exclusions de l'ancien snapshot.
+La mise à jour coûte O(1) temps et état, sans allocation, hors coût
+des lectures de révision du fournisseur. Un événement répété,
+périmé ou non publié ne charge aucune géométrie et ne crée aucune
+recherche. Une autre révision du monde physique rend le reçu d'arrêt
+incompatible avec ce contrat.
+
+Après l'événement, l'appelant sélectionne de nouveau le suffixe et
+affine le premier guide via `RegionalStoppedDeparture`. Le banc
+avance l'horloge de l'observation à l'arrêt avant la reprise et
+confirme l'arrivée sous une nouvelle autorité. Une recherche
+incrémentale pourrait réutiliser le travail avec des deltas
+d'arêtes attestés. Le fournisseur de ce lot donne une révision
+complète, donc la sélection du suffixe repart de l'ancre d'arrêt.
+Le pilote reste responsable de l'abonnement aux événements de
+disponibilité.
+[LaValle](https://lavalle.pl/planning/ch7.pdf) ·
+[Detour](https://recastnav.com/classdtNavMesh.html) ·
+[Koenig et Likhachev](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+
+| Domaine | Fenêtres initiales | Crédits totaux | Crédits après l'arrêt | Pic physique PMR (o) | Pic des résumés PMR (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | 4 | 3 495 384 | 1 782 920 | 106 976 | 800 |
+| Ground | 12 | 9 162 480 | 7 449 944 | 106 976 | 1 696 |
+| Volume | 4 | 156 536 | 92 539 | 12 432 | 800 |
+| Volume | 12 | 411 016 | 346 947 | 12 432 | 1 696 |
+
+Durant l'attente, le banc mesure zéro crédit de navigation
+supplémentaire et zéro octet PMR retenu pour les fenêtres et le
+chemin. La prise en compte de la révision coûte un crédit.
+Le pic inclut le diagnostic de chargement du successeur.
+Les crédits excluent le maintien physique du corps par l'hôte.
+
+Les 48 tests ciblés passent sous Windows et Linux. Les trois
+catégories T46 passent sous ASan et UBSan avec les mêmes compteurs.
+Les refus couvrent le quota de travail, le plafond de chargement,
+le changement de révision physique et le débordement de la
+révision de requête. Le contrôle des anciens reçus terminaux
+vérifie la restitution de la séquence en plus des fenêtres.
+
 ## Diagnostic de cible de phase — correction lors du raccord Studio
 
 Studio révèle un rapport targetChanged toujours faux malgré des commandes

@@ -1618,7 +1618,16 @@ MovingMetrics movingRoute(Domain domain,
     return metrics;
 }
 
-MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusals = false) {
+enum class StoppedRouteCase {
+    alternate,
+    refusals,
+    restored
+};
+
+MovingMetrics resumeStoppedRoute(Domain domain,
+                                 std::uint64_t count,
+                                 StoppedRouteCase scenario = StoppedRouteCase::alternate) {
+    const bool restored = scenario == StoppedRouteCase::restored;
     Atlas atlas(domain, true);
     AtlasTopology topology(atlas, count);
     PhysicalWorld world(domain);
@@ -1634,13 +1643,14 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
     SearchReport route{};
     std::uint64_t windowRevision = 0;
     const auto select = [&](SearchState initial) {
-        repair.emplace(topology,
-                       world,
-                       body,
-                       configuration,
-                       SourceRevision{64, topology.version.revision},
-                       exclusions,
-                       work);
+        if (!restored || !repair)
+            repair.emplace(topology,
+                           world,
+                           body,
+                           configuration,
+                           SourceRevision{64, topology.version.revision},
+                           exclusions,
+                           work);
         route = selectRoute(*repair,
                             initial,
                             searchAlgorithms::aStar,
@@ -1709,12 +1719,27 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
         move(host, *outgoing);
     require(host.brakingReserved && host.observed.owner == original && !outgoing->arrival(),
             "first window is a confirmed prefix under the original owner");
-    host.observed.state.position.z += .125;
-    ++host.observed.version;
-    host.reserveBrake(host.observed.state);
-    const auto failedHandoff = outgoing->propose(host.observed, step);
-    require(!failedHandoff.command && failedHandoff.update.report.interruptionRequested,
-            "deviated frontier requests an interruption without a renewed permit");
+    const auto initialRevision = topology.revision();
+    if (restored) {
+        atlas.absent = firstRegion + 2;
+        const auto resident = memory.live;
+        auto missing = refine(1, windowBytes - outgoing->regionalResidentBytes());
+        require(missing.report().problem.source == Status::missingData && !missing.takePlan()
+                    && memory.live == resident && !outgoing->arrival(),
+                "unavailable successor detail leaves the confirmed prefix and active leases");
+        topology.partial = true;
+        topology.missingFrom = SearchState{1};
+        ++topology.version.revision;
+        host.permit->available = false;
+        outgoing->requestInterruption();
+    } else {
+        host.observed.state.position.z += .125;
+        ++host.observed.version;
+        host.reserveBrake(host.observed.state);
+        const auto failedHandoff = outgoing->propose(host.observed, step);
+        require(!failedHandoff.command && failedHandoff.update.report.interruptionRequested,
+                "deviated frontier requests an interruption without a renewed permit");
+    }
     auto stop = outgoing->propose(host.observed, step);
     require(stop.command && stop.command->kind() == MovementCommandKind::interrupt,
             "original grant orders its physical brake");
@@ -1726,27 +1751,61 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
             && !outgoing->stopped(),
         "an already applied brake remains unresolved until its applied receipt arrives");
 
-    const RegionalStoppedDeparture departure{
+    RegionalStoppedDeparture departure{
         *outgoing, host.observed, {1}, {count}, RegionalStopConnector{atlas.movement, duration}};
-    topology.preferredClosed = true;
-    ++topology.version.revision;
     const auto beforeRecovery = work.used();
-    require(select(departure.anchor) == SearchStatus::found
-                && path.front().state == departure.anchor
-                && path.back().state == departure.destination
-                && path[1].action == AtlasTopology::alternate,
-            "restart chooses an alternate port while retaining the original destination");
     const auto loads = atlas.loads;
-    require(refine(0, windowBytes, &departure).report().problem.issue
-                    == NavigationIssue::invalidInput
-                && atlas.loads == loads,
-            "unknown stop cannot authorize loading or preparation");
+    if (!restored) {
+        topology.preferredClosed = true;
+        ++topology.version.revision;
+        require(select(departure.anchor) == SearchStatus::found
+                    && path.front().state == departure.anchor
+                    && path.back().state == departure.destination
+                    && path[1].action == AtlasTopology::alternate,
+                "restart chooses an alternate port while retaining the original destination");
+        require(refine(0, windowBytes, &departure).report().problem.issue
+                        == NavigationIssue::invalidInput
+                    && atlas.loads == loads,
+                "unknown stop cannot authorize loading or preparation");
+    }
     require(outgoing->acknowledge(stopReceipt).event == ExecutionEvent::interrupted
                 && outgoing->stopped() && !outgoing->arrival() && !host.observed.owner
                 && outgoing->regionalResidentBytes() == 0 && memory.live == 0,
             "applied interruption releases all prefix detail without recording arrival");
 
-    if (refusals) {
+    if (restored) {
+        std::pmr::vector<SearchPathStep>(&summaryMemory).swap(path);
+        const auto waitingWork = work.used();
+        const auto missingRevision = topology.revision();
+        auto unpublished = missingRevision;
+        ++unpublished.revision;
+        require(repair->revision() == SourceRevision{}
+                    && repair->refreshTopology(initialRevision) == Status::stale
+                    && repair->refreshTopology(unpublished) == Status::stale && atlas.loads == loads
+                    && work.used() == waitingWork && !summaryMemory.live && !memory.live,
+                "waiting and out-of-order events consume no search credits and retain no detail");
+        // The host publishes a later rest observation and restores the
+        // missing region through a newer topology snapshot.
+        hold(host.observed, world);
+        departure.observation = host.observed;
+        atlas.absent.reset();
+        topology.partial = false;
+        topology.missingFrom.reset();
+        ++topology.version.revision;
+        const auto available = topology.revision();
+        require(repair->refreshTopology(available) == Status::ready
+                    && repair->refreshTopology(available) == Status::stale
+                    && repair->refreshTopology(missingRevision) == Status::stale
+                    && work.used() == waitingWork + 1 && atlas.loads == loads,
+                "one new published revision is adopted without a hidden query or load");
+        require(select(departure.anchor) == SearchStatus::found
+                    && path.front().state == departure.anchor
+                    && path.back().state == departure.destination
+                    && path[1].action == AtlasTopology::preferred,
+                "new search keeps the goal and can use the restored successor");
+    }
+
+    if (scenario == StoppedRouteCase::refusals) {
         auto stale = departure;
         --stale.observation.version;
         require(refine(0, windowBytes, &stale).report().problem.issue == NavigationIssue::stale
@@ -1819,7 +1878,8 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
     require(
         connector.initial == departure.observation.state && connector.terminal != connector.initial
             && connector.terminal.position == origin(1) + anchor(domain, false, true).position
-            && guide.phases().back().candidate.request().duration == duration - step
+            && guide.phases().back().candidate.request().duration
+                   == (restored ? duration : duration - step)
             && !host.observed.owner && host.observed.version == departure.observation.version,
         "prepare the observed connector, exact anchor and alternate port without applying effects");
     host.region = guide.revision();
@@ -1831,7 +1891,7 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
     restart.reset();
     outgoing.reset();
 
-    if (refusals) {
+    if (scenario == StoppedRouteCase::refusals) {
         auto moved = host.observed;
         ++moved.version;
         moved.state.position.z += .125;
@@ -1867,8 +1927,9 @@ MovingMetrics resumeStoppedRoute(Domain domain, std::uint64_t count, bool refusa
     incoming.reset();
     require(memory.live == 0, "every physical window and preparation byte is returned");
     std::printf(
-        "regional-stop domain=%s windows=%llu work=%llu recovery=%llu peak=%zu joint=%zu summary=%zu\n",
+        "regional-stop domain=%s restored=%d windows=%llu work=%llu recovery=%llu peak=%zu joint=%zu summary=%zu\n",
         domain == Domain::ground ? "ground" : "volume",
+        restored,
         static_cast<unsigned long long>(count),
         static_cast<unsigned long long>(work.used()),
         static_cast<unsigned long long>(work.used() - beforeRecovery),
@@ -2162,6 +2223,66 @@ void repairRevisions() {
             "an old complete refusal cannot exclude an arc in a new topology");
 }
 
+void availabilityRefusals() {
+    Atlas atlas(Domain::volume, true);
+    AtlasTopology topology(atlas, 2);
+    PhysicalWorld world(atlas.domain, true);
+    const auto config = fixtureConfiguration();
+    SearchRegistry registry;
+    const auto builder =
+        NavigationBuilder().body(body, world).configuration(config).search(registry);
+    TrackingResource memory;
+    WorkBudget work(credits), noRefreshWork(0);
+    std::array<RegionalRouteEdge, 1> exclusions;
+    RegionalRouteRepair repair(topology, world, body, config, {60, 1}, exclusions, work);
+    RegionalRouteRepair limited(topology, world, body, config, {61, 1}, {}, noRefreshWork);
+    RegionalRouteRepair saturated(
+        topology, world, body, config, {62, std::numeric_limits<std::uint64_t>::max()}, {}, work);
+    std::pmr::vector<SearchPathStep> path(&memory);
+    const auto select = [&] {
+        return selectRoute(
+            repair, {0}, searchAlgorithms::aStar, {64, 128, windowBytes}, work, memory, path);
+    };
+    const auto oldRoute = select();
+    auto blocked = builder.refineRegional(
+        repair, oldRoute, path, 0, atlas, {53, 1}, {windowBytes, windowBytes}, memory);
+    require(blocked.advance(4096).search.status == SearchStatus::noPath
+                && repair.exclude(blocked) == Status::ready
+                && select().status == SearchStatus::found
+                && path[1].action == AtlasTopology::alternate,
+            "an exclusion is effective only inside its known topology");
+    const auto beforeRefresh = work.used();
+    ++topology.version.revision;
+    require(limited.refreshTopology(topology.revision()) == Status::workLimit
+                && limited.revision() == SourceRevision{} && noRefreshWork.used() == 0
+                && saturated.refreshTopology(topology.revision()) == Status::numericRange
+                && saturated.revision() == SourceRevision{} && work.used() == beforeRefresh,
+            "quota and identity saturation publish no new view");
+    auto foreign = topology.revision();
+    ++foreign.identity;
+    require(repair.refreshTopology(foreign) == Status::stale && work.used() == beforeRefresh,
+            "a different source identity cannot reopen this route");
+    require(repair.refreshTopology(topology.revision()) == Status::ready
+                && repair.exclude(blocked) == Status::stale && !blocked.takePlan()
+                && work.used() == beforeRefresh + 1,
+            "a new snapshot does not inherit the old refinement or exclusion");
+    const auto current = select();
+    require(current.status == SearchStatus::found && path[1].action == AtlasTopology::preferred
+                && current.revision.identity == oldRoute.revision.identity
+                && current.revision.revision > oldRoute.revision.revision,
+            "refresh restores evaluation of the preferred arc under a fresh query revision");
+    const auto loadCap = builder.refineRegional(
+        repair, current, path, 0, atlas, {53, 2}, {windowBytes, 512}, memory);
+    require(loadCap.report().problem.source == Status::memoryLimit,
+            "a new topology preserves typed memory refusal during refinement");
+    ++world.version.revision;
+    ++topology.version.revision;
+    const auto beforeWorldRefusal = work.used();
+    require(repair.refreshTopology(topology.revision()) == Status::stale
+                && repair.revision() == SourceRevision{} && work.used() == beforeWorldRefusal,
+            "new detail cannot refresh a view whose physical coverage revision changed");
+}
+
 void localRefusals() {
     for (const auto domain : {Domain::ground, Domain::volume}) {
         Atlas atlas(domain);
@@ -2376,8 +2497,17 @@ int main(int argc, char** argv) {
                         && shortRoute.work < longRoute.work,
                     "longer restart retains the same peak detail and accounts for additional work");
         } else if (category == "restart-refusals") {
-            resumeStoppedRoute(Domain::ground, 4, true);
-            resumeStoppedRoute(Domain::volume, 4, true);
+            resumeStoppedRoute(Domain::ground, 4, StoppedRouteCase::refusals);
+            resumeStoppedRoute(Domain::volume, 4, StoppedRouteCase::refusals);
+        } else if (category == "availability-ground" || category == "availability-volume") {
+            const auto domain = category == "availability-ground" ? Domain::ground : Domain::volume;
+            const auto shorter = resumeStoppedRoute(domain, 4, StoppedRouteCase::restored);
+            const auto longer = resumeStoppedRoute(domain, 12, StoppedRouteCase::restored);
+            require(shorter.peak == longer.peak && shorter.jointResidence == longer.jointResidence
+                        && shorter.work < longer.work,
+                    "the resumed suffix grows in work while physical residence stays bounded");
+        } else if (category == "availability-refusals") {
+            availabilityRefusals();
         } else if (category == "curved-collision")
             curvedCollision();
         else if (category == "local-ground")

@@ -1280,6 +1280,13 @@ Pour T28d, reconstruire `rgn.native-regional-contracts`,
 Rejouer `restart-ground`, `restart-volume` et `restart-refusals` avec
 `rgn.native-regional-sanitized` dans l'arbre Linux existant.
 
+Pour T46, reconstruire `rgn.native-regional-contracts`,
+`rgn.regional-movement-contracts` et `rgn.joined-movement-contracts`
+sous Windows et Linux. Cibler
+`^rgn[.](native-regional-|regional-movement-(coverage|revisions|resources|rolling|handoff.*)$|joined-movement-regional.*$)`.
+Sous Linux, rejouer les trois catégories `availability-*` avec
+`rgn.native-regional-sanitized` sous ASan et UBSan.
+
 Pour le transfert à deux permis T30, reconstruire
 `rgn.regional-movement-contracts` et `rgn.native-regional-contracts`.
 Sélectionner

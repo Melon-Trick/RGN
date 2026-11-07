@@ -171,6 +171,27 @@ Status RegionalRouteRepair::exclude(const RegionalRouteRefinement& refinement) n
     return Status::ready;
 }
 
+Status RegionalRouteRepair::refreshTopology(SourceRevision published) noexcept {
+    if (!valid(revision_) || !valid(topologyRevision_) || !valid(worldRevision_)
+        || !valid(configuration_) || revision_.identity == topologyRevision_.identity)
+        return Status::invalid;
+    if (published.identity != topologyRevision_.identity
+        || published.revision <= topologyRevision_.revision || topology_.revision() != published
+        || world_.revision() != worldRevision_)
+        return Status::stale;
+    if (revision_.revision == std::numeric_limits<std::uint64_t>::max())
+        return Status::numericRange;
+    // O(1) bookkeeping and no allocation. Exclusions are caller-owned
+    // trivial records; resetting the active count retires all old evidence.
+    // The caller pays separately for the new query and physical refinement.
+    if (!work_.consume(1))
+        return Status::workLimit;
+    topologyRevision_ = published;
+    ++revision_.revision;
+    count_ = 0;
+    return Status::ready;
+}
+
 RegionalRouteRefinement::RegionalRouteRefinement(RegionalRouteRepair& repair,
                                                  SourceRevision revision,
                                                  std::optional<RegionalRouteEdge> edge,

@@ -515,7 +515,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   stable. Il exerce une grande translation représentable et le refus d'une
   ancre hors tolérance. Le [relais entre domaines et la couverture perdue](docs/kernel.md#regional-mixed-coverage)
   qualifient Ground–Volume–Ground sous la même autorité et un freinage
-  après 32 passages confirmés. Le [banc intercalé T29](docs/kernel.md#shared-regional-residence)
+  après 32 passages confirmés. La [reprise T46](docs/kernel.md#regional-availability-recovery)
+  exerce le retour d'une région Ground ou Volume sur une nouvelle
+  révision, sans fenêtre ni recherche résidente pendant l'attente.
+  Le [banc intercalé T29](docs/kernel.md#shared-regional-residence)
   mesure la résidence de deux corps sur 12 fenêtres chacun, avec
   détail commun, arrêt sélectif et refus sous plafond. Les objectifs
   de performance du produit et l'admission conjointe à cette échelle

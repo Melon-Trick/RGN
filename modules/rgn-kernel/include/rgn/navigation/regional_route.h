@@ -32,8 +32,9 @@ struct RegionalStoppedDeparture {
 // storage outlive this view and its refinements. Do not touch the storage
 // while borrowed. Use a fresh query identity; exclusion increments its
 // revision and stales existing searches and untransferred refinements. A
-// change to the base topology or world stales the entire view. Owner-thread,
-// non-reentrant; every operation uses the same cumulative work grant.
+// change to the base topology or world stales the view. An explicit refresh
+// can adopt a newer version of the same topology under the same world.
+// Owner-thread, non-reentrant; uses the same cumulative work grant.
 class RegionalRouteRepair final : public RegionalRouteTopology {
 public:
     RegionalRouteRepair(RegionalRouteTopology&,
@@ -56,6 +57,12 @@ public:
     // Only a complete noPath from this view's own refinement qualifies.
     // No automatic retry. A failed exclusion leaves the view unchanged.
     [[nodiscard]] SearchSourceStatus exclude(const RegionalRouteRefinement&) noexcept;
+
+    // Adopt a newer, already published topology revision. Existing searches
+    // and refinements become stale and old exclusions are discarded. No
+    // query, provider load or retry is started. The caller can then search
+    // from the confirmed stop and refine with RegionalStoppedDeparture.
+    [[nodiscard]] SearchSourceStatus refreshTopology(SourceRevision published) noexcept;
 
 private:
     friend class NavigationBuilder;
