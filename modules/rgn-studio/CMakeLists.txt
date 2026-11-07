@@ -173,6 +173,8 @@ if(BUILD_TESTING)
     foreach(category crossing blocked interruption resources planning controls
                      mixed-passage mixed-air-hold mixed-conflict mixed-support mixed-quota
                      mixed-smoothing mixed-smoothing-conflict mixed-smoothing-quota mixed-smoothing-horizon
+                     mixed-itineraries mixed-itineraries-reorder mixed-itineraries-blocked
+                     mixed-itineraries-slots mixed-itineraries-transaction
                      ground-crossing ground-interruption ground-refusals ground-edits
                      recovery-ground recovery-volume recovery-cancelled recovery-refused recovery-quota
                      recovery-decimal simultaneous-crossing simultaneous-fallback simultaneous-blocked

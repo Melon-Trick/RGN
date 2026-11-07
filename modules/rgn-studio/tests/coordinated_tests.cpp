@@ -271,6 +271,194 @@ void mixedGroup(MixedGroupCase scenario) {
     }
 }
 
+enum class MixedItinerariesCase {
+    travel,
+    reorder,
+    blocked,
+    slots,
+    transaction
+};
+
+void mixedItineraries(MixedItinerariesCase scenario) {
+    using simulation::force_detail::sameObservation;
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto& memory = *std::pmr::new_delete_resource();
+    auto definition = defaultMixedPreview();
+    auto settings = defaultMixedJourneySettings();
+    auto options = defaultMixedCoordinationSettings(settings);
+    definition.spawn = {2, 0, -1.5};
+    definition.goal = {14, 0, -1.5};
+    options.secondSpawn = {.75, 0, 1.5};
+    options.secondGoal = {15, 0, 1.5};
+    if (scenario == MixedItinerariesCase::reorder)
+        options.secondSpawn = settings.mixed->ports.front().supported;
+    if (scenario == MixedItinerariesCase::blocked) {
+        definition.spawn = settings.mixed->ports.front().supported;
+        options.secondSpawn = settings.mixed->ports.back().supported;
+        options.secondGoal = {2, 0, 1.5};
+    }
+    if (scenario == MixedItinerariesCase::slots)
+        options.maximumSlots = 1;
+    if (scenario == MixedItinerariesCase::transaction)
+        options.transactionBytes = 1;
+    PreviewScene scene(definition, {ground, volume}, {1, 1}, memory);
+    CoordinatedJourney journey(scene, settings, options, memory);
+    const auto initial = journey.observations();
+    require(journey.plan(), "request both itineraries");
+    for (unsigned step = 0; step < 4000 && journey.phase() == JourneyPhase::planning; ++step)
+        journey.step();
+    const auto planned = journey.report();
+    if (planned.phase != JourneyPhase::ready)
+        std::fprintf(stderr,
+                     "mixed itineraries phase=%u routes=%u/%u calendar=%u movement=%u refusal=%u\n",
+                     unsigned(planned.phase),
+                     unsigned(planned.routes[0].status),
+                     unsigned(planned.routes[1].status),
+                     unsigned(planned.calendar.status),
+                     unsigned(planned.execution.movement),
+                     unsigned(planned.execution.refusal));
+    require(planned.routes[0].status == SearchStatus::found
+                && planned.routes[1].status == SearchStatus::found,
+            "both bodies have physically prepared routes");
+    if (scenario == MixedItinerariesCase::blocked || scenario == MixedItinerariesCase::slots) {
+        require(planned.phase == JourneyPhase::failed
+                    && planned.calendar.status == SearchStatus::noPath && planned.physicalWork == 0
+                    && !planned.receipts[0] && !planned.receipts[1]
+                    && sameObservation(initial[0], planned.observations[0])
+                    && sameObservation(initial[1], planned.observations[1]),
+                "an incompatible ordering or slot cap refuses the whole calendar before effects");
+        return;
+    }
+    require(planned.phase == JourneyPhase::ready && planned.calendar.pathSize == 3,
+            "a full calendar admits two serialized itineraries");
+    if (scenario == MixedItinerariesCase::transaction) {
+        journey.step();
+        const auto failed = journey.report();
+        require(failed.phase == JourneyPhase::failed
+                    && failed.execution.movement == MovementStatus::memoryLimit
+                    && !failed.receipts[0] && !failed.receipts[1]
+                    && sameObservation(initial[0], failed.observations[0])
+                    && sameObservation(initial[1], failed.observations[1]),
+                "the first transaction refuses atomically under its scratch quota");
+        return;
+    }
+    const std::array routes{journey.prepared(0), journey.prepared(1)};
+    require(routes[0] && routes[1], "both guides survive calendar preparation");
+    if (scenario == MixedItinerariesCase::travel)
+        require(routes[0]->duration() != routes[1]->duration(),
+                "the duration regression exercises unequal itineraries");
+    const std::array durations{routes[0]->duration(), routes[1]->duration()};
+    const std::array phases{routes[0]->phases().size(), routes[1]->phases().size()};
+    const std::array goals{definition.goal + definition.origin,
+                           options.secondGoal + definition.origin};
+    const auto& envelope = definition.body.envelope();
+    const auto extent = envelope.maximum() - envelope.minimum();
+    std::array<std::optional<SourceRevision>, 2> grants;
+    std::array<std::uint8_t, 2> observedPorts{};
+    std::array<std::size_t, 2> order{};
+    std::size_t settled{};
+    bool deferred{};
+    auto boundary = initial;
+    auto previousTime = boundary[0].time;
+    std::optional<std::size_t> mover;
+    for (unsigned step = 0;
+         step < 10000
+         && (journey.phase() == JourneyPhase::ready || journey.phase() == JourneyPhase::executing);
+         ++step) {
+        const bool defer = scenario == MixedItinerariesCase::reorder && settled == 1 && !deferred;
+        if (defer)
+            require(journey.deferNextReceipt(order[0]),
+                    "withhold the waiting body's second-slot receipt");
+        journey.step();
+        const auto report = journey.report();
+        const auto actual = journey.observations();
+        if (defer) {
+            const auto& receipt = report.receipts[order[0]];
+            require(receipt && receipt->status == ExecutionReceiptStatus::unknown,
+                    "the new slot has an unresolved receipt");
+            journey.step();
+            const auto held = journey.observations();
+            require(sameObservation(held[0], actual[0]) && sameObservation(held[1], actual[1])
+                        && journey.deliverDeferredReceipt(),
+                    "the shared clock cannot advance before the receipt resolves");
+            deferred = true;
+        }
+        const auto difference = actual[0].state.position - actual[1].state.position;
+        require(actual[0].time == actual[1].time && actual[0].time >= previousTime
+                    && (std::abs(difference.x) > extent.x || std::abs(difference.y) > extent.y
+                        || std::abs(difference.z) > extent.z),
+                "both bodies share the clock and stay separate");
+        previousTime = actual[0].time;
+        if (report.phase == JourneyPhase::executing) {
+            const auto selected = report.moving[0] ? 0U : 1U;
+            require(report.moving[0] != report.moving[1] && (!mover || *mover == selected),
+                    "the selected body stays the mover through all its phases");
+            mover = selected;
+            const auto waiting = 1 - selected;
+            require(actual[waiting].state == boundary[waiting].state,
+                    "the other body holds at its last observed position");
+            for (std::size_t member = 0; member < actual.size(); ++member) {
+                if (!grants[member])
+                    grants[member] = actual[member].owner;
+                require(grants[member] && actual[member].owner == grants[member],
+                        "each body has one authority through every phase of the slot");
+            }
+            for (std::size_t i = 0; i < settings.mixed->ports.size(); ++i) {
+                const auto& port = settings.mixed->ports[i];
+                const auto& state = actual[selected].state;
+                const auto speed = port.departureVelocity * (i == 0 ? 1 : -1);
+                if (!state.support
+                    && (state.position - (definition.origin + port.airborne)).length()
+                           <= settings.execution.positionTolerance
+                    && (state.velocity - speed).length() <= settings.execution.velocityTolerance)
+                    observedPorts[selected] |= static_cast<std::uint8_t>(1U << i);
+            }
+        }
+        if (report.settledSlots != settled) {
+            require(mover && settled < order.size() && report.settledSlots == settled + 1,
+                    "the terminal receipt settles the current slot once");
+            for (std::size_t member = 0; member < actual.size(); ++member) {
+                const auto& receipt = report.receipts[member];
+                require(receipt && receipt->execution == grants[member]
+                            && receipt->status == ExecutionReceiptStatus::applied
+                            && receipt->observation
+                            && sameObservation(*receipt->observation, actual[member])
+                            && !actual[member].owner,
+                        "both terminal receipts release the exact observed bodies");
+            }
+            require(std::abs((actual[0].time - boundary[0].time) - durations[*mover])
+                            <= settings.execution.timeTolerance
+                        && report.completedPhases[*mover] == phases[*mover],
+                    "the slot uses the mover's own duration and phase count");
+            order[settled++] = *mover;
+            boundary = actual;
+            grants = {};
+            mover.reset();
+        }
+    }
+    const auto final = journey.report();
+    if (final.phase != JourneyPhase::arrived)
+        std::fprintf(
+            stderr,
+            "mixed itineraries stopped phase=%u issue=%u movement=%u refusal=%u slots=%zu\n",
+            unsigned(final.phase),
+            unsigned(final.execution.issue),
+            unsigned(final.execution.movement),
+            unsigned(final.execution.refusal),
+            settled);
+    require(final.phase == JourneyPhase::arrived && settled == order.size() && order[0] != order[1]
+                && (scenario != MixedItinerariesCase::reorder || (order[0] == 1 && deferred))
+                && final.physicalWork <= settings.physicalWork
+                && final.planningWork <= settings.navigationWork,
+            "both routes arrive under the same cumulative attempt grants");
+    for (std::size_t i = 0; i < goals.size(); ++i)
+        require(observedPorts[i] == 3 && final.observations[i].state.support == MovementSupport{2}
+                    && (final.observations[i].state.position - goals[i]).length()
+                           <= settings.execution.positionTolerance,
+                "each body reaches its own destination through both declared ports");
+}
+
 struct Scene {
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;
@@ -1958,6 +2146,16 @@ int main(int argc, char** argv) {
             mixedGroup(MixedGroupCase::smoothingQuota);
         else if (mode == "mixed-smoothing-horizon")
             mixedGroup(MixedGroupCase::smoothingHorizon);
+        else if (mode == "mixed-itineraries")
+            mixedItineraries(MixedItinerariesCase::travel);
+        else if (mode == "mixed-itineraries-reorder")
+            mixedItineraries(MixedItinerariesCase::reorder);
+        else if (mode == "mixed-itineraries-blocked")
+            mixedItineraries(MixedItinerariesCase::blocked);
+        else if (mode == "mixed-itineraries-slots")
+            mixedItineraries(MixedItinerariesCase::slots);
+        else if (mode == "mixed-itineraries-transaction")
+            mixedItineraries(MixedItinerariesCase::transaction);
         else if (mode == "blocked")
             blocked();
         else if (mode == "simultaneous-crossing")

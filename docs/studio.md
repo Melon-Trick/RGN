@@ -2716,7 +2716,7 @@ se règle à la frontière finale certifiée du trajet.
 
 Le desktop accepte `--domain mixed --coordination on`. Le profil
 de démonstration maintient le second corps sur son appui. Le
-créneau mixte actuel couvre un trajet mobile et des maintiens,
+créneau mixte qualifié dans T80 couvre un trajet mobile et des maintiens,
 avec arrivée ou arrêt à sa frontière finale. Les fenêtres
 glissantes, l'édition coordonnée et le freinage anticipé en vol
 restent des capacités à qualifier séparément.
@@ -2763,9 +2763,49 @@ Le desktop active le profil compilé via `--domain mixed --coordination on
 --smoothing on`. L'aller-retour du profil par défaut admet une passe
 et confirme les deux reçus à 16 s simulées sur Windows et Linux x64.
 Les 46 tests ciblés passent sur ces deux plateformes. Les quatre cas
-de lissage coordonné passent sous ASan et UBSan Linux. Ce calendrier
-accepte un corps mobile et ses compagnons en maintien.
+de lissage coordonné passent sous ASan et UBSan Linux. Ce banc
+qualifie un corps mobile et ses compagnons en maintien. Le
+[calendrier à deux itinéraires](#studio-mixed-itineraries) réutilise
+la préparation de chaque guide.
 [Portée des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="studio-mixed-itineraries"></a>
+
+### Deux itinéraires mixtes coordonnés — T85
+
+Chaque corps mobile soumet son guide préparé à partir de ses propres
+observations et de son but. Le calendrier de la scène fermée choisit
+l'ordre d'itinéraires entiers. Un créneau logique fait avancer un
+corps. Sa durée physique est celle du guide choisi. Les autres
+corps maintiennent leur état au départ ou après leur arrivée,
+sur les mêmes intervalles de phase. Une pose d'attente qui bloque
+un port peut donc forcer un autre ordre. Un report sans mouvement
+du groupe ne changerait aucune pose bloquante dans cette scène.
+[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Hönig et al., calendrier cinématique](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
+[Čáp et al., coordination de trajectoires](https://arxiv.org/abs/1409.2399)
+
+Le temps de départ est décodé en O(G) pour G corps depuis l'ensemble
+des guides terminés. Un créneau garde au plus un jeu de maintiens de
+O(G×P) phases pour P phases du trajet actif. Les descripteurs temporaires
+coûtent O(P), et les quotas de préparation s'appliquent à chaque séquence.
+Les guides mobiles restent partagés avec le calendrier jusqu'à leur
+transfert à l'autorité. Une durée physique globale fixe aurait imposé
+des phases supplémentaires aux trajets courts.
+
+L'ouverture vérifie le départ observé et son horloge. Un maintien
+dont la pose observée diffère de la prévision est préparé et vérifié
+avant publication. Chaque corps garde la même autorité pendant
+toutes les phases de son créneau. La suite du calendrier attend la
+libération et les reçus des corps. Le banc à deux itinéraires couvre
+les durées différentes, l'ordre imposé par un port occupé avec reçu
+différé, le blocage réciproque, la limite de créneaux et le quota de
+la première transaction. Les 51 CTests ciblés passent sur Windows
+et Linux x64. Les cinq nouvelles catégories et deux régressions
+mixtes passent sous ASan et UBSan Linux. Le scénario graphique
+d'aller-retour avec lissage passe sur les deux plateformes avec
+le profil existant à un seul corps mobile. Les chevauchements en
+vol restent à qualifier. [Portée des tests](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-mixed-resume"></a>
 

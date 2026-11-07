@@ -38,6 +38,28 @@ La qualification concerne le simulateur Studio et les scènes fermées.
 [Hönig et al., calendrier sous contraintes cinématiques](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
 [Čáp et al., coordination de trajectoires](https://arxiv.org/abs/1409.2399)
 
+### P02 — Ordre logique et temps physique par itinéraire
+
+Dans une scène fermée, un créneau logique choisit un seul guide
+entier. La somme des durées des guides terminés donne le début
+physique du créneau. Les phases du guide choisi fixent les
+intervalles de vérification et des maintiens. Le calendrier peut
+donc essayer l'autre ordre si une pose d'attente bloque un port,
+sans allonger les trajets ni changer l'ordonnanceur natif.
+Une attente globale sans changement de pose n'améliore aucun
+ordre dans ce modèle fermé. Les chevauchements en vol demandent
+une grille commune différente et restent à qualifier.
+
+La préparation garde un seul jeu de maintiens pour le créneau
+examiné. Avant publication, les poses et l'horloge observées sont
+vérifiées. Un maintien qui a changé impose une nouvelle preuve
+depuis l'observation. Les propriétaires persistent pendant toutes
+les phases du créneau. Chaque corps doit avoir rendu son reçu
+terminal avant le prochain créneau. Une durée fixe commune aurait
+imposé des phases de remplissage. Une preuve par phases indépendantes
+perdrait la continuité du corps entre les ports. Les sources de P01
+motivent l'attente prouvée, les durées physiques et l'ordre des trajets.
+
 ### Critères de fin
 
 1. Deux corps à destinations distinctes obtiennent et exécutent leurs
@@ -49,9 +71,12 @@ La qualification concerne le simulateur Studio et les scènes fermées.
 4. Rejouer les catégories de coordination mixte et les régressions
    directes sur Windows et Linux x64.
 
-### Prochaine action
+### Validation et prochaine action
 
-Auditer la représentation actuelle d'un créneau, qui associe le
-premier guide à des maintiens. Définir la vue du calendrier sur deux
-itinéraires, leurs durées et les preuves d'attente, en réutilisant
-le propriétaire des routes et l'autorité déjà en place.
+Les cinq catégories à deux itinéraires et les régressions ciblées
+passent dans les 51 CTests de chaque plateforme Windows et Linux x64.
+Les cinq catégories et deux régressions passent sous ASan et UBSan
+Linux. Le contrôle graphique direct confirme l'aller-retour avec
+lissage du profil existant à un corps mobile sur les deux plateformes.
+Archiver la qualification dans `docs/studio.md`, puis ouvrir la tâche
+de coordination mixte simultanée.

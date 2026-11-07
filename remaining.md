@@ -214,6 +214,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [lissage coordonné T84](docs/studio.md#studio-coordinated-mixed-smoothing)
   compose les passes avant l'admission du calendrier mixte et vérifie
   les refus sur quota, horizon et séparation. Le
+  [calendrier T85](docs/studio.md#studio-mixed-itineraries) vérifie deux
+  itinéraires mobiles sérialisés, les maintiens et les reçus à leur horloge
+  commune. Le
   [lacet T62](docs/studio.md#studio-yaw-planned-journeys) qualifie
   les empreintes tournantes sur une carte, en Ground ou Volume.
   Les orientations générales et les jonctions dans les autres
