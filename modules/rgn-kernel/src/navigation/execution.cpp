@@ -572,11 +572,7 @@ bool MovementExecution::canRecover(const MovementObservation& observation,
     const auto limits = policy_->guideRecovery();
     if (!limits || !limits->maximumPhases)
         return false;
-    const auto& expected = candidate_->request().terminal;
-    const auto time = startTime_ + phaseBegin_ + elapsed;
-    return std::isfinite(time) && std::abs(observation.time - time) <= settings_.timeTolerance
-           && observation.state.support == expected.support
-           && observation.state.hostState == expected.hostState;
+    return matchesBoundary(observation, elapsed);
 }
 ExecutionProposal MovementExecution::proposeRecovery(const MovementObservation& observation) {
     if (observation.version == observed_->version
@@ -618,12 +614,55 @@ ExecutionProposal MovementExecution::proposeRecovery(const MovementObservation& 
                  {},
                  bridge.targetPhase);
 }
+bool MovementExecution::matchesBoundary(const MovementObservation& observation,
+                                        double elapsed) const noexcept {
+    const auto& expected = candidate_->request().terminal;
+    const auto time = startTime_ + phaseBegin_ + elapsed;
+    return std::isfinite(time) && std::abs(observation.time - time) <= settings_.timeTolerance
+           && observation.state.support == expected.support
+           && observation.state.hostState == expected.hostState;
+}
 ExecutionProposal
-MovementExecution::proposeRegionalTransition(const MovementObservation& observation) {
+MovementExecution::proposeRegionalContinuation(const MovementObservation& observation,
+                                               SourceRevision renewedPermit) {
+    if (busy_ || phase_ != ExecutionPhase::active || !phaseFinished_ || !successor_
+        || movementIndex_ + 1 != movements_->phases().size() || interruptRequested_
+        || problem_.issue != ExecutionIssue::none)
+        return {update(ExecutionEvent::ignored), {}};
+    busy_ = true;
+    Leave leave{*this};
+    if (!finite(observation) || observation.body.value != candidate_->request().body.value
+        || !renewedPermit.identity || !renewedPermit.revision
+        || renewedPermit == successor_->permit)
+        return {fail({ExecutionIssue::invalidInput}), {}};
+    if (observation.version < observed_->version || observation.time < observed_->time
+        || (observation.version == observed_->version
+            && (observation.state != observed_->state || observation.time != observed_->time
+                || observation.owner != observed_->owner
+                || observation.source != observed_->source)))
+        return {fail({ExecutionIssue::staleObservation}), {}};
+    if (observation.owner != execution_) {
+        authority_ = ExecutionAuthority::notOwned;
+        observed_ = observation;
+        return {fail({ExecutionIssue::ownership}), {}};
+    }
+    if (!work_.consume(1))
+        return {fail(movement(MovementStatus::workLimit)), {}};
+    if (const auto problem = compare(observation, elapsed_, true);
+        problem.issue != ExecutionIssue::none && problem.issue != ExecutionIssue::deviation)
+        return {fail(problem), {}};
+    if (!matchesBoundary(observation, elapsed_)
+        || observation.state == successor_->sequence->request().initial)
+        return {fail({ExecutionIssue::deviation}), {}};
+    return proposeRegionalTransition(observation, renewedPermit);
+}
+ExecutionProposal
+MovementExecution::proposeRegionalTransition(const MovementObservation& observation,
+                                             std::optional<SourceRevision> renewedPermit) {
     const auto& sequence = *successor_->sequence;
     if (!successor_->window.current() || sequence.sourceRevision() != world_.revision())
         return {fail(movement(MovementStatus::stale)), {}};
-    if (observation.state != sequence.request().initial)
+    if (!renewedPermit && observation.state != sequence.request().initial)
         return {fail({ExecutionIssue::deviation}), {}};
     const auto& first = sequence.phases().front();
     const auto boundary = guideBegin_ + movements_->duration();
@@ -632,8 +671,9 @@ MovementExecution::proposeRegionalTransition(const MovementObservation& observat
         return {fail(movement(MovementStatus::numericRange)), {}};
     if (first.model->revision() != first.candidate.modelRevision())
         return {fail(movement(MovementStatus::stale)), {}};
-    // The frontier matches the full canonical state. Revalidate from the
-    // latest observation under the same bounded physical checks and work.
+    // One preparation of the existing first phase, with O(1) retained state
+    // and no search, guide copy or region load. The world's trajectory checks
+    // and model scratch stay under the original cumulative work/byte limits.
     auto request = first.candidate.request();
     request.initial = observation.state;
     const auto prepared =
@@ -649,6 +689,8 @@ MovementExecution::proposeRegionalTransition(const MovementObservation& observat
     if (interruptRequested_ || problem_.issue != ExecutionIssue::none)
         return {update(ExecutionEvent::failed), {}};
     observed_ = observation;
+    if (renewedPermit)
+        successor_->permit = *renewedPermit;
     return issue(
         MovementCommandKind::transition, observation, 0, first.model, *prepared.candidate, {});
 }
@@ -851,6 +893,7 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
             movements_ = std::move(successor_->sequence);
             regional_ = std::move(successor_->window);
             successor_.reset();
+            recoveryNeeded_ = false;
         } else
             ++movementIndex_;
         if (movements_ && !recovery)
@@ -885,15 +928,19 @@ ExecutionUpdate MovementExecution::acknowledge(const ExecutionReceipt& receipt) 
         return fail({ExecutionIssue::ownership});
     if (!work_.consume(1))
         return fail(movement(MovementStatus::workLimit));
-    if (const auto problem = compare(observation, command.end(), command.phaseFinal());
-        problem.issue != ExecutionIssue::none) {
+    const auto problem = compare(observation, command.end(), command.phaseFinal());
+    const bool regionalDeviation = command.kind() == MovementCommandKind::advance
+                                   && command.regionalContinuation()
+                                   && observation.state != candidate_->request().terminal
+                                   && matchesBoundary(observation, command.end());
+    if (problem.issue != ExecutionIssue::none) {
         if (problem.issue != ExecutionIssue::deviation || !command.phaseFinal() || command.final()
-            || !canRecover(observation, command.end()))
+            || (!regionalDeviation && !canRecover(observation, command.end())))
             return fail(problem);
-        // The host applied the terminal effects and retained the owner.
-        // Only the observed boundary may seed a later bridge preparation.
-        recoveryNeeded_ = true;
     }
+    // The host applied the terminal effects and retained the owner.
+    // Only the observed boundary may seed a later bridge preparation.
+    recoveryNeeded_ = regionalDeviation || problem.issue == ExecutionIssue::deviation;
     if (problem_.issue != ExecutionIssue::none)
         return update(ExecutionEvent::failed);
     elapsed_ = command.end();

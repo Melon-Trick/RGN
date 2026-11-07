@@ -383,7 +383,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   guide Ground ou Volume depuis la frontière réellement observée
   sous la même autorité. La [reprise après arrêt T28b](docs/kernel.md#stop-replanning)
   qualifie le départ canonique ou hors graphe dans une vue
-  résidente. Le raccord entre fenêtres régionales reste ouvert.
+  résidente. Le [raccord régional T28c](docs/kernel.md#regional-frontier-recovery)
+  qualifie le renouvellement du permis sous la même autorité.
+  L'enchaînement du recalcul régional après un arrêt dévié reste ouvert.
   Autres stratégies d'orientation, coordination, autres primitives/compositions, suivi de parcours,
   autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
   des 126 intentions ou d'un produit complet déduite de ce premier lot.

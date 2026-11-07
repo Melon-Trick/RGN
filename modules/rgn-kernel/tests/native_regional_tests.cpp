@@ -363,6 +363,7 @@ SearchReport selectRoute(RegionalRouteTopology& topology,
 }
 
 struct PhysicalWorld final : MovementWorld {
+    std::optional<MovementState> unavailableDeparture{};
     Domain domain;
     bool blockedPort;
     Vec3 translation;
@@ -433,6 +434,8 @@ struct PhysicalWorld final : MovementWorld {
                                MovementTrajectory& trajectory,
                                WorkContext& context) override {
         const auto& request = candidate.request();
+        if (unavailableDeparture == request.initial)
+            return wholeMovement(MovementStatus::missingData);
         const auto expected = support(domain);
         if (candidate.modelRevision() != modelRevision || request.body.value != body.value
             || (domain == Domain::ground
@@ -675,7 +678,7 @@ struct MovingHost {
     MovementObservation observed;
     SourceRevision region;
     std::optional<PortPermit> permit;
-    bool brakingReserved{};
+    std::optional<MovementState> brakingReserved{};
 
     MovementState brake(const MovementState& state, double time) const {
         require(state.velocity == portVelocity && state.support == support(world.domain),
@@ -690,15 +693,28 @@ struct MovingHost {
         return result;
     }
 
+    void reserveBrake(const MovementState& frontier) {
+        const auto start = frontier.position - world.translation;
+        const auto stop = brake(frontier, step).position - world.translation;
+        const auto tile = std::floor(start.x / tileSize);
+        require(world.inSection(start) && world.inSection(stop)
+                    && start.x >= tile * tileSize + radius
+                    && stop.x < tile * tileSize + wallBegin - radius,
+                "the entire monotone brake fits before the first wall of the shared tile");
+        brakingReserved = frontier;
+    }
+
     ExecutionReceipt apply(const MovementCommand& command) {
         const auto token = command.regionalContinuation();
         const auto kind = command.kind();
         const auto& movement = command.candidate().request();
-        require(command.before().version == observed.version
-                    && command.before().state == observed.state
-                    && command.before().owner == observed.owner
-                    && command.before().source == observed.source
-                    && command.before().time == observed.time && movement.body.value == body.value,
+        require(movement.body.value == body.value
+                    && (kind == MovementCommandKind::interrupt
+                        || (command.before().version == observed.version
+                            && command.before().state == observed.state
+                            && command.before().owner == observed.owner
+                            && command.before().source == observed.source
+                            && command.before().time == observed.time)),
                 "the host receives its current observation and body");
         if (token) {
             require(permit && token == permit->id && region == permit->from,
@@ -722,25 +738,19 @@ struct MovingHost {
                     "new phase starts from the actual state, preserving the current grant");
             observed.owner = command.execution();
             if (transfer) {
-                require(brakingReserved && observed.state == permit->frontier,
+                require(brakingReserved == observed.state && observed.state == permit->frontier,
                         "regional transfer starts at the permitted moving frontier");
                 region = permit->to;
-                brakingReserved = false;
+                brakingReserved.reset();
                 permit.reset();
             }
         } else if (kind == MovementCommandKind::advance) {
             require(observed.owner == command.execution(), "advance uses the same physical grant");
             if (token) {
                 const auto& frontier = permit->frontier;
-                const auto start = frontier.position - world.translation;
-                const auto stop = brake(frontier, step).position - world.translation;
-                const auto tile = std::floor(start.x / tileSize);
-                require(command.phaseFinal() && !command.final() && frontier == movement.terminal
-                            && world.inSection(start) && world.inSection(stop)
-                            && start.x >= tile * tileSize + radius
-                            && stop.x < tile * tileSize + wallBegin - radius,
-                        "the entire monotone brake fits before the first wall of the shared tile");
-                brakingReserved = true;
+                require(command.phaseFinal() && !command.final() && frontier == movement.terminal,
+                        "the permit applies at the canonical endpoint of the outgoing phase");
+                reserveBrake(frontier);
             }
             observed.state = integrate(movement, command.end());
             observed.time += command.end() - command.begin();
@@ -748,13 +758,13 @@ struct MovingHost {
                 observed.owner.reset();
         } else {
             require(kind == MovementCommandKind::interrupt && !command.regionalRevision() && !token
-                        && permit && brakingReserved && observed.owner == command.execution()
-                        && observed.state == permit->frontier,
+                        && brakingReserved == observed.state
+                        && observed.owner == command.execution(),
                     "interruption uses the prechecked brake under the original grant");
             observed.state = brake(observed.state, step);
             observed.time += step;
             observed.owner.reset();
-            brakingReserved = false;
+            brakingReserved.reset();
         }
         ++observed.version;
         return {command.execution(),
@@ -771,7 +781,17 @@ struct MovingHost {
 struct MovingMetrics {
     std::uint64_t work{};
     std::uint64_t selection{}, load{}, preparation{}, execution{}, replan{};
+    std::uint64_t renewal{};
     std::size_t peak{}, jointResidence{}, phases{}, summaryPeak{}, pathBytes{};
+};
+
+enum class RegionalDeviation {
+    none,
+    renewed,
+    noPermit,
+    oldPermit,
+    revoked,
+    missingData
 };
 
 struct MovingRouteSettings {
@@ -780,6 +800,7 @@ struct MovingRouteSettings {
     Vec3 translation = atlasOrigin;
     double roundTripError = 1e-10;
     std::optional<std::uint64_t> unavailableAfter;
+    RegionalDeviation deviation{};
 };
 
 template <typename Operation>
@@ -984,13 +1005,27 @@ MovingMetrics movingRoute(Domain domain,
         }
         const auto gate = origin(index, settings.translation).x + (wallBegin + wallEnd) / 2;
         bool crossed = false, curved = false, reachedPort = false;
+        const bool deviates = continues && settings.deviation != RegionalDeviation::none;
+        const bool deviatesOnReceipt = deviates && index % 2 == 0;
+        const auto displace = [&] {
+            host.observed.state.position.z += .125;
+            host.reserveBrake(host.observed.state);
+        };
         for (std::size_t tick = 0; tick < 3 * phases && !reachedPort; ++tick) {
             const auto command = propose();
             const auto before = host.observed.state.position;
-            const auto receipt = host.apply(command);
+            auto receipt = host.apply(command);
             require(receipt.status == ExecutionReceiptStatus::applied,
                     "native phase accepted by host");
-            acknowledge(receipt);
+            if (deviatesOnReceipt && command.regionalContinuation()) {
+                displace();
+                receipt.observation = host.observed;
+            }
+            const auto update = acknowledge(receipt);
+            if (deviatesOnReceipt && command.regionalContinuation())
+                require(update.event == ExecutionEvent::advanced && update.report.recoveryNeeded
+                            && !update.report.interruptionRequested,
+                        "applied deviated frontier stays available for explicit renewal");
             if (command.kind() == MovementCommandKind::advance) {
                 const auto& movement = command.candidate().request();
                 const auto after = host.observed.state.position;
@@ -1013,6 +1048,10 @@ MovingMetrics movingRoute(Domain domain,
         require(host.observed.owner == owner
                     && execution->regionalResidentBytes() == outgoingBytes + incomingBytes,
                 "frontier receipt keeps authority and both native windows");
+        if (deviates && !deviatesOnReceipt) {
+            displace();
+            ++host.observed.version;
+        }
         const bool missingDetail = settings.unavailableAfter == index;
         if (missingDetail) {
             require(!repairRoute && route.status == SearchStatus::found
@@ -1052,26 +1091,96 @@ MovingMetrics movingRoute(Domain domain,
                 partial.status == SearchStatus::missingData && !execution->arrival(),
                 "a fresh search from the observed port distinguishes missing data from no path");
         }
-        const bool revoked = end == RouteEnd::revoked || missingDetail;
+        const bool revoked = end == RouteEnd::revoked || missingDetail
+                             || settings.deviation == RegionalDeviation::revoked;
+        const auto canonicalPermit = host.permit->id;
+        const auto renewal = [&](SourceRevision permit) {
+            const auto before = work.used();
+            const auto proposal = measureWork(work, metrics.execution, [&] {
+                return execution->proposeRegionalContinuation(host.observed, permit);
+            });
+            metrics.renewal += work.used() - before;
+            return proposal;
+        };
+        if (deviates && settings.deviation == RegionalDeviation::oldPermit) {
+            const auto denied = renewal(canonicalPermit);
+            require(!denied.command && denied.update.report.interruptionRequested,
+                    "a canonical permit cannot authorize a deviated start");
+        } else if (deviates) {
+            host.permit->id = {58, index + 1};
+            host.permit->frontier = host.observed.state;
+        }
         host.permit->available = !revoked;
-        const auto transfer = propose();
-        require(transfer.kind() == MovementCommandKind::transition
-                    && transfer.regionalContinuation() == host.permit->id,
-                "the successor needs a stamped transition from the exact frontier");
-        const auto receipt = host.apply(transfer);
+        const auto transition = [&]() -> std::optional<MovementCommand> {
+            if (!deviates)
+                return propose();
+            if (settings.deviation == RegionalDeviation::noPermit) {
+                const auto denied = execution->propose(host.observed, step);
+                require(!denied.command && denied.update.report.interruptionRequested
+                            && denied.update.report.problem.issue == ExecutionIssue::deviation,
+                        "ordinary continuation refuses the noncanonical frontier");
+                return {};
+            }
+            if (settings.deviation == RegionalDeviation::oldPermit)
+                return {};
+            if (settings.deviation == RegionalDeviation::missingData)
+                world.unavailableDeparture = host.observed.state;
+            const auto proposal = renewal(host.permit->id);
+            if (settings.deviation == RegionalDeviation::missingData) {
+                require(!proposal.command && proposal.update.report.interruptionRequested
+                            && proposal.update.report.problem.movement
+                                   == MovementStatus::missingData,
+                        "missing physical coverage refuses renewal with its own status");
+                return {};
+            }
+            require(proposal.command && proposal.command->execution() == owner
+                        && proposal.command->sequence() == ++sequence
+                        && proposal.command->candidate().request().initial == host.observed.state,
+                    "renewal prepares the original successor from the actual moving frontier");
+            return proposal.command;
+        }();
+        std::optional<ExecutionReceipt> receipt;
+        if (transition) {
+            require(transition->kind() == MovementCommandKind::transition
+                        && transition->regionalContinuation() == host.permit->id,
+                    "the successor needs a stamped transition from the exact frontier");
+            receipt = host.apply(*transition);
+            if (deviates) {
+                const auto unknown =
+                    acknowledge({owner, sequence, ExecutionReceiptStatus::unknown});
+                require(unknown.event == ExecutionEvent::awaitingReceipt
+                            && unknown.report.authority == ExecutionAuthority::unknown
+                            && execution->regionalResidentBytes() == outgoingBytes + incomingBytes
+                            && !renewal(*transition->regionalContinuation()).command
+                            && !execution->arrival(),
+                        "an unknown transfer retains both windows and blocks another renewal");
+                if (receipt->status == ExecutionReceiptStatus::applied) {
+                    auto wrongProof = *receipt;
+                    wrongProof.regionalContinuation = canonicalPermit;
+                    require(acknowledge(wrongProof).event == ExecutionEvent::awaitingReceipt
+                                && execution->regionalResidentBytes()
+                                       == outgoingBytes + incomingBytes,
+                            "an applied receipt echoing the superseded proof settles nothing");
+                }
+            }
+        }
         const auto beforeReceipt = memory.live;
-        if (revoked) {
-            require(receipt.status == ExecutionReceiptStatus::declined
-                        && acknowledge(receipt).event == ExecutionEvent::declined
-                        && host.observed.owner == owner
-                        && host.observed.state == host.permit->frontier
+        if (!transition || revoked) {
+            if (receipt) {
+                require(receipt->status == ExecutionReceiptStatus::declined
+                            && acknowledge(*receipt).event == ExecutionEvent::declined
+                            && host.observed.state == host.permit->frontier,
+                        "revoking the permit leaves the body at its observed frontier");
+            }
+            require(host.observed.owner == owner && !execution->arrival()
                         && execution->regionalResidentBytes() == outgoingBytes + incomingBytes,
                     "port revocation has no movement effect and retains both native windows");
             const auto beforeStop = host.observed;
             const auto stop = propose();
             require(acknowledge(host.apply(stop)).event == ExecutionEvent::interrupted
-                        && !execution->arrival() && !host.observed.owner
-                        && host.observed.state.velocity == Vec3{}
+                        && !execution->arrival() && execution->stopped()
+                        && execution->stopped()->state == host.observed.state
+                        && !host.observed.owner && host.observed.state.velocity == Vec3{}
                         && host.observed.state.support == beforeStop.state.support
                         && host.observed.state.position
                                == beforeStop.state.position + portVelocity * .5
@@ -1092,10 +1201,14 @@ MovingMetrics movingRoute(Domain domain,
                             progress,
                             memory.peak);
             }
+            if (deviates)
+                require(host.observed.state.position.z == beforeStop.state.position.z,
+                        "the fallback preserves the actual lateral position");
             return metrics;
         }
-        require(acknowledge(receipt).event == ExecutionEvent::began && host.observed.owner == owner
-                    && host.observed.time == elapsed && host.observed.state.velocity == portVelocity
+        require(acknowledge(*receipt).event == ExecutionEvent::began && host.observed.owner == owner
+                    && !execution->report().recoveryNeeded && host.observed.time == elapsed
+                    && host.observed.state.velocity == portVelocity
                     && execution->regionalResidentBytes() == incomingBytes
                     && memory.live + outgoingBytes <= beforeReceipt,
                 "applied transfer returns the old native window without advancing the clock");
@@ -1129,6 +1242,10 @@ MovingMetrics movingRoute(Domain domain,
         metrics.peak,
         metrics.jointResidence,
         metrics.phases);
+    if (settings.deviation == RegionalDeviation::renewed)
+        std::printf("regional-renewal windows=%llu work=%llu\n",
+                    static_cast<unsigned long long>(count),
+                    static_cast<unsigned long long>(metrics.renewal));
     if (!abstractStrategy.empty()) {
         const auto resolved = count + (repairRoute ? 1 : 0);
         require(topology.linkCalls == resolved && topology.anchorCalls == 2 * resolved
@@ -1604,6 +1721,31 @@ int main(int argc, char** argv) {
         else if (category == "moving-revoked") {
             movingRoute(Domain::ground, 2, RouteEnd::revoked);
             movingRoute(Domain::volume, 2, RouteEnd::revoked);
+        } else if (category == "renew-ground" || category == "renew-volume") {
+            const auto domain = category == "renew-ground" ? Domain::ground : Domain::volume;
+            MovingRouteSettings settings;
+            settings.deviation = RegionalDeviation::renewed;
+            const auto shortRoute = movingRoute(domain, 4, RouteEnd::local, {}, false, settings);
+            const auto longRoute = movingRoute(domain, 12, RouteEnd::local, {}, false, settings);
+            require(shortRoute.peak == longRoute.peak
+                        && shortRoute.jointResidence == longRoute.jointResidence
+                        && shortRoute.renewal > 0 && longRoute.renewal > shortRoute.renewal,
+                    "more renewed frontiers use more work under the same peak physical residence");
+        } else if (category == "renew-refusals" || category == "renew-revoked") {
+            MovingRouteSettings settings;
+            for (const auto domain : {Domain::ground, Domain::volume}) {
+                if (category == "renew-revoked") {
+                    settings.deviation = RegionalDeviation::revoked;
+                    movingRoute(domain, 2, RouteEnd::port, {}, false, settings);
+                } else {
+                    for (const auto deviation : {RegionalDeviation::noPermit,
+                                                 RegionalDeviation::oldPermit,
+                                                 RegionalDeviation::missingData}) {
+                        settings.deviation = deviation;
+                        movingRoute(domain, 2, RouteEnd::port, {}, false, settings);
+                    }
+                }
+            }
         } else if (category == "curved-collision")
             curvedCollision();
         else if (category == "local-ground")

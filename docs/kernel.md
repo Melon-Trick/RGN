@@ -4658,7 +4658,63 @@ facturés sur ce grant. L'actuation possède ses propres crédits.
 Le contrôle de départ du banc occupe 440 octets pendant la
 préparation et retrouve sa taille de base à l'admission.
 T28b est qualifiée pour une vue locale cohérente et une action
-de raccord explicite. Le transfert régional reste ouvert.
+de raccord explicite. Le [relais dévié](#regional-frontier-recovery)
+traite la continuité sous le propriétaire courant.
+
+<a id="regional-frontier-recovery"></a>
+
+## Raccord depuis une frontière régionale déviée — T28c
+
+Un reçu de fin de fenêtre appliqué peut signaler `recoveryNeeded`
+avec un écart de pose ou de vitesse. L'appui, l'état hôte, l'horloge
+et le propriétaire doivent encore concorder. Le nouveau permis
+fourni à `MovementExecution::proposeRegionalContinuation` lie les
+deux révisions, le corps et le grant, l'observation réelle et une
+branche de freinage admissible. Le modèle de la première phase
+entrante est repris avec cette observation. La fin de phase, le
+suffixe et l'horloge du trajet sont conservés. Le monde valide le
+corps le long du raccord sous les mêmes quotas.
+
+L'hôte vérifie le permis et l'observation dans la transaction qui
+initialise le mouvement. L'exécution attend le reçu portant le bon
+permis avant de rendre la fenêtre précédente. Elle garde les deux
+fenêtres après un reçu inconnu ou un écho de l'ancien permis, même
+si l'hôte a déjà appliqué la transition. En cas de refus ou de
+couverture physique manquante, elle demande l'interruption à
+l'hôte, qui doit disposer d'une protection applicable à la pose
+réelle. Dans les bancs de refus, les fenêtres restent sous le
+grant courant jusqu'au reçu d'arrêt. Un préfixe confirmé peut
+subsister sans arrivée. Le recalcul après cet arrêt relève d'un
+autre épisode.
+
+Le raccord tente une seule préparation, avec O(1) travail et
+mémoire propres hors validation du modèle et du monde. Il réutilise
+les fenêtres et le guide existants. Une projection de la pose ne
+prouverait pas le déplacement. Relancer la recherche à chaque
+écart ferait perdre le suffixe même si le raccord est possible.
+Le chemin physique doit rester validable dans le monde courant.
+[Detour, réparation locale](https://recastnav.com/classdtPathCorridor.html) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, reçus et effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
+
+| Domaine | Fenêtres | Raccords | Crédits des raccords | Pic physique PMR (o) | Deux fenêtres (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | 4 | 3 | 93 | 93 888 | 48 800 |
+| Ground | 12 | 11 | 341 | 93 888 | 48 800 |
+| Volume | 4 | 3 | 39 | 12 136 | 2 272 |
+| Volume | 12 | 11 | 143 | 12 136 | 2 272 |
+
+Les bancs alternent un écart porté par le reçu et un écart observé
+après celui-ci. Les autres cas exercent l'absence de renouvellement,
+le rejet de l'ancien permis, la révocation et la perte de couverture.
+Les 32 tests ciblés passent sous Windows et Linux, avec les mêmes
+mesures. Les quatre bancs de renouvellement passent sous ASan et UBSan.
+Le formatage et le nommage des trois fichiers C++ modifiés passent.
+Les mesures excluent les contrôles hors PMR, le RSS et l'actuation.
+Le [banc de couverture distante](#regional-mixed-coverage) rejoue
+séparément la perte d'une région et le freinage après 32 passages.
+
 
 ## Diagnostic de cible de phase — correction lors du raccord Studio
 

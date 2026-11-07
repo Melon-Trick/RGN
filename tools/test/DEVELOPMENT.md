@@ -1156,6 +1156,15 @@ Pour T28b, reconstruire `rgn.navigation-session-contracts`,
 Les catégories stop-canonical, stop-connector et stop-refresh
 vérifient la [reprise depuis un arrêt confirmé](../../docs/kernel.md#stop-replanning).
 
+Pour T28c, reconstruire `rgn.native-regional-contracts`,
+`rgn.regional-movement-contracts`, `rgn.execution-contracts`,
+`rgn.sequence-contracts` et `rgn.path-following-contracts`. Sélectionner
+`^rgn[.](native-regional-(renew-|moving-|repair-|distant-unavailable$)|regional-movement-(handoff|rolling)$|execution-|sequence-|path-following-)`.
+Rejouer les quatre catégories `renew-*` sous Linux avec
+`rgn.native-regional-sanitized`. Ground et Volume exécutent les raccords
+sur 4 et 12 fenêtres. Les mesures excluent l'hôte, le RSS et les contrôles
+hors PMR. Réutiliser les arbres configurés.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

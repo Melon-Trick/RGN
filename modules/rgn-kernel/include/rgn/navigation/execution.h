@@ -291,6 +291,9 @@ struct MovementExecutionSettings {
 // state, this body/grant and a physically admissible fallback from the frontier.
 // Atomically check that permit before effects, echo it when applied, and keep
 // the fallback available until the new movement or interruption is applied.
+// A renewed permit authorizes a transition from the actual observed frontier.
+// Check the renewed proof and the exact pre-command observation atomically;
+// keep applicable braking protection if the transition is declined or unknown.
 // A successor can be staged after begin. The actual final advance determines
 // whether the grant releases. Unsupported hosts decline before effects.
 // A steeringBoundary permit protects a local phase's retained endpoint.
@@ -365,6 +368,12 @@ public:
     // retain it or change their admitted trajectory.
     ExecutionProposal
     propose(const MovementObservation&, double requestedStep, const AvoidancePhaseInput* = nullptr);
+    // From a confirmed regional frontier, submit a fresh host permit for a
+    // deviated observation. The owner re-prepares the first incoming phase
+    // under its existing grant, preserving the remaining guide and its clock.
+    // Call ordinary propose() to request interruption when renewal is unavailable.
+    ExecutionProposal proposeRegionalContinuation(const MovementObservation&,
+                                                  SourceRevision renewedPermit);
     ExecutionUpdate acknowledge(const ExecutionReceipt&);
     // O(1), no callback/allocation/credit: protocol cancellation, like search
     // cancel(). Actual stopping remains pending under the host's physics budget.
@@ -391,7 +400,9 @@ private:
                                  const MovementWorld&,
                                  SourceRevision permit,
                                  std::size_t maximumRegionalBytes);
-    ExecutionProposal proposeRegionalTransition(const MovementObservation&);
+    bool matchesBoundary(const MovementObservation&, double elapsed) const noexcept;
+    ExecutionProposal proposeRegionalTransition(const MovementObservation&,
+                                                std::optional<SourceRevision> renewedPermit = {});
     bool canRecover(const MovementObservation&, double elapsed) const noexcept;
     ExecutionProposal proposeRecovery(const MovementObservation&);
     MovementPreparation preparePhase(std::size_t,
