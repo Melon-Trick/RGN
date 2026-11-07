@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour les dimensions T93, cibler `:rgn-java:testNative`,
+`:rgn-java:testDimensionJava`, `:rgn-java:testGroundJava`,
+`:rgn-java:testGroundSessionJava`, `:rgn-java:testMixedJava` et
+`:rgn-java:testVolumeJava` sur Windows et Linux x64. Rejouer les
+catégories natives `rgn.planar-movement-`, `rgn.ground-levels-` et
+`rgn.joined-movement-`. Vérifier les ancres à trajet nul, la collision
+balayée, les supports superposés, la rampe et le repère translaté.
+
 Pour le freinage groupé T92, reprendre les contrats C et Java de T91
 et les catégories natives `rgn.coordination-group-` et `rgn.execution-`
 sur Windows et Linux x64. Le banc groupe couvre le freinage de deux

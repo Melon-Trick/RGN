@@ -41,6 +41,19 @@ conservent la dimension verticale du provider.
 [OMPL SE(2)](https://ompl.kavrakilab.org/classompl_1_1base_1_1SE2StateSpace.html) ·
 [Recast](https://recastnav.com/group__recast.html)
 
+### P02 — Vérifier les ancres avant la recherche
+
+Le validateur de phase reçoit une trajectoire. Pour une demande à ancre
+unique, la recherche peut produire une séquence vide et ne soumettre
+aucune phase. Le banc utilise donc une entrée Ground statique qui permet
+à l'hôte de valider le corps à chaque ancre, y compris à distance nulle.
+Le callback est synchrone et consomme le même grant que la préparation.
+Le contrat d'origine reste disponible pour les hôtes qui attestent déjà
+leurs ancres. Une fausse phase de durée nulle changerait la sémantique de
+préparation et de reçu. Un contrôle de dimension codé dans le transport
+confondrait les conventions de l'hôte avec le provider. Les sources de
+P01 motivent la séparation entre état autorisé et balayage continu.
+
 ### Critères de fin
 
 1. En C et Java, une scène plane distingue deux empreintes et confirme
@@ -56,6 +69,6 @@ conservent la dimension verticale du provider.
 
 ### Prochaine action
 
-Comparer les fixtures natives 2D et 2,5D aux champs de `RgnGroundInput`
-et aux callbacks existants. Monter le premier banc planaire sans
-introduire de solveur ou de modèle de mouvement spécifique à l'hôte.
+Les contrats ciblés sont qualifiés sur Windows et Linux x64.
+[Résultats](docs/build.md#dimensional-ground-binding). Clore T93 puis
+ouvrir le raccord du Volume tourné dans les bindings mixtes.

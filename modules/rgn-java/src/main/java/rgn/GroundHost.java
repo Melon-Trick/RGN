@@ -20,6 +20,12 @@ public interface GroundHost {
         Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
     }
 
+    @FunctionalInterface
+    interface AnchorValidator {
+        /** READY certifies the body's exact requested state in world coordinates. */
+        Validation validate(long body, State anchor, long availableWork);
+    }
+
     record Sample(Status status, State state, long work) {}
     record Validation(Status status, long work) {}
 }

@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundRequest.Contact;
 import rgn.GroundRequest.Revision;
@@ -24,6 +25,7 @@ import rgn.internal.ffm.RgnPlanReport;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnState;
+import rgn.internal.ffm.RgnValidateGroundAnchor;
 import rgn.internal.ffm.RgnValidatePhase;
 import rgn.internal.ffm.RgnVec3;
 
@@ -115,10 +117,29 @@ public final class GroundPlanner {
     }
 
     public Plan open(GroundRequest request, GroundHost host) {
+        return openGround(request, host, null);
+    }
+
+    /** Verify distinct requested anchors before building the source, including a zero-phase plan. */
+    public Plan open(GroundRequest request, GroundHost host, AnchorValidator anchors) {
+        return openGround(request, host, Objects.requireNonNull(anchors));
+    }
+
+    private Plan openGround(GroundRequest request, GroundHost host, AnchorValidator anchors) {
+        Objects.requireNonNull(host);
         var geometry = GroundWire.geometry(request);
-        return openNative(host, (call, callbacks, result, report) ->
-            RgnNative.rgnGroundPlan(GroundWire.input(call, request), geometry.triangles(call),
-                geometry.triangleCount(), geometry.moves(call), geometry.moveCount(), callbacks, result, report));
+        return openNative(false, (call, lifetime, callback, result, report) -> {
+            var callbacks = callback.groundHost(call, host, lifetime);
+            var input = GroundWire.input(call, request);
+            var triangles = geometry.triangles(call);
+            var moves = geometry.moves(call);
+            if (anchors != null) {
+                return RgnNative.rgnGroundPlanChecked(input, triangles, geometry.triangleCount(), moves,
+                    geometry.moveCount(), callbacks, callback.anchor(anchors, call), result, report);
+            }
+            return RgnNative.rgnGroundPlan(input, triangles, geometry.triangleCount(), moves,
+                geometry.moveCount(), callbacks, result, report);
+        });
     }
 
     /** Open a revisable Ground source with separate snapshot and current-world callbacks. */
@@ -222,9 +243,7 @@ public final class GroundPlanner {
     private Plan openNative(GroundHost host, OpenGround prepare) {
         Objects.requireNonNull(host);
         return openNative(false, (call, lifetime, callback, handle, report) -> {
-            var callbacks = callback.groundHost(call, host::validate, lifetime);
-            RgnGroundHost.sample(callbacks, callback.sampler(host, lifetime));
-            return prepare.open(call, callbacks, handle, report);
+            return prepare.open(call, callback.groundHost(call, host, lifetime), handle, report);
         });
     }
 
@@ -419,6 +438,24 @@ public final class GroundPlanner {
             var host = RgnGroundHost.allocate(call);
             RgnGroundHost.validate(host, validator(validator, lifetime));
             return host;
+        }
+
+        MemorySegment groundHost(Arena call, GroundHost host, Arena lifetime) {
+            var output = groundHost(call, host::validate, lifetime);
+            RgnGroundHost.sample(output, sampler(host, lifetime));
+            return output;
+        }
+
+        MemorySegment anchor(AnchorValidator validator, Arena call) {
+            return RgnValidateGroundAnchor.allocate((user, body, state, available, work) -> {
+                try {
+                    var result = validator.validate(body, GroundWire.state(state.reinterpret(RgnState.sizeof())),
+                        available);
+                    return outcome(result.status(), result.work(), available, work);
+                } catch (Throwable error) {
+                    return failed(error);
+                }
+            }, call);
         }
 
         MemorySegment sampler(GroundHost host, Arena lifetime) {

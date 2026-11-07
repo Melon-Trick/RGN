@@ -516,6 +516,81 @@ RgnStatus build(RgnPlan& plan,
                 {input.sourceStates, input.sourceBytes});
     return finishPlanning(plan, builder, settings, input.request, input.initial, input.terminal);
 }
+RgnStatus checkAnchor(RgnPlan& plan,
+                      RgnValidateGroundAnchor validate,
+                      void* user,
+                      uint64_t body,
+                      const RgnState& anchor) {
+    if (!plan.work.consume(1))
+        return rgnWorkLimit;
+    uint64_t charged{};
+    const auto status =
+        validate(user, body, &anchor, plan.work.limit() - plan.work.used(), &charged);
+    if (!plan.work.consume(charged))
+        return rgnWorkLimit;
+    switch (status) {
+        case rgnReady:
+        case rgnInvalid:
+        case rgnRefused:
+        case rgnCollision:
+        case rgnUnsupported:
+        case rgnMissingData:
+        case rgnStale:
+        case rgnWorkLimit:
+            return status;
+        default:
+            return rgnCallbackFailure;
+    }
+}
+
+RgnStatus openGroundPlan(const RgnGroundInput* input,
+                         const RgnTriangle* triangles,
+                         uint64_t triangleCount,
+                         const RgnMove* moves,
+                         uint64_t moveCount,
+                         const RgnGroundHost* host,
+                         std::optional<RgnValidateGroundAnchor> anchor,
+                         RgnPlan** handle,
+                         RgnPlanReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!handle || !output)
+        return rgnInvalid;
+    *handle = nullptr;
+    *output = {};
+    if (!input || !triangles || !triangleCount || !moves || !moveCount || !host || !host->sample
+        || !host->validate || (anchor && !*anchor))
+        return output->status = rgnInvalid;
+    if (!groundInputWithinLimits(*input, triangleCount, moveCount))
+        return output->status = rgnMemoryLimit;
+    const CallGuard call;
+    try {
+        auto plan = std::make_unique<RgnPlan>(*host, *input);
+        if (!plan->work.consume(triangleCount) || !plan->work.consume(moveCount))
+            return planReport(*output, *plan, rgnWorkLimit);
+        if (anchor) {
+            const auto initial = state(input->initial), terminal = state(input->terminal);
+            if (!valid(input->initial) || !valid(input->terminal) || !initial.position.finite()
+                || !initial.velocity.finite() || !terminal.position.finite()
+                || !terminal.velocity.finite())
+                return planReport(*output, *plan, rgnInvalid);
+            auto checked = checkAnchor(*plan, *anchor, host->user, input->body, input->initial);
+            if (checked == rgnReady && initial != terminal)
+                checked = checkAnchor(*plan, *anchor, host->user, input->body, input->terminal);
+            if (checked != rgnReady)
+                return planReport(*output, *plan, checked);
+        }
+        const auto status = build(*plan, *input, {triangles, triangleCount}, {moves, moveCount});
+        planReport(*output, *plan, status);
+        if (status == rgnReady || status == rgnPlanning)
+            *handle = plan.release();
+        return status;
+    } catch (const std::bad_alloc&) {
+        return output->status = rgnAllocationFailure;
+    } catch (...) {
+        return output->status = rgnNativeFailure;
+    }
+}
 } // namespace
 
 uint32_t rgnAbiVersion(void) {
@@ -529,32 +604,20 @@ RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                         const RgnGroundHost* host,
                         RgnPlan** handle,
                         RgnPlanReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!handle || !output)
-        return rgnInvalid;
-    *handle = nullptr;
-    *output = {};
-    if (!input || !triangles || !triangleCount || !moves || !moveCount || !host || !host->sample
-        || !host->validate)
-        return output->status = rgnInvalid;
-    if (!groundInputWithinLimits(*input, triangleCount, moveCount))
-        return output->status = rgnMemoryLimit;
-    const CallGuard call;
-    try {
-        auto plan = std::make_unique<RgnPlan>(*host, *input);
-        if (!plan->work.consume(triangleCount) || !plan->work.consume(moveCount))
-            return planReport(*output, *plan, rgnWorkLimit);
-        const auto status = build(*plan, *input, {triangles, triangleCount}, {moves, moveCount});
-        planReport(*output, *plan, status);
-        if (status == rgnReady || status == rgnPlanning)
-            *handle = plan.release();
-        return status;
-    } catch (const std::bad_alloc&) {
-        return output->status = rgnAllocationFailure;
-    } catch (...) {
-        return output->status = rgnNativeFailure;
-    }
+    return openGroundPlan(
+        input, triangles, triangleCount, moves, moveCount, host, std::nullopt, handle, output);
+}
+RgnStatus rgnGroundPlanChecked(const RgnGroundInput* input,
+                               const RgnTriangle* triangles,
+                               uint64_t triangleCount,
+                               const RgnMove* moves,
+                               uint64_t moveCount,
+                               const RgnGroundHost* host,
+                               RgnValidateGroundAnchor anchor,
+                               RgnPlan** handle,
+                               RgnPlanReport* output) {
+    return openGroundPlan(
+        input, triangles, triangleCount, moves, moveCount, host, anchor, handle, output);
 }
 RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* output) {
     const auto status = access(plan);

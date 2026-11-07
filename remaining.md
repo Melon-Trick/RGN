@@ -202,6 +202,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie les liens physiques explicites, les vitesses aux jonctions et une
   seule autorité sous translation. Le [parcours 2D](docs/kernel.md#planar-physical-navigation)
   qualifie les détours pour deux empreintes fixes et le refus hors plan.
+  [T93](docs/build.md#dimensional-ground-binding) qualifie en C et Java
+  les mêmes validations d'ancres et de balayage, les supports superposés,
+  la montée sur une rampe et l'arrivée sous une autorité par corps.
   Le [raccord cardinal](docs/kernel.md#mixed-frame-movement) qualifie la
   conversion des poses et vitesses des sources aux axes différents.
   Le [raccord non cardinal T60](docs/kernel.md#noncardinal-movement-frames)

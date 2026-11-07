@@ -1715,6 +1715,48 @@ groupe et d'autorité passent sur Windows et Linux x64. clang-format
 en-têtes du transport sans diagnostic. Les autres produits sont hors de
 cet audit ciblé. [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="dimensional-ground-binding"></a>
+
+## Navigation 2D et 2,5D depuis C et Java — T93
+
+`rgnGroundPlanChecked` et la surcharge `GroundPlanner.open` avec
+`AnchorValidator` permettent à l'hôte de certifier l'état exact du corps
+à chaque ancre distincte avant la construction de la source. La requête
+et le validateur d'ancre sont empruntés pendant l'ouverture. Le callback
+charge le grant de préparation. Le sampler et la validation de phase
+gardent leurs rôles respectifs pendant la construction et l'exécution.
+Une seule ancre est vérifiée si le départ et le but sont égaux. Une
+séquence vide reste possible après une validation réussie.
+
+Le provider Ground conserve les polygones, hauteurs et identités de
+support dans le repère demandé. L'hôte spécifie la dimension physique
+par son sampler, la validation des états et les bornes balayées. Une
+phase artificielle à distance nulle aurait changé le protocole de reçu.
+Une projection commune des paliers aurait perdu leur identité. Le banc
+emploie des corps rectangulaires à orientation fixe, une rampe affine
+et des transformations cardinales. Les orientations continues et la
+jonction vers un Volume tourné restent des cas distincts.
+[Box2D](https://box2d.org/documentation/md_collision.html) ·
+[OMPL SE(2)](https://ompl.kavrakilab.org/classompl_1_1base_1_1SE2StateSpace.html) ·
+[Recast](https://recastnav.com/group__recast.html)
+
+Le banc C et Java couvre cinq catégories. Les deux empreintes fixes
+passent par les côtés opposés de l'obstacle et atteignent leur cible
+en quatre et six unités de temps, reçus compris. Le repère translaté
+à verticale −Z conserve le détour bas. Une ancre hors plan est refusée
+avant le sampler, y compris à distance nulle, tandis qu'une ancre
+valide permet une arrivée observée sans commande. Une trace déclarée
+qui quitte le plan et un raccourci qui heurte l'obstacle ont des statuts
+distincts. Les deux paliers de même projection restent distincts et une
+rampe connectée permet une montée observée. Les refus de capacité, de
+quota et d'exception de callback sont vérifiés à la frontière.
+
+Les cinq contrats C, cinq contrats Java et 24 régressions natives
+dimensionnelles passent sur Windows et Linux x64. clang-format 22.1.8
+est conforme. L'audit clang-tidy Linux couvre les 15 unités et les
+en-têtes du transport sans diagnostic. Les autres produits restent
+hors de cet audit ciblé. [Portée des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="minecraft-ground-terrain-repair"></a>
 
 ## Réparation de terrain Ground sur Paper

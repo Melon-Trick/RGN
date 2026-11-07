@@ -244,6 +244,8 @@ typedef struct RgnGroundHost {
     RgnValidatePhase validate;
     void* user;
 } RgnGroundHost;
+typedef RgnStatus (*RgnValidateGroundAnchor)(
+    void* user, uint64_t body, const RgnState* state, uint64_t available, uint64_t* work);
 enum {
     rgnVolumeFree = 0,
     rgnVolumeBlocked = 1,
@@ -298,6 +300,18 @@ RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnGroundHost* host,
                                      RgnPlan** plan,
                                      RgnPlanReport* report);
+// Before constructing the source, validate each distinct requested anchor
+// in world coordinates under the plan's work grant. The anchor callback and
+// state are borrowed for this call. Phase validation retains its usual scope.
+RGN_JAVA_API RgnStatus rgnGroundPlanChecked(const RgnGroundInput* input,
+                                            const RgnTriangle* triangles,
+                                            uint64_t triangleCount,
+                                            const RgnMove* moves,
+                                            uint64_t moveCount,
+                                            const RgnGroundHost* host,
+                                            RgnValidateGroundAnchor anchor,
+                                            RgnPlan** plan,
+                                            RgnPlanReport* report);
 // Both callbacks receive local data. Classify the entire closed AABB, writing
 // a region on rgnReady. Classifier and input arrays are borrowed only for this
 // call. Validator and user remain valid for the lifetime of the returned plan.

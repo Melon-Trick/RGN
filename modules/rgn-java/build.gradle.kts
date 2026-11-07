@@ -46,7 +46,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
             "--output", generated.get().asFile.absolutePath)
-        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnVolumePlan", "rgnMixedPlan", "rgnPrepareGroundSequence",
+        for (name in listOf("rgnAbiVersion", "rgnSelectPlanarControls", "rgnGroundPlan", "rgnGroundPlanChecked",
+            "rgnVolumePlan", "rgnMixedPlan", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange",
             "rgnVolumeSession", "rgnSessionPublishWorld", "rgnSessionRepair", "rgnSessionRepairFrom",
             "rgnSessionCopyPath", "rgnSessionReanchor",
@@ -70,7 +71,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember")) {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         }
-        for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds"))
+        for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
+            "RgnValidateGroundAnchor"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
             "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
@@ -100,7 +102,8 @@ sourceSets.main {
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/GroundSessionContract.java",
+    "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
+    "rgn/GroundSessionContract.java",
     "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
@@ -215,6 +218,9 @@ val testGroundJava = bindingTest("testGroundJava", "rgn.GroundContract",
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testGroupJava = bindingTest("testGroupJava", "rgn.GroupContract")
+val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract")
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
-tasks.named("check") { dependsOn(testGroundJava, testVolumeJava, testMixedJava, testGroupJava, testGroundSessionJava) }
+tasks.named("check") {
+    dependsOn(testGroundJava, testVolumeJava, testMixedJava, testGroupJava, testDimensionJava, testGroundSessionJava)
+}
