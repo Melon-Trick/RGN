@@ -5,49 +5,51 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T54 — Borner les preuves de séparation répétées
+## Tâche courante — T55 — Qualifier des groupes physiques au-delà de trois membres
 
 ### Contexte et exigences
 
-[T53](docs/studio.md#studio-slot-input-reuse) réduit la
-préparation et les instantanés. La séparation représente
-encore 2 088 des 3 194 crédits de navigation sur le croisement
-Volume à trois. Les combinaisons d'un état peuvent partager
-une trace ou une paire de choix. U02, U07 et U18 demandent
-de préserver la preuve physique, les ressources et le même
-service pour Ground et Volume.
+[T52](docs/studio.md#studio-automatic-subgroups) sait proposer
+des sous-groupes sous quota. [T54](docs/studio.md#studio-single-pass-neighborhood)
+réduit le coût de voisinage, mais le pilote physique Studio
+reste limité structurellement à trois membres. U02, U07 et U18
+demandent une coordination configurable et bornée. Les études
+de coût sur trois membres ne qualifient pas l'échelle supérieure.
 
-### P01 — Identifier les sous-preuves qui dépendent d'un seul choix
+### P01 — Séparer la cardinalité du groupe et sa présentation
 
-Mesurer la part des extrémités, des enveloppes, du voisinage
-et des subdivisions par paire dans le vérificateur existant.
-Comparer le partage local de sous-preuves immuables à une
-nouvelle vérification complète et à une table de toutes
-les paires de choix. Cette dernière croît quadratiquement
-avec le groupe et doit être bornée en travail et en mémoire.
+Auditer les identités, les vues d'inspection, les propriétaires
+et les transactions qui imposent encore une paire ou un troisième
+membre. Comparer une collection de membres sous quota à une
+capacité statique supérieure et à plusieurs groupes indépendants.
+Une capacité statique repousse la limite et impose une empreinte
+aux scènes plus petites. Plusieurs groupes ne sont indépendants
+que si leurs mouvements et maintiens restent séparés.
 
-Une sous-preuve réutilisable doit couvrir exactement l'état,
-les corps, les traces, leurs versions, l'horloge, l'intervalle
-et les marges. Les voisins indépendants, les engagements et
-la couverture conservent leurs validations. La vérification
-à l'admission et le règlement des reçus restent distincts.
+Réutiliser le calendrier, la preuve de groupe et les reçus
+physiques. Garder un plafond de membres, de travail et de mémoire
+explicite. Vérifier aussi le produit des états et le nombre de
+propositions par fenêtre. Les résultats à grande échelle de ces
+sources concernent leurs modèles et ne se transfèrent pas au
+pilote à corps continus.
 [Standley, décomposition](https://trevorstandley.com/papers/Standley_AAAI10.pdf) ·
-[Bohlin et Kavraki, contrôles à la demande](https://kavrakilab.rice.edu/publications/bohlin-kavraki2000path-planning-using.html) ·
+[Li et al., horizon glissant](https://arxiv.org/abs/2005.07371) ·
 [Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ### Critères de fin
 
-1. Attribuer le coût des contrôles sur le croisement T53 et
-   sur un cas à voisin extérieur ou preuve incomplète.
-2. Réduire un contrôle redondant sous quotas avec la même
-   séparation et les mêmes résultats d'admission.
-3. Vérifier l'invalidation, le quota, la couverture et le
-   refus d'un mouvement en conflit. Comparer travail et pic.
-4. Rejouer les régressions directes Windows/Linux et les cas
-   modifiés sous ASan/UBSan.
+1. Créer un groupe physique de cardinalité configurable
+   au-delà de trois, sous les quotas du pilote.
+2. Observer un sous-groupe qui avance, un maintien et des
+   arrivées confirmées. Exercer un conflit et un reçu retardé.
+3. Vérifier le refus sans effet sous quotas, l'ordre stable
+   des identités et les régressions à deux et trois membres.
+4. Comparer travail et pics sur au moins deux cardinalités,
+   avec validation ciblée Windows/Linux et ASan/UBSan.
 
 ### Prochaine action
 
-Isoler dans le vérificateur commun la part des vérifications
-de trace et celle des subdivisions de séparation. Mesurer
-la réutilisation possible avant de choisir sa granularité.
+Lister les propriétaires et vues qui supposent actuellement
+deux ou trois corps. Identifier la première frontière où la
+cardinalité peut devenir explicite sans dupliquer les preuves
+ou détacher le groupe de ses autorités.
