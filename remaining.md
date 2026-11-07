@@ -481,9 +481,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   réduit le coût du voisinage dans ces preuves en conservant
   les balayages. Le [pilote T55](docs/studio.md#studio-larger-physical-groups)
   qualifie quatre et cinq corps Volume sous quotas, avec
-  maintien et reçu différé. Les groupes plus grands au sol,
-  les passages régionaux et l'échelle de production restent
-  ouverts. La
+  maintien et reçu différé. Le [banc Ground T56](docs/studio.md#studio-larger-ground-recovery)
+  qualifie quatre corps, le maintien sous appui, les reçus
+  différés et la reprise après arrêt observé. Les passages
+  régionaux de groupes plus grands et l'échelle de production
+  restent ouverts. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [raccord physique D109](docs/studio.md#external-force-admission)

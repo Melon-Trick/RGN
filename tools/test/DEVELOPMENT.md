@@ -1461,6 +1461,12 @@ groupes de quatre et cinq avec `rgn.studio-coordinated larger-groups`.
 Rejouer `larger-groups`, `three-ground`, `three-contention`,
 `recovery-volume` et `rolling-volume` sous ASan/UBSan Linux.
 
+Pour T56, garder le filtre Studio de T47. Exécuter
+`larger-ground`, `larger-ground-recovery` et
+`larger-ground-refusals` avec `rgn.studio-coordinated`.
+Rejouer ces trois catégories ainsi que `ground-crossing`
+et `recovery-ground` sous ASan/UBSan Linux.
+
 Pour T50, garder le filtre et les cibles Studio de T47.
 Rejouer les cinq catégories `three-*` dans
 `rgn.studio-coordinated-sanitized` sous Linux. Les scénarios

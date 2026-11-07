@@ -1117,6 +1117,292 @@ void largerGroups() {
             "member quota refuses before constructing a partial group");
 }
 
+void configureGroundGroup(GroundScene& fixture) {
+    auto& definition = fixture.definition;
+    definition.localBounds = *Aabb::fromCorners({-1, -2, -9}, {10, 6, 13});
+    definition.platforms.push_back(*Aabb::fromCorners({0, -1, -8}, {9, -.5, -4}));
+    definition.platforms.push_back(*Aabb::fromCorners({0, -1, 8}, {9, -.5, 12}));
+    fixture.scene = PreviewScene(
+        definition, {fixture.ground, fixture.volume}, {1, 2}, *std::pmr::new_delete_resource());
+    auto& options = fixture.options;
+    options.additionalMembers = {{{2, 0, -6}, {7, 0, -6}}, {{2, 0, 10}, {7, 0, 10}}};
+    options.maximumSlots = 18;
+    options.neighbors.maximumActors = 4;
+    options.neighbors.maximumLeafActors = 4;
+    options.separation.maximumMembers = 4;
+    options.separation.maximumNeighbors = 3;
+}
+
+void verifyGroundGroup(const GroundScene& fixture,
+                       const CoordinatedJourneyReport& initial,
+                       const CoordinatedJourneyReport& current) {
+    const auto extent =
+        fixture.definition.body.envelope().maximum() - fixture.definition.body.envelope().minimum();
+    require(current.memberCount == 4 && current.observations.size() == current.memberCount,
+            "observe the complete ground group");
+    for (std::size_t i = 0; i < current.memberCount; ++i) {
+        const auto& body = current.observations[i];
+        require(body.body.value == initial.observations[i].body.value
+                    && body.state.support == initial.observations[i].state.support
+                    && body.state.support && body.state.position.y == fixture.definition.origin.y
+                    && body.state.velocity.y == 0 && body.time == current.observations.front().time,
+                "each body keeps its identity, supported height and shared clock");
+        for (std::size_t peer = 0; peer < i; ++peer) {
+            const auto gap = body.state.position - current.observations[peer].state.position;
+            require(std::abs(gap.x) > extent.x || std::abs(gap.z) > extent.z,
+                    "observed ground bodies remain separated");
+        }
+    }
+}
+
+void requireGroundGroupArrival(const GroundScene& fixture,
+                               const CoordinatedJourney& journey,
+                               const CoordinatedJourneyReport& report) {
+    require(report.phase == JourneyPhase::arrived && journey.released(),
+            "the ground group completes and releases all owners");
+    for (std::size_t i = 0; i < report.memberCount; ++i) {
+        const auto goal = i == 0   ? fixture.definition.goal
+                          : i == 1 ? fixture.options.secondGoal
+                                   : fixture.options.additionalMembers[i - 2].goal;
+        require((report.observations[i].state.position - fixture.definition.origin - goal).length()
+                        <= fixture.profile.execution.positionTolerance
+                    && report.observations[i].state.velocity == Vec3{} && report.receipts[i]
+                    && report.receipts[i]->status == ExecutionReceiptStatus::applied,
+                "observed arrival, supported rest and applied receipt for every original goal");
+    }
+}
+
+void largerGroundGroup() {
+    GroundScene fixture;
+    configureGroundGroup(fixture);
+    std::size_t serialSlots{};
+    for (const bool simultaneous : {false, true}) {
+        auto options = fixture.options;
+        options.simultaneous = simultaneous;
+        options.maximumAutomaticSubgroups = simultaneous ? 10 : 0;
+        QuotaResource memory{8 * 1024 * 1024, fixture.memory};
+        CoordinatedJourney journey(fixture.scene, fixture.profile, options, memory);
+        prepare(journey);
+        const auto initial = journey.report();
+        if (initial.phase != JourneyPhase::ready) {
+            std::fprintf(stderr,
+                         "ground_group joint=%d movement=%u refusal=%u calendar=%u\n",
+                         simultaneous,
+                         static_cast<unsigned>(initial.execution.movement),
+                         static_cast<unsigned>(initial.execution.refusal),
+                         static_cast<unsigned>(initial.calendar.status));
+            for (std::size_t i = 0; i < initial.routes.size(); ++i)
+                std::fprintf(stderr,
+                             "member=%zu route=%u legs=%zu\n",
+                             i,
+                             static_cast<unsigned>(initial.routes[i].status),
+                             journey.prepared(i) ? journey.prepared(i)->phases().size() : 0);
+        }
+        require(initial.phase == JourneyPhase::ready && initial.physicalWork == 0,
+                "the four ground routes are prepared before effects");
+        auto report = initial;
+        bool sawHold{}, sawSubgroup{}, delivered{};
+        for (unsigned tick = 0; tick < 1000 && report.phase != JourneyPhase::arrived; ++tick) {
+            const auto previous = report;
+            const bool defer =
+                simultaneous && !delivered && report.phase == JourneyPhase::executing;
+            if (defer)
+                require(journey.deferNextReceipt(report.memberCount - 1),
+                        "defer a supported member");
+            journey.step();
+            report = journey.report();
+            verifyGroundGroup(fixture, initial, report);
+            require(report.phase != JourneyPhase::failed,
+                    "ground slot admits both advance and hold");
+            if (report.observations.front().time > previous.observations.front().time) {
+                std::size_t advancing{}, holding{};
+                for (std::size_t i = 0; i < report.memberCount; ++i) {
+                    const auto& body = report.observations[i];
+                    if (body.state.position != previous.observations[i].state.position)
+                        ++advancing;
+                    else if (!previous.moving[i] && body.state == previous.observations[i].state)
+                        ++holding;
+                }
+                sawHold = sawHold || (advancing && holding);
+                sawSubgroup = sawSubgroup || (advancing > 1 && holding);
+            }
+            if (defer) {
+                require(report.receipts.back()
+                            && report.receipts.back()->status == ExecutionReceiptStatus::unknown,
+                        "the last ground member has a pending receipt");
+                journey.step();
+                const auto waiting = journey.report();
+                require(waiting.physicalWork == report.physicalWork
+                            && waiting.settledSlots == report.settledSlots
+                            && journey.deliverDeferredReceipt(),
+                        "the group waits without replay until the receipt is available");
+                journey.step();
+                const auto settled = journey.report();
+                for (std::size_t i = 0; i < report.memberCount; ++i)
+                    require(settled.observations[i].state == report.observations[i].state
+                                && settled.observations[i].version
+                                       == report.observations[i].version,
+                            "receipt delivery applies no physical change");
+                report = settled;
+                delivered = true;
+            }
+        }
+        requireGroundGroupArrival(fixture, journey, report);
+        require(sawHold
+                    && (simultaneous ? sawSubgroup && delivered && report.settledSlots < serialSlots
+                                     : !sawSubgroup),
+                "the subgroup admits more than one moving body alongside a supported hold");
+        if (!simultaneous)
+            serialSlots = report.settledSlots;
+        std::printf(
+            "ground_group joint=%d slots=%zu navigation=%llu physical=%llu window_peak=%zu peak=%zu\n",
+            simultaneous,
+            report.settledSlots,
+            static_cast<unsigned long long>(report.planningWork),
+            static_cast<unsigned long long>(report.physicalWork),
+            report.peakWindowBytes,
+            memory.peak());
+    }
+}
+
+void largerGroundRecovery(bool resume) {
+    GroundScene fixture;
+    configureGroundGroup(fixture);
+    fixture.options.simultaneous = true;
+    fixture.options.maximumAutomaticSubgroups = 10;
+    fixture.profile.resumeAfterDeviation = true;
+    CoordinatedJourney journey(fixture.scene, fixture.profile, fixture.options, fixture.memory);
+    prepare(journey);
+    const auto initial = journey.report();
+    require(initial.phase == JourneyPhase::ready, "prepare the ground recovery corpus");
+    std::optional<std::size_t> moving;
+    auto report = initial;
+    for (unsigned tick = 0; tick < 1000 && !moving; ++tick) {
+        journey.step();
+        report = journey.report();
+        verifyGroundGroup(fixture, initial, report);
+        if (report.phase == JourneyPhase::executing && report.settledSlots)
+            for (std::size_t i = 0; i < report.memberCount; ++i)
+                if (report.moving[i] && report.observations[i].state.velocity != Vec3{})
+                    moving = i;
+        if (report.phase == JourneyPhase::failed || report.phase == JourneyPhase::arrived)
+            break;
+    }
+    require(moving && journey.disturb(*moving, {0, 0, .25}),
+            "disturb an observed moving ground member after a settled slot");
+    const auto disturbed = journey.report();
+    journey.step();
+    report = journey.report();
+    require(report.phase == JourneyPhase::stopping && report.recovery
+                && report.recovery->phase == JourneyRecoveryPhase::braking,
+            "the group prepares a common brake from the disturbed observations");
+    for (std::size_t i = 0; i < report.memberCount; ++i)
+        require(report.receipts[i] && report.receipts[i]->status == ExecutionReceiptStatus::unknown
+                    && report.observations[i].owner == disturbed.observations[i].owner,
+                "braking preserves each authority while its receipt is pending");
+    if (!resume)
+        journey.interrupt();
+    bool sawConfirmedStop{};
+    for (unsigned tick = 0; tick < 1000; ++tick) {
+        journey.step();
+        report = journey.report();
+        verifyGroundGroup(fixture, initial, report);
+        if (report.phase == JourneyPhase::planning && !sawConfirmedStop) {
+            require(resume && report.recovery && report.recovery->stop
+                        && report.recovery->stop->size() == report.memberCount
+                        && journey.released(),
+                    "replacement planning waits for all supported stops");
+            for (std::size_t i = 0; i < report.memberCount; ++i)
+                require(!journey.prepared(i)
+                            && (*report.recovery->stop)[i].state == report.observations[i].state
+                            && report.observations[i].state.velocity == Vec3{} && report.receipts[i]
+                            && report.receipts[i]->status == ExecutionReceiptStatus::applied,
+                        "each replacement starts after an applied stop at rest");
+            sawConfirmedStop = true;
+        }
+        if (report.phase == JourneyPhase::arrived || report.phase == JourneyPhase::stopped
+            || report.phase == JourneyPhase::failed)
+            break;
+    }
+    if (resume) {
+        requireGroundGroupArrival(fixture, journey, report);
+        require(sawConfirmedStop && report.recovery && report.recovery->stop
+                    && report.recovery->phase == JourneyRecoveryPhase::arrived
+                    && report.planningWork > initial.planningWork,
+                "recovery reaches the original goals using the cumulative grant");
+        for (std::size_t i = 0; i < report.memberCount; ++i)
+            require(journey.prepared(i)
+                        && journey.prepared(i)->request().initial
+                               == (*report.recovery->stop)[i].state,
+                    "the replacement route uses the observed stop of that member");
+    } else {
+        require(report.phase == JourneyPhase::stopped && journey.released() && !sawConfirmedStop
+                    && report.recovery && report.recovery->phase == JourneyRecoveryPhase::cancelled
+                    && report.planningWork == initial.planningWork,
+                "cancellation settles the same brakes without replacing the routes");
+        for (const auto& body : report.observations)
+            require(!body.owner && body.state.velocity == Vec3{},
+                    "every cancelled body releases its authority at supported rest");
+    }
+    std::printf("ground_recovery resume=%d navigation=%llu physical=%llu peak=%zu\n",
+                resume,
+                static_cast<unsigned long long>(report.planningWork),
+                static_cast<unsigned long long>(report.physicalWork),
+                fixture.memory.peak());
+}
+
+void largerGroundRefusals() {
+    GroundScene fixture;
+    configureGroundGroup(fixture);
+    fixture.options.simultaneous = true;
+    fixture.options.maximumAutomaticSubgroups = 10;
+    const auto check = [&](CoordinatedJourneySettings options, bool rejectOnEffect) {
+        CoordinatedJourney journey(
+            fixture.scene, fixture.profile, std::move(options), fixture.memory);
+        const auto initial = journey.report();
+        prepare(journey);
+        if (rejectOnEffect) {
+            require(journey.phase() == JourneyPhase::ready,
+                    "admit a proposal before scratch refusal");
+            journey.step();
+        }
+        const auto refused = journey.report();
+        require(refused.phase == JourneyPhase::failed && journey.released(),
+                "the refusal leaves the complete group released");
+        verifyGroundGroup(fixture, initial, refused);
+        for (std::size_t i = 0; i < refused.memberCount; ++i)
+            require(refused.observations[i].state == initial.observations[i].state
+                        && refused.observations[i].version == initial.observations[i].version
+                        && !refused.observations[i].owner && !refused.receipts[i],
+                    "no member sees a partial effect on refusal");
+        return refused;
+    };
+    auto shortHorizon = fixture.options;
+    shortHorizon.maximumSlots = 1;
+    const auto horizon = check(shortHorizon, false);
+    require(horizon.calendar.status == SearchStatus::noPath && horizon.physicalWork == 0
+                && std::ranges::all_of(
+                    horizon.routes,
+                    [](const auto& route) { return route.status == SearchStatus::found; }),
+            "a short horizon refuses a calendar after all four routes succeed");
+    auto shortScratch = fixture.options;
+    shortScratch.transactionBytes = 0;
+    const auto quota = check(shortScratch, true);
+    require(quota.execution.movement == MovementStatus::memoryLimit,
+            "transaction memory refusal remains distinct from a planning failure");
+
+    fixture.definition.platforms.back() = *Aabb::fromCorners({0, -1, 8}, {3.5, -.5, 12});
+    fixture.definition.platforms.push_back(*Aabb::fromCorners({5.5, -1, 8}, {9, -.5, 12}));
+    fixture.scene = PreviewScene(fixture.definition,
+                                 {fixture.ground, fixture.volume},
+                                 {1, 3},
+                                 *std::pmr::new_delete_resource());
+    const auto noRoute = check(fixture.options, false);
+    require(noRoute.routes.back().status == SearchStatus::noPath && noRoute.physicalWork == 0
+                && noRoute.calendar.status == SearchStatus::inProgress,
+            "disconnected support refuses the fourth route before the calendar");
+}
+
 void blocked(bool simultaneous = false, bool rolling = false) {
     Scene scene;
     scene.settings.simultaneous = simultaneous;
@@ -1443,6 +1729,13 @@ int main(int argc, char** argv) {
             subgroupJourney();
         else if (mode == "larger-groups")
             largerGroups();
+        else if (mode == "larger-ground")
+            largerGroundGroup();
+        else if (mode == "larger-ground-recovery") {
+            largerGroundRecovery(false);
+            largerGroundRecovery(true);
+        } else if (mode == "larger-ground-refusals")
+            largerGroundRefusals();
         else if (mode == "ground-interruption")
             groundCrossing(true);
         else if (mode == "ground-refusals")

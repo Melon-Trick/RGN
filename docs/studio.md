@@ -3558,6 +3558,59 @@ deux systèmes, dont les régressions Ground à trois, les
 sous ASan/UBSan Linux. Les six fichiers C++ du lot passent
 le formatage et le contrôle de nommage.
 
+<a id="studio-larger-ground-recovery"></a>
+
+### Maintien et reprise de quatre corps au sol — T56
+
+Le banc reprend le croisement Ground et ajoute deux trajets
+sur des plateformes séparées. Les quatre routes préparées
+comptent 5, 5, 4 et 4 phases. Les deux politiques ont le même
+horizon de 18 créneaux, le même corps et le même modèle de
+contact. Les propositions automatiques sont plafonnées à
+dix par état, ce qui couvre tous les sous-groupes propres
+de quatre membres. Le banc vérifie l'appui, la hauteur,
+l'horloge et le dégagement observé de toutes les paires.
+
+Le groupe règle les commandes sous l'autorité de chaque
+corps. Un corps conserve son appui et sa pose pendant que
+plusieurs autres avancent. Le dernier reçu peut être différé.
+La progression commune attend ce reçu et sa livraison ne
+change ni la pose ni la version des observations.
+[Detour](https://recastnav.com/classdtPathCorridor.html) ·
+[Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Politique sur le même croisement Ground | Créneaux | Crédits navigation | Crédits physiques | Pic fenêtre PMR (o) | Pic suivi (o) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Individuelle | 18 | 553 243 | 16 758 | 131 680 | 168 748 |
+| Sous-groupes automatiques | 7 | 514 858 | 7 180 | 131 328 | 168 396 |
+
+Une impulsion latérale après un premier créneau réglé
+déclenche un freinage commun. Les quatre autorités restent
+engagées tant que les reçus de freinage sont inconnus.
+La reprise part des quatre poses arrêtées confirmées et
+rejoint les buts d'origine avec 889 615 crédits de navigation
+et 9 177 crédits physiques cumulés. L'annulation de cette
+reprise règle aussi les arrêts sous appui et reste à 514 858
+crédits de navigation et 3 171 crédits physiques. Le pic
+suivi est de 168 396 octets dans les deux cas.
+Le recalcul immédiat à partir d'une prédiction ne disposerait
+pas des reçus et des appuis réellement observés.
+
+Un horizon d'un créneau refuse après quatre routes trouvées.
+La coupure d'une plateforme refuse la quatrième route avant
+de construire le calendrier. Le scratch de transaction nul
+refuse une proposition préparée. Dans ces trois cas, chaque
+corps conserve sa pose et sa version sans acquérir d'autorité.
+Les pics PMR excluent les copies de diagnostic, le RSS et
+le rendu.
+
+Les compteurs concordent sous Windows et Linux. Les 89
+régressions Studio ciblées passent sur les deux systèmes.
+Les trois nouveaux cas et deux régressions Ground passent
+sous ASan/UBSan Linux. Le formatage et le nommage de
+l'unité de tests sont vérifiés.
+
 <a id="external-force-admission"></a>
 
 ### Commandes physiques face à un voisin indépendant — T21b/D109
