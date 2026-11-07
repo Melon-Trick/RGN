@@ -5,81 +5,54 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T98 — Qualifier les transitions Ground–Volume sur Paper
+## Tâche courante — T99 — Calibrer le vol du joueur connecté
 
 ### Contexte et exigences
 
-U03 et U19–U22 demandent des mouvements déclarés par l'hôte et un
-même moteur pour les différents domaines. Le [binding mixte](docs/build.md#rotated-mixed-binding)
-qualifie déjà les ports et une autorité commune en Java. Paper
-dispose d'un [parcours sur support](docs/build.md#minecraft-ground-server)
-et d'un [détour Volume observé](docs/build.md#minecraft-volume-server).
-Relier ces preuves dans le même parcours d'un corps, sur le serveur.
+U03 et U19–U22 demandent un moteur commun qui compose les mouvements
+déclarés par l'hôte. Le [trajet mixte Paper](docs/build.md#minecraft-mixed-server)
+qualifie un mannequin sous contrôle serveur. Le
+[banc du joueur connecté](docs/build.md#minecraft-player-kinematics)
+possède déjà une autorité d'entrées client et les observations physiques
+corrélées côté Paper. Qualifier les entrées 3D et la frontière physique
+d'un vrai joueur avant de déclarer sa primitive Volume.
 
-### P01 — Relier les domaines par des ports physiques
+### P01 — Une fenêtre de commandes 3D sous la même autorité
 
-Raccorder `MixedPlanner` aux captures et aux ports de commande
-Paper existants. Déclarer le départ d'un support et la réception sur
-un autre support en conservant la position et la vitesse observées
-aux frontières. Valider l'enveloppe entière et l'appui demandé avant
-de commander la transition. Garder l'autorité et les clés de reçu
-du pilote commun. Un changement de mode physique est un effet de
-l'hôte déclenché par une commande admissible.
+Ajouter un mode de vol explicite dans le contrat versionné du banc,
+avec un axe vertical borné et les mêmes clés de fenêtre. Garder la
+projection horizontale relative à la caméra. Le client traduit la
+montée et la descente en actions natives du jeu. Il n'applique la
+fenêtre que si le mode de vol observé correspond à sa déclaration.
+Paper corrèle les actions et les positions, y compris pendant la
+neutralisation et la révocation. Le bytecode du client épinglé
+confirme que deux pressions rapprochées de saut peuvent basculer
+le mode. Mesurer cette frontière et refuser une reprise incohérente. Le mode Créatif est préparé par le
+banc local avant l'admission de l'autorité.
 
-Deux plans séparés avec un changement d'autorité laisseraient la
-jonction physique sans preuve. Assimiler la réception à la proximité
-géométrique ne prouverait pas le contact. Préserver les hypothèses
-de T97 sur le mannequin et les blocs pleins. Mesurer la présence ou
-l'absence d'appui à la fin des ticks qui traversent les ports et
-garder le vol du joueur connecté dans sa propre qualification.
-[LaValle, planification hybride](https://msl.cs.uiuc.edu/~lavalle/planning/book.pdf) ·
-[Detour, liens explicites hors maillage](https://github.com/recastnavigation/recastnavigation/blob/main/Detour/Include/DetourNavMesh.h) ·
-[Paper, contrats physiques d'entité](https://jd.papermc.io/paper/26.1.2/org/bukkit/entity/Entity.html)
-
-### P02 — Un contact mesuré sans changer la gravité
-
-Le même mannequin reste à gravité neutralisée pendant les trois modes.
-La calibration Windows vérifie l'approche libre, la collision verticale,
-le déplacement horizontal sur appui et le décollage. Pour une
-réception ou une avance sur support, le contrôleur demande un léger
-déplacement sous la face dont la présence a été validée. Paper le
-tronque à la face et confirme l'appui. Les reçus dérivent la vitesse
-du déplacement réalisé sur les axes tangents et lisent l'appui
-Paper avant de résoudre son identité dans la capture. La vitesse
-normale au contact est celle mesurée après impact. Le déplacement
-vertical incluait la chute du dernier tick et faisait refuser le
-segment Ground suivant. Un changement de gravité en cours de tick
-aurait ajouté un second effet à synchroniser.
-
-Les balayages Ground facturent les mêmes cellules et le trajet mixte
-vérifie l'identifiant réel du support. Le premier essai a trouvé deux
-identifiants de part et d'autre du mur. Le banc Ground historique
-conserve son contrat à un seul support, le seul qu'il peut confirmer
-dans ses reçus. Une première ouverture aux supports distincts y
-faisait passer la réparation d'environ 553 000 à 4,28 millions de
-crédits. Les deux contrats partagent le même balayage.
-Pour les ports verticaux, la
-face d'appui seule borne la marge inférieure. Les cellules dont
-l'intérieur intersecte le volume restant sont vérifiées. Le Volume
-libre conserve le balayage fermé habituel. Ces choix restent dans le
-périmètre des blocs pleins et des ports verticaux de la fixture.
-Les alternatives et les sources de P01 s'appliquent à ce raccord.
+Une vitesse injectée côté serveur court-circuiterait les entrées
+et ne qualifierait pas le joueur connecté. Assimiler le saut ponctuel
+du mode Ground à une montée tenue laisserait la sémantique et le
+règlement ambigus. Garder le saut Ground compatible et refuser les
+axes contradictoires. Le banc ne couvre que le vol Créatif de la
+version épinglée, avec géométrie et cadence contrôlées.
+[Mojang, commandes de vol](https://www.minecraft.net/article/minecraft-controls) ·
+[Paper, entrées appliquées](https://jd.papermc.io/paper/26.1.2/org/bukkit/Input.html) ·
+[Lamport, ordre causal des événements](https://lamport.azurewebsites.net/pubs/time-clocks.pdf)
 
 ### Critères de fin
 
-1. Admettre un guide Ground–Volume–Ground et mesurer les deux ports
-   sur le même mannequin, avec appuis, vitesses, clés et révisions.
-2. Observer un départ réellement sans appui et une réception sur
-   le support demandé, avec arrivée sous la même autorité.
-3. Refuser un port obstrué et une réception sans support avant
-   publication de l'effet concerné.
-4. Rejouer les régressions Paper et Java directement touchées
-   sous Windows et Linux x64.
+1. Observer la montée, la descente et la composition horizontale
+   et verticale depuis les fenêtres réellement appliquées par le client.
+2. Mesurer les positions et vitesses aux deux horloges et établir
+   les bornes physiques que peut déclarer l'hôte en espace libre.
+3. Vérifier la neutralisation, le repos et la révocation pendant le vol,
+   et refuser un ordre périmé ou incompatible avec le mode observé.
+4. Rejouer le transport et les trajectoires connectées directement
+   touchées avec les artefacts existants du banc local.
 
 ### Prochaine action
 
-Le guide de cinq phases et les deux refus passent sur Paper sous
-Windows et Linux. Le banc Ground Linux revient à 552 608 crédits
-après rétablissement du contrat à un seul support. Terminer les
-régressions groupe et Volume, puis vérifier le code final avec le
-guide mixte sur les deux systèmes et le coût Ground sur Windows.
+Tracer les messages et les actions Fabric/Paper de la fenêtre
+existante. Réutiliser les caches vérifiés et qualifier la
+première montée et la descente avant de déclarer la primitive.

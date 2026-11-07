@@ -2061,7 +2061,7 @@ historique conserve l'admission de son seul support observable.
 Le premier raccord l'avait ouverte aux autres supports et le
 cas de réouverture coûtait 4 277 887 crédits sur Windows. Avec la
 restriction rétablie, le même cas revient à 552 608 crédits sous
-Linux, au niveau mesuré avant T98.
+Windows et Linux, au niveau mesuré avant T98.
 Les ports relient un état sur support
 et un état libre. Leur balayage exclut le contact exact avec la face
 validée et vérifie tout recouvrement intérieur au-dessus. Le
@@ -2086,6 +2086,10 @@ balayage de port en collision. Une case de réception sans support
 est refusée avant l'ouverture du plan. Les deux refus publient
 zéro déplacement. Le banc couvre des ports quasi verticaux,
 des blocs pleins et une horloge serveur isolée.
+Les sept scénarios mixtes, le contrat Java `MixedContract`, les
+contrats du plugin et les régressions Ground, groupe et Volume
+passent sous Windows et Linux x64. Les huit tests Python vérifient
+le protocole du lanceur.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
 ## Validation T03 — cinq catégories
