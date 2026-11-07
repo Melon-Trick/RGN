@@ -22,7 +22,7 @@ import rgn.GroundRequest.Vec3;
 import static rgn.minecraft.probe.Fixture.POSITION_ERROR;
 import static rgn.minecraft.probe.Fixture.STOP_ERROR;
 
-/** Joins one RGN command to one host tick and its physical reading. */
+/** Owns the command and receipts for one physically observed body. */
 final class TickJourney {
     private static final long SAMPLE_CREDITS = 16;
 
@@ -33,7 +33,10 @@ final class TickJourney {
 
     record Reading(long identity, Vec3 position, Bounds shape, Vec3 velocity,
                    boolean supported, boolean valid) {}
-    record Prepared(Command command, Vec3 delta, Bounds sweep) {}
+    record Step(Vec3 delta, Bounds sweep) {}
+    record Prepared(Command command, Step step) {
+        Bounds sweep() { return step.sweep(); }
+    }
 
     private final GroundExecution execution;
     private final Body body;
@@ -45,6 +48,7 @@ final class TickJourney {
     private Revision collisionSource;
     private Observation observed;
     private Command pending;
+    private long appliedSequence;
     private int advances;
     private int transitions;
     private long calls;
@@ -65,6 +69,8 @@ final class TickJourney {
     }
 
     Observation observed() { return observed; }
+    long appliedSequence() { return appliedSequence; }
+    GroundExecution execution() { return execution; }
     boolean awaitingTick() { return pending != null; }
     int advances() { return advances; }
     int transitions() { return transitions; }
@@ -75,10 +81,43 @@ final class TickJourney {
     void requestStop() {
         require(pending == null && length(observed.state().velocity()) > STOP_ERROR,
             "stop requires a settled moving observation");
+        requestInterruption();
+    }
+
+    private void requestInterruption() {
         ++calls;
         var stop = execution.requestInterruption();
         require(stop.interruptionRequested() && stop.pendingSequence() == 0
             && stop.authority() == Authority.OWNED, "stop requires the existing authority");
+    }
+
+    void beginBraking(int tick, long sequence) {
+        beforeTick(tick);
+        require(sequence == appliedSequence, "braking proof used another receipt");
+        requestInterruption();
+        var command = propose();
+        require(command.kind() == CommandKind.INTERRUPT && command.sequence() == sequence + 1
+            && command.before().equals(observed) && observed.owner().equals(Optional.of(command.execution())),
+            "interruption does not match the proved boundary");
+        pending = command;
+    }
+
+    void reportUnknownBraking() {
+        require(pending != null && pending.kind() == CommandKind.INTERRUPT, "no braking command");
+        var report = receipt(pending, Disposition.UNKNOWN, Optional.empty());
+        require(report.authority() == Authority.UNKNOWN && report.pendingSequence() == pending.sequence()
+            && execution.propose(observed, 1).command().isEmpty(), "unknown braking could repeat an effect");
+    }
+
+    void finishBraking(int tick, Reading stopped) {
+        require(pending != null && pending.kind() == CommandKind.INTERRUPT, "no braking command");
+        require(horizontal(stopped.velocity()) <= STOP_ERROR, "Paper did not stop");
+        var finalReading = next(stopped, timeAt(tick) + 1, Fixture.ZERO, Optional.empty());
+        var report = receipt(pending, Disposition.APPLIED, Optional.of(finalReading));
+        require(report.phase() == Phase.INTERRUPTED && report.authority() == Authority.FREE
+            && report.pendingSequence() == 0 && report.arrival().isEmpty(), "braking did not release authority");
+        observed = finalReading;
+        pending = null;
     }
 
     void requestStopAfterEdit(Terrain replacement, Revision source) {
@@ -201,14 +240,12 @@ final class TickJourney {
             } else {
                 require(command.kind() == CommandKind.INTERRUPT, "unexpected physical command");
             }
-            var sweep = Terrain.between(current, target, terrain.shape());
-            var clearance = terrain.swept(sweep, terrain.cellCount());
+            require(command.end() - command.begin() <= 1, "unsupported controller interval");
+            var step = step(current, target);
+            var clearance = terrain.swept(step.sweep(), terrain.cellCount());
             require(clearance.status() == Status.READY, "tick sweep: " + clearance.status());
             hostWork += clearance.work();
-            var delta = subtract(target, current);
-            require(command.end() - command.begin() <= 1 && Math.abs(delta.y()) <= POSITION_ERROR,
-                "unsupported controller step");
-            return new Prepared(command, delta, sweep);
+            return new Prepared(command, step);
         } catch (RuntimeException | Error error) {
             try {
                 receipt(command, Disposition.DECLINED, Optional.of(observed));
@@ -223,15 +260,36 @@ final class TickJourney {
         var command = prepared.command();
         require(pending == null && command.before().equals(observed), "staged command is stale");
         pending = command;
+        drive(prepared.step());
+    }
+
+    Step step(Vec3 current, Vec3 target) {
+        var delta = subtract(target, current);
+        require(Math.abs(delta.y()) <= POSITION_ERROR, "unsupported controller step");
+        return new Step(delta, Terrain.between(current, target, terrain.shape()));
+    }
+
+    Status brakingClearance(Step step) {
+        var low = step.sweep().minimum();
+        var high = step.sweep().maximum();
+        var envelope = new Bounds(new Vec3(low.x() - POSITION_ERROR, low.y(), low.z() - POSITION_ERROR),
+            new Vec3(high.x() + POSITION_ERROR, high.y(), high.z() + POSITION_ERROR));
+        var clearance = terrain.swept(envelope, terrain.cellCount());
+        hostWork += clearance.work();
+        return clearance.status();
+    }
+
+    void drive(Step step) {
+        require(pending != null, "drive without a pending command");
         try {
-            body.drive(prepared.delta().x(), prepared.delta().z());
+            body.drive(step.delta().x(), step.delta().z());
         } catch (RuntimeException | Error error) {
-            unknown(command, error);
+            unknown(pending, error);
             throw error;
         }
     }
 
-    private Reading checkedReading() {
+    Reading checkedReading() {
         require(currentTerrain.test(terrain), "live collision coverage changed");
         liveReads += terrain.cellCount();
         var reading = body.read();
@@ -250,8 +308,12 @@ final class TickJourney {
     private GroundExecution.Report receipt(Command command, Disposition disposition,
                                            Optional<Observation> result) {
         ++calls;
-        return execution.acknowledge(new Receipt(command.execution(), command.sequence(), disposition,
+        var report = execution.acknowledge(new Receipt(command.execution(), command.sequence(), disposition,
             disposition == Disposition.DECLINED ? Issue.DECLINED : Issue.NONE, Status.READY, result));
+        if (disposition == Disposition.APPLIED && report.pendingSequence() == 0) {
+            appliedSequence = command.sequence();
+        }
+        return report;
     }
 
     private void unknown(Command command, Throwable error) {

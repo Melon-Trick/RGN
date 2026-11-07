@@ -50,6 +50,18 @@ confondrait la progression de la trace hôte et le règlement de la
 commande native. Les sources de P01 motivent la séparation des états
 physiques intermédiaires et de la publication du résultat.
 
+### P03 — Une trace discrète commune à la preuve et à l'effet
+
+La vitesse d'entrée est le dernier déplacement physique par tick,
+car la vitesse Paper relue après application contient aussi l'effet
+du frottement. Les huit pas de la rampe abaissent cette vitesse par
+incréments égaux avant deux ticks de maintien. Le déplacement est
+monotone par axe et les bornes aux extrémités suffisent donc pour
+tout intervalle demandé. Le terrain valide l'enveloppe complète
+avant l'interruption puis le balayage réel de chaque tick. Le reçu
+différé est réglé un tick plus tard depuis l'observation d'arrêt
+vérifiée à nouveau. La tranche reste dans les hypothèses de P01.
+
 ### Critères de fin
 
 1. Freiner deux corps en mouvement sur le même intervalle, observer
@@ -65,7 +77,8 @@ physiques intermédiaires et de la publication du résultat.
 
 ### Prochaine action
 
-Tracer dans `TickJourney` la frontière entre le reçu d'un pas nominal
-et celui d'une interruption. Extraire la préparation physique réutilisable
-et mesurer le raccord d'une première trace de freinage aux ticks Paper
-dans le banc groupé existant.
+Les trois parcours groupés de freinage passent sur le premier banc
+Windows. Vérifier sur les deux plateformes la dernière version, qui
+contrôle aussi l'écart de déplacement à chaque tick et la limite de
+décélération. Rejouer les six parcours Ground, puis consigner les
+mesures et les limites avant de passer à la tranche suivante.

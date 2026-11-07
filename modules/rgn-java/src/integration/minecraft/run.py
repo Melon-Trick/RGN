@@ -47,7 +47,10 @@ PROPERTIES = (
 )
 SPIGOT_FIXTURE = "world-settings:\n  default:\n    entity-activation-range:\n      misc: 0\n"
 SERVER_EVENTS = ("ARRIVAL", "BLOCKED", "STOP", "REPAIRED", "CLOSED_IN_MOTION", "RESUMED", "DONE")
-GROUP_EVENTS = ("GROUP_ARRIVAL", "GROUP_CROSSING", "GROUP_NEIGHBOR", "GROUP_STALE", "GROUP_QUOTA", "DONE")
+GROUP_EVENTS = (
+    "GROUP_ARRIVAL", "GROUP_CROSSING", "GROUP_NEIGHBOR", "GROUP_STALE", "GROUP_QUOTA",
+    "GROUP_BRAKE", "GROUP_BRAKE_HOLD", "GROUP_BRAKE_REFUSALS", "DONE",
+)
 PROBE_LOG = re.compile(r"\[\d{2}:\d{2}:\d{2} (INFO|WARN|ERROR)\]: \[RGNGroundProbe\] RGN_MINECRAFT_(.*)")
 PASS_EVENT = re.compile(rf"PASS ({'|'.join((*SERVER_EVENTS[:-1], *GROUP_EVENTS[:-1]))}) tick=[0-9]+(?:\.[0-9]+)? position=.+")
 

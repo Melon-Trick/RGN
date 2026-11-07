@@ -48,7 +48,10 @@ import static rgn.minecraft.probe.TickJourney.subtract;
 
 /** Real server fixture. Its force-loaded arena and tick listener own the two bodies. */
 final class PaperGroupProbe implements Listener {
-    private enum Scenario { GROUP_ARRIVAL, GROUP_CROSSING, GROUP_NEIGHBOR, GROUP_STALE, GROUP_QUOTA }
+    private enum Scenario {
+        GROUP_ARRIVAL, GROUP_CROSSING, GROUP_NEIGHBOR, GROUP_STALE, GROUP_QUOTA,
+        GROUP_BRAKE, GROUP_BRAKE_HOLD, GROUP_BRAKE_REFUSALS
+    }
 
     private static final Scenario[] CASES = Scenario.values();
     private static final Material SOLID = Material.STONE;
@@ -62,6 +65,8 @@ final class PaperGroupProbe implements Listener {
     private static final Limits PROOF = new Limits(65536, 1 << 18, 3, 2, 2, 3, 16);
     private static final Limits EXHAUSTED = new Limits(1, 1 << 18, 3, 2, 2, 3, 16);
     private static final int SETTLE_TICKS = 20;
+    private static final int BRAKE_AT = 100, BRAKE_TICKS = 8, HOLD_TICKS = 2;
+    private static final int REFUSAL_AT = 160, OBSTRUCTED_BRAKE_TICKS = 160;
 
     private final PaperProbe plugin;
     private final GroundPlanner planner;
@@ -71,6 +76,8 @@ final class PaperGroupProbe implements Listener {
     private PaperBody outsider;
     private List<Plan> plans;
     private List<TickJourney> journeys;
+    private PaperGroupBrake brake;
+    private String refusalEvidence;
     private int scenario;
     private int setupTick;
     private double minimumGap;
@@ -110,6 +117,22 @@ final class PaperGroupProbe implements Listener {
             if (journeys == null && !begin(tick)) {
                 return;
             }
+            if (brake == null) {
+                var time = journeys.getFirst().observed().time();
+                if (time == BRAKE_AT && (currentCase() == Scenario.GROUP_BRAKE
+                    || currentCase() == Scenario.GROUP_BRAKE_HOLD)) {
+                    beginBraking(tick);
+                } else if (time == REFUSAL_AT && currentCase() == Scenario.GROUP_BRAKE_REFUSALS) {
+                    checkBrakingRefusals();
+                }
+            }
+            if (brake != null) {
+                require(completeInventory(), "braking actor inventory changed");
+                if (brake.start(tick)) {
+                    finishBraking();
+                }
+                return;
+            }
             publishTick(tick);
         } catch (RuntimeException | Error error) {
             fail(error);
@@ -123,14 +146,24 @@ final class PaperGroupProbe implements Listener {
         }
         try {
             require(Bukkit.isPrimaryThread(), "group receipt outside server thread");
+            if (brake != null) {
+                var finished = brake.end(event.getTickNumber());
+                observeGap();
+                if (finished) {
+                    finishBraking();
+                }
+                return;
+            }
             var first = journeys.get(0).end(event.getTickNumber());
             var second = journeys.get(1).end(event.getTickNumber());
             var left = journeys.get(0).observed();
             var right = journeys.get(1).observed();
             require(left.time() == right.time(), "observations share the Paper tick");
-            minimumGap = Math.min(minimumGap, gap(absolute(bodies.get(0).read()), absolute(bodies.get(1).read())));
-            require(minimumGap >= SEPARATION.clearance(), "observed boxes lost their separation");
+            observeGap();
             if (first.phase() == Phase.COMPLETED && second.phase() == Phase.COMPLETED) {
+                require(currentCase() == Scenario.GROUP_ARRIVAL
+                    || currentCase() == Scenario.GROUP_BRAKE_REFUSALS && refusalEvidence != null,
+                    "unexpected nominal arrival without braking evidence");
                 require(first.authority() == Authority.FREE && second.authority() == Authority.FREE
                     && first.arrival().orElseThrow().equals(left) && second.arrival().orElseThrow().equals(right)
                     && left.time() == DURATION && length(subtract(left.state().position(), goal(0))) <= POSITION_ERROR
@@ -138,7 +171,8 @@ final class PaperGroupProbe implements Listener {
                     && bodies.get(0).drives == DURATION && bodies.get(1).drives == DURATION,
                     "both physical arrivals release their native owners");
                 finish(left.time(), left.state().position(), " peer=" + right.state().position()
-                    + " min_gap=" + minimumGap + " advances=" + journeys.getFirst().advances());
+                    + " min_gap=" + minimumGap + " advances=" + journeys.getFirst().advances()
+                    + (refusalEvidence == null ? "" : refusalEvidence));
             } else {
                 require(first.phase() == Phase.ACTIVE && second.phase() == Phase.ACTIVE,
                     "post-tick group receipts did not settle together");
@@ -150,6 +184,9 @@ final class PaperGroupProbe implements Listener {
 
     private void setup(int tick) {
         PaperProbe.buildArena(world, false);
+        if (currentCase() == Scenario.GROUP_BRAKE_REFUSALS) {
+            world.getBlockAt(11, 80, 5).setType(SOLID, false);
+        }
         bodies = List.of(spawn(start(0)), spawn(start(1)));
         outsider = currentCase() == Scenario.GROUP_NEIGHBOR ? spawn(new Vec3(7.5, 80, 5.5)) : null;
         setupTick = tick;
@@ -189,7 +226,7 @@ final class PaperGroupProbe implements Listener {
         var report = GroupStart.verify(snapshot, actors, members, SEPARATION,
             currentCase() == Scenario.GROUP_QUOTA ? EXHAUSTED : PROOF);
         var expected = switch (currentCase()) {
-            case GROUP_ARRIVAL -> Status.READY;
+            case GROUP_ARRIVAL, GROUP_BRAKE, GROUP_BRAKE_HOLD, GROUP_BRAKE_REFUSALS -> Status.READY;
             case GROUP_CROSSING, GROUP_NEIGHBOR -> Status.UNSUPPORTED;
             case GROUP_STALE -> Status.STALE;
             case GROUP_QUOTA -> Status.WORK_LIMIT;
@@ -212,6 +249,86 @@ final class PaperGroupProbe implements Listener {
         return true;
     }
 
+    private void observeGap() {
+        minimumGap = Math.min(minimumGap, Terrain.gap(absolute(bodies.get(0).read()), absolute(bodies.get(1).read())));
+        require(minimumGap >= SEPARATION.clearance(), "observed boxes lost their separation");
+    }
+
+    private List<Reading> brakingReadings() {
+        require(completeInventory(), "braking requires a complete actor inventory");
+        var readings = List.of(journeys.get(0).checkedReading(), journeys.get(1).checkedReading());
+        for (int i = 0; i < journeys.size(); ++i) {
+            require(readings.get(i).position().equals(journeys.get(i).observed().state().position()),
+                "Paper moved outside the last settled tick");
+        }
+        return readings;
+    }
+
+    private Snapshot brakingSnapshot(Observation first) {
+        return new Snapshot(first.source(), new Revision(3, scenario + 1), new Revision(4, 1), COVERAGE,
+            first.time(), first.time());
+    }
+
+    private void beginBraking(int tick) {
+        var readings = brakingReadings();
+        var first = journeys.get(0).observed();
+        var second = journeys.get(1).observed();
+        boolean held = currentCase() == Scenario.GROUP_BRAKE_HOLD;
+        require(horizontal(first.state().velocity()) > STOP_ERROR
+            && (held ? second.state().velocity().equals(ZERO) : horizontal(second.state().velocity()) > STOP_ERROR),
+            "unexpected moving or held braking boundary");
+        double maximumChange = Fixture.motion(DURATION).acceleration() * BRAKE_TICKS;
+        require(horizontal(first.state().velocity()) <= maximumChange
+            && horizontal(second.state().velocity()) <= maximumChange, "braking exceeds the declared acceleration");
+        var candidate = new PaperGroupBrake(journeys, BRAKE_TICKS, HOLD_TICKS, held, SEPARATION.clearance());
+        require(candidate.verifyTerrain() == Status.READY, "braking terrain refused the trace");
+        var result = candidate.verify(brakingSnapshot(first), List.of(actor(readings.get(0), first, true),
+            actor(readings.get(1), second, true)), SEPARATION, PROOF);
+        require(result.status() == Status.READY && brakingReadings().equals(readings),
+            "braking proof or live boundary refused: " + result);
+        candidate.begin(tick);
+        brake = candidate;
+    }
+
+    private void checkBrakingRefusals() {
+        var readings = brakingReadings();
+        var first = journeys.get(0).observed();
+        var second = journeys.get(1).observed();
+        var before = journeys.stream().map(journey -> journey.execution().report()).toList();
+        var keys = journeys.stream().map(TickJourney::appliedSequence).toList();
+        var snapshot = brakingSnapshot(first);
+        var left = actor(readings.get(0), first, true);
+        var right = actor(readings.get(1), second, true);
+        var candidate = new PaperGroupBrake(journeys, BRAKE_TICKS, HOLD_TICKS, false, SEPARATION.clearance());
+        var revised = new Observation(second.body(), second.source(), second.version() + 1,
+            second.time(), second.state(), second.owner());
+        var stale = candidate.verify(snapshot, List.of(left, actor(readings.get(1), revised, true)), SEPARATION, PROOF);
+        var quota = candidate.verify(snapshot, List.of(left, right), SEPARATION, EXHAUSTED);
+        var obstructed = new PaperGroupBrake(journeys, OBSTRUCTED_BRAKE_TICKS, HOLD_TICKS, false,
+            SEPARATION.clearance()).verifyTerrain();
+        require(candidate.verifyTerrain() == Status.READY && stale.status() == Status.STALE
+            && quota.status() == Status.WORK_LIMIT && obstructed == Status.COLLISION,
+            "braking refusals: " + stale + ", " + quota + ", terrain=" + obstructed);
+        require(brakingReadings().equals(readings)
+            && journeys.stream().map(journey -> journey.execution().report()).toList().equals(before)
+            && journeys.stream().map(TickJourney::appliedSequence).toList().equals(keys)
+            && bodies.get(0).drives == REFUSAL_AT && bodies.get(1).drives == REFUSAL_AT,
+            "refused brake changed a physical effect or native authority");
+        refusalEvidence = " stale=" + stale.status() + " quota=" + quota.status()
+            + " obstruction=" + obstructed + " brake_effects=0";
+    }
+
+    private void finishBraking() {
+        var left = journeys.get(0).observed();
+        var right = journeys.get(1).observed();
+        int expectedTicks = BRAKE_AT + BRAKE_TICKS + HOLD_TICKS;
+        require(left.time() == expectedTicks && right.time() == expectedTicks
+            && bodies.get(0).drives == expectedTicks && bodies.get(1).drives == expectedTicks,
+            "braking published an extra effect or finished off the common clock");
+        finish(left.time(), left.state().position(), " peer=" + right.state().position()
+            + " min_gap=" + minimumGap + brake.evidence());
+    }
+
     private void publishTick(int tick) {
         var left = journeys.get(0).prepare(tick);
         Prepared right;
@@ -225,7 +342,7 @@ final class PaperGroupProbe implements Listener {
         // reference queries were charged separately during preparation.
         if (!completeInventory() || left.command().begin() != right.command().begin()
             || left.command().end() != right.command().end()
-            || gap(left.sweep(), right.sweep()) < SEPARATION.clearance() + 2 * POSITION_ERROR) {
+            || Terrain.gap(left.sweep(), right.sweep()) < SEPARATION.clearance() + 2 * POSITION_ERROR) {
             journeys.get(0).decline(left.command());
             journeys.get(1).decline(right.command());
             throw new IllegalStateException("staged tick has no common clear interval");
@@ -255,6 +372,9 @@ final class PaperGroupProbe implements Listener {
 
     private Vec3 goal(int index) {
         var from = start(index);
+        if (currentCase() == Scenario.GROUP_BRAKE_HOLD && index == 1) {
+            return from;
+        }
         return new Vec3(currentCase() == Scenario.GROUP_CROSSING && index == 1 ? 4.5 : 10.5, from.y(), from.z());
     }
 
@@ -295,16 +415,6 @@ final class PaperGroupProbe implements Listener {
         forced.clear();
     }
 
-    private static double gap(Bounds a, Bounds b) {
-        return length(new Vec3(gap(a.minimum().x(), a.maximum().x(), b.minimum().x(), b.maximum().x()),
-            gap(a.minimum().y(), a.maximum().y(), b.minimum().y(), b.maximum().y()),
-            gap(a.minimum().z(), a.maximum().z(), b.minimum().z(), b.maximum().z())));
-    }
-
-    private static double gap(double a, double b, double c, double d) {
-        return Math.max(0, Math.max(c - b, a - d));
-    }
-
     private PaperBody spawn(Vec3 position) {
         return new PaperBody(PaperProbe.spawnBody(world, position));
     }
@@ -324,6 +434,8 @@ final class PaperGroupProbe implements Listener {
         bodies = null;
         outsider = null;
         journeys = null;
+        brake = null;
+        refusalEvidence = null;
         if (++scenario == CASES.length) {
             done = true;
             releaseChunks();

@@ -372,6 +372,17 @@ final class Terrain implements GroundHost {
         return new Bounds(add(low, shape.minimum()), add(high, shape.maximum()));
     }
 
+    static double gap(Bounds a, Bounds b) {
+        double x = gap(a.minimum().x(), a.maximum().x(), b.minimum().x(), b.maximum().x());
+        double y = gap(a.minimum().y(), a.maximum().y(), b.minimum().y(), b.maximum().y());
+        double z = gap(a.minimum().z(), a.maximum().z(), b.minimum().z(), b.maximum().z());
+        return Math.hypot(Math.hypot(x, y), z);
+    }
+
+    private static double gap(double a, double b, double c, double d) {
+        return Math.max(0, Math.max(c - b, a - d));
+    }
+
     private static Vec3 add(Vec3 a, Vec3 b) {
         return new Vec3(a.x() + b.x(), a.y() + b.y(), a.z() + b.z());
     }

@@ -1940,6 +1940,50 @@ passent sur les deux plateformes. Les six tests du lanceur couvrent
 aussi l'ordre exact des marqueurs, dont le flux groupé distinct.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="minecraft-coordinated-braking"></a>
+
+## Freinage coordonné de deux corps sur Paper — T96
+
+Le banc prolonge le départ T95 dans le même serveur Paper 26.1.2
+build 74. À partir du dernier déplacement réglé, le pilote de groupe
+construit pour chaque corps une rampe horizontale sur huit ticks,
+suivie de deux ticks de maintien. La vitesse d'entrée est le déplacement
+physique mesuré au tick précédent. La vitesse demandée décroît par
+incréments égaux jusqu'à zéro, sous la limite d'accélération déclarée.
+La même trace fournit les positions cibles et les bornes d'intervalles
+à `GroupStop.verify`. La position est monotone par axe, donc le callback
+calcule la boîte de référence à partir de deux positions en O(1) temps
+et mémoire, quelle que soit la durée. La validation des hitboxes et du
+support contre la géométrie Paper a son propre budget.
+
+La preuve précède les demandes d'interruption. Les deux clés suivantes
+doivent correspondre à la frontière prouvée. À chaque tick, le banc
+contrôle les volumes balayés, l'inventaire et la séparation avant
+d'appliquer les vitesses sur le thread serveur. Le reçu individuel
+reste en attente jusqu'à l'observation au repos. Un résultat inconnu
+conserve l'autorité et se règle à la même clé au tick suivant. Les
+lectures de position et de vitesse au repos conditionnent la
+libération. Un arrêt en un tick effacerait la distance de freinage.
+Le frottement seul donnerait un horizon de maintien différent du
+contrat. Cette qualification couvre le freinage horizontal sous le
+contrôle du banc, sur support et sans autre plugin de mouvement.
+[Paper, fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html) ·
+[Ali et Yakovlev](https://arxiv.org/abs/2302.00776) ·
+[Herlihy et Wing](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
+
+Sous Windows et Linux x64, les deux corps mobiles freinent
+sur 0,12742 bloc chacun, gardent un écart minimal de 4,5 blocs et
+s'arrêtent au tick 110. Dans le scénario de maintien, le second corps
+garde exactement sa pose et le reçu retardé ne répète aucun effet.
+Le scénario de refus combine une observation périmée, un quota
+insuffisant et une trace longue qui rencontre un bloc réel hors du
+trajet nominal. Il vérifie zéro effet de freinage et la conservation
+des clés avant l'arrivée nominale au tick 240.
+Les six tests Python couvrent le protocole du lanceur. Les contrats
+Java hors serveur, les huit scénarios groupés et les six régressions
+Ground passent sous Windows et Linux x64.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest
