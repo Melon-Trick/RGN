@@ -4,6 +4,7 @@
 #include <rgn/motion/avoidance.h>
 #include <rgn/motion/coordination.h>
 #include <rgn/world/geometry.h>
+#include <rgn/world/rigid_rotation.h>
 #include <rgn/world/volume.h>
 #include <rgn/planning/volume_search.h>
 #include <rgn/planning/volume_movement.h>
@@ -924,5 +925,8 @@ int main() {
             .status
         != rgn::MovementStatus::invalidInput)
         return 111;
+    const auto rotation = rgn::RigidRotation::fromQuaternion(2, {0, 1, 0});
+    if (!rotation || rotation->rotate({1, 0, 0}) != rgn::Vec3{.6, 0, -.8})
+        return 112;
     return std::puts(rgn::version::text) < 0 ? 1 : 0;
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/planning/movement_search.h>
-#include <rgn/world/cardinal_rotation.h>
+#include <rgn/world/rigid_rotation.h>
 #include <array>
 
 namespace rgn {
@@ -13,10 +13,11 @@ enum class MovementSourceSlot {
 struct MovementSourceView {
     MovementSource& source;
     Vec3 translation;
-    CardinalRotation rotation{};
-    // Optional maximum component error after mapping a position to world and
-    // removing the origin again. Empty preserves the finite-only check.
+    RigidRotation rotation{};
+    // Maximum local component errors on the binary64 round trips. General
+    // rotations require both bounds. Cardinal positions may be finite-only.
     std::optional<double> maximumRoundTripError{};
+    std::optional<double> maximumVelocityRoundTripError{};
 };
 
 struct MovementSourceLink {

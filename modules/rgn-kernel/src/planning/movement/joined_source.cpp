@@ -25,8 +25,18 @@ std::uint64_t encode(std::uint64_t slot, std::uint64_t id) noexcept {
 }
 
 bool validFrame(const MovementSourceView& view) noexcept {
-    const auto error = view.maximumRoundTripError;
-    return view.translation.finite() && (!error || (std::isfinite(*error) && *error >= 0));
+    const auto validLimit = [](std::optional<double> limit) {
+        return !limit || (std::isfinite(*limit) && *limit >= 0);
+    };
+    return view.translation.finite() && validLimit(view.maximumRoundTripError)
+           && validLimit(view.maximumVelocityRoundTripError)
+           && (view.rotation.isCardinal()
+               || (view.maximumRoundTripError && view.maximumVelocityRoundTripError));
+}
+
+bool withinError(Vec3 error, double limit) noexcept {
+    return error.finite()
+           && std::max({std::abs(error.x), std::abs(error.y), std::abs(error.z)}) <= limit;
 }
 
 Status toWorld(MovementState& state, const MovementSourceView& view) noexcept {
@@ -35,13 +45,18 @@ Status toWorld(MovementState& state, const MovementSourceView& view) noexcept {
     const auto velocity = view.rotation.rotate(state.velocity);
     if (!position.finite() || !velocity.finite())
         return Status::numericRange;
-    if (view.maximumRoundTripError) {
-        // The signed permutation preserves the maximum component error. Work
-        // and scratch are O(1) per state, excluding child and model callbacks.
-        const auto error = (position - view.translation) - point;
-        if (!error.finite()
-            || std::max({std::abs(error.x), std::abs(error.y), std::abs(error.z)})
-                   > *view.maximumRoundTripError)
+    if (view.rotation.isCardinal()) {
+        // The exact signed permutation preserves the maximum component
+        // error. Work and scratch are O(1), excluding child/model callbacks.
+        if (view.maximumRoundTripError
+            && !withinError((position - view.translation) - point, *view.maximumRoundTripError))
+            return Status::numericRange;
+    } else {
+        const auto positionError =
+            view.rotation.unrotate(position - view.translation) - state.position;
+        const auto velocityError = view.rotation.unrotate(velocity) - state.velocity;
+        if (!withinError(positionError, *view.maximumRoundTripError)
+            || !withinError(velocityError, *view.maximumVelocityRoundTripError))
             return Status::numericRange;
     }
     state.position = position;

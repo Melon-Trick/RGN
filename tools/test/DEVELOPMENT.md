@@ -817,6 +817,17 @@ et `revisions` dans `rgn.joined-movement-sanitized`. Vérifier format, nommage
 et consommateurs des deux SDK installés. Le test `rotated` utilise des
 origines et axes différents et refuse aussi le passage bloqué dans le monde.
 
+T60 étend le raccord à une rotation non cardinale. Construire les cibles
+`rgn.joined-movement-contracts`, `rgn.regional-movement-contracts`,
+`rgn.native-regional-contracts`, `rgn.ground-levels-contracts` et
+`rgn.volume-movement-contracts`. Cibler
+`^rgn[.](joined-movement-|regional-movement-|native-regional-|ground-levels-frame$|volume-movement-(routes|validity)$)`.
+Rejouer `noncardinal`, `noncardinal-errors`, `regional-noncardinal`,
+`rotated`, `frame-errors` et `regional-relay` avec
+`rgn.joined-movement-sanitized`. Réutiliser les deux préfixes SDK
+et exécuter leurs consommateurs. Dans Studio, cibler
+`^rgn[.]studio-(force-regional-|force-mixed-|journey-journeys$)`.
+
 T18e/D80 couvre le parcours physique dans un plan et le choix de passage
 selon l'empreinte. Cibler
 `^rgn[.](planar-movement-|ground-(generation|parameters)$|ground-levels-(relief|frame)$|joined-movement-(journey|frame)$|navigation-(journeys|snapshot-admission)$)`

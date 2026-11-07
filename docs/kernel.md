@@ -9433,8 +9433,9 @@ deux jonctions et la réception observée sous la même autorité. Un obstacle
 monde bloque le départ lorsque le corps traverse le lien. Les tests contrôlent
 les 24 rotations, la convention de Ground, le rejet d'une perte de résolution
 à grande origine, l'identité d'action et l'invalidation de la vue après
-révision. Les angles non cardinaux et la conversion d'extensions hôtes
-opaques restent des capacités hôte distinctes.
+révision. Les [angles non cardinaux](#noncardinal-movement-frames)
+sont qualifiés séparément. Les extensions hôtes opaques conservent
+leur sémantique déclarée par l'hôte.
 
 **Validation.** Les seize cas ciblés passent sur Windows et Linux, dont les
 trois nouvelles catégories. Cinq cas passent sous ASan/UBSan Linux. Les
@@ -9442,6 +9443,66 @@ deux consommateurs des SDK installés vérifient la valeur publique de
 rotation et les IDs composés. Format et nommage sont vérifiés sur les
 quatre unités et les deux headers publics concernés. Voir la
 [portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="noncardinal-movement-frames"></a>
+
+## Repères rigides non cardinaux des sources de mouvement — T60
+
+`RigidRotation` accepte les rotations cardinales existantes et les
+quaternions finis non nuls. Les composantes du quaternion sont ramenées
+à une échelle commune avant de calculer sa norme au carré. La matrice
+est construite une fois par valeur. Le transport applique la rotation
+et la translation aux points, et la rotation aux vitesses. Le transport
+inverse utilise la transposée. Pour un repère général, la vue exige
+deux bornes d'erreur locales explicites, en unités de longueur et
+de vitesse. Elle mesure les aller-retour sur les valeurs binary64
+utilisées par le raccord. Le modèle physique valide les états convertis
+et les enveloppes dans le monde commun.
+
+La vue directe et la fenêtre régionale partagent la même conversion
+pour les états, les propositions et les actions retrouvées. Le provider
+livre des bornes d'ancrage déjà exprimées dans le monde commun. La
+fenêtre garde les baux des sources et la vue garde le repère. Les
+paramètres d'acquisition restent temporaires. Le calcul et le stockage
+du transport sont O(1) par état et par vue respectivement. Les lectures
+des sources et la validation physique ont leurs propres coûts.
+
+Une matrice ouverte à l'hôte demanderait une politique de validation
+de l'orthogonalité et du déterminant. Calculer depuis le quaternion
+à chaque état réduirait la taille du repère et augmenterait le travail
+de transport. Le chemin cardinal conserve les sélections et changements
+de signe exacts. L'orientation des corps en mouvement reste une
+responsabilité du modèle physique. [LaValle](https://lavalle.pl/planning/ch3.pdf) ·
+[Drake](https://drake.mit.edu/doxygen_cxx/classdrake_1_1math_1_1_rotation_matrix.html) ·
+[Shewchuk](https://people.eecs.berkeley.edu/~jrs/papers/robustr.pdf)
+
+Le banc utilise la rotation autour de Y de cosinus 3/5 et sinus 4/5.
+Il construit le trajet Ground–Volume–Ground avec les positions et
+vitesses attendues dérivées séparément. L'hôte intègre la trajectoire
+et vérifie les deux jonctions non stationnaires sous le même propriétaire.
+Le même raccord alimente une fenêtre régionale. Les cas négatifs
+couvrent l'obstacle après conversion, les quaternions invalides, une
+perte de position et une erreur de vitesse au-delà de leurs bornes.
+Un autre oracle vérifie un quaternion aux quatre composantes non nulles.
+
+| Même trajet et mêmes états aux jonctions | Crédits de préparation | Pic PMR du trajet hors fixture (o) |
+| --- | ---: | ---: |
+| Repère cardinal | 1 902 | 2 936 |
+| Repère non cardinal | 1 902 | 2 936 |
+
+Les deux plateformes produisent les mêmes compteurs. La voie générale
+effectue deux produits matrice-vecteur à l'aller et deux au retour.
+Les crédits comptent le travail de préparation, indépendamment du
+nombre d'opérations par transport. Une permutation occupe 3 octets
+et la valeur capable de représenter les deux voies en occupe 80.
+La fenêtre régionale mesure 80 octets de baux sous quota, 744 octets
+de contrôle fixe et 19 crédits de chargement sur ce banc.
+
+Les 69 tests natifs et les 63 régressions Studio ciblés passent sur
+Windows et Linux. Les six cas instrumentés passent sous ASan/UBSan.
+Les deux consommateurs des SDK installés compilent et appellent la
+nouvelle API. Le format et les huit fichiers C++ modifiés passent
+les contrôles du dépôt. [Périmètre des tests](../tools/test/DEVELOPMENT.md)
 
 <a id="long-distance-baseline"></a>
 

@@ -2,7 +2,7 @@
 #pragma once
 #include <rgn/movement/movement_sequence.h>
 #include <rgn/planning/movement_search.h>
-#include <rgn/world/cardinal_rotation.h>
+#include <rgn/world/rigid_rotation.h>
 
 namespace rgn {
 struct RegionalMovementAnchor {
@@ -31,8 +31,9 @@ struct LoadedMovementRegion {
     std::shared_ptr<MovementSource> source;
     Aabb bounds; // Domain of the region's selectable anchors in the common frame.
     Vec3 translation{};
-    CardinalRotation rotation{};
+    RigidRotation rotation{};
     std::optional<double> maximumRoundTripError{};
+    std::optional<double> maximumVelocityRoundTripError{};
 };
 struct RegionalMovementLoad {
     SearchSourceStatus status;

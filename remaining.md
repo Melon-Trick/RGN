@@ -171,11 +171,14 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifie les détours pour deux empreintes fixes et le refus hors plan.
   Le [raccord cardinal](docs/kernel.md#mixed-frame-movement) qualifie la
   conversion des poses et vitesses des sources aux axes différents.
+  Le [raccord non cardinal T60](docs/kernel.md#noncardinal-movement-frames)
+  qualifie un trajet Ground–Volume–Ground, une fenêtre régionale et
+  les limites d'erreur distinctes pour les positions et les vitesses.
   Le [trajet mixte Studio](docs/studio.md#studio-mixed-journey) relie les deux
   providers, la physique, l'édition et la fenêtre Windows. La
   [reprise aérienne](docs/studio.md#studio-mixed-resume) repart de la pose
   observée, dans le Volume ou via un raccord déclaré. Restent les empreintes
-  tournantes, les rotations non cardinales et la qualification des jonctions
+  tournantes et la qualification des jonctions
   dans les autres hôtes cibles.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;

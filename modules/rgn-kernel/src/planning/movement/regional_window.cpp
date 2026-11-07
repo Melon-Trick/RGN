@@ -26,7 +26,11 @@ Status quotaStatus(const WorkBudget& work, const QuotaResource& memory) noexcept
     return memory.allocationFailed() ? Status::allocationFailure : Status::ready;
 }
 MovementSourceView view(const LoadedMovementRegion& region) noexcept {
-    return {*region.source, region.translation, region.rotation, region.maximumRoundTripError};
+    return {*region.source,
+            region.translation,
+            region.rotation,
+            region.maximumRoundTripError,
+            region.maximumVelocityRoundTripError};
 }
 SearchState composed(MovementSourceSlot slot, SearchState local) {
     const auto id = JoinedMovementSource::stateId(slot, local);
@@ -41,7 +45,7 @@ struct RegionalMovementWindow::Storage {
     // Destroy the join before the link/model and region leases, and all
     // allocator-backed payload before its quota resource.
     QuotaResource memory;
-    std::array<std::optional<LoadedMovementRegion>, 2> regions;
+    std::array<std::shared_ptr<MovementSource>, 2> leases;
     std::array<MovementSourceLink, 1> link{};
     std::optional<JoinedMovementSource> joined;
     RegionalMovementEndpoints endpoints{};
@@ -111,11 +115,9 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
             require(loaded.region->source->revision() == region, Status::stale);
             return std::move(*loaded.region);
         };
-        storage->regions[0] = load(first);
-        if (!local)
-            storage->regions[1] = load(second);
-        const auto& left = *storage->regions[0];
-        const auto& right = local ? left : *storage->regions[1];
+        auto left = load(first);
+        auto secondRegion = local ? std::nullopt : std::optional{load(second)};
+        const auto& right = secondRegion ? *secondRegion : left;
         require(left.source->revision() == first && right.source->revision() == second,
                 Status::stale);
         std::pmr::monotonic_buffer_resource scratch(&storage->memory);
@@ -126,6 +128,11 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
                         view(left), view(right), links, request.body, request.revision, context);
         require(joined.status == Status::ready, joined.status);
         require(bool(joined.source), Status::invalid);
+        // The join owns its transformed views. Retain only the source
+        // leases, with O(1) moves and no second copy of the frame or bounds.
+        storage->leases[0] = std::move(left.source);
+        if (secondRegion)
+            storage->leases[1] = std::move(secondRegion->source);
         storage->joined.emplace(std::move(*joined.source));
         const auto state = [&](SearchState id, const Aabb& bounds) {
             auto node = storage->joined->state(id, context);

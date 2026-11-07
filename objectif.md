@@ -33,6 +33,27 @@ physique et les bornes régionales restent dans le repère commun.
 [Drake](https://drake.mit.edu/doxygen_cxx/classdrake_1_1math_1_1_rotation_matrix.html) ·
 [Shewchuk](https://people.eecs.berkeley.edu/~jrs/papers/robustr.pdf)
 
+### P02 — Préparer une rotation propre une fois par vue
+
+La rotation générale accepte un quaternion fini non nul. La
+construction réduit ses composantes avant de calculer le carré de
+la norme, puis garde la matrice. Une permutation signée garde son
+calcul exact. La vue applique le même transport à `state`, `expand`
+et `describe`. Deux limites explicites contrôlent les erreurs
+d'aller-retour en coordonnées locales, pour la position et pour
+la vitesse. Le contrôle mesure des résultats binary64. Le monde
+continue de valider la trajectoire et les enveloppes communes.
+
+Une matrice fournie par l'hôte demanderait une politique
+d'orthonormalité à l'entrée. Calculer la rotation directement
+depuis le quaternion économiserait des coefficients retenus et
+ajouterait du calcul à chaque transport. Ici les vues gardent une
+matrice par source. La fenêtre régionale retient les baux et la vue
+possède le repère, ce qui évite de conserver une deuxième copie.
+Le chemin cardinal conserve ses limites antérieures. Les sources
+de P01 motivent la convention de rotation, la vérification des
+repères et la distinction entre calcul flottant et géométrie exacte.
+
 ### Critères de fin
 
 1. Vérifier un trajet Ground–Volume avec un repère non cardinal et des
@@ -45,10 +66,10 @@ physique et les bornes régionales restent dans le repère commun.
 4. Rejouer les cas ciblés et leurs régressions directes sur Windows
    et Linux, avec ASan/UBSan sur Linux.
 
-### Prochaine action
+### Validation
 
-Tracer `state`, `expand` et `describe` dans JoinedMovementSource et
-le passage de LoadedMovementRegion vers cette vue. Relever la
-politique actuelle d'aller-retour pour les points et les garanties
-nécessaires aux vecteurs. Préparer l'oracle indépendant du trajet
-non cardinal avant de modifier le transport.
+Les [preuves T60](docs/kernel.md#noncardinal-movement-frames) couvrent
+les quatre critères. Les deux trajets utilisent les mêmes états
+physiques aux jonctions. Les 69 tests natifs et les 63 tests Studio
+ciblés passent sur chaque OS, ainsi que les six cas instrumentés
+et les deux consommateurs SDK.

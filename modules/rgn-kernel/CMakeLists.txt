@@ -16,7 +16,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 
 # One native owner for the shared world geometry. Domain builders and consumers
 # link this target; they do not compile their own copies of kernel sources.
-set(kernelSources src/world/geometry.cpp src/world/planar_controls.cpp
+set(kernelSources src/world/geometry.cpp src/world/rigid_rotation.cpp src/world/planar_controls.cpp
     src/planning/search/detail/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/algorithms/a_star.cpp src/planning/search/algorithms/dijkstra.cpp
     src/planning/search/changes.cpp src/planning/search/coordination_schedule.cpp
@@ -106,7 +106,7 @@ write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVer
 install(TARGETS rgn_kernel EXPORT RGNKernelTargets)
 install(EXPORT RGNKernelTargets NAMESPACE RGN:: DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/include/rgn/version.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
-install(FILES include/rgn/world/geometry.h include/rgn/world/cardinal_rotation.h
+install(FILES include/rgn/world/geometry.h include/rgn/world/cardinal_rotation.h include/rgn/world/rigid_rotation.h
     include/rgn/world/planar_controls.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES include/rgn/world/ground.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
 install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
@@ -514,8 +514,8 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.joined-movement-contracts tests/joined_movement_tests.cpp)
     target_link_libraries(rgn.joined-movement-contracts PRIVATE RGN::Kernel)
-    foreach(category journey frame rotated axes frame-errors refusals revisions resources regional
-            regional-relay regional-revoked)
+    foreach(category journey frame rotated axes frame-errors noncardinal noncardinal-errors
+            refusals revisions resources regional regional-noncardinal regional-relay regional-revoked)
         add_test(NAME "rgn.joined-movement-${category}" COMMAND rgn.joined-movement-contracts "${category}")
         set_tests_properties("rgn.joined-movement-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

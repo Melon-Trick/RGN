@@ -142,7 +142,7 @@ std::shared_ptr<const MovementModel> model(SourceRevision revision, EndpointSupp
 }
 
 struct SceneVariant {
-    bool blocked{}, missing{}, coincident{}, rotated{};
+    bool blocked{}, missing{}, coincident{}, rotated{}, nonCardinal{}, inclinedVelocity{};
 };
 
 struct Fixture {
@@ -158,7 +158,8 @@ struct Fixture {
     std::array<MovementSourceLink, 2> links;
     SearchState volumeStart, volumeEnd;
     SearchState volumeLocalStart, volumeLocalEnd;
-    CardinalRotation volumeRotation;
+    RigidRotation volumeRotation;
+    std::optional<double> positionError{0}, velocityError;
 
     explicit Fixture(Vec3 origin = {}, SceneVariant variant = {})
         : host(origin, variant.blocked), floor{{{origin + Vec3{2, half, 4}, {}, left, 0},
@@ -170,6 +171,10 @@ struct Fixture {
                    {},
                    0},
           airEnd{origin + Vec3{12, 4, 4}, {0, -1, 0}, {}, 0} {
+        if (variant.nonCardinal || variant.inclinedVelocity) {
+            airStart.velocity = {0.6, 1, -0.8};
+            airEnd.velocity = {0.6, -1, -0.8};
+        }
         WorkBudget setup(credits);
         const GroundFrame frame{origin, GroundUpAxis::positiveY};
         std::array<Triangle, 4> triangles;
@@ -225,6 +230,20 @@ struct Fixture {
             localStart.velocity = inverse(airStart.velocity);
             localEnd.position = inverse(airEnd.position - volumeOrigin);
             localEnd.velocity = inverse(airEnd.velocity);
+        } else if (variant.nonCardinal) {
+            const auto rotation = RigidRotation::fromQuaternion(2, {0, 1, 0});
+            require(rotation.has_value(), "the noncardinal frame is a proper rotation");
+            volumeRotation = *rotation;
+            volumeOrigin = origin + Vec3{4, 0, 4};
+            localBounds = box({-8, 0, -8}, {16, 8, 16});
+            // Independent inverse. Quaternion (2,0,1,0) gives cos=3/5
+            // and sin=4/5 around Y, so the local air chord has delta (24/5,0,32/5).
+            localStart.position = {0, 4, 0};
+            localEnd.position = {24. / 5, 4, 32. / 5};
+            localStart.velocity = {1, 1, 0};
+            localEnd.velocity = {1, -1, 0};
+            positionError = 1e-10;
+            velocityError = 1e-12;
         }
         auto builtVolume = SparseVolumeBuilder().build(geometry,
                                                        {localBounds, volumeOrigin, {55, 1}},
@@ -261,12 +280,13 @@ struct Fixture {
 
     JoinedMovementBuild join(std::span<const MovementSourceLink> selected, WorkBudget& work) {
         WorkContext context{work, memory};
-        return JoinedMovementSource::build({*ground, {}},
-                                           {*air, volume->origin(), volumeRotation, 0},
-                                           selected,
-                                           body,
-                                           joinedRevision,
-                                           context);
+        return JoinedMovementSource::build(
+            {*ground, {}},
+            {*air, volume->origin(), volumeRotation, positionError, velocityError},
+            selected,
+            body,
+            joinedRevision,
+            context);
     }
 
     static NavigationConfiguration configuration(std::string_view algorithm) {
@@ -339,7 +359,8 @@ public:
                                      bounds,
                                      fixture_->volume->origin(),
                                      fixture_->volumeRotation,
-                                     0}};
+                                     fixture_->positionError,
+                                     fixture_->velocityError}};
     }
 
 private:
@@ -359,9 +380,9 @@ MovementObservation observeJourney(Fixture&,
                                    std::optional<SourceRevision> = {},
                                    std::optional<MixedRelay> = {});
 
-void regional() {
-    auto fixture =
-        std::make_shared<Fixture>(Vec3{1024, -2048, 4096}, SceneVariant{.rotated = true});
+void regional(bool nonCardinal = false) {
+    auto fixture = std::make_shared<Fixture>(
+        Vec3{1024, -2048, 4096}, SceneVariant{.rotated = !nonCardinal, .nonCardinal = nonCardinal});
     RegionalProvider provider(fixture);
     WorkBudget work(credits);
     const RegionalMovementRequest request{
@@ -373,6 +394,12 @@ void regional() {
     auto built = RegionalMovementWindow::build(provider, request, 1 << 16, work, fixture->memory);
     require(built.status == SearchSourceStatus::ready && built.window,
             "loaded regional window over native Ground and Volume");
+    if (nonCardinal)
+        std::printf("noncardinal regional load=%zu peak=%zu control=%zu work=%llu\n",
+                    built.statistics.residentBytes,
+                    built.statistics.peakBytes,
+                    built.statistics.controlBytes,
+                    static_cast<unsigned long long>(built.statistics.work));
     const auto& endpoints = built.window->endpoints();
     require(endpoints.request.initial == fixture->floor.front()
                 && endpoints.request.terminal == fixture->airEnd,
@@ -605,7 +632,7 @@ MovementObservation observeJourney(Fixture& fixture,
     return observed;
 }
 
-void journey(Fixture& fixture, std::string_view algorithm) {
+std::uint64_t journey(Fixture& fixture, std::string_view algorithm) {
     WorkBudget work(credits);
     auto joined = fixture.join(fixture.links, work);
     require(bool(joined.source), "joined source");
@@ -614,12 +641,14 @@ void journey(Fixture& fixture, std::string_view algorithm) {
     const auto report = plan.plan->advance(512);
     require(report.search.status == SearchStatus::found && plan.plan->prepared(),
             "one physically prepared mixed route");
+    const auto planningWork = work.used();
     auto execution = plan.plan->execution({57, 1});
     require(bool(execution), "one authority for all phases");
     constexpr std::array models{groundModel, linkModel, airModel, linkModel, groundModel};
     const auto observed = observeJourney(fixture, *execution, fixture.floor.front(), models);
     require(observed.state == fixture.floor.back() && observed.time == 8,
             "one complete native ground-volume-ground journey");
+    return planningWork;
 }
 
 void blockedRoute(Fixture& blocked) {
@@ -630,6 +659,31 @@ void blockedRoute(Fixture& blocked) {
     require(plan.plan && plan.plan->advance(512).search.status == SearchStatus::noPath
                 && !plan.plan->prepared() && blocked.host.blockedLinks > 0,
             "body collision rejects the explicit launch during search");
+}
+
+void nonCardinalJourney() {
+    constexpr Vec3 origin{1024, -2048, 4096};
+    Fixture cardinal(origin, {.rotated = true, .inclinedVelocity = true});
+    Fixture general(origin, {.nonCardinal = true});
+    const auto measured = [](Fixture& fixture) {
+        const auto baseline = fixture.memory.live;
+        fixture.memory.peak = baseline;
+        const auto work = journey(fixture, searchAlgorithms::aStar);
+        return std::pair{work, fixture.memory.peak - baseline};
+    };
+    const auto [cardinalWork, cardinalPeak] = measured(cardinal);
+    const auto [generalWork, generalPeak] = measured(general);
+    require(cardinal.airStart == general.airStart && cardinal.airEnd == general.airEnd,
+            "measure the same canonical anchor positions and velocities");
+    std::printf("noncardinal planning_work=%llu/%llu journey_peak=%zu/%zu rotation_bytes=%zu/%zu\n",
+                static_cast<unsigned long long>(cardinalWork),
+                static_cast<unsigned long long>(generalWork),
+                cardinalPeak,
+                generalPeak,
+                sizeof(CardinalRotation),
+                sizeof(RigidRotation));
+    Fixture blocked(origin, {.blocked = true, .nonCardinal = true});
+    blockedRoute(blocked);
 }
 
 void refusals() {
@@ -778,6 +832,76 @@ void frameErrors() {
             "loss of position is propagated consistently through expansion and lookup");
 }
 
+void nonCardinalErrors() {
+    constexpr auto max = std::numeric_limits<double>::max();
+    constexpr auto tiny = std::numeric_limits<double>::denorm_min();
+    require(
+        !RigidRotation::fromQuaternion(0, {})
+            && !RigidRotation::fromQuaternion(std::numeric_limits<double>::infinity(), {})
+            && !RigidRotation::fromQuaternion(1, {std::numeric_limits<double>::quiet_NaN(), 0, 0}),
+        "reject degenerate and nonfinite quaternion inputs");
+    for (const auto scale : {tiny, 1., max / 2}) {
+        const auto rotation = RigidRotation::fromQuaternion(2 * scale, {0, scale, 0});
+        require(rotation && rotation->rotate({1, 1, 0}) == Vec3{.6, 1, -.8},
+                "normalization accepts the same proper rotation at binary64 scale extremes");
+    }
+    const auto diagonal = RigidRotation::fromQuaternion(-2, {0, -1, 0});
+    require(diagonal && diagonal->rotate({1, 1, 0}) == Vec3{.6, 1, -.8},
+            "quaternion sign preserves rotation");
+    const auto oblique = RigidRotation::fromQuaternion(1, {2, 3, 4});
+    // Integer quaternion sandwich q(0,v)q* / |q|², evaluated independently.
+    constexpr Vec3 vector{5, -2, 4}, expected{-2. / 3, 20. / 3, 1. / 3};
+    require(oblique && (oblique->rotate(vector) - expected).length() < 1e-14
+                && (oblique->unrotate(expected) - vector).length() < 1e-14,
+            "a rotation with three nonzero axis components preserves the oracle");
+
+    Fixture fixture({1024, -2048, 4096}, {.nonCardinal = true});
+    WorkBudget work(credits);
+    WorkContext context{work, fixture.memory};
+    const auto join =
+        [&](Vec3 origin, std::optional<double> position, std::optional<double> velocity) {
+            return JoinedMovementSource::build(
+                {*fixture.ground, {}},
+                {*fixture.air, origin, fixture.volumeRotation, position, velocity},
+                fixture.links,
+                body,
+                joinedRevision,
+                context);
+        };
+    require(join({}, 0, std::nullopt).status == SearchSourceStatus::invalid
+                && join({}, std::nullopt, 0).status == SearchSourceStatus::invalid
+                && join({}, 0, -1).status == SearchSourceStatus::invalid,
+            "general transport requires explicit valid position and velocity bounds");
+    auto strictPosition = join({0x1p56, 0, 0}, 0, fixture.velocityError);
+    auto strictVelocity = join(fixture.volume->origin(), fixture.positionError, 0);
+    require(strictPosition.source && strictVelocity.source,
+            "bounds are applied to the values actually transported");
+    require(strictPosition.source->state(fixture.volumeEnd, context).status
+                    == SearchSourceStatus::numericRange
+                && strictVelocity.source->state(fixture.volumeStart, context).status
+                       == SearchSourceStatus::numericRange,
+            "reject local position loss and velocity error independently");
+    struct FirstProposal final : MovementTransitionSink {
+        std::optional<SearchAction> action;
+        bool offer(const MovementTransition& transition) override {
+            if (!action)
+                action = transition.action;
+            return true;
+        }
+    } valid, invalid;
+    auto source = fixture.join(fixture.links, work);
+    require(source.source
+                && source.source->expand(fixture.volumeStart, valid, context)
+                       == SearchSourceStatus::ready
+                && valid.action
+                && strictVelocity.source->expand(fixture.volumeStart, invalid, context)
+                       == SearchSourceStatus::numericRange
+                && !invalid.action
+                && strictVelocity.source->describe(*valid.action, context).status
+                       == SearchSourceStatus::numericRange,
+            "source expansion and action lookup apply the same velocity bound");
+}
+
 void resources() {
     Fixture fixture;
     WorkBudget shortSetup(2);
@@ -813,6 +937,8 @@ int main(int argc, char** argv) {
             journey(fixture, searchAlgorithms::aStar);
         } else if (category == "regional") {
             regional();
+        } else if (category == "regional-noncardinal") {
+            regional(true);
         } else if (category == "regional-relay") {
             regionalRelay(false);
         } else if (category == "regional-revoked") {
@@ -830,6 +956,10 @@ int main(int argc, char** argv) {
             axes();
         } else if (category == "frame-errors") {
             frameErrors();
+        } else if (category == "noncardinal") {
+            nonCardinalJourney();
+        } else if (category == "noncardinal-errors") {
+            nonCardinalErrors();
         } else if (category == "refusals") {
             refusals();
         } else if (category == "revisions") {
