@@ -511,6 +511,12 @@ void RegionalPassage::Run::tick() {
     const auto active = *order[currentSlot];
     auto& mover = actors[active];
     auto& waiting = actors[1 - active];
+    // Reserve one settlement per member before either owner issues a command.
+    if (!physics.consume(members)) {
+        refuse(MovementStatus::workLimit);
+        return;
+    }
+    WorkBudget reserved(members);
     auto travel = mover.route->propose(mover.host.snapshot(), demo.physicalStep);
     auto hold = waiting.hold->propose(waiting.host.snapshot(), demo.physicalStep);
     if (!travel.command || !hold.command
@@ -519,18 +525,22 @@ void RegionalPassage::Run::tick() {
         refuse(MovementStatus::stale);
         return;
     }
-    // Reserve both reads before publication, including the final hold receipt.
-    if (!physics.consume(members)) {
-        refuse(MovementStatus::workLimit);
-        return;
-    }
     const auto committed = ForceGroup::advanceRegionalPair(
         waiting.host, *hold.command, mover.host, *travel.command, scratch, physics);
     if (committed.issue != ExecutionIssue::none) {
-        fail(committed);
+        const auto refused = ForceGroup::declineRegionalPair(
+            waiting.host, *hold.command, mover.host, *travel.command, committed, reserved);
+        if (!refused) {
+            fail(committed);
+            return;
+        }
+        const auto waited = waiting.hold->acknowledge((*refused)[0]);
+        const auto moved = mover.route->acknowledge((*refused)[1]);
+        fail(waited.event == ExecutionEvent::declined && moved.event == ExecutionEvent::declined
+                 ? committed
+                 : ExecutionProblem{ExecutionIssue::invalidReceipt});
         return;
     }
-    WorkBudget reserved(members);
     WorkContext receipts{reserved, memory};
     const auto waited = waiting.hold->acknowledge(
         waiting.host.reconcile(hold.command->execution(), hold.command->sequence(), receipts));

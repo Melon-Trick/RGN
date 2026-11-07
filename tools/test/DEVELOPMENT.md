@@ -1223,6 +1223,12 @@ Sous ASan/UBSan, rejouer `paired-frontier`, `paired-refusals`,
 `rgn.studio-coordinated-sanitized`. Rejouer les trois scénarios
 desktop T31b sur le même corpus.
 
+Pour le règlement des refus T33, reconstruire `rgn.studio-force-regional`
+et `rgn.studio-coordinated`. Cibler
+`^rgn[.]studio-(force-regional-(paired-|passage-|coordinated)|coordinated-(interruption|resources)$)`
+sous Windows et Linux. Rejouer `paired-decline` sous ASan et UBSan
+avec `rgn.studio-force_regional-sanitized`.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

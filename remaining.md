@@ -513,8 +513,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   par le calendrier, et le règlement du reçu inconnu et du retrait.
   Le [pas régional commun T32](docs/studio.md#studio-regional-pair-step)
   conserve les deux corps, leurs reçus et les protections après un
-  refus de préparation. Le repli coordonné en cours de traversée et
-  l'échelle de production restent ouverts.
+  refus de préparation. Le [règlement T33a](docs/studio.md#studio-regional-pair-decline)
+  permet aux deux autorités de proposer leur interruption ordonnée.
+  Le repli physique coordonné en cours de traversée et l'échelle
+  de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

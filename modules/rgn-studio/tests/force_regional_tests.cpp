@@ -262,7 +262,8 @@ enum class CoordinatedPassage {
     conflict,
     stale,
     pairedRefusals,
-    pairedUnknown
+    pairedUnknown,
+    pairedDecline
 };
 
 std::uint64_t pairedFrontier(std::optional<std::uint64_t> refusalBudget = {}) {
@@ -369,7 +370,8 @@ void coordinatedPassage(CoordinatedPassage scenario) {
     ForcePermitCoordination coordination(slots, 1, 1e-7, 1e-7);
     Fixture fixture(false, 1, &coordination);
     const bool paired = scenario == CoordinatedPassage::pairedRefusals
-                        || scenario == CoordinatedPassage::pairedUnknown;
+                        || scenario == CoordinatedPassage::pairedUnknown
+                        || scenario == CoordinatedPassage::pairedDecline;
     const MovementState peerSpawn{
         {3, 5, scenario == CoordinatedPassage::conflict ? 0. : 2.}, {}, {}, 0};
     SceneWorld peerWorld(
@@ -556,6 +558,61 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                         && slots.front().state() == CoordinationPermitState::committed,
                     "refused pair keeps both observations, receipts and peer protection");
             };
+            if (scenario == CoordinatedPassage::pairedDecline && tick == 1) {
+                require(advance.before().state.velocity != Vec3{},
+                        "the refused step follows a confirmed moving step");
+                WorkBudget exhausted(0);
+                const auto problem = apply(scratch, exhausted);
+                require(problem.movement == MovementStatus::workLimit && exhausted.exhausted(),
+                        "exhaust the nominal grant without applying the next step");
+                unchanged();
+                const auto decline = [&](WorkBudget& work) {
+                    return ForceGroup::declineRegionalPair(
+                        peer, *hold.command, fixture.host, advance, problem, work);
+                };
+                WorkBudget insufficient(1);
+                require(!decline(insufficient), "one credit cannot consume either command");
+                unchanged();
+                WorkBudget reserved(2);
+                const auto refused = decline(reserved);
+                require(
+                    refused && reserved.used() == 2
+                        && (*refused)[0].status == ExecutionReceiptStatus::declined
+                        && (*refused)[1].status == ExecutionReceiptStatus::declined
+                        && force_detail::sameObservation(peer.snapshot(), hold.command->before())
+                        && force_detail::sameObservation(fixture.host.snapshot(), advance.before())
+                        && coordination.protectUntil(peer.snapshot())
+                        && fixture.execution->regionalResidentBytes() > 0,
+                    "settle both sequences while retaining the observations and protections");
+                WorkBudget repeated(2);
+                const auto replay = decline(repeated);
+                require(replay && (*replay)[1].sequence == advance.sequence()
+                            && (*replay)[1].problem.movement == problem.movement,
+                        "repeated settlement returns the original cached decline");
+                require(
+                    holding.acknowledge((*refused)[0]).event == ExecutionEvent::declined
+                        && fixture.execution
+                                   ->acknowledge(
+                                       {owner, advance.sequence(), ExecutionReceiptStatus::unknown})
+                                   .event
+                               == ExecutionEvent::awaitingReceipt
+                        && !fixture.execution->propose(fixture.host.snapshot(), step).command,
+                    "a missing decline receipt blocks the interruption until reconciliation");
+                const auto cached =
+                    fixture.host.reconcile(owner, advance.sequence(), fixture.context);
+                require(fixture.execution->acknowledge(cached).event == ExecutionEvent::declined,
+                        "reconcile the actual decline under the same movement owner");
+                const auto peerStop = holding.propose(peer.snapshot(), step);
+                const auto movingStop = fixture.execution->propose(fixture.host.snapshot(), step);
+                require(peerStop.command && movingStop.command
+                            && peerStop.command->kind() == MovementCommandKind::interrupt
+                            && movingStop.command->kind() == MovementCommandKind::interrupt
+                            && peerStop.command->sequence() == hold.command->sequence() + 1
+                            && movingStop.command->sequence() == advance.sequence() + 1
+                            && movingStop.command->coordination() == proofRevision,
+                        "both owners can issue the next ordered interruption");
+                return;
+            }
             if (scenario == CoordinatedPassage::pairedRefusals && advance.final()) {
                 require(hold.command->final(), "the staged peer will release at this boundary");
                 require(
@@ -591,6 +648,19 @@ void coordinatedPassage(CoordinatedPassage scenario) {
             const auto at = fixture.host.snapshot().time;
             require(at == peer.snapshot().time && at > advance.before().time,
                     "the two applied receipts publish the same forward clock");
+            if (scenario == CoordinatedPassage::pairedDecline) {
+                WorkBudget reserved(2);
+                require(!ForceGroup::declineRegionalPair(peer,
+                                                         *hold.command,
+                                                         fixture.host,
+                                                         advance,
+                                                         {ExecutionIssue::declined},
+                                                         reserved)
+                            && peer.latestReceipt()->status == ExecutionReceiptStatus::applied
+                            && fixture.host.latestReceipt()->status
+                                   == ExecutionReceiptStatus::applied,
+                        "a decline cannot overwrite either applied receipt");
+            }
             const auto peerReceipt =
                 peer.reconcile(peerOwner, hold.command->sequence(), fixture.context);
             holding.acknowledge(peerReceipt);
@@ -973,6 +1043,8 @@ int main(int argc, char** argv) {
             drift();
         else if (name == "restart")
             restart();
+        else if (name == "paired-decline")
+            coordinatedPassage(CoordinatedPassage::pairedDecline);
         else if (name == "passage-order") {
             serializedPassage(rgn::studio::RegionalPassageDelivery::normal);
             serializedPassage(rgn::studio::RegionalPassageDelivery::normal, true);

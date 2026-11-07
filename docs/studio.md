@@ -1831,7 +1831,42 @@ restent ouverts. Le mode est borné à deux corps en espace libre,
 avec un maintien au repos et des callbacks sérialisés en lecture.
 [Herlihy et Wing, point de publication](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
 [Birrell et Nelson, distinction entre effet et reçu](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
-[Hönig et al., dépendances d'exécution](https://assets.amazon.science/f4/73/58deff5d448ea638a347bce22d94/persistent-and-robust-execution-of-mapf-schedules-in-warehouses.pdf)
+[Hönig et al., dépendances d'exécution](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+<a id="studio-regional-pair-decline"></a>
+
+### Règlement des commandes refusées — T33a
+
+Lorsque la préparation commune échoue, le conducteur règle
+ensemble les deux avances avec leurs observations courantes et
+leurs séquences. Le groupe vérifie les deux propriétaires avant
+de consommer les séquences. Les poses, les horloges, les versions
+physiques, les permis et les baux restent attachés aux hôtes.
+Les refus sont conservés dans les caches ordinaires de reçus.
+Une répétition rend le résultat original et une réconciliation
+règle un reçu inconnu. Après le refus confirmé, les deux autorités
+peuvent proposer leur interruption suivante.
+
+Les deux crédits réservés avant les propositions paient soit
+la remise des deux reçus appliqués, soit le règlement des deux
+refus. Il coûte O(1) travail et scratch pour la paire et n'alloue
+pas de mémoire. Cette réservation couvre le règlement si le
+grant nominal s'épuise pendant la préparation. La séquence
+du noyau et celle de l'hôte restent cohérentes, contrairement
+à une simulation du refus côté conducteur seul.
+
+Le test refuse un pas après une avance confirmée en mouvement.
+Il vérifie le plafond, le rejet d'un remplacement de reçu
+appliqué, la répétition du refus, la réconciliation et les deux
+interruptions ordonnées. Les 13 tests ciblés passent sur Windows
+et Linux. Le nouveau cas passe sous ASan et UBSan. Formatage
+conforme et trois fichiers C++ modifiés analysés sans diagnostic
+de nommage. Les 293 autres fichiers non analysés sont hors
+périmètre de ce contrôle ciblé. Le freinage en cours de
+traversée reste à raccorder. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
+[Birrell et Nelson, identification de l'effet](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
+[Herlihy et Wing, publication groupée](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
+[Hönig et al., progression liée à l'état observé](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ## Pilotage directionnel relatif à la caméra — T27a
 

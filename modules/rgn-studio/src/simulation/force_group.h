@@ -80,9 +80,7 @@ public:
                                                 const MovementCommand& travel,
                                                 std::span<std::byte> scratch,
                                                 WorkBudget& work) {
-        if (&waiting == &moving || waiting.identity_.value == moving.identity_.value
-            || !waiting.coordination_ || waiting.coordination_ != moving.coordination_
-            || !waiting.coordinatedRegional() || !moving.coordinatedRegional())
+        if (!regionalPair(waiting, moving))
             return unsupported();
         const std::array hosts{&waiting, &moving};
         const std::array commands{&hold, &travel};
@@ -161,7 +159,75 @@ public:
         return 2 * sizeof(ForceHost);
     }
 
+    // The caller abandons the two uncommitted commands after a refused
+    // preparation. Both declines are published without changing physical
+    // observations, releasing permits, or needing another geometry query.
+    static std::optional<std::array<ExecutionReceipt, 2>>
+    declineRegionalPair(ForceHost& waiting,
+                        const MovementCommand& hold,
+                        ForceHost& moving,
+                        const MovementCommand& travel,
+                        ExecutionProblem problem,
+                        WorkBudget& reserved) {
+        if (!regionalPair(waiting, moving) || problem.issue == ExecutionIssue::none
+            || !reserved.consume(2))
+            return {};
+        const std::array hosts{&waiting, &moving};
+        const std::array commands{&hold, &travel};
+        std::array<ExecutionReceipt, 2> receipts;
+        bool repeated = true;
+        for (std::size_t i = 0; i < hosts.size(); ++i) {
+            const auto& cached = hosts[i]->state_.receipt;
+            if (!sameReceipt(cached, *commands[i])
+                || cached->status != ExecutionReceiptStatus::declined) {
+                repeated = false;
+                break;
+            }
+            receipts[i] = *cached;
+        }
+        if (repeated)
+            return receipts;
+        // Two fixed-size receipts, O(1) work and scratch. The ordered
+        // sequence is consumed only after validating both hosts; an
+        // applied or unknown command cannot be replaced with a decline.
+        const auto clock = waiting.state_.clock;
+        for (std::size_t i = 0; i < hosts.size(); ++i) {
+            const auto& host = *hosts[i];
+            const auto& command = *commands[i];
+            const auto& state = host.state_;
+            const auto observed = host.snapshot();
+            if (command.kind() != MovementCommandKind::advance || !state.active || state.stop
+                || observed.owner != command.execution()
+                || observed.body.value != command.before().body.value || observed.time != clock
+                || observed.time != command.before().time
+                || observed.version != command.before().version
+                || observed.state != command.before().state
+                || state.lastSequence == std::numeric_limits<std::uint64_t>::max()
+                || command.sequence() != state.lastSequence + 1 || !state.receipt
+                || state.receipt->execution != command.execution()
+                || state.receipt->sequence != state.lastSequence
+                || state.receipt->status != ExecutionReceiptStatus::applied)
+                return {};
+            receipts[i] = {command.execution(),
+                           command.sequence(),
+                           ExecutionReceiptStatus::declined,
+                           problem,
+                           observed};
+        }
+        for (std::size_t i = 0; i < hosts.size(); ++i) {
+            hosts[i]->state_.lastSequence = receipts[i].sequence;
+            hosts[i]->state_.receipt = receipts[i];
+        }
+        return receipts;
+    }
+
 private:
+    static bool regionalPair(const ForceHost& waiting, const ForceHost& moving) noexcept {
+        return &waiting != &moving && waiting.identity_.value != moving.identity_.value
+               && waiting.coordination_ && waiting.coordination_ == moving.coordination_
+               && waiting.coordinatedRegional() && moving.coordinatedRegional();
+    }
+
     static void publish(ForceHost& host, ForceHost& staged) noexcept {
         host.state_ = std::move(staged.state_);
         host.appliedCommands = staged.appliedCommands;
