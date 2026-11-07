@@ -2,6 +2,7 @@
 #include "passage_regions.h"
 #include "scene/box_geometry.h"
 #include <algorithm>
+#include <limits>
 
 namespace rgn::studio::navigation_detail {
 using Status = SearchSourceStatus;
@@ -83,7 +84,8 @@ PassageMap::PassageMap(const PreviewScene& scene,
                          ? std::optional{makeSceneWorld(scene, profile, {1}, true)}
                          : std::nullopt),
       memory_(settings.maximumDetailBytes, upstream),
-      deferredDetail_(deferredRegion ? std::optional{at(*deferredRegion)} : std::nullopt) {}
+      deferredDetail_(deferredRegion ? std::optional{at(*deferredRegion)} : std::nullopt),
+      collisionRevision_(scene.revision()) {}
 
 Vec3 PassageMap::point(std::size_t member, std::size_t node) const noexcept {
     constexpr std::size_t legs = 2;
@@ -106,18 +108,53 @@ std::optional<Vec3> PassageMap::alternateFrontier(std::size_t member,
 
 SourceRevision PassageMap::detailRevision(std::size_t region) const noexcept {
     const auto base = at(region);
-    return deferredDetail_ && deferredDetail_->identity == base.identity ? *deferredDetail_ : base;
+    const bool restored =
+        deferredDetail_ && deferredDetail_->identity == base.identity && *deferredDetail_ != base;
+    return {base.identity, detailEpoch_ + restored};
 }
 
 std::optional<SourceRevision> PassageMap::missingDetail(std::size_t region) const noexcept {
     const auto base = at(region);
-    return deferredDetail_ == base ? deferredDetail_ : std::nullopt;
+    return deferredDetail_ == base ? std::optional{detailRevision(region)} : std::nullopt;
 }
 
 Status PassageMap::publishDetail(SourceRevision missing) noexcept {
-    if (deferredDetail_ != missing || missing.revision != 1)
+    if (!deferredDetail_ || deferredDetail_->revision != 1
+        || missing != SourceRevision{deferredDetail_->identity, detailEpoch_})
         return Status::stale;
     ++deferredDetail_->revision;
+    return Status::ready;
+}
+
+Status PassageMap::publishCollision(SourceRevision revision, const BoxIndex& index) noexcept {
+    if (revision.identity != collisionRevision_.identity
+        || revision.revision <= collisionRevision_.revision)
+        return Status::stale;
+    // Reserve one additional revision if a deferred tile can be published.
+    if (detailEpoch_ >= std::numeric_limits<std::uint64_t>::max() - deferredDetail_.has_value())
+        return Status::numericRange;
+    // Two fixed slots. O(1) publication and retained control with no allocation.
+    // Building the index and admitting the stopped bodies are caller work.
+    if (std::ranges::any_of(slots_, [](const auto& slot) { return !slot.detail.expired(); }))
+        return Status::memoryLimit;
+    retireExpired();
+    obstacleIndex_ = &index;
+    collisionRevision_ = revision;
+    ++detailEpoch_;
+    if (groundSampler_) {
+        groundSampler_->physics.version = revision;
+        groundSampler_->physics.sceneObstacles = index.boxes();
+        groundSampler_->physics.obstacleIndex = &index;
+    }
+    return Status::ready;
+}
+
+Status PassageMap::attachInitialObstacleIndex(const BoxIndex& index) noexcept {
+    const std::span<const Aabb> original = scene_.definition().obstacles;
+    if (collisionRevision_ != scene_.revision() || index.boxes().data() != original.data()
+        || index.boxes().size() != original.size())
+        return Status::stale;
+    obstacleIndex_ = &index;
     return Status::ready;
 }
 

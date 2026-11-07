@@ -34,12 +34,14 @@ public:
     SourceRevision detailRevision(std::size_t region) const noexcept;
     std::optional<SourceRevision> missingDetail(std::size_t region) const noexcept;
     [[nodiscard]] SearchSourceStatus publishDetail(SourceRevision missing) noexcept;
+    // Publish a staged obstacle index while keeping supports and the coordinate
+    // frame fixed. The caller retains the index and its boxes until the next
+    // publication or destruction. Live detail leases refuse publication.
+    [[nodiscard]] SearchSourceStatus publishCollision(SourceRevision, const BoxIndex&) noexcept;
     [[nodiscard]] std::shared_ptr<const PassageDetail>
         borrowResident(SourceRevision) const noexcept;
     PassageDetailLoad load(SourceRevision, WorkBudget&);
-    void useObstacleIndex(const BoxIndex& index) noexcept {
-        obstacleIndex_ = &index;
-    }
+    [[nodiscard]] SearchSourceStatus attachInitialObstacleIndex(const BoxIndex&) noexcept;
     void retireExpired() noexcept;
     std::size_t residentBytes() const noexcept {
         return memory_.resident();
@@ -68,7 +70,11 @@ private:
     std::optional<simulation::SceneWorld> groundSampler_;
     const BoxIndex* obstacleIndex_{};
     QuotaResource memory_;
+    // Availability marker local to the deferred region. Public tickets also
+    // carry the current collision epoch.
     std::optional<SourceRevision> deferredDetail_;
+    SourceRevision collisionRevision_;
+    std::uint64_t detailEpoch_{1};
     // A passage borrows its own region and its successor. The fixed ring
     // rejects replacement of a live slot, rather than evicting a lease.
     std::array<Slot, 2> slots_;

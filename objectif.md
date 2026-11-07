@@ -40,6 +40,32 @@ si un raccord ou un maintien manque de couverture.
 [Birrell et Nelson, identité et résultat d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
 [Botea, Müller et Schaeffer, raffinement hiérarchique](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf)
 
+### P02 — Publier les collisions après restitution du détail partagé
+
+Le premier lot sépare l'index initial, attaché à l'instantané de la
+scène, de la publication d'un index physique révisé. Le cache
+régional refuse la publication tant qu'une fenêtre garde un emprunt.
+Au dernier retour, il adopte l'index sans charger de détail et rend
+périmés les anciens tickets. Le statut d'une région encore différée
+est conservé. Ground et Volume reconstruisent ensuite le détail
+local depuis le même index, avec les appuis et le repère fixes.
+
+Le test Ground avec un obstacle neuf révèle que le raster peut
+échantillonner son sommet. Le fournisseur d'appuis du banc applique
+le même contrôle de hauteur aux scènes Ground et mixtes. Les
+variantes proviennent ainsi du plan d'appui déclaré, avec la
+tolérance de raster existante.
+
+Remplacer seulement l'index laisserait des tuiles de l'ancienne scène
+admissibles. Maintenir deux générations de détail augmenterait la
+résidence et compliquerait la restitution. Le pilote doit encore
+mettre en commun la validation des corps immobiles, la publication
+physique et les raccords protégés. Le cache seul ne publie aucun
+mouvement.
+[Botea, Müller et Schaeffer, rafraîchissement hiérarchique](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
+[WG21, durée de vie des emprunts faibles](https://eel.is/c++draft/util.smartptr.weak.obs) ·
+[Birrell et Nelson, identité d'un effet et ordre des reçus](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
+
 ### Critères de fin
 
 1. Après un arrêt coordonné, adopter une nouvelle révision physique et
@@ -53,6 +79,9 @@ si un raccord ou un maintien manque de couverture.
 
 ### Prochaine action
 
-Tracer les transitions du pilote régional Studio après règlement du
-freinage. Identifier où publier la nouvelle scène, recréer les vues
-et insérer les raccords dans les créneaux protégés.
+Le [cache révisé est qualifié en Ground et Volume](docs/studio.md#studio-regional-collision-publication).
+Raccorder sa publication au pilote après règlement du freinage
+commun. Préparer l'index candidat sous le quota existant et valider
+les poses immobiles avant de publier les observations ensemble. Le
+calendrier actuel attend deux phases par passage. Il doit intégrer
+les raccords et les maintiens avant de réadmettre la traversée.

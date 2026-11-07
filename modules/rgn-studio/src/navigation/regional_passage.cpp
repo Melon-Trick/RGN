@@ -719,7 +719,10 @@ void RegionalPassage::Run::plan() {
                                        : MovementStatus::allocationFailure);
         return;
     }
-    regions.useObstacleIndex(*obstacleIndex);
+    if (regions.attachInitialObstacleIndex(*obstacleIndex) != Status::ready) {
+        refuse(MovementStatus::stale);
+        return;
+    }
     for (auto& actor : actors)
         actor.world.physics.obstacleIndex = &*obstacleIndex;
     if (options.transactionBytes < members * sizeof(ForceHost)) {

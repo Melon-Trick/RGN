@@ -3062,6 +3062,38 @@ Le formateur épinglé et l'audit des douze fichiers C++ modifiés passent.
 .\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-closure','--simulation-delta','0.125','--frames','288'
 ```
 
+<a id="studio-regional-collision-publication"></a>
+
+### Publication du détail régional après une édition physique — T79
+
+Le cache distingue l'index attaché à la scène initiale de l'index
+physique révisé. Il accepte une révision plus récente de la même
+scène après restitution du dernier emprunt sur ses deux créneaux.
+La publication coûte O(1) en temps et métadonnées, sans construction
+de détail ni allocation. Le producteur conserve l'index et ses
+obstacles immuables. Leur préparation est facturée séparément.
+
+Les anciens tickets de région deviennent périmés. Un détail encore
+différé reste différé, avec un nouveau ticket. Les reconstructions
+Ground et Volume consultent le même index, sous les quotas existants.
+Le fournisseur d'appuis Ground ignore les sommets des obstacles
+qui s'écartent du plan d'appui au-delà de la tolérance de raster.
+[Botea, Müller et Schaeffer, raffinement hiérarchique](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
+[WG21, sémantique de la dernière référence forte](https://eel.is/c++draft/util.smartptr.weak.obs) ·
+[Birrell et Nelson, identité et résultat d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
+
+Le banc à deux emprunts refuse l'édition quand le second client
+retient encore la tuile. Après sa restitution, le nouvel obstacle
+modifie le raster Ground et retire la certification de volume libre
+au point occupé. Le banc vérifie aussi la restitution de l'allocation
+et le refus des tickets différés d'une ancienne révision. La
+publication des observations des deux corps et l'exécution de leurs
+raccords dans le calendrier restent à intégrer dans T79.
+
+Les 13 cas régionaux ciblés et les cinq régressions des parcours et
+éditions passent sur Windows et Linux x64. `native-details` passe
+aussi sous ASan et UBSan sur Linux.
+
 <a id="studio-regional-joint-transaction"></a>
 
 ### Transaction physique d'une jonction régionale commune — T44

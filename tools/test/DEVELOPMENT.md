@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+Pour le cache de collision T79, reconstruire `rgn.studio-force-regional`
+et cibler `^rgn[.]studio-force-regional-(native-details$|closure-|joint-brake-|availability-)`
+sur Windows et Linux. Rejouer `native-details` sous ASan et UBSan.
+Pour le fournisseur d'appuis, rejouer les cas de trajet, de parcours
+mixte et de publication de scène de `rgn.studio-journey`.
+
 Pour la transaction régionale conjointe T44, reconstruire
 `rgn.studio-force-regional`, `rgn.studio-coordinated`,
 `rgn.studio-settings` et `rgn.studio`. Cibler

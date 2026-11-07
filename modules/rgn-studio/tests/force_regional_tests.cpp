@@ -2922,9 +2922,104 @@ void compareCourses() {
             static_cast<unsigned long long>(result.detailWork));
 }
 
+void editedRegionalDetail(rgn::studio::SceneDomain domain) {
+    using namespace rgn::studio;
+    using rgn::studio::navigation_detail::PassageMap;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    const auto demo = regionalPassageSettings(domain, true);
+    const auto profile =
+        domain == SceneDomain::ground ? defaultJourneySettings() : defaultVolumeJourneySettings();
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    WorkBudget work(profile.navigationWork);
+    QuotaResource indexMemory(demo.maximumIndexBytes, memory);
+    QuotaResource aggregate(demo.maximumRegionalBytes, memory);
+    auto boxes = scene.definition().obstacles;
+    const auto point = demo.lanes.front().spawn;
+    boxes.push_back(*Aabb::fromCorners(point - Vec3{.75, .25, .75}, point + Vec3{.75, 2, .75}));
+    const auto index = BoxIndex::build(boxes, work, indexMemory);
+    require(bool(index), "stage the edited collision index under the existing quota");
+    PassageMap map(scene, demo, profile, aggregate, 1);
+    const auto old = map.detailRevision(0);
+    const auto missing = map.missingDetail(1);
+    auto detail = map.load(old, work);
+    auto peer = map.borrowResident(old);
+    require(detail.detail && detail.detail == peer && missing,
+            "both clients own the same original regional detail");
+    require(map.attachInitialObstacleIndex(*index) == SearchSourceStatus::stale,
+            "an edited index cannot be installed as initial geometry");
+    std::vector<Vec3> groundVertices;
+    if (detail.detail->ground)
+        groundVertices.assign(detail.detail->ground->vertices().begin(),
+                              detail.detail->ground->vertices().end());
+    else {
+        WorkContext context{work, memory};
+        const auto cell = detail.detail->volume->locate(point, context);
+        require(cell.cell && cell.cell->region == VolumeRegion::free,
+                "the old world has a free cell at the obstacle site");
+    }
+    const SourceRevision edited{scene.revision().identity, scene.revision().revision + 1};
+    const auto resident = map.residentBytes();
+    const auto used = work.used();
+    detail.detail.reset();
+    require(map.publishCollision(edited, *index) == SearchSourceStatus::memoryLimit
+                && map.detailRevision(0) == old && map.borrowResident(old) == peer
+                && map.residentBytes() == resident && work.used() == used,
+            "one outstanding borrower preserves the original snapshot");
+    peer.reset();
+    require(map.publishCollision(edited, *index) == SearchSourceStatus::ready
+                && !map.residentBytes() && work.used() == used,
+            "publication follows the last lease and creates no detail implicitly");
+    const auto fresh = map.detailRevision(0);
+    const auto deferred = map.missingDetail(1);
+    require(fresh != old && deferred && deferred != missing
+                && map.publishCollision(edited, *index) == SearchSourceStatus::stale
+                && map.load(old, work).status == SearchSourceStatus::stale
+                && map.publishDetail(*missing) == SearchSourceStatus::stale
+                && map.load(*deferred, work).status == SearchSourceStatus::missingData
+                && map.publishDetail(*deferred) == SearchSourceStatus::ready && work.used() == used,
+            "old detail and deferred tickets cannot reappear in the edited world");
+    auto revised = map.load(fresh, work);
+    if (!revised.detail)
+        std::fprintf(stderr,
+                     "edited regional detail domain=%u status=%u peak=%zu credits=%llu\n",
+                     unsigned(domain),
+                     unsigned(revised.status),
+                     map.peakBytes(),
+                     static_cast<unsigned long long>(work.used()));
+    require(revised.detail && map.borrowResident(fresh) == revised.detail,
+            "rebuild one edited detail for both clients");
+    if (revised.detail->ground)
+        require(revised.detail->ground->revision() == fresh
+                    && !std::ranges::equal(revised.detail->ground->vertices(), groundVertices),
+                "Ground rasterizes the replacement collision geometry");
+    else {
+        WorkContext context{work, memory};
+        const auto cell = revised.detail->volume->locate(point, context);
+        require(revised.detail->volume->revision() == fresh && cell.cell
+                    && cell.cell->region != VolumeRegion::free,
+                "Volume no longer certifies the edited cell as free");
+    }
+    revised.detail.reset();
+    map.retireExpired();
+    const auto restored = map.detailRevision(1);
+    require(!aggregate.resident()
+                && map.publishCollision({edited.identity, edited.revision + 1}, *index)
+                       == SearchSourceStatus::ready
+                && map.detailRevision(1) != restored && !map.missingDetail(1),
+            "another collision publication invalidates already restored detail without hiding it");
+}
+
 void nativeDetails() {
     using namespace rgn::studio;
     using rgn::studio::navigation_detail::PassageMap;
+    editedRegionalDetail(SceneDomain::ground);
+    editedRegionalDetail(SceneDomain::volume);
     auto& memory = *std::pmr::new_delete_resource();
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;

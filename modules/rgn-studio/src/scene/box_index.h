@@ -13,6 +13,9 @@ public:
     static std::optional<BoxIndex>
     build(std::span<const Aabb>, WorkBudget&, std::pmr::memory_resource&);
     BoxIndex(BoxIndex&&) noexcept = default;
+    std::span<const Aabb> boxes() const noexcept {
+        return boxes_;
+    }
 
     // For V visited nodes and K tested leaf boxes, O(V+K) work and O(1)
     // scratch. Worst case O(B) for B solids. Each test is charged, including
