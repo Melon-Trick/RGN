@@ -97,7 +97,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   le JAR et sa bibliothèque sur Windows/Linux x64 et les qualifie hors
   de l'arbre de compilation. La [session Ground T69](docs/build.md#c-ground-incremental-planning)
   couvre en C la réparation et l'autorité observée sur les deux plateformes.
-  Sa façade Java, la parité des autres capacités du kernel et le raccord
+  Le [binding de session Ground T70](docs/build.md#java-ground-session)
+  couvre la même réparation en Java, y compris le remplacement des arènes
+  et les reçus. La parité des autres capacités du kernel et le raccord
   Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs

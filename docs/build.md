@@ -1404,8 +1404,38 @@ L'arrivée est vérifiée dans une session distincte. Les contrats C,
 les régressions Java Ground/Volume et les cas natifs
 `navigation-session-native` et `navigation-session-authority`
 passent sur Windows et Linux x64.
-Cette tranche qualifie le transport C. Les appels Java générés
-pour la session révisable constituent la tranche suivante.
+
+<a id="java-ground-session"></a>
+
+## Session Ground révisable depuis Java
+
+`GroundPlanner.openSession` ouvre la même session LPA* que
+l'entrée C. Le propriétaire commun conserve le handle, vérifie
+le thread et gère les buffers d'exécution. La façade de session
+expose les révisions, l'avance, la réparation, l'admission et les
+reçus. Le statut de `Repair` décrit l'opération et son rapport
+imbriqué décrit l'état du plan après l'appel. Le producteur du lot
+conserve la responsabilité des IDs canoniques affectés.
+
+Le sampler initial emprunte l'arène d'appel. Le validateur courant
+vit avec le handle ; le snapshot courant a sa propre arène.
+Un refus libère l'arène de tentative. Une adoption remplace le
+snapshot et libère l'ancienne arène après le retour natif. Le bit
+d'adoption est lu avant de décoder le résultat. Un échec terminal
+de l'épisode garde donc le snapshot adopté. La fermeture libère les
+callbacks après destruction native et respecte les effets incertains.
+[OpenJDK, upcalls générés](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Oracle, durée de vie des arènes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[Koenig et al., réparation du graphe](https://idm-lab.org/bib/abstracts/papers/aij04.pdf)
+
+T70 passe sur Windows et Linux x64 depuis le JAR de build et le
+paquet local. Le banc compare au contrat C les ancres après
+réouverture, les refus de quota et de révision, et le redémarrage
+exigé si la source change. Il vérifie la fermeture de l'ancienne
+arène après adoption, la conservation du snapshot après erreur,
+le thread propriétaire, l'arrivée observée et le freinage avec
+réconciliation d'un reçu. Les contrats C et les régressions
+Java Ground et Volume passent sur les deux plateformes.
 
 ## Validation T03 — cinq catégories
 

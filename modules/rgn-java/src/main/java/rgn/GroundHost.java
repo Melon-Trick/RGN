@@ -15,6 +15,11 @@ public interface GroundHost {
     /** READY certifies the whole body/contact trajectory. Bounds enclose its reference point. */
     Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
 
+    @FunctionalInterface
+    interface Validator {
+        Validation validate(long body, Phase phase, Bounds referenceBounds, long availableWork);
+    }
+
     record Sample(Status status, State state, long work) {}
     record Validation(Status status, long work) {}
 }

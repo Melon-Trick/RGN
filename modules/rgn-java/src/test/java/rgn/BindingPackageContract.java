@@ -37,6 +37,7 @@ public final class BindingPackageContract {
             rejectBinary(Path.of(args[2]));
         }
         GroundContract.main(new String[]{library.toString()});
+        GroundSessionContract.main(new String[]{library.toString()});
         VolumeContract.main(new String[]{library.toString()});
         System.out.println("PASS installed binding with isolated library search");
     }

@@ -1,0 +1,52 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import rgn.GroundSession.Change;
+import rgn.GroundSession.Input;
+import rgn.GroundSession.Report;
+import rgn.internal.ffm.RgnGroundChange;
+import rgn.internal.ffm.RgnGroundInput;
+import rgn.internal.ffm.RgnGroundSessionInput;
+import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnSessionReport;
+
+final class GroundSessionWire {
+    private GroundSessionWire() {}
+
+    static MemorySegment input(Arena arena, Input input) {
+        var output = RgnGroundSessionInput.allocate(arena);
+        var ground = RgnGroundSessionInput.ground(output);
+        GroundWire.writeInput(ground, input.ground());
+        RgnGroundInput.strategy(ground, RgnNative.rgnLpaStar());
+        GroundWire.write(RgnGroundSessionInput.source(output), input.source());
+        GroundWire.write(RgnGroundSessionInput.graph(output), input.graph());
+        RgnGroundSessionInput.searchScratchBytes(output, input.searchScratchBytes());
+        RgnGroundSessionInput.changedStates(output, input.changedStates());
+        return output;
+    }
+
+    static MemorySegment change(Arena arena, Change change) {
+        var output = RgnGroundChange.allocate(arena);
+        GroundWire.write(RgnGroundChange.source(output), change.source());
+        GroundWire.write(RgnGroundChange.fromGraph(output), change.fromGraph());
+        GroundWire.write(RgnGroundChange.toGraph(output), change.toGraph());
+        GroundWire.write(RgnGroundChange.request(output), change.request());
+        GroundWire.write(RgnGroundChange.world(output), change.world());
+        RgnGroundChange.work(output, change.work());
+        RgnGroundChange.inputBytes(output, change.inputBytes());
+        return output;
+    }
+
+    static Report report(MemorySegment output) {
+        var plan = RgnSessionReport.plan(output);
+        return new Report(GroundWire.report(plan),
+            GroundWire.revision(RgnSessionReport.source(output)),
+            GroundWire.revision(RgnSessionReport.graph(output)),
+            GroundWire.revision(RgnSessionReport.request(output)),
+            GroundWire.revision(RgnSessionReport.snapshotWorld(output)),
+            GroundWire.revision(RgnSessionReport.liveWorld(output)),
+            RgnSessionReport.episode(output), RgnSessionReport.totalSearchWork(output));
+    }
+}

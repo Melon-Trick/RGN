@@ -204,6 +204,11 @@ public final class GroundExecution {
         finish(RgnNative.rgnExecutionAdmit(handle, revision, output));
     }
 
+    Report readAdmission(MemorySegment nativeReport) {
+        report = ExecutionWire.report(nativeReport);
+        return report;
+    }
+
     public Report report() {
         plan.requireOpen();
         return report;

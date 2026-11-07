@@ -38,13 +38,13 @@ public final class VolumePlanner {
         if (wireBytes > limits.inputBytes() || moveCount > limits.movementChoices()) {
             throw GroundPlanner.inputLimit();
         }
-        return GroundPlanner.openNative(host::validate, (call, lifetime, callback, handle, report) -> {
+        return GroundPlanner.openNative(false, (call, lifetime, callback, handle, report) -> {
             var callbacks = RgnVolumeHost.allocate(call);
             var classifier = RgnVolumeClassify.allocate(
                 (user, bounds, region, available, work) ->
                     classify(host, callback, bounds, region, available, work), call);
             RgnVolumeHost.classify(callbacks, classifier);
-            RgnVolumeHost.validate(callbacks, callback.validator(lifetime));
+            RgnVolumeHost.validate(callbacks, callback.validator(host::validate, lifetime));
 
             // O(V + M) transfer time and temporary arena bytes for variants and moves.
             // Counts and wire bytes are checked before allocation. Native retained data

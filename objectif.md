@@ -35,6 +35,21 @@ confirmé, en gardant valides le handle et le monde courant.
 [Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
 [Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
 
+### P02 — Réutiliser le propriétaire du handle et remplacer une arène à la fois
+
+La façade Java de session compose le propriétaire de plan commun.
+Le sampler initial est emprunté à l'ouverture, le validateur courant
+vit avec le handle, et le snapshot a sa propre arène. Lors d'une
+réparation, lire l'adoption native avant de décoder le résultat.
+Conserver le nouveau snapshot si le noyau l'a adopté, même en cas
+d'échec terminal ; libérer sinon l'arène de tentative.
+Les commandes restent accessibles par la session qui les détient.
+Les résultats d'admission exposent un rapport, sans remettre au
+client une référence capable d'opérer sur une autorité future.
+[OpenJDK, liaisons et upcalls jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md) ·
+[Oracle, durée de vie des arènes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[Koenig et al., adoption d'un graphe révisé](https://idm-lab.org/bib/abstracts/papers/aij04.pdf)
+
 ### Critères de fin
 
 1. Ouvrir, avancer, inspecter et réparer une session Ground

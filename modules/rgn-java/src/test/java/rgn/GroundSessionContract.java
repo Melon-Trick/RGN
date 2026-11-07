@@ -1,0 +1,284 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.lang.foreign.Arena;
+import java.nio.file.Path;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.Command;
+import rgn.GroundExecution.CommandKind;
+import rgn.GroundExecution.Disposition;
+import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Phase;
+import rgn.GroundExecution.Receipt;
+import rgn.GroundExecution.References;
+import rgn.GroundPlanner.PlanningException;
+import rgn.GroundPlanner.Status;
+import rgn.GroundRequest.Limits;
+import rgn.GroundRequest.Revision;
+import rgn.GroundRequest.Vec3;
+import rgn.GroundSession.Change;
+import rgn.GroundSession.Input;
+import rgn.GroundSession.Repair;
+
+public final class GroundSessionContract {
+    private static final int CANONICAL_LIMIT = 128;
+    private static final long WORK = 4_000_000;
+    private static final long CHANGE_BYTES = 1 << 20;
+    private static final double STEP = .125;
+    private static final Revision SOURCE = new Revision(30, 1);
+    private static final Revision EXECUTION = new Revision(5, 1);
+
+    private GroundSessionContract() {}
+
+    public static void main(String[] args) throws Exception {
+        var planner = GroundPlanner.load(Path.of(args[0]));
+        repairAndStop(planner);
+        arrival(planner);
+        System.out.println("PASS Java Ground LPA* repair, snapshot lifetimes, pending receipt and arrival");
+    }
+
+    private static Input input() {
+        var base = GroundContract.request(12, 1024, WORK);
+        var limits = base.limits();
+        var bounded = new Limits(limits.work(), limits.inputBytes(), limits.meshTemporaryBytes(),
+            limits.meshRetainedBytes(), limits.meshCells(), CANONICAL_LIMIT, limits.sourceBytes(),
+            limits.searchStates(), limits.queueEntries(), limits.searchBytes(), limits.pathBytes(),
+            limits.checkBytes(), limits.sequencePhases(), limits.sequenceScratchBytes(),
+            limits.sequenceBytes(), limits.samplingBytes(), limits.movementChoices());
+        var ground = new GroundRequest(base.world(), base.request(), base.body(), base.mesh(),
+            base.gravity(), base.start(), base.goal(), base.moves(), base.settings(), bounded);
+        return new Input(ground, SOURCE, graph(1), 1 << 20, CANONICAL_LIMIT);
+    }
+
+    private static Revision graph(long revision) {
+        return new Revision(40, revision);
+    }
+
+    private static Revision world(long revision) {
+        return new Revision(1, revision);
+    }
+
+    private static Change change(Revision source, long from, long to, long work, long bytes) {
+        return new Change(source, graph(from), graph(to), new Revision(2, to), world(to), work, bytes);
+    }
+
+    private static void repairAndStop(GroundPlanner planner) throws Exception {
+        var input = input();
+        var request = input.ground();
+        var initial = new GroundContract.Host(.5);
+        var blocked = new GroundContract.Host(1);
+        var reopened = new GroundContract.Host(.5);
+        var current = new AtomicReference<>(initial);
+        var session = planner.openSession(input, initial,
+            (body, phase, bounds, available) -> current.get().validate(body, phase, bounds, available));
+        Arena terminal;
+        try (session) {
+            var prepared = finish(session, Status.READY);
+            anchors(session, input);
+            var first = snapshot(session);
+            verifyOwnerThread(session);
+            var ids = new long[CANONICAL_LIMIT];
+            // Complete conservative superset, equal to the fixed provider limit.
+            for (int index = 0; index < ids.length; index++) {
+                ids[index] = index;
+            }
+            var changedSource = session.repair(change(new Revision(30, 2), 1, 2, WORK, CHANGE_BYTES),
+                ids, blocked::validate);
+            require(changedSource.status() == Status.UNSUPPORTED
+                && changedSource.disposition() == GroundSession.Disposition.RESTART_REQUIRED
+                && !changedSource.committed(), "new canonical source requires restart");
+            requireRefused(session.repair(change(SOURCE, 2, 3, WORK, CHANGE_BYTES), ids, blocked::validate),
+                Status.STALE, prepared);
+            requireRefused(session.repair(change(SOURCE, 1, 2, WORK, 1), ids, blocked::validate),
+                Status.MEMORY_LIMIT, prepared);
+            requireRefused(session.repair(change(SOURCE, 1, 2, 0, CHANGE_BYTES), ids, blocked::validate),
+                Status.WORK_LIMIT, prepared);
+            require(snapshot(session) == first && first.scope().isAlive(), "refusal retains old snapshot");
+
+            var driver = new ExecutionDriver(request.body(), request.world(), request.start());
+            var admission = session.admit(EXECUTION, WORK);
+            require(admission.status() == Status.READY && admission.committed()
+                && admission.execution().orElseThrow().work() == 0, "separate execution grant");
+            var begin = session.propose(driver.current, STEP).command().orElseThrow();
+            require(begin.kind() == CommandKind.BEGIN, "begin effect");
+            session.acknowledge(driver.apply(begin, null));
+            var proposal = session.propose(driver.current, STEP);
+            var advance = proposal.command().orElseThrow();
+            var applied = driver.apply(advance, references(session, advance));
+            long executionWork = proposal.report().work();
+
+            var repair = session.repair(change(SOURCE, 1, 2, WORK, CHANGE_BYTES), ids, blocked::validate);
+            require(repair.committed() && repair.status() == Status.READY
+                && repair.disposition() == GroundSession.Disposition.ACCEPTED
+                && repair.session().episode() > prepared.episode() && repair.work() > 0
+                && repair.session().snapshotWorld().equals(world(2))
+                && repair.session().liveWorld().equals(world(1)), "repair adopts only the snapshot");
+            var second = snapshot(session);
+            require(second != first && !first.scope().isAlive() && second.scope().isAlive(),
+                "adoption retires exactly the previous snapshot");
+            current.set(blocked);
+            require(session.publishWorld(world(2)) == Status.READY
+                && session.publishWorld(world(1)) == Status.STALE, "explicit live revision");
+            finish(session, Status.NO_PATH);
+            require(session.phase(0).isEmpty(), "blocked route has no published phases");
+
+            driver.revise();
+            stopAfterRepair(session, driver, applied, executionWork);
+
+            current.set(reopened);
+            require(session.publishWorld(world(3)) == Status.READY, "new live epoch");
+            require(session.repair(change(SOURCE, 2, 3, WORK, CHANGE_BYTES), ids, reopened::validate)
+                .committed(), "reopen after blocked episode");
+            var restored = finish(session, Status.READY);
+            anchors(session, input);
+            require(restored.graph().equals(graph(3)) && restored.request().equals(new Revision(2, 3))
+                && !second.scope().isAlive(), "same anchors with new revisions");
+            var third = snapshot(session);
+            var marker = new IllegalStateException("snapshot validation failed");
+            var failed = session.repair(change(SOURCE, 3, 4, WORK, CHANGE_BYTES), ids,
+                (body, phase, bounds, available) -> {
+                    try {
+                        session.close();
+                        throw new AssertionError("closed from a validation callback");
+                    } catch (IllegalStateException expected) {
+                        throw marker;
+                    }
+                });
+            require(failed.committed(), "failing snapshot adopted before advance");
+            try {
+                finish(session, Status.CALLBACK_FAILURE);
+                throw new AssertionError("Callback cause was not preserved");
+            } catch (PlanningException error) {
+                require(error.getCause() == marker && error.report().status() == Status.CALLBACK_FAILURE,
+                    "native error with original Java cause");
+            }
+            terminal = snapshot(session);
+            require(!third.scope().isAlive() && terminal.scope().isAlive()
+                && session.report().snapshotWorld().equals(world(4)), "terminal episode retains adopted snapshot");
+        }
+        require(!terminal.scope().isAlive(), "successful close retires last snapshot");
+        session.close();
+        try {
+            session.report();
+            throw new AssertionError("Closed session remained readable");
+        } catch (IllegalStateException expected) {
+            // The common owner rejects use after close.
+        }
+    }
+
+    private static void stopAfterRepair(GroundSession session, ExecutionDriver driver, Receipt applied,
+                                        long executionWork) {
+        var wait = session.propose(driver.current, STEP);
+        require(wait.command().isEmpty() && wait.report().pendingSequence() == applied.sequence()
+            && wait.report().work() == executionWork, "repair preserves pending key and execution grant");
+        require(session.samplePending(applied.sequence(), world(1), ExecutionDriver.SAMPLE_WORK).status()
+            == Status.STALE, "old command references cannot drive the newer world");
+        var unknown = new Receipt(applied.execution(), applied.sequence(), Disposition.UNKNOWN,
+            Issue.NONE, Status.READY, Optional.empty());
+        require(session.acknowledge(unknown).authority() == Authority.UNKNOWN, "unknown authority retained");
+        var before = snapshot(session);
+        try {
+            session.close();
+            throw new AssertionError("Closed with an uncertain effect");
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.AUTHORITY_UNRESOLVED && before.scope().isAlive(),
+                "refused close retains callbacks");
+        }
+        var replacement = session.admit(new Revision(5, 2), WORK);
+        require(replacement.status() == Status.AUTHORITY_UNRESOLVED && !replacement.committed()
+            && replacement.execution().orElseThrow().pendingSequence() == applied.sequence(),
+            "repair cannot replace unresolved authority");
+        require(session.requestInterruption().interruptionRequested(), "stop is deferred until receipt");
+        require(session.acknowledge(applied).authority() == Authority.OWNED && driver.effects == 2,
+            "accepted old receipt without replay");
+        var stop = session.propose(driver.current, STEP).command().orElseThrow();
+        require(stop.kind() == CommandKind.INTERRUPT, "stop under current revision");
+        var stopped = session.acknowledge(driver.apply(stop, null));
+        require(stopped.phase() == Phase.INTERRUPTED && stopped.authority() == Authority.FREE
+            && stopped.arrival().isEmpty() && driver.current.state().velocity().equals(new Vec3(0, 0, 0))
+            && driver.effects == 3, "braking is observed and releases authority");
+    }
+
+    private static void arrival(GroundPlanner planner) {
+        var input = input();
+        var request = input.ground();
+        var world = new GroundContract.Host(.5);
+        try (var session = planner.openSession(input, world, world::validate)) {
+            finish(session, Status.READY);
+            var admission = session.admit(EXECUTION, WORK);
+            require(admission.committed() && admission.status() == Status.READY, "admit fresh body");
+            var driver = new ExecutionDriver(request.body(), request.world(), request.start());
+            var execution = admission.execution().orElseThrow();
+            for (int tick = 0; tick < 32 && execution.phase() != Phase.COMPLETED; tick++) {
+                var command = session.propose(driver.current, STEP).command().orElseThrow();
+                execution = session.acknowledge(driver.apply(command, references(session, command)));
+            }
+            require(execution.phase() == Phase.COMPLETED && execution.authority() == Authority.FREE
+                && execution.arrival().orElseThrow().equals(driver.current)
+                && driver.current.state().equals(request.goal()), "exact observed arrival");
+        }
+    }
+
+    private static References references(GroundSession session, Command command) {
+        if (command.kind() != CommandKind.ADVANCE) {
+            return null;
+        }
+        var sampled = session.samplePending(command.sequence(), command.before().source(), ExecutionDriver.SAMPLE_WORK);
+        require(sampled.status() == Status.READY && sampled.work() > 0, "bounded execution references");
+        return sampled.references().orElseThrow();
+    }
+
+    private static GroundSession.Report finish(GroundSession session, Status expected) {
+        var report = session.report();
+        for (int step = 0; step < 128 && report.plan().status() == Status.PLANNING; step++) {
+            report = session.advance(64);
+        }
+        require(report.plan().status() == expected, "expected " + expected + " got " + report);
+        return report;
+    }
+
+    private static void anchors(GroundSession session, Input input) {
+        var report = session.report().plan();
+        require(session.phase(0).orElseThrow().initial().equals(input.ground().start())
+            && session.phase(report.phases() - 1).orElseThrow().terminal().equals(input.ground().goal()),
+            "exact canonical phase anchors");
+    }
+
+    private static void requireRefused(Repair repair, Status status, GroundSession.Report before) {
+        require(repair.status() == status && !repair.committed() && repair.session().equals(before),
+            "refused repair preserves previous state and grant " + repair);
+    }
+
+    private static void verifyOwnerThread(GroundSession session) throws InterruptedException {
+        var failure = new AtomicReference<Throwable>();
+        var other = new Thread(() -> {
+            try {
+                session.close();
+            } catch (Throwable error) {
+                failure.set(error);
+            }
+        });
+        other.start();
+        other.join();
+        require(failure.get() instanceof WrongThreadException, "same owner thread");
+    }
+
+    private static Arena snapshot(GroundSession session) {
+        try {
+            // Test the actual FFM scopes without adding lifecycle hooks to the public API.
+            var field = GroundSession.class.getDeclaredField("snapshot");
+            field.setAccessible(true);
+            return (Arena) field.get(session);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("Cannot inspect snapshot ownership", error);
+        }
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}

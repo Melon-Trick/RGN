@@ -3,6 +3,7 @@ package rgn;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.List;
 import java.util.OptionalLong;
 import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Report;
@@ -31,6 +32,50 @@ import rgn.internal.ffm.RgnVec3;
 
 final class GroundWire {
     private GroundWire() {}
+
+    static Geometry geometry(GroundRequest request) {
+        var triangles = request.mesh().triangles();
+        var moves = request.moves();
+        int triangleCount = triangles.size();
+        int moveCount = moves.size();
+        long wireBytes = RgnTriangle.sizeof() * triangleCount + RgnMove.sizeof() * moveCount;
+        if (wireBytes > request.limits().inputBytes() || moveCount > request.limits().movementChoices()) {
+            throw GroundPlanner.inputLimit();
+        }
+        return new Geometry(triangles, moves, triangleCount, moveCount);
+    }
+
+    record Geometry(List<Triangle> triangles, List<Move> moves, int triangleCount, int moveCount) {
+        MemorySegment triangles(Arena call) {
+            var output = RgnTriangle.allocateArray(triangleCount, call);
+            int index = 0;
+            for (var triangle : triangles) {
+                write(RgnTriangle.asSlice(output, index++), triangle);
+            }
+            requireSize(index, triangleCount);
+            return output;
+        }
+
+        MemorySegment moves(Arena call) {
+            return GroundWire.moves(call, moves, moveCount);
+        }
+    }
+
+    static MemorySegment moves(Arena call, List<Move> moves, int count) {
+        var output = RgnMove.allocateArray(count, call);
+        int index = 0;
+        for (var move : moves) {
+            write(RgnMove.asSlice(output, index++), move);
+        }
+        requireSize(index, count);
+        return output;
+    }
+
+    static void requireSize(long actual, long expected) {
+        if (actual != expected) {
+            throw new IllegalArgumentException("Ground input lists changed during open");
+        }
+    }
 
     static void write(MemorySegment output, Vec3 value) {
         RgnVec3.x(output, value.x());
@@ -131,6 +176,11 @@ final class GroundWire {
 
     static MemorySegment input(Arena arena, GroundRequest request) {
         var output = RgnGroundInput.allocate(arena);
+        writeInput(output, request);
+        return output;
+    }
+
+    static void writeInput(MemorySegment output, GroundRequest request) {
         var mesh = request.mesh();
         var settings = request.settings();
         var limits = request.limits();
@@ -179,7 +229,6 @@ final class GroundWire {
         RgnGroundInput.sequenceBytes(output, limits.sequenceBytes());
         RgnGroundInput.samplingBytes(output, limits.samplingBytes());
         RgnGroundInput.movementChoices(output, limits.movementChoices());
-        return output;
     }
 
     static Vec3 point(MemorySegment value) {

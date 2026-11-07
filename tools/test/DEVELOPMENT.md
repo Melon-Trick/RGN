@@ -600,6 +600,11 @@ Pour le raccord d'exécution T69, ajouter les cas
 `rgn.navigation-session-native` et `rgn.navigation-session-authority`
 du noyau. Dans le banc C, vérifier que la réparation conserve le
 reçu et le grant d'exécution, puis observer le freinage et l'arrivée.
+Pour T70, cibler `:rgn-java:testNative`, `:rgn-java:testGroundSessionJava`
+et `:rgn-java:testBindingPackage` sur Windows et Linux x64 avec jextract
+local. Le dernier rejoue aussi les régressions Ground et Volume depuis
+le paquet. Vérifier les révisions, les arènes de snapshots et le refus
+de fermeture lorsque le reçu d'une commande manque.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et
