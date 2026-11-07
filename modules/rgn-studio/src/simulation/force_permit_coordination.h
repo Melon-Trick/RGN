@@ -119,6 +119,54 @@ public:
     }
 
 private:
+    friend class ForceGroup;
+
+    ExecutionProblem verifyRegionalStop(const ForceHost& waiting,
+                                        const ForceHost& moving,
+                                        const MovementCommand& interrupt,
+                                        const MovementObservation& held,
+                                        const MovementObservation& observed,
+                                        MovementTrajectory& hold,
+                                        MovementTrajectory& brake,
+                                        const AvoidancePopulation& current,
+                                        double deadline,
+                                        WorkContext& context) const {
+        const ForcePermitSlot* passage = nullptr;
+        // O(P+E) charged checks for P slots and E active peer entries,
+        // O(1) scratch. A pair cannot replace another live dependency.
+        for (const auto& slot : slots_) {
+            if (!context.work.consume(1))
+                return failure(MovementStatus::workLimit);
+            const auto protectedUntil = slot.registration_.protectedUntil();
+            if (!protectedUntil)
+                continue;
+            if (slot.dependent_ == &moving) {
+                if (passage || !slot.regional_ || slot.peers_.size() != 1
+                    || &slot.peers_.front().host != &waiting
+                    || held.owner != slot.permit_->peers.front().execution
+                    || held.source != slot.peers_.front().source
+                    || !slot.registration_.matches(interrupt, observed)
+                    || deadline > *protectedUntil || !sameRegionalHold(slot, held))
+                    return failure(MovementStatus::stale);
+                passage = &slot;
+            } else {
+                if (slot.dependent_ == &waiting)
+                    return failure(MovementStatus::refused);
+                for (const auto& peer : slot.peers_) {
+                    if (!context.work.consume(1))
+                        return failure(MovementStatus::workLimit);
+                    if (&peer.host == &waiting || &peer.host == &moving)
+                        return failure(MovementStatus::refused);
+                }
+            }
+        }
+        const auto* source = current.source();
+        if (!passage || !source || source->observations().size() != 2
+            || source->description().frame != passage->permit_->frame)
+            return failure(MovementStatus::stale);
+        return verifyRegionalTraces(*passage, current, observed, held, brake, hold, context);
+    }
+
     ExecutionProblem admitImpl(const MovementCommand& command,
                                const MovementObservation& observation,
                                MovementTrajectory* trace,
@@ -195,18 +243,30 @@ private:
             || observed.time != dependent.time || trace.duration() != permit.duration
             || !peer.retainsRest(permit.duration))
             return failure(MovementStatus::stale);
-        const auto index = observations.front().observation.body.value == dependent.body.value
-                               ? std::size_t{0}
-                               : std::size_t{1};
         ForceMotion rest{observed.state.position, {}, {}, {}, 0};
         ForceTrajectory hold(rest, 0, permit.duration);
+        return verifyRegionalTraces(
+            slot, proof.population, dependent, observed, trace, hold, context);
+    }
+
+    static ExecutionProblem verifyRegionalTraces(const ForcePermitSlot& slot,
+                                                 const AvoidancePopulation& population,
+                                                 const MovementObservation& dependent,
+                                                 const MovementObservation& observed,
+                                                 MovementTrajectory& trace,
+                                                 MovementTrajectory& hold,
+                                                 WorkContext& context) noexcept {
+        const auto& proof = *slot.regional_;
+        const auto index = population.source()->observations().front().observation.body.value
+                                   == dependent.body.value
+                               ? std::size_t{0}
+                               : std::size_t{1};
         const CoordinatedTrace moving{index, dependent, trace, proof.trackingError},
-            waiting{1 - index, observed, hold, permit.peers.front().trackingError};
+            waiting{1 - index, observed, hold, slot.permit_->peers.front().trackingError};
         // Exactly two trace views, O(1) fixed metadata. The existing
         // continuous verifier charges subdivision and scratch to the grant.
         const std::array traces{index == 0 ? moving : waiting, index == 0 ? waiting : moving};
-        const auto checked =
-            verifyCoordinatedTraces(proof.population, traces, proof.limits, context);
+        const auto checked = verifyCoordinatedTraces(population, traces, proof.limits, context);
         return checked.status == MovementStatus::ready
                    ? ExecutionProblem{}
                    : ExecutionProblem{

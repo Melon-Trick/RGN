@@ -1840,8 +1840,8 @@ avec un maintien au repos et des callbacks sérialisés en lecture.
 Lorsque la préparation commune échoue, le conducteur règle
 ensemble les deux avances avec leurs observations courantes et
 leurs séquences. Le groupe vérifie les deux propriétaires avant
-de consommer les séquences. Les poses, les horloges, les versions
-physiques, les permis et les baux restent attachés aux hôtes.
+de consommer les séquences. Les poses, les horloges et les versions
+physiques restent identiques. Les permis et les baux restent actifs.
 Les refus sont conservés dans les caches ordinaires de reçus.
 Une répétition rend le résultat original et une réconciliation
 règle un reçu inconnu. Après le refus confirmé, les deux autorités
@@ -1867,6 +1867,44 @@ traversée reste à raccorder. [Commandes ciblées](../tools/test/DEVELOPMENT.md
 [Birrell et Nelson, identification de l'effet](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf) ·
 [Herlihy et Wing, publication groupée](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
 [Hönig et al., progression liée à l'état observé](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+<a id="studio-regional-pair-stop"></a>
+
+### Freinage physique du voyageur et maintien du pair — T33b
+
+Après le refus ordonné, le groupe prépare le frein du voyageur
+et le maintien du pair sur un intervalle physique commun. Les
+deux commandes peuvent avoir des temps locaux différents.
+Le groupe réutilise le calcul analytique du frein et le chemin
+de publication du groupe. La géométrie valide le balayage et
+le repos de chacun. Le vérificateur continu contrôle les deux
+traces avec la population complète à l'instant de l'arrêt et
+les marges de suivi du permis en cours. L'intervalle doit tenir
+dans la durée hôte autorisée et avant l'échéance du permis.
+
+Le repli exige un pair au repos dans le même repère et refuse
+une dépendance active extérieure à la paire. Avec une population
+périmée ou un balayage bloqué, il conserve les deux observations,
+reçus et protections. Le freinage valide applique une décélération
+finie et confirme le repos des deux corps au même temps. Quand
+le reçu du voyageur est inconnu, le bail régional reste engagé
+et le registre conserve le permis. Les reçus réconciliés
+confirment le repos et le voyageur rend son bail. Le règlement
+du registre après ces deux reçus et le raccord du conducteur
+restent ouverts.
+
+La préparation garde deux copies hôtes et deux vues analytiques,
+en O(1) temps et scratch hors vérification du monde et de la
+séparation. Le pas d'arrêt consomme 37 crédits hors préparation
+de la population et tient dans une arène plafonnée à 8 Kio.
+Les 14 tests ciblés passent sur Windows et Linux. Trois catégories
+passent sous ASan et UBSan. Le formatage est conforme et le
+contrôle de nommage couvre les trois fichiers C++ modifiés
+sans diagnostic. Les 293 fichiers non analysés sont hors
+du périmètre ciblé. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
+[Fraichard et Asama, possibilité physique d'arrêt](https://www.tandfonline.com/doi/abs/10.1163/1568553042674662) ·
+[Fox, Burgard et Thrun, admissibilité dynamique](https://rse-lab.cs.washington.edu/abstracts/colli-ieee.abstract.html) ·
+[Hönig et al., dépendances d'exécution](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ## Pilotage directionnel relatif à la caméra — T27a
 

@@ -70,6 +70,38 @@ freinage commun.
 [Herlihy et Wing, publication groupée](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
 [Hönig et al., progression liée à l'état observé](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P03 — Publier le freinage et le maintien sur le même intervalle
+
+Le groupe réutilise le freinage analytique et la publication de
+ses copies physiques. Il part des deux observations qui ont
+réglé les refus, même si les temps locaux des phases diffèrent.
+Le voyageur freine puis tient sa position et le pair garde son
+état pendant le même intervalle, borné par les réglages hôtes et
+l'échéance du permis. Le vérificateur commun contrôle les deux
+traces avec la population complète au départ du repli, les
+enveloppes conservatrices fournies par l'hôte et les marges du
+permis actif. Le monde vérifie aussi chaque balayage et le repos.
+
+Le groupe publie les états et les deux reçus seulement après
+avoir préparé les deux corps. Le permis reste enregistré après
+l'effet physique. Un reçu inconnu conserve le bail du voyageur
+et empêche de publier une autre commande. Un refus de preuve
+conserve les deux observations, les séquences et les protections.
+Le banc suppose le même repère, une couverture de deux corps,
+un voyageur en espace libre et un pair au repos. Une autre
+dépendance active touchant la paire est refusée. La préparation
+reste O(1) hors travail et scratch des vérificateurs.
+
+Écarter le prolongement nominal quand son balayage est refusé
+et l'arrêt instantané après une perte de preuve. La borne de
+temps du repli reste explicite et le changement de révision de
+la source exige une autre preuve. Le banc confirme le mouvement
+sous forces avant le raccord du conducteur Studio.
+[Fraichard et Asama, arrêt possible](https://www.tandfonline.com/doi/abs/10.1163/1568553042674662) ·
+[Fox, Burgard et Thrun, admissibilité dynamique](https://rse-lab.cs.washington.edu/abstracts/colli-ieee.abstract.html) ·
+[Hönig et al., dépendances physiques](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Herlihy et Wing, publication commune](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf)
+
 ### Critères de fin
 
 1. Un refus après le transfert et avec le voyageur en mouvement
@@ -83,11 +115,9 @@ freinage commun.
 
 ### Prochaine action
 
-Le règlement T33a passe ses 13 tests Windows et Linux et son
-cas ASan/UBSan. À partir des deux interruptions ordonnées, préparer les traces
-de freinage et de maintien avec les primitives de `ForceGroup::stopEarly`.
-Ce chemin exige actuellement un engagement nominal actif et
-les mêmes temps locaux de phase. Le repli régional a besoin du
-dernier état physique confirmé, de temps locaux distincts et de
-la protection du pair. Définir le règlement anticipé du permis
-sur preuve du repli et les crédits disponibles avant l'admission.
+Raccorder le freinage du banc au conducteur Studio. Définir le
+règlement anticipé du permis depuis les deux reçus confirmés.
+Réserver ses crédits et le scratch du repli avant l'admission.
+Vérifier le cas où un reçu reste inconnu après l'effet et celui
+où la preuve de repli est refusée. Le conducteur doit exposer
+ces issues sans simuler l'arrivée.

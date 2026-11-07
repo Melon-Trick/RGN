@@ -263,7 +263,8 @@ enum class CoordinatedPassage {
     stale,
     pairedRefusals,
     pairedUnknown,
-    pairedDecline
+    pairedDecline,
+    pairedStop
 };
 
 std::uint64_t pairedFrontier(std::optional<std::uint64_t> refusalBudget = {}) {
@@ -371,7 +372,8 @@ void coordinatedPassage(CoordinatedPassage scenario) {
     Fixture fixture(false, 1, &coordination);
     const bool paired = scenario == CoordinatedPassage::pairedRefusals
                         || scenario == CoordinatedPassage::pairedUnknown
-                        || scenario == CoordinatedPassage::pairedDecline;
+                        || scenario == CoordinatedPassage::pairedDecline
+                        || scenario == CoordinatedPassage::pairedStop;
     const MovementState peerSpawn{
         {3, 5, scenario == CoordinatedPassage::conflict ? 0. : 2.}, {}, {}, 0};
     SceneWorld peerWorld(
@@ -396,12 +398,12 @@ void coordinatedPassage(CoordinatedPassage scenario) {
     require(frontier.status == ExecutionReceiptStatus::applied
                 && fixture.host.snapshot().state == fixture.provider.anchors[1],
             "the dependent reaches the exact resting frontier under forces");
-    for (unsigned tick = 0; tick < phaseDuration / step; ++tick)
+    const bool braking = scenario == CoordinatedPassage::pairedStop;
+    const auto idleDuration = braking ? phaseDuration - step : phaseDuration;
+    for (unsigned tick = 0; tick < idleDuration / step; ++tick)
         peer.idleTick(step, fixture.context);
     const auto before = fixture.host.snapshot();
-    require(peer.snapshot().time == before.time && peer.snapshot().state == peerSpawn,
-            "peer holds physically until the regional frontier");
-    const auto holdDuration = paired ? phaseDuration : 2 * phaseDuration;
+    const auto holdDuration = paired && !braking ? phaseDuration : 2 * phaseDuration;
     const auto prepared = prepareMovement(*fixture.model,
                                           {peerSpawn, peerSpawn, peerBody, holdDuration},
                                           peerWorld,
@@ -433,6 +435,10 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                 "hold ends with its own confirmed receipt");
     };
     nextPeer();
+    if (braking)
+        nextPeer();
+    require(peer.snapshot().time == before.time && peer.snapshot().state == peerSpawn,
+            "peer holds physically until the regional frontier");
     const auto held = holding.engagement();
     require(held.has_value(), "the peer hold has a confirmed engagement");
     const auto makeNeighbor = [&](const MovementObservation& observation) {
@@ -442,23 +448,28 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                                    NeighborKnowledge::linearVelocity,
                                    {}};
     };
-    const std::array observations{makeNeighbor(before), makeNeighbor(peer.snapshot())};
-    const auto source = NeighborPopulationBuilder()
-                            .observations(observations)
-                            .build({populationRevision,
-                                    frame,
-                                    before.time,
-                                    before.time,
-                                    Aabb::fromCorners({-32, -32, -32}, {32, 32, 32})},
-                                   {2, 2, bytes},
-                                   fixture.physics,
-                                   fixture.memory);
-    require(source.status == NeighborStatus::ready,
-            "snapshot includes both complete body envelopes");
-    const auto population =
-        AvoidancePopulation::prepare(source.source,
-                                     {phaseDuration, 8, .25, .125, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
-                                     fixture.physics);
+    const auto populationAt = [&](SourceRevision revision,
+                                  const MovementObservation& mover,
+                                  const MovementObservation& waiting) {
+        const std::array observations{makeNeighbor(mover), makeNeighbor(waiting)};
+        const auto source = NeighborPopulationBuilder()
+                                .observations(observations)
+                                .build({revision,
+                                        frame,
+                                        mover.time,
+                                        mover.time,
+                                        Aabb::fromCorners({-32, -32, -32}, {32, 32, 32})},
+                                       {2, 2, bytes},
+                                       fixture.physics,
+                                       fixture.memory);
+        require(source.status == NeighborStatus::ready,
+                "snapshot includes both complete body envelopes");
+        return AvoidancePopulation::prepare(
+            source.source,
+            {phaseDuration, 8, .25, .125, {0, 1, 0}, 1e-10, 1e-5, 1e-9},
+            fixture.physics);
+    };
+    const auto population = populationAt(populationRevision, before, peer.snapshot());
     require(population.population.has_value(), "bounded volume snapshot");
     const auto peerObserved = peer.snapshot();
     const std::array proofs{MovementPhasePeer{
@@ -558,7 +569,9 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                         && slots.front().state() == CoordinationPermitState::committed,
                     "refused pair keeps both observations, receipts and peer protection");
             };
-            if (scenario == CoordinatedPassage::pairedDecline && tick == 1) {
+            if ((scenario == CoordinatedPassage::pairedDecline
+                 || scenario == CoordinatedPassage::pairedStop)
+                && tick == 1) {
                 require(advance.before().state.velocity != Vec3{},
                         "the refused step follows a confirmed moving step");
                 WorkBudget exhausted(0);
@@ -611,6 +624,88 @@ void coordinatedPassage(CoordinatedPassage scenario) {
                             && movingStop.command->sequence() == advance.sequence() + 1
                             && movingStop.command->coordination() == proofRevision,
                         "both owners can issue the next ordered interruption");
+                if (braking) {
+                    require(peerStop.command->begin() != movingStop.command->begin(),
+                            "the common stop starts at distinct local phase clocks");
+                    const auto movingBefore = fixture.host.snapshot();
+                    const auto heldBefore = peer.snapshot();
+                    const auto current =
+                        populationAt({populationRevision.identity, 2}, movingBefore, heldBefore);
+                    require(bool(current.population),
+                            "prepare a fresh population at the stop clock");
+                    alignas(ForceHost) std::array<std::byte, 8192> stopScratch;
+                    WorkBudget fallback(5000);
+                    const auto stop = [&](const AvoidancePopulation& source) {
+                        return ForceGroup::stopRegionalPair(peer,
+                                                            *peerStop.command,
+                                                            fixture.host,
+                                                            *movingStop.command,
+                                                            coordination,
+                                                            source,
+                                                            step,
+                                                            stopScratch,
+                                                            fallback);
+                    };
+                    const auto stillOwned = [&] {
+                        require(force_detail::sameObservation(fixture.host.snapshot(), movingBefore)
+                                    && force_detail::sameObservation(peer.snapshot(), heldBefore)
+                                    && coordination.protectUntil(peer.snapshot())
+                                    && fixture.host.latestReceipt()->sequence == advance.sequence()
+                                    && peer.latestReceipt()->sequence == hold.command->sequence(),
+                                "refused braking retains both poses, receipts and protection");
+                    };
+                    require(stop(*population.population).movement == MovementStatus::stale,
+                            "the snapshot from admission is stale at the stop clock");
+                    stillOwned();
+                    fixture.world.physics.obstacles.push_back(makeNeighbor(movingBefore).envelope);
+                    const auto blocked = stop(*current.population);
+                    require(blocked.movement == MovementStatus::refused
+                                && blocked.refusal == MovementRefusal::collision,
+                            "refuse a braking sweep covered by a new obstacle");
+                    stillOwned();
+                    fixture.world.physics.obstacles.clear();
+                    const auto workBefore = fallback.used();
+                    require(stop(*current.population).issue == ExecutionIssue::none,
+                            "apply the proved braking and hold as one physical step");
+                    const auto stopWork = fallback.used() - workBefore;
+                    const auto movingAfter = fixture.host.snapshot();
+                    const auto heldAfter = peer.snapshot();
+                    require(movingAfter.time == heldAfter.time
+                                && movingAfter.time == movingBefore.time + step
+                                && !movingAfter.owner && !heldAfter.owner
+                                && movingAfter.state.velocity == Vec3{}
+                                && movingAfter.state.position.x > movingBefore.state.position.x
+                                && movingAfter.state.position
+                                       != fixture.provider.anchors.back().position
+                                && heldAfter.state == heldBefore.state,
+                            "confirm finite braking displacement and a stationary peer");
+                    require(fixture.execution
+                                        ->acknowledge({owner,
+                                                       movingStop.command->sequence(),
+                                                       ExecutionReceiptStatus::unknown})
+                                        .event
+                                    == ExecutionEvent::awaitingReceipt
+                                && fixture.execution->regionalResidentBytes() > 0
+                                && coordination.protectUntil(heldAfter),
+                            "an unknown stop keeps the regional lease and the protection");
+                    const auto stoppedPeer =
+                        peer.reconcile(peerOwner, peerStop.command->sequence(), fixture.context);
+                    const auto stoppedMover = fixture.host.reconcile(
+                        owner, movingStop.command->sequence(), fixture.context);
+                    require(holding.acknowledge(stoppedPeer).event == ExecutionEvent::interrupted
+                                && fixture.execution->acknowledge(stoppedMover).event
+                                       == ExecutionEvent::interrupted
+                                && fixture.execution->regionalResidentBytes() == 0,
+                            "confirm both stopped authorities using their actual cached receipts");
+                    require(
+                        stop(*current.population).issue == ExecutionIssue::staleObservation
+                            && force_detail::sameObservation(fixture.host.snapshot(), movingAfter)
+                            && force_detail::sameObservation(peer.snapshot(), heldAfter),
+                        "a stop replay cannot apply another effect");
+                    std::printf("force-regional-paired-stop work=%llu scratch_cap=%zu\n",
+                                static_cast<unsigned long long>(stopWork),
+                                stopScratch.size());
+                }
                 return;
             }
             if (scenario == CoordinatedPassage::pairedRefusals && advance.final()) {
@@ -1045,6 +1140,8 @@ int main(int argc, char** argv) {
             restart();
         else if (name == "paired-decline")
             coordinatedPassage(CoordinatedPassage::pairedDecline);
+        else if (name == "paired-stop")
+            coordinatedPassage(CoordinatedPassage::pairedStop);
         else if (name == "passage-order") {
             serializedPassage(rgn::studio::RegionalPassageDelivery::normal);
             serializedPassage(rgn::studio::RegionalPassageDelivery::normal, true);

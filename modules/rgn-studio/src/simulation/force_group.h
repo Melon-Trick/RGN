@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "force_host.h"
+#include "force_permit_coordination.h"
 #include <rgn/motion/coordination.h>
 #include <array>
 #include <type_traits>
@@ -157,6 +158,109 @@ public:
 
     static constexpr std::size_t regionalStagingBytes() noexcept {
         return 2 * sizeof(ForceHost);
+    }
+
+    // The host supplies a complete current population with its conservative
+    // body envelopes. The committed permit stays live until joint receipt
+    // settlement, including when delivery of one applied stop is unknown.
+    static ExecutionProblem stopRegionalPair(ForceHost& waiting,
+                                             const MovementCommand& hold,
+                                             ForceHost& moving,
+                                             const MovementCommand& travel,
+                                             ForcePermitCoordination& coordination,
+                                             const AvoidancePopulation& population,
+                                             double duration,
+                                             std::span<std::byte> scratch,
+                                             WorkBudget& work) {
+        if (!regionalPair(waiting, moving) || moving.coordination_ != &coordination
+            || hold.coordination() || !travel.coordination())
+            return unsupported();
+        const std::array hosts{&waiting, &moving};
+        const std::array commands{&hold, &travel};
+        const std::array before{waiting.snapshot(), moving.snapshot()};
+        const auto clock = before.front().time;
+        const auto deadline = clock + duration;
+        if (!std::isfinite(deadline) || !(duration > 0) || deadline - clock != duration
+            || before[0].time != before[1].time)
+            return failure(MovementStatus::numericRange);
+        const auto current = [&](std::size_t index) {
+            if (!work.consume(1))
+                return failure(MovementStatus::workLimit);
+            const auto& host = *hosts[index];
+            const auto& command = *commands[index];
+            const auto& state = host.state_;
+            if (!host.regionalAvailable() || command.kind() != MovementCommandKind::interrupt
+                || duration > host.regional_->maximumBrakeDuration)
+                return unsupported();
+            if (state.stop || state.brake || !state.active
+                || !force_detail::sameObservation(before[index], host.snapshot())
+                || !force_detail::sameObservation(command.before(), before[index])
+                || before[index].owner != command.execution()
+                || command.coordination() != state.active->coordination() || !state.receipt
+                || state.receipt->execution != command.execution()
+                || state.receipt->sequence != state.lastSequence
+                || state.lastSequence == std::numeric_limits<std::uint64_t>::max()
+                || command.sequence() != state.lastSequence + 1
+                || state.receipt->status != ExecutionReceiptStatus::declined)
+                return ExecutionProblem{ExecutionIssue::staleObservation};
+            if (state.version >= std::numeric_limits<std::uint64_t>::max() - 1)
+                return failure(MovementStatus::numericRange);
+            return ExecutionProblem{};
+        };
+        std::pmr::monotonic_buffer_resource memory(
+            scratch.data(), scratch.size(), std::pmr::null_memory_resource());
+        WorkContext context{work, memory};
+        try {
+            // Two state copies and two analytic trace views, O(1) staging
+            // space and work, excluding charged world and separation checks.
+            // Both complete traces are applied only to the private copies.
+            std::pmr::vector<ForceHost> staged(&memory);
+            staged.reserve(hosts.size());
+            for (std::size_t i = 0; i < hosts.size(); ++i) {
+                if (const auto problem = current(i); problem.issue != ExecutionIssue::none)
+                    return problem;
+                auto& shadow = staged.emplace_back(*hosts[i]);
+                if (const auto problem = prepareMixedBrake(shadow, before[i], duration, context);
+                    problem.issue != ExecutionIssue::none)
+                    return problem;
+            }
+            const auto& held = *staged[0].state_.brake;
+            const auto& brake = *staged[1].state_.brake;
+            ForceStop::Window holdPath(held.motion, held.duration, 0, duration, duration);
+            ForceStop::Window brakePath(brake.motion, brake.duration, 0, duration, duration);
+            if (const auto proof = coordination.verifyRegionalStop(waiting,
+                                                                   moving,
+                                                                   travel,
+                                                                   before[0],
+                                                                   before[1],
+                                                                   holdPath,
+                                                                   brakePath,
+                                                                   population,
+                                                                   deadline,
+                                                                   context);
+                proof.issue != ExecutionIssue::none)
+                return proof;
+            if (const auto stopped =
+                    stageStopTrace(staged[0], hold, holdPath, held.force, deadline, true, context);
+                stopped.issue != ExecutionIssue::none)
+                return stopped;
+            if (const auto stopped = stageStopTrace(
+                    staged[1], travel, brakePath, brake.force, deadline, true, context);
+                stopped.issue != ExecutionIssue::none)
+                return stopped;
+            if (staged[0].state_.body != before[0].state)
+                return {ExecutionIssue::deviation};
+            for (std::size_t i = 0; i < hosts.size(); ++i)
+                if (const auto problem = current(i); problem.issue != ExecutionIssue::none)
+                    return problem;
+            for (std::size_t i = 0; i < hosts.size(); ++i)
+                publish(*hosts[i], staged[i]);
+            return {};
+        } catch (const std::bad_alloc&) {
+            return failure(MovementStatus::memoryLimit);
+        } catch (...) {
+            return failure(MovementStatus::callbackFailure);
+        }
     }
 
     // The caller abandons the two uncommitted commands after a refused

@@ -176,7 +176,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.studio-force-regional PRIVATE rgn_studio_model)
     foreach(category handoff revoked brake-refusal drift restart coordinated coordinated-unknown
                      coordinated-refusals passage-order passage-unknown passage-revoked passage-quota
-                     paired-refusals paired-unknown paired-frontier paired-decline)
+                     paired-refusals paired-unknown paired-frontier paired-decline paired-stop)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()
