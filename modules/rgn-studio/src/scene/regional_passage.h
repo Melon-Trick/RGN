@@ -13,6 +13,8 @@ struct RegionalPassageSettings {
     double phaseDuration, physicalStep, maximumBrakeDuration;
     std::size_t maximumWindowBytes, maximumJointBytes;
     std::uint64_t fallbackWork;
+    std::size_t passages, faultPassage;
+    Vec3 passageStride;
 };
 PreviewDefinition regionalPassagePreview();
 RegionalPassageSettings regionalPassageSettings() noexcept;

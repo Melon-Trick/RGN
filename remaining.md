@@ -520,7 +520,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [repli Studio T33c](docs/studio.md#studio-regional-pair-fallback)
   règle le permis après les deux reçus et mesure le travail depuis
   le refus nominal. L'admission de plusieurs passages à cette échelle
-  et les objectifs de production restent ouverts.
+  et les objectifs de production restent ouverts. Le
+  [premier corpus T34a](docs/studio.md#studio-regional-course)
+  enchaîne deux puis huit passages sur un Volume Studio partagé,
+  avec résidence des fenêtres stable et résumés séparés.
+  Le raccord du détail natif chargé et partagé reste dans T34.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

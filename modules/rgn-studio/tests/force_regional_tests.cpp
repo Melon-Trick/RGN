@@ -976,6 +976,133 @@ void passageFallback(bool blocked) {
                 report.observations[1].time);
 }
 
+struct CourseMetrics {
+    std::size_t windows, summary, scratch;
+    std::uint64_t navigation, physical;
+};
+
+CourseMetrics regionalCourse(std::size_t passages,
+                             rgn::studio::RegionalPassageDelivery delivery,
+                             bool quota = false) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto demo = regionalPassageSettings();
+    demo.lanes = {RegionalPassageLane{{2, 4, 3}, {4, 4, 3}, {10, 4, 8}},
+                  RegionalPassageLane{{2, 4, 8}, {4, 4, 8}, {10, 4, 3}}};
+    demo.passages = passages;
+    demo.passageStride = {8, 0, 0};
+    demo.faultPassage = 1;
+    if (quota)
+        demo.maximumJointBytes = 600; // Holds one route, below the pair's required windows.
+    auto definition = regionalPassagePreview();
+    definition.localBounds =
+        *Aabb::fromCorners({0, 2, 0}, {4 + demo.passageStride.x * passages, 6, 13});
+    definition.spawn = demo.lanes.front().spawn;
+    definition.goal = demo.lanes.front().goal;
+    const PreviewScene scene(std::move(definition), {ground, volume}, {1, 1}, memory);
+    auto coordination = defaultCoordinationSettings();
+    coordination.population.horizon = demo.phaseDuration;
+    RegionalPassage course(scene, demo, coordination, delivery, memory);
+    bool pending = false, yieldedPlanning = false;
+    const auto frameLimit = 4 * demo.phaseDuration * passages / demo.physicalStep + 16;
+    for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        course.frame(demo.physicalStep);
+        const auto report = course.passageReport();
+        if (report.phase == JourneyPhase::planning) {
+            require(report.observations[0].time == 0 && report.transfers == 0,
+                    "yielding the static query cannot apply a physical prefix");
+            yieldedPlanning = true;
+        }
+        require(report.observations[0].time == report.observations[1].time
+                    && report.residentBytes <= demo.maximumJointBytes,
+                "bounded passage windows and one clock throughout the course");
+        if (report.lastTransfer == ExecutionReceiptStatus::unknown) {
+            require(report.completedPassages == demo.faultPassage && report.protectedHold
+                        && report.residentBytes == report.peakResidentBytes && !course.finished(),
+                    "a later unknown transfer retains the new windows and the confirmed prefix");
+            pending = true;
+        }
+        if (course.finished() || report.phase == JourneyPhase::failed)
+            break;
+    }
+    const auto report = course.passageReport();
+    require(yieldedPlanning, "the distant itinerary retains its query across bounded slices");
+    if (quota) {
+        require(report.phase == JourneyPhase::failed
+                    && report.problem.movement == MovementStatus::memoryLimit
+                    && report.residentBytes == 0
+                    && report.peakResidentBytes <= demo.maximumJointBytes
+                    && report.completedPassages == 0 && report.transfers == 0
+                    && !report.observations[0].owner && !report.observations[1].owner,
+                "refuse the pair under the same cap and release the prepared route");
+        return {report.peakResidentBytes,
+                report.routeBytes,
+                report.transactionBytes,
+                report.navigationWork,
+                report.physicalWork};
+    }
+    if (!course.finished())
+        std::fprintf(
+            stderr,
+            "course phase=%u issue=%u movement=%u completed=%zu transfers=%zu time=%g nav=%llu resident=%zu\n",
+            static_cast<unsigned>(report.phase),
+            static_cast<unsigned>(report.problem.issue),
+            static_cast<unsigned>(report.problem.movement),
+            report.completedPassages,
+            report.transfers,
+            report.observations[0].time,
+            static_cast<unsigned long long>(report.navigationWork),
+            report.residentBytes);
+    require(course.finished() && report.residentBytes == 0 && !report.protectedHold,
+            "finish the course and return all physical windows");
+    if (delivery == RegionalPassageDelivery::exhaustDuringPassage) {
+        require(report.phase == JourneyPhase::stopped
+                    && report.completedPassages == demo.faultPassage
+                    && report.transfers > 2 * demo.faultPassage && !report.arrivals[0]
+                    && !report.arrivals[1] && report.fallbackWork > 0
+                    && report.fallbackWork <= demo.fallbackWork,
+                "a confirmed prefix survives a later physical fallback");
+    } else {
+        for (std::size_t member = 0; member < demo.lanes.size(); ++member) {
+            const auto& lane = demo.lanes[(member + passages - 1) % demo.lanes.size()];
+            require(report.arrivals[member]
+                        && report.observations[member].state.position
+                               == lane.goal
+                                      + demo.passageStride * static_cast<double>(passages - 1),
+                    "observe each distant destination after all coordinated passages");
+        }
+        require(report.completedPassages == passages && report.transfers == 2 * passages
+                    && pending == (delivery == RegionalPassageDelivery::unknownOnce),
+                "resolve every pass, including the delayed receipt");
+    }
+    return {report.peakResidentBytes,
+            report.routeBytes,
+            report.transactionBytes,
+            report.navigationWork,
+            report.physicalWork};
+}
+
+void compareCourses() {
+    using rgn::studio::RegionalPassageDelivery;
+    const auto shortCourse = regionalCourse(2, RegionalPassageDelivery::normal);
+    const auto longCourse = regionalCourse(8, RegionalPassageDelivery::unknownOnce);
+    require(shortCourse.windows == longCourse.windows && shortCourse.scratch == longCourse.scratch
+                && shortCourse.summary < longCourse.summary
+                && shortCourse.navigation < longCourse.navigation
+                && shortCourse.physical < longCourse.physical,
+            "only summary storage and cumulative work grow with route length");
+    for (const auto result : {shortCourse, longCourse})
+        std::printf(
+            "force-regional-course windows=%zu summary=%zu scratch_cap=%zu nav=%llu host=%llu\n",
+            result.windows,
+            result.summary,
+            result.scratch,
+            static_cast<unsigned long long>(result.navigation),
+            static_cast<unsigned long long>(result.physical));
+}
+
 void handoff() {
     for (const bool supported : {true, false}) {
         Fixture fixture(supported);
@@ -1213,7 +1340,14 @@ int main(int argc, char** argv) {
             passageFallback(false);
         else if (name == "passage-fallback-refused")
             passageFallback(true);
-        else if (name == "passage-order") {
+        else if (name == "course-residence")
+            compareCourses();
+        else if (name == "course-fallback")
+            (void)regionalCourse(4, rgn::studio::RegionalPassageDelivery::exhaustDuringPassage);
+        else if (name == "course-quota") {
+            (void)regionalCourse(2, rgn::studio::RegionalPassageDelivery::normal, true);
+            (void)regionalCourse(8, rgn::studio::RegionalPassageDelivery::normal, true);
+        } else if (name == "passage-order") {
             serializedPassage(rgn::studio::RegionalPassageDelivery::normal);
             serializedPassage(rgn::studio::RegionalPassageDelivery::normal, true);
         } else if (name == "passage-unknown")

@@ -427,6 +427,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         if (passage->order[0] && passage->order[1])
             ImGui::Text("Ordre | %s puis %s", label(*passage->order[0]), label(*passage->order[1]));
         ImGui::Text("Transferts confirmes | %zu", passage->transfers);
+        ImGui::Text("Passages confirmes | %zu", passage->completedPassages);
         ImGui::Text("Maintien protege | %s", passage->protectedHold ? "actif" : "libre");
         ImGui::Text("Recus inconnus | %zu", passage->unknownReceipts);
         if (passage->lastTransfer)
@@ -440,6 +441,9 @@ ViewCommand Workspace::draw(const Frame& frame) {
                 ImGui::Text("Arrivee %s | %.3f s", label(member), *passage->arrivals[member]);
         ImGui::Text(
             "Fenetre(s) | %zu octets, pic %zu", passage->residentBytes, passage->peakResidentBytes);
+        ImGui::Text("Itineraires | %zu octets, transaction | %zu",
+                    passage->routeBytes,
+                    passage->transactionBytes);
     }
     if (const auto& coordination = report.coordination; coordination && motion.companion) {
         const auto& other = *motion.companion;

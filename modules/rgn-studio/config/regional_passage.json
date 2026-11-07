@@ -10,6 +10,9 @@
   "physicalStep": 0.125,
   "maximumBrakeDuration": 1,
   "fallbackWork": 256,
+  "passages": 1,
+  "faultPassage": 0,
+  "passageStride": [0, 0, 0],
   "maximumWindowBytes": 65536,
   "maximumJointBytes": 131072
 }

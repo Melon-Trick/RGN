@@ -42,6 +42,66 @@ fixent pas à elles seules les objectifs de production.
 [Li et al., horizon glissant](https://arxiv.org/abs/2005.07371) ·
 [Hönig et al., progression et dépendances d'exécution](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+### P02 — Réutiliser le conducteur sur une route de passages
+
+Le conducteur conserve pour chaque corps une topologie de
+départ à destination et le chemin abstrait copié par le
+registre statique. Chaque lien est résolu par
+`resolveRegionalStep` avant le chargement d'une fenêtre.
+Les fenêtres de deux phases du passage courant reprennent
+le builder et la validation hôte. Après les deux créneaux
+confirmés, les exécutions et candidats précédents sont
+retirés avant de préparer le passage suivant.
+
+Les identités de fenêtre sont distinctes dans l'itinéraire.
+Les permis et autorités gardent leurs identités de rôle et
+avancent leurs versions à chaque passage. Les budgets du
+trajet restent cumulatifs. Le calendrier repart à l'heure
+observée et sa version suit le passage. L'épisode suivant
+ne peut commencer qu'au même état canonique pour les deux
+corps, sans propriétaire physique résiduel.
+
+Pour R passages, le graphe déclaré se calcule en O(1) par
+lookup et sans géométrie. Les deux chemins copiés prennent
+O(R) mémoire sous les limites de sortie du profil. Le
+détail de quatre fenêtres et les deux candidats par corps
+restent en O(1), sous le même plafond physique. L'arène de
+transaction est réutilisée. Le banc s'appuie sur un seul
+Volume Studio partagé déjà résident et des sources d'ancres
+régionales chargées à la demande. Il ne mesure pas le
+chargement de plusieurs maillages ou volumes natifs.
+
+Écarter la préparation de tous les mouvements distants et
+la réutilisation silencieuse des anciens permis. Le motif
+du banc est un entrecroisement de deux voies translaté à
+chaque passage. Les raccords entre passages sont exacts
+et explicitement validés dans les réglages.
+[Silver, fenêtre dynamique](https://ocs.aaai.org/Papers/AIIDE/2005/AIIDE05-020.pdf) ·
+[Li et al., résolution sur horizon](https://arxiv.org/abs/2005.07371) ·
+[Hönig et al., exécution liée aux observations](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+### P03 — Garder les requêtes et leurs dépendances vivantes
+
+La recherche distante peut dépasser une tranche d'expansions.
+Chaque corps garde sa requête sous les mêmes limites jusqu'au
+résultat terminal, puis copie le résumé et libère les records.
+Une tranche encore en cours laisse le planning actif à temps
+physique nul. Elle n'autorise aucun préfixe et ne renouvelle
+aucun grant. La topologie vit dans le propriétaire du corps
+et le fournisseur emprunte la configuration possédée du
+parcours. Leurs références restent valides après le constructeur.
+
+Le premier corpus compose deux puis huit passages dans le
+Volume commun. Il isole résumé et fenêtres, un reçu inconnu
+au deuxième passage, un quota physique insuffisant et le
+repli depuis ce deuxième passage. Le chargement de détail
+natif partagé de T29 garde sa qualification séparée. Le
+raccord de ses baux aux passages successifs reste nécessaire
+avant de conclure la qualification combinée.
+[C++, durée de vie des objets](https://eel.is/c++draft/basic.life) ·
+[Silver, calcul réparti le long du trajet](https://ocs.aaai.org/Papers/AIIDE/2005/AIIDE05-020.pdf) ·
+[Li et al., horizon glissant](https://arxiv.org/abs/2005.07371)
+
 ### Critères de fin
 
 1. Deux corps franchissent plusieurs passages depuis des routes
@@ -55,7 +115,9 @@ fixent pas à elles seules les objectifs de production.
 
 ### Prochaine action
 
-Identifier le point commun entre le fournisseur à bail du
-banc T29 et le conducteur du passage Studio. Composer le
-premier trajet à plusieurs passages avec les autorités et
-quotas existants.
+Le [premier corpus](docs/studio.md#studio-regional-course) est
+qualifié sous les limites documentées. Raccorder maintenant
+les baux de détail natif partagé de T29. Mesurer
+le pic combiné et le comportement sous pression sans
+assimiler le Volume partagé déjà résident à un streaming
+physique complet.

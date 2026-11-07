@@ -1240,6 +1240,14 @@ Sous ASan/UBSan, cibler `paired-stop`, `passage-fallback` et
 À 41 frames, le reçu reste volontairement inconnu et le code de sortie
 vaut 1. À 48 frames, les deux reçus sont réglés et l'arrêt est confirmé.
 
+Pour T34a, reconstruire le modèle Studio et cibler
+`^rgn[.]studio-(force-regional-|coordinated-(crossing|interruption|controls)$|settings$|help$)`.
+Rejouer `course-residence`, `course-fallback`, `course-quota` et
+`passage-fallback` sous ASan/UBSan avec
+`rgn.studio-force_regional-sanitized`. La résidence native reste
+une régression séparée sous `^rgn[.]native-regional-shared-`,
+avec `rgn.native-regional-contracts`.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

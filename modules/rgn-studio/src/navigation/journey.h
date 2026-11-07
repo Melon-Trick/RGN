@@ -203,6 +203,7 @@ struct RegionalPassageInspection {
     bool protectedHold;
     std::optional<ExecutionReceiptStatus> lastStop;
     std::uint64_t fallbackWork;
+    std::size_t completedPassages, routeBytes, transactionBytes;
 };
 struct JourneyReport {
     JourneyPhase phase;

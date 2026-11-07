@@ -1953,6 +1953,69 @@ paire et la reprise d'un itinéraire restent au backlog.
 [Herlihy et Wing, publication commune](https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf) ·
 [Hönig et al., progression liée aux observations](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
+<a id="studio-regional-course"></a>
+
+### Itinéraires de passages coordonnés successifs — T34a
+
+Le conducteur conserve un itinéraire abstrait par corps, choisi
+par le registre statique, et résout chaque lien avec
+`resolveRegionalStep`. La recherche garde sa requête entre les
+tranches d'expansions, sous le même grant cumulatif, jusqu'au
+résultat terminal. La topologie et la configuration empruntées
+vivent dans le propriétaire du parcours. Le planning ne fait
+avancer aucun corps pendant ces tranches.
+
+Le passage courant prépare quatre fenêtres au plus. Les
+sources d'ancres sont chargées à la demande et les deux
+transferts reprennent le calendrier et l'hôte de forces
+existants. Après les reçus des deux arrivées intermédiaires,
+les exécutions et candidats sont retirés avant le passage
+suivant. Les fenêtres ont des identités distinctes dans la
+route, et les versions des permis et propriétaires progressent.
+Les plafonds de mémoire et les budgets du trajet sont conservés.
+Le calendrier suivant part de l'heure réellement observée.
+
+Le corpus entrecroise deux voies et translate le motif à chaque
+passage. Les réglages vérifient les raccords canoniques entre
+motifs. Le graphe déclaré fait un calcul O(1) par lookup, sans
+charger de géométrie. Les deux résumés copiés occupent O(R)
+octets pour R passages, sous les plafonds du profil. Les fenêtres,
+les quatre candidats et les vues de rendu courantes restent O(1).
+Le scratch de transaction est une arène réutilisée sous plafond.
+
+| Passages | Pic des fenêtres (o) | Résumés des deux routes (o) | Plafond de transaction (o) | Crédits navigation | Crédits hôte |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 960 | 320 | 131 072 | 5 040 | 6 330 |
+| 8, avec un reçu retardé | 960 | 1 088 | 131 072 | 20 130 | 25 279 |
+
+Le reçu inconnu du deuxième passage conserve le préfixe
+confirmé et les nouvelles fenêtres jusqu'à réconciliation.
+Le plafond de 600 octets du banc refuse le départ à deux
+corps pour les deux longueurs et rend les fenêtres préparées.
+Un repli depuis le deuxième passage confirme un arrêt physique
+en conservant le préfixe, sans annoncer la destination finale.
+
+La scène partage un Volume Studio déjà résident. Ces compteurs
+mesurent les sources d'ancres et la préparation du passage,
+hors scène, RSS, records temporaires de recherche et allocateur.
+Le plafond de transaction ne mesure pas son pic utilisé.
+Le chargement de maillages ou volumes natifs partagés garde
+sa qualification T29 séparée. Son raccord à ces passages
+successifs reste dans T34.
+
+Les 27 tests Studio et les trois régressions de résidence
+native passent sur Windows et Linux. Les quatre catégories
+ciblées passent sous ASan et UBSan. Le scénario d'un seul
+passage arrive toujours à 8 et 16 secondes dans les fenêtres
+D3D11 et Xvfb. Le formatage est conforme. Les trois unités
+de traduction auditées couvrent les cinq fichiers C++ modifiés
+sans diagnostic de nommage. Les 288 autres fichiers non
+analysés sont hors périmètre. [Commandes ciblées](../tools/test/DEVELOPMENT.md).
+
+[Silver, calcul sous horizon](https://ocs.aaai.org/Papers/AIIDE/2005/AIIDE05-020.pdf) ·
+[Li et al., fenêtre glissante](https://arxiv.org/abs/2005.07371) ·
+[Hönig et al., progression observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
 ## Pilotage directionnel relatif à la caméra — T27a
 
 Pour U23, `PlanarPlayerInput` prend la direction monde et la vue
