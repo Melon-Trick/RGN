@@ -82,7 +82,7 @@ sourceSets.main {
     java.srcDir(generateFfm)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java",
+val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/VolumeContract.java")
 sourceSets.test {
     java.exclude(contractSources)

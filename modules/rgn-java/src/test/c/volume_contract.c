@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -129,23 +130,29 @@ static int equalState(RgnState left, RgnState right) {
            && left.hostState == right.hostState && left.hasSupport == right.hasSupport;
 }
 
-static void journey(int detour) {
-    Host host = {.solid = detour};
+static RgnPlan* prepare(Host* host, RgnPlanReport* report) {
     RgnPlan* plan = NULL;
-    RgnPlanReport report;
-    RgnStatus status = open(&fixture, &host, &plan, &report);
-    require(plan != NULL && host.classifications != 0, "plan retains built tree");
-    const uint64_t classified = host.classifications;
+    RgnStatus status = open(&fixture, host, &plan, report);
+    require(plan != NULL && host->classifications != 0, "plan retains built tree");
+    const uint64_t classified = host->classifications;
     for (int tick = 0; status == rgnPlanning && tick < 128; ++tick)
-        status = rgnPlanAdvance(plan, 32, &report);
+        status = rgnPlanAdvance(plan, 32, report);
     if (status != rgnReady)
         fprintf(stderr,
                 "detour=%d status=%u work=%llu\n",
-                detour,
+                host->solid,
                 status,
-                (unsigned long long)report.work);
-    require(status == rgnReady && host.classifications == classified && host.validations > 0,
+                (unsigned long long)report->work);
+    require(status == rgnReady && host->classifications == classified && host->validations > 0,
             "advance uses owned tree and retained validator");
+    return plan;
+}
+
+static void journey(int detour) {
+    Host host = {.solid = detour};
+    RgnPlanReport report;
+    RgnPlan* plan = prepare(&host, &report);
+    const uint64_t classified = host.classifications;
     require(detour ? report.phases > 1 : report.phases == 1, "direct or multi-phase detour");
     RgnState previous = fixture.initial;
     RgnPhase phase;
@@ -182,6 +189,240 @@ static void rejected(RgnVolumeInput input, Host host, RgnStatus expected) {
         require(rgnPlanDestroy(plan) == rgnReady, "failed advance leaves a destroyable plan");
 }
 
+static const RgnRevision execution = {5, 1};
+static const double tickStep = .125;
+static const uint64_t referenceWork = 16;
+
+typedef struct Driver {
+    RgnObservation observed;
+    uint64_t lastEffect;
+} Driver;
+
+static Driver driver(void) {
+    return (Driver){
+        {.source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1}, 0};
+}
+
+static int equalRevision(RgnRevision left, RgnRevision right) {
+    return left.identity == right.identity && left.revision == right.revision;
+}
+
+static int near(RgnVec3 left, RgnVec3 right, double tolerance) {
+    return fabs(left.x - right.x) <= tolerance && fabs(left.y - right.y) <= tolerance
+           && fabs(left.z - right.z) <= tolerance;
+}
+
+static RgnVec3 add(RgnVec3 left, RgnVec3 right) {
+    return (RgnVec3){left.x + right.x, left.y + right.y, left.z + right.z};
+}
+
+static RgnVec3 scale(RgnVec3 value, double factor) {
+    return (RgnVec3){value.x * factor, value.y * factor, value.z * factor};
+}
+
+static RgnExecutionCommand propose(RgnPlan* plan, const Driver* host, RgnExecutionReport* report) {
+    RgnExecutionCommand command;
+    require(rgnExecutionPropose(plan, &host->observed, tickStep, &command, report) == rgnReady,
+            "execution proposal transport");
+    return command;
+}
+
+static RgnExecutionReceipt apply(RgnPlan* plan, Driver* host, RgnExecutionCommand command) {
+    RgnObservation* observed = &host->observed;
+    require(command.sequence > host->lastEffect && equalRevision(command.execution, execution)
+                && command.before.body == observed->body,
+            "unique effect key and correct body");
+    if (command.kind != rgnCommandInterrupt)
+        require(equalRevision(command.before.source, observed->source)
+                    && command.before.version == observed->version
+                    && equalState(command.before.state, observed->state),
+                "host compares pre-effect observation");
+    require(command.kind == rgnCommandBegin
+                ? !observed->hasOwner
+                : observed->hasOwner && equalRevision(observed->owner, execution),
+            "same owner across Volume phases");
+    switch (command.kind) {
+        case rgnCommandBegin:
+            observed->owner = execution;
+            observed->hasOwner = 1;
+            break;
+        case rgnCommandTransition:
+            require(near(observed->state.position,
+                         command.phase.initial.position,
+                         fixture.positionError)
+                        && near(observed->state.velocity,
+                                command.phase.initial.velocity,
+                                fixture.velocityError),
+                    "observed junction preserves position and velocity");
+            break;
+        case rgnCommandAdvance: {
+            RgnExecutionSamples references;
+            require(rgnExecutionSample(
+                        plan, command.sequence, &observed->source, referenceWork, &references)
+                            == rgnReady
+                        && references.work > 0 && references.work <= referenceWork,
+                    "bounded references under current revision");
+            const double dt = command.end - command.begin;
+            const RgnVec3 a = references.begin.acceleration, b = references.end.acceleration;
+            // Integrate this body's own state under linearly varying acceleration.
+            observed->state.position =
+                add(add(observed->state.position, scale(observed->state.velocity, dt)),
+                    scale(add(scale(a, 2), b), dt * dt / 6));
+            observed->state.velocity = add(observed->state.velocity, scale(add(a, b), dt / 2));
+            require(near(observed->state.position, references.end.position, fixture.positionError)
+                        && near(observed->state.velocity,
+                                references.end.velocity,
+                                fixture.velocityError),
+                    "host integration agrees with the reference");
+            observed->time += dt;
+            if (command.phaseFinal && command.releasesAtPhaseEnd)
+                observed->hasOwner = 0;
+            break;
+        }
+        case rgnCommandInterrupt:
+            observed->state.position =
+                add(observed->state.position, scale(observed->state.velocity, tickStep / 2));
+            observed->state.velocity = (RgnVec3){0};
+            observed->time += tickStep;
+            observed->hasOwner = 0;
+            break;
+        default:
+            require(0, "known execution command");
+    }
+    ++observed->version;
+    host->lastEffect = command.sequence;
+    return (RgnExecutionReceipt){.observation = *observed,
+                                 .execution = execution,
+                                 .sequence = command.sequence,
+                                 .disposition = rgnReceiptApplied,
+                                 .hasObservation = 1};
+}
+
+static void acknowledge(RgnPlan* plan, RgnExecutionReceipt receipt, RgnExecutionReport* report) {
+    require(rgnExecutionAcknowledge(plan, &receipt, report) == rgnReady, "receipt transport");
+}
+
+static void arrival(void) {
+    Host world = {.solid = 1};
+    RgnPlanReport prepared;
+    RgnPlan* plan = prepare(&world, &prepared);
+    require(prepared.phases > 1, "execute the multi-phase detour");
+    const uint64_t validated = world.validations, classified = world.classifications;
+    Driver host = driver();
+    RgnExecutionReport report;
+    require(rgnExecutionAdmit(plan, &execution, &report) == rgnReady
+                && report.phase == rgnExecReady,
+            "admit Volume to shared execution");
+    require(rgnPlanAdvance(plan, 0, &prepared) == rgnInvalid, "planning closed after admission");
+    uint64_t transitions = 0;
+    const uint64_t tickLimit = (uint64_t)(prepared.duration / tickStep) + prepared.phases + 1;
+    for (uint64_t tick = 0; tick < tickLimit && report.phase != rgnExecCompleted; ++tick) {
+        const RgnExecutionCommand command = propose(plan, &host, &report);
+        transitions += command.kind == rgnCommandTransition;
+        require(!report.hasArrival && report.authority == rgnAuthorityUnknown,
+                "only receipts can confirm an arrival");
+        acknowledge(plan, apply(plan, &host, command), &report);
+        require(report.phase == rgnExecActive || report.phase == rgnExecCompleted,
+                "observed Volume progress");
+    }
+    require(
+        report.phase == rgnExecCompleted && report.authority == rgnAuthorityFree
+            && report.hasArrival && equalState(report.arrival.state, host.observed.state)
+            && report.arrival.version == host.observed.version
+            && report.arrival.time == prepared.duration
+            && near(report.arrival.state.position, fixture.terminal.position, fixture.positionError)
+            && near(report.arrival.state.velocity, fixture.terminal.velocity, fixture.velocityError)
+            && !report.arrival.state.hasSupport && !report.arrival.hasOwner
+            && transitions == prepared.phases - 1,
+        "arrival is the host's released observation after every junction");
+    require(world.validations > validated && world.classifications == classified,
+            "execution revalidates phases without rebuilding geometry");
+    require(rgnPlanDestroy(plan) == rgnReady, "destroy released plan");
+    printf("volume observed phases=%llu transitions=%llu effects=%llu\n",
+           (unsigned long long)prepared.phases,
+           (unsigned long long)transitions,
+           (unsigned long long)host.lastEffect);
+}
+
+static void stopAfterUnknown(void) {
+    Host world = {.solid = 1};
+    RgnPlanReport prepared;
+    RgnPlan* plan = prepare(&world, &prepared);
+    Driver host = driver();
+    RgnExecutionReport report;
+    require(rgnExecutionAdmit(plan, &execution, &report) == rgnReady, "admit before interruption");
+    acknowledge(plan, apply(plan, &host, propose(plan, &host, &report)), &report);
+    require(report.authority == rgnAuthorityOwned && rgnPlanDestroy(plan) == rgnAuthorityUnresolved,
+            "engaged authority retains the plan");
+    const RgnExecutionCommand command = propose(plan, &host, &report);
+    require(command.kind == rgnCommandAdvance && command.sequence != 0, "advance awaits receipt");
+    require(propose(plan, &host, &report).sequence == 0
+                && report.pendingSequence == command.sequence,
+            "deferred receipt does not republish a command");
+    RgnExecutionSamples references;
+    require(rgnExecutionSample(plan, command.sequence, &host.observed.source, 0, &references)
+                    == rgnWorkLimit
+                && references.work == 0,
+            "zero reference work refuses without output");
+    require(rgnExecutionSample(plan, command.sequence, &host.observed.source, 1, &references)
+                    == rgnWorkLimit
+                && references.work == 1 && references.begin.hostState == 0
+                && references.end.hostState == 0,
+            "one sample cannot expose an incomplete reference pair");
+    RgnRevision revised = fixture.world;
+    ++revised.revision;
+    require(rgnExecutionSample(plan, command.sequence, &revised, referenceWork, &references)
+                    == rgnStale
+                && references.work == 0,
+            "changed revision refuses references without work");
+    RgnExecutionReceipt applied = apply(plan, &host, command);
+    RgnExecutionReceipt unknown = {
+        .execution = execution, .sequence = command.sequence, .disposition = rgnReceiptUnknown};
+    acknowledge(plan, unknown, &report);
+    require(report.authority == rgnAuthorityUnknown && report.pendingSequence == command.sequence
+                && rgnPlanDestroy(plan) == rgnAuthorityUnresolved
+                && propose(plan, &host, &report).sequence == 0,
+            "unknown result pins authority and does not replay");
+    RgnExecutionReceipt wrong = applied;
+    ++wrong.sequence;
+    acknowledge(plan, wrong, &report);
+    require(report.event == rgnEventIgnored && report.authority == rgnAuthorityUnknown,
+            "another effect key cannot reconcile the receipt");
+    require(rgnExecutionInterrupt(plan, &report) == rgnReady && report.interruptionRequested,
+            "stop requested while receipt pending");
+    acknowledge(plan, applied, &report);
+    require(report.authority == rgnAuthorityOwned && host.lastEffect == applied.sequence,
+            "known receipt reconciles without repeating the effect");
+    host.observed.source = revised;
+    ++host.observed.version;
+    const RgnObservation beforeStop = host.observed;
+    const RgnExecutionCommand stop = propose(plan, &host, &report);
+    require(stop.kind == rgnCommandInterrupt && stop.sequence != 0, "stop under revised world");
+    acknowledge(plan, apply(plan, &host, stop), &report);
+    require(
+        report.phase == rgnExecInterrupted && report.authority == rgnAuthorityFree
+            && !report.hasArrival && !host.observed.hasOwner && host.observed.time > beforeStop.time
+            && !near(host.observed.state.position, beforeStop.state.position, fixture.positionError)
+            && near(host.observed.state.velocity, (RgnVec3){0}, 0),
+        "host braking observation releases ownership without claiming arrival");
+    require(rgnPlanDestroy(plan) == rgnReady, "destroy interrupted plan");
+}
+
+static void staleBeforeEffect(void) {
+    Host world = {.solid = 1};
+    RgnPlanReport prepared;
+    RgnPlan* plan = prepare(&world, &prepared);
+    Driver host = driver();
+    ++host.observed.source.revision;
+    ++host.observed.version;
+    RgnExecutionReport report;
+    require(rgnExecutionAdmit(plan, &execution, &report) == rgnReady
+                && propose(plan, &host, &report).sequence == 0 && report.movement == rgnStale
+                && report.authority == rgnAuthorityFree && host.lastEffect == 0,
+            "stale initial observation publishes no effect");
+    require(rgnPlanDestroy(plan) == rgnReady, "destroy stale plan without authority");
+}
+
 int main(void) {
     journey(0);
     journey(1);
@@ -202,4 +443,7 @@ int main(void) {
     input = fixture;
     input.volumeCells = 1;
     rejected(input, (Host){.solid = 1}, rgnMemoryLimit);
+    arrival();
+    stopAfterUnknown();
+    staleBeforeEffect();
 }

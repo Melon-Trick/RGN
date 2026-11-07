@@ -36,6 +36,21 @@ spécifique de chaque hôte toujours à qualifier.
 [Birrell et Nelson, identifiants et résultat incertain d'un appel](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
 [Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
 
+### P02 — Réutiliser le détour et intégrer les effets dans l'hôte du banc
+
+Le détour Volume qualifié fournit les jonctions réelles. Le banc
+conserve son observation, compare l'état avant effet et intègre en
+trois axes l'accélération de référence. Il publie ensuite sa propre
+position, sa vitesse, son horloge et son propriétaire. L'arrêt du
+banc intègre un freinage déterministe sous le même propriétaire.
+La réponse de référence peut être comparée à l'observation, mais
+ne se substitue ni à elle ni à une preuve de sécurité de l'arrêt
+pour un hôte réel. La validation de phase conserve la géométrie
+et la révision du scénario.
+[LaValle, retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Birrell et Nelson, identifiants des effets](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
 ### Critères de fin
 
 1. Admettre et exécuter un plan Volume multi-phase depuis C et Java.

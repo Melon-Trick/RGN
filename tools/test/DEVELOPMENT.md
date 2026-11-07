@@ -582,6 +582,9 @@ local et `-Prgn.testRegex=^rgn[.]java-`. Comparer les lignes
 `volume detour=` du banc Java et de `rgn_java_volume_contract`.
 Vérifier les ancres et phases, la couverture, les quotas, les révisions,
 les exceptions d'hôte et la fermeture.
+Pour T67, réutiliser ces commandes et comparer aussi les lignes
+`volume observed`. Vérifier les jonctions, l'arrivée, le freinage,
+les références refusées et la fermeture avec un reçu incertain.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

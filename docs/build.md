@@ -1273,6 +1273,33 @@ Les régressions Ground C et Java passent, y compris l'exécution
 Ground et les séquences déclarées. Cette qualification Volume
 couvre la préparation et l'inspection du plan.
 
+<a id="java-volume-execution"></a>
+
+## Exécution Volume observée depuis C et Java
+
+T67 admet le détour Volume dans l'autorité existante. Les commandes
+et références utilisent le repère local du plan. Le banc possède
+son propre état et intègre les accélérations sur trois axes avant de
+soumettre une observation. Il vérifie chaque jonction et réutilise
+le validateur de corps, avec le classificateur déjà libéré.
+Le rapport final contient l'observation de l'hôte après libération
+du mouvement. Le pilote de test Java est commun à Ground et Volume.
+[LaValle, retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Birrell et Nelson, identifiants d'effets et résultats incertains](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
+Les bancs C et Java donnent 11 phases, 10 jonctions et 187 effets
+pour le détour sur Windows et Linux x64. Un reçu différé ou inconnu
+conserve l'identifiant et empêche la fermeture. Une autre clé
+est ignorée. Le bon reçu permet de reprendre l'interruption,
+avec freinage observé et libération sous une révision plus récente.
+Une révision périmée avant engagement refuse la commande. Les
+prélèvements à zéro ou un crédit refusent la paire incomplète.
+Les contrats Ground et Volume passent sur les deux plateformes.
+Cette qualification couvre un hôte de test déterministe. La
+physique des hôtes réels et la sécurité de leur freinage restent
+à qualifier avec leurs propres géométries et commandes.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

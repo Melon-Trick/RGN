@@ -3,8 +3,15 @@ package rgn;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
+import rgn.GroundExecution.Authority;
+import rgn.GroundExecution.CommandKind;
+import rgn.GroundExecution.Disposition;
+import rgn.GroundExecution.Event;
+import rgn.GroundExecution.Issue;
+import rgn.GroundExecution.Receipt;
 import rgn.GroundHost.Validation;
 import rgn.GroundPlanner.Phase;
 import rgn.GroundPlanner.Plan;
@@ -20,12 +27,19 @@ import rgn.GroundRequest.State;
 import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Vec3;
 
+import static rgn.ExecutionDriver.SAMPLE_WORK;
+import static rgn.ExecutionDriver.expectRetained;
+import static rgn.ExecutionDriver.references;
+
 public final class VolumeContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final Vec3 VELOCITY = new Vec3(.25, 0, 0);
     private static final State START = new State(new Vec3(2, 4, 4), VELOCITY, OptionalLong.empty(), 11);
     private static final State GOAL = new State(new Vec3(14, 4, 4), VELOCITY, OptionalLong.empty(), 11);
     private static final Revision MODEL = new Revision(3, 1);
+    private static final Revision EXECUTION = new Revision(5, 1);
+    private static final double STEP = .125;
+    private static final double TOLERANCE = 1e-6;
 
     private VolumeContract() {}
 
@@ -34,6 +48,9 @@ public final class VolumeContract {
         journey(planner, false);
         journey(planner, true);
         failures(planner);
+        observedArrival(planner);
+        stopAfterUnknown(planner);
+        staleBeforeEffect(planner);
     }
 
     private static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
@@ -128,6 +145,141 @@ public final class VolumeContract {
         host.validateStatus = Status.READY;
         host.validateFailure = marker;
         reject(planner, input, host, Status.CALLBACK_FAILURE, marker);
+    }
+
+    private static Plan prepareDetour(VolumePlanner planner, VolumeRequest request, Host world) {
+        world.solid = true;
+        var plan = planner.open(request, world);
+        try {
+            var prepared = finish(plan);
+            require(prepared.status() == Status.READY && prepared.phases() > 1, "prepared Volume detour");
+            return plan;
+        } catch (RuntimeException | Error error) {
+            plan.close();
+            throw error;
+        }
+    }
+
+    private static void observedArrival(VolumePlanner planner) {
+        var request = fixture(1024, 1 << 20, GOAL);
+        var world = new Host();
+        try (var plan = prepareDetour(planner, request, world)) {
+            var prepared = plan.report();
+            var validated = world.validations;
+            var classified = world.classifications;
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
+            var execution = plan.admit(EXECUTION);
+            long transitions = 0;
+            long tickLimit = (long) (prepared.duration() / STEP) + prepared.phases() + 1;
+            for (long tick = 0; tick < tickLimit && execution.report().phase() != GroundExecution.Phase.COMPLETED;
+                 ++tick) {
+                var proposal = execution.propose(host.current, STEP);
+                require(proposal.report().arrival().isEmpty() && proposal.report().authority() == Authority.UNKNOWN,
+                    "publication does not confirm arrival");
+                var command = proposal.command().orElseThrow();
+                if (command.kind() == CommandKind.TRANSITION) {
+                    require(near(host.current.state().position(), command.phase().initial().position())
+                        && near(host.current.state().velocity(), command.phase().initial().velocity()),
+                        "host observes the physical junction");
+                    ++transitions;
+                }
+                var reference = references(execution, command);
+                var receipt = host.apply(command, reference);
+                if (reference != null) {
+                    require(near(host.current.state().position(), reference.end().position())
+                        && near(host.current.state().velocity(), reference.end().velocity()),
+                        "integrated body agrees with reference");
+                }
+                var report = execution.acknowledge(receipt);
+                require(report.phase() == GroundExecution.Phase.ACTIVE
+                    || report.phase() == GroundExecution.Phase.COMPLETED, "observed Volume progress");
+            }
+            var report = execution.report();
+            var arrival = report.arrival().orElseThrow();
+            require(report.phase() == GroundExecution.Phase.COMPLETED && report.authority() == Authority.FREE
+                && arrival.equals(host.current) && arrival.owner().isEmpty() && arrival.time() == prepared.duration()
+                && near(arrival.state().position(), GOAL.position()) && near(arrival.state().velocity(), GOAL.velocity())
+                && arrival.state().support().isEmpty() && transitions == prepared.phases() - 1,
+                "arrival is the host's released observation after every junction");
+            require(world.validations > validated && world.classifications == classified,
+                "execution revalidates phases without rebuilding geometry");
+            System.out.printf("volume observed phases=%d transitions=%d effects=%d%n",
+                prepared.phases(), transitions, host.effects);
+        }
+    }
+
+    private static void stopAfterUnknown(VolumePlanner planner) {
+        var request = fixture(1024, 1 << 20, GOAL);
+        try (var plan = prepareDetour(planner, request, new Host())) {
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
+            var execution = plan.admit(EXECUTION);
+            var begin = execution.propose(host.current, STEP).command().orElseThrow();
+            require(begin.kind() == CommandKind.BEGIN, "begin Volume effect");
+            require(execution.acknowledge(host.apply(begin, null)).authority() == Authority.OWNED,
+                "Volume authority engaged");
+            expectRetained(plan);
+
+            var advance = execution.propose(host.current, STEP).command().orElseThrow();
+            require(advance.kind() == CommandKind.ADVANCE, "advance awaits receipt");
+            var deferred = execution.propose(host.current, STEP);
+            require(deferred.command().isEmpty() && deferred.report().pendingSequence() == advance.sequence(),
+                "deferred receipt does not republish a command");
+            var denied = execution.samplePending(advance.sequence(), host.current.source(), 0);
+            require(denied.status() == Status.WORK_LIMIT && denied.work() == 0 && denied.references().isEmpty(),
+                "zero reference work refuses without output");
+            var partial = execution.samplePending(advance.sequence(), host.current.source(), 1);
+            require(partial.status() == Status.WORK_LIMIT && partial.work() == 1 && partial.references().isEmpty(),
+                "one sample cannot expose an incomplete reference pair");
+            var revised = new Revision(request.world().identity(), request.world().revision() + 1);
+            var stale = execution.samplePending(advance.sequence(), revised, SAMPLE_WORK);
+            require(stale.status() == Status.STALE && stale.work() == 0 && stale.references().isEmpty(),
+                "changed revision refuses references without work");
+
+            var applied = host.apply(advance, references(execution, advance));
+            var unknown = new Receipt(advance.execution(), advance.sequence(), Disposition.UNKNOWN,
+                Issue.NONE, Status.READY, Optional.empty());
+            var waiting = execution.acknowledge(unknown);
+            require(waiting.authority() == Authority.UNKNOWN && waiting.pendingSequence() == advance.sequence(),
+                "unknown result pins authority");
+            expectRetained(plan);
+            require(execution.propose(host.current, STEP).command().isEmpty(), "unknown effect not replayed");
+            var wrong = new Receipt(applied.execution(), applied.sequence() + 1, applied.disposition(),
+                applied.issue(), applied.movement(), applied.observation());
+            require(execution.acknowledge(wrong).event() == Event.IGNORED, "another effect key cannot reconcile");
+            require(execution.requestInterruption().interruptionRequested(), "stop requested while receipt pending");
+            require(execution.acknowledge(applied).authority() == Authority.OWNED && host.effects == 2,
+                "known receipt reconciles without repeating the effect");
+
+            host.revise();
+            var beforeStop = host.current;
+            var stop = execution.propose(beforeStop, STEP).command().orElseThrow();
+            require(stop.kind() == CommandKind.INTERRUPT, "stop under revised world");
+            var report = execution.acknowledge(host.apply(stop, null));
+            require(report.phase() == GroundExecution.Phase.INTERRUPTED && report.authority() == Authority.FREE
+                && report.arrival().isEmpty() && host.current.owner().isEmpty()
+                && host.current.time() > beforeStop.time()
+                && !near(host.current.state().position(), beforeStop.state().position())
+                && host.current.state().velocity().equals(ZERO) && host.effects == 3,
+                "host braking observation releases ownership without claiming arrival");
+        }
+    }
+
+    private static void staleBeforeEffect(VolumePlanner planner) {
+        var request = fixture(1024, 1 << 20, GOAL);
+        try (var plan = prepareDetour(planner, request, new Host())) {
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
+            host.revise();
+            var proposal = plan.admit(EXECUTION).propose(host.current, STEP);
+            require(proposal.command().isEmpty() && proposal.report().movement() == Status.STALE
+                && proposal.report().authority() == Authority.FREE && host.effects == 0,
+                "stale initial observation publishes no effect");
+        }
+    }
+
+    private static boolean near(Vec3 left, Vec3 right) {
+        return Math.abs(left.x() - right.x()) <= TOLERANCE
+            && Math.abs(left.y() - right.y()) <= TOLERANCE
+            && Math.abs(left.z() - right.z()) <= TOLERANCE;
     }
 
     private static void reject(VolumePlanner planner, VolumeRequest request, Host host,

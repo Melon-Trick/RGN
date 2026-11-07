@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.GroundExecution.Authority;
-import rgn.GroundExecution.Command;
 import rgn.GroundExecution.CommandKind;
 import rgn.GroundExecution.Disposition;
 import rgn.GroundExecution.Event;
@@ -15,7 +14,6 @@ import rgn.GroundExecution.Issue;
 import rgn.GroundExecution.Observation;
 import rgn.GroundExecution.Phase;
 import rgn.GroundExecution.Receipt;
-import rgn.GroundExecution.References;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.PlanningException;
 import rgn.GroundPlanner.Status;
@@ -27,9 +25,12 @@ import rgn.GroundRequest.Vec3;
 import rgn.GroundSequenceRequest.SampledMove;
 import rgn.GroundSequenceRequest.SampledStep;
 
+import static rgn.ExecutionDriver.SAMPLE_WORK;
+import static rgn.ExecutionDriver.expectRetained;
+import static rgn.ExecutionDriver.references;
+
 final class GroundExecutionContract {
     private static final double STEP = .125;
-    private static final long SAMPLE_WORK = 16;
     private static final long PLAN_WORK = 4_000_000;
     private static final Vec3 REST = new Vec3(0, 0, 0);
     private static final Revision EXECUTION = new Revision(5, 1);
@@ -61,7 +62,7 @@ final class GroundExecutionContract {
             check(plan.report().phases() == 2 && plan.advance(0).duration() == 3.5
                 && plan.phase(0).orElseThrow().terminal().equals(junction)
                 && plan.phase(0).orElseThrow().duration() == 1.5, "declared physical junction and duration");
-            var host = new Driver(request);
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
             var execution = plan.admit(EXECUTION);
             int transitions = 0;
             for (int index = 0; index < 40 && execution.report().phase() != Phase.COMPLETED; ++index) {
@@ -98,7 +99,7 @@ final class GroundExecutionContract {
             check(plan.report().phases() == 2 && plan.report().duration() == 3 && plan.report().cost() == 3
                 && host.sampledChecks == 1, "mixed plan uses shared phase cost and validation");
             buffered.clear();
-            var driver = new Driver(base);
+            var driver = new ExecutionDriver(base.body(), base.world(), base.start());
             var execution = plan.admit(EXECUTION);
             for (var kind : List.of(CommandKind.BEGIN, CommandKind.ADVANCE, CommandKind.TRANSITION)) {
                 var command = execution.propose(driver.current, 1).command().orElseThrow();
@@ -182,7 +183,7 @@ final class GroundExecutionContract {
         var request = new GroundRequest(base.world(), base.request(), base.body(), base.mesh(),
             base.gravity(), base.start(), base.start(), base.moves(), base.settings(), base.limits());
         try (var plan = ready(planner, request)) {
-            var host = new Driver(request);
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
             var result = plan.admit(EXECUTION).propose(host.current, STEP);
             check(result.command().isEmpty() && result.report().phase() == Phase.COMPLETED
                 && result.report().arrival().orElseThrow().equals(host.current) && host.effects == 0,
@@ -211,7 +212,7 @@ final class GroundExecutionContract {
         var request = GroundContract.request(12, 1024, PLAN_WORK, generationDistance);
         try (var plan = ready(planner, request)) {
             long phases = plan.report().phases();
-            var host = new Driver(request);
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
             var execution = plan.admit(EXECUTION);
             int transitions = 0;
             for (int index = 0; index < 128 && execution.report().phase() != Phase.COMPLETED; ++index) {
@@ -253,7 +254,7 @@ final class GroundExecutionContract {
     private static void interruption(GroundPlanner planner) {
         var request = GroundContract.request(12, 1024, PLAN_WORK);
         try (var plan = ready(planner, request)) {
-            var host = new Driver(request);
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
             var execution = plan.admit(EXECUTION);
             step(execution, host);
             step(execution, host);
@@ -277,7 +278,7 @@ final class GroundExecutionContract {
     private static void unknown(GroundPlanner planner) {
         var request = GroundContract.request(12, 1024, PLAN_WORK);
         try (var plan = ready(planner, request)) {
-            var host = new Driver(request);
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
             var execution = plan.admit(EXECUTION);
             step(execution, host);
             var advance = execution.propose(host.current, STEP).command().orElseThrow();
@@ -313,7 +314,7 @@ final class GroundExecutionContract {
     private static void stale(GroundPlanner planner) {
         var request = GroundContract.request(12, 1024, PLAN_WORK);
         try (var plan = ready(planner, request)) {
-            var host = new Driver(request);
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
             var execution = plan.admit(EXECUTION);
             host.revise();
             var proposal = execution.propose(host.current, STEP);
@@ -321,7 +322,7 @@ final class GroundExecutionContract {
                 && host.effects == 0, "stale source rejected before publication");
         }
         try (var plan = ready(planner, request)) {
-            var host = new Driver(request);
+            var host = new ExecutionDriver(request.body(), request.world(), request.start());
             var execution = plan.admit(EXECUTION);
             var command = execution.propose(host.current, STEP).command().orElseThrow();
             host.revise();
@@ -346,27 +347,9 @@ final class GroundExecutionContract {
         }
     }
 
-    private static void step(GroundExecution execution, Driver host) {
+    private static void step(GroundExecution execution, ExecutionDriver host) {
         var command = execution.propose(host.current, STEP).command().orElseThrow();
         execution.acknowledge(host.apply(command, references(execution, command)));
-    }
-
-    private static References references(GroundExecution execution, Command command) {
-        if (command.kind() != CommandKind.ADVANCE) {
-            return null;
-        }
-        var sampled = execution.samplePending(command.sequence(), command.before().source(), SAMPLE_WORK);
-        check(sampled.status() == Status.READY && sampled.work() > 0, "explicit host sampling");
-        return sampled.references().orElseThrow();
-    }
-
-    private static void expectRetained(Plan plan) {
-        try {
-            plan.close();
-            throw new AssertionError("Released live execution authority");
-        } catch (PlanningException error) {
-            check(error.report().status() == Status.AUTHORITY_UNRESOLVED, "close status");
-        }
     }
 
     private static void check(boolean condition, String message) {
@@ -378,76 +361,5 @@ final class GroundExecutionContract {
     private static final class Timing {
         private long proposals, samples, receipts;
         private long proposeNanos, sampleNanos, receiptNanos;
-    }
-
-    private static final class Driver {
-        private Observation current;
-        private int effects;
-
-        private Driver(GroundRequest request) {
-            current = new Observation(request.body(), request.world(), 1, 0, request.start(),
-                Optional.empty());
-        }
-
-        private void revise() {
-            current = new Observation(current.body(),
-                new Revision(current.source().identity(), current.source().revision() + 1),
-                current.version() + 1, current.time(), current.state(), current.owner());
-        }
-
-        private Receipt apply(Command command, References references) {
-            if (command.kind() != CommandKind.INTERRUPT
-                && !command.before().source().equals(current.source())) {
-                return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
-                    Issue.MOVEMENT_FAILURE, Status.STALE, Optional.of(current));
-            }
-            check(command.kind() == CommandKind.INTERRUPT
-                ? command.before().body() == current.body() : command.before().equals(current),
-                "host compare before effect");
-            var state = current.state();
-            double time = current.time();
-            var owner = Optional.of(command.execution());
-            switch (command.kind()) {
-                case BEGIN -> check(current.owner().isEmpty(), "begin with free owner");
-                case TRANSITION -> check(current.owner().equals(owner), "transition keeps owner");
-                case ADVANCE -> {
-                    check(current.owner().equals(owner), "advance uses same owner");
-                    double dt = command.end() - command.begin();
-                    var a = references.begin().acceleration();
-                    var b = references.end().acceleration();
-                    // The host integrates its own state under linearly varying
-                    // acceleration. Position/velocity references are not receipts.
-                    var position = add(add(state.position(), scale(state.velocity(), dt)),
-                        scale(add(scale(a, 2), b), dt * dt / 6));
-                    var velocity = add(state.velocity(), scale(add(a, b), dt / 2));
-                    state = new State(position, velocity, state.support(), state.hostState());
-                    time += dt;
-                    if (command.finalAdvance()) {
-                        owner = Optional.empty();
-                    }
-                }
-                case INTERRUPT -> {
-                    check(current.owner().equals(owner), "braking uses same owner");
-                    double dt = Math.abs(state.velocity().x()) / 6;
-                    var position = add(state.position(), scale(state.velocity(), dt / 2));
-                    state = new State(position, REST, state.support(), state.hostState());
-                    time += dt;
-                    owner = Optional.empty();
-                }
-            }
-            ++effects;
-            current = new Observation(current.body(), current.source(), current.version() + 1,
-                time, state, owner);
-            return new Receipt(command.execution(), command.sequence(), Disposition.APPLIED,
-                Issue.NONE, Status.READY, Optional.of(current));
-        }
-
-        private static Vec3 add(Vec3 a, Vec3 b) {
-            return new Vec3(a.x() + b.x(), a.y() + b.y(), a.z() + b.z());
-        }
-
-        private static Vec3 scale(Vec3 value, double factor) {
-            return new Vec3(value.x() * factor, value.y() * factor, value.z() * factor);
-        }
     }
 }

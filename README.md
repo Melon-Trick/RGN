@@ -194,8 +194,8 @@ Le [premier trajet Ground en Java](docs/build.md#java-ground-execution)
 utilise le corps et le monde fournis par l'hôte jusqu'à l'arrivée
 ou l'arrêt observé.
 La [préparation Volume en Java](docs/build.md#java-volume-preparation)
-utilise le même propriétaire de plan et passe les contrats de parité C/Java
-sur Windows et Linux x64.
+et son [exécution observée](docs/build.md#java-volume-execution) réutilisent
+le propriétaire Ground et passent les contrats C/Java sur Windows et Linux x64.
 
 Les [règles de travail et conventions](AGENTS.md) sont regroupées en un seul fichier.
 L’objectif Codex suit [la tâche courante](objectif.md) ; les réalisations sont
