@@ -51,10 +51,12 @@ constexpr std::array events{ExecutionEvent::none,
 uint32_t code(auto value, const auto& values) noexcept {
     return static_cast<uint32_t>(std::ranges::find(values, value) - values.begin());
 }
-bool valid(const RgnObservation& value) noexcept {
+} // namespace
+
+bool rgn_java::valid(const RgnObservation& value) noexcept {
     return value.hasOwner <= 1 && value.reserved == 0 && valid(value.state);
 }
-MovementObservation observation(const RgnObservation& value) noexcept {
+MovementObservation rgn_java::observation(const RgnObservation& value) noexcept {
     return {{value.body},
             revision(value.source),
             value.version,
@@ -62,6 +64,7 @@ MovementObservation observation(const RgnObservation& value) noexcept {
             state(value.state),
             value.hasOwner ? std::optional{revision(value.owner)} : std::nullopt};
 }
+namespace {
 RgnRevision wire(SourceRevision value) noexcept {
     return {value.identity, value.revision};
 }

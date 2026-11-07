@@ -37,7 +37,9 @@ public:
 RgnStatus access(const RgnPlan* plan) noexcept;
 rgn::SourceRevision revision(RgnRevision value) noexcept;
 bool valid(RgnState value) noexcept;
+bool valid(const RgnObservation&) noexcept;
 rgn::MovementState state(RgnState value) noexcept;
+rgn::MovementObservation observation(const RgnObservation&) noexcept;
 rgn::Vec3 vector(RgnVec3 value) noexcept;
 RgnVec3 wire(rgn::Vec3 value) noexcept;
 RgnState wire(const rgn::MovementState& value) noexcept;

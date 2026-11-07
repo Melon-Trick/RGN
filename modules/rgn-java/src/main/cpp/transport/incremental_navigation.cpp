@@ -359,15 +359,18 @@ RgnStatus rgnSessionRepair(RgnPlan* plan,
     }
 }
 
-RgnStatus rgnSessionCopyPath(RgnPlan* plan,
-                             uint64_t* states,
-                             uint64_t capacity,
-                             uint64_t temporaryBytes,
-                             RgnSessionPath* output) {
+namespace {
+template <class Output, class Encode>
+RgnStatus copyPath(RgnPlan* plan,
+                   Output* steps,
+                   uint64_t capacity,
+                   uint64_t temporaryBytes,
+                   RgnSessionPath* output,
+                   Encode encode) {
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
-    if (!output || !plan->incremental || (capacity && !states))
+    if (!output || !plan->incremental || (capacity && !steps))
         return rgnInvalid;
     *output = {};
     const auto& owner = *plan->incremental;
@@ -384,14 +387,14 @@ RgnStatus rgnSessionCopyPath(RgnPlan* plan,
         return rgnMemoryLimit;
     const CallGuard call;
     try {
-        // O(N) temporary native payload and time to marshal N canonical IDs.
+        // O(N) temporary native payload and time to marshal N path steps.
         // The caller's byte cap excludes its own output, and the native copy
         // charges the active planning grant before the C array is touched.
         std::vector<SearchPathStep> path(count);
         switch (owner.session->copyPath(path)) {
             case SearchCopyStatus::copied:
                 for (std::size_t index = 0; index < path.size(); ++index)
-                    states[index] = path[index].state.value;
+                    steps[index] = encode(path[index]);
                 return rgnReady;
             case SearchCopyStatus::notReady:
                 return rgnAbsent;
@@ -410,8 +413,10 @@ RgnStatus rgnSessionCopyPath(RgnPlan* plan,
     }
 }
 
-RgnStatus
-rgnSessionReanchor(RgnPlan* plan, const RgnSessionDeparture* departure, RgnRepairReport* output) {
+RgnStatus reanchor(RgnPlan* plan,
+                   const RgnSessionDeparture* departure,
+                   const RgnSessionStoppedDeparture* stopped,
+                   RgnRepairReport* output) {
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
@@ -422,6 +427,8 @@ rgnSessionReanchor(RgnPlan* plan, const RgnSessionDeparture* departure, RgnRepai
     output->disposition = rgnRepairInvalid;
     if (!departure || !validRevision(departure->request))
         return rgnInvalid;
+    if (stopped && (!valid(stopped->observation) || stopped->hasConnector > 1 || stopped->reserved))
+        return rgnInvalid;
     if (revision(departure->source) != revision(output->session.source)
         || revision(departure->graph) != revision(output->session.graph)
         || revision(departure->fromRequest) != revision(output->session.request))
@@ -431,12 +438,54 @@ rgnSessionReanchor(RgnPlan* plan, const RgnSessionDeparture* departure, RgnRepai
     try {
         auto work = std::make_unique<WorkBudget>(departure->work);
         auto& owner = *plan->incremental;
+        const auto request = revision(departure->request);
+        const SearchState initial{departure->initial};
         const auto update =
-            owner.session->reanchor({departure->initial}, revision(departure->request), *work);
+            stopped ? owner.session->reanchorFromStop(
+                          {observation(stopped->observation),
+                           initial,
+                           stopped->hasConnector ? std::optional{SearchAction{stopped->connector}}
+                                                 : std::nullopt},
+                          request,
+                          *work)
+                    : owner.session->reanchor(initial, request, *work);
         return completeUpdate(*output, *plan, update, std::move(work), owner.snapshotRevision);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {
         return rgnNativeFailure;
     }
+}
+} // namespace
+
+RgnStatus rgnSessionCopyPath(RgnPlan* plan,
+                             uint64_t* states,
+                             uint64_t capacity,
+                             uint64_t temporaryBytes,
+                             RgnSessionPath* output) {
+    return copyPath(plan, states, capacity, temporaryBytes, output, [](const SearchPathStep& step) {
+        return step.state.value;
+    });
+}
+
+RgnStatus rgnSessionCopyPathSteps(RgnPlan* plan,
+                                  RgnSessionPathStep* steps,
+                                  uint64_t capacity,
+                                  uint64_t temporaryBytes,
+                                  RgnSessionPath* output) {
+    return copyPath(plan, steps, capacity, temporaryBytes, output, [](const SearchPathStep& step) {
+        return RgnSessionPathStep{
+            step.state.value, step.action ? step.action->value : 0, step.action ? 1U : 0U, 0};
+    });
+}
+
+RgnStatus
+rgnSessionReanchor(RgnPlan* plan, const RgnSessionDeparture* departure, RgnRepairReport* output) {
+    return reanchor(plan, departure, nullptr, output);
+}
+
+RgnStatus rgnSessionReanchorFromStop(RgnPlan* plan,
+                                     const RgnSessionStoppedDeparture* departure,
+                                     RgnRepairReport* output) {
+    return reanchor(plan, departure ? &departure->departure : nullptr, departure, output);
 }

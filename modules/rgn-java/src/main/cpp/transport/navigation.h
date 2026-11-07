@@ -208,6 +208,10 @@ typedef struct RgnSessionPath {
     RgnRevision source, graph, request;
     uint64_t states;
 } RgnSessionPath;
+typedef struct RgnSessionPathStep {
+    uint64_t state, action;
+    uint32_t hasAction, reserved;
+} RgnSessionPathStep;
 typedef struct RgnSessionDeparture {
     RgnRevision source, graph, fromRequest, request;
     uint64_t initial, work;
@@ -338,6 +342,13 @@ RGN_JAVA_API RgnStatus rgnSessionCopyPath(RgnPlan* plan,
                                           uint64_t capacity,
                                           uint64_t temporaryBytes,
                                           RgnSessionPath* report);
+// Same complete-copy and quota contract. The action enters this state and
+// is absent at the root. The path revisions qualify both IDs and actions.
+RGN_JAVA_API RgnStatus rgnSessionCopyPathSteps(RgnPlan* plan,
+                                               RgnSessionPathStep* steps,
+                                               uint64_t capacity,
+                                               uint64_t temporaryBytes,
+                                               RgnSessionPath* report);
 // Same graph and snapshot, with an explicit new request and work grant.
 // The selected strategy resolves the canonical state and may require restart.
 RGN_JAVA_API RgnStatus rgnSessionReanchor(RgnPlan* plan,
@@ -434,6 +445,17 @@ typedef struct RgnObservation {
     double time;
     uint32_t hasOwner, reserved;
 } RgnObservation;
+typedef struct RgnSessionStoppedDeparture {
+    RgnSessionDeparture departure;
+    RgnObservation observation;
+    uint64_t connector;
+    uint32_t hasConnector, reserved;
+} RgnSessionStoppedDeparture;
+// The observation must confirm a released stop on the same live snapshot.
+// An optional incident action supplies the model and duration for validation.
+RGN_JAVA_API RgnStatus rgnSessionReanchorFromStop(RgnPlan* plan,
+                                                  const RgnSessionStoppedDeparture* departure,
+                                                  RgnRepairReport* report);
 typedef struct RgnExecutionCommand {
     RgnObservation before;
     RgnPhase phase;

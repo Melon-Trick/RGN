@@ -195,12 +195,15 @@ static const uint64_t referenceWork = 16;
 
 typedef struct Driver {
     RgnObservation observed;
+    RgnRevision grant;
     uint64_t lastEffect;
 } Driver;
 
 static Driver driver(void) {
     return (Driver){
-        {.source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1}, 0};
+        {.source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1},
+        execution,
+        0};
 }
 
 static int equalRevision(RgnRevision left, RgnRevision right) {
@@ -229,7 +232,7 @@ static RgnExecutionCommand propose(RgnPlan* plan, const Driver* host, RgnExecuti
 
 static RgnExecutionReceipt apply(RgnPlan* plan, Driver* host, RgnExecutionCommand command) {
     RgnObservation* observed = &host->observed;
-    require(command.sequence > host->lastEffect && equalRevision(command.execution, execution)
+    require(command.sequence > host->lastEffect && equalRevision(command.execution, host->grant)
                 && command.before.body == observed->body,
             "unique effect key and correct body");
     if (command.kind != rgnCommandInterrupt)
@@ -239,11 +242,11 @@ static RgnExecutionReceipt apply(RgnPlan* plan, Driver* host, RgnExecutionComman
                 "host compares pre-effect observation");
     require(command.kind == rgnCommandBegin
                 ? !observed->hasOwner
-                : observed->hasOwner && equalRevision(observed->owner, execution),
+                : observed->hasOwner && equalRevision(observed->owner, host->grant),
             "same owner across Volume phases");
     switch (command.kind) {
         case rgnCommandBegin:
-            observed->owner = execution;
+            observed->owner = host->grant;
             observed->hasOwner = 1;
             break;
         case rgnCommandTransition:
@@ -292,7 +295,7 @@ static RgnExecutionReceipt apply(RgnPlan* plan, Driver* host, RgnExecutionComman
     ++observed->version;
     host->lastEffect = command.sequence;
     return (RgnExecutionReceipt){.observation = *observed,
-                                 .execution = execution,
+                                 .execution = host->grant,
                                  .sequence = command.sequence,
                                  .disposition = rgnReceiptApplied,
                                  .hasObservation = 1};
@@ -643,6 +646,117 @@ static void incrementalVolume(uint32_t strategy) {
            strategy);
 }
 
+static void resumeFromStop(int connector) {
+    RgnVolumeSessionInput input = {.volume = fixture,
+                                   .source = {30, 1},
+                                   .graph = {40, 1},
+                                   .searchScratchBytes = 1 << 20,
+                                   .changedStates = 3};
+    input.volume.strategy = rgnDStarLite;
+    input.volume.initial.velocity = (RgnVec3){0};
+    Host world = {0};
+    const RgnVolumeHost snapshot = {classify, validate, &world};
+    RgnPlan* plan = NULL;
+    RgnSessionReport report;
+    require(
+        rgnVolumeSession(&input, &variant, 1, &move, 1, &snapshot, validate, &world, &plan, &report)
+                == rgnPlanning
+            && plan,
+        "open Volume resumption fixture");
+    settleSession(plan, rgnReady, &report);
+    RgnSessionPath path;
+    RgnSessionPathStep steps[2] = {{.state = UINT64_MAX}, {.state = UINT64_MAX}};
+    require(rgnSessionCopyPathSteps(plan, steps, 1, 1 << 20, &path) == rgnMemoryLimit
+                && path.states == 2 && steps[0].state == UINT64_MAX,
+            "short step output leaves action and ID untouched");
+    require(rgnSessionCopyPathSteps(plan, steps, 2, 1 << 20, &path) == rgnReady && path.states == 2
+                && steps[0].state == 0 && !steps[0].hasAction && steps[1].state == 1
+                && steps[1].hasAction,
+            "read selected incident action with path provenance");
+    Driver host = driver();
+    host.observed.state = input.volume.initial;
+    RgnSessionAdmissionReport admission;
+    require(rgnSessionAdmit(plan, &host.grant, fixture.work, &admission) == rgnReady
+                && admission.committed,
+            "admit authority before stopping");
+    RgnExecutionReport active;
+    acknowledge(plan, apply(plan, &host, propose(plan, &host, &active)), &active);
+    if (connector)
+        acknowledge(plan, apply(plan, &host, propose(plan, &host, &active)), &active);
+    require(rgnExecutionInterrupt(plan, &active) == rgnReady && active.interruptionRequested,
+            "request an observed stop");
+    const RgnExecutionCommand stop = propose(plan, &host, &active);
+    require(stop.kind == rgnCommandInterrupt && stop.sequence, "issue stop effect");
+    const RgnExecutionReceipt applied = apply(plan, &host, stop);
+    require(equalState(host.observed.state, input.volume.initial) == !connector,
+            "fixture stops on or off canonical state as requested");
+
+    RgnSessionStoppedDeparture departure = {
+        .departure = {.source = path.source,
+                      .graph = path.graph,
+                      .fromRequest = path.request,
+                      .request = {path.request.identity, path.request.revision + 1},
+                      .initial = steps[0].state,
+                      .work = fixture.work},
+        .observation = host.observed};
+    RgnRepairReport update;
+    const RgnExecutionReceipt unknown = {
+        .execution = host.grant, .sequence = stop.sequence, .disposition = rgnReceiptUnknown};
+    acknowledge(plan, unknown, &active);
+    require(rgnSessionReanchorFromStop(plan, &departure, &update) == rgnRefused && !update.committed
+                && update.disposition == rgnRepairBusy
+                && rgnPlanDestroy(plan) == rgnAuthorityUnresolved,
+            "uncertain stop cannot create a new episode");
+    acknowledge(plan, applied, &active);
+    require(active.phase == rgnExecInterrupted && active.authority == rgnAuthorityFree,
+            "applied stop releases original authority");
+    --departure.observation.version;
+    require(rgnSessionReanchorFromStop(plan, &departure, &update) == rgnStale && !update.committed,
+            "older observation cannot confirm the stop");
+    departure.observation = host.observed;
+    if (connector) {
+        require(rgnSessionReanchorFromStop(plan, &departure, &update) == rgnUnsupported
+                    && !update.committed && update.disposition == rgnRepairRestartRequired,
+                "off-graph stop requires a connector");
+        departure.hasConnector = 1;
+        departure.connector = UINT64_MAX;
+        require(rgnSessionReanchorFromStop(plan, &departure, &update) != rgnReady
+                    && !update.committed,
+                "incompatible connector cannot change departure");
+        departure.connector = steps[1].action;
+    }
+    departure.departure.work = 0;
+    require(rgnSessionReanchorFromStop(plan, &departure, &update) == rgnWorkLimit
+                && !update.committed,
+            "stop preparation consumes its explicit grant");
+    departure.departure.work = fixture.work;
+    require(rgnSessionReanchorFromStop(plan, &departure, &update) == rgnReady && update.committed
+                && update.updateWork > 0 && equalRevision(update.session.graph, path.graph),
+            "confirmed stop adopts a same-graph episode");
+    settleSession(plan, rgnReady, &report);
+    RgnPhase first;
+    require(report.plan.phases == 1U + (unsigned)connector
+                && rgnPlanPhase(plan, 0, &first) == rgnReady
+                && equalState(first.initial, host.observed.state)
+                && equalState(first.terminal, connector ? input.volume.initial : fixture.terminal),
+            "physical prefix is explicit and starts at the observed stop");
+    ++host.grant.revision;
+    host.lastEffect = 0;
+    require(rgnSessionAdmit(plan, &host.grant, fixture.work, &admission) == rgnReady
+                && admission.committed,
+            "new authority explicitly admits the resumed route");
+    const uint64_t limit = (uint64_t)(report.plan.duration / tickStep) + report.plan.phases + 1;
+    for (uint64_t tick = 0; tick < limit && active.phase != rgnExecCompleted; ++tick)
+        acknowledge(plan, apply(plan, &host, propose(plan, &host, &active)), &active);
+    require(
+        active.phase == rgnExecCompleted && active.hasArrival
+            && equalState(active.arrival.state, host.observed.state)
+            && near(active.arrival.state.position, fixture.terminal.position, fixture.positionError)
+            && near(active.arrival.state.velocity, fixture.terminal.velocity, fixture.velocityError)
+            && rgnPlanDestroy(plan) == rgnReady,
+        "resumed Volume reaches the observed goal and releases");
+}
+
 int main(void) {
     journey(0);
     journey(1);
@@ -669,4 +783,6 @@ int main(void) {
     incrementalVolume(rgnLpaStar);
     incrementalVolume(rgnDStarLite);
     incrementalVolume(rgnDStar);
+    resumeFromStop(0);
+    resumeFromStop(1);
 }
