@@ -1114,6 +1114,41 @@ sous ASan/UBSan. Le format et le nommage sont vérifiés, avec les six
 fichiers C++ du lot analysés.
 [Périmètre des tests](../tools/test/DEVELOPMENT.md)
 
+<a id="studio-yaw-planned-journeys"></a>
+
+### Recherche et jonction de poses orientées — première unité T62
+
+Le banc utilise la même scène de boîtes pour préparer et exécuter
+un détour sur support et en volume. Le sampler Ground et les
+variantes de Volume proposent deux poses à la même position
+intermédiaire. Un obstacle touche la boîte déportée sur le trajet
+à cap fixe. Le builder commun retient un trajet à deux phases
+dont la pose de jonction pivote le corps et libère le passage.
+Cette pose complète est conservée dans les deux candidats, puis
+observée et confirmée à la transition par la même autorité.
+
+Le banc retire la variante viable et vérifie l'absence de trajet.
+Il exerce les quotas de travail et de mémoire du provider et
+une révision devenue caduque avant l'engagement. En Volume,
+l'obstacle est en dehors de la zone autorisée au centre, mais
+reste dans le monde physique couvert par le corps. La preuve
+d'espace libre du provider ne suffit donc pas à choisir un cap.
+Cette approche couvre un graphe fini de poses offertes sur une
+carte de lacet et ne prétend pas couvrir les poses continues.
+[Pivtoraiko, Knepper et Kelly](https://www.cs.cmu.edu/~alonzo/pubs/papers/JFR_09Final.pdf) ·
+[Likhachev et Ferguson](https://www.cs.cmu.edu/afs/cs/Web/People/maxim/files/planlongdynfeasmotions_ijrr09.pdf) ·
+[LaValle](https://lavalle.pl/planning/ch14.pdf)
+
+Sur Windows et Linux x64, Ground utilise 879 crédits de navigation, 425
+crédits hôtes et un pic de 464 octets alloués par la source.
+Volume utilise respectivement 655, 354 et 112. Le pic de la source
+exclut le solveur, la géométrie et les autres propriétaires. Le
+banc compose les services du Studio CPU. Les huit cas ciblés
+passent sur les deux OS et les trois nouveaux cas passent sous
+ASan/UBSan. Le chargement des variantes orientées par
+`SceneJourney` reste à raccorder.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md)
+
 <a id="studio-compound-journeys"></a>
 
 ## Corps composés dans les parcours natifs — T18b/D76

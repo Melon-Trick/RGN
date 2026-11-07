@@ -31,6 +31,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   volume. Le [raccord ForceHost](docs/studio.md#studio-yaw-execution)
   qualifie l'exécution d'une phase déclarée, les reçus et le retour au
   repos sous la même autorité, dans le modèle de forces Studio.
+  Le [banc T62](docs/studio.md#studio-yaw-planned-journeys) passe par
+  la recherche et exécute deux phases avec une jonction orientée,
+  sur support et en volume. Le raccord à `SceneJourney` reste ouvert.
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
   qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.

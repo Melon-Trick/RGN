@@ -1,4 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "yaw_execution_model.h"
 #include "simulation/force_host.h"
 #include "simulation/force_steering_world.h"
 #include "simulation/linear_neighbor.h"
@@ -26,6 +27,7 @@ namespace {
 using namespace rgn;
 using namespace rgn::studio;
 using namespace rgn::studio::simulation;
+using rgn::studio::tests::YawExecutionModel;
 constexpr std::uint64_t credits = 1000000;
 void require(bool value, const char* message) {
     if (!value)
@@ -3235,57 +3237,6 @@ void orientedBodySweep(bool supported) {
                 && !YawRange::fromCayley(1, -1, YawChart::opposite),
             "invalid chart parameters cannot produce a bound");
 }
-
-// Authored host model for the fixture. ForceHost reconstructs the linear
-// motion from the actuator forces and uses its own admitted angular phase.
-struct YawExecutionModel final : MovementModel {
-    explicit YawExecutionModel(YawActuatorSettings settings) : settings(settings) {}
-
-    YawActuatorSettings settings;
-    SourceRevision revision() const noexcept override {
-        return {310, 1};
-    }
-    MovementPrediction predict(const MovementRequest& request, Vec3, WorkContext&) const override {
-        const auto yaw = YawPhase::build(request, settings);
-        return {yaw.status,
-                yaw.refusal,
-                {{},
-                 {},
-                 request.duration,
-                 0,
-                 request.initial.support ? MovementContact::continuousSupport
-                                         : MovementContact::endpointSupport}};
-    }
-    static Vec3 position(const MovementRequest& request, double time) {
-        const auto u = time / request.duration;
-        return request.initial.position
-               + (request.terminal.position - request.initial.position) * (u * u * (3 - 2 * u));
-    }
-    MovementSampleResult
-    sample(const MovementCandidate& candidate, double time, WorkContext&) const override {
-        const auto& request = candidate.request();
-        const auto yaw = YawPhase::build(request, settings);
-        if (!yaw.phase)
-            return {yaw.status, {}};
-        const auto u = time / request.duration;
-        const auto rate = (request.terminal.position - request.initial.position) / request.duration;
-        return {MovementStatus::ready,
-                {position(request, time),
-                 rate * (6 * u * (1 - u)),
-                 rate * ((6 - 12 * u) / request.duration),
-                 yaw.phase->stateAt(time),
-                 MovementSampleContact{request.initial.support}}};
-    }
-    MovementBoundsResult bounds(const MovementCandidate& candidate,
-                                double begin,
-                                double end,
-                                WorkContext&) const override {
-        const auto a = position(candidate.request(), begin), b = position(candidate.request(), end);
-        return {MovementStatus::ready,
-                Aabb::fromCorners({a.x, a.y, interval_detail::down(a.z)},
-                                  {b.x, b.y, interval_detail::up(b.z)})};
-    }
-};
 
 struct YawExecutionFixture {
     static constexpr MovementBody body{1};

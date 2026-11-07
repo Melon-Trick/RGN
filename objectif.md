@@ -53,9 +53,18 @@ frontières sont les premiers points à traiter.
 4. Rejouer ces cas et leurs régressions directes sous Windows/Linux,
    dont les cas instrumentés ASan/UBSan.
 
-### Prochaine action
+### Validation intermédiaire et prochaine action
 
-Suivre les ancres et les variantes de bout en bout dans le builder
-commun. Localiser les validations de Studio qui supposent encore
-un état hôte nul. Construire d'abord deux parcours de test dont une
-même position doit être conservée avec plusieurs orientations.
+Le [banc des variantes de lacet](docs/studio.md#studio-yaw-planned-journeys)
+passe par les providers Ground et Volume, le builder commun et
+ForceHost. Deux états sont proposés au même point. La géométrie
+écarte le cap fixe et le chemin conserve le cap retenu jusque
+dans le reçu de la jonction. Le banc couvre aussi la variante
+absente, les limites de ressources et l'expiration avant engagement.
+Huit tests ciblés passent par OS et trois cas passent sous ASan/UBSan.
+
+Raccorder ce contrat à la composition de `SceneJourney`.
+Auditer la déclaration de modèle externe déjà prévue par le
+catalogue, les ancres, le sampler et le traitement de la pose
+lors d'une publication de scène. Qualifier le parcours depuis
+l'entrée habituelle de Studio.
