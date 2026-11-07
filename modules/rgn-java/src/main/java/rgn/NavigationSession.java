@@ -292,7 +292,11 @@ public class NavigationSession implements AutoCloseable {
         }
     }
 
-    /** Prepare a new episode from a confirmed, unowned stop and optional incident action. */
+    /**
+     * Prepare a new episode from a confirmed, unowned stop.
+     * A newer world revision requires a fresh sample of the exact stopped
+     * state and an incident action for validating the connector.
+     */
     public Repair reanchorFromStop(StoppedDeparture departure) {
         plan.enterNative();
         try (var call = Arena.ofConfined()) {

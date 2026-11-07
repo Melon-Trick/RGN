@@ -937,7 +937,7 @@ void stoppedCanonical() {
                     (unsigned long long)replacement.used());
     }
 }
-void stoppedConnector() {
+void stoppedConnector(bool reopened = false) {
     for (const auto flight : {false, true}) {
         Fixture f(flight, true);
         auto options = settings();
@@ -956,8 +956,8 @@ void stoppedConnector() {
                 .resolve({61, 1}, {128, {16, 1024, 64, 1 << 20}, 8, 65536}, setup, f.memory);
         require(bool(config.configuration), "recovery policy resolved under fixture limits");
         f.config = std::move(*config.configuration);
-        WorkBudget initial(credits), authority(credits), physics(credits), repair(credits),
-            replacement(credits);
+        WorkBudget initial(credits), authority(credits), physics(credits), revisionWork(credits),
+            repair(credits), replacement(credits);
         auto made = f.build(initial);
         require(bool(made.session), "native connector session");
         auto& session = *made.session;
@@ -986,15 +986,44 @@ void stoppedConnector() {
         require(blocked && !blocked->command && blocked->update.report.recoveryNeeded
                     && blocked->update.report.phase == ExecutionPhase::needsInterruption,
                 "the mandatory junction refuses a local bridge after a lateral impulse");
-        const auto stopped = confirmStop(session, host, live, point.id);
+        auto stopped = confirmStop(session, host, live, point.id);
         require(stopped.state != point.state, "physical braking stopped off the canonical graph");
         const auto noLink = session.reanchorFromStop({stopped, point.id, {}}, {41, 2}, repair);
         require(noLink.search.status == IncrementalUpdateStatus::requiresRestart
                     && !noLink.accepted(),
                 "no connector means no projection into the graph");
+        const SourceRevision request{41, reopened ? 3U : 2U};
+        if (reopened) {
+            f.publish(2, false);
+            require(
+                session
+                    .update(f.world(2, false), f.changes({40, 1}, {40, 2}), {41, 2}, revisionWork)
+                    .accepted(),
+                "reopening adopts a newer snapshot while the body is free");
+            ready(session);
+            path.resize(session.report().search.search.pathSize);
+            require(session.copyPath(path) == SearchCopyStatus::copied && path.size() > 2
+                        && path[2].action,
+                    "incident connector from the revised graph");
+            const auto refuse = [&](MovementObservation input, std::optional<SearchAction> action) {
+                const auto outcome =
+                    session.reanchorFromStop({input, point.id, action}, request, repair);
+                require(!outcome.accepted() && outcome.problem.issue == NavigationIssue::stale
+                            && session.report().search.episode == 2,
+                        "cross-epoch refusal preserves the reopened episode");
+            };
+            refuse(stopped, path[2].action);
+            refuse(host.snapshot(), path[2].action);
+            host.publishedScene(stopped.state.support, forceSettings(flight));
+            stopped = host.observe({1}, live);
+            auto changed = stopped;
+            changed.state.velocity.x = .25;
+            refuse(changed, path[2].action);
+            refuse(stopped, {});
+        }
         WorkBudget tiny(1);
         const auto shortGrant =
-            session.reanchorFromStop({stopped, point.id, path[2].action}, {41, 2}, tiny);
+            session.reanchorFromStop({stopped, point.id, path[2].action}, request, tiny);
         require(!shortGrant.accepted() && shortGrant.problem.issue == NavigationIssue::workLimit,
                 "bounded preflight refuses without moving the search start");
         for (const auto status : {MovementStatus::refused, MovementStatus::missingData}) {
@@ -1009,7 +1038,7 @@ void stoppedConnector() {
                 return {};
             };
             const auto refused =
-                session.reanchorFromStop({stopped, point.id, path[2].action}, {41, 2}, repair);
+                session.reanchorFromStop({stopped, point.id, path[2].action}, request, repair);
             require(!refused.accepted() && session.report().initial != point.id
                         && (status == MovementStatus::refused
                                 ? refused.problem.refusal == MovementRefusal::collision
@@ -1018,7 +1047,7 @@ void stoppedConnector() {
         }
         f.current->hook = {};
         const auto moved =
-            session.reanchorFromStop({stopped, point.id, path[2].action}, {41, 2}, repair);
+            session.reanchorFromStop({stopped, point.id, path[2].action}, request, repair);
         require(moved.accepted(), "physically prepared connector attaches the off-graph stop");
         const auto departureBytes = session.report().controlBytes - baseControl;
         require(departureBytes > 0, "opt-in departure control is reported");
@@ -1620,6 +1649,8 @@ int main(int argc, char** argv) {
             stoppedCanonical();
         else if (category == "stop-connector")
             stoppedConnector();
+        else if (category == "stop-reopened")
+            stoppedConnector(true);
         else if (category == "stop-refresh")
             stoppedRefresh();
         else if (category == "authority")

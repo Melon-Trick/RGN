@@ -236,7 +236,9 @@ public:
         return {
             {IncrementalUpdateStatus::requiresRestart, SearchStatus::unsupported, 0}, false, {}};
     }
-    // Same snapshot and strategy, from an applied stop and an unowned sample.
+    // Current planning snapshot and strategy, from an applied stop and an
+    // unowned sample. A newer epoch of the same world requires a fresh sample
+    // of the exact stopped state and a physically validated connector.
     // Accepting a new episode neither reclaims authority nor supplies its grant.
     virtual NavigationSessionUpdate
     reanchorFromStop(const NavigationStoppedDeparture&, SourceRevision, WorkBudget&) {

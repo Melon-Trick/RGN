@@ -4604,6 +4604,19 @@ vue de recherche doivent correspondre. Une demande d'arrêt
 avant le premier effet ou un reçu inconnu ne fournit pas
 cette preuve.
 
+Après une édition, T77 accepte une observation nouvelle du même corps
+libre et du même état complet, sous une révision strictement plus récente
+du même monde. La version de l'observation avance et son heure reste
+monotone. Le monde courant et la vue de recherche doivent avoir adopté
+cette révision. Cette branche exige un connecteur explicite et sa
+validation physique sous la nouvelle géométrie. La validation de la
+première commande reste liée à l'observation de la préparation.
+Les autres utilisateurs de la preuve d'arrêt conservent leur égalité
+de révision.
+[LaValle, observation et retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Pivtoraiko, Knepper et Kelly, raccord d'états physiques](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[Birrell et Nelson, identité et résultat d'un effet](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
+
 Un état canonique exact peut déplacer le départ de D* Lite ou
 de D*. Au même départ, un nouvel épisode explicite réutilise
 le solveur, y compris LPA*, avec la révision de requête et les
