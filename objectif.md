@@ -5,51 +5,51 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T47 — Piloter l'attente régionale dans Studio
+## Tâche courante — T48 — Attendre le détail natif d'un parcours glissant
 
 ### Contexte et exigences
 
-[T46](docs/kernel.md#regional-availability-recovery) qualifie dans
-le noyau la reprise après publication d'une nouvelle révision.
-Le [parcours Studio](docs/studio.md#studio-regional-recovery-desktop)
-enchaîne le freinage et le détour quand le détail est déjà
-disponible. U07 et U08 demandent de distinguer une attente de
-données d'un refus, et de borner le travail et la résidence.
+[T47](docs/studio.md#studio-regional-availability) relie la
+notification de l'hôte à un parcours Volume à un corps.
+Le [parcours Studio à fenêtres glissantes](docs/studio.md#studio-regional-joint-transaction)
+charge déjà le détail natif sous un plafond commun en Ground et
+Volume. U02, U07 et U08 demandent de maintenir la progression
+observée et de borner le travail lorsque le monde détaillé manque.
 
-### P01 — Relier la disponibilité à la reprise observée
+### P01 — Attendre à une frontière physique réglée
 
-Raccorder le pilote Studio à une publication explicite de l'hôte,
-sous les budgets de l'épisode. Après un `missingData`, finir de
-régler le reçu d'arrêt, exposer l'attente et rendre les fenêtres.
-Un événement récent ouvre la recherche depuis une observation
-arrêtée encore valide. L'annulation reste disponible pendant
-l'attente. Une première qualification utilise les scènes de
-développement et la physique hôte déjà déclarées.
+Exercer une région indisponible après un passage confirmé, au
+point où les corps sont libérés et physiquement au repos. Le
+fournisseur et le conducteur existants doivent exposer le manque
+sans exclure le port. Retirer le raffinement et les fenêtres
+encore inactifs. À la publication d'une nouvelle révision,
+reprendre sous les mêmes crédits avec le préfixe, les états
+observés et les destinations initiales.
 
-Un sondage à chaque image chargerait plusieurs fois le même
-détail. Un pilote de reprise supplémentaire dupliquerait la
-gestion de l'autorité et du reçu. Comparer les points d'entrée
-existants puis garder celui qui compose le même propriétaire
-de mouvement, le fournisseur et `refreshTopology`.
+Replanifier à chaque image répéterait une requête sans nouvelle
+information. Laisser avancer un agent hors couverture rendrait
+son admission invalide. La frontière au repos évite de demander
+un nouvel arrêt dans cette tranche. Les trois références
+motivent le chargement versionné, le suivi du préfixe et
+l'admission à partir d'observations réglées.
 [Detour](https://recastnav.com/classdtNavMesh.html) ·
 [LaValle](https://lavalle.pl/planning/ch7.pdf) ·
 [Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ### Critères de fin
 
-1. Le scénario atteint une frontière confirmée et expose distinctement
-   l'arrêt en cours, l'attente de détail et la reprise.
-2. L'événement avant règlement reste sans effet physique. Les notifications
-   répétées ou périmées ne reconstruisent aucune requête.
-3. L'annulation pendant l'attente empêche le redémarrage. Une couverture
-   ou un budget insuffisant reste un refus explicite.
-4. Le scénario confirme l'arrivée au même but après publication de la
-   disponibilité. Mesurer le travail et la résidence et rejouer les
-   régressions directes du pilote Studio.
+1. En Ground et Volume, régler un préfixe avant l'indisponibilité
+   et attendre sous les plafonds de détail et de fenêtres.
+2. Une notification périmée, un refus de budget et une annulation
+   restent distincts et ne produisent aucun effet physique.
+3. Un événement récent permet de reprendre depuis les deux états
+   confirmés puis de confirmer les destinations initiales.
+4. Mesurer le travail et la résidence à deux longueurs et
+   rejouer les parcours de reprise et de transfert concernés.
 
 ### Prochaine action
 
-Comparer le propriétaire de reprise de `RegionalJourney` et le
-fournisseur partagé des parcours Ground et Volume. Identifier où
-conserver la seule observation d'arrêt et accepter un événement
-sans conserver le chemin ou les fenêtres périmés.
+Identifier dans `PassageMap` le point de publication du détail
+et dans `RegionalPassage` la frontière où les deux reçus sont
+déjà réglés. Garder la transition d'attente indépendante du
+choix du fournisseur Ground ou Volume.
