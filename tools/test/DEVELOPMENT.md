@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+Pour l'assemblage mixte et les jonctions T80, reconstruire les cibles
+`rgn.studio-journey`, `rgn.studio-coordinated` et `rgn.studio-force-regional`.
+Cibler les tests `rgn.studio-mixed-*`, `rgn.studio-coordinated-mixed-*`,
+les créneaux simultanés et les deux parcours régionaux conjoints. Rejouer
+les catégories `mixed-*` de `rgn.studio-coordinated-sanitized` sous ASan et UBSan.
+
 Pour les raccords coordonnés T79, reconstruire `rgn.native-regional-contracts`
 dans l'arbre kernel puis `rgn.studio-force-regional` dans l'arbre Studio.
 Cibler `^rgn[.]native-regional-restart-` et

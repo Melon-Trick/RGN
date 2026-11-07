@@ -470,8 +470,7 @@ private:
                                         || (active ? active->regionalRevision().has_value()
                                                    : lastMode_ == Mode::earlyStop && lastRegional_)
                                   : first.regionalRevision().has_value();
-        const bool entering =
-            starting || (regional && first.kind() == MovementCommandKind::transition);
+        const bool entering = starting || first.kind() == MovementCommandKind::transition;
         const bool mixed = !entering && !brake && population;
         const auto mode = brake ? Mode::earlyStop : mixed ? Mode::mixed : Mode::nominal;
         if (regional && (continuation || mixed))
@@ -512,7 +511,15 @@ private:
                            : (kind == MovementCommandKind::advance && command.begin() == step->begin
                               && command.end() == step->end)
                                  || (kind == MovementCommandKind::interrupt && continuation);
-            if (!fits || (!regional && !command.releasesAtPhaseEnd())
+            // Non-regional nominal sequences may retain all grants across a
+            // local junction. The existing stop paths still require phases
+            // that release at their boundary. O(1) checks per member.
+            const bool incompatibleRelease =
+                !regional
+                && (brake || mixed || kind == MovementCommandKind::interrupt
+                        ? !command.releasesAtPhaseEnd()
+                        : command.releasesAtPhaseEnd() != first.releasesAtPhaseEnd());
+            if (!fits || incompatibleRelease
                 || (!hold && command.regionalRevision().has_value() != (regional && !brake))
                 || command.candidate().request().duration != duration || command.coordination())
                 return {ExecutionIssue::invalidInput};

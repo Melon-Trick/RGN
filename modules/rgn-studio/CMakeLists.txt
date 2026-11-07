@@ -171,6 +171,7 @@ if(BUILD_TESTING)
     add_executable(rgn.studio-coordinated tests/coordinated_tests.cpp)
     target_link_libraries(rgn.studio-coordinated PRIVATE rgn_studio_model)
     foreach(category crossing blocked interruption resources planning controls
+                     mixed-passage mixed-conflict mixed-support
                      ground-crossing ground-interruption ground-refusals ground-edits
                      recovery-ground recovery-volume recovery-cancelled recovery-refused recovery-quota
                      recovery-decimal simultaneous-crossing simultaneous-fallback simultaneous-blocked

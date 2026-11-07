@@ -2553,6 +2553,33 @@ La première scène D83 planifie depuis un support. La [reprise aérienne](#stud
 étend ce parcours. Le lissage et le suivi des jonctions restent des
 qualifications distinctes.
 
+<a id="studio-mixed-group-transactions"></a>
+
+### Jonctions physiques du groupe mixte — T80
+
+L'assembleur Studio du trajet mixte joint les sources Ground et
+Volume et les ports déclarés. Le plan possède ce graphe et ses
+enfants. Un bloc de contrôle sous le même allocateur suffit, en
+plus des budgets propres aux sources et à la recherche. Le pilote
+individuel et le banc de groupe utilisent le même assemblage.
+
+`ForceGroup` accepte les transitions locales nominales d'un groupe
+dont les membres partagent l'horloge et la durée de la phase. Il
+vérifie les traces physiques préparées sur les copies des hôtes
+avec les observations de la jonction. Chaque corps garde son
+autorité jusqu'à la fin commune. Le banc maintient le second corps
+sur son appui pendant le trajet sol–vol–sol du premier, avec les
+vitesses déclarées aux jonctions en vol. Il vérifie aussi un port
+sans appui, un croisement dangereux et l'absence d'effet partiel
+si la population ou le quota d'une jonction manque. Le raccord au
+calendrier de `CoordinatedJourney` reste ouvert dans T80.
+[Phillips et Likhachev, transitions et maintiens sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Pivtoraiko, Knepper et Kelly, continuité des primitives](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[LaValle, vérification de trajectoire](https://lavalle.pl/planning/ch5.pdf)
+
+Les 18 tests ciblés passent sur Windows et Linux x64. Les trois
+cas du groupe mixte passent aussi sous ASan et UBSan sur Linux.
+
 <a id="studio-mixed-resume"></a>
 
 ## Reprise depuis l'observation en vol — T18h/D84

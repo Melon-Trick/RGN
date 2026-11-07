@@ -37,6 +37,29 @@ l'actuation existante avant d'élargir ses combinaisons de contacts.
 [Pivtoraiko, Knepper et Kelly, états, primitives et raccords physiques](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
 [LaValle, vérification de trajectoire et espace des configurations](https://lavalle.pl/planning/ch5.pdf)
 
+### P02 — Partager l'assemblage et conserver les autorités aux jonctions
+
+Déplacer l'assemblage des sources Ground et Volume et des ports
+déclarés dans un composant de planification commun. Le plan possède
+le graphe joint et ses enfants par l'API de source possédée du
+noyau. Les pilotes conservent la propriété du monde et des budgets.
+Dupliquer les graphes par type de pilote risquerait de produire des
+ports et des diagnostics différents pour une même scène.
+
+Admettre un changement local de phase nominale lorsque tous les
+membres présentent leur commande de transition sous la même horloge.
+Le groupe refait la preuve de séparation sur les traces réelles
+préparées avant de publier les copies des hôtes. Les modèles et
+durées peuvent changer à la jonction commune. La phase nominale
+conserve les autorités ou les libère ensemble. L'arrêt anticipé
+garde les capacités existantes. Relâcher les autorités entre les
+phases laisserait les états à vitesse non nulle hors du suivi du
+groupe. Une seule preuve au départ du trajet ne couvrirait pas les
+nouveaux contacts et observations aux jonctions suivantes.
+[Phillips et Likhachev, couverture des transitions et maintiens](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Pivtoraiko, Knepper et Kelly, continuité des états et primitives](https://rpal.cs.cornell.edu/docs/PivEtal_JFR_2009.pdf) ·
+[LaValle, preuves de couverture le long des chemins](https://lavalle.pl/planning/ch5.pdf)
+
 ### Critères de fin
 
 1. Exécuter dans Studio un trajet sol–vol–sol pendant qu'un second
@@ -50,8 +73,10 @@ l'actuation existante avant d'élargir ses combinaisons de contacts.
 
 ### Prochaine action
 
-Comparer l'assemblage du trajet mixte de `SceneJourney` et les
-hypothèses de `CoordinatedJourney` sur la durée, le modèle et
-l'appui. Choisir la frontière de réutilisation, puis préparer
-un premier créneau à deux corps avec preuves de contact et de
-séparation à l'admission.
+Raccorder l'[assemblage mixte et les jonctions physiques du groupe](docs/studio.md#studio-mixed-group-transactions)
+à `CoordinatedJourney`. Le calendrier courant compte des créneaux
+à durée uniforme et le pilote choisit un seul modèle pour toutes
+les phases. Prévoir le créneau commun à partir des phases préparées
+et de leurs durées déclarées. Conserver les autorités et les reçus
+de ces phases dans le pilote et vérifier les maintiens avant de
+publier le premier départ.

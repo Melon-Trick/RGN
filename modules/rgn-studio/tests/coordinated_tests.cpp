@@ -1,11 +1,15 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/coordinated_journey.h"
 #include "navigation/coordinated_control.h"
+#include "navigation/detail/mixed_route.h"
+#include "simulation/force_group.h"
+#include "simulation/movement_descriptions.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <stdexcept>
 #include <string_view>
 
@@ -15,6 +19,223 @@ using namespace rgn::studio;
 void require(bool condition, const char* message) {
     if (!condition)
         throw std::runtime_error(message);
+}
+
+enum class MixedGroupCase {
+    passage,
+    conflict,
+    support
+};
+
+void mixedGroup(MixedGroupCase scenario) {
+    using namespace simulation;
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    SceneBuilders builders{ground, volume};
+    auto& memory = *std::pmr::new_delete_resource();
+    PreviewScene scene(defaultMixedPreview(), builders, {1, 1}, memory);
+    auto settings = defaultMixedJourneySettings();
+    if (scenario == MixedGroupCase::support)
+        settings.mixed->ports.front().supported = {8, 0, 0};
+    SceneJourney preview(scene, builders, settings, {1}, memory);
+    const auto& profile = preview.configuration();
+    const auto options = defaultGroundCoordinationSettings();
+    WorkBudget planning(settings.navigationWork), physical(settings.physicalWork);
+    WorkContext context{planning, memory}, physicalContext{physical, memory};
+    auto firstWorld = makeSceneWorld(scene, settings, {1});
+    auto secondWorld = makeSceneWorld(scene, settings, {2});
+    const auto origin = scene.definition().origin;
+    const auto stateAt = [&](const SceneWorld& world, Vec3 local) {
+        const auto position = origin + local;
+        return MovementState{position, {}, world.contact(position, {}), 0};
+    };
+    const auto start = stateAt(firstWorld, scene.definition().spawn);
+    const auto goal = stateAt(firstWorld, scene.definition().goal);
+    const auto rest = stateAt(
+        secondWorld, scenario == MixedGroupCase::conflict ? Vec3{3, 0, 0} : Vec3{1, 0, 1.5});
+    ForceGroup group(options.separation);
+    ForceHost first(firstWorld, firstWorld, {1}, start, settings.physics, nullptr, &group);
+    ForceHost second(secondWorld, secondWorld, {2}, rest, settings.physics, nullptr, &group);
+    const std::array hosts{&first, &second};
+    require(group.bind(hosts), "bind both physical owners to the same group");
+    SearchRegistry registry;
+    auto built = [&] {
+        NavigationBuilder composer;
+        composer.body({1}, firstWorld).search(registry);
+        return rgn::studio::navigation_detail::planMixedRoute(composer,
+                                                              scene,
+                                                              settings,
+                                                              firstWorld,
+                                                              profile,
+                                                              {{1}, start, goal, false, {11, 1}},
+                                                              context);
+    }();
+    if (scenario == MixedGroupCase::support) {
+        require(!built.plan && built.problem.refusal == MovementRefusal::support
+                    && !first.latestReceipt() && !second.latestReceipt(),
+                "a port missing support is refused before issuing any group commands");
+        return;
+    }
+    require(bool(built.plan), "build the shared mixed route with an owned source");
+    const auto planned = built.plan->advance(settings.searchLimits.maximumStates);
+    auto route = built.plan->takeSequence();
+    require(planned.phase == NavigationPhase::ready && route && !route->phases().empty(),
+            "resolve the real mixed route after the composer has retired");
+    built.plan.reset();
+    const auto holdModel = std::ranges::find_if(profile.movements(), [](const auto& entry) {
+        return entry.entry->key() == demonstration::keys::walk;
+    });
+    require(holdModel != profile.movements().end(),
+            "the mixed profile declares a support hold model");
+    std::pmr::vector<MovementPhase> holds(&memory);
+    holds.reserve(route->phases().size());
+    for (const auto& phase : route->phases())
+        holds.push_back(MovementPhase{holdModel->entry->choice().model,
+                                      std::nullopt,
+                                      phase.candidate.request().duration,
+                                      std::nullopt});
+    auto held = MovementSequenceBuilder()
+                    .phases(holds)
+                    .checks(settings.checks)
+                    .limits(settings.sequenceLimits)
+                    .prepare({rest, rest, {2}}, secondWorld, nullptr, {12, 1}, planning, memory);
+    require(bool(held.sequence), "prepare a certified hold for each common phase");
+    const auto maximumSteps =
+        static_cast<std::size_t>(std::ceil(route->duration() / settings.physicalStep))
+        + 2 * route->phases().size();
+    const std::array grants{SourceRevision{13, 1}, SourceRevision{14, 1}};
+    MovementExecution travel(std::move(route),
+                             firstWorld,
+                             nullptr,
+                             settings.execution,
+                             settings.checks,
+                             grants[0],
+                             physical,
+                             memory);
+    MovementExecution hold(std::move(held.sequence),
+                           secondWorld,
+                           nullptr,
+                           settings.execution,
+                           settings.checks,
+                           grants[1],
+                           physical,
+                           memory);
+    const std::array owners{&travel, &hold};
+    std::pmr::vector<std::byte> scratch(options.transactionBytes, &memory);
+    auto populationSettings = options.population;
+    populationSettings.maximumActorSpeed = settings.volume->movement.limits.maximumSpeed;
+    std::uint64_t snapshots{};
+    bool airborne{}, landed{}, testedQuota{};
+    for (std::size_t tick = 0; tick < maximumSteps; ++tick) {
+        const std::array before{first.snapshot(), second.snapshot()};
+        const auto a = travel.propose(before[0], settings.physicalStep);
+        const auto b = hold.propose(before[1], settings.physicalStep);
+        require(a.command && b.command && a.command->kind() == b.command->kind(),
+                "both executions propose the same phase event");
+        const std::array commands{ForceGroupCommand{*a.command, 0, options.trackingError},
+                                  ForceGroupCommand{*b.command, 1, options.trackingError}};
+        const auto kind = a.command->kind();
+        const auto unchanged = [&] {
+            return force_detail::sameObservation(before[0], first.snapshot())
+                   && force_detail::sameObservation(before[1], second.snapshot());
+        };
+        std::optional<AvoidancePopulation> population;
+        if (kind != MovementCommandKind::advance) {
+            const auto neighbor = [&](const auto& observed) {
+                const auto reference =
+                    *Aabb::fromCorners(observed.state.position, observed.state.position);
+                return NeighborObservation{
+                    observed,
+                    *outerBodyBox(reference, scene.definition().body.envelope()),
+                    NeighborKnowledge::linearVelocity,
+                    {}};
+            };
+            const std::array observations{neighbor(before[0]), neighbor(before[1])};
+            // These are the only actors in this closed scene. Population
+            // coverage does not extend the physical world's collision bounds.
+            constexpr auto bound = std::numeric_limits<double>::max();
+            const auto coverage =
+                Aabb::fromCorners({-bound, -bound, -bound}, {bound, bound, bound});
+            const auto snapshot =
+                NeighborPopulationBuilder()
+                    .observations(observations)
+                    .build({{15, ++snapshots}, {16, 1}, before[0].time, before[0].time, coverage},
+                           options.neighbors,
+                           physical,
+                           memory);
+            require(bool(snapshot.source), "capture both observed bodies for admission");
+            populationSettings.horizon = a.command->candidate().request().duration;
+            auto prepared =
+                AvoidancePopulation::prepare(snapshot.source, populationSettings, physical);
+            require(bool(prepared.population), "retain the current population through admission");
+            population = std::move(prepared.population);
+        }
+        const auto* proof = population ? &*population : nullptr;
+        if (kind == MovementCommandKind::transition && !testedQuota
+            && scenario == MixedGroupCase::passage) {
+            require(group.apply(commands, scratch, physical).movement == MovementStatus::unsupported
+                        && unchanged(),
+                    "a junction needs a current population before effects");
+            require(group.apply(commands, {}, physical, proof).movement
+                            == MovementStatus::memoryLimit
+                        && unchanged(),
+                    "a junction quota refusal has no partial effects");
+            testedQuota = true;
+        }
+        const auto result = group.apply(commands, scratch, physical, proof);
+        if (result.issue != ExecutionIssue::none) {
+            if (scenario == MixedGroupCase::conflict
+                && (result.movement == MovementStatus::refused
+                    || (result.movement == MovementStatus::unsupported
+                        && result.refusal == MovementRefusal::coverage))
+                && unchanged()) {
+                const auto& candidate = a.command->candidate();
+                const auto midpoint = sampleMovement(*a.command->model(),
+                                                     candidate,
+                                                     candidate.request().duration / 2,
+                                                     firstWorld,
+                                                     settings.physics.samplingBytes,
+                                                     physical,
+                                                     memory);
+                require(midpoint.status == MovementStatus::ready
+                            && midpoint.sample.position == rest.position
+                            && candidate.request().initial.position != rest.position,
+                        "the clear departure would cross the other body's hold");
+                return;
+            }
+            std::fprintf(stderr,
+                         "mixed group tick=%zu issue=%u status=%u refusal=%u\n",
+                         tick,
+                         unsigned(result.issue),
+                         unsigned(result.movement),
+                         unsigned(result.refusal));
+            throw std::runtime_error("mixed group command was refused");
+        }
+        for (std::size_t i = 0; i < hosts.size(); ++i) {
+            const auto& command = commands[i].command;
+            const auto receipt =
+                hosts[i]->reconcile(command.execution(), command.sequence(), physicalContext);
+            require(receipt.status == ExecutionReceiptStatus::applied && receipt.observation
+                        && owners[i]->acknowledge(receipt).report.problem.issue
+                               == ExecutionIssue::none
+                        && receipt.observation->owner
+                               == (command.final() ? std::nullopt : std::optional{grants[i]}),
+                    "settle each phase under its original authority");
+        }
+        const auto observed = first.snapshot();
+        const auto peer = second.snapshot();
+        require(observed.time == peer.time && peer.state == rest,
+                "both physical owners share one clock while the second maintains support");
+        airborne = airborne || !observed.state.support;
+        landed = landed || (airborne && observed.state.support.has_value());
+        if (travel.arrival() && hold.arrival()) {
+            require(scenario == MixedGroupCase::passage && airborne && landed && testedQuota
+                        && observed.state == goal && !observed.owner && !peer.owner,
+                    "land and release both grants at the original destinations");
+            return;
+        }
+    }
+    throw std::runtime_error("mixed group did not reach its terminal result");
 }
 struct Scene {
     RecastGroundBuilder ground;
@@ -1685,6 +1906,12 @@ int main(int argc, char** argv) {
             return 2;
         if (mode == "crossing")
             crossing();
+        else if (mode == "mixed-passage")
+            mixedGroup(MixedGroupCase::passage);
+        else if (mode == "mixed-conflict")
+            mixedGroup(MixedGroupCase::conflict);
+        else if (mode == "mixed-support")
+            mixedGroup(MixedGroupCase::support);
         else if (mode == "blocked")
             blocked();
         else if (mode == "simultaneous-crossing")

@@ -204,6 +204,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   providers, la physique, l'édition et la fenêtre Windows. La
   [reprise aérienne](docs/studio.md#studio-mixed-resume) repart de la pose
   observée, dans le Volume ou via un raccord déclaré. Le
+  [banc physique T80](docs/studio.md#studio-mixed-group-transactions) exerce les
+  jonctions mixtes sous une autorité par corps. Le calendrier du pilote de groupe
+  reste à raccorder. Le
   [lacet T62](docs/studio.md#studio-yaw-planned-journeys) qualifie
   les empreintes tournantes sur une carte, en Ground ou Volume.
   Les orientations générales et les jonctions dans les autres
