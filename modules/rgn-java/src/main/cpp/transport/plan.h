@@ -74,6 +74,7 @@ struct SessionInput {
     uint64_t body, searchScratchBytes, changedStates;
 };
 bool validSessionInput(const SessionInput&, uint32_t strategy) noexcept;
+std::string_view incrementalStrategyKey(uint32_t) noexcept;
 RgnStatus finishSession(RgnPlan&,
                         rgn::NavigationBuilder&,
                         rgn::NavigationSettings,

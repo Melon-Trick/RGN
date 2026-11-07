@@ -52,7 +52,9 @@ enum {
     rgnDijkstra = 1
 };
 enum {
-    rgnLpaStar = 0
+    rgnLpaStar = 0,
+    rgnDStarLite = 1,
+    rgnDStar = 2
 };
 enum {
     rgnSpatial = 0,
@@ -202,6 +204,14 @@ typedef struct RgnRepairReport {
     uint64_t updateWork;
     uint32_t disposition, committed;
 } RgnRepairReport;
+typedef struct RgnSessionPath {
+    RgnRevision source, graph, request;
+    uint64_t states;
+} RgnSessionPath;
+typedef struct RgnSessionDeparture {
+    RgnRevision source, graph, fromRequest, request;
+    uint64_t initial, work;
+} RgnSessionDeparture;
 
 // Buffers borrowed for this invocation only. The sampler returns ready
 // with a state, absent with none, or an explicit failure. Its point is
@@ -271,7 +281,7 @@ RGN_JAVA_API RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
                                      RgnPlan** plan,
                                      RgnPlanReport* report);
 // Fixed canonical Ground source. The nested strategy field uses the
-// incremental strategy catalogue for this entry point (rgnLpaStar).
+// incremental strategy catalogue for this entry point.
 // The initial planning snapshot supplies both callbacks; the live world only
 // supplies validation. The initial sampler is called during construction.
 // Snapshot data must be immutable while retained; live data remain valid
@@ -320,6 +330,19 @@ RGN_JAVA_API RgnStatus rgnSessionRepair(RgnPlan* plan,
                                         RgnValidatePhase validate,
                                         void* user,
                                         RgnRepairReport* report);
+// Copies the complete canonical path IDs under the current planning grant.
+// A short output or temporary-byte limit leaves the array untouched and
+// reports its required count and revisions. No new work grant is created.
+RGN_JAVA_API RgnStatus rgnSessionCopyPath(RgnPlan* plan,
+                                          uint64_t* states,
+                                          uint64_t capacity,
+                                          uint64_t temporaryBytes,
+                                          RgnSessionPath* report);
+// Same graph and snapshot, with an explicit new request and work grant.
+// The selected strategy resolves the canonical state and may require restart.
+RGN_JAVA_API RgnStatus rgnSessionReanchor(RgnPlan* plan,
+                                          const RgnSessionDeparture* departure,
+                                          RgnRepairReport* report);
 // Prepare explicit phase endpoints under the existing whole-body validator.
 // Uses world/request/body/gravity, states, execution settings, and sequence,
 // sampling, input, work and movement-choice limits from input. No mesh or sampler.

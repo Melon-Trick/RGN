@@ -127,8 +127,11 @@ applyGroundAdvance(RgnPlan* plan, const RgnExecutionCommand* command, RgnObserva
     return 1;
 }
 
-static int
-driveArrival(RgnPlan* plan, RgnGroundInput input, RgnRevision grant, RgnExecutionReport report) {
+static int driveArrival(RgnPlan* plan,
+                        RgnGroundInput input,
+                        RgnRevision grant,
+                        RgnExecutionReport report,
+                        RgnObservation* arrival) {
     RgnObservation observed = {
         .source = input.world, .state = input.initial, .body = input.body, .version = 1};
     if (report.phase != rgnExecReady)
@@ -156,6 +159,8 @@ driveArrival(RgnPlan* plan, RgnGroundInput input, RgnRevision grant, RgnExecutio
         if (rgnExecutionAcknowledge(plan, &receipt, &report) != rgnReady)
             return 0;
     }
+    if (arrival && report.hasArrival)
+        *arrival = report.arrival;
     return report.phase == rgnExecCompleted && report.authority == rgnAuthorityFree
            && report.hasArrival && report.arrival.state.position.x == 7
            && report.arrival.state.velocity.x == 0 && report.arrival.time == 2;
@@ -165,7 +170,7 @@ static int observeArrival(RgnPlan* plan, RgnGroundInput input) {
     const RgnRevision grant = {5, 1};
     RgnExecutionReport report;
     return rgnExecutionAdmit(plan, &grant, &report) == rgnReady
-           && driveArrival(plan, input, grant, report);
+           && driveArrival(plan, input, grant, report, NULL);
 }
 
 static int exercise(Host* world, RgnGroundInput input, RgnMove move, RgnStatus expected) {
@@ -475,7 +480,35 @@ static int stopAfterRepair(RgnPlan* plan,
            && !report.pendingSequence && !report.hasArrival;
 }
 
-static int incrementalGround(void) {
+static int mobileGround(RgnPlan* plan, const RgnObservation* arrived, RgnRevision grant) {
+    uint64_t states[2];
+    RgnSessionPath path;
+    if (rgnSessionCopyPath(plan, states, 2, 1 << 20, &path) != rgnReady || path.states != 2)
+        return 0;
+    const RgnSessionDeparture departure = {
+        .source = path.source,
+        .graph = path.graph,
+        .fromRequest = path.request,
+        .request = {path.request.identity, path.request.revision + 1},
+        .initial = states[1],
+        .work = fixture.work};
+    RgnRepairReport update;
+    RgnSessionReport report;
+    if (rgnSessionReanchor(plan, &departure, &update) != rgnReady || !update.committed
+        || !finishSession(plan, rgnReady, &report) || report.plan.phases)
+        return 0;
+    ++grant.revision;
+    RgnSessionAdmissionReport admission;
+    RgnExecutionReport active;
+    RgnExecutionCommand command;
+    return rgnSessionAdmit(plan, &grant, fixture.work, &admission) == rgnReady
+           && admission.committed
+           && rgnExecutionPropose(plan, arrived, .125, &command, &active) == rgnReady
+           && !command.sequence && active.phase == rgnExecCompleted && active.hasArrival
+           && active.arrival.version == arrived->version && active.arrival.time == arrived->time;
+}
+
+static int incrementalGround(uint32_t strategy) {
     enum {
         canonicalLimit = 128
     };
@@ -485,7 +518,7 @@ static int incrementalGround(void) {
                                    .searchScratchBytes = 1 << 20,
                                    .changedStates = canonicalLimit};
     input.ground.sourceStates = canonicalLimit;
-    input.ground.strategy = rgnLpaStar;
+    input.ground.strategy = strategy;
     Host openWorld = {.bodyTop = .5};
     Host blockedWorld = {.bodyTop = 1};
     Host reopenedWorld = {.bodyTop = .5};
@@ -498,6 +531,14 @@ static int incrementalGround(void) {
     const RgnGroundHost live = {NULL, validate, &liveWorld};
     RgnPlan* plan = NULL;
     RgnSessionReport report;
+    if (strategy == rgnLpaStar) {
+        input.ground.strategy = UINT32_MAX;
+        if (rgnGroundSession(&input, triangles, 2, &motion, 1, &initial, &live, &plan, &report)
+                != rgnInvalid
+            || plan || openWorld.samples)
+            return 0;
+        input.ground.strategy = strategy;
+    }
     if (rgnGroundSession(&input, triangles, 2, &motion, 1, &initial, &live, &plan, &report)
             != rgnPlanning
         || !plan || !finishSession(plan, rgnReady, &report) || !sessionAnchors(plan, report))
@@ -589,11 +630,16 @@ static int incrementalGround(void) {
         return 0;
     const RgnRevision grant = {5, 1};
     RgnSessionAdmissionReport admission;
+    RgnObservation arrived;
     if (rgnSessionAdmit(plan, &grant, fixture.work, &admission) != rgnReady || !admission.committed
-        || !admission.hasExecution || !driveArrival(plan, fixture, grant, admission.execution)
+        || !admission.hasExecution
+        || !driveArrival(plan, fixture, grant, admission.execution, &arrived)
+        || (strategy != rgnLpaStar && !mobileGround(plan, &arrived, grant))
         || rgnPlanDestroy(plan) != rgnReady)
         return 0;
-    printf("Ground LPA* repaired with an outstanding receipt, stopped, and confirmed arrival\n");
+    printf(
+        "Ground strategy %u repaired with an outstanding receipt, stopped, and confirmed arrival\n",
+        strategy);
     return 1;
 }
 
@@ -622,9 +668,13 @@ int main(void) {
     noWork.work = 0;
     if (!exercise(&world, noWork, motion, rgnWorkLimit) || world.samples)
         return 1;
-    if (!incrementalGround()) {
-        fprintf(stderr, "Ground incremental contract failed\n");
-        return 1;
+    const uint32_t strategies[] = {rgnLpaStar, rgnDStarLite, rgnDStar};
+    for (unsigned index = 0; index < sizeof(strategies) / sizeof(*strategies); ++index) {
+        if (!incrementalGround(strategies[index])) {
+            fprintf(
+                stderr, "Ground incremental contract failed for strategy %u\n", strategies[index]);
+            return 1;
+        }
     }
     return 0;
 }

@@ -287,13 +287,14 @@ RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
             .volume(std::shared_ptr<Volume>(std::move(plan->volume)),
                     data.variants,
                     {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
-        const auto status = finishSession(*plan,
-                                          builder,
-                                          settings(*plan, volume, searchAlgorithms::lpaStar),
-                                          session,
-                                          std::move(planning),
-                                          live,
-                                          liveUser);
+        const auto status =
+            finishSession(*plan,
+                          builder,
+                          settings(*plan, volume, incrementalStrategyKey(volume.strategy)),
+                          session,
+                          std::move(planning),
+                          live,
+                          liveUser);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;

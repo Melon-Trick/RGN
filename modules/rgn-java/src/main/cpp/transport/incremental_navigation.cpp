@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
+#include <array>
 
 using namespace rgn;
 using namespace rgn_java;
@@ -98,6 +99,22 @@ RgnStatus wireUpdate(const NavigationSessionUpdate& update) noexcept {
     return status == rgnNativeFailure ? rgnRefused : status;
 }
 
+RgnStatus completeUpdate(RgnRepairReport& output,
+                         RgnPlan& plan,
+                         const NavigationSessionUpdate& update,
+                         std::unique_ptr<WorkBudget> work,
+                         RgnRevision snapshot) noexcept {
+    output.updateWork = work->used();
+    output.disposition = disposition(update.search.status);
+    output.committed = update.committed ? 1U : 0U;
+    if (update.committed) {
+        plan.incremental->snapshotRevision = snapshot;
+        plan.incremental->repairWork = std::move(work);
+    }
+    reportSession(output.session, plan);
+    return wireUpdate(update);
+}
+
 RgnStatus build(RgnPlan& plan,
                 const RgnGroundInput& input,
                 const SessionInput& session,
@@ -120,7 +137,7 @@ RgnStatus build(RgnPlan& plan,
                                       {input.sourceStates, input.sourceBytes});
     return finishSession(plan,
                          builder,
-                         groundSettings(plan, input, searchAlgorithms::lpaStar),
+                         groundSettings(plan, input, incrementalStrategyKey(input.strategy)),
                          session,
                          std::move(planning),
                          live.validate,
@@ -129,8 +146,15 @@ RgnStatus build(RgnPlan& plan,
 } // namespace
 
 bool rgn_java::validSessionInput(const SessionInput& input, uint32_t strategy) noexcept {
-    return strategy == rgnLpaStar && validRevision(input.source) && validRevision(input.graph)
-           && validRevision(input.world) && validRevision(input.request);
+    return !incrementalStrategyKey(strategy).empty() && validRevision(input.source)
+           && validRevision(input.graph) && validRevision(input.world)
+           && validRevision(input.request);
+}
+
+std::string_view rgn_java::incrementalStrategyKey(uint32_t strategy) noexcept {
+    constexpr std::array keys{
+        searchAlgorithms::lpaStar, searchAlgorithms::dStarLite, searchAlgorithms::dStar};
+    return strategy < keys.size() ? keys[strategy] : std::string_view{};
 }
 
 RgnStatus rgn_java::finishSession(RgnPlan& plan,
@@ -327,15 +351,89 @@ RgnStatus rgnSessionRepair(RgnPlan* plan,
             RgnGroundHost{nullptr, validate, user}, change->world, wire(owner.live->gravity()));
         const auto update = owner.session->update(
             std::move(planning), *batch.changes, revision(change->request), *work);
-        output->updateWork = work->used();
-        output->disposition = disposition(update.search.status);
-        output->committed = update.committed ? 1U : 0U;
-        if (update.committed) {
-            owner.snapshotRevision = change->world;
-            owner.repairWork = std::move(work);
+        return completeUpdate(*output, *plan, update, std::move(work), change->world);
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
+RgnStatus rgnSessionCopyPath(RgnPlan* plan,
+                             uint64_t* states,
+                             uint64_t capacity,
+                             uint64_t temporaryBytes,
+                             RgnSessionPath* output) {
+    const auto status = access(plan);
+    if (status != rgnReady)
+        return status;
+    if (!output || !plan->incremental || (capacity && !states))
+        return rgnInvalid;
+    *output = {};
+    const auto& owner = *plan->incremental;
+    const auto report = owner.session->report();
+    if (report.phase != NavigationSessionPhase::ready)
+        return rgnAbsent;
+    const auto count = report.search.search.pathSize;
+    *output = {wireRevision(report.source),
+               wireRevision(report.search.graph),
+               wireRevision(report.search.search.revision),
+               count};
+    if (count > capacity || count > temporaryBytes / sizeof(SearchPathStep)
+        || count > std::vector<SearchPathStep>().max_size())
+        return rgnMemoryLimit;
+    const CallGuard call;
+    try {
+        // O(N) temporary native payload and time to marshal N canonical IDs.
+        // The caller's byte cap excludes its own output, and the native copy
+        // charges the active planning grant before the C array is touched.
+        std::vector<SearchPathStep> path(count);
+        switch (owner.session->copyPath(path)) {
+            case SearchCopyStatus::copied:
+                for (std::size_t index = 0; index < path.size(); ++index)
+                    states[index] = path[index].state.value;
+                return rgnReady;
+            case SearchCopyStatus::notReady:
+                return rgnAbsent;
+            case SearchCopyStatus::bufferTooSmall:
+                return rgnMemoryLimit;
+            case SearchCopyStatus::workLimit:
+                return rgnWorkLimit;
+            case SearchCopyStatus::stale:
+                return rgnStale;
         }
-        reportSession(output->session, *plan);
-        return wireUpdate(update);
+        return rgnNativeFailure;
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
+}
+
+RgnStatus
+rgnSessionReanchor(RgnPlan* plan, const RgnSessionDeparture* departure, RgnRepairReport* output) {
+    const auto status = access(plan);
+    if (status != rgnReady)
+        return status;
+    if (!output || !plan->incremental)
+        return rgnInvalid;
+    *output = {};
+    reportSession(output->session, *plan);
+    output->disposition = rgnRepairInvalid;
+    if (!departure || !validRevision(departure->request))
+        return rgnInvalid;
+    if (revision(departure->source) != revision(output->session.source)
+        || revision(departure->graph) != revision(output->session.graph)
+        || revision(departure->fromRequest) != revision(output->session.request))
+        return rgnStale;
+    const CallGuard call;
+    output->disposition = rgnRepairRefused;
+    try {
+        auto work = std::make_unique<WorkBudget>(departure->work);
+        auto& owner = *plan->incremental;
+        const auto update =
+            owner.session->reanchor({departure->initial}, revision(departure->request), *work);
+        return completeUpdate(*output, *plan, update, std::move(work), owner.snapshotRevision);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {
