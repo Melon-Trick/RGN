@@ -348,7 +348,7 @@ public:
     void summary() const {
         const auto report = passage_.passageReport();
         std::printf(
-            "RGN Regional Passage: finished=%s order=%zu,%zu arrival=%.17g,%.17g transfers=%zu unknown=%zu phase=%u nav=%llu host=%llu windows=%zu peak_windows=%zu fallback=%llu clock=%.17g protected=%s\n",
+            "RGN Regional Passage: finished=%s order=%zu,%zu arrival=%.17g,%.17g transfers=%zu unknown=%zu phase=%u nav=%llu host=%llu windows=%zu peak_windows=%zu fallback=%llu clock=%.17g protected=%s detail=%zu peak_detail=%zu regional=%zu peak_regional=%zu detail_builds=%zu detail_hits=%zu detail_work=%llu\n",
             passage_.finished() ? "yes" : "no",
             report.order[0] ? *report.order[0] + 1 : 0,
             report.order[1] ? *report.order[1] + 1 : 0,
@@ -363,7 +363,14 @@ public:
             report.peakResidentBytes,
             static_cast<unsigned long long>(report.fallbackWork),
             report.observations[0].time,
-            report.protectedHold ? "yes" : "no");
+            report.protectedHold ? "yes" : "no",
+            report.detailBytes,
+            report.peakDetailBytes,
+            report.regionalBytes,
+            report.peakRegionalBytes,
+            report.detailBuilds,
+            report.detailHits,
+            static_cast<unsigned long long>(report.detailWork));
     }
 
 private:

@@ -519,12 +519,15 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   un arrêt et un maintien sous une horloge commune dans le banc hôte.
   Le [repli Studio T33c](docs/studio.md#studio-regional-pair-fallback)
   règle le permis après les deux reçus et mesure le travail depuis
-  le refus nominal. L'admission de plusieurs passages à cette échelle
-  et les objectifs de production restent ouverts. Le
+  le refus nominal. Le
   [premier corpus T34a](docs/studio.md#studio-regional-course)
   enchaîne deux puis huit passages sur un Volume Studio partagé,
   avec résidence des fenêtres stable et résumés séparés.
-  Le raccord du détail natif chargé et partagé reste dans T34.
+  Le [détail natif T34b](docs/studio.md#studio-regional-native-course) est
+  chargé à la demande, partagé et compté sous le même plafond que les fenêtres
+  sur les deux longueurs. Les refus, le reçu inconnu et la restitution sont
+  qualifiés dans ce corpus Volume. La croissance du travail de classification,
+  l'échelle multi-agent et les objectifs de production restent ouverts.
 - [x] Implémenter et qualifier la première tranche verticale choisie ensemble,
   avec trois à cinq catégories ciblées et mesures CPU/mémoire pertinentes.
   Parcours demandés : marche/dash/sauts entre plateformes et vol avec obstacles

@@ -5,6 +5,7 @@
 #include "simulation/movement_descriptions.h"
 #include "navigation/regional_journey.h"
 #include "navigation/regional_passage.h"
+#include "navigation/detail/passage_regions.h"
 #include "navigation/coordinated_control.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
@@ -940,7 +941,8 @@ void passageFallback(bool blocked) {
             moving = report;
         if (report.lastStop == ExecutionReceiptStatus::unknown) {
             require(report.phase == JourneyPhase::stopping && report.protectedHold
-                        && report.residentBytes > 0 && !passage.finished(),
+                        && report.residentBytes > 0 && report.detailBytes > 0
+                        && !passage.finished(),
                     "unconfirmed stop leaves the protection and leases in place");
             awaiting = report;
         }
@@ -956,6 +958,8 @@ void passageFallback(bool blocked) {
                 && report.problem.movement == MovementStatus::workLimit
                 && report.lastStop == ExecutionReceiptStatus::declined && report.protectedHold
                 && report.residentBytes == moving->residentBytes
+                && report.detailBytes == moving->detailBytes && report.detailBytes > 0
+                && report.regionalBytes == moving->regionalBytes
                 && force_detail::sameObservation(report.observations[0], moving->observations[0])
                 && force_detail::sameObservation(report.observations[1], moving->observations[1]),
             "a refused fallback keeps the last moving observations and both owners");
@@ -963,7 +967,8 @@ void passageFallback(bool blocked) {
     }
     require(awaiting && passage.finished() && report.phase == JourneyPhase::stopped
                 && report.lastStop == ExecutionReceiptStatus::applied && !report.protectedHold
-                && report.residentBytes == 0 && report.fallbackWork <= demo.fallbackWork
+                && report.residentBytes == 0 && report.detailBytes == 0 && report.regionalBytes == 0
+                && report.fallbackWork <= demo.fallbackWork
                 && report.observations[0].state == moving->observations[0].state
                 && report.observations[1].state.velocity == Vec3{}
                 && report.observations[1].state.position != moving->observations[1].state.position
@@ -979,6 +984,8 @@ void passageFallback(bool blocked) {
 struct CourseMetrics {
     std::size_t windows, summary, scratch;
     std::uint64_t navigation, physical;
+    std::size_t detail, combined, builds, hits;
+    std::uint64_t detailWork;
 };
 
 CourseMetrics regionalCourse(std::size_t passages,
@@ -994,11 +1001,20 @@ CourseMetrics regionalCourse(std::size_t passages,
     demo.passages = passages;
     demo.passageStride = {8, 0, 0};
     demo.faultPassage = 1;
+    demo.regionBounds = *Aabb::fromCorners({0, 2, 0}, {12, 6, 13});
     if (quota)
         demo.maximumJointBytes = 600; // Holds one route, below the pair's required windows.
     auto definition = regionalPassagePreview();
     definition.localBounds =
-        *Aabb::fromCorners({0, 2, 0}, {4 + demo.passageStride.x * passages, 6, 13});
+        *Aabb::fromCorners({0, 2, 0}, {5 + demo.passageStride.x * passages, 6, 13});
+    definition.obstacles.clear();
+    // Include the far boundary's closed solid as well: the short and long
+    // corpora then classify identical local geometry at every tile seam.
+    for (std::size_t passage = 0; passage <= passages; ++passage) {
+        const auto offset = demo.passageStride * static_cast<double>(passage);
+        definition.obstacles.push_back(
+            *Aabb::fromCorners(Vec3{4, 2.25, 6} + offset, Vec3{4.75, 3, 7} + offset));
+    }
     definition.spawn = demo.lanes.front().spawn;
     definition.goal = demo.lanes.front().goal;
     const PreviewScene scene(std::move(definition), {ground, volume}, {1, 1}, memory);
@@ -1008,6 +1024,7 @@ CourseMetrics regionalCourse(std::size_t passages,
     bool pending = false, yieldedPlanning = false;
     const auto frameLimit = 4 * demo.phaseDuration * passages / demo.physicalStep + 16;
     for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        const auto before = course.passageReport();
         course.frame(demo.physicalStep);
         const auto report = course.passageReport();
         if (report.phase == JourneyPhase::planning) {
@@ -1016,11 +1033,17 @@ CourseMetrics regionalCourse(std::size_t passages,
             yieldedPlanning = true;
         }
         require(report.observations[0].time == report.observations[1].time
-                    && report.residentBytes <= demo.maximumJointBytes,
+                    && report.residentBytes <= demo.maximumJointBytes
+                    && report.detailBytes <= demo.maximumDetailBytes
+                    && report.regionalBytes <= demo.maximumRegionalBytes
+                    && report.regionalBytes >= report.residentBytes + report.detailBytes,
                 "bounded passage windows and one clock throughout the course");
         if (report.lastTransfer == ExecutionReceiptStatus::unknown) {
             require(report.completedPassages == demo.faultPassage && report.protectedHold
-                        && report.residentBytes == report.peakResidentBytes && !course.finished(),
+                        && report.residentBytes == report.peakResidentBytes && !course.finished()
+                        && report.detailBytes > 0 && report.detailBytes == before.detailBytes
+                        && report.regionalBytes == before.regionalBytes
+                        && report.detailBuilds == before.detailBuilds,
                     "a later unknown transfer retains the new windows and the confirmed prefix");
             pending = true;
         }
@@ -1055,8 +1078,9 @@ CourseMetrics regionalCourse(std::size_t passages,
             report.observations[0].time,
             static_cast<unsigned long long>(report.navigationWork),
             report.residentBytes);
-    require(course.finished() && report.residentBytes == 0 && !report.protectedHold,
-            "finish the course and return all physical windows");
+    require(course.finished() && report.residentBytes == 0 && !report.protectedHold
+                && report.detailBytes == 0 && report.regionalBytes == 0,
+            "finish the course and return native detail, sources and physical windows");
     if (delivery == RegionalPassageDelivery::exhaustDuringPassage) {
         require(report.phase == JourneyPhase::stopped
                     && report.completedPassages == demo.faultPassage
@@ -1081,7 +1105,12 @@ CourseMetrics regionalCourse(std::size_t passages,
             report.routeBytes,
             report.transactionBytes,
             report.navigationWork,
-            report.physicalWork};
+            report.physicalWork,
+            report.peakDetailBytes,
+            report.peakRegionalBytes,
+            report.detailBuilds,
+            report.detailHits,
+            report.detailWork};
 }
 
 void compareCourses() {
@@ -1089,18 +1118,92 @@ void compareCourses() {
     const auto shortCourse = regionalCourse(2, RegionalPassageDelivery::normal);
     const auto longCourse = regionalCourse(8, RegionalPassageDelivery::unknownOnce);
     require(shortCourse.windows == longCourse.windows && shortCourse.scratch == longCourse.scratch
+                && shortCourse.detail == longCourse.detail
+                && shortCourse.combined == longCourse.combined && shortCourse.detail > 0
+                && shortCourse.combined > shortCourse.windows
                 && shortCourse.summary < longCourse.summary
                 && shortCourse.navigation < longCourse.navigation
                 && shortCourse.physical < longCourse.physical,
             "only summary storage and cumulative work grow with route length");
+    require(shortCourse.builds == 4 && longCourse.builds == 16
+                && shortCourse.hits > shortCourse.builds && longCourse.hits > longCourse.builds
+                && shortCourse.detailWork < longCourse.detailWork,
+            "each passage builds two native regions and shares them across both bodies");
     for (const auto result : {shortCourse, longCourse})
         std::printf(
-            "force-regional-course windows=%zu summary=%zu scratch_cap=%zu nav=%llu host=%llu\n",
+            "force-regional-course windows=%zu summary=%zu scratch_cap=%zu nav=%llu host=%llu detail=%zu combined=%zu builds=%zu hits=%zu detail_work=%llu\n",
             result.windows,
             result.summary,
             result.scratch,
             static_cast<unsigned long long>(result.navigation),
-            static_cast<unsigned long long>(result.physical));
+            static_cast<unsigned long long>(result.physical),
+            result.detail,
+            result.combined,
+            result.builds,
+            result.hits,
+            static_cast<unsigned long long>(result.detailWork));
+}
+
+void nativeDetails() {
+    using namespace rgn::studio;
+    using rgn::studio::navigation_detail::PassageMap;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    const PreviewScene scene(regionalPassagePreview(), {ground, volume}, {1, 1}, memory);
+    auto demo = regionalPassageSettings();
+    demo.passages = 3;
+    QuotaResource aggregate(demo.maximumRegionalBytes, memory);
+    PassageMap map(scene, demo, aggregate);
+    WorkBudget work(defaultVolumeJourneySettings().navigationWork);
+    auto first = map.load(PassageMap::at(0), work);
+    auto shared = map.load(PassageMap::at(0), work);
+    require(first.volume && first.volume == shared.volume && map.builds() == 1 && map.hits() == 1
+                && first.volume->statistics().cells > 1,
+            "both clients borrow the same sparse native detail, not anchor placeholders");
+    const auto retained = map.residentBytes();
+    const auto blocked = map.load(PassageMap::at(2), work);
+    require(!blocked.volume && blocked.status == SearchSourceStatus::memoryLimit
+                && map.residentBytes() == retained && first.volume == shared.volume,
+            "a live slot refuses replacement without invalidating its borrowers");
+    first.volume.reset();
+    map.retireExpired();
+    require(map.residentBytes() == retained, "one remaining client pins the entire native volume");
+    shared.volume.reset();
+    map.retireExpired();
+    require(map.residentBytes() == 0 && aggregate.resident() == 0,
+            "the last borrower and weak control return the combined allocation");
+    auto next = map.load(PassageMap::at(2), work);
+    require(next.volume && next.volume->revision() == PassageMap::at(2) && map.builds() == 2,
+            "a released slot accepts a new immutable regional identity");
+    next.volume.reset();
+    map.retireExpired();
+    auto limited = demo;
+    limited.maximumDetailBytes = retained - 1;
+    PassageMap narrow(scene, limited, aggregate);
+    const auto refused = narrow.load(PassageMap::at(0), work);
+    narrow.retireExpired();
+    require(!refused.volume && refused.status == SearchSourceStatus::memoryLimit
+                && narrow.residentBytes() == 0 && aggregate.resident() == 0,
+            "the detail quota includes payload and shared control and releases failed builds");
+    for (const bool detailLimit : {false, true}) {
+        auto caps = regionalPassageSettings();
+        if (detailLimit)
+            caps.maximumDetailBytes = 1;
+        else
+            caps.maximumRegionalBytes = 1;
+        auto coordination = defaultCoordinationSettings();
+        coordination.population.horizon = caps.phaseDuration;
+        RegionalPassage passage(scene, caps, coordination, RegionalPassageDelivery::normal, memory);
+        passage.frame(caps.physicalStep);
+        const auto report = passage.passageReport();
+        require(
+            report.phase == JourneyPhase::failed
+                && report.problem.movement == MovementStatus::memoryLimit && report.detailBytes == 0
+                && report.regionalBytes == 0 && !report.observations[0].owner
+                && !report.observations[1].owner && report.physicalWork == 0,
+            "detail and combined regional quotas refuse before effects with no retained leases");
+    }
 }
 
 void handoff() {
@@ -1342,6 +1445,8 @@ int main(int argc, char** argv) {
             passageFallback(true);
         else if (name == "course-residence")
             compareCourses();
+        else if (name == "native-details")
+            nativeDetails();
         else if (name == "course-fallback")
             (void)regionalCourse(4, rgn::studio::RegionalPassageDelivery::exhaustDuringPassage);
         else if (name == "course-quota") {

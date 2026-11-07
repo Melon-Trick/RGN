@@ -13,6 +13,8 @@
   "passages": 1,
   "faultPassage": 0,
   "passageStride": [0, 0, 0],
+  "maximumDetailBytes": 65536,
+  "maximumRegionalBytes": 196608,
   "maximumWindowBytes": 65536,
   "maximumJointBytes": 131072
 }

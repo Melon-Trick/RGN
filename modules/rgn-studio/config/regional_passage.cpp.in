@@ -16,7 +16,8 @@ RegionalPassageSettings regionalPassageSettings() noexcept {
              RegionalPassageLane{Vec3@passage_1_spawn@, Vec3@passage_1_frontier@, Vec3@passage_1_goal@}},
             @passage_phaseDuration@, @passage_physicalStep@, @passage_maximumBrakeDuration@,
             @passage_maximumWindowBytes@, @passage_maximumJointBytes@, @passage_fallbackWork@,
-            @passage_passages@, @passage_faultPassage@, Vec3@passage_passageStride@};
+            @passage_passages@, @passage_faultPassage@, Vec3@passage_passageStride@,
+            @passage_bounds@, @passage_maximumDetailBytes@, @passage_maximumRegionalBytes@};
 }
 PreviewDefinition regionalPassagePreview() {
     auto scene = defaultVolumePreview();

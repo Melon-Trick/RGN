@@ -102,6 +102,37 @@ avant de conclure la qualification combinée.
 [Silver, calcul réparti le long du trajet](https://ocs.aaai.org/Papers/AIIDE/2005/AIIDE05-020.pdf) ·
 [Li et al., horizon glissant](https://arxiv.org/abs/2005.07371)
 
+### P04 — Compter le détail natif dans la résidence commune
+
+Remplacer les sources d'ancres du conducteur par les sources Volume
+natives. Un propriétaire de détail partage les volumes immuables ; chaque
+corps garde sa source et ses extrémités propres. Deux slots faibles suffisent
+au passage courant et à son successeur ; un slot encore emprunté ne peut pas
+être remplacé. Les fenêtres conservent les baux forts jusqu'au règlement de
+l'exécution, y compris après un reçu inconnu. La construction réutilise le
+classificateur de solides fermés du Studio, sans copie de sa géométrie hôte.
+
+Promouvoir le mécanisme PMR de quota existant dans le support public au lieu
+de dupliquer l'allocateur ou d'inclure un header privé depuis Studio. Son
+comptage reste celui des allocations demandées vivantes. Le plafond du détail
+et les plafonds des fenêtres se composent sous un plafond régional commun.
+Le résumé, la préparation et les transactions restent mesurés séparément.
+Les contrôles de slots coûtent O(1) en temps et mémoire. La construction
+native, les requêtes physiques et les sources ont leurs coûts et quotas
+existants ; la classification parcourt les boîtes hôtes en O(B).
+
+Écarter un cache fort sans éviction, les copies de volume par corps et le
+chargement distant intégral. La scène complète reste résidente pour le rendu
+et l'oracle physique hôte : elle est exclue du compteur de détail navigable,
+qui ne représente donc pas le RSS total. Ce lot compose le provider Volume,
+sans annoncer la même intégration Studio Ground. Les volumes sont construits
+à la demande dans ce banc de développement, pas reconstruits implicitement
+depuis des fichiers en production. Le noyau ne dépend pas de ces sources
+externes ; elles motivent la séparation données/requêtes et les durées de vie.
+[Detour, requête distincte du maillage](https://recastnav.com/classdtNavMeshQuery.html) ·
+[OpenVDB, partage du stockage et séparation de son interprétation](https://www.openvdb.org/documentation/doxygen/overview.html) ·
+[C++, références faibles et verrouillage du propriétaire](https://eel.is/c++draft/util.smartptr.weak)
+
 ### Critères de fin
 
 1. Deux corps franchissent plusieurs passages depuis des routes

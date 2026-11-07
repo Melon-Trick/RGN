@@ -444,6 +444,14 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::Text("Itineraires | %zu octets, transaction | %zu",
                     passage->routeBytes,
                     passage->transactionBytes);
+        ImGui::Text(
+            "Detail natif | %zu octets, pic %zu", passage->detailBytes, passage->peakDetailBytes);
+        ImGui::Text("Total regional | %zu octets, pic %zu",
+                    passage->regionalBytes,
+                    passage->peakRegionalBytes);
+        ImGui::Text("Volumes | %zu construits, %zu reutilisations",
+                    passage->detailBuilds,
+                    passage->detailHits);
     }
     if (const auto& coordination = report.coordination; coordination && motion.companion) {
         const auto& other = *motion.companion;

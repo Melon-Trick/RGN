@@ -154,6 +154,13 @@ règlent les départs restés sans effet et les interruptions à la frontière
 au repos. Le choix en ligne des créneaux et le freinage anticipé du
 groupe restent ouverts.
 
+Le [banc régional natif](docs/kernel.md#regional-route-scale) exécute jusqu'à
+128 fenêtres Ground ou Volume sous quotas. Le [parcours coordonné Studio](docs/studio.md#studio-regional-native-course)
+enchaîne deux à huit passages Volume avec un détail partagé entre deux corps.
+Les fenêtres et le détail sont rendus après les reçus, sous un plafond commun.
+Les mesures séparent la résidence des crédits de construction, dont la
+croissance sur des scènes plus grandes reste à traiter.
+
 Ce socle reste une refonte en cours. Autres contrats incrémentaux,
 autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des
 dimensions, très longue distance et bindings restent au [backlog](remaining.md).

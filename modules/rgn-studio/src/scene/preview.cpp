@@ -14,38 +14,6 @@ bool fitsSceneGeometry(const PreviewDefinition& definition) noexcept {
     return definition.platforms.size() <= boxes
            && definition.obstacles.size() <= boxes - definition.platforms.size();
 }
-namespace {
-// Closed box solids in LOCAL coordinates. O(B) classification, O(1) temporary
-// and borrowed storage for B boxes, plus work/allocator callbacks. No triangle
-// soup is interpreted as a solid or an unobserved region certified free.
-class BoxGeometry final : public VolumeGeometry {
-public:
-    BoxGeometry(std::span<const Aabb> platforms,
-                std::span<const Aabb> obstacles,
-                SourceRevision revision)
-        : platforms_(platforms), obstacles_(obstacles), revision_(revision) {}
-    SourceRevision revision() const noexcept override {
-        return revision_;
-    }
-    VolumeCheck classify(const Aabb& region, WorkContext& context) override {
-        bool overlap = false;
-        for (const auto boxes : {platforms_, obstacles_})
-            for (const auto& box : boxes) {
-                if (!context.work.consume(1))
-                    return {VolumeStatus::workLimit, VolumeRegion::unknown};
-                if (box.classify(region.minimum()) == PointRelation::inside
-                    && box.classify(region.maximum()) == PointRelation::inside)
-                    return {VolumeStatus::ready, VolumeRegion::blocked};
-                overlap = overlap || box.overlaps(region);
-            }
-        return {VolumeStatus::ready, overlap ? VolumeRegion::mixed : VolumeRegion::free};
-    }
-
-private:
-    std::span<const Aabb> platforms_, obstacles_;
-    SourceRevision revision_;
-};
-}
 PreviewScene::PreviewScene(PreviewDefinition definition,
                            SceneBuilders builders,
                            SourceRevision revision,
@@ -129,7 +97,7 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
         if (d.localBounds.classify(volumeBounds.minimum()) != PointRelation::inside
             || d.localBounds.classify(volumeBounds.maximum()) != PointRelation::inside)
             throw std::invalid_argument("Volume outside preview bounds");
-        BoxGeometry geometry(d.platforms, d.obstacles, revision);
+        BoxVolumeGeometry geometry(d.platforms, d.obstacles, revision);
         volume_ = builders.volume.build(geometry,
                                         {volumeBounds, d.origin, revision},
                                         d.volume->settings,

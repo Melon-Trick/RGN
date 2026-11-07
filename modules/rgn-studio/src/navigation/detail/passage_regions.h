@@ -1,0 +1,74 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#pragma once
+#include "../journey.h"
+#include "scene/regional_passage.h"
+#include <rgn/support/quota_resource.h>
+
+namespace rgn::studio::navigation_detail {
+struct PassageDetailLoad {
+    SearchSourceStatus status;
+    std::shared_ptr<const Volume> volume;
+};
+
+// Shared immutable navigation detail. The host scene and aggregate quota
+// outlive this owner and all borrowed source/window leases.
+class PassageMap {
+public:
+    PassageMap(const PreviewScene&, const RegionalPassageSettings&, std::pmr::memory_resource&);
+    Vec3 point(std::size_t member, std::size_t node) const noexcept;
+    static SourceRevision at(std::size_t region) noexcept {
+        return {101 + region, 1};
+    }
+    PassageDetailLoad load(SourceRevision, WorkBudget&);
+    void retireExpired() noexcept;
+    std::size_t residentBytes() const noexcept {
+        return memory_.resident();
+    }
+    std::size_t peakBytes() const noexcept {
+        return memory_.peak();
+    }
+    std::size_t builds() const noexcept {
+        return builds_;
+    }
+    std::size_t hits() const noexcept {
+        return hits_;
+    }
+    std::uint64_t work() const noexcept {
+        return work_;
+    }
+
+private:
+    struct Detail;
+    struct Slot {
+        SourceRevision revision{};
+        std::weak_ptr<const Volume> volume;
+    };
+    const PreviewScene& scene_;
+    const RegionalPassageSettings& settings_;
+    QuotaResource memory_;
+    // A passage borrows its own region and its successor. The fixed ring
+    // rejects replacement of a live slot, rather than evicting a lease.
+    std::array<Slot, 2> slots_;
+    std::size_t builds_{}, hits_{};
+    std::uint64_t work_{};
+};
+
+// Per-body source state and configuration. Only the immutable Volume is shared.
+class PassageRegions final : public RegionalMovementProvider {
+public:
+    PassageRegions(PassageMap&,
+                   std::size_t,
+                   const RegionalPassageSettings&,
+                   const JourneySettings&,
+                   const std::shared_ptr<const MovementModel>&) noexcept;
+    RegionalMovementLoad load(SourceRevision, WorkBudget&, std::pmr::memory_resource&) override;
+
+private:
+    struct Lease;
+    PassageMap& map_;
+    std::size_t member_;
+    const RegionalPassageSettings& settings_;
+    const JourneySettings& profile_;
+    const std::shared_ptr<const MovementModel>& model_;
+};
+}

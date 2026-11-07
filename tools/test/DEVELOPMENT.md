@@ -1248,6 +1248,15 @@ Rejouer `course-residence`, `course-fallback`, `course-quota` et
 une régression séparée sous `^rgn[.]native-regional-shared-`,
 avec `rgn.native-regional-contracts`.
 
+Pour T34b, conserver ce scope et ajouter `rgn.studio-preview-*` pour le
+classificateur commun de boîtes, ainsi que `rgn.cost-*` pour le déplacement du
+quota PMR public. `native-details` vérifie partage, slot emprunté, restitution
+et plafonds détail/combiné. Rejouer `course-residence`, `course-fallback`,
+`course-quota`, `native-details`, `passage-fallback` et `passage-fallback-refused`
+avec `rgn.studio-force_regional-sanitized` sous Linux. Le résumé desktop du
+passage distingue `windows`, `detail`, `regional` et leurs pics ; aucun de ces
+compteurs n'inclut la scène hôte entière. Réutiliser les arbres existants.
+
 Pour la reprise locale T28e, reconstruire `rgn.studio`, `rgn.studio-settings`,
 `rgn.studio-following`, `rgn.studio-journey`, `rgn.studio-volume` et
 `rgn.studio-coordinated` dans les arbres Studio existants. Sélectionner

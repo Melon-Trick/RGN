@@ -1999,9 +1999,9 @@ La scène partage un Volume Studio déjà résident. Ces compteurs
 mesurent les sources d'ancres et la préparation du passage,
 hors scène, RSS, records temporaires de recherche et allocateur.
 Le plafond de transaction ne mesure pas son pic utilisé.
-Le chargement de maillages ou volumes natifs partagés garde
-sa qualification T29 séparée. Son raccord à ces passages
-successifs reste dans T34.
+Le chargement partagé de T29 est raccordé dans le
+[lot T34b](#studio-regional-native-course) ci-dessous. Les
+mesures d'ancres restent ici comme référence historique.
 
 Les 27 tests Studio et les trois régressions de résidence
 native passent sur Windows et Linux. Les quatre catégories
@@ -2015,6 +2015,69 @@ analysés sont hors périmètre. [Commandes ciblées](../tools/test/DEVELOPMENT.
 [Silver, calcul sous horizon](https://ocs.aaai.org/Papers/AIIDE/2005/AIIDE05-020.pdf) ·
 [Li et al., fenêtre glissante](https://arxiv.org/abs/2005.07371) ·
 [Hönig et al., progression observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+<a id="studio-regional-native-course"></a>
+
+### Détail Volume natif partagé dans les passages successifs — T34b
+
+Le conducteur conserve le même itinéraire abstrait, le calendrier et les
+autorités de mouvement. Les segments locaux sont désormais résolus dans les
+sources Volume natives ; les liens entre régions gardent leurs ports déclarés.
+Chaque région construit un octree depuis les solides fermés de la scène.
+Les deux corps partagent ce volume immuable et ont chacun leur source de
+mouvement, leurs ancres et leurs permissions. Deux références faibles indexent
+les régions courante et suivante en O(1). Les fenêtres gardent les références
+fortes et un emplacement emprunté refuse son remplacement. Les entrées expirées
+sont retirées au règlement, sans cache fort qui prolongerait la résidence.
+
+Le quota PMR du détail et ceux des fenêtres s'adossent au même quota régional.
+Le pic combiné est relevé pendant les allocations, il ne correspond pas à la
+somme de pics pris à des instants différents. Le détail compte les octets PMR
+des volumes et des baux correspondants. Le total comprend aussi les sources
+et la construction temporaire sous ces ressources. Le RSS, les contrôles
+hors PMR, le rendu, l'oracle physique hôte et les records du solveur ne sont
+pas inclus. Les résumés sont mesurés à part, ainsi que le plafond de l'arène
+de transaction (131 072 octets dans ce banc). Les octrees de navigation sont
+construits à la demande par le banc de développement ; l'hôte Studio garde
+sa scène complète pour le rendu et la validation physique.
+
+Le corpus conserve une géométrie locale identique aux frontières des tuiles,
+y compris à la dernière. Les compteurs de détail isolent la construction
+native ; ils sont déjà compris dans les crédits de navigation.
+
+| Passages | Pic fenêtres (o) | Pic détail (o) | Pic régional (o) | Résumés (o) | Constructions / réutilisations | Crédits détail | Crédits navigation | Crédits hôte |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 768 | 840 | 1 264 | 320 | 4 / 8 | 2 148 | 7 800 | 7 358 |
+| 8 | 768 | 840 | 1 264 | 1 088 | 16 / 32 | 18 672 | 42 114 | 41 907 |
+
+Le transfert à reçu inconnu du deuxième passage conserve les mêmes octets et
+le préfixe confirmé. Un arrêt réglé rend toutes les régions et fenêtres. Un
+repli refusé conserve la protection et le détail associé au dernier état.
+Le banc exerce aussi les plafonds de détail, de fenêtres et du total avant
+effet, ainsi que le refus de remplacer un slot emprunté. Les tests contrôlent
+le partage du même objet natif, la restitution au dernier emprunteur et la
+réutilisation du slot pour une autre région.
+
+Cette tranche mesure deux corps et des traversées Volume déterministes. Elle
+ne généralise pas le conducteur Studio à Ground ni à une population arbitraire.
+La classification d'une cellule parcourt encore les B boîtes hôtes en O(B) ;
+la résidence reste bornée sur ce corpus, mais les crédits ne croissent pas
+seulement avec le nombre de tuiles. Une copie du volume par corps ou un cache
+fort persistant auraient rendu ce partage ou cette restitution impossibles à
+mesurer. La séparation des requêtes et des données et le partage temporaire
+s'appuient sur [Detour](https://recastnav.com/classdtNavMeshQuery.html),
+[OpenVDB](https://www.openvdb.org/documentation/doxygen/overview.html) et
+[le contrat C++ des références faibles](https://eel.is/c++draft/util.smartptr.weak).
+
+T34 est qualifiée dans ce périmètre : 34 tests Studio et 8 contrôles noyau
+passent par OS (Windows et Linux), dont les régressions Ground/Volume de T29.
+Le consommateur du SDK installé passe sur les deux OS. Six cas Studio sont
+rejoués avec ASan et UBSan sur le modèle hôte sous Linux. Les deux exécutions
+desktop Xvfb observent les arrivées à 8 et 16 s ou l'arrêt à 5,125 s et la
+restitution des baux. Formatage épinglé et nommage des 46 fichiers C++ modifiés
+vérifiés via 36 unités de traduction Linux ; aucun fichier modifié hors
+couverture, les autres unités ne font pas partie de l'audit. Voir les
+[commandes ciblées](../tools/test/DEVELOPMENT.md).
 
 ## Pilotage directionnel relatif à la caméra — T27a
 

@@ -15,6 +15,8 @@ struct RegionalPassageSettings {
     std::uint64_t fallbackWork;
     std::size_t passages, faultPassage;
     Vec3 passageStride;
+    Aabb regionBounds;
+    std::size_t maximumDetailBytes, maximumRegionalBytes;
 };
 PreviewDefinition regionalPassagePreview();
 RegionalPassageSettings regionalPassageSettings() noexcept;
