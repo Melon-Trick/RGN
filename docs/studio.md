@@ -3496,6 +3496,68 @@ couverture régionale et le banc automatique passent
 sous ASan/UBSan Linux. Le formatage et le nommage des
 huit fichiers C++ modifiés sont vérifiés.
 
+<a id="studio-larger-physical-groups"></a>
+
+### Groupes physiques configurables — T55
+
+Le pilote ordinaire construit le corps de scène, le second
+corps configuré et les membres supplémentaires dans leur
+ordre déclaré. Les plafonds de membres et d'acteurs sont
+vérifiés avant de créer les corps. Chaque ordinal possède
+une paire distincte d'identités de route et d'exécution.
+Le calendrier natif conserve ses contrôles de représentation,
+de taille de recherche et de nombre de propositions.
+
+Les observations, propriétaires, commandes et entrées de
+preuve utilisent des espaces de travail PMR dimensionnés sur
+les membres réels. Pour G membres, le pilote réserve O(G)
+éléments et réutilise cette capacité pour préparer chaque
+créneau. Les coûts du monde, des modèles, du calendrier,
+de la preuve physique et des reçus sont séparés de cette
+réserve. Le groupe physique conserve sa transaction et ses
+reçus individuels. La copie de diagnostic possède ses données.
+L'inspection de bureau projette les deux corps qu'elle dessine
+sans construire cette copie. Le passage régional garde son
+contrat de paire.
+
+Un tableau fixe plus grand ferait payer cette capacité à
+toutes les scènes. Plusieurs transactions indépendantes
+demanderaient une preuve de séparation entre leurs membres.
+La collection bornée conserve un groupe physique unique
+quand les routes se croisent.
+[Standley](https://trevorstandley.com/papers/Standley_AAAI10.pdf) ·
+[Li et al.](https://arxiv.org/abs/2005.07371) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Volume | Créneaux | Crédits navigation | Crédits physiques | Pic recherche PMR (o) | Pic fenêtre PMR (o) | Pic total suivi (o) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Quatre membres | 2 | 2 374 | 5 527 | 2 864 | 131 168 | 163 300 |
+| Cinq membres | 2 | 3 134 | 7 182 | 3 164 | 131 168 | 170 929 |
+
+Le corpus ajoute des trajets directs séparés au croisement.
+Un des deux corps au croisement tient sa position pendant
+que le sous-groupe avance. Le reçu différé du dernier
+membre suspend la progression commune et sa livraison ne
+rejoue aucun déplacement. Les arrivées, l'ordre des
+identités et les reçus appliqués sont observés. Le plafond
+de membres, le scratch de transaction nul et l'horizon
+hors représentation refusent avant publication.
+
+Sur le banc automatique T54 à trois membres, les crédits et
+les deux pics de recherche et de fenêtre restent identiques.
+Le pic PMR total passe de 144 004 à 155 671 octets. Il inclut
+désormais des tableaux de travail auparavant hors de la
+ressource mesurée.
+Ces pics excluent la pile, les copies de diagnostic et le
+rendu. La comparaison ne mesure pas le RSS.
+
+Les deux cardinalités donnent les mêmes compteurs sous
+Windows et Linux. Les 86 cas Studio ciblés passent sur les
+deux systèmes, dont les régressions Ground à trois, les
+éditions et les passages régionaux à deux. Cinq cas passent
+sous ASan/UBSan Linux. Les six fichiers C++ du lot passent
+le formatage et le contrôle de nommage.
+
 <a id="external-force-admission"></a>
 
 ### Commandes physiques face à un voisin indépendant — T21b/D109

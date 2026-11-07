@@ -10,18 +10,12 @@
 namespace rgn::studio {
 namespace {
 using namespace simulation;
-constexpr auto capacity = studioCoordinationCapacity;
 using navigation_detail::CandidateTrace;
-using Observations = std::array<MovementObservation, capacity>;
-constexpr std::array<std::uint64_t, capacity> routeIdentities{5, 6, 10};
-constexpr std::array<std::uint64_t, capacity> executionIdentities{7, 8, 11};
-
-// Reference-bearing records need explicit construction. Only the active
-// prefix is passed to the kernel. A pair reuses its second record in the
-// unused cell. O(G) work, fixed stack storage, no heap.
-template <class Make>
-auto memberRecords(std::size_t count, Make make) {
-    return std::array{make(0), make(1), make(count - 1)};
+// The low identities belong to the scene, calendar and neighborhood.
+// Each member owns a disjoint route/execution pair in the remaining range.
+constexpr std::uint64_t memberIdentityBase = 16;
+std::uint64_t routeIdentity(std::size_t member) noexcept {
+    return memberIdentityBase + 2 * static_cast<std::uint64_t>(member);
 }
 bool sharedClock(std::span<const MovementObservation> observed) noexcept {
     return std::ranges::all_of(
@@ -110,14 +104,24 @@ struct CoordinatedJourney::Host {
     std::pmr::vector<SceneWorld> worlds;
     ForceGroup group;
     std::pmr::vector<ForceHost> hosts;
-    std::array<ForceHost*, capacity> bound{};
+    std::pmr::vector<ForceHost*> bound;
     bool boundGroup{};
     std::uint64_t requests{}, calendars{}, executions{}, snapshots{};
 
+    std::size_t memberCount() const noexcept {
+        const auto limit =
+            std::min(options.neighbors.maximumActors, options.separation.maximumMembers);
+        constexpr auto maximumIdentities =
+            (std::numeric_limits<std::uint64_t>::max() - memberIdentityBase) / 2 + 1;
+        if (limit < 2 || options.additionalMembers.size() > limit - 2
+            || options.additionalMembers.size() > maximumIdentities - 2)
+            return 0;
+        return 2 + options.additionalMembers.size();
+    }
     std::pmr::vector<SceneWorld> makeWorlds(const PreviewScene& scene,
                                             const JourneySettings& settings) const {
         const bool borrowObstacles = scene.definition().domain == SceneDomain::volume;
-        const std::size_t count = options.third ? capacity : 2;
+        const auto count = memberCount();
         std::pmr::vector<SceneWorld> result(&memory);
         result.reserve(count);
         for (std::size_t i = 0; i < count; ++i)
@@ -128,7 +132,7 @@ struct CoordinatedJourney::Host {
         if (!member)
             return {scene.definition().spawn, scene.definition().goal};
         return member == 1 ? CoordinationEndpoints{options.secondSpawn, options.secondGoal}
-                           : *options.third;
+                           : options.additionalMembers[member - 2];
     }
     static MovementState endpoint(const PreviewScene& scene, const SceneWorld& world, Vec3 local) {
         if (scene.definition().domain == SceneDomain::ground) {
@@ -150,9 +154,10 @@ struct CoordinatedJourney::Host {
          std::pmr::memory_resource& memory)
         : scene(scene), settings(std::move(settings)), options(std::move(options)), memory(memory),
           configuration(resolve(scene, this->settings)), worlds(makeWorlds(scene, this->settings)),
-          group(this->options.separation), hosts(&memory) {
+          group(this->options.separation), hosts(&memory), bound(&memory) {
         // Reserve once so the group and each host retain stable addresses.
         hosts.reserve(worlds.size());
+        bound.reserve(worlds.size());
         for (std::size_t i = 0; i < worlds.size(); ++i) {
             auto& world = worlds[i];
             hosts.emplace_back(world,
@@ -162,16 +167,14 @@ struct CoordinatedJourney::Host {
                                this->settings.physics,
                                nullptr,
                                &group);
-            bound[i] = &hosts.back();
+            bound.push_back(&hosts.back());
         }
-        boundGroup = group.bind(std::span(bound).first(hosts.size()));
+        boundGroup = group.bind(bound);
     }
 
-    Observations observed() const noexcept {
-        Observations result{};
+    void observe(std::span<MovementObservation> result) const noexcept {
         for (std::size_t i = 0; i < hosts.size(); ++i)
             result[i] = hosts[i].snapshot();
-        return result;
     }
     bool released() const noexcept {
         return std::ranges::all_of(hosts, &ForceHost::canPublishScene);
@@ -201,20 +204,26 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         observed
     };
     // One immutable search state, with at most two inputs per member
-    // (hold/advance). Inline storage is O(G) for G members, bounded by the
-    // Studio host capacity. The snapshot uses the existing search byte quota.
+    // (hold/advance). O(G) storage reserved once under the group resource.
+    // The snapshot uses the existing search byte quota.
     struct SlotInputs {
+        SlotInputs(std::size_t members, std::pmr::memory_resource& memory)
+            : progress(members, &memory), before(members, &memory), candidates(members, &memory) {}
         std::optional<std::uint64_t> index;
         double begin{}, end{};
-        std::array<std::uint64_t, capacity> progress{};
-        Observations before{};
-        std::array<std::array<std::optional<MovementCandidate>, 2>, capacity> candidates{};
+        std::pmr::vector<std::uint64_t> progress;
+        std::pmr::vector<MovementObservation> before;
+        std::pmr::vector<std::array<std::optional<MovementCandidate>, 2>> candidates;
         std::optional<AvoidancePopulation> snapshot;
 
+        void clear() noexcept {
+            index.reset();
+            snapshot.reset();
+            std::ranges::fill(candidates, std::array<std::optional<MovementCandidate>, 2>{});
+        }
         bool matches(const CoordinationSlot& slot) const noexcept {
             return index == slot.index && begin == slot.begin && end == slot.end
-                   && std::ranges::equal(slot.progress,
-                                         std::span(progress).first(slot.progress.size()));
+                   && std::ranges::equal(slot.progress, progress);
         }
     };
     Host& host;
@@ -226,22 +235,28 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     std::pmr::memory_resource& memory;
     QuotaResource windowMemory;
     WorkBudget planning, physical;
-    std::array<MovementState, capacity> goals{};
-    std::array<MovementObservation, capacity> starts;
-    std::array<std::unique_ptr<MovementSequence>, capacity> routes;
+    std::pmr::vector<MovementState> goals;
+    std::pmr::vector<MovementObservation> starts, observationBuffer;
+    std::pmr::vector<std::unique_ptr<MovementSequence>> routes;
     std::shared_ptr<const MovementModel> model;
-    std::array<std::uint64_t, capacity> legs{};
-    std::array<std::uint64_t, capacity> windowBase{}, windowLegs{};
+    std::pmr::vector<std::uint64_t> legs, windowBase, windowLegs, progress;
     std::optional<CoordinationSchedule> schedule;
     std::unique_ptr<NavigationPlan> routePlan;
     std::unique_ptr<SearchQuery> calendarQuery;
-    SlotInputs* slotInputs{};
+    SlotInputs slotInputs;
+    bool reuseInputs{};
     std::size_t routeMember{};
     std::size_t windowSlot{};
     std::pmr::vector<SearchPathStep> path;
     std::pmr::vector<std::byte> scratch;
-    std::array<std::optional<MovementExecution>, capacity> owners;
-    CoordinatedJourneyReport state{};
+    std::pmr::vector<std::optional<MovementExecution>> owners;
+    std::pmr::vector<std::optional<MovementCommand>> commands;
+    std::pmr::vector<ForceGroupCommand> entries;
+    std::pmr::vector<NeighborObservation> neighborInputs;
+    std::pmr::vector<const MovementCandidate*> candidates;
+    std::pmr::vector<std::optional<CandidateTrace>> traces;
+    std::pmr::vector<CoordinatedPhase> phases;
+    CoordinatedJourneyReport state;
     double elapsed{};
     double slotDuration{};
     StopMode stopMode{};
@@ -256,12 +271,31 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
           // retain their individual quotas and borrow the same upstream.
           windowMemory(std::numeric_limits<std::size_t>::max(), memory),
           planning(settings.navigationWork), physical(settings.physicalWork),
-          starts(host.observed()), path(&windowMemory), scratch(&windowMemory) {
+          goals(members, &memory), starts(members, &memory), observationBuffer(members, &memory),
+          routes(members, &memory), legs(members, &memory), windowBase(members, &memory),
+          windowLegs(members, &memory), progress(members, &memory), slotInputs(members, memory),
+          path(&windowMemory), scratch(&windowMemory), owners(members, &memory),
+          commands(members, &memory), entries(&memory), neighborInputs(&memory),
+          candidates(members, &memory), traces(members, &memory), phases(&memory), state(&memory) {
         state.memberCount = members;
+        state.routes.resize(members);
+        state.completedPhases.resize(members);
+        state.moving.resize(members);
+        state.receipts.resize(members);
+        state.routeBytes.resize(members);
+        entries.reserve(members);
+        neighborInputs.reserve(members);
+        phases.reserve(members);
+        host.observe(starts);
         for (std::size_t i = 0; i < members; ++i) {
             const auto ends = host.endpoints(i);
             goals[i] = Host::endpoint(scene, host.worlds[i], reverse ? ends.spawn : ends.goal);
         }
+    }
+
+    std::span<const MovementObservation> observe() noexcept {
+        host.observe(observationBuffer);
+        return observationBuffer;
     }
 
     SourceRevision revision() const noexcept override {
@@ -300,11 +334,11 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         return progress ? routes[member]->phases()[progress - 1].candidate.request().terminal
                         : routes[member]->request().initial;
     }
-    AvoidancePopulationBuild population(const std::array<MovementObservation, capacity>& before,
+    AvoidancePopulationBuild population(std::span<const MovementObservation> before,
                                         WorkContext& context) {
         if (host.snapshots == std::numeric_limits<std::uint64_t>::max())
             return {NeighborStatus::numericRange, {}};
-        std::array<std::optional<Aabb>, capacity> envelopes;
+        neighborInputs.clear();
         for (std::size_t i = 0; i < members; ++i) {
             const auto center =
                 Aabb::fromCorners(before[i].state.position, before[i].state.position);
@@ -313,19 +347,15 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                        : std::nullopt;
             if (!envelope)
                 return {NeighborStatus::numericRange, {}};
-            envelopes[i] = envelope;
+            neighborInputs.push_back({before[i], *envelope, NeighborKnowledge::linearVelocity, {}});
         }
-        const auto inputs = memberRecords(members, [&](std::size_t i) {
-            return NeighborObservation{
-                before[i], *envelopes[i], NeighborKnowledge::linearVelocity, {}};
-        });
         // The closed Studio scene has exactly these members. This finite
         // observation coverage does not extend the physical Volume domain.
         constexpr auto limit = std::numeric_limits<double>::max();
         const auto complete = Aabb::fromCorners({-limit, -limit, -limit}, {limit, limit, limit});
         const auto built =
             NeighborPopulationBuilder()
-                .observations(std::span(inputs).first(members))
+                .observations(neighborInputs)
                 .build({{3, ++host.snapshots}, {4, 1}, before[0].time, before[0].time, complete},
                        options.neighbors,
                        context.work,
@@ -357,18 +387,17 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         // preparation is lazy, at most once per successful choice in this
         // state. Neither preparation costs nor separation are included here.
         if (!inputs.matches(slot)) {
-            inputs = {};
+            inputs.clear();
             inputs.index = slot.index;
             inputs.begin = slot.begin;
             inputs.end = slot.end;
             std::ranges::copy(slot.progress, inputs.progress.begin());
-            inputs.before = host.observed();
+            host.observe(inputs.before);
             for (std::size_t i = 0; i < members; ++i) {
                 inputs.before[i].time = slot.begin;
                 inputs.before[i].state = at(i, slot.progress[i]);
             }
         }
-        std::array<const MovementCandidate*, capacity> candidates{};
         for (std::size_t i = 0; i < members; ++i) {
             const auto advance = slot.moves(i);
             auto& choice = inputs.candidates[i][advance];
@@ -395,20 +424,18 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 return {sourceStatus(populationStatus(snapshot.status)), false};
             inputs.snapshot = std::move(snapshot.population);
         }
-        std::array<std::optional<CandidateTrace>, capacity> traces;
-        for (std::size_t i = 0; i < members; ++i)
+        for (std::size_t i = 0; i < members; ++i) {
             traces[i].emplace(*model, *candidates[i], context);
-        const auto phases = memberRecords(members, [&](std::size_t i) {
-            return CoordinatedPhase{
-                i, inputs.before[i], *candidates[i], *traces[i], options.trackingError};
-        });
+            phases.push_back(
+                {i, inputs.before[i], *candidates[i], *traces[i], options.trackingError});
+        }
         const auto beforeSeparation = context.work.used();
         CoordinationProofWork measured;
-        const auto proof = verifyCoordinatedPhases(*inputs.snapshot,
-                                                   std::span(phases).first(members),
-                                                   options.separation,
-                                                   context,
-                                                   measured);
+        const auto proof = verifyCoordinatedPhases(
+            *inputs.snapshot, phases, options.separation, context, measured);
+        phases.clear();
+        for (auto& trace : traces)
+            trace.reset();
         state.checkWork.separation += context.work.used() - beforeSeparation;
         auto& parts = state.checkWork.separationParts;
         parts.rootBounds += measured.rootBounds;
@@ -421,31 +448,38 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         return {sourceStatus(proof.status), proof.status == MovementStatus::ready};
     }
     CoordinationSlotCheck check(const CoordinationSlot& slot, WorkContext& context) override {
-        if (slotInputs) {
+        if (reuseInputs) {
             if (!context.work.consume(members))
                 return {SearchSourceStatus::workLimit, false};
-            return checkInputs(slot, context, *slotInputs);
+            return checkInputs(slot, context, slotInputs);
         }
-        SlotInputs local;
-        return checkInputs(slot, context, local);
+        struct Reset {
+            SlotInputs& inputs;
+            ~Reset() {
+                inputs.clear();
+            }
+        };
+        const Reset reset{slotInputs};
+        return checkInputs(slot, context, slotInputs);
     }
 
     SearchReport advanceCalendar() {
         if (!options.reuseSlotInputs)
             return calendarQuery->advance(settings.searchExpansionsPerTick);
-        SlotInputs inputs;
         // The search is synchronous on the Studio owner thread. The model,
         // hosts, routes and physical world stay fixed during this call; the
         // schedule checks scene revision around every callback. The snapshot
         // is released while its search allocator is still alive, even on failure.
         struct Reset {
-            SlotInputs*& active;
+            SlotInputs& inputs;
+            bool& active;
             ~Reset() {
-                active = nullptr;
+                active = false;
+                inputs.clear();
             }
         };
-        slotInputs = &inputs;
-        const Reset reset{slotInputs};
+        reuseInputs = true;
+        const Reset reset{slotInputs, reuseInputs};
         return calendarQuery->advance(settings.searchExpansionsPerTick);
     }
 
@@ -457,7 +491,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             fail(MovementStatus::invalidSettings);
             return;
         }
-        if (!host.released() || !sharedClock(std::span(starts).first(members))) {
+        if (!host.released() || !sharedClock(starts)) {
             fail({ExecutionIssue::staleObservation});
             return;
         }
@@ -491,7 +525,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                                settings.sourceLimits);
             auto built = builder.build(observed.state,
                                        goals[member],
-                                       {routeIdentities[member], host.requests},
+                                       {routeIdentity(member), host.requests},
                                        planning,
                                        memory);
             if (!built.plan) {
@@ -548,13 +582,11 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             const auto remaining = legs[i] - windowBase[i];
             windowLegs[i] = options.rolling ? std::min(remaining, options.maximumSlots) : remaining;
         }
-        if (std::ranges::all_of(std::span(legs).first(members),
-                                [](auto count) { return count == 0; })) {
+        if (std::ranges::all_of(legs, [](auto count) { return count == 0; })) {
             WorkContext context{planning, windowMemory};
-            const std::array<std::uint64_t, capacity> progress{};
-            const auto hold = check(
-                {0, startTime, startTime + slotDuration, std::span(progress).first(members), {}},
-                context);
+            std::ranges::fill(progress, 0);
+            const auto hold =
+                check({0, startTime, startTime + slotDuration, progress, {}}, context);
             if (!hold.admissible) {
                 fail(hold.status == SearchSourceStatus::workLimit ? MovementStatus::workLimit
                                                                   : MovementStatus::refused);
@@ -562,7 +594,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             }
         }
         auto built = CoordinationSchedule::build(*this,
-                                                 std::span(windowLegs).first(members),
+                                                 windowLegs,
                                                  {startTime,
                                                   slotDuration,
                                                   settings.execution.timeTolerance,
@@ -575,8 +607,20 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                                                  {9, ++host.calendars},
                                                  planning);
         if (!built.schedule) {
-            fail(planning.exhausted() ? MovementStatus::workLimit
-                                      : MovementStatus::invalidSettings);
+            switch (built.status) {
+                case SearchSourceStatus::numericRange:
+                    fail(MovementStatus::numericRange);
+                    break;
+                case SearchSourceStatus::workLimit:
+                    fail(MovementStatus::workLimit);
+                    break;
+                case SearchSourceStatus::stale:
+                    fail(MovementStatus::stale);
+                    break;
+                default:
+                    fail(MovementStatus::invalidSettings);
+                    break;
+            }
             return;
         }
         schedule.emplace(std::move(*built.schedule));
@@ -591,7 +635,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
     }
 
     void advancePlanning() {
-        const auto observed = host.observed();
+        const auto observed = observe();
         for (std::size_t i = 0; i < members; ++i)
             if (!force_detail::sameObservation(starts[i], observed[i])) {
                 fail({ExecutionIssue::staleObservation});
@@ -644,14 +688,14 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
 
     void stop(StopMode mode) noexcept {
         deferredMember.reset();
-        for (auto& owner : std::span(owners).first(members))
+        for (auto& owner : owners)
             owner->requestInterruption();
         stopMode = mode;
         state.phase = JourneyPhase::stopping;
     }
 
-    void replan(const std::array<MovementObservation, capacity>& observed) {
-        if (!host.released() || !sharedClock(std::span(observed).first(members))) {
+    void replan(std::span<const MovementObservation> observed) {
+        if (!host.released() || !sharedClock(observed)) {
             fail({ExecutionIssue::invalidReceipt});
             return;
         }
@@ -665,41 +709,39 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         schedule.reset();
         for (auto& owner : owners)
             owner.reset();
-        routes = {};
-        legs = {};
+        for (auto& route : routes)
+            route.reset();
+        std::ranges::fill(legs, 0);
         std::pmr::vector<SearchPathStep>(&windowMemory).swap(path);
         std::pmr::vector<std::byte>(&windowMemory).swap(scratch);
         routeMember = 0;
         windowSlot = 0;
-        state.routes = {};
+        std::ranges::fill(state.routes, SearchReport{});
         state.calendar = {};
-        state.routeBytes = {};
-        state.completedPhases = {};
+        std::ranges::fill(state.routeBytes, 0);
+        std::ranges::fill(state.completedPhases, 0);
         if (!options.rolling)
             state.settledSlots = 0;
         stopMode = StopMode::none;
-        starts = observed;
-        state.recovery->stop = starts;
+        std::ranges::copy(observed, starts.begin());
+        state.recovery->stop.emplace(observed.begin(), observed.end(), &memory);
         state.recovery->phase = JourneyRecoveryPhase::replanning;
         state.phase = JourneyPhase::idle;
         ++host.requests;
         plan();
     }
 
-    bool publish(const std::array<std::optional<MovementCommand>, capacity>& commands,
-                 const AvoidancePopulation* snapshot,
-                 std::optional<ForceGroupStep> interval) {
+    bool publish(const AvoidancePopulation* snapshot, std::optional<ForceGroupStep> interval) {
         // Reserve the reads before effect. The cached host receipts remain
         // available even if owner-side validation later consumes its last credit.
         if (!physical.consume(members)) {
             fail(MovementStatus::workLimit);
             return false;
         }
-        const auto entries = memberRecords(members, [&](std::size_t i) {
-            return ForceGroupCommand{*commands[i], i, options.trackingError};
-        });
-        const auto result = host.group.apply(
-            std::span(entries).first(members), scratch, physical, snapshot, interval);
+        for (std::size_t i = 0; i < members; ++i)
+            entries.push_back({*commands[i], i, options.trackingError});
+        const auto result = host.group.apply(entries, scratch, physical, snapshot, interval);
+        entries.clear();
         if (result.issue != ExecutionIssue::none) {
             fail(result);
             return false;
@@ -734,15 +776,14 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             fail(MovementStatus::numericRange);
             return;
         }
-        std::array<std::uint64_t, capacity> progress;
-        const auto selected = schedule->readSlot(
-            state.calendar, path, windowSlot, std::span(progress).first(members), physical);
+        const auto selected =
+            schedule->readSlot(state.calendar, path, windowSlot, progress, physical);
         if (!selected.slot) {
             fail(selected.status == SearchSourceStatus::workLimit ? MovementStatus::workLimit
                                                                   : MovementStatus::stale);
             return;
         }
-        const auto before = host.observed();
+        const auto before = observe();
         for (std::size_t i = 0; i < members; ++i) {
             const auto start = at(i, progress[i]);
             const auto& actual = before[i].state;
@@ -754,8 +795,8 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 || actual.support != start.support || actual.hostState != start.hostState) {
                 const ExecutionProblem problem{ExecutionIssue::deviation};
                 if (settings.resumeAfterDeviation && host.released()) {
-                    state.recovery = CoordinatedRecoveryInspection{
-                        JourneyRecoveryPhase::replanning, problem, {}};
+                    state.recovery =
+                        CoordinatedRecoveryReport{JourneyRecoveryPhase::replanning, problem, {}};
                     replan(before);
                 } else
                     fail(problem);
@@ -773,7 +814,6 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             return;
         }
         const auto execution = ++host.executions;
-        std::array<std::optional<MovementCommand>, capacity> commands;
         for (std::size_t i = 0; i < members; ++i) {
             const auto& actual = before[i].state;
             const auto target = at(i, progress[i] + selected.slot->moves(i));
@@ -786,7 +826,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                               *prepared.candidate,
                               host.worlds[i],
                               settings.execution,
-                              SourceRevision{executionIdentities[i], execution},
+                              SourceRevision{routeIdentity(i) + 1, execution},
                               physical,
                               memory);
             const auto proposal = owners[i]->propose(before[i], settings.physicalStep);
@@ -796,14 +836,14 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             }
             commands[i] = proposal.command;
         }
-        if (publish(commands, &*snapshot.population, {})) {
+        if (publish(&*snapshot.population, {})) {
             elapsed = 0;
             for (std::size_t i = 0; i < members; ++i)
                 state.moving[i] = selected.slot->moves(i);
             state.phase = JourneyPhase::executing;
         }
     }
-    bool deviated(const std::array<MovementObservation, capacity>& observed) const noexcept {
+    bool deviated(std::span<const MovementObservation> observed) const noexcept {
         // O(G) comparison against existing receipts, O(1) extra storage.
         // Only an observed mismatch switches to a new swept braking proof.
         for (std::size_t i = 0; i < members; ++i) {
@@ -815,9 +855,9 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         return false;
     }
     void finishWindow() {
-        const auto actual = host.observed();
+        const auto actual = observe();
         const bool arrived = state.completedPhases == legs;
-        if (!host.released() || !sharedClock(std::span(actual).first(members))
+        if (!host.released() || !sharedClock(actual)
             || (!arrived && (!options.rolling || state.completedPhases == windowBase))) {
             fail({ExecutionIssue::invalidReceipt});
             return;
@@ -837,11 +877,11 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             return;
         }
         // Retire the calendar after settlement. Reuse bounded path and
-        // transaction capacity and keep both routes and their grants.
+        // transaction capacity and keep the routes and their grants.
         schedule.reset();
         path.clear();
         windowSlot = 0;
-        starts = actual;
+        std::ranges::copy(actual, starts.begin());
         state.phase = JourneyPhase::planning;
     }
 
@@ -875,10 +915,10 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
             openSlot();
             return;
         }
-        const auto observed = host.observed();
+        const auto observed = observe();
         if (stopMode == StopMode::none && deviated(observed)) {
             if (settings.resumeAfterDeviation)
-                state.recovery = CoordinatedRecoveryInspection{
+                state.recovery = CoordinatedRecoveryReport{
                     JourneyRecoveryPhase::braking, {ExecutionIssue::deviation}, {}};
             stop(StopMode::observed);
         }
@@ -894,7 +934,6 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         }
         const auto increment = std::min(settings.physicalStep, settings.execution.maximumStep);
         const auto end = std::min(slotDuration, elapsed + increment);
-        std::array<std::optional<MovementCommand>, capacity> commands;
         for (std::size_t i = 0; i < members; ++i) {
             if (stopMode != StopMode::none && owners[i]->pending())
                 commands[i] = owners[i]->pending();
@@ -907,8 +946,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
                 commands[i] = proposed.command;
             }
         }
-        if (!publish(commands,
-                     brakingPopulation ? &*brakingPopulation : nullptr,
+        if (!publish(brakingPopulation ? &*brakingPopulation : nullptr,
                      ForceGroupStep{elapsed, end}))
             return;
         elapsed = end;
@@ -920,7 +958,7 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         if (elapsed != slotDuration)
             return;
         const auto stopped = stopMode != StopMode::none;
-        for (const auto& owner : std::span(owners).first(members))
+        for (const auto& owner : owners)
             if (owner->report().phase
                 != (stopped ? ExecutionPhase::interrupted : ExecutionPhase::completed)) {
                 fail({ExecutionIssue::invalidReceipt});
@@ -931,10 +969,10 @@ struct CoordinatedJourney::Attempt final : CoordinationScheduleWorld {
         if (!stopped)
             for (std::size_t i = 0; i < members; ++i)
                 state.completedPhases[i] += state.moving[i];
-        state.moving = {};
+        std::ranges::fill(state.moving, 0);
         state.phase = stopped ? JourneyPhase::stopped : JourneyPhase::ready;
         if (stopped && state.recovery && state.recovery->phase == JourneyRecoveryPhase::braking) {
-            const auto actual = host.observed();
+            const auto actual = observe();
             for (std::size_t i = 0; i < members; ++i) {
                 const auto stop = owners[i]->stopped();
                 if (!stop || !force_detail::sameObservation(*stop, actual[i])) {
@@ -957,6 +995,10 @@ CoordinatedJourney::~CoordinatedJourney() = default;
 bool CoordinatedJourney::plan(bool reverse) {
     if (!released() || (attempt_ && attempt_->state.phase == JourneyPhase::planning))
         return false;
+    if (host_->hosts.empty()) {
+        startProblem_ = {ExecutionIssue::movementFailure, MovementStatus::phaseLimit};
+        return false;
+    }
     if (host_->worlds[0].revision() != host_->scene.revision()
         || host_->requests == std::numeric_limits<std::uint64_t>::max()) {
         const auto status = host_->worlds[0].revision() != host_->scene.revision()
@@ -1035,8 +1077,8 @@ void CoordinatedJourney::interrupt() noexcept {
     } else if (attempt_->state.phase == JourneyPhase::ready)
         attempt_->state.phase = JourneyPhase::stopped;
     else if (attempt_->state.phase == JourneyPhase::executing)
-        attempt_->stop(attempt_->deviated(host_->observed()) ? Attempt::StopMode::observed
-                                                             : Attempt::StopMode::nominal);
+        attempt_->stop(attempt_->deviated(attempt_->observe()) ? Attempt::StopMode::observed
+                                                               : Attempt::StopMode::nominal);
 }
 bool CoordinatedJourney::disturb(std::size_t member, Vec3 impulse) {
     if (!attempt_ || attempt_->deferredReceipt || member >= host_->hosts.size()
@@ -1058,6 +1100,8 @@ bool CoordinatedJourney::released() const noexcept {
     return (!attempt_ || !attempt_->deferredReceipt) && host_->released();
 }
 EditIssue CoordinatedJourney::replaceScene(PreviewScene&& candidate, JourneySettings settings) {
+    if (host_->hosts.empty())
+        return EditIssue::settings;
     const auto current = host_->scene.revision();
     if (current.revision == std::numeric_limits<std::uint64_t>::max())
         return EditIssue::revisionExhausted;
@@ -1077,9 +1121,10 @@ EditIssue CoordinatedJourney::replaceScene(PreviewScene&& candidate, JourneySett
         auto worlds = host_->makeWorlds(candidate, settings);
         const auto members = worlds.size();
         const bool supported = candidate.definition().domain == SceneDomain::ground;
-        std::array<std::optional<MovementSupport>, capacity> supports{};
-        const auto observations = host_->observed();
-        if (!sharedClock(std::span(observations).first(members)))
+        std::pmr::vector<std::optional<MovementSupport>> supports(members, &host_->memory);
+        std::pmr::vector<MovementObservation> observations(members, &host_->memory);
+        host_->observe(observations);
+        if (!sharedClock(observations))
             return EditIssue::bodyState;
         WorkBudget work(settings.physicalWork);
         WorkContext context{work, host_->memory};
@@ -1181,11 +1226,44 @@ JourneyPhase CoordinatedJourney::phase() const noexcept {
     return startProblem_.issue == ExecutionIssue::none ? JourneyPhase::idle : JourneyPhase::failed;
 }
 std::array<MovementObservation, 2> CoordinatedJourney::observations() const noexcept {
+    if (host_->hosts.empty())
+        return {};
     return {host_->hosts[0].snapshot(), host_->hosts[1].snapshot()};
 }
-CoordinatedJourneyReport CoordinatedJourney::report() const noexcept {
+JourneyReport CoordinatedJourney::inspection() const noexcept {
+    JourneyReport result{
+        .phase = phase(), .execution = startProblem_, .coordination = CoordinationInspection{}};
+    if (!attempt_)
+        return result;
+    const auto& state = attempt_->state;
+    auto& view = *result.coordination;
+    result.navigationWork = attempt_->planning.used();
+    result.physicalWork = attempt_->physical.used();
+    result.action = state.settledSlots;
+    result.search = state.calendar;
+    result.execution = state.execution;
+    view.calendar = state.calendar;
+    view.settledSlots = state.settledSlots;
+    view.settledWindows = state.settledWindows;
+    view.memberCount = std::min(state.memberCount, view.routes.size());
+    for (std::size_t i = 0; i < view.memberCount; ++i) {
+        view.routes[i] = state.routes[i];
+        view.completedPhases[i] = state.completedPhases[i];
+        view.moving[i] = state.moving[i] != 0;
+        view.receipts[i] = state.receipts[i];
+    }
+    if (state.recovery) {
+        const auto& recovery = *state.recovery;
+        view.recovery = CoordinatedRecoveryInspection{recovery.phase, recovery.trigger, {}};
+        if (recovery.stop)
+            view.recovery->stop = std::array{(*recovery.stop)[0], (*recovery.stop)[1]};
+    }
+    return result;
+}
+CoordinatedJourneyReport CoordinatedJourney::report() const {
     auto result = attempt_ ? attempt_->state : CoordinatedJourneyReport{};
-    result.observations = host_->observed();
+    result.observations.resize(host_->hosts.size());
+    host_->observe(result.observations);
     result.memberCount = host_->hosts.size();
     result.phase = phase();
     if (attempt_) {

@@ -693,16 +693,16 @@ void threeAgents(std::string_view mode) {
                                 *Aabb::fromCorners({0, -1, 4}, {9, -.5, 8})};
         options.secondSpawn = {2, 0, -4};
         options.secondGoal = {7, 0, -4};
-        options.third = CoordinationEndpoints{{2, 0, 6}, {7, 0, 6}};
+        options.additionalMembers = {{{2, 0, 6}, {7, 0, 6}}};
     } else {
         definition.obstacles.clear();
         if (conflict) {
             definition.spawn.z = definition.goal.z = 8;
-            options.third = CoordinationEndpoints{{2, 8, 4}, {14, 8, 4}};
+            options.additionalMembers = {{{2, 8, 4}, {14, 8, 4}}};
         } else {
             options.secondSpawn = {2, 4, 12};
             options.secondGoal = {14, 4, 12};
-            options.third = CoordinationEndpoints{{2, 4, 8}, {14, 4, 8}};
+            options.additionalMembers = {{{2, 4, 8}, {14, 4, 8}}};
         }
     }
     const SceneBuilders builders{groundBuilder, volumeBuilder};
@@ -802,7 +802,8 @@ void threeAgents(std::string_view mode) {
     require(report.phase == JourneyPhase::arrived && journey.released()
                 && (conflict ? ordered && delayed : together),
             "three destinations settle with the physically admitted schedule");
-    const std::array goals{definition.goal, options.secondGoal, options.third->goal};
+    const std::array goals{
+        definition.goal, options.secondGoal, options.additionalMembers.front().goal};
     for (std::size_t i = 0; i < report.memberCount; ++i) {
         const auto expected = goals[i] + (ground ? definition.origin : Vec3{});
         require(!report.observations[i].owner
@@ -834,7 +835,7 @@ void subgroupJourney(std::optional<bool> profileReuse = {}) {
     auto options = fixture.settings;
     options.secondSpawn = {8, 4, 4};
     options.secondGoal = {8, 4, 12};
-    options.third = CoordinationEndpoints{{2, 8, 8}, {14, 8, 8}};
+    options.additionalMembers = {{{2, 8, 8}, {14, 8, 8}}};
     options.neighbors.maximumActors = 3;
     options.neighbors.maximumLeafActors = 3;
     options.separation.maximumMembers = 3;
@@ -936,7 +937,8 @@ void subgroupJourney(std::optional<bool> profileReuse = {}) {
                     && result.settledSlots == expectedSlots && (!subgroup || (held && delayed))
                     && result.observations[0].state.position == fixture.definition.goal
                     && result.observations[1].state.position == options.secondGoal
-                    && result.observations[2].state.position == options.third->goal,
+                    && result.observations[2].state.position
+                           == options.additionalMembers.front().goal,
                 "the policies confirm the same goals with their expected slot counts");
         if (policy == Policy::automatic) {
             shared = result;
@@ -985,6 +987,134 @@ void subgroupJourney(std::optional<bool> profileReuse = {}) {
                                     && result.execution.movement == MovementStatus::workLimit),
                 "sharing respects the same grant and a quota refusal cannot publish a command");
     }
+}
+
+void largerGroups() {
+    Scene fixture;
+    fixture.definition.spawn = {4, 4, 8};
+    fixture.definition.goal = {12, 4, 8};
+    fixture.scene =
+        PreviewScene(fixture.definition, {fixture.ground, fixture.volume}, {1, 2}, fixture.memory);
+    fixture.profile.volume->generationDistance = 9;
+    auto options = fixture.settings;
+    options.secondSpawn = {8, 4, 4};
+    options.secondGoal = {8, 4, 12};
+    options.additionalMembers = {{{2, 8, 8}, {14, 8, 8}}, {{3, 12, 3}, {9, 12, 3}}};
+    options.maximumSlots = 2;
+    options.simultaneous = true;
+    options.maximumAutomaticSubgroups = 3;
+    const auto limits = [&](std::size_t members) {
+        options.neighbors.maximumActors = members;
+        options.neighbors.maximumLeafActors = members;
+        options.separation.maximumMembers = members;
+        options.separation.maximumNeighbors = members - 1;
+    };
+    for (const std::size_t members : {4, 5}) {
+        if (members == 5)
+            options.additionalMembers.push_back({{3, 12, 13}, {9, 12, 13}});
+        limits(members);
+        QuotaResource memory{8 * 1024 * 1024, fixture.memory};
+        CoordinatedJourney journey(fixture.scene, fixture.profile, options, memory);
+        prepare(journey);
+        const auto planned = journey.report();
+        if (planned.phase != JourneyPhase::ready) {
+            std::fprintf(stderr,
+                         "group=%zu phase=%u movement=%u calendar=%u\n",
+                         members,
+                         static_cast<unsigned>(planned.phase),
+                         static_cast<unsigned>(planned.execution.movement),
+                         static_cast<unsigned>(planned.calendar.status));
+            for (std::size_t i = 0; i < planned.routes.size(); ++i)
+                std::fprintf(stderr,
+                             "member=%zu route=%u legs=%zu\n",
+                             i,
+                             static_cast<unsigned>(planned.routes[i].status),
+                             journey.prepared(i) ? journey.prepared(i)->phases().size() : 0);
+        }
+        require(planned.phase == JourneyPhase::ready && planned.memberCount == members
+                    && planned.observations.size() == members && planned.physicalWork == 0,
+                "the complete larger group has a proposal before any effect");
+        journey.step();
+        const auto opened = journey.report();
+        require(opened.phase == JourneyPhase::executing && opened.moving[0] != opened.moving[1]
+                    && std::ranges::all_of(std::span(opened.moving).subspan(2),
+                                           [](auto moving) { return moving != 0; }),
+                "the full crossing conflicts, so one member holds while the others move");
+        require(journey.deferNextReceipt(members - 1), "defer the final member's receipt");
+        journey.step();
+        const auto deferred = journey.report();
+        require(deferred.receipts.back()
+                    && deferred.receipts.back()->status == ExecutionReceiptStatus::unknown,
+                "the final member's receipt is independently pending");
+        const auto holding = opened.moving[0] ? 1U : 0U;
+        require(deferred.observations[holding].state == planned.observations[holding].state
+                    && deferred.observations.back().state.position
+                           != planned.observations.back().state.position,
+                "the held body stays still while the last member physically advances");
+        journey.step();
+        const auto waiting = journey.report();
+        require(waiting.physicalWork == deferred.physicalWork && waiting.settledSlots == 0,
+                "the entire group waits for the last receipt");
+        require(journey.deliverDeferredReceipt(), "deliver the final member's applied receipt");
+        journey.step();
+        const auto settled = journey.report();
+        for (std::size_t i = 0; i < members; ++i)
+            require(settled.observations[i].version == deferred.observations[i].version
+                        && settled.observations[i].state == deferred.observations[i].state,
+                    "receipt delivery does not replay the physical effect");
+        run(journey);
+        const auto arrived = journey.report();
+        require(arrived.phase == JourneyPhase::arrived && journey.released()
+                    && arrived.settledSlots == 2,
+                "all bodies arrive in the two proved slots");
+        for (std::size_t i = 0; i < members; ++i) {
+            const auto goal = i == 0   ? fixture.definition.goal
+                              : i == 1 ? options.secondGoal
+                                       : options.additionalMembers[i - 2].goal;
+            require(arrived.observations[i].body.value == i + 1
+                        && arrived.observations[i].state.position == goal && arrived.receipts[i]
+                        && arrived.receipts[i]->status == ExecutionReceiptStatus::applied,
+                    "stable member identity, observed goal and applied receipt");
+        }
+        std::printf(
+            "group=%zu slots=%zu nav=%llu host=%llu search_peak=%zu window_peak=%zu peak=%zu\n",
+            members,
+            arrived.settledSlots,
+            static_cast<unsigned long long>(arrived.planningWork),
+            static_cast<unsigned long long>(arrived.physicalWork),
+            arrived.calendar.statistics.peakBytes,
+            arrived.peakWindowBytes,
+            memory.peak());
+    }
+    options.transactionBytes = 0;
+    CoordinatedJourney scratchRefused(fixture.scene, fixture.profile, options, fixture.memory);
+    prepare(scratchRefused);
+    const auto before = scratchRefused.report();
+    scratchRefused.step();
+    const auto refused = scratchRefused.report();
+    require(before.phase == JourneyPhase::ready && refused.phase == JourneyPhase::failed
+                && refused.execution.movement == MovementStatus::memoryLimit,
+            "zero transaction bytes refuse the complete group before publication");
+    for (std::size_t i = 0; i < refused.memberCount; ++i)
+        require(!refused.observations[i].owner
+                    && refused.observations[i].version == before.observations[i].version,
+                "no member acquires ownership on quota refusal");
+
+    auto oversizedCalendar = options;
+    oversizedCalendar.maximumSlots = (std::uint64_t{1} << std::numeric_limits<double>::digits) + 1;
+    CoordinatedJourney rangeRefused(
+        fixture.scene, fixture.profile, oversizedCalendar, fixture.memory);
+    prepare(rangeRefused);
+    require(rangeRefused.report().execution.movement == MovementStatus::numericRange
+                && rangeRefused.report().physicalWork == 0 && rangeRefused.released(),
+            "a slot horizon outside the representable calendar refuses before effects");
+
+    --options.separation.maximumMembers;
+    CoordinatedJourney memberRefused(fixture.scene, fixture.profile, options, fixture.memory);
+    require(!memberRefused.plan()
+                && memberRefused.report().execution.movement == MovementStatus::phaseLimit
+                && memberRefused.report().observations.empty(),
+            "member quota refuses before constructing a partial group");
 }
 
 void blocked(bool simultaneous = false, bool rolling = false) {
@@ -1311,6 +1441,8 @@ int main(int argc, char** argv) {
             threeAgents(mode);
         else if (mode == "subgroup")
             subgroupJourney();
+        else if (mode == "larger-groups")
+            largerGroups();
         else if (mode == "ground-interruption")
             groundCrossing(true);
         else if (mode == "ground-refusals")

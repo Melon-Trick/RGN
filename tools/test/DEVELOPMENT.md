@@ -1456,6 +1456,11 @@ Rejouer `resources` et `passage-order` sous ASan/UBSan.
 Dans Studio, cibler `^rgn[.]studio-(coordinated-|force-regional-)`
 et rejouer `subgroup` sous ASan/UBSan pour la comparaison T53.
 
+Pour T55, reprendre le filtre Studio de T47. Comparer les
+groupes de quatre et cinq avec `rgn.studio-coordinated larger-groups`.
+Rejouer `larger-groups`, `three-ground`, `three-contention`,
+`recovery-volume` et `rolling-volume` sous ASan/UBSan Linux.
+
 Pour T50, garder le filtre et les cibles Studio de T47.
 Rejouer les cinq catégories `three-*` dans
 `rgn.studio-coordinated-sanitized` sous Linux. Les scénarios

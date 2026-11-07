@@ -187,20 +187,19 @@ struct JourneyRecoveryInspection {
     std::optional<MovementObservation> stop;
     ExecutionProblem trigger;
 };
-inline constexpr std::size_t studioCoordinationCapacity = 3;
 struct CoordinatedRecoveryInspection {
     JourneyRecoveryPhase phase;
     ExecutionProblem trigger;
-    std::optional<std::array<MovementObservation, studioCoordinationCapacity>> stop;
+    std::optional<std::array<MovementObservation, 2>> stop;
 };
 struct CoordinationInspection {
-    std::array<SearchReport, studioCoordinationCapacity> routes;
+    std::array<SearchReport, 2> routes;
     SearchReport calendar;
     std::size_t settledSlots{};
     std::size_t settledWindows{};
-    std::array<std::uint64_t, studioCoordinationCapacity> completedPhases{};
-    std::array<bool, studioCoordinationCapacity> moving{};
-    std::array<std::optional<ExecutionReceipt>, studioCoordinationCapacity> receipts;
+    std::array<std::uint64_t, 2> completedPhases{};
+    std::array<bool, 2> moving{};
+    std::array<std::optional<ExecutionReceipt>, 2> receipts;
     std::optional<CoordinatedRecoveryInspection> recovery;
     std::size_t memberCount{2};
 };

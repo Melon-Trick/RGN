@@ -231,21 +231,14 @@ void CoordinatedControl::rebuildGuide() {
 }
 
 JourneyReport CoordinatedControl::report() const noexcept {
-    const auto source = journey_.report();
-    const std::string_view problem = invalidClock_   ? "Horloge de simulation invalide"
-                                     : guideLimited_ ? "Guides masques par le quota d'affichage"
-                                                     : "";
-    return {.phase = source.phase,
-            .playing = playing_,
-            .pending = edit_.has_value() || action_ != JourneyAction::none,
-            .navigationWork = source.planningWork,
-            .physicalWork = source.physicalWork,
-            .backlog = backlog_,
-            .action = source.settledSlots,
-            .problem = problem,
-            .search = source.calendar,
-            .execution = source.execution,
-            .coordination = static_cast<const CoordinationInspection&>(source)};
+    auto result = journey_.inspection();
+    result.playing = playing_;
+    result.pending = edit_.has_value() || action_ != JourneyAction::none;
+    result.backlog = backlog_;
+    result.problem = invalidClock_   ? "Horloge de simulation invalide"
+                     : guideLimited_ ? "Guides masques par le quota d'affichage"
+                                     : "";
+    return result;
 }
 
 JourneyView CoordinatedControl::view() const noexcept {

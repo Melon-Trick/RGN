@@ -21,7 +21,7 @@ struct CoordinatedJourneySettings {
     std::string supportMovement{}; // Explicit Studio catalogue selection for Ground.
     bool simultaneous{};
     bool rolling{}; // maximumSlots applies to each admitted window.
-    std::optional<CoordinationEndpoints> third{};
+    std::vector<CoordinationEndpoints> additionalMembers{};
     std::vector<CoordinationSubgroup> subgroups{};
     std::uint64_t maximumAutomaticSubgroups{};
     bool reuseSlotInputs{true};
@@ -32,13 +32,30 @@ struct CoordinationCheckWork {
     CoordinationProofWork separationParts{};
 };
 
-struct CoordinatedJourneyReport : CoordinationInspection {
-    JourneyPhase phase;
-    std::array<MovementObservation, studioCoordinationCapacity> observations;
-    ExecutionProblem execution;
-    std::uint64_t planningWork, physicalWork;
+struct CoordinatedRecoveryReport {
+    JourneyRecoveryPhase phase;
+    ExecutionProblem trigger;
+    std::optional<std::pmr::vector<MovementObservation>> stop;
+};
+
+struct CoordinatedJourneyReport {
+    explicit CoordinatedJourneyReport(
+        std::pmr::memory_resource* memory = std::pmr::get_default_resource())
+        : routes(memory), completedPhases(memory), moving(memory), receipts(memory),
+          observations(memory), routeBytes(memory) {}
+    std::pmr::vector<SearchReport> routes;
+    SearchReport calendar{};
+    std::size_t settledSlots{}, settledWindows{}, memberCount{};
+    std::pmr::vector<std::uint64_t> completedPhases;
+    std::pmr::vector<std::uint8_t> moving;
+    std::pmr::vector<std::optional<ExecutionReceipt>> receipts;
+    std::optional<CoordinatedRecoveryReport> recovery;
+    JourneyPhase phase{};
+    std::pmr::vector<MovementObservation> observations;
+    ExecutionProblem execution{};
+    std::uint64_t planningWork{}, physicalWork{};
     CoordinationCheckWork checkWork{};
-    std::array<std::size_t, studioCoordinationCapacity> routeBytes{};
+    std::pmr::vector<std::size_t> routeBytes;
     std::size_t peakWindowBytes{};
 };
 
@@ -65,10 +82,12 @@ public:
     const JourneySettings& settings() const noexcept;
     const NavigationConfiguration& configuration() const noexcept;
     JourneyPhase phase() const noexcept;
-    // The existing desktop view displays the leading pair. report() exposes
-    // the full active prefix for development scenarios with another member.
+    // The desktop projects the leading pair without copying the group.
     std::array<MovementObservation, 2> observations() const noexcept;
-    CoordinatedJourneyReport report() const noexcept;
+    JourneyReport inspection() const noexcept;
+    // Explicit owning diagnostic snapshot. Its copies use the diagnostic
+    // allocator and remain valid after subsequent steps.
+    CoordinatedJourneyReport report() const;
     const MovementSequence* prepared(std::size_t member) const noexcept;
 
 private:
