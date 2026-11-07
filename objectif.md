@@ -5,68 +5,55 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T58 — Arrêter et reprendre après la fermeture d'un créneau régional partiel
+## Tâche courante — T59 — Intégrer un voisin autonome dans la coordination régionale
 
 ### Contexte et exigences
 
-[T57](docs/studio.md#studio-regional-partial-course) coordonne des
-traversées partielles et des maintiens locaux au sol et en Volume.
-Le [freinage du créneau complet](docs/studio.md#studio-regional-joint-brake)
-qualifie le règlement après fermeture pour deux corps en mouvement.
-Pendant un créneau partiel, une même horloge couvre des traversées
-avec bail régional et des maintiens dans la tuile de départ ou
-d'arrivée. U02, U07, U08 et U18 demandent de composer ces capacités
-sous un propriétaire par corps et des quotas partagés.
+U02, U07, U08 et U18 demandent une navigation coordonnée à mémoire
+bornée, y compris face aux autres corps observés par l'hôte.
+Le [freinage régional T58](docs/studio.md#studio-regional-partial-brake)
+traite les corps dont Studio possède l'autorité. Le
+[banc de voisin indépendant](docs/studio.md#external-force-admission)
+qualifie une autre autorité dans un parcours Volume. Le pilote
+régional construit aujourd'hui sa population avec les seuls membres
+du groupe et une couverture déclarée pour une scène fermée.
 
-### P01 — Auditer le freinage avant d'étendre la publication
+### P01 — Identifier les preuves de séparation réutilisables
 
-Auditer les préconditions du freinage commun, les baux qu'il protège
-et l'état des maintiens après un reçu différé. Comparer une transaction
-de freinage couvrant tous les corps à un arrêt séparé des traversées
-et à un refus de tout créneau partiel exposé à une fermeture.
-Des arrêts séparés demandent une preuve commune jusqu'au repos.
-Le refus protège le contrat actuel et laisse le trajet interrompu.
-La proposition à vérifier est de réutiliser la transaction existante,
-avec une trajectoire de freinage ou de maintien issue de chaque
-autorité et un point d'arrêt commun sur l'horloge observée.
-[Hönig et al.](https://whoenig.github.io/publications/2019_RA-L_Hoenig.pdf) ·
-[Li et al.](https://arxiv.org/abs/2005.07371) ·
-[Andreychuk et al.](https://ijcai.org/proceedings/2019/6)
-
-### P02 — Freiner les traversées et les maintiens sous une seule preuve
-
-La transaction garde les mêmes autorités et le même modèle physique
-qu'avant la fermeture. Une traversée requiert une fenêtre encore
-courante. Un maintien doit être engagé à sa pose exacte, avec une
-trajectoire de freinage de durée nulle suivie du même repos. Les
-enveloppes sont contrôlées ensemble jusqu'à la même échéance avant
-publication. Le pilote conserve le bail local et les fenêtres
-régionales jusqu'au règlement de tous les reçus.
-
-La reprise ferme les ports du sous-groupe qui traversait, repart des
-observations confirmées et laisse les autres ports disponibles. Les
-corps déjà arrivés conservent leur état. Les routes préparées des
-corps en attente sont libérées avant la nouvelle recherche. Un arrêt
-indépendant des corps déplacerait le risque vers les interactions
-entre leurs continuations. L'option de refuser le créneau dès sa
-préparation préserverait la sécurité et retirerait cette capacité
-de reprise. Les trois sources de P01 motivent le contrôle commun,
-l'horizon borné et la frontière de reprise à une horloge commune.
+Raccorder les voisins comme observations fournies par l'hôte.
+Comparer l'utilisation d'une vitesse observée avec marge, la
+preuve sur une enveloppe de déplacement déclarée et l'hypothèse
+de partage réciproque de la responsabilité. La vitesse observée
+décrit un instant. La réciprocité suppose une politique de l'autre
+corps. La proposition à vérifier utilise l'enveloppe conservatrice
+du service de [séparation existant](docs/kernel.md#external-avoidance-trace),
+avec couverture et validité explicites sur l'intervalle prouvé.
+Elle permet de conserver une phase seulement pendant la validité
+de sa preuve, et d'admettre une autre phase ou un arrêt à partir
+d'une observation suffisante.
+[Van den Berg et al.](https://gamma-web.iacs.umd.edu/ORCA/) ·
+[Phillips et Likhachev](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
+[Fraichard et Asama](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
 
 ### Critères de fin
 
-1. Vérifier au sol et en Volume la fermeture d'un port après un
-   transfert partiel avec des corps encore en maintien local.
-2. Prouver l'arrêt pour tous, préserver les baux jusqu'au dernier
-   reçu, et repartir depuis les poses observées ou attendre la
-   couverture manquante sans réutiliser une preuve périmée.
-3. Vérifier le refus atomique par quota ou révision et mesurer
-   le travail, le scratch et les pics régionaux avec le même modèle.
-4. Rejouer les régressions directes sur Windows et Linux et les
-   nouveaux cas sous ASan/UBSan.
+1. Qualifier un parcours régional à trois corps avec un voisin autonome
+   et une couverture fraîche. Vérifier l'absence d'autorité de mouvement
+   du groupe sur ce voisin.
+2. Refuser une interception ou choisir un créneau physique admissible
+   en présence du même voisin. Inclure les maintiens locaux dans la
+   preuve de séparation.
+3. Exercer une perte de couverture au départ ou au transfert. Fonder
+   les décisions pendant une phase sur l'intervalle encore prouvé et
+   distinguer une preuve d'arrêt d'un résultat indécidable.
+4. Mesurer le travail et les allocations avec le parcours sans voisin
+   comme référence. Rejouer les cas ciblés et les régressions directes
+   sur Windows et Linux, puis sous ASan/UBSan.
 
-### Validation
+### Prochaine action
 
-Le [banc T58](docs/studio.md#studio-regional-partial-brake) vérifie les
-quatre critères sur la fermeture Studio avec couverture disponible.
-Les 96 tests ciblés par OS et les sept cas sous ASan/UBSan passent.
+Comparer les points où le calendrier régional estime un état futur
+et ceux où ForceGroup reçoit les observations qui autorisent les
+effets. Tracer la validité de la couverture sur un transfert et sur
+un maintien. Identifier l'interface d'observation qui peut être
+partagée avec le banc de voisin indépendant.
