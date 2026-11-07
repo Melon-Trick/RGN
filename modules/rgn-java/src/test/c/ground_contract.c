@@ -547,9 +547,14 @@ static int incrementalGround(uint32_t strategy) {
     const uint64_t originalWork = report.plan.work;
     const uint64_t originalSamples = openWorld.samples;
     const uint64_t originalValidations = openWorld.validations;
+    RgnSessionCanonicalRange range;
+    if (rgnSessionCanonicalRange(plan, &range) != rgnReady || range.states <= 2
+        || range.states > canonicalLimit || range.source.identity != input.source.identity
+        || range.source.revision != input.source.revision)
+        return 0;
     uint64_t ids[canonicalLimit];
-    // Complete conservative superset, bounded by the provider's maximum states.
-    for (uint64_t i = 0; i < canonicalLimit; ++i)
+    // Every actual ID, bounded by the provider's maximum states.
+    for (uint64_t i = 0; i < range.states; ++i)
         ids[i] = i;
     RgnGroundChange change = {.source = input.source,
                               .fromGraph = input.graph,
@@ -560,25 +565,24 @@ static int incrementalGround(uint32_t strategy) {
                               .inputBytes = 1 << 20};
     RgnRepairReport update;
     ++change.source.revision;
-    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update)
+    if (rgnGroundSessionRepair(plan, &change, ids, range.states, &blocked, &update)
             != rgnUnsupported
         || update.committed || update.disposition != rgnRepairRestartRequired)
         return 0;
     change.source = input.source;
     ++change.fromGraph.revision;
-    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update) != rgnStale
+    if (rgnGroundSessionRepair(plan, &change, ids, range.states, &blocked, &update) != rgnStale
         || update.committed || update.session.graph.revision != input.graph.revision)
         return 0;
     change.fromGraph = input.graph;
     change.inputBytes = 1;
-    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update)
+    if (rgnGroundSessionRepair(plan, &change, ids, range.states, &blocked, &update)
             != rgnMemoryLimit
         || update.committed)
         return 0;
     change.inputBytes = 1 << 20;
     change.work = 0;
-    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update)
-            != rgnWorkLimit
+    if (rgnGroundSessionRepair(plan, &change, ids, range.states, &blocked, &update) != rgnWorkLimit
         || update.committed || update.session.plan.work != originalWork || blockedWorld.validations)
         return 0;
     change.work = fixture.work;
@@ -586,7 +590,7 @@ static int incrementalGround(uint32_t strategy) {
     uint64_t executionWork;
     if (!startPendingAdvance(plan, &applied, &executionWork))
         return 0;
-    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update) != rgnReady
+    if (rgnGroundSessionRepair(plan, &change, ids, range.states, &blocked, &update) != rgnReady
         || !update.committed || update.disposition != rgnRepairAccepted || update.updateWork == 0
         || update.session.episode <= initialEpisode || update.session.snapshotWorld.revision != 2
         || update.session.liveWorld.revision != 1)
@@ -600,14 +604,19 @@ static int incrementalGround(uint32_t strategy) {
     RgnPhase phase;
     if (rgnPlanPhase(plan, 0, &phase) != rgnAbsent || report.plan.phases != 0)
         return 0;
+    RgnSessionCanonicalRange blockedRange;
+    if (rgnSessionCanonicalRange(plan, &blockedRange) != rgnReady
+        || blockedRange.states != range.states
+        || blockedRange.source.identity != range.source.identity
+        || blockedRange.source.revision != range.source.revision)
+        return 0;
     change.fromGraph = change.toGraph;
     ++change.toGraph.revision;
     ++change.request.revision;
     ++change.world.revision;
     liveWorld.bodyTop = reopenedWorld.bodyTop;
     if (rgnGroundSessionPublishWorld(plan, change.world) != rgnReady
-        || rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &reopened, &update)
-               != rgnReady
+        || rgnGroundSessionRepair(plan, &change, ids, range.states, &reopened, &update) != rgnReady
         || !update.committed || !finishSession(plan, rgnReady, &report)
         || !sessionAnchors(plan, report) || !reopenedWorld.validations || report.graph.revision != 3
         || report.request.revision != 3)
@@ -616,7 +625,7 @@ static int incrementalGround(uint32_t strategy) {
     ++change.toGraph.revision;
     ++change.request.revision;
     ++change.world.revision;
-    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &failed, &update) != rgnReady
+    if (rgnGroundSessionRepair(plan, &change, ids, range.states, &failed, &update) != rgnReady
         || !update.committed || !finishSession(plan, rgnCallbackFailure, &report)
         || report.snapshotWorld.revision != 4 || report.liveWorld.revision != 3
         || !failedWorld.validations || openWorld.samples != originalSamples

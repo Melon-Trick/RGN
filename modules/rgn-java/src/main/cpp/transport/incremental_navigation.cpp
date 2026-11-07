@@ -264,6 +264,19 @@ RgnStatus rgnSessionReport(RgnPlan* plan, RgnSessionReport* output) {
     return reportSession(*output, *plan);
 }
 
+RgnStatus rgnSessionCanonicalRange(RgnPlan* plan, RgnSessionCanonicalRange* output) {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    if (!output || !plan->incremental)
+        return rgnInvalid;
+    *output = {};
+    const auto report = plan->incremental->session->report();
+    if (!report.canonicalStateCount)
+        return rgnUnsupported;
+    *output = {wireRevision(report.source), *report.canonicalStateCount};
+    return rgnReady;
+}
+
 RgnStatus rgnGroundSessionPublishWorld(RgnPlan* plan, RgnRevision world) {
     return rgnSessionPublishWorld(plan, world);
 }

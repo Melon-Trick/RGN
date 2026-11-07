@@ -589,6 +589,9 @@ static void incrementalVolume(uint32_t strategy) {
             && plan,
         "open revisable Volume from shared transport");
     settleSession(plan, rgnReady, &report);
+    RgnSessionCanonicalRange range = {.states = UINT64_MAX};
+    require(rgnSessionCanonicalRange(plan, &range) == rgnUnsupported && !range.states,
+            "Volume does not advertise a dense canonical range");
     exactSessionAnchors(plan, &report);
     const uint64_t classified = initial.classifications, firstEpisode = report.episode;
     const uint64_t initialWork = report.plan.work, initialValidations = initial.validations;

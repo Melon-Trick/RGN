@@ -208,6 +208,10 @@ typedef struct RgnSessionPath {
     RgnRevision source, graph, request;
     uint64_t states;
 } RgnSessionPath;
+typedef struct RgnSessionCanonicalRange {
+    RgnRevision source;
+    uint64_t states;
+} RgnSessionCanonicalRange;
 typedef struct RgnSessionPathStep {
     uint64_t state, action;
     uint32_t hasAction, reserved;
@@ -300,6 +304,9 @@ RGN_JAVA_API RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
                                         RgnPlan** plan,
                                         RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnSessionReport(RgnPlan* plan, RgnSessionReport* report);
+// O(1) metadata. IDs [0, states) belong to source and survive same-source
+// repairs. Providers without a dense range return rgnUnsupported.
+RGN_JAVA_API RgnStatus rgnSessionCanonicalRange(RgnPlan* plan, RgnSessionCanonicalRange* range);
 // The classifier is borrowed during open. The initial and live validators
 // receive Volume-local data. The source tree and variant identities stay fixed.
 RGN_JAVA_API RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,

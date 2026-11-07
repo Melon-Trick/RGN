@@ -183,6 +183,9 @@ struct NavigationSessionReport {
     std::uint64_t planningWork{};
     std::optional<SmoothingReport> smoothing; // reset on a new planning episode
     std::optional<double> stopConnectorCost;  // outside the canonical search cost
+    // Dense IDs [0, count) under source. Only populated by a provider that
+    // owns and can describe this exact range.
+    std::optional<std::uint64_t> canonicalStateCount;
 };
 struct NavigationSessionUpdate {
     IncrementalSearchUpdate search;

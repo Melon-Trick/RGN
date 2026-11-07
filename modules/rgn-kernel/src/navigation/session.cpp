@@ -827,6 +827,10 @@ NavigationSessionBuild NavigationBuilder::buildSession(MovementState initial,
                 session->report_.sourcePeakBytes = built.statistics.peakBytes;
                 session->report_.sourceControlBytes =
                     built.statistics.controlBytes + sizeof(Proposals);
+                // The generated Ground table assigns consecutive IDs. Read
+                // its O(1) span size without scanning, allocating or offering
+                // states. This metadata persists across same-source repairs.
+                session->report_.canonicalStateCount = built.source->states().size();
                 root->source = std::move(built.source);
                 start = {0};
                 goal = initial == terminal ? SearchState{0} : SearchState{1};
