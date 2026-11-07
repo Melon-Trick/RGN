@@ -3236,6 +3236,266 @@ void orientedBodySweep(bool supported) {
             "invalid chart parameters cannot produce a bound");
 }
 
+// Authored host model for the fixture. ForceHost reconstructs the linear
+// motion from the actuator forces and uses its own admitted angular phase.
+struct YawExecutionModel final : MovementModel {
+    explicit YawExecutionModel(YawActuatorSettings settings) : settings(settings) {}
+
+    YawActuatorSettings settings;
+    SourceRevision revision() const noexcept override {
+        return {310, 1};
+    }
+    MovementPrediction predict(const MovementRequest& request, Vec3, WorkContext&) const override {
+        const auto yaw = YawPhase::build(request, settings);
+        return {yaw.status,
+                yaw.refusal,
+                {{},
+                 {},
+                 request.duration,
+                 0,
+                 request.initial.support ? MovementContact::continuousSupport
+                                         : MovementContact::endpointSupport}};
+    }
+    static Vec3 position(const MovementRequest& request, double time) {
+        const auto u = time / request.duration;
+        return request.initial.position
+               + (request.terminal.position - request.initial.position) * (u * u * (3 - 2 * u));
+    }
+    MovementSampleResult
+    sample(const MovementCandidate& candidate, double time, WorkContext&) const override {
+        const auto& request = candidate.request();
+        const auto yaw = YawPhase::build(request, settings);
+        if (!yaw.phase)
+            return {yaw.status, {}};
+        const auto u = time / request.duration;
+        const auto rate = (request.terminal.position - request.initial.position) / request.duration;
+        return {MovementStatus::ready,
+                {position(request, time),
+                 rate * (6 * u * (1 - u)),
+                 rate * ((6 - 12 * u) / request.duration),
+                 yaw.phase->stateAt(time),
+                 MovementSampleContact{request.initial.support}}};
+    }
+    MovementBoundsResult bounds(const MovementCandidate& candidate,
+                                double begin,
+                                double end,
+                                WorkContext&) const override {
+        const auto a = position(candidate.request(), begin), b = position(candidate.request(), end);
+        return {MovementStatus::ready,
+                Aabb::fromCorners({a.x, a.y, interval_detail::down(a.z)},
+                                  {b.x, b.y, interval_detail::up(b.z)})};
+    }
+};
+
+struct YawExecutionFixture {
+    static constexpr MovementBody body{1};
+    static constexpr SourceRevision authority{311, 1};
+    static constexpr double duration = 2, step = .25;
+    static constexpr std::size_t bytes = 1 << 16;
+    inline static const MovementChecks checks{bytes, 1e-7, 1e-7};
+    static constexpr YawActuatorSettings angular{YawChart::direct, 4, 16};
+
+    static BodyBoxes shape() {
+        const std::array parts{*Aabb::fromCorners({-.125, -.125, -.125}, {.125, .125, .125}),
+                               *Aabb::fromCorners({.875, -.125, -.125}, {1.125, .125, .125})};
+        return BodyBoxes(parts, sizeof(parts));
+    }
+    static MovementState state(bool supported, double z, double parameter) {
+        return {{0, supported ? .125 : 3., z},
+                {},
+                supported ? std::optional{MovementSupport{1}} : std::nullopt,
+                std::bit_cast<std::uint64_t>(parameter)};
+    }
+    Memory memory;
+    WorkBudget navigation{credits}, physical{credits};
+    WorkContext context{physical, memory};
+    MovementState initial, terminal;
+    SceneWorld world;
+    ForceHost host;
+    std::shared_ptr<const MovementModel> model = std::make_shared<YawExecutionModel>(angular);
+    std::optional<MovementExecution> execution;
+
+    YawExecutionFixture(bool supported, bool oriented)
+        : initial(state(supported, -1, oriented ? -1. : 0.)),
+          terminal(state(supported, 1, oriented ? 1. : 0.)),
+          world(BoxBodyWorld(body, {312, 1}, {0, -8, 0}, shape(), false, initial.position.y, 8),
+                supported ? std::vector<Platform>{{-4, 4, -6, 6}} : std::vector<Platform>{}),
+          host(world,
+               world,
+               body,
+               initial,
+               settings(
+                   1000, 4, supported ? ForceConstraint::support : ForceConstraint::freeSpace)) {
+        world.domain = Aabb::fromCorners({-3, -1, -8}, {3, 6, 8});
+        if (oriented)
+            world.physics.yaw = YawActuatorProfile{model->revision(), angular};
+    }
+    MovementPreparation prepare() {
+        return prepareMovement(
+            *model, {initial, terminal, body, duration}, world, checks, navigation, memory);
+    }
+    MovementCommand command() {
+        const auto proposal = execution->propose(host.snapshot(), step);
+        require(proposal.command.has_value(), "oriented execution proposes a command");
+        return *proposal.command;
+    }
+    MovementCommand beginCommand() {
+        auto prepared = prepare();
+        require(prepared.candidate.has_value(), "admit the authored oriented phase");
+        execution.emplace(model,
+                          *prepared.candidate,
+                          world,
+                          MovementExecutionSettings{1e-7, 1e-7, 1e-7, step, bytes},
+                          authority,
+                          navigation,
+                          memory);
+        return command();
+    }
+    void obstacle(double x, double z) {
+        const Vec3 center{x, initial.position.y, z}, half{.0625, .0625, .0625};
+        world.physics.obstacles = {*Aabb::fromCorners(center - half, center + half)};
+        ++world.physics.version.revision;
+    }
+};
+
+struct YawExecutionCost {
+    std::uint64_t navigation, physical;
+    std::size_t peak;
+};
+
+YawExecutionCost yawExecution(bool supported, bool oriented, bool interrupt = false) {
+    YawExecutionFixture fixture(supported, oriented);
+    auto& host = fixture.host;
+    if (!supported) {
+        host.idleTick(fixture.step, fixture.context);
+        require(host.snapshot().state == fixture.initial,
+                "idle hover preserves the initial orientation");
+    }
+    const auto startTime = host.snapshot().time;
+    const auto begin = fixture.beginCommand();
+    const auto began = host.submit(begin, fixture.context);
+    require(fixture.execution->acknowledge(began).event == ExecutionEvent::began,
+            "one movement authority admits the combined phase");
+    const auto checkPose = [&](const MovementObservation& observed) {
+        const auto u = (observed.time - startTime) / fixture.duration;
+        const auto expected = oriented ? -1 + 6 * u * u - 4 * u * u * u : 0;
+        require(std::bit_cast<double>(observed.state.hostState) == expected
+                    && observed.state.position.z == -1 + 6 * u * u - 4 * u * u * u,
+                "observed position and yaw match the independent cubic at the same clock");
+    };
+    checkPose(host.snapshot());
+    const auto advance = [&] {
+        const auto command = fixture.command();
+        const auto receipt = host.submit(command, fixture.context);
+        const auto observed = host.snapshot();
+        require(receipt.observation && force_detail::sameObservation(*receipt.observation, observed)
+                    && observed.owner
+                           == (command.final() ? std::nullopt : std::optional{fixture.authority}),
+                "the applied receipt publishes the integrated pose and owner atomically");
+        checkPose(observed);
+        const auto version = observed.version;
+        const auto repeated = host.submit(command, fixture.context);
+        require(repeated.observation
+                    && force_detail::sameObservation(*repeated.observation, observed)
+                    && host.snapshot().version == version,
+                "replaying a receipt leaves the physical pose untouched");
+        const auto result = fixture.execution->acknowledge(receipt);
+        require(result.event
+                    == (command.final() ? ExecutionEvent::completed : ExecutionEvent::advanced),
+                "observed yaw matches the model and advances the same authority");
+    };
+    if (interrupt) {
+        advance();
+        advance();
+        fixture.execution->requestInterruption();
+        const auto stop = fixture.command();
+        require(stop.kind() == MovementCommandKind::interrupt
+                    && fixture.execution->acknowledge(host.submit(stop, fixture.context)).event
+                           == ExecutionEvent::awaitingReceipt,
+                "interruption waits for the admitted physical rest");
+        for (unsigned i = 0; i < fixture.duration / fixture.step && host.stopping(); ++i) {
+            require(host.snapshot().owner == fixture.authority,
+                    "angular stop keeps the original authority until rest");
+            host.safetyTick(fixture.step, fixture.context);
+            checkPose(host.snapshot());
+        }
+        const auto applied = host.reconcile(stop.execution(), stop.sequence(), fixture.context);
+        require(applied.observation
+                    && force_detail::sameObservation(*applied.observation, host.snapshot())
+                    && fixture.execution->acknowledge(applied).event == ExecutionEvent::interrupted,
+                "the interruption receipt publishes the observed angular and linear rest");
+    } else {
+        for (unsigned i = 0; i < fixture.duration / fixture.step; ++i)
+            advance();
+        require(fixture.execution->arrival().has_value(), "oriented motion arrives");
+    }
+    require(host.snapshot().state == fixture.terminal && !host.snapshot().owner
+                && host.snapshot().time == startTime + fixture.duration,
+            "the integrated body reaches the declared terminal rest");
+    if (!supported) {
+        host.idleTick(fixture.step, fixture.context);
+        require(host.snapshot().state == fixture.terminal, "idle hover preserves the final angle");
+    }
+    require(fixture.memory.live == 0 && fixture.memory.peak <= fixture.bytes,
+            "oriented execution keeps its bounded temporary allocation");
+    return {fixture.navigation.used(), fixture.physical.used(), fixture.memory.peak};
+}
+
+void compareYawExecution(bool supported) {
+    const auto fixed = yawExecution(supported, false);
+    const auto oriented = yawExecution(supported, true);
+    yawExecution(supported, true, true);
+    // In this clear scene the additional whole-phase validation uses at
+    // most four host credits and requires no extra dynamic scratch.
+    require(oriented.navigation == fixed.navigation && oriented.physical <= fixed.physical + 4
+                && oriented.peak <= fixed.peak && sizeof(std::optional<YawPhase>) <= 64,
+            "the clear oriented phase stays within the reference resource ceilings");
+    std::printf(
+        "yaw execution support=%d nav=%llu/%llu host=%llu/%llu peak=%zu/%zu phase_bytes=%zu\n",
+        supported,
+        static_cast<unsigned long long>(fixed.navigation),
+        static_cast<unsigned long long>(oriented.navigation),
+        static_cast<unsigned long long>(fixed.physical),
+        static_cast<unsigned long long>(oriented.physical),
+        fixed.peak,
+        oriented.peak,
+        sizeof(YawPhase));
+}
+
+void yawExecutionRefusals() {
+    YawExecutionFixture fixture(false, true);
+    fixture.world.physics.yaw->settings.maximumSpeed = 1;
+    ++fixture.world.physics.version.revision;
+    require(fixture.prepare().refusal == MovementRefusal::velocity,
+            "the actuator owns the angular speed limit");
+    fixture.world.physics.yaw->settings = fixture.angular;
+    fixture.world.physics.yaw->settings.maximumAcceleration = 2;
+    ++fixture.world.physics.version.revision;
+    require(fixture.prepare().refusal == MovementRefusal::acceleration,
+            "the actuator owns the angular acceleration limit");
+
+    fixture.world.physics.yaw->settings = fixture.angular;
+    fixture.world.domain = Aabb::fromCorners({-.75, -1, -8}, {.75, 6, 8});
+    ++fixture.world.physics.version.revision;
+    require(fixture.prepare().refusal == MovementRefusal::coverage,
+            "the world checks the rotating body, not just its center");
+    fixture.world.domain = Aabb::fromCorners({-3, -1, -8}, {3, 6, 8});
+    fixture.obstacle(1, 0);
+    require(fixture.prepare().refusal == MovementRefusal::collision,
+            "the production world refuses the displaced hitbox at the intermediate angle");
+
+    fixture.obstacle(1, -2);
+    const auto begin = fixture.beginCommand();
+    fixture.host.horizontalGain = -1;
+    const auto before = fixture.host.snapshot();
+    const auto refused = fixture.host.submit(begin, fixture.context);
+    require(refused.status == ExecutionReceiptStatus::declined
+                && refused.problem.refusal == MovementRefusal::collision
+                && force_detail::sameObservation(fixture.host.snapshot(), before)
+                && fixture.host.appliedCommands == 0,
+            "the actual force sweep catches a collision before publishing the begin effect");
+}
+
 struct MixedFixture {
     static constexpr MovementBody body{1};
     static constexpr SourceRevision authority{122, 1};
@@ -3536,6 +3796,12 @@ int main(int argc, char** argv) {
             orientedBodySweep(true);
         else if (category == "yaw-sweep-volume")
             orientedBodySweep(false);
+        else if (category == "yaw-execution-ground")
+            compareYawExecution(true);
+        else if (category == "yaw-execution-volume")
+            compareYawExecution(false);
+        else if (category == "yaw-execution-refusals")
+            yawExecutionRefusals();
         else if (category == "mixed-journey")
             mixedJourney();
         else if (category == "mixed-interruption")

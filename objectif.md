@@ -58,6 +58,27 @@ modèle de test qui porte son propre état d'orientation.
 [Redon et al.](https://diglib.eg.org/items/13aac165-e652-4c78-a0a6-0b42305f0753) ·
 [Gottschalk et al.](https://techreports.cs.unc.edu/papers/96-013.pdf)
 
+### P03 — Intégrer le lacet dans l'autorité physique existante
+
+Le profil du modèle hôte fixe une carte de lacet et des limites
+de vitesse et d'accélération angulaires. La phase cubique interpole
+le paramètre de la carte entre deux poses à vitesse angulaire nulle.
+L'actuateur encadre ses dérivées et utilise sa propre trajectoire
+intégrée pour vérifier le domaine et le corps avant l'engagement,
+puis à chaque pas. La phase est conservée en ligne sous l'autorité
+existante. Pose, observation et reçu utilisent le même instant.
+
+Une rotation instantanée perdrait le balayage. Un contrôle par
+couple demanderait de qualifier l'inertie et une autre réponse à
+l'interruption. Ce lot exerce une phase à repos terminal prouvé,
+sur support ou en espace libre. Une interruption conserve la même
+autorité jusqu'à ce repos, sous validation du monde courant. Le
+lacet multicarte, les impulsions, les groupes et les commandes de
+joueur restent hors de cette qualification.
+[Lynch et Park](https://modernrobotics.northwestern.edu/nu-gm-book-resource/9-1-and-9-2-point-to-point-trajectories-part-2-of-2/) ·
+[Shuster](https://malcolmdshuster.com/Pub_1993h_J_Repsurv_scan.pdf) ·
+[Redon et al.](https://diglib.eg.org/items/13aac165-e652-4c78-a0a6-0b42305f0753)
+
 ### Critères de fin
 
 1. Vérifier une trajectoire de translation et de rotation d'un corps
@@ -70,15 +91,14 @@ modèle de test qui porte son propre état d'orientation.
 4. Rejouer les nouveaux cas et les régressions directes Windows/Linux,
    puis les cas instrumentés sous ASan/UBSan.
 
-### Prochaine action
+### Validation et prochaine action
 
-Le [banc géométrique](docs/studio.md#studio-yaw-box-sweep)
-qualifie le contact, le dégagement, la subdivision et la couverture
-sur support et en volume. Les 119 tests ciblés par OS et quatre
-cas ASan/UBSan passent.
+Le [banc géométrique](docs/studio.md#studio-yaw-box-sweep) vérifie
+le contact intermédiaire, le dégagement, la subdivision et la couverture.
+Le [banc ForceHost](docs/studio.md#studio-yaw-execution) vérifie les poses,
+les reçus, les interruptions, les limites physiques et les plafonds de
+ressources sur support et en volume. Les 122 tests ciblés par OS et sept
+cas ASan/UBSan passent. Format et nommage vérifiés sur le lot.
 
-Raccorder le même encadrement à la phase du propriétaire ForceHost.
-Lier la loi d'orientation au programme validé, aux limites
-angulaires et à l'état intégré, puis vérifier le même angle dans
-l'observation et le reçu physique. Le banc doit exercer les commandes
-sur support et en volume.
+Consigner cette unité puis passer au raccord entre les états orientés
+offerts par les sources de recherche et les phases exécutées.

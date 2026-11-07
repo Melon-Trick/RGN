@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "body_boxes.h"
-#include "yaw_boxes.h"
+#include "yaw_phase.h"
 #include "scene/box_index.h"
 #include <rgn/movement/movement.h>
 #include <cmath>
@@ -16,9 +16,40 @@ inline void requirePhysics(bool value, const char* message) {
 }
 // Development host physics queries, independent of any requested destination
 // or retired movement program. The whole actual body sweep must be checked.
+struct YawActuatorProfile {
+    SourceRevision model;
+    YawActuatorSettings settings;
+};
+
 class ForceWorld : public MovementWorld {
 public:
     virtual MovementBodyCheck validateActual(MovementBody, MovementTrajectory&, WorkContext&) = 0;
+    virtual const YawActuatorProfile* yawActuator() const noexcept {
+        return nullptr;
+    }
+    YawPhaseBuild yawProgram(const MovementCandidate& candidate) const noexcept {
+        const auto* profile = yawActuator();
+        if (!profile) {
+            const auto& request = candidate.request();
+            if (request.initial.hostState || request.terminal.hostState)
+                return {MovementStatus::unsupported, MovementRefusal::capability};
+            return {MovementStatus::ready};
+        }
+        if (profile->model != candidate.modelRevision())
+            return {MovementStatus::unsupported, MovementRefusal::capability};
+        return YawPhase::build(candidate.request(), profile->settings);
+    }
+
+protected:
+    // The integrator supplies its own subinterval. Preparation derives
+    // the requested law in phase-local time from the same actuator profile.
+    static const YawSweep* phaseSweep(MovementTrajectory& path,
+                                      const std::optional<YawPhase>& requested) noexcept {
+        if (!requested)
+            return nullptr;
+        const auto* integrated = dynamic_cast<const YawSweep*>(&path);
+        return integrated ? integrated : &*requested;
+    }
 };
 // Development-only box assembly, uniform gravity, horizontal reference contact plane.
 // No GUI, navigation policy, fixture defaults or file IO. The supplied resource
@@ -52,11 +83,15 @@ struct BoxBodyWorld : ForceWorld {
     // Optional immutable geometry borrowed from a published development scene.
     std::span<const Aabb> sceneObstacles;
     const BoxIndex* obstacleIndex{}; // Same immutable solids, borrowed for the regional run.
+    std::optional<YawActuatorProfile> yaw;
     SourceRevision revision() const noexcept override {
         return version;
     }
     Vec3 gravity() const noexcept override {
         return field;
+    }
+    const YawActuatorProfile* yawActuator() const noexcept override {
+        return yaw ? &*yaw : nullptr;
     }
     MovementBodyCheck answer(MovementStatus status,
                              MovementRefusal reason = MovementRefusal::none) {
@@ -64,7 +99,10 @@ struct BoxBodyWorld : ForceWorld {
     }
     MovementBodyCheck
     validate(const MovementCandidate& c, MovementTrajectory& path, WorkContext& context) override {
-        return validateBody(c, path, context);
+        const auto program = yawProgram(c);
+        if (program.status != MovementStatus::ready)
+            return answer(program.status, program.refusal);
+        return validateBody(c, path, context, phaseSweep(path, program.phase));
     }
     MovementBodyCheck validateBody(const MovementCandidate& c,
                                    MovementTrajectory& path,
@@ -90,7 +128,10 @@ struct BoxBodyWorld : ForceWorld {
     }
     MovementBodyCheck
     validateActual(MovementBody actual, MovementTrajectory& path, WorkContext& context) override {
-        return validateActualBody(actual, path, context);
+        const auto* orientation = yaw ? dynamic_cast<const YawSweep*>(&path) : nullptr;
+        if (yaw && !orientation)
+            return answer(MovementStatus::unsupported, MovementRefusal::coverage);
+        return validateActualBody(actual, path, context, orientation);
     }
     // An oriented host supplies the orientation of the same requested or
     // integrated trace. A missing angular bound is a coverage refusal.

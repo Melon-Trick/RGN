@@ -581,7 +581,8 @@ if(BUILD_TESTING)
     set(studioForceSources ../rgn-studio/src/scene/box_index.cpp
         ../rgn-studio/src/simulation/player_input.cpp
         ../rgn-studio/src/simulation/force_player_input.cpp
-        ../rgn-studio/src/simulation/yaw_boxes.cpp)
+        ../rgn-studio/src/simulation/yaw_boxes.cpp
+        ../rgn-studio/src/simulation/yaw_phase.cpp)
     set(studioForceTests catalogue coordination-group coordination-permits execution journey movement movement-graph
         navigation navigation-following navigation-session navigation-smoothing neighbor
         path-following phase phase-policy profile sequence smoothing steering steering-execution

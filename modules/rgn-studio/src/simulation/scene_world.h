@@ -28,7 +28,8 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
                || (domain->classify(body.minimum()) == PointRelation::inside
                    && domain->classify(body.maximum()) == PointRelation::inside);
     }
-    MovementBodyCheck checkDomain(MovementTrajectory& path, WorkContext& context) {
+    MovementBodyCheck
+    checkDomain(MovementTrajectory& path, WorkContext& context, const YawSweep* yaw = nullptr) {
         if (anchorBoundary_) {
             const auto checked = checkAnchorBoundary(*anchorBoundary_, revision(), path, context);
             if (checked.status != MovementStatus::ready)
@@ -65,7 +66,11 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
                 return physics.answer(bound.status);
             if (!bound.bounds)
                 return physics.answer(MovementStatus::invalidInput);
-            const auto swept = outerBodyBox(*bound.bounds, physics.shape.envelope());
+            const auto rotation = yaw ? yaw->yawRange(interval.a, interval.b) : std::nullopt;
+            if (yaw && !rotation)
+                return physics.answer(MovementStatus::unsupported, MovementRefusal::coverage);
+            const auto swept = rotation ? rotation->outer(*bound.bounds, physics.shape.envelope())
+                                        : outerBodyBox(*bound.bounds, physics.shape.envelope());
             if (!swept)
                 return physics.answer(MovementStatus::numericRange);
             if (mixedContactTolerance && bound.bounds->maximum().y < minimumReference)
@@ -92,6 +97,9 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
     Vec3 gravity() const noexcept override {
         return physics.field;
     }
+    const YawActuatorProfile* yawActuator() const noexcept override {
+        return physics.yawActuator();
+    }
     double plane() const noexcept override {
         return physics.plane;
     }
@@ -115,7 +123,8 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
     }
     MovementBodyCheck
     validateActual(MovementBody body, MovementTrajectory& path, WorkContext& context) override {
-        const auto check = checkDomain(path, context);
+        const auto* orientation = yawActuator() ? dynamic_cast<const YawSweep*>(&path) : nullptr;
+        const auto check = checkDomain(path, context, orientation);
         if (check.status != MovementStatus::ready)
             return check;
         return physics.validateActual(body, path, context);
@@ -150,7 +159,11 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
     MovementBodyCheck validate(const MovementCandidate& candidate,
                                MovementTrajectory& path,
                                WorkContext& context) override {
-        const auto check = checkDomain(path, context);
+        const auto program = yawProgram(candidate);
+        if (program.status != MovementStatus::ready)
+            return physics.answer(program.status, program.refusal);
+        const auto* orientation = phaseSweep(path, program.phase);
+        const auto check = checkDomain(path, context, orientation);
         if (check.status != MovementStatus::ready)
             return check;
         const auto& request = candidate.request();
@@ -169,7 +182,7 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
             if (candidate.request().initial.support || candidate.request().terminal.support
                 || candidate.program().contact != MovementContact::endpointSupport)
                 return physics.answer(MovementStatus::refused, MovementRefusal::support);
-            return physics.validateBody(candidate, path, context);
+            return physics.validateBody(candidate, path, context, orientation);
         } else {
             for (const auto* state : {&request.initial, &request.terminal}) {
                 if (!state->support || state->support->value == 0
@@ -230,7 +243,7 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
                 pending.push_back({interval.a, middle, interval.depth + 1});
             }
         }
-        return physics.validateBody(candidate, path, context);
+        return physics.validateBody(candidate, path, context, orientation);
     }
 
 private:

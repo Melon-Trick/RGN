@@ -1057,14 +1057,62 @@ Les bancs Ground et Volume exercent la préparation via un modèle
 hôte et la validation d'une trace physique fournie. Ils établissent
 le contact d'une boîte déportée entre deux poses libres, le
 dégagement d'un autre arc, la subdivision, un témoin à une pose
-non cardinale et les refus de couverture ou de crédit. Le raccord
-de l'état angulaire à la commande et au reçu ForceHost reste à
-qualifier dans T61.
+non cardinale et les refus de couverture ou de crédit. Le
+[raccord ForceHost](#studio-yaw-execution) applique cette borne
+aux commandes et aux reçus physiques.
 
 Les 113 tests de forces Studio et les six régressions natives ciblées
 passent sur Windows et Linux. Quatre cas Studio passent sous
 ASan/UBSan. Les quatre fichiers C++ modifiés passent les contrôles
 de format et de nommage. [Périmètre des tests](../tools/test/DEVELOPMENT.md)
+
+<a id="studio-yaw-execution"></a>
+
+### Translation et lacet sous une autorité physique — T61
+
+Un profil hôte associe une révision de modèle à une carte de lacet et
+à des limites de vitesse et d'accélération. Une cubique dans le paramètre
+de Cayley relie deux angles avec des vitesses angulaires nulles aux
+extrémités. ForceHost valide le corps et le domaine le long de sa
+trajectoire intégrée avant de publier l'engagement, puis à chaque pas.
+La pose intégrée et le reçu partagent le même instant. En cas
+d'interruption, l'autorité poursuit la phase admise jusqu'au repos
+terminal sous validation du monde courant. Si la révision devient
+caduque, cette preuve cesse d'autoriser un pas physique.
+
+Le banc compare chaque pose à une cubique calculée indépendamment sur
+support et en volume. Il vérifie l'arrivée, le rejeu des reçus, le
+maintien aérien et l'interruption. Il exerce aussi les refus par limite
+angulaire et par emprise du corps. Un gain injecté dans l'actuateur
+dévie la trajectoire réelle vers un obstacle que la trajectoire prévue
+évite. Le balayage réel refuse alors l'engagement avant tout déplacement.
+
+La loi et son encadrement demandent O(1) travail par évaluation et
+O(1) mémoire par autorité. La phase prend 40 octets sur le banc x64.
+Face à la translation de référence, les crédits de navigation restent
+à 45 sur support et 42 en volume. Les crédits hôtes passent de 43 à 46
+sur support et de 35 à 36 en volume. Le pic alloué reste à 1 088 octets
+sur support et à zéro en volume. Le banc impose au plus quatre crédits
+hôtes supplémentaires, le même plafond d'allocation temporaire et
+64 octets au plus pour le stockage de la phase optionnelle. Ces chiffres
+couvrent les deux scènes claires. Le coût du balayage dépend du nombre
+de parties, des obstacles et de la subdivision.
+
+Ce lot utilise des phases déclarées sur une carte fixe, sous une autorité
+directe, sans impulsion et avec repos terminal prouvé. Une rotation
+instantanée laisserait le balayage à prouver. Un contrôle par couple
+demanderait un modèle d'inertie et sa propre preuve d'arrêt. Le passage
+entre cartes, l'orientation sur trois axes, les groupes et les commandes
+joueur restent à qualifier.
+[Lynch et Park](https://modernrobotics.northwestern.edu/nu-gm-book-resource/9-1-and-9-2-point-to-point-trajectories-part-2-of-2/) ·
+[Shuster](https://malcolmdshuster.com/Pub_1993h_J_Repsurv_scan.pdf) ·
+[Redon et al.](https://diglib.eg.org/items/13aac165-e652-4c78-a0a6-0b42305f0753)
+
+Les 116 tests de forces Studio et six régressions natives passent sur
+Windows et Linux. Les cinq cas de lacet et deux régressions passent
+sous ASan/UBSan. Le format et le nommage sont vérifiés, avec les six
+fichiers C++ du lot analysés.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md)
 
 <a id="studio-compound-journeys"></a>
 

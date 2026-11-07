@@ -28,7 +28,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   l'édition, les quotas et l'affichage Windows pour des boîtes à orientation fixe.
   Le [balayage en lacet T61](docs/studio.md#studio-yaw-box-sweep) qualifie
   une borne continue de translation et de rotation sur support et en
-  volume. Le propriétaire physique et ses reçus restent à raccorder.
+  volume. Le [raccord ForceHost](docs/studio.md#studio-yaw-execution)
+  qualifie l'exécution d'une phase déclarée, les reçus et le retour au
+  repos sous la même autorité, dans le modèle de forces Studio.
   [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
   Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
   qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.

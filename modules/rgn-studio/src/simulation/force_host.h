@@ -99,19 +99,39 @@ struct ForceMotion {
         return Aabb::fromCorners({x.lo, y.lo, z.lo}, {x.hi, y.hi, z.hi});
     }
 };
-struct ForceTrajectory final : MovementTrajectory {
+struct ForceTrajectory final : MovementTrajectory, YawSweep {
     const ForceMotion& motion;
     double first, last;
-    ForceTrajectory(const ForceMotion& motion, double first, double last)
-        : motion(motion), first(first), last(last) {}
+    const YawPhase* yaw;
+    ForceTrajectory(const ForceMotion& motion,
+                    double first,
+                    double last,
+                    const YawPhase* yaw = nullptr)
+        : motion(motion), first(first), last(last), yaw(yaw) {}
     double duration() const noexcept override {
         return last - first;
     }
     MovementSampleResult sample(double time) override {
-        return {MovementStatus::ready, motion.sample(first + time)};
+        return {MovementStatus::ready, sampleAt(absoluteTime(time))};
     }
     MovementBoundsResult bounds(double a, double b) override {
-        return {MovementStatus::ready, motion.bounds(first + a, first + b)};
+        return {MovementStatus::ready, motion.bounds(absoluteTime(a), absoluteTime(b))};
+    }
+    MovementSample sampleAt(double time) const noexcept {
+        auto sample = motion.sample(time);
+        if (yaw)
+            sample.hostState = yaw->stateAt(time);
+        return sample;
+    }
+    std::optional<YawRange> yawRange(double begin, double end) const noexcept override {
+        if (!yaw || !(begin >= 0 && begin <= end && end <= duration()))
+            return {};
+        return yaw->yawRange(absoluteTime(begin), absoluteTime(end));
+    }
+
+private:
+    double absoluteTime(double time) const noexcept {
+        return yaw && time == duration() ? last : first + time;
     }
 };
 // A prepared brake and its stationary continuation use the same force
@@ -590,6 +610,7 @@ private:
             settleForce();
             state_.owner.reset();
             state_.active.reset();
+            state_.yaw.reset();
             state_.nominal.reset();
             state_.localProof.reset();
             if (regional_)
@@ -613,6 +634,10 @@ public:
         checkPhysical(context.work.consume(1),
                       {ExecutionIssue::movementFailure, MovementStatus::workLimit},
                       "physical safety budget");
+        if (state_.yaw) {
+            continueYawStop(step, context);
+            return;
+        }
         if (local_) {
             continueLocalStop(step, context);
             return;
@@ -863,6 +888,35 @@ private:
         completeStop();
     }
 
+    void continueYawStop(double step, WorkContext& context) {
+        const auto& candidate = state_.active->candidate();
+        checkPhysical(scene_.revision() == candidate.sourceRevision()
+                          && state_.active->model()->revision() == candidate.modelRevision(),
+                      {ExecutionIssue::movementFailure, MovementStatus::stale},
+                      "angular interruption source changed");
+        const auto duration = candidate.request().duration;
+        if (state_.elapsed < duration) {
+            const auto end = std::min(duration, state_.elapsed + step);
+            const auto final = end == duration;
+            checkPhysical(
+                end > state_.elapsed
+                    && (!final || state_.version < std::numeric_limits<std::uint64_t>::max() - 1),
+                {ExecutionIssue::movementFailure, MovementStatus::numericRange},
+                "angular interruption interval exhausted");
+            checkPhysical(advance(state_.motion, state_.elapsed, end, candidate, context),
+                          state_.lastPhysicsProblem,
+                          "angular interruption sweep refused");
+            state_.elapsed = end;
+            if (!final)
+                return;
+        }
+        checkPhysical(finishContact(candidate) && state_.body.velocity == Vec3{}
+                          && state_.body.hostState == candidate.request().terminal.hostState,
+                      {ExecutionIssue::deviation},
+                      "angular interruption did not reach the admitted rest");
+        completeStop();
+    }
+
     void completeStop() {
         settleForce();
         checkPhysical(state_.version != std::numeric_limits<std::uint64_t>::max(),
@@ -881,6 +935,7 @@ private:
                                           state_.stop->steeringBoundary()};
         state_.stop.reset();
         state_.active.reset();
+        state_.yaw.reset();
         state_.brake.reset();
         state_.nominal.reset();
         state_.localProof.reset();
@@ -902,7 +957,7 @@ private:
         throw std::runtime_error(message);
     }
     Vec3 holdingForce() {
-        checkPhysical(settings_.valid() && state_.body.hostState == 0,
+        checkPhysical(settings_.valid() && (state_.body.hostState == 0 || scene_.yawActuator()),
                       {ExecutionIssue::invalidSettings},
                       "physical actuator settings/state");
         const auto force = scene_.gravity() * (-settings_.mass);
@@ -1283,6 +1338,21 @@ private:
                                  MovementStatus::unsupported,
                                  MovementRefusal::capability});
         }
+        auto yaw = scene_.yawProgram(c.candidate());
+        if (yaw.status != MovementStatus::ready)
+            return declined(c, {ExecutionIssue::movementFailure, yaw.status, yaw.refusal});
+        if (yaw.phase
+            && (coordination_ || group_ || traceGuard_ || local_ || playerInput_ || regional_
+                || c.coordination() || c.regionalRevision()
+                || settings_.constraint == ForceConstraint::mixedContacts
+                || c.candidate().program().initialVelocityChange != Vec3{}
+                || c.candidate().program().terminalVelocityChange != Vec3{}
+                || c.candidate().program().contact == MovementContact::takeoffAndLanding
+                || c.candidate().request().terminal.velocity != Vec3{}))
+            return declined(c,
+                            {ExecutionIssue::movementFailure,
+                             MovementStatus::unsupported,
+                             MovementRefusal::capability});
         if (usesAirControl(c.candidate().request().initial)
             || usesAirControl(c.candidate().request().terminal)) {
             const auto hold = scene_.gravity() * (-settings_.mass);
@@ -1317,6 +1387,20 @@ private:
         if (!program)
             return declined(c, {ExecutionIssue::movementFailure, MovementStatus::unsupported});
         const auto& motion = program->motion;
+        if (yaw.phase) {
+            // The actuator can stop at the admitted terminal rest. Check
+            // the independently integrated reference and the angular law
+            // together before publishing the begin receipt.
+            const auto duration = c.candidate().request().duration;
+            ForceTrajectory actual(motion, 0, duration, &*yaw.phase);
+            if (actual.sampleAt(duration).velocity != Vec3{})
+                return declined(c,
+                                {ExecutionIssue::movementFailure,
+                                 MovementStatus::unsupported,
+                                 MovementRefusal::endpoint});
+            if (!checkTrace(actual, &c.candidate(), context))
+                return declined(c, state_.lastPhysicsProblem);
+        }
         const auto initial = motion.velocity;
         // Integral coefficients come from actual force/mass/gravity and actual
         // body state; model position/velocity samples are deliberately unused.
@@ -1408,6 +1492,7 @@ private:
                              MovementStatus::unsupported,
                              MovementRefusal::capability});
         state_.motion = motion;
+        state_.yaw = std::move(yaw.phase);
         state_.playerKeys = {};
         state_.body.velocity = initial;
         state_.body.support = initialSupport;
@@ -1471,9 +1556,25 @@ private:
                                          MovementStatus::numericRange};
             return false;
         }
-        ForceTrajectory actual(motion, begin, end);
+        // O(1) borrowed phase for an active step. Idle translation retains
+        // the observed angle with an allocation-free constant phase.
+        std::optional<YawPhase> held;
+        if (!state_.active) {
+            if (const auto* profile = scene_.yawActuator()) {
+                auto pose =
+                    YawPhase::build({state_.body, state_.body, identity_, end}, profile->settings);
+                if (!pose.phase) {
+                    state_.lastPhysicsProblem = {
+                        ExecutionIssue::movementFailure, pose.status, pose.refusal};
+                    return false;
+                }
+                held = std::move(pose.phase);
+            }
+        }
+        const auto* orientation = state_.yaw ? &*state_.yaw : held ? &*held : nullptr;
+        ForceTrajectory actual(motion, begin, end, orientation);
         return applyTrace(
-            actual, motion.sample(end), candidate, context, scheduled, retainedEnd, preparation);
+            actual, actual.sampleAt(end), candidate, context, scheduled, retainedEnd, preparation);
     }
     bool applyTrace(MovementTrajectory& actual,
                     const MovementSample& state,
@@ -1591,6 +1692,7 @@ private:
     struct State {
         MovementState body;
         ForceMotion motion{};
+        std::optional<YawPhase> yaw{};
         std::optional<SourceRevision> owner{};
         std::optional<MovementCommand> active{}, stop{};
         std::optional<ExecutionReceipt> receipt{};

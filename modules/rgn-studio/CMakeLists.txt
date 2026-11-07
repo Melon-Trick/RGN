@@ -85,6 +85,7 @@ configureRegionalPassage()
 set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp src/presentation/player_gaze.cpp
     src/graphics/viewport_limits.cpp src/scene/preview.cpp src/scene/box_index.cpp src/navigation/journey.cpp
     src/simulation/player_input.cpp src/simulation/force_player_input.cpp src/simulation/yaw_boxes.cpp
+    src/simulation/yaw_phase.cpp
     src/navigation/local_steering.cpp
     src/navigation/regional_journey.cpp src/navigation/regional_passage.cpp
     src/navigation/detail/passage_regions.cpp
@@ -222,6 +223,7 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.studio-local-steering-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()
     foreach(category stopping maintenance capabilities validity resources compound-body yaw-sweep-ground yaw-sweep-volume
+                     yaw-execution-ground yaw-execution-volume yaw-execution-refusals
                      mixed-journey mixed-interruption mixed-refusals
                      external-motion external-stopping external-limits external-fallback
                      local-ground local-volume local-fallback local-revoked local-brake-refusal
