@@ -5,68 +5,54 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T39 — Qualifier les pas décimaux du freinage coordonné
+## Tâche courante — T40 — Planifier des avances simultanées sous preuve de séparation
 
 ### Contexte et exigences
 
-La [reprise T38](docs/studio.md#coordinated-deviation-recovery) arrête
-et replanifie deux corps sous les mêmes budgets. Les deux scènes
-utilisent un pas physique configuré de 0,125 s. En Volume avec
-l'ancien pas de 0,05 s, une différence d'arrondi entre les intervalles
-locaux et l'horloge observée provoque `numericRange` avant freinage.
-U02 et U07 demandent un arrêt sûr et peu coûteux avec des paramètres
-usuels. La preuve doit porter sur les intervalles réellement appliqués.
+Le calendrier de coordination prévoit aujourd'hui un seul corps mobile
+par créneau. ForceGroup sait appliquer plusieurs mouvements au même
+instant et vérifier leurs trajectoires continues avant effet. U02 et
+U07 demandent une coordination efficace sous quotas. Deux routes qui
+peuvent avancer ensemble doivent pouvoir partager un créneau, y compris
+quand le plafond de créneaux interdit leur sérialisation.
 
-### P01 — Ancrer le freinage et les preuves à un intervalle commun
+### P01 — Ajouter une proposition simultanée bornée au calendrier existant
 
-Auditer les conversions du créneau, du temps du freinage et de
-l'horloge publiée dans ForceGroup. Comparer une origine commune
-et des différences conservatrices à une grille de ticks entiers.
-Une grille implique la conversion des durées hôtes et le refus de
-certaines fenêtres. Une simple tolérance risque de laisser une tranche
-de mouvement hors preuve. Privilégier la réutilisation des bornes
-d'arrondi existantes et un intervalle physique commun, sans contourner
-la limite du créneau, le contrôle de séparation ou les reçus.
+Comparer l'énumération de tous les sous-ensembles à une proposition
+groupée explicite, en plus des avances individuelles et du maintien.
+La première a jusqu'à 2^G choix pour G corps. Une avance conjointe
+bornée peut réduire la durée sur les routes compatibles tout en
+gardant un nombre de choix linéaire. Auditer l'encodage des actions,
+le décodage d'un chemin copié et l'heuristique. Le maximum des
+transitions restantes est une borne admissible quand plusieurs
+corps avancent en même temps. Qualifier l'optimalité seulement dans
+l'espace de propositions déclaré.
 
-Goldberg décrit les effets de représentation et de soustraction.
-Ogita, Rump et Oishi fournissent des transformations avec résidu.
-Shewchuk montre comment préserver des décisions géométriques sous
-arrondi. Ces références motivent la comparaison des représentations,
-avec une qualification propre aux horloges et trajectoires de RGN.
-[Goldberg](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
-[Ogita, Rump et Oishi](https://epubs.siam.org/doi/10.1137/030601818) ·
-[Shewchuk](https://www.cs.cmu.edu/~quake/robust.html)
-
-### P02 — Intervalle appliqué après interruption de tous les membres
-
-Le test Volume T38 à 0,05 s reproduit `numericRange` avant le
-premier freinage. Quand tous les membres s'arrêtent, borner le
-prochain instant par addition dirigée sur l'horloge observée.
-Vérifier la différence exacte de ce pas, puis employer le même
-intervalle pour le freinage et l'application. Le suffixe prouvé
-reste borné par le créneau et la preuve est refaite avant chaque effet.
-Les bornes existantes de la trajectoire couvrent l'arrondi du suffixe.
-
-Un pair qui poursuit son mouvement nominal doit conserver la
-correspondance exacte entre son polynôme et son pas physique.
-Le cas mixte garde donc le contrôle existant. Le passage à une grille
-entière modifierait la représentation de tous les modèles et la
-tolérance seule ne bornerait pas l'effet. Les trois sources de P01
-motivent le calcul dirigé et la vérification de la différence.
+Chaque proposition inclut tous les maintiens et la preuve continue de
+séparation. Une nouvelle observation exige la vérification existante
+avant publication. Le calendrier et le conducteur gardent leur
+propriétaire actuel. Silver motive la coordination espace-temps et
+les attentes. Andreychuk et al. motivent le contrôle continu des
+conflits. Hönig et al. distinguent le plan du règlement réellement
+observé. Le lot reste sur des routes déjà préparées à créneaux communs.
+[Silver](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
+[Andreychuk et al.](https://ijcai.org/proceedings/2019/6) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
 
 ### Critères de fin
 
-1. Reproduire le refus à 0,05 s puis qualifier le freinage et la reprise
-   depuis les arrêts observés avec ce pas et celui du banc T38.
-2. Exercer une horloge translatée, un arrêt proche de la fin du créneau
-   et le refus avant effet si aucun pas positif dans la borne ne peut
-   être représenté ou si la preuve physique échoue.
-3. Vérifier le temps monotone et commun, le règlement des reçus et
-   les budgets sur les mêmes conducteurs. Rejouer les contrats directs
-   d'arrêt groupé et les cas Ground et Volume de T38.
+1. Les routes compatibles avancent réellement ensemble dans le même
+   créneau sous le conducteur Studio. Mesurer les créneaux, le travail
+   et la résidence sur une référence sérialisée comparable.
+2. Exercer un conflit qui conserve une solution sérialisée, un conflit
+   sans solution et une observation ou un budget insuffisant.
+3. Valider les actions copiées et l'équivalence du coût A* et Dijkstra
+   dans le modèle déclaré. Rejouer les tests Ground, Volume, arrêt
+   et reprise directement touchés.
 
 ### Prochaine action
 
-Rejouer la fixture Volume de T38 à 0,05 s. Séparer dans le diagnostic
-l'échéance globale, l'intervalle nominal local et l'intervalle physique.
-Identifier le point de conversion commun avant de modifier la transaction.
+Auditer les consommateurs de `CoordinationSlot` et le format des actions
+de `CoordinationSchedule`. Préparer une preuve de compatibilité des
+mouvements simultanés et un banc où le plafond de créneaux distingue
+l'avance groupée de la sérialisation.
