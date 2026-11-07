@@ -591,6 +591,11 @@ les imports du paquet et les versions des symboles Linux. Rejouer
 `BindingPackageContract` en passant le binaire de l'autre plateforme
 en troisième argument. Comparer les empreintes de l'autre paquet et
 du build natif avant et après `:rgn-java:cleanBindingPackage`.
+Pour le premier lot de T69, cibler `:rgn-java:testNative` avec
+`-Prgn.testRegex=^rgn[.]java-` sur les deux plateformes, puis les
+régressions `:rgn-java:testGroundJava` et `:rgn-java:testVolumeJava`.
+Vérifier le blocage, la réouverture, les refus de révision et de
+budget, et la panne de callback après adoption du snapshot.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

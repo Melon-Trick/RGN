@@ -4,11 +4,13 @@
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <thread>
+#include <vector>
 
 namespace rgn_java {
 class HostWorld final : public rgn::GroundStateSampler, public rgn::MovementWorld {
 public:
     HostWorld(RgnGroundHost host, RgnRevision revision, RgnVec3 gravity) noexcept;
+    bool publish(rgn::SourceRevision) noexcept;
     rgn::SourceRevision revision() const noexcept override;
     rgn::Vec3 gravity() const noexcept override;
     rgn::SearchSourceStatus sample(const rgn::GroundMesh&,
@@ -41,10 +43,23 @@ RgnVec3 wire(rgn::Vec3 value) noexcept;
 RgnState wire(const rgn::MovementState& value) noexcept;
 RgnPhase wire(const rgn::MovementCandidate& value) noexcept;
 RgnStatus wire(rgn::MovementStatus value) noexcept;
+RgnStatus wire(rgn::SearchStatus value) noexcept;
+RgnStatus wire(const rgn::NavigationProblem& value) noexcept;
+RgnStatus wire(const rgn::NavigationSessionReport& value) noexcept;
 rgn::MovementCreation makeModel(const RgnMove&,
                                 std::optional<double> controlAcceleration = std::nullopt) noexcept;
 std::optional<rgn::MovementContact> movementContact(uint32_t) noexcept;
 std::string_view strategyKey(uint32_t) noexcept;
+rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&, RgnRevision);
+bool groundInputWithinLimits(const RgnGroundInput&,
+                             uint64_t triangleCount,
+                             uint64_t moveCount) noexcept;
+RgnStatus buildGroundInputs(RgnPlan&,
+                            const RgnGroundInput&,
+                            std::span<const RgnTriangle>,
+                            std::span<const RgnMove>,
+                            std::vector<rgn::MovementChoice>&);
+rgn::NavigationSettings groundSettings(const RgnPlan&, const RgnGroundInput&, std::string_view);
 RgnStatus finishPlanning(RgnPlan&,
                          rgn::NavigationBuilder&,
                          const rgn::NavigationSettings&,
@@ -52,6 +67,14 @@ RgnStatus finishPlanning(RgnPlan&,
                          RgnState initial,
                          RgnState terminal);
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
+
+struct GroundSession {
+    std::shared_ptr<HostWorld> live;
+    std::unique_ptr<rgn::WorkBudget> repairWork;
+    uint64_t changedStates{};
+    RgnRevision snapshotRevision{};
+    std::unique_ptr<rgn::NavigationSession> session;
+};
 } // namespace rgn_java
 
 struct RgnPlan {
@@ -68,6 +91,7 @@ struct RgnPlan {
     std::unique_ptr<rgn::NavigationPlan> plan;
     std::unique_ptr<rgn::MovementSequence> declared;
     std::optional<rgn::MovementExecution> execution;
+    std::unique_ptr<rgn_java::GroundSession> groundSession;
 
     const rgn::MovementSequence* prepared() const noexcept;
 };

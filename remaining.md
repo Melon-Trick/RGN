@@ -95,8 +95,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   vérifie les jonctions, l'arrivée, le freinage et les reçus incertains en C
   et Java. Le [paquet local T68](docs/build.md#java-local-package) assemble
   le JAR et sa bibliothèque sur Windows/Linux x64 et les qualifie hors
-  de l'arbre de compilation. La parité des autres capacités du kernel et
-  le raccord Minecraft restent à faire.
+  de l'arbre de compilation. Le [lot C de réparation Ground T69](docs/build.md#c-ground-incremental-planning)
+  couvre la planification révisable sur les deux plateformes.
+  L'autorité observée de cette session, la parité des autres capacités
+  du kernel et le raccord Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

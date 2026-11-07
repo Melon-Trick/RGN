@@ -5,7 +5,7 @@
 typedef struct Host {
     double bodyTop;
     uint64_t samples, validations;
-    RgnStatus sampleStatus;
+    RgnStatus sampleStatus, validateStatus;
     int badCallback;
 } Host;
 
@@ -103,6 +103,8 @@ static RgnStatus validate(void* user,
         return rgnCallbackFailure;
     }
     // A beam spans the platform at x=4, above the shorter body.
+    if (host->validateStatus != rgnReady)
+        return host->validateStatus;
     if (bounds->minimum.x - .125 <= 4 && bounds->maximum.x + .125 >= 4
         && bounds->maximum.y + host->bodyTop >= 1.25)
         return rgnCollision;
@@ -352,6 +354,139 @@ static int sampledSequence(void) {
            && execution.phase == rgnExecCompleted && rgnPlanDestroy(plan) == rgnReady;
 }
 
+static int finishSession(RgnPlan* plan, RgnStatus expected, RgnSessionReport* report) {
+    RgnStatus status = rgnSessionReport(plan, report);
+    for (int i = 0; status == rgnPlanning && i < 128; ++i) {
+        RgnPlanReport step;
+        status = rgnPlanAdvance(plan, 64, &step);
+        if (step.status != status)
+            return 0;
+    }
+    if (status != expected) {
+        fprintf(stderr, "Ground session expected status=%u actual=%u\n", expected, status);
+        return 0;
+    }
+    return rgnSessionReport(plan, report) == expected && report->plan.status == expected;
+}
+
+static int sessionAnchors(RgnPlan* plan, RgnSessionReport report) {
+    RgnPhase first, last;
+    return report.plan.phases > 0 && rgnPlanPhase(plan, 0, &first) == rgnReady
+           && rgnPlanPhase(plan, report.plan.phases - 1, &last) == rgnReady
+           && first.initial.position.x == fixture.initial.position.x
+           && first.initial.position.y == fixture.initial.position.y
+           && first.initial.support == fixture.initial.support && first.initial.hasSupport
+           && last.terminal.position.x == fixture.terminal.position.x
+           && last.terminal.position.y == fixture.terminal.position.y
+           && last.terminal.support == fixture.terminal.support && last.terminal.hasSupport;
+}
+
+static int incrementalGround(void) {
+    enum {
+        canonicalLimit = 128
+    };
+    RgnGroundSessionInput input = {.ground = fixture,
+                                   .source = {30, 1},
+                                   .graph = {40, 1},
+                                   .searchScratchBytes = 1 << 20,
+                                   .changedStates = canonicalLimit};
+    input.ground.sourceStates = canonicalLimit;
+    input.ground.strategy = rgnLpaStar;
+    Host openWorld = {.bodyTop = .5};
+    Host blockedWorld = {.bodyTop = 1};
+    Host reopenedWorld = {.bodyTop = .5};
+    Host failedWorld = {.validateStatus = rgnCallbackFailure};
+    Host liveWorld = {.bodyTop = .5};
+    const RgnGroundHost initial = {sample, validate, &openWorld};
+    const RgnGroundHost blocked = {NULL, validate, &blockedWorld};
+    const RgnGroundHost reopened = {NULL, validate, &reopenedWorld};
+    const RgnGroundHost failed = {NULL, validate, &failedWorld};
+    const RgnGroundHost live = {NULL, validate, &liveWorld};
+    RgnPlan* plan = NULL;
+    RgnSessionReport report;
+    if (rgnGroundSession(&input, triangles, 2, &motion, 1, &initial, &live, &plan, &report)
+            != rgnPlanning
+        || !plan || !finishSession(plan, rgnReady, &report) || !sessionAnchors(plan, report))
+        return 0;
+    const uint64_t initialEpisode = report.episode;
+    const uint64_t originalWork = report.plan.work;
+    const uint64_t originalSamples = openWorld.samples;
+    const uint64_t originalValidations = openWorld.validations;
+    uint64_t ids[canonicalLimit];
+    // Complete conservative superset, bounded by the provider's maximum states.
+    for (uint64_t i = 0; i < canonicalLimit; ++i)
+        ids[i] = i;
+    RgnGroundChange change = {.source = input.source,
+                              .fromGraph = input.graph,
+                              .toGraph = {40, 2},
+                              .request = {fixture.request.identity, 2},
+                              .world = {fixture.world.identity, 2},
+                              .work = fixture.work,
+                              .inputBytes = 1 << 20};
+    RgnRepairReport update;
+    ++change.source.revision;
+    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update)
+            != rgnUnsupported
+        || update.committed || update.disposition != rgnRepairRestartRequired)
+        return 0;
+    change.source = input.source;
+    ++change.fromGraph.revision;
+    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update) != rgnStale
+        || update.committed || update.session.graph.revision != input.graph.revision)
+        return 0;
+    change.fromGraph = input.graph;
+    change.inputBytes = 1;
+    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update)
+            != rgnMemoryLimit
+        || update.committed)
+        return 0;
+    change.inputBytes = 1 << 20;
+    change.work = 0;
+    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update)
+            != rgnWorkLimit
+        || update.committed || update.session.plan.work != originalWork || blockedWorld.validations)
+        return 0;
+    change.work = fixture.work;
+    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &blocked, &update) != rgnReady
+        || !update.committed || update.disposition != rgnRepairAccepted || update.updateWork == 0
+        || update.session.episode <= initialEpisode || update.session.snapshotWorld.revision != 2
+        || update.session.liveWorld.revision != 1)
+        return 0;
+    liveWorld.bodyTop = blockedWorld.bodyTop;
+    if (rgnGroundSessionPublishWorld(plan, change.world) != rgnReady
+        || rgnGroundSessionPublishWorld(plan, fixture.world) != rgnStale
+        || !finishSession(plan, rgnNoPath, &report) || !blockedWorld.validations)
+        return 0;
+    RgnPhase phase;
+    if (rgnPlanPhase(plan, 0, &phase) != rgnAbsent || report.plan.phases != 0)
+        return 0;
+    change.fromGraph = change.toGraph;
+    ++change.toGraph.revision;
+    ++change.request.revision;
+    ++change.world.revision;
+    liveWorld.bodyTop = reopenedWorld.bodyTop;
+    if (rgnGroundSessionPublishWorld(plan, change.world) != rgnReady
+        || rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &reopened, &update)
+               != rgnReady
+        || !update.committed || !finishSession(plan, rgnReady, &report)
+        || !sessionAnchors(plan, report) || !reopenedWorld.validations || report.graph.revision != 3
+        || report.request.revision != 3)
+        return 0;
+    change.fromGraph = change.toGraph;
+    ++change.toGraph.revision;
+    ++change.request.revision;
+    ++change.world.revision;
+    if (rgnGroundSessionRepair(plan, &change, ids, canonicalLimit, &failed, &update) != rgnReady
+        || !update.committed || !finishSession(plan, rgnCallbackFailure, &report)
+        || report.snapshotWorld.revision != 4 || report.liveWorld.revision != 3
+        || !failedWorld.validations || openWorld.samples != originalSamples
+        || openWorld.validations != originalValidations || !liveWorld.validations
+        || rgnPlanDestroy(plan) != rgnReady)
+        return 0;
+    printf("Ground LPA* opened, blocked, reopened and reported committed callback failure\n");
+    return 1;
+}
+
 int main(void) {
     Host world = {.bodyTop = .5};
     if (rgnAbiVersion() != 1 || !planarControls() || !declaredSequence() || !sampledSequence()
@@ -375,5 +510,11 @@ int main(void) {
         return 1;
     RgnGroundInput noWork = fixture;
     noWork.work = 0;
-    return exercise(&world, noWork, motion, rgnWorkLimit) && !world.samples ? 0 : 1;
+    if (!exercise(&world, noWork, motion, rgnWorkLimit) || world.samples)
+        return 1;
+    if (!incrementalGround()) {
+        fprintf(stderr, "Ground incremental contract failed\n");
+        return 1;
+    }
+    return 0;
 }

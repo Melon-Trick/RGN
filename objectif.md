@@ -36,6 +36,29 @@ génération FFM avant de fixer les records publics.
 [LaValle, planification avec retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
 [Oracle, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
 
+### P02 — Conserver les identités et la transaction du noyau dans le transport
+
+Utiliser le handle C de plan pour partager l'inspection et le cycle
+de vie. La session possède une source Ground stable, un snapshot
+immuable et un monde courant séparé. Le transport reçoit les IDs
+canoniques d'un lot complet, ou d'un sur-ensemble conservateur
+borné. L'appelant reste responsable des deux extrémités des arcs
+modifiés. Une source différente impose un redémarrage explicite.
+Le snapshot et son grant sont retenus seulement après adoption
+effective. Exposer séparément statut, décision et révisions pour
+qu'un échec terminal après adoption reste observable.
+Le monde courant publie sa propre révision. Le noyau vérifie la
+correspondance avec le snapshot avant l'assemblage physique.
+
+Une liste de positions ne suffit pas à identifier les états physiques
+et arcs touchés. Diffuser le snapshot courant à l'ancien plan
+violerait l'immuabilité et confondrait admission et réparation.
+Le premier lot porte l'ouverture, l'avance, l'inspection et la
+réparation. L'admission et les reçus restent à raccorder et qualifier.
+[Koenig et al., arcs incidents et réparation LPA*](https://idm-lab.org/bib/abstracts/papers/aij04.pdf) ·
+[LaValle, état observé](https://lavalle.pl/planning/ch8.pdf) ·
+[Oracle, rétention par arène](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
 ### Critères de fin
 
 1. Construire et avancer une session Ground dans le même noyau
@@ -49,6 +72,9 @@ génération FFM avant de fixer les records publics.
 
 ### Prochaine action
 
-Lire les contrats C++ de construction, changements et admission.
-Repérer les points réutilisables du transport Ground et inventorier
-les nouvelles données et durées de vie nécessaires avant de coder.
+Le [lot C de planification](docs/build.md#c-ground-incremental-planning)
+passe sur Windows et Linux. Raccorder l'admission à budget explicite
+et les commandes/reçus à l'autorité détenue par NavigationSession.
+Qualifier la réparation avec reçu en attente, la poursuite de
+l'interruption, et le refus de destruction tant que l'autorité
+reste engagée. Réutiliser le transport d'exécution existant.

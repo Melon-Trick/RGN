@@ -189,8 +189,12 @@ RgnStatus wire(const NavigationReport& report) noexcept {
         return rgnReady;
     if (report.problem.issue != NavigationIssue::search)
         return wire(report.problem);
+    return wire(report.search.status);
+}
+
+RgnStatus wire(SearchStatus value) noexcept {
     using enum SearchStatus;
-    switch (report.search.status) {
+    switch (value) {
         case noPath:
             return rgnNoPath;
         case missingData:
@@ -220,6 +224,12 @@ RgnStatus wire(const NavigationReport& report) noexcept {
 
 HostWorld::HostWorld(RgnGroundHost host, RgnRevision revision, RgnVec3 gravity) noexcept
     : host_(host), revision_(rgn_java::revision(revision)), gravity_(vector(gravity)) {}
+bool HostWorld::publish(SourceRevision next) noexcept {
+    if (next.identity != revision_.identity || next.revision <= revision_.revision)
+        return false;
+    revision_ = next;
+    return true;
+}
 SourceRevision HostWorld::revision() const noexcept {
     return revision_;
 }
@@ -339,11 +349,16 @@ RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
       checks(input.checkBytes, input.positionError, input.velocityError) {}
 
 const MovementSequence* RgnPlan::prepared() const noexcept {
+    if (groundSession)
+        return groundSession->session->prepared();
     return plan ? plan->prepared() : declared.get();
 }
 
 RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
-    out = {plan.work.used(), 0, 0, 0, status, 0};
+    const auto work = plan.groundSession && plan.groundSession->repairWork
+                          ? plan.groundSession->repairWork->used()
+                          : plan.work.used();
+    out = {work, 0, 0, 0, status, 0};
     if (const auto* sequence = plan.prepared()) {
         out.phases = sequence->phases().size();
         out.cost = sequence->cost();
@@ -373,41 +388,47 @@ std::string_view rgn_java::strategyKey(uint32_t value) noexcept {
     return value < strategies.size() ? strategies[value] : std::string_view{};
 }
 
+NavigationConfigurationResult rgn_java::configuration(const NavigationSettings& settings,
+                                                      RgnRevision request) {
+    const auto key = revision(request);
+    return NavigationConfigurationBuilder()
+        .common(settings, key)
+        .requestPolicy({})
+        .resolve(key, settings.strategy.size());
+}
+
 RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
                                    NavigationBuilder& builder,
                                    const NavigationSettings& settings,
                                    RgnRevision request,
                                    RgnState initial,
                                    RgnState terminal) {
-    const auto key = revision(request);
-    auto configuration = NavigationConfigurationBuilder()
-                             .common(settings, key)
-                             .requestPolicy({})
-                             .resolve(key, settings.strategy.size());
-    if (!configuration.configuration)
+    auto resolved = configuration(settings, request);
+    if (!resolved.configuration)
         return rgnInvalid;
     const SearchRegistry search;
-    auto built =
-        builder.configuration(*configuration.configuration)
-            .search(search)
-            .build(
-                state(initial), state(terminal), key, plan.work, *std::pmr::new_delete_resource());
+    auto built = builder.configuration(*resolved.configuration)
+                     .search(search)
+                     .build(state(initial),
+                            state(terminal),
+                            revision(request),
+                            plan.work,
+                            *std::pmr::new_delete_resource());
     if (!built.plan)
         return wire(built.problem);
     plan.plan = std::move(built.plan);
     return wire(plan.plan->report());
 }
 
-namespace {
-RgnStatus build(RgnPlan& plan,
-                const RgnGroundInput& input,
-                std::span<const RgnTriangle> triangles,
-                std::span<const RgnMove> moves) {
+RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
+                                      const RgnGroundInput& input,
+                                      std::span<const RgnTriangle> triangles,
+                                      std::span<const RgnMove> moves,
+                                      std::vector<MovementChoice>& choices) {
     const auto bounds =
         Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
-    const auto strategy = strategyKey(input.strategy);
-    if (!bounds || input.up >= upAxes.size() || strategy.empty() || !valid(input.initial)
-        || !valid(input.terminal) || !plan.world.gravity().finite())
+    if (!bounds || input.up >= upAxes.size() || !valid(input.initial) || !valid(input.terminal)
+        || !plan.world.gravity().finite())
         return rgnInvalid;
     const auto meshSettings = GroundSettings{input.cellSize,
                                              input.cellHeight,
@@ -440,7 +461,6 @@ RgnStatus build(RgnPlan& plan,
             return wire(mesh.status);
         plan.mesh = std::move(mesh.mesh);
     }
-    std::vector<MovementChoice> choices;
     choices.reserve(moves.size());
     for (const auto& item : moves) {
         const auto model = makeModel(item);
@@ -448,13 +468,45 @@ RgnStatus build(RgnPlan& plan,
             return wire(model.status);
         choices.push_back({model.model, item.generationDistance, {&item.duration, 1}});
     }
-    const NavigationSettings settings{
-        std::string(strategy),
-        {input.searchStates, input.queueEntries, input.searchBytes},
-        plan.checks,
-        {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes},
-        plan.executionSettings,
-        input.pathBytes};
+    return rgnReady;
+}
+
+NavigationSettings rgn_java::groundSettings(const RgnPlan& plan,
+                                            const RgnGroundInput& input,
+                                            std::string_view strategy) {
+    return {std::string(strategy),
+            {input.searchStates, input.queueEntries, input.searchBytes},
+            plan.checks,
+            {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes},
+            plan.executionSettings,
+            input.pathBytes};
+}
+
+bool rgn_java::groundInputWithinLimits(const RgnGroundInput& input,
+                                       uint64_t triangleCount,
+                                       uint64_t moveCount) noexcept {
+    // Fixed native input/choice payloads are bounded before conversion;
+    // movementChoices also bounds the number of separately allocated models.
+    // The kernel separately accounts its retained choices and search state.
+    return moveCount <= input.movementChoices
+           && triangleCount <= input.inputBytes / sizeof(Triangle)
+           && moveCount
+                  <= (input.inputBytes - triangleCount * sizeof(Triangle)) / sizeof(MovementChoice);
+}
+
+namespace {
+RgnStatus build(RgnPlan& plan,
+                const RgnGroundInput& input,
+                std::span<const RgnTriangle> triangles,
+                std::span<const RgnMove> moves) {
+    const auto strategy = strategyKey(input.strategy);
+    if (strategy.empty())
+        return rgnInvalid;
+    std::vector<MovementChoice> choices;
+    if (const auto status = buildGroundInputs(plan, input, triangles, moves, choices);
+        status != rgnReady)
+        return status;
+    const auto settings = groundSettings(plan, input, strategy);
     NavigationBuilder builder;
     builder.body({input.body}, plan.world)
         .movements(choices)
@@ -486,12 +538,7 @@ RgnStatus rgnGroundPlan(const RgnGroundInput* input,
     if (!input || !triangles || !triangleCount || !moves || !moveCount || !host || !host->sample
         || !host->validate)
         return output->status = rgnInvalid;
-    // Fixed native input/choice payloads are bounded before conversion;
-    // movementChoices also bounds the number of separately allocated models.
-    // The kernel separately accounts its retained choices and search state.
-    constexpr auto choiceBytes = sizeof(MovementChoice);
-    if (moveCount > input->movementChoices || triangleCount > input->inputBytes / sizeof(Triangle)
-        || moveCount > (input->inputBytes - triangleCount * sizeof(Triangle)) / choiceBytes)
+    if (!groundInputWithinLimits(*input, triangleCount, moveCount))
         return output->status = rgnMemoryLimit;
     const CallGuard call;
     try {
@@ -517,6 +564,9 @@ RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* outp
         return rgnInvalid;
     const CallGuard call;
     try {
+        if (plan->groundSession)
+            return planReport(
+                *output, *plan, wire(plan->groundSession->session->advance(expansions)));
         return planReport(
             *output, *plan, plan->plan ? wire(plan->plan->advance(expansions)) : rgnReady);
     } catch (const std::bad_alloc&) {

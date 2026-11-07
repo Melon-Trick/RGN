@@ -52,6 +52,9 @@ enum {
     rgnDijkstra = 1
 };
 enum {
+    rgnLpaStar = 0
+};
+enum {
     rgnSpatial = 0,
     rgnGravityPlane = 1
 };
@@ -115,6 +118,11 @@ typedef struct RgnGroundInput {
     uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
     uint64_t samplingBytes, movementChoices;
 } RgnGroundInput;
+typedef struct RgnGroundSessionInput {
+    RgnGroundInput ground;
+    RgnRevision source, graph;
+    uint64_t searchScratchBytes, changedStates;
+} RgnGroundSessionInput;
 typedef struct RgnVolumeInput {
     RgnRevision world, request;
     RgnVec3 origin, gravity;
@@ -166,6 +174,28 @@ typedef struct RgnPlanReport {
     RgnStatus status;
     uint32_t reserved;
 } RgnPlanReport;
+typedef struct RgnSessionReport {
+    RgnPlanReport plan;
+    RgnRevision source, graph, request, snapshotWorld, liveWorld;
+    uint64_t episode, totalSearchWork;
+} RgnSessionReport;
+enum {
+    rgnRepairAccepted = 0,
+    rgnRepairBusy = 1,
+    rgnRepairTerminal = 2,
+    rgnRepairInvalid = 3,
+    rgnRepairRestartRequired = 4,
+    rgnRepairRefused = 5
+};
+typedef struct RgnGroundChange {
+    RgnRevision source, fromGraph, toGraph, request, world;
+    uint64_t work, inputBytes;
+} RgnGroundChange;
+typedef struct RgnRepairReport {
+    RgnSessionReport session;
+    uint64_t updateWork;
+    uint32_t disposition, committed;
+} RgnRepairReport;
 
 // Buffers borrowed for this invocation only. The sampler returns ready
 // with a state, absent with none, or an explicit failure. Its point is
@@ -234,6 +264,36 @@ RGN_JAVA_API RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
                                      const RgnVolumeHost* host,
                                      RgnPlan** plan,
                                      RgnPlanReport* report);
+// Fixed canonical Ground source. The nested strategy field uses the
+// incremental strategy catalogue for this entry point (rgnLpaStar).
+// The initial planning snapshot supplies both callbacks; the live world only
+// supplies validation. The initial sampler is called during construction.
+// Snapshot data must be immutable while retained; live data remain valid
+// until the session is destroyed.
+RGN_JAVA_API RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
+                                        const RgnTriangle* triangles,
+                                        uint64_t triangleCount,
+                                        const RgnMove* moves,
+                                        uint64_t moveCount,
+                                        const RgnGroundHost* snapshot,
+                                        const RgnGroundHost* live,
+                                        RgnPlan** plan,
+                                        RgnSessionReport* report);
+RGN_JAVA_API RgnStatus rgnSessionReport(RgnPlan* plan, RgnSessionReport* report);
+// Publish a newer revision of the same live world once the live callback's
+// data reflect it. This neither adopts a planning snapshot nor repairs a plan.
+RGN_JAVA_API RgnStatus rgnGroundSessionPublishWorld(RgnPlan* plan, RgnRevision revision);
+// IDs belong to change.source. List both endpoints of every affected arc;
+// an explicit bounded conservative superset is permitted. The input list
+// is borrowed for this call. Only committed changes retain the snapshot and
+// grant; if refused the old snapshot remains retained. A committed terminal
+// disposition is still committed. Current-world observation is separate.
+RGN_JAVA_API RgnStatus rgnGroundSessionRepair(RgnPlan* plan,
+                                              const RgnGroundChange* change,
+                                              const uint64_t* changed,
+                                              uint64_t changedCount,
+                                              const RgnGroundHost* snapshot,
+                                              RgnRepairReport* report);
 // Prepare explicit phase endpoints under the existing whole-body validator.
 // Uses world/request/body/gravity, states, execution settings, and sequence,
 // sampling, input, work and movement-choice limits from input. No mesh or sampler.

@@ -1354,6 +1354,38 @@ Le nettoyage puis la reconstruction des deux paquets ont été
 vérifiés avec les empreintes du build natif et de l'autre paquet.
 La qualification porte sur ces outils, ces ABI et ces plateformes.
 
+<a id="c-ground-incremental-planning"></a>
+
+## Réparation Ground incrémentale depuis C
+
+`rgnGroundSession` ouvre la session LPA* native sur une source
+canonique Ground fixe. Le handle réutilise l'avance et l'inspection
+des phases du transport C. La source, le graphe, la requête, le
+snapshot de planification et le monde courant ont leurs révisions
+explicites. `rgnGroundSessionPublishWorld` annonce la révision que
+le callback courant observe déjà. Le noyau vérifie sa correspondance
+avec le snapshot avant d'assembler les phases physiques.
+
+`rgnGroundSessionRepair` emprunte un lot complet d'IDs et
+vérifie ses révisions et quotas avant adoption. Le producteur
+indique les deux extrémités des arcs affectés ou un sur-ensemble
+conservateur borné. Le transport ne cherche pas de correspondance
+après remeshing. Le rapport distingue un changement accepté
+du statut de sa préparation. Seul un lot adopté remplace
+le snapshot et le grant conservés. La conversion des IDs et la
+copie native sont bornées par le budget de transfert de la réparation.
+[Koenig et al., LPA*](https://idm-lab.org/bib/abstracts/papers/aij04.pdf) ·
+[LaValle, retour d'état](https://lavalle.pl/planning/ch8.pdf) ·
+[Oracle, durée de vie des arènes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+
+Le banc C passe sur Windows et Linux x64. Il prépare le trajet,
+le perd après blocage, puis retrouve les ancres exactes après
+réouverture. Il vérifie le refus de la source remplacée, du lot
+périmé et des quotas insuffisants avant adoption. Une panne de
+callback après adoption conserve la révision engagée et termine
+la préparation. L'admission et les reçus d'une session réparée
+restent à qualifier dans T69.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest
