@@ -3023,6 +3023,55 @@ Le formatage et le nommage des neuf fichiers C++ modifiés passent.
 .\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-joint-brake','--simulation-delta','0.125','--frames','288'
 ```
 
+<a id="studio-rolling-regional-detail"></a>
+
+### Attente de détail natif entre deux passages — T48
+
+Les deux corps règlent le passage précédent et libèrent
+leurs autorités. Le fournisseur partagé signale que la région
+exclusive du passage suivant manque. Le conducteur conserve
+les deux observations et le préfixe confirmé. Il rend les
+fenêtres, le détail natif et les deux anciens chemins abstraits.
+L'attente garde O(1) état pour la paire, sans sondage du
+fournisseur ni accumulation de temps de simulation.
+
+Une publication correspond à la révision manquante exacte et
+versionne le détail. Le fournisseur refuse les lectures de
+l'ancienne révision. Les deux vues de topologie sont rafraîchies
+avant la recherche, sous les crédits existants. Les deux
+observations d'arrêt sont revérifiées avant l'admission.
+L'annulation peut gagner après publication tant que la reprise
+n'a pas été dispatchée. Une publication seule ne fait bouger
+aucun corps. Un grant épuisé donne `workLimit`.
+[Detour](https://recastnav.com/classdtNavMesh.html) ·
+[LaValle](https://lavalle.pl/planning/ch7.pdf) ·
+[Hönig et al.](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+
+| Domaine et passages | Crédits navigation à l'arrêt | Crédits navigation totaux | Crédits physiques totaux | Pic régional (o) |
+| --- | ---: | ---: | ---: | ---: |
+| Ground, 2 | 354 189 | 708 352 | 1 598 | 53 760 |
+| Ground, 8 | 354 357 | 2 833 346 | 6 122 | 53 760 |
+| Volume, 2 | 2 454 | 4 832 | 3 272 | 1 328 |
+| Volume, 8 | 2 622 | 15 473 | 13 076 | 1 328 |
+
+Pendant l'attente, le travail de navigation et de physique
+reste inchangé. La résidence des chemins, fenêtres et du
+détail vaut zéro. Le pic régional inclut les fenêtres, le
+détail et son scratch. L'index de scène et le scratch de
+transaction sont comptés séparément. La frontière utilisée
+est une jonction réglée de l'hôte Studio. Les pertes de
+couverture pendant le mouvement relèvent des replis
+physiques, exercés séparément par T43 et T45.
+
+Les 78 tests ciblés passent sous Windows et Linux. Les quatre
+cas T48 et le test du fournisseur natif passent sous ASan et
+UBSan. Les deux scénarios desktop publient après 24 images
+d'attente et confirment les arrivées à 8 s au sol et 16 s en
+vol. Un arrêt du banc Ground à 52 images confirme un passage,
+deux transferts et zéro octet de fenêtre ou de détail résident.
+Le formatage et le nommage des quatorze fichiers C++ modifiés
+passent.
+
 <a id="studio-rolling-coordination"></a>
 
 ### Coordination par fenêtres successives — T41

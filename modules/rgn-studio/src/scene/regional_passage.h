@@ -19,7 +19,9 @@ struct RegionalPassageSettings {
     Aabb regionBounds;
     std::size_t maximumDetailBytes, maximumRegionalBytes;
     std::size_t maximumIndexBytes;
+    std::size_t availabilityWaitFrames{};
     bool exchangeLanes{true};
+    std::optional<std::uint64_t> navigationWork{};
 
     std::size_t laneAt(std::size_t member, std::size_t passage) const noexcept {
         return (member + (exchangeLanes ? passage : 0)) % lanes.size();

@@ -20,12 +20,18 @@ struct PassageDetailLoad {
 // outlive this owner and all borrowed source/window leases.
 class PassageMap {
 public:
-    PassageMap(const PreviewScene&, const RegionalPassageSettings&, std::pmr::memory_resource&);
+    PassageMap(const PreviewScene&,
+               const RegionalPassageSettings&,
+               std::pmr::memory_resource&,
+               std::optional<std::size_t> deferredRegion = {});
     Vec3 point(std::size_t member, std::size_t node) const noexcept;
     std::optional<Vec3> alternateFrontier(std::size_t member, std::size_t passage) const noexcept;
     static SourceRevision at(std::size_t region) noexcept {
         return {101 + region, 1};
     }
+    SourceRevision detailRevision(std::size_t region) const noexcept;
+    std::optional<SourceRevision> missingDetail(std::size_t region) const noexcept;
+    [[nodiscard]] SearchSourceStatus publishDetail(SourceRevision missing) noexcept;
     PassageDetailLoad load(SourceRevision, WorkBudget&);
     void useObstacleIndex(const BoxIndex& index) noexcept {
         obstacleIndex_ = &index;
@@ -56,6 +62,7 @@ private:
     const RegionalPassageSettings& settings_;
     const BoxIndex* obstacleIndex_{};
     QuotaResource memory_;
+    std::optional<SourceRevision> deferredDetail_;
     // A passage borrows its own region and its successor. The fixed ring
     // rejects replacement of a live slot, rather than evicting a lease.
     std::array<Slot, 2> slots_;

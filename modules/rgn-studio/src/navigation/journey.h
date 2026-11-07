@@ -222,6 +222,8 @@ struct RegionalPassageInspection {
     std::uint64_t detailWork;
     std::size_t indexBytes, peakIndexBytes;
     std::uint64_t indexWork;
+    std::optional<SourceRevision> missingDetail{};
+    bool detailCancelled{};
 };
 struct JourneyReport {
     JourneyPhase phase;

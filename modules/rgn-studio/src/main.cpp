@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
         auto parsed = rgn::studio::parseArguments(arguments);
         if (parsed.help) {
             std::puts(
-                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off|simultaneous] [--coordination-window N] [--neighbor passage|conflict|detour|transition-detour|signal-loss] [--local-steering retarget|signal-loss|revoked] [--following on|off] [--player-view on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume|recovery|regional-recovery|regional-availability|regional-passage|regional-passage-unknown|regional-passage-revoked|regional-passage-brake|regional-passage-closure|regional-passage-joint|regional-passage-joint-brake] [--recovery-impulse speed] [--simulation-delta seconds]");
+                "RGN Studio [--domain ground|volume|mixed] [--coordination on|off|simultaneous] [--coordination-window N] [--neighbor passage|conflict|detour|transition-detour|signal-loss] [--local-steering retarget|signal-loss|revoked] [--following on|off] [--player-view on|off] [--width N] [--height N] [--font-size N] [--inspector-share N] [--frames N] [--capture file.ppm] [--capture-bytes N] [--yaw radians] [--pitch radians] [--field-of-view radians] [--target-bytes N] [--render-vertices N] [--render-commands N] [--scenario forward|roundtrip|interrupt|edit|resume|recovery|regional-recovery|regional-availability|regional-passage|regional-passage-unknown|regional-passage-revoked|regional-passage-brake|regional-passage-closure|regional-passage-joint|regional-passage-joint-brake|regional-passage-availability] [--recovery-impulse speed] [--simulation-delta seconds]");
             return 0;
         }
         if (!parsed.settings) {
@@ -54,8 +54,10 @@ int main(int argc, char* argv[]) {
             using namespace rgn::studio;
             const auto domain = parsed.settings->domain;
             const auto scenario = parsed.settings->scenario;
+            const bool waitsForDetail = scenario == Scenario::regionalPassageAvailability;
             const bool jointBrake = scenario == Scenario::regionalPassageJointBrake;
-            const bool joint = scenario == Scenario::regionalPassageJoint || jointBrake;
+            const bool joint =
+                scenario == Scenario::regionalPassageJoint || jointBrake || waitsForDetail;
             const auto demo = regionalPassageSettings(domain, joint);
             const PreviewScene scene(regionalCoursePreview(domain, demo),
                                      builders,
@@ -65,7 +67,8 @@ int main(int argc, char* argv[]) {
             auto coordination = defaultCoordinationSettings();
             coordination.population.horizon = demo.phaseDuration;
             coordination.simultaneous = joint;
-            const auto delivery = jointBrake ? RegionalPassageDelivery::closeJointPort
+            const auto delivery = waitsForDetail ? RegionalPassageDelivery::awaitDetail
+                                  : jointBrake   ? RegionalPassageDelivery::closeJointPort
                                   : joint || scenario == Scenario::regionalPassageUnknown
                                       ? RegionalPassageDelivery::unknownOnce
                                   : scenario == Scenario::regionalPassageRevoked
@@ -76,7 +79,7 @@ int main(int argc, char* argv[]) {
                                       ? RegionalPassageDelivery::closePort
                                       : RegionalPassageDelivery::normal;
             RegionalPassage passage(scene, demo, coordination, delivery, memory);
-            RegionalPassageScenario driver(*parsed.settings, passage);
+            RegionalPassageScenario driver(*parsed.settings, passage, demo.availabilityWaitFrames);
             const auto result = showStudio(*parsed.settings, scene, passage, driver);
             return result ? result : passage.finished() ? 0 : 1;
         }

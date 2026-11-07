@@ -310,22 +310,38 @@ private:
     bool returning_{}, interrupted_{}, edited_{}, replanned_{}, resumed_{};
     bool disturbed_{};
 };
+class RegionalAvailabilityCue {
+public:
+    explicit RegionalAvailabilityCue(std::size_t waitFrames) noexcept : waitFrames_(waitFrames) {}
+    void advance(std::optional<SourceRevision> missing, auto& journey) {
+        if (missing && !published_ && ++waiting_ >= waitFrames_) {
+            if (journey.publishAvailability(*missing) != SearchSourceStatus::ready)
+                throw std::runtime_error("Regional detail publication refused");
+            published_ = true;
+        }
+    }
+    void summary() const {
+        std::printf(
+            scenario_format::regionalAvailabilitySummary, waiting_, published_ ? "yes" : "no");
+    }
+
+private:
+    const std::size_t waitFrames_;
+    std::size_t waiting_{};
+    bool published_{};
+};
+
 class RegionalRecoveryScenario {
 public:
     RegionalRecoveryScenario(const Settings& settings,
                              RegionalJourney& journey,
                              std::size_t availabilityWaitFrames) noexcept
-        : settings_(settings), journey_(journey), availabilityWaitFrames_(availabilityWaitFrames) {}
+        : settings_(settings), journey_(journey), availability_(availabilityWaitFrames) {}
     void advance(double elapsed) {
         journey_.frame(settings_.simulationDelta.value_or(elapsed));
         const auto report = journey_.report();
-        if (report.recovery->phase == JourneyRecoveryPhase::waitingForDetail
-            && !availabilityPublished_ && ++waitingFrames_ >= availabilityWaitFrames_) {
-            if (journey_.publishAvailability(*report.regional->missingDetail)
-                != SearchSourceStatus::ready)
-                throw std::runtime_error("Regional detail publication refused");
-            availabilityPublished_ = true;
-        }
+        if (report.recovery->phase == JourneyRecoveryPhase::waitingForDetail)
+            availability_.advance(report.regional->missingDetail, journey_);
     }
     void summary() const {
         const auto report = journey_.report();
@@ -350,24 +366,24 @@ public:
                     static_cast<int>(report.problem.size()),
                     report.problem.empty() ? "" : report.problem.data());
         if (settings_.scenario == Scenario::regionalAvailability)
-            std::printf(scenario_format::regionalAvailabilitySummary,
-                        waitingFrames_,
-                        availabilityPublished_ ? "yes" : "no");
+            availability_.summary();
     }
 
 private:
     const Settings& settings_;
     RegionalJourney& journey_;
-    const std::size_t availabilityWaitFrames_;
-    std::size_t waitingFrames_{};
-    bool availabilityPublished_{};
+    RegionalAvailabilityCue availability_;
 };
 class RegionalPassageScenario {
 public:
-    RegionalPassageScenario(const Settings& settings, RegionalPassage& passage) noexcept
-        : settings_(settings), passage_(passage) {}
+    RegionalPassageScenario(const Settings& settings,
+                            RegionalPassage& passage,
+                            std::size_t availabilityWaitFrames) noexcept
+        : settings_(settings), passage_(passage), availability_(availabilityWaitFrames) {}
     void advance(double elapsed) {
         passage_.frame(settings_.simulationDelta.value_or(elapsed));
+        if (settings_.scenario == Scenario::regionalPassageAvailability)
+            availability_.advance(passage_.passageReport().missingDetail, passage_);
     }
     void summary() const {
         const auto report = passage_.passageReport();
@@ -398,10 +414,13 @@ public:
             report.recoveryStops ? "yes" : "no",
             static_cast<unsigned>(report.itineraryStatus),
             report.simultaneousPassages);
+        if (settings_.scenario == Scenario::regionalPassageAvailability)
+            availability_.summary();
     }
 
 private:
     const Settings& settings_;
     RegionalPassage& passage_;
+    RegionalAvailabilityCue availability_;
 };
 } // namespace rgn::studio

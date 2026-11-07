@@ -1420,6 +1420,11 @@ Rejouer les quatre catégories `availability-*` dans
 --simulation-delta 0.125 --frames 144`. À 32 images, l'arrêt est confirmé
 et le scénario attend encore l'événement, avec un code de sortie 1.
 
+Pour T48, garder les mêmes cibles et filtre Studio que T47.
+Rejouer les quatre catégories `rolling-detail-*` sous ASan
+et UBSan. Lancer `--scenario regional-passage-availability
+--simulation-delta 0.125 --frames 288` en Ground et Volume.
+
 T16d.1 admission de phase : `^rgn[.]phase-policy-` couvre cinq catégories
 `composition barriers authority resources integration` via
 `rgn.phase-policy-contracts`, Linux `rgn.phase-policy-sanitized` mêmes catégories.

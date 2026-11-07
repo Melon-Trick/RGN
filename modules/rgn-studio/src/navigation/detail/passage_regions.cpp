@@ -75,8 +75,10 @@ Status buildGround(PassageDetail& detail,
 
 PassageMap::PassageMap(const PreviewScene& scene,
                        const RegionalPassageSettings& settings,
-                       std::pmr::memory_resource& upstream)
-    : scene_(scene), settings_(settings), memory_(settings.maximumDetailBytes, upstream) {}
+                       std::pmr::memory_resource& upstream,
+                       std::optional<std::size_t> deferredRegion)
+    : scene_(scene), settings_(settings), memory_(settings.maximumDetailBytes, upstream),
+      deferredDetail_(deferredRegion ? std::optional{at(*deferredRegion)} : std::nullopt) {}
 
 Vec3 PassageMap::point(std::size_t member, std::size_t node) const noexcept {
     constexpr std::size_t legs = 2;
@@ -97,11 +99,32 @@ std::optional<Vec3> PassageMap::alternateFrontier(std::size_t member,
     return *lane.alternateFrontier + settings_.passageStride * static_cast<double>(passage);
 }
 
+SourceRevision PassageMap::detailRevision(std::size_t region) const noexcept {
+    const auto base = at(region);
+    return deferredDetail_ && deferredDetail_->identity == base.identity ? *deferredDetail_ : base;
+}
+
+std::optional<SourceRevision> PassageMap::missingDetail(std::size_t region) const noexcept {
+    const auto base = at(region);
+    return deferredDetail_ == base ? deferredDetail_ : std::nullopt;
+}
+
+Status PassageMap::publishDetail(SourceRevision missing) noexcept {
+    if (deferredDetail_ != missing || missing.revision != 1)
+        return Status::stale;
+    ++deferredDetail_->revision;
+    return Status::ready;
+}
+
 PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
-    if (revision.identity < at(0).identity || revision.revision != 1)
+    if (revision.identity < at(0).identity)
         return {Status::missingData, {}};
     const auto region = revision.identity - at(0).identity;
     if (region > settings_.passages)
+        return {Status::missingData, {}};
+    if (revision != detailRevision(region))
+        return {Status::stale, {}};
+    if (missingDetail(region))
         return {Status::missingData, {}};
     if (!work.consume(1))
         return {Status::workLimit, {}};
@@ -202,13 +225,13 @@ void PassageRegions::replaceAnchors(SourceRevision region,
 RegionalMovementLoad
 PassageRegions::load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) {
     const auto changed = revised_ && revised_->region == revision;
-    const auto detail = map_.load(changed ? SourceRevision{revision.identity, 1} : revision, work);
+    const auto region = revision.identity - PassageMap::at(0).identity;
+    const auto detail = map_.load(changed ? map_.detailRevision(region) : revision, work);
     if (!detail.detail)
         return {detail.status, {}};
     // At most two O(P) contact lookups over P platform rectangles.
     if (!work.consume(world_.platforms.size()) || !work.consume(world_.platforms.size()))
         return {Status::workLimit, {}};
-    const auto region = revision.identity - PassageMap::at(0).identity;
     const auto initial = changed ? revised_->initial : resting(map_.point(member_, 2 * region));
     const auto terminal = changed ? revised_->terminal
                           : region == settings_.passages

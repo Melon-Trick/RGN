@@ -18,6 +18,7 @@
   "maximumIndexBytes": 65536,
   "maximumWindowBytes": 65536,
   "maximumJointBytes": 131072,
+  "availabilityWaitFrames": 24,
   "parallel": {
     "groundSpawns": [[2, 0, 1], [2, 0, 3.5]],
     "volumeSpawns": [[2, 4, 1], [2, 4, 3.5]],

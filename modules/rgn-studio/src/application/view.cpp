@@ -278,9 +278,11 @@ ViewCommand Workspace::draw(const Frame& frame) {
     }
     if (report.localSteering || report.regional || report.passage) {
         ImGui::TextUnformatted("Scenario automatique");
-        if (report.regional && report.recovery
-            && report.recovery->phase == JourneyRecoveryPhase::waitingForDetail
-            && ImGui::Button("Annuler la reprise"))
+        const bool waitsForDetail =
+            (report.regional && report.recovery
+             && report.recovery->phase == JourneyRecoveryPhase::waitingForDetail)
+            || (report.passage && report.passage->missingDetail);
+        if (waitsForDetail && ImGui::Button("Annuler la reprise"))
             journey_.request(JourneyAction::interrupt);
     } else {
         ImGui::BeginDisabled(settings_.scenario != Scenario::none || report.pending);
@@ -435,6 +437,10 @@ ViewCommand Workspace::draw(const Frame& frame) {
             ImGui::Text("Ordre | %s puis %s", label(*passage->order[0]), label(*passage->order[1]));
         ImGui::Text("Transferts confirmes | %zu", passage->transfers);
         ImGui::Text("Passages confirmes | %zu", passage->completedPassages);
+        if (passage->missingDetail)
+            ImGui::TextUnformatted("Attente du detail regional");
+        else if (passage->detailCancelled)
+            ImGui::TextUnformatted("Intention annulee");
         ImGui::Text("Maintien protege | %s", passage->protectedHold ? "actif" : "libre");
         ImGui::Text("Recus inconnus | %zu", passage->unknownReceipts);
         if (passage->lastTransfer)

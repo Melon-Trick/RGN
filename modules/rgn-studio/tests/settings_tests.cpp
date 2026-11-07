@@ -244,6 +244,12 @@ int main() {
                      "--frames",
                      "256"})
         || !refuses({"--domain", "volume", "--scenario", "regional-availability"})
+        || !accepts({"--domain",
+                     "ground",
+                     "--scenario",
+                     "regional-passage-availability",
+                     "--frames",
+                     "256"})
         || !refuses({"--domain", "mixed", "--scenario", "regional-passage", "--frames", "180"})
         || !refuses({"--domain",
                      "volume",

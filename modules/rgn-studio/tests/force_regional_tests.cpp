@@ -1693,6 +1693,118 @@ void jointBrakeCourse(rgn::studio::SceneDomain domain, bool quota = false) {
                 static_cast<unsigned long long>(report.fallbackWork));
 }
 
+rgn::studio::RegionalPassageReport
+rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string_view scenario) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    const RecastGroundBuilder ground;
+    const SparseVolumeBuilder volume;
+    auto demo = regionalPassageSettings(domain, true);
+    demo.passages = passages;
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    auto coordination = defaultCoordinationSettings();
+    coordination.population.horizon = demo.phaseDuration;
+    coordination.simultaneous = true;
+    const auto limit =
+        static_cast<std::size_t>((4 * demo.phaseDuration / demo.physicalStep + 16) * passages);
+    const auto reachWait = [&](RegionalPassage& journey) {
+        for (std::size_t frame = 0; frame < limit; ++frame) {
+            journey.frame(demo.physicalStep);
+            const auto report = journey.passageReport();
+            if (report.missingDetail) {
+                require(report.phase == JourneyPhase::stopped
+                            && report.itineraryStatus == SearchStatus::missingData
+                            && report.problem.movement == MovementStatus::missingData
+                            && report.completedPassages == demo.faultPassage
+                            && report.transfers == 2 * demo.faultPassage && !report.protectedHold
+                            && !report.regionalBytes && !report.routeBytes
+                            && !report.observations[0].owner && !report.observations[1].owner
+                            && report.observations[0].time == report.observations[1].time
+                            && report.observations[0].state.velocity == Vec3{}
+                            && report.observations[1].state.velocity == Vec3{},
+                        "wait at a settled frontier without windows, detail or stale itinerary");
+                return report;
+            }
+            require(report.phase != JourneyPhase::failed, "reach the missing detail frontier");
+        }
+        throw std::runtime_error("rolling detail wait not reached");
+    };
+    if (scenario == "rolling-detail-budget") {
+        RegionalPassage measured(
+            scene, demo, coordination, RegionalPassageDelivery::awaitDetail, memory);
+        demo.navigationWork = reachWait(measured).navigationWork;
+    }
+    RegionalPassage journey(
+        scene, demo, coordination, RegionalPassageDelivery::awaitDetail, memory);
+    const auto waiting = reachWait(journey);
+    const auto unchanged = [&](const RegionalPassageReport& report) {
+        return force_detail::sameObservation(waiting.observations[0], report.observations[0])
+               && force_detail::sameObservation(waiting.observations[1], report.observations[1])
+               && report.completedPassages == waiting.completedPassages
+               && report.navigationWork == waiting.navigationWork
+               && report.physicalWork == waiting.physicalWork && !report.regionalBytes;
+    };
+    const auto missing = *waiting.missingDetail;
+    auto stale = missing;
+    ++stale.revision;
+    for (std::size_t frame = 0; frame < limit; ++frame) {
+        require(journey.publishAvailability(stale) == SearchSourceStatus::stale,
+                "a mismatched publication cannot open the route");
+        journey.frame(demo.physicalStep);
+    }
+    require(unchanged(journey.passageReport()) && !journey.report().backlog
+                && journey.passageReport().missingDetail == missing,
+            "wait frames neither poll the detail nor advance physical observations");
+    require(journey.publishAvailability(missing) == SearchSourceStatus::ready
+                && journey.publishAvailability(missing) == SearchSourceStatus::stale
+                && unchanged(journey.passageReport()),
+            "one publication changes only detail availability");
+    if (scenario == "rolling-detail-cancel") {
+        require(journey.request(JourneyAction::interrupt), "cancel the waiting course");
+        journey.frame(demo.physicalStep);
+        require(journey.passageReport().detailCancelled && unchanged(journey.passageReport())
+                    && !journey.passageReport().missingDetail
+                    && journey.publishAvailability(missing) == SearchSourceStatus::stale,
+                "cancelled detail wait cannot restart the two bodies");
+        return journey.passageReport();
+    }
+    for (std::size_t frame = 0; frame < limit && !journey.finished()
+                                && journey.passageReport().phase != JourneyPhase::failed;
+         ++frame)
+        journey.frame(demo.physicalStep);
+    const auto report = journey.passageReport();
+    if (scenario == "rolling-detail-budget") {
+        require(report.phase == JourneyPhase::failed && unchanged(report)
+                    && report.problem.movement == MovementStatus::workLimit,
+                "the existing grant refuses the refresh before either body moves");
+        return report;
+    }
+    require(journey.finished() && report.simultaneousPassages == passages
+                && report.transfers == 2 * passages && !report.regionalBytes
+                && report.observations[0].time == 2 * demo.phaseDuration * passages
+                && report.observations[0].time == report.observations[1].time,
+            "the resumed itinerary keeps the prefix and completes all remaining passages");
+    for (std::size_t member = 0; member < demo.lanes.size(); ++member)
+        require(report.arrivals[member] && !report.observations[member].owner
+                    && report.observations[member].state.position
+                           == demo.lanes[member].goal
+                                  + demo.passageStride * static_cast<double>(passages - 1),
+                "each body confirms its original physical destination");
+    std::printf(
+        "rolling-detail passages=%zu wait_nav=%llu wait_host=%llu nav=%llu host=%llu peak=%zu\n",
+        passages,
+        static_cast<unsigned long long>(waiting.navigationWork),
+        static_cast<unsigned long long>(waiting.physicalWork),
+        static_cast<unsigned long long>(report.navigationWork),
+        static_cast<unsigned long long>(report.physicalWork),
+        report.peakRegionalBytes);
+    return report;
+}
+
 void groundCourse(std::string_view category) {
     using namespace rgn::studio;
     const auto run = [](std::size_t count, RegionalPassageDelivery delivery, bool quota = false) {
@@ -1903,6 +2015,23 @@ void nativeDetails() {
             "a released slot accepts a new immutable regional identity");
     next.detail.reset();
     map.retireExpired();
+    PassageMap deferred(scene, demo, aggregate, 1);
+    const auto unpublished = PassageMap::at(1);
+    const auto beforePublication = work.used();
+    require(deferred.missingDetail(1) == unpublished
+                && deferred.load(unpublished, work).status == SearchSourceStatus::missingData
+                && work.used() == beforePublication && !deferred.residentBytes(),
+            "unpublished detail fails before work or allocation");
+    require(deferred.publishDetail(unpublished) == SearchSourceStatus::ready
+                && deferred.load(unpublished, work).status == SearchSourceStatus::stale,
+            "publication leaves the old regional revision stale");
+    const auto published = deferred.detailRevision(1);
+    auto restored = deferred.load(published, work);
+    require(published != unpublished && restored.detail
+                && restored.detail->volume->revision() == published,
+            "the native detail is built and leased under the published revision");
+    restored.detail.reset();
+    deferred.retireExpired();
     auto limited = demo;
     limited.maximumDetailBytes = retained - 1;
     PassageMap narrow(scene, limited, aggregate);
@@ -2299,6 +2428,16 @@ int main(int argc, char** argv) {
             jointRegional(false, false, true);
         else if (name.starts_with("availability-"))
             regionalAvailability(name);
+        else if (name == "rolling-detail-ground" || name == "rolling-detail-volume") {
+            const auto domain = name == "rolling-detail-ground" ? rgn::studio::SceneDomain::ground
+                                                                : rgn::studio::SceneDomain::volume;
+            const auto shorter = rollingDetail(domain, 2, name);
+            const auto longer = rollingDetail(domain, 8, name);
+            require(shorter.peakRegionalBytes == longer.peakRegionalBytes
+                        && shorter.navigationWork < longer.navigationWork,
+                    "the deferred detail preserves the same regional peak across lengths");
+        } else if (name == "rolling-detail-cancel" || name == "rolling-detail-budget")
+            (void)rollingDetail(rgn::studio::SceneDomain::ground, 2, name);
         else if (name == "passage-fallback")
             passageFallback(false);
         else if (name == "passage-fallback-refused")

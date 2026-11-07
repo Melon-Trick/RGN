@@ -19,7 +19,7 @@ RegionalPassageSettings regionalPassageSettings(SceneDomain domain, bool paralle
             @passage_maximumWindowBytes@, @passage_maximumJointBytes@, @passage_fallbackWork@,
             @passage_passages@, @passage_faultPassage@, Vec3@passage_passageStride@,
             @passage_bounds@, @passage_maximumDetailBytes@, @passage_maximumRegionalBytes@,
-            @passage_maximumIndexBytes@};
+            @passage_maximumIndexBytes@, @passage_availabilityWaitFrames@};
     if (domain == SceneDomain::ground) {
         settings.lanes = {
             RegionalPassageLane{Vec3@passage_ground_0_spawn@, Vec3@passage_ground_0_frontier@, Vec3@passage_ground_0_goal@, Vec3@passage_ground_0_alternateFrontier@},

@@ -50,6 +50,7 @@ public:
             case Scenario::regionalPassageClosure:
             case Scenario::regionalPassageJoint:
             case Scenario::regionalPassageJointBrake:
+            case Scenario::regionalPassageAvailability:
                 return false;
         }
         return false;

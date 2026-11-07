@@ -11,7 +11,8 @@ enum class RegionalPassageDelivery {
     exhaustDuringPassage,
     closePort,
     invalidateRecovery,
-    closeJointPort
+    closeJointPort,
+    awaitDetail
 };
 
 struct RegionalPassageReport : RegionalPassageInspection {
@@ -35,11 +36,10 @@ public:
                     std::pmr::memory_resource&);
     ~RegionalPassage();
     void frame(double elapsed);
+    [[nodiscard]] SearchSourceStatus publishAvailability(SourceRevision missing) noexcept;
     RegionalPassageReport passageReport() const noexcept;
     bool finished() const noexcept;
-    bool request(JourneyAction) noexcept override {
-        return false;
-    }
+    bool request(JourneyAction) noexcept override;
     bool requestEdit(const PreviewDefinition&, const JourneySettings&) override {
         return false;
     }

@@ -76,7 +76,7 @@ function(configureRegionalPassage)
     foreach(field phaseDuration passages faultPassage)
         string(JSON passage_ground_${field} GET "${previewSettings}" ground ${field})
     endforeach()
-    foreach(field phaseDuration physicalStep maximumBrakeDuration maximumWindowBytes maximumJointBytes fallbackWork passages faultPassage maximumDetailBytes maximumRegionalBytes maximumIndexBytes)
+    foreach(field phaseDuration physicalStep maximumBrakeDuration maximumWindowBytes maximumJointBytes fallbackWork passages faultPassage maximumDetailBytes maximumRegionalBytes maximumIndexBytes availabilityWaitFrames)
         string(JSON passage_${field} GET "${previewSettings}" ${field})
     endforeach()
     configure_file(config/regional_passage.cpp.in generated/regional_passage.cpp @ONLY)
@@ -205,7 +205,8 @@ if(BUILD_TESTING)
                      joint-regional-ground joint-regional-volume joint-regional-conflict
                      joint-course-ground joint-course-volume joint-course-conflict joint-course-quota
                      joint-brake-ground joint-brake-volume joint-brake-quota joint-brake-coverage
-                     availability-wait availability-early availability-cancel availability-budget)
+                     availability-wait availability-early availability-cancel availability-budget
+                     rolling-detail-ground rolling-detail-volume rolling-detail-cancel rolling-detail-budget)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()
