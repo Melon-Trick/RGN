@@ -638,6 +638,10 @@ Le banc de ticks conserve la clé d'un effet non réglé et refuse une
 révision périmée. Le serveur ferme le passage après 32 avances et
 vérifie que le tick suivant confirme le stop avant la convergence
 de la réparation bloquée. Les quatre parcours précédents doivent passer.
+Pour T77, cibler `^rgn[.]navigation-session-stop-(canonical|connector|reopened|refresh)$`,
+les contrats C et Java Ground/Volume et le paquet, puis le banc Paper
+Windows et Linux. Vérifier les refus inter-révisions, la première phase
+du connecteur, l'horloge monotone, les jonctions et le reçu d'arrivée.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

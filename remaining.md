@@ -664,7 +664,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   puis l'arrivée du corps depuis l'observation du départ.
   La [fermeture en mouvement T76](docs/build.md#minecraft-ground-closure-in-motion)
   qualifie l'arrêt observé sous le grant engagé quand le terrain change.
-  Le raccord physique après cet arrêt reste à qualifier sur serveur.
+  La [reprise T77](docs/build.md#minecraft-ground-resumption-after-reopening)
+  confirme le raccord depuis cet arrêt hors graphe et l'arrivée
+  après réouverture sur les serveurs Windows et Linux.
   Les autres mouvements, domaines, gabarits en serveur et scénarios
   multi-agent restent à qualifier.
   [U23](docs/navigation.md#player-input-and-gaze) dispose d'un

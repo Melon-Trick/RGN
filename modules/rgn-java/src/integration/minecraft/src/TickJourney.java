@@ -39,11 +39,13 @@ final class TickJourney {
     private final Predicate<Terrain> currentTerrain;
     private final int firstTick;
     private final int duration;
+    private final double timeOrigin;
     private Terrain terrain;
     private Revision collisionSource;
     private Observation observed;
     private Command pending;
     private int advances;
+    private int transitions;
     private long calls;
     private long hostWork;
     private long liveReads;
@@ -56,6 +58,7 @@ final class TickJourney {
         this.currentTerrain = currentTerrain;
         this.observed = initial;
         this.collisionSource = initial.source();
+        this.timeOrigin = initial.time();
         this.firstTick = firstTick;
         this.duration = duration;
     }
@@ -63,6 +66,7 @@ final class TickJourney {
     Observation observed() { return observed; }
     boolean awaitingTick() { return pending != null; }
     int advances() { return advances; }
+    int transitions() { return transitions; }
     long calls() { return calls; }
     long hostWork() { return hostWork; }
     long liveReads() { return liveReads; }
@@ -87,7 +91,7 @@ final class TickJourney {
 
     void start(int tick) {
         require(pending == null, "prior tick did not settle its command");
-        require((long) tick - firstTick == observed.time() && observed.time() < duration,
+        require(timeAt(tick) == observed.time() && observed.time() - timeOrigin < duration,
             "unexpected start tick");
         var before = checkedReading();
         require(before.position().equals(observed.state().position()),
@@ -104,6 +108,9 @@ final class TickJourney {
             var claimed = next(before, observed.time(), observed.state().velocity(), owner);
             require(receipt(command, Disposition.APPLIED, Optional.of(claimed)).phase() == Phase.ACTIVE,
                 "phase receipt refused");
+            if (!begin) {
+                ++transitions;
+            }
             observed = claimed;
             command = propose();
         }
@@ -114,7 +121,7 @@ final class TickJourney {
         require(pending != null, "no physical command at end of tick");
         var command = pending;
         try {
-            require((long) tick - firstTick == observed.time(), "unexpected end tick");
+            require(timeAt(tick) == observed.time(), "unexpected end tick");
             var after = checkedReading();
             var velocity = subtract(after.position(), observed.state().position());
             boolean release = command.finalAdvance() || command.kind() == CommandKind.INTERRUPT;
@@ -136,6 +143,10 @@ final class TickJourney {
             unknown(command, error);
             throw error;
         }
+    }
+
+    private double timeAt(int tick) {
+        return timeOrigin + ((long) tick - firstTick);
     }
 
     private Command propose() {

@@ -1636,10 +1636,35 @@ de planification et l'autorité initiale en consomme 198.
 Les deux serveurs Paper épinglés rejouent aussi les quatre parcours
 précédents et sortent avec le code 0.
 
-Le lanceur exige l'ordre `ARRIVAL`, `BLOCKED`, `STOP`, `REPAIRED`,
-`CLOSED_IN_MOTION`, `DONE`. Le scénario suppose un mur devant un corps
+Le lanceur ajoute le cas `CLOSED_IN_MOTION`. Le scénario suppose un mur devant un corps
 qui peut s'arrêter sur son support. Une fermeture dans le corps, une
 perte de couverture et la reprise après freinage sont des cas distincts.
+
+<a id="minecraft-ground-resumption-after-reopening"></a>
+
+## Reprise après réouverture sur Paper
+
+T77 conserve l'arrêt hors graphe de T76 puis retire le mur. L'hôte
+publie la révision rouverte et lit de nouveau le corps. Le noyau
+refuse l'observation de l'époque fermée. Il accepte une observation
+plus récente du même état physique libre pour valider un connecteur
+dans le monde courant. Le chemin recopié avec ses actions fournit
+l'action incidente et la provenance de la demande. La première phase
+relie l'arrêt à l'état canonique et la seconde autorité conserve
+l'horloge des observations.
+[Contrat du noyau](kernel.md#stop-replanning) ·
+[Paper, observation en fin de tick](https://jd.papermc.io/paper/26.1.2/com/destroystokyo/paper/event/server/ServerTickEndEvent.html)
+
+Sur Windows et Linux x64, Paper observe 120 ticks de raccord et 240 ticks de
+suffixe. Les deux jonctions sont réglées et l'arrivée est confirmée
+au tick 393, à (10,499473, 80, 8,498376). Le nouvel épisode consomme
+2 522 crédits de planification et 2 211 crédits d'exécution. Le
+protocole du lanceur exige `RESUMED` après `CLOSED_IN_MOTION`.
+Les quatre cas natifs de reprise, les contrats C et Java Ground/Volume,
+le paquet installé et les cinq autres parcours Paper passent sur les
+deux plateformes. Le cas natif inter-révisions exerce aussi les refus
+pour version réutilisée, état modifié, connecteur absent, collision,
+couverture manquante et grant trop court.
 
 ## Validation T03 — cinq catégories
 
