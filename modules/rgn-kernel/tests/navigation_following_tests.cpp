@@ -1222,13 +1222,14 @@ public:
     ExecutionProblem advance(const MovementCommand& command,
                              const MovementObservation& observation,
                              double next,
-                             WorkContext& work) override {
+                             WorkContext& work,
+                             const MovementObservation* preparedPeer) override {
         const auto until = registration_.protectedUntil();
         if (!until)
             return command.coordination() ? stalePermit() : ExecutionProblem{};
         if (!work.work.consume(1))
             return {ExecutionIssue::movementFailure, MovementStatus::workLimit};
-        const auto peer = leaderHost_->snapshot();
+        const auto peer = preparedPeer ? *preparedPeer : leaderHost_->snapshot();
         if (next > *until || peer.source != protectedSource_)
             return stalePermit();
         if (observation.body.value == peer.body.value)
