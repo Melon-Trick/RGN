@@ -5,78 +5,55 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T28c — Reprendre à une frontière régionale observée
+## Tâche courante — T28d — Recalculer l'itinéraire après un arrêt régional
 
 ### Contexte et exigences
 
-Le [raccord local T28a](docs/kernel.md#guide-recovery) garde
-l'autorité au sein d'un guide. La [reprise après arrêt T28b](docs/kernel.md#stop-replanning)
-réutilise une recherche locale depuis l'état réellement arrêté.
-Les [relais régionaux natifs](docs/kernel.md#native-moving-regional-handoff)
-préparent le guide suivant sous quota avec un permis lié à la
-frontière canonique et une branche de freinage. Une déviation à
-cette frontière peut invalider le passage. Qualifier la décision
-et la reprise sans charger le détail du reste du trajet.
+Le [raccord régional T28c](docs/kernel.md#regional-frontier-recovery)
+conserve l'autorité si le premier mouvement du guide suivant peut être
+repréparé depuis une frontière déviée et couvert par un permis renouvelé.
+En cas de refus, l'hôte peut confirmer un arrêt en dehors de l'ancre
+canonique. La [reprise locale T28b](docs/kernel.md#stop-replanning)
+sait repartir d'un tel état dans une vue résidente. La
+[réparation d'itinéraire D94](docs/kernel.md#regional-route-repair)
+sait changer de port après un refus de raffinement depuis une ancre
+confirmée. Relier ces contrats pour reprendre jusqu'à la destination
+distante, tout en conservant le préfixe observé comme preuve de progression.
 
-### P01 — Séparer le permis courant, le raccord et le repli
+### P01 — Confirmer le nouveau départ avant d'adopter le suffixe
 
-Identifier une frontière où le propriétaire, l'état physique,
-les deux révisions et le permis sont encore vérifiables. Préparer
-le raccord depuis l'état complet observé dans la couverture
-résidente. Vérifier le gabarit, le modèle, la continuité et le
-repli sous les budgets existants. Le permis canonique reste lié
-à son état exact. Toute publication depuis un nouvel état exige
-une nouvelle preuve et la confirmation atomique de l'hôte.
+Réutiliser la preuve d'arrêt et l'admission physique existantes.
+À partir du corps observé et libéré, confirmer l'ancre abstraite
+dans la topologie courante. Si l'état est hors ancre, valider un
+raccord fourni par l'hôte avec le gabarit, le modèle autorisé et
+la couverture du monde. Rechercher vers la destination existante,
+puis raffiner localement. La nouvelle admission vérifie encore la
+fraîcheur du départ et engage une identité distincte sous quota explicite.
 
-Si la preuve échoue, conserver la protection applicable et
-demander l'issue physique prévue par le contrat. Une région
-absente doit rester distincte d'un passage impossible. Le
-recalcul régional ne peut utiliser qu'un port ou une ancre
-physiquement confirmés. Garder le préfixe observé et la
-destination, sans dupliquer le graphe ni les régions.
-Éviter un raccord par projection géométrique et la réutilisation
-d'un permis exact après une déviation.
-[Botea, Müller et Schaeffer, recherche hiérarchique](https://www.researchgate.net/publication/228785110_Near_optimal_hierarchical_path-finding_HPA) ·
-[Detour, limites du raccord local](https://recastnav.com/classdtPathCorridor.html) ·
-[Fraichard et Asama, états de collision inévitable](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
-[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
-
-### P02 — Renouveler le premier mouvement sous la même autorité
-
-Le reçu de fin de fenêtre peut conserver une frontière déviée
-si l'appui, l'état hôte, l'horloge et le propriétaire concordent.
-L'hôte fournit une nouvelle référence de permis liée à l'état
-observé et à un freinage admissible. L'exécution reprépare la
-première phase suivante sous le grant existant. Sa durée, sa fin
-et le suffixe restent les mêmes. L'hôte contrôle observation et
-permis ensemble avant effet. Un reçu inconnu fige la transition
-et les deux fenêtres jusqu'à résolution. Le refus ou l'absence
-de nouveau permis mène à une interruption observée.
-
-Comparer à une nouvelle recherche pour chaque écart, qui ferait
-perdre un suffixe encore utilisable, et à une projection sur la
-route, qui ne prouve pas la faisabilité du mouvement. La reprise
-reste bornée à un essai physique. Elle dépend de la couverture
-du monde et des capacités de freinage déclarées par l'hôte.
-[Detour, réparation locale](https://recastnav.com/classdtPathCorridor.html) ·
-[OMPL, validation des trajectoires](https://ompl.kavrakilab.org/stateValidation.html) ·
-[Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
-[Birrell et Nelson, effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
+Écarter la projection géométrique seule, qui ne démontre ni l'appui
+ni le passage du corps. Le détail du préfixe doit pouvoir être évincé
+après l'arrêt. Réutiliser les résumés et la sélection régionale sous
+leurs révisions propres. La réutilisation incrémentale suppose une
+identité de graphe stable et un départ canonique. La couverture
+manquante reste distincte d'un trajet impossible ou d'une arrivée.
+[Botea, Müller et Schaeffer, abstraction et raffinement](https://webdocs.cs.ualberta.ca/~games/pathfind/) ·
+[Koenig et Likhachev, replanification depuis un nouveau départ](https://publications.ri.cmu.edu/d-lite) ·
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html) ·
+[Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
 
 ### Critères de fin
 
-1. Exercer en Ground et Volume une déviation à la frontière et
-   confirmer le raccord ou le refus sous la bonne autorité.
-2. Vérifier le renouvellement du permis depuis la pose réelle,
-   la révocation et les reçus inconnus, avec un repli observé.
-3. Rejouer la perte de couverture et le refus d'un passage. Le
-   préfixe déjà parcouru reste distinct de l'arrivée.
-4. Mesurer les crédits et la mémoire sur des suites de fenêtres
-   de longueurs différentes, avec une résidence physique bornée.
+1. Après un freinage hors ancre, rejoindre la destination initiale
+   en Ground et Volume. Exercer un changement de port à la reprise.
+2. Refuser une observation périmée, un arrêt inconnu ou une
+   réutilisation d'identité. La préparation n'engage aucun mouvement.
+3. Distinguer couverture absente, raccord physique refusé et
+   trajet impossible. Conserver le préfixe confirmé sans publier d'arrivée.
+4. Mesurer les crédits et la mémoire sur des trajets de plusieurs
+   longueurs. Garder la résidence du détail bornée pendant le recalcul.
 
 ### Prochaine action
 
-Auditer les permis des relais régionaux et leurs branches de
-freinage. Identifier le propriétaire de la preuve depuis une
-frontière déviée, puis exercer le refus et le repli avec les
-contrats natifs régionaux existants.
+Repérer où composer la preuve d'arrêt et le premier raccord avec le
+raffinement régional. Exercer un départ hors ancre dans le banc natif
+avant de brancher la sélection d'un autre port.
