@@ -5,112 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T30 — Admettre deux trajets régionaux à un passage commun
+## Tâche courante — T31 — Exécuter un passage régional coordonné dans l'hôte de forces
 
 ### Contexte et exigences
 
-Le [banc T29](docs/kernel.md#shared-regional-residence) mesure deux
-trajets intercalés sur le même atlas. L'ordre de ce banc maintient
-déjà les corps séparés. Il reste à faire décider l'ordre de passage
-par une admission physique dans un goulet commun. U02, U07 et U08
-demandent une composition multi-agent qui conserve les quotas
-régionaux, les mouvements fournis par l'hôte et une autorité par
-corps.
+Le [goulet T30](docs/kernel.md#coordinated-regional-passage) qualifie
+le choix d'ordre, les maintiens, le règlement des deux permis et
+les arrivées dans un monde analytique à deux corps. Les parcours
+régionaux et les parcours coordonnés du [Studio](docs/studio.md)
+utilisent déjà le même `ForceHost` dans deux compositions distinctes.
+L'hôte de forces refuse actuellement un contrôle régional lorsqu'une
+politique coordonnée est présente. U02, U07–U09 demandent de qualifier
+leur composition avec les mouvements, budgets et observations réels
+de l'hôte de développement.
 
-Le curseur régional vérifie son permis de transfert. Le registre
-coordonné règle séparément une preuve et ses effets physiques.
-La proposition de renouvellement régional refuse une coordination
-encore active. Le raccord doit donc spécifier l'ordre de règlement
-et les preuves à conserver à la frontière.
+### P01 — Composer les contrôles dans l'unique transaction hôte
 
-### P01 — Raccorder la preuve de passage au mouvement observé
+Auditer la préparation du repli régional et les méthodes
+`ForceCoordination::admit`, `advance` et `completed`. Valider les
+deux preuves avant l'effet qui engage la fenêtre. Appliquer le
+programme déjà préparé et confirmer ses deux identifiants au même
+reçu. En cas de refus ou de reçu inconnu, conserver la branche
+physique applicable et les protections jusqu'au règlement.
+Commencer par deux corps Volume et un seul port protégé à la fois,
+avec maintien effectivement admis du corps différé. Le contrôleur
+Studio rend observables l'ordre, la protection, le refus et l'arrivée.
 
-Réutiliser la [preuve de coordination](docs/kernel.md#coordination-slot-search)
-et les permis d'exécution pour comparer les programmes préparés.
-Borner l'admission au prochain passage partagé et à ses branches
-de maintien ou de freinage. Le plan régional fournit le prochain
-guide et l'identité de son port. L'autorité et l'hôte confirment
-les effets et la libération. Un reçu inconnu garde le passage
-occupé jusqu'au règlement. Le travail de planning et de physique
-reste débité des grants existants.
-
-Une réservation sur la seule géométrie ne couvre pas un corps
-en mouvement ni son repli. Résoudre tout le trajet en espace-temps
-augmenterait l'état et la résidence sans être nécessaire pour ce
-premier passage partagé. Un agent local peut proposer une vitesse,
-mais celle-ci ne suffit pas à admettre le mouvement dans le
-goulet. La première preuve vise deux agents, avec un modèle
-d'arrêt ou d'attente réellement fourni. Les cycles sur plusieurs
-passages et l'échelle de production restent au backlog.
-[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
-[Hönig et al., exécution à partir d'effets observés](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
-[Fraichard et Asama, possibilité de repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
-
-### P02 — Deux permis pour une seule commande de transfert
-
-Le propriétaire d'un guide peut déclarer qu'un transfert régional
-exige un permis coordonné. La proposition explicite lie ce permis
-à l'observation et à la durée de la première phase entrante. Elle
-garde le permis régional et le même numéro de commande. L'hôte
-valide la trajectoire exacte et la preuve des pairs avant effet.
-Seul un reçu appliqué qui confirme les deux permis engage la
-fenêtre suivante. Le permis coordonné continue de protéger les
-avances de la phase entrante. En l'absence d'un permis exigé,
-la voie ordinaire demande le repli sous l'autorité courante.
-
-Écarter une seconde commande de coordination, le remplacement
-d'un permis après émission et un rappel d'admission qui publierait
-des effets pendant la préparation. Le noyau conserve les chemins
-directs existants. L'hôte possède encore le snapshot, la preuve
-des pairs et la décision atomique de publication. Le premier lot
-qualifie ce protocole avant d'y raccorder l'ordre des deux corps.
-[Phillips et Likhachev, fenêtres sûres](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
-[Hönig et al., règlement des effets](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
-[Fraichard et Asama, repli physique](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf)
-
-### P03 — Vérifier l'ordre à partir des phases et des maintiens
-
-Le banc choisit les créneaux avec `CoordinationSchedule`. Deux
-axes se croisent. Une destination proche de l'intersection
-interdit l'un des deux ordres, et les deux traces simultanées
-entrent en conflit. Le corps différé attend au repos avant son
-départ. Avant effet, l'hôte vérifie la commande régionale exacte
-et la trajectoire de maintien du pair sur l'intervalle commun.
-Le calendrier préparé sert à choisir l'ordre. La preuve liée
-aux observations et le reçu règlent la publication réelle.
-Les mesures distinguent sélection, preuve d'exécution, registre
-et résidence des fenêtres. Le banc couvre le passage déclaré,
-avec corps de taille fixe et monde de test statique.
-Un ordre par identifiant échoue après permutation des rôles.
-Une comparaison des seuls endpoints manquerait le conflit en
-cours de phase. Le contrôle continu conserve les bornes des
-corps et le maintien pendant tout le créneau.
-[Silver, recherche coopérative sous horizon](https://ojs.aaai.org/index.php/AIIDE/article/view/18726) ·
-[Phillips et Likhachev, intervalles sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
-[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses)
+Écarter deux intégrateurs par corps et l'assouplissement global
+du garde de compatibilité. Chaque combinaison admise doit prouver
+son freinage et ses effets sur les pairs. Les groupes simultanés,
+les réceptions sur support et les entrées joueur gardent leurs
+contrats et seront qualifiés séparément.
+[Hönig et al., exécution avec observations](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses) ·
+[Fraichard et Asama, branche de repli](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, règlement des effets](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf)
 
 ### Critères de fin
 
-1. Deux corps demandent le même passage. L'admission vérifie
-   l'ordre à partir des trajectoires et confirme les deux arrivées.
-2. Un changement de révision ou un retrait après préparation
-   empêche un transfert périmé. Le freinage observé règle le
-   propriétaire concerné.
-3. Une confirmation inconnue conserve les preuves et les baux
-   nécessaires, sans engager un passage incompatible.
-4. Mesurer séparément les crédits de preuve, la résidence des
-   fenêtres et la mémoire de la coordination sur le banc ciblé.
+1. En Volume, deux corps traversent le même passage régional
+   dans l'ordre validé et arrivent sous contrôle des hôtes de forces.
+2. Un refus avant effet et un reçu inconnu préservent les protections
+   applicables, le maintien du pair et la restitution sûre des fenêtres.
+3. Vérifier les régressions directes des transferts régionaux seuls
+   et du parcours coordonné Studio, avec mesure des crédits et de la résidence.
+4. Rendre l'ordre et l'issue visibles dans une scène Studio reproductible
+   sous les budgets de test existants.
 
 ### Prochaine action
 
-Le [transfert à deux permis](docs/kernel.md#coordinated-regional-transfer)
-est raccordé au propriétaire régional. Construire le goulet à
-deux corps sur ce protocole. Utiliser la preuve continue
-existante sur la phase entrante effectivement préparée et sur
-le maintien ou le repli du corps qui attend. Commencer avec
-l'attente physiquement validée avant le départ du corps différé.
-Le temps d'une autorité déjà engagée reste celui de son guide.
-L'hôte ne peut ouvrir un passage concurrent qu'après l'effet
-observé qui libère sa protection. Mesurer le coût de cette
-preuve séparément de l'engagement du registre et du chargement
-des fenêtres.
+Vérifier l'ordre des validations dans `ForceHost::begin`, l'achèvement
+coordonné à la frontière et le repli via `safetyTick`. Monter le
+premier banc de forces sur le transfert à deux permis. Réutiliser
+le registre et la validation de trajectoires, puis raccorder le
+contrôleur et l'inspecteur après la validation CPU.
