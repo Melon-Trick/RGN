@@ -322,6 +322,11 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
           members(this->demo.lanes.size()), external(external),
           profile(passageProfile(this->demo, this->options, scene.definition().domain)),
           config(navigation_detail::regionalConfiguration(profile, scene.revision())),
+          collisionBounds(scene.definition().localBounds),
+          maximumCollisionBoxes(
+              (scene.definition().maximumGeometryBytes - scene.definition().body.retainedBytes())
+                  / sizeof(Aabb)
+              - scene.definition().platforms.size()),
           model(MovementBuilder(profile.volume ? profile.volume->movement : profile.walk)
                     .build({106, 1})
                     .model),
@@ -410,6 +415,12 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
         return total;
     }
     void fail(ExecutionProblem issue) noexcept {
+        if (editPhase == EditPhase::waitingForStop) {
+            collisionEdit.reset();
+            editPhase = EditPhase::refused;
+            editIssue = issue.movement == MovementStatus::workLimit ? EditIssue::workLimit
+                                                                    : EditIssue::bodyState;
+        }
         problem = issue;
         phase = JourneyPhase::failed;
     }
@@ -612,6 +623,8 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     void settleJointTransfer();
     void brakeJoint();
     void settleJointStop();
+    bool requestCollisionEdit(SourceRevision expected, std::span<const Aabb>);
+    EditIssue publishCollisionEdit(std::span<const MovementObservation>);
     std::shared_ptr<const navigation_detail::PassageDetail> borrowNextDetail() const noexcept;
     void finishPassage(std::shared_ptr<const navigation_detail::PassageDetail>);
     void tick();
@@ -639,10 +652,18 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     const ExternalNeighborFeed* const external;
     const JourneySettings profile;
     const NavigationConfiguration config;
+    const Aabb collisionBounds;
+    const std::size_t maximumCollisionBoxes;
     const std::shared_ptr<const MovementModel> model;
     QuotaResource regionalMemory;
     QuotaResource indexMemory;
     std::optional<BoxIndex> obstacleIndex;
+    struct CollisionEdit {
+        explicit CollisionEdit(std::pmr::memory_resource& memory) : boxes(&memory) {}
+        std::pmr::vector<Aabb> boxes;
+        std::optional<BoxIndex> index;
+    };
+    std::optional<CollisionEdit> collisionEdit;
     PassageMap regions;
     // The serial-permit fallback still belongs to the pair policy. Joint
     // transactions detach from this coordinator before opening any port.
@@ -688,6 +709,8 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     };
     std::optional<DetailWait> detailWait;
     SearchStatus itineraryStatus{SearchStatus::inProgress};
+    EditPhase editPhase{EditPhase::none};
+    EditIssue editIssue{EditIssue::none};
     ExecutionProblem problem;
     JourneyPhase phase{JourneyPhase::idle};
     Stage stage{Stage::start};
@@ -1474,6 +1497,131 @@ void RegionalPassage::Run::brakeJoint() {
     stage = Stage::stopReceipts;
 }
 
+bool RegionalPassage::Run::requestCollisionEdit(SourceRevision expected,
+                                                std::span<const Aabb> boxes) {
+    if (phase != JourneyPhase::executing || !jointSlot || stage != Stage::traverse
+        || members != pairMembers || external || delivery != RegionalPassageDelivery::normal
+        || expected != revision() || collisionEdit
+        || std::ranges::none_of(actors, [](const auto& actor) {
+               return actor.host.snapshot().state.velocity != Vec3{};
+           }))
+        return false;
+    const auto reject = [this](EditIssue issue) {
+        collisionEdit.reset();
+        editPhase = EditPhase::refused;
+        editIssue = issue;
+        return false;
+    };
+    if (expected.revision == std::numeric_limits<std::uint64_t>::max())
+        return reject(EditIssue::revisionExhausted);
+    if (boxes.size() > maximumCollisionBoxes)
+        return reject(EditIssue::geometryLimit);
+    // The existing group brake requires its full interval to fit strictly
+    // inside both current phases. Reject a late edit without changing them.
+    if (!std::ranges::all_of(actors, [this](const auto& actor) {
+            const auto active = actor.route ? actor.route->engagement() : std::nullopt;
+            return active && demo.maximumBrakeDuration < active->remaining();
+        }))
+        return reject(EditIssue::bodyState);
+    // Copy B input boxes in O(B) work/storage. Both indices and the new
+    // geometry coexist under the existing index quota until publication.
+    // The index build charges its own work to the same navigation grant.
+    WorkBudget staging(navigation.limit() - navigation.used());
+    const auto chargeStaging = [&] {
+        // Staging is synchronous and the parent has no other borrower here.
+        // Charge only performed work so a rejected edit does not latch the
+        // parent's exhaustion flag while the original route still owns it.
+        (void)navigation.consume(staging.used());
+        indexWork += staging.used();
+    };
+    try {
+        if (navigation.exhausted() || !staging.consume(boxes.size()))
+            return reject(EditIssue::workLimit);
+        if (std::ranges::any_of(boxes, [this](const auto& box) {
+                return collisionBounds.classify(box.minimum()) == PointRelation::outside
+                       || collisionBounds.classify(box.maximum()) == PointRelation::outside;
+            })) {
+            chargeStaging();
+            return reject(EditIssue::buildOrDefinition);
+        }
+        auto& edit = collisionEdit.emplace(indexMemory);
+        edit.boxes.assign(boxes.begin(), boxes.end());
+        auto index = BoxIndex::build(edit.boxes, staging, indexMemory);
+        chargeStaging();
+        if (!index)
+            return reject(EditIssue::workLimit);
+        edit.index.emplace(std::move(*index));
+    } catch (const std::bad_alloc&) {
+        chargeStaging();
+        return reject(indexMemory.exhausted() && !indexMemory.allocationFailed()
+                          ? EditIssue::geometryLimit
+                          : EditIssue::allocation);
+    }
+    editPhase = EditPhase::waitingForStop;
+    editIssue = EditIssue::none;
+    brakeDuration = demo.maximumBrakeDuration;
+    stage = Stage::braking;
+    phase = JourneyPhase::stopping;
+    return true;
+}
+
+EditIssue RegionalPassage::Run::publishCollisionEdit(std::span<const MovementObservation> stopped) {
+    const auto current = revision();
+    const SourceRevision next{current.identity, current.revision + 1};
+    const auto& index = *collisionEdit->index;
+    // For G stationary bodies and P parts each, O(G) checks with O(1)
+    // temporary control per body. The existing domain and collision proofs
+    // charge their own queries. Supports, shapes and poses are unchanged,
+    // so separation already proved by the common stop still applies.
+    for (std::size_t member = 0; member < members; ++member) {
+        auto& actor = actors[member];
+        const auto& observation = stopped[member];
+        const auto& world = actor.world.physics;
+        if (observation.source != current || observation.time != stopped.front().time
+            || !actor.host.canPublishScene() || observation.state.hostState != 0 || world.yaw)
+            return EditIssue::bodyState;
+        BoxBodyWorld candidate(world.body,
+                               next,
+                               world.field,
+                               world.shape,
+                               world.kicks,
+                               world.plane,
+                               world.maximumSubdivision);
+        candidate.sceneObstacles = index.boxes();
+        candidate.obstacleIndex = &index;
+        const ForceMotion still{observation.state.position, {}, {}, {}};
+        ForceTrajectory pose(still, 0, 0);
+        const auto domain = actor.world.checkDomain(pose, physical);
+        const auto checked = domain.status == MovementStatus::ready
+                                 ? candidate.validateActual(observation.body, pose, physical)
+                                 : domain;
+        if (checked.status == MovementStatus::workLimit)
+            return EditIssue::workLimit;
+        if (checked.status == MovementStatus::refused
+            && checked.refusal == MovementRefusal::collision)
+            return EditIssue::collision;
+        if (checked.status != MovementStatus::ready || checked.source != next
+            || checked.coverage != MovementCoverage::wholeMovement)
+            return EditIssue::bodyState;
+    }
+    const auto published = regions.publishCollision(next, index);
+    if (published != Status::ready)
+        return published == Status::numericRange ? EditIssue::revisionExhausted
+                                                 : EditIssue::bodyState;
+    // Commit on the owner thread. Once the map accepts, update all borrowers
+    // without callbacks or allocations, then destroy the old index. O(G)
+    // control work, excluding retirement of the old index's storage.
+    for (std::size_t member = 0; member < members; ++member) {
+        auto& actor = actors[member];
+        actor.world.physics.version = next;
+        actor.world.physics.sceneObstacles = index.boxes();
+        actor.world.physics.obstacleIndex = &index;
+        actor.host.publishedScene(stopped[member].state.support, profile.physics);
+    }
+    obstacleIndex.reset();
+    return EditIssue::none;
+}
+
 void RegionalPassage::Run::settleJointStop() {
     const auto observed = observe();
     for (std::size_t member = 0; member < members; ++member) {
@@ -1498,6 +1646,17 @@ void RegionalPassage::Run::settleJointStop() {
     }
     pendingJointReceipts = false;
     lastStop = ExecutionReceiptStatus::applied;
+    if (collisionEdit) {
+        regions.retireExpired();
+        editIssue = publishCollisionEdit(observed);
+        editPhase = editIssue == EditIssue::none ? EditPhase::published : EditPhase::refused;
+        if (editPhase == EditPhase::refused)
+            collisionEdit.reset();
+        jointSlot = false;
+        order = {};
+        phase = JourneyPhase::stopped;
+        return;
+    }
     prepareRecovery(observed);
 }
 
@@ -2011,6 +2170,9 @@ void RegionalPassage::frame(double elapsed) {
 SearchSourceStatus RegionalPassage::publishAvailability(SourceRevision missing) noexcept {
     return run_->publishAvailability(missing);
 }
+bool RegionalPassage::requestCollisionEdit(SourceRevision expected, std::span<const Aabb> boxes) {
+    return run_->requestCollisionEdit(expected, boxes);
+}
 bool RegionalPassage::request(JourneyAction action) noexcept {
     return action == JourneyAction::interrupt && run_->cancelDetailWait();
 }
@@ -2090,7 +2252,7 @@ bool RegionalPassage::finished() const noexcept {
                          || report.recoveryStops.has_value());
 }
 EditReport RegionalPassage::editReport() const noexcept {
-    return {EditPhase::none, EditIssue::none, run_->revision()};
+    return {run_->editPhase, run_->editIssue, run_->revision()};
 }
 JourneyReport RegionalPassage::report() const noexcept {
     const auto detail = passageReport();

@@ -83,6 +83,26 @@ de tuiles dépasserait le périmètre du cache à deux créneaux.
 [Koenig, Likhachev et Furcy, conditions de réutilisation d'une recherche](https://www.cs.cmu.edu/afs/cs/Web/People/maxim/files/aij04.pdf) ·
 [Birrell et Nelson, identifiants pour écarter les requêtes anciennes](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
 
+### P04 — Publier la collision et les observations au même arrêt
+
+Dans le banc de développement à deux corps, le pilote accepte
+une liste de solides pour la révision physique attendue. Il en
+conserve une copie et un index sous le quota partagé, puis demande
+le freinage par l'autorité déjà engagée. Un reçu incertain laisse
+l'ancienne révision et les fenêtres en place. Le vérificateur
+physique existant examine les deux poses immobiles contre l'index
+candidat. Le repère, les corps et les appuis restent fixes. Le
+changement de révision et la publication des observations ont lieu
+sur le même fil, après la dernière vérification susceptible d'échouer.
+Une collision avec un seul corps conserve l'ancienne scène pour les
+deux. Publier corps par corps exposerait une révision incohérente
+aux autorités. Reconstruire toutes les régions à la publication
+dépasserait le contrat de chargement borné. Le banc conserve les
+reçus et s'arrête à cette frontière pendant l'intégration du calendrier.
+[Birrell et Nelson, règlement explicite d'un résultat incertain](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf) ·
+[PostgreSQL, visibilité cohérente des versions d'un instantané](https://www.postgresql.org/docs/16/mvcc-intro.html) ·
+[Phillips et Likhachev, sécurité des états et intervalles d'attente](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf)
+
 ### Critères de fin
 
 1. Après un arrêt coordonné, adopter une nouvelle révision physique et
@@ -96,12 +116,14 @@ de tuiles dépasserait le périmètre du cache à deux créneaux.
 
 ### Prochaine action
 
-Le [cache révisé est qualifié en Ground et Volume](docs/studio.md#studio-regional-collision-publication).
-Raccorder sa publication au pilote après règlement du freinage
-commun. Préparer l'index candidat sous le quota existant et valider
-les poses immobiles avant de publier les observations ensemble. Un
-changement de révision impose actuellement un raccord dans le noyau,
-mais le raffinement le refuse si la pose est déjà sur l'ancrage.
-Ce cas doit recevoir une qualification physique explicite. Le
-calendrier attend deux phases par passage et doit intégrer les
-raccords et les maintiens avant de réadmettre la traversée.
+Le [pilote publie la collision et les observations ensemble](docs/studio.md#studio-regional-collision-publication).
+Utiliser ces observations et les reçus conservés pour préparer
+les raccords. Un changement de révision impose actuellement un
+raccord dans le noyau, mais le raffinement le refuse si la pose
+est déjà sur l'ancrage. Ce cas doit recevoir une qualification
+physique explicite. Le calendrier attend deux phases par passage
+et doit intégrer les raccords et les maintiens avant de réadmettre
+la traversée. Le raffinement expose le raccord dans la séquence
+préparée. Utiliser cette séquence pour prévoir les phases communes
+et distinguer une transition dans la même fenêtre du transfert
+protégé vers la fenêtre suivante.

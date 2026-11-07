@@ -626,8 +626,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Ground partagé sous quota et exerce le reçu retardé et le freinage.
   La [reprise T43](docs/studio.md#studio-regional-closure) exerce une
   fermeture de port avec arrêt conjoint et détour Ground ou Volume.
-  Le [cache de collision T79](docs/studio.md#studio-regional-collision-publication)
-  prépare le changement de révision physique après restitution du détail.
+  La [publication de collision T79](docs/studio.md#studio-regional-collision-publication)
+  adopte la nouvelle révision pour les deux corps après l'arrêt et la restitution du détail.
   Les raccords coordonnés dans la nouvelle scène restent à qualifier.
   La [transaction conjointe T44](docs/studio.md#studio-regional-joint-transaction)
   exerce le calendrier régional simultané sur deux et huit passages

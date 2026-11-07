@@ -209,6 +209,7 @@ if(BUILD_TESTING)
                      joint-course-ground joint-course-volume joint-course-conflict joint-course-quota joint-course-triple joint-course-partial
                      joint-course-scale-ground joint-course-scale-volume joint-course-scale-conflict
                      joint-brake-ground joint-brake-volume joint-brake-quota joint-brake-coverage partial-brake-course
+                     joint-edit-ground joint-edit-volume joint-edit-collision joint-edit-quota
                      external-course
                      availability-wait availability-early availability-cancel availability-budget
                      rolling-detail-ground rolling-detail-volume rolling-detail-cancel rolling-detail-budget

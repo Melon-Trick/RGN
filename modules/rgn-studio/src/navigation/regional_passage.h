@@ -45,6 +45,9 @@ public:
     ~RegionalPassage();
     void frame(double elapsed);
     [[nodiscard]] SearchSourceStatus publishAvailability(SourceRevision missing) noexcept;
+    // Development host only. Replace the fixed-frame collision boxes after
+    // the running pair has stopped under its existing authority.
+    [[nodiscard]] bool requestCollisionEdit(SourceRevision expected, std::span<const Aabb>);
     RegionalPassageReport passageReport() const noexcept;
     std::size_t memberCount() const noexcept;
     std::optional<MovementObservation> memberObservation(std::size_t member) const noexcept;

@@ -2223,6 +2223,119 @@ void compareJointCourses(rgn::studio::SceneDomain domain) {
             "shared regional detail and windows stay bounded across route lengths");
 }
 
+enum class JointEditCase {
+    clear,
+    collision,
+    quota
+};
+
+void jointCollisionEdit(rgn::studio::SceneDomain domain, JointEditCase scenario) {
+    using namespace rgn::studio;
+    auto& memory = *std::pmr::new_delete_resource();
+    RecastGroundBuilder ground;
+    SparseVolumeBuilder volume;
+    auto demo = regionalPassageSettings(domain, true);
+    if (scenario == JointEditCase::quota)
+        demo.maximumIndexBytes = sizeof(Aabb);
+    const PreviewScene scene(regionalCoursePreview(domain, demo),
+                             {ground, volume},
+                             {1, 1},
+                             memory,
+                             PreviewNavigation::regional);
+    auto coordination = defaultCoordinationSettings();
+    coordination.simultaneous = true;
+    coordination.population.horizon = demo.phaseDuration;
+    RegionalPassage journey(scene, demo, coordination, RegionalPassageDelivery::normal, memory);
+    const auto frameLimit = static_cast<std::size_t>(4 * demo.phaseDuration / demo.physicalStep);
+    for (std::size_t frame = 0; frame < frameLimit; ++frame) {
+        journey.frame(demo.physicalStep);
+        const auto before = journey.passageReport();
+        if (!before.transfers || before.observations[1].state.velocity == Vec3{})
+            continue;
+        auto boxes = scene.definition().obstacles;
+        const auto& mover = before.observations[1].state;
+        const Vec3 padding{.25, .25, .25};
+        const auto start = scenario == JointEditCase::collision
+                               ? mover.position
+                               : scene.definition().localBounds.maximum() - padding * 2;
+        const auto end = scenario == JointEditCase::collision
+                             ? start + mover.velocity * demo.maximumBrakeDuration
+                             : start;
+        const auto obstacle = Aabb::fromCorners(start - padding, start + padding)
+                                  ->merged(*Aabb::fromCorners(end - padding, end + padding));
+        boxes.push_back(obstacle);
+        const auto source = scene.revision();
+        require(!journey.requestCollisionEdit({source.identity, source.revision + 1}, boxes)
+                    && journey.editReport().phase == EditPhase::none,
+                "a stale edit cannot start group braking");
+        const auto accepted = journey.requestCollisionEdit(source, boxes);
+        if (scenario == JointEditCase::quota) {
+            require(!accepted && journey.editReport().issue == EditIssue::geometryLimit
+                        && journey.passageReport().phase == JourneyPhase::executing
+                        && journey.editReport().revision == source,
+                    "the shared index quota refuses an edit before changing either authority");
+            for (std::size_t member = 0; member < before.observations.size(); ++member)
+                require(force_detail::sameObservation(before.observations[member],
+                                                      *journey.memberObservation(member)),
+                        "staging failure has no physical effect");
+            return;
+        }
+        require(accepted && journey.editReport().phase == EditPhase::waitingForStop,
+                "queue replacement collision geometry under the common budget");
+        boxes.clear();
+        std::optional<RegionalPassageReport> pending;
+        for (std::size_t brakeFrame = 0; brakeFrame < frameLimit; ++brakeFrame) {
+            journey.frame(demo.physicalStep);
+            const auto result = journey.passageReport();
+            const auto edit = journey.editReport();
+            if (result.lastStop == ExecutionReceiptStatus::unknown) {
+                pending = result;
+                require(edit.phase == EditPhase::waitingForStop && edit.revision == source
+                            && result.protectedHold && result.detailBytes > 0,
+                        "a delayed stop receipt pins the old collision world and its leases");
+            }
+            if (edit.phase == EditPhase::waitingForStop)
+                continue;
+            const bool clear = scenario == JointEditCase::clear;
+            const auto view = journey.view();
+            if (!pending || result.phase != JourneyPhase::stopped || result.detailBytes
+                || edit.issue != (clear ? EditIssue::none : EditIssue::collision))
+                std::fprintf(stderr,
+                             "joint edit phase=%u edit=%u reason=%u issue=%u detail=%zu\n",
+                             unsigned(result.phase),
+                             unsigned(edit.phase),
+                             unsigned(edit.issue),
+                             unsigned(result.problem.issue),
+                             result.detailBytes);
+            require(pending && result.phase == JourneyPhase::stopped && !result.protectedHold
+                        && result.lastStop == ExecutionReceiptStatus::applied && !result.detailBytes
+                        && view.prediction.empty() && view.companionPrediction.empty()
+                        && result.peakIndexBytes <= demo.maximumIndexBytes
+                        && edit.phase == (clear ? EditPhase::published : EditPhase::refused)
+                        && edit.issue == (clear ? EditIssue::none : EditIssue::collision),
+                    "settle both receipts, then accept or reject collision geometry as a group");
+            for (std::size_t member = 0; member < before.observations.size(); ++member) {
+                const auto& old = pending->observations[member];
+                const auto& current = result.observations[member];
+                require(
+                    !current.owner && current.state == old.state && current.time == old.time
+                        && current.source == edit.revision
+                        && current.source.identity == source.identity
+                        && current.source.revision == source.revision + clear
+                        && current.version == old.version + clear,
+                    "publication preserves both stopped poses and advances both versions together");
+                if (!clear)
+                    require((obstacle.classify(current.state.position) == PointRelation::inside)
+                                == (member == 1),
+                            "a collision with only the second body rejects the whole publication");
+            }
+            return;
+        }
+        throw std::runtime_error("Joint edit did not settle");
+    }
+    throw std::runtime_error("Joint edit did not reach a moving traverse");
+}
+
 void jointBrakeCourse(rgn::studio::SceneDomain domain, bool quota = false) {
     using namespace rgn::studio;
     auto& memory = *std::pmr::new_delete_resource();
@@ -3495,6 +3608,14 @@ int main(int argc, char** argv) {
             partialBrakeCourses();
         else if (name == "external-course")
             externalPassageCourses();
+        else if (name == "joint-edit-ground")
+            jointCollisionEdit(rgn::studio::SceneDomain::ground, JointEditCase::clear);
+        else if (name == "joint-edit-volume")
+            jointCollisionEdit(rgn::studio::SceneDomain::volume, JointEditCase::clear);
+        else if (name == "joint-edit-collision")
+            jointCollisionEdit(rgn::studio::SceneDomain::ground, JointEditCase::collision);
+        else if (name == "joint-edit-quota")
+            jointCollisionEdit(rgn::studio::SceneDomain::volume, JointEditCase::quota);
         else if (name == "joint-brake-ground")
             jointBrakeCourse(rgn::studio::SceneDomain::ground);
         else if (name == "joint-brake-volume")

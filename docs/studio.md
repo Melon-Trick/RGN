@@ -3086,9 +3086,7 @@ Le banc à deux emprunts refuse l'édition quand le second client
 retient encore la tuile. Après sa restitution, le nouvel obstacle
 modifie le raster Ground et retire la certification de volume libre
 au point occupé. Le banc vérifie aussi la restitution de l'allocation
-et le refus des tickets différés d'une ancienne révision. La
-publication des observations des deux corps et l'exécution de leurs
-raccords dans le calendrier restent à intégrer dans T79.
+et le refus des tickets différés d'une ancienne révision.
 
 Les révisions d'ancrage spécifiques à un corps et celles du cache
 utilisent des plages distinctes. Chaque ancrage préparé reste lié
@@ -3100,6 +3098,21 @@ pour l'ancrage et pour le détail révisé.
 Les 13 cas régionaux ciblés et les cinq régressions des parcours et
 éditions passent sur Windows et Linux x64. `native-details` passe
 aussi sous ASan et UBSan sur Linux.
+
+Le pilote régional de développement accepte une édition des solides
+pendant une traversée conjointe à deux, sans acteur externe. La
+requête cible la révision courante et arrive assez tôt pour que le
+freinage existant tienne dans les phases des deux corps. Le repère,
+les appuis et les formes restent fixes. Les anciens reçus restent
+dans les exécutions interrompues et les nouvelles observations
+gardent les poses et l'heure de l'arrêt. La publication refuse
+l'ensemble si une seule pose heurte la géométrie candidate. Les
+boîtes et l'index candidats partagent le quota d'index existant
+avec l'index actif jusqu'au changement de révision. L'édition
+est exercée par le banc sans rendu interactif. Le pilote reste à
+l'arrêt confirmé en attendant le raccord au calendrier de reprise.
+Les 12 tests ciblés passent sur Windows et Linux x64. Les quatre
+cas d'édition passent aussi sous ASan et UBSan sur Linux.
 
 <a id="studio-regional-joint-transaction"></a>
 
