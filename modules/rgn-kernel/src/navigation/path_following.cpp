@@ -5,7 +5,7 @@
 #include "detail/phase_world.h"
 #include "phase_semantics.h"
 #include "steering_status.h"
-#include "../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../support/shared_resource_allocator.h"
 #include <algorithm>
 #include <array>
@@ -123,7 +123,7 @@ public:
         fault_ = false;
         Leave leave{busy_};
         const auto before = context.work.used();
-        detail::QuotaResource memory(scratch_, context.memory);
+        QuotaResource memory(scratch_, context.memory);
         const auto health = [&] {
             require(!fault_, MovementStatus::invalidInput);
             require(!context.work.exhausted(), MovementStatus::workLimit);
@@ -580,7 +580,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
     const auto before = work.used();
     const auto input = guide.revision(), source = world.revision();
     std::optional<SourceRevision> frame;
-    std::shared_ptr<detail::QuotaResource> memory;
+    std::shared_ptr<QuotaResource> memory;
     std::shared_ptr<Following> policy;
     const auto health = [&] {
         require(!fault_, MovementStatus::invalidInput);
@@ -636,10 +636,8 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
             const auto status = validatePathFollowingWeights(weights_, work);
             require(status == MovementStatus::ready, status);
         }
-        memory = std::allocate_shared<detail::QuotaResource>(
-            std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
-            maximumBytes,
-            upstream);
+        memory = std::allocate_shared<QuotaResource>(
+            std::pmr::polymorphic_allocator<QuotaResource>(&upstream), maximumBytes, upstream);
         policy = std::allocate_shared<Following>(detail::SharedResourceAllocator<Following>(memory),
                                                  steering_,
                                                  s,
@@ -735,10 +733,8 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         policy.reset();
     }
     if (memory)
-        result.statistics = {work.used() - before,
-                             memory->resident(),
-                             memory->peak(),
-                             sizeof(detail::QuotaResource)};
+        result.statistics = {
+            work.used() - before, memory->resident(), memory->peak(), sizeof(QuotaResource)};
     else
         result.statistics.work = work.used() - before;
     result.policy = std::move(policy);

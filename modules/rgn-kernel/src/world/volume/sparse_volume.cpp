@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/world/volume.h>
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <bit>
 #include <cfenv>
@@ -127,7 +127,7 @@ public:
     VolumeCellResult cell(VolumeCellId, std::size_t, WorkContext&) const override;
     VolumeVisitResult visit(const Aabb&, VolumeCellSink&, std::size_t, WorkContext&) const override;
     VolumeRegionResult classify(const Aabb&, std::size_t, WorkContext&) const override;
-    detail::QuotaResource memory;
+    QuotaResource memory;
     std::pmr::vector<Descriptor> nodes;
     Region root{Region::unknown};
     VolumeBuildStatistics stats;
@@ -184,7 +184,7 @@ VolumeCellResult
 Tree::cell(VolumeCellId identity, std::size_t maximumScratch, WorkContext& context) const {
     VolumeCellResult result{Status::ready, {}, {}};
     const auto before = context.work.used();
-    detail::QuotaResource scratch(maximumScratch, context.memory);
+    QuotaResource scratch(maximumScratch, context.memory);
     try {
         numericalMode();
         require(identity.value < stats.cells, Status::invalidInput);
@@ -234,7 +234,7 @@ VolumeVisitResult Tree::visit(const Aabb& query,
                               WorkContext& context) const {
     VolumeVisitResult result{Status::ready, {}};
     const auto before = context.work.used();
-    detail::QuotaResource scratch(maximumScratch, context.memory);
+    QuotaResource scratch(maximumScratch, context.memory);
     const auto offer = [&](VolumeCell cell) {
         charge(context.work);
         bool accepted;
@@ -322,7 +322,7 @@ VolumeBuildResult SparseVolumeBuilder::build(VolumeGeometry& geometry,
                                              std::pmr::memory_resource& upstream) const {
     VolumeBuildResult result{Status::ready, {}, {}};
     const auto before = work.used();
-    detail::QuotaResource scratch(limits.maximumTemporaryBytes, upstream);
+    QuotaResource scratch(limits.maximumTemporaryBytes, upstream);
     std::unique_ptr<Tree> candidate;
     const auto expected = geometry.revision();
     try {

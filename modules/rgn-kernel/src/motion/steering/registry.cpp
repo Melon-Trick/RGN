@@ -3,7 +3,7 @@
 #include "builtins.h"
 #include "detail/frame_observation.h"
 #include "detail/target_geometry.h"
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <cmath>
 
@@ -237,7 +237,7 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
         }
     } leave{busy_};
     const auto before = work.used();
-    detail::QuotaResource quota(settings.maximumScratchBytes, upstream);
+    QuotaResource quota(settings.maximumScratchBytes, upstream);
     SteeringEvaluation result{SteeringStatus::ready, {}};
     result.epoch = epoch;
     const auto health = [&] {

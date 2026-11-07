@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/neighborhood.h>
 #include "../builtins.h"
-#include "../../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../../../support/shared_resource_allocator.h"
 #include <algorithm>
 #include <array>
@@ -178,7 +178,7 @@ NeighborBuild neighbor_detail::buildBvhNeighbors(std::span<const NeighborObserva
                                                  std::pmr::memory_resource& upstream) noexcept {
     NeighborBuild result{Status::invalidInput, {}, {}};
     const auto before = work.used();
-    std::shared_ptr<detail::QuotaResource> memory;
+    std::shared_ptr<QuotaResource> memory;
     try {
         charge(work);
         require(limits.maximumLeafActors > 0, Status::invalidSettings);
@@ -190,15 +190,15 @@ NeighborBuild neighbor_detail::buildBvhNeighbors(std::span<const NeighborObserva
         require(count <= limits.maximumActors, Status::actorLimit);
         require(count <= (std::uint64_t(std::numeric_limits<std::uint32_t>::max()) + 1) / 2,
                 Status::numericRange);
-        memory = std::allocate_shared<detail::QuotaResource>(
-            std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
+        memory = std::allocate_shared<QuotaResource>(
+            std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
             limits.maximumRetainedBytes,
             upstream);
         auto data = std::allocate_shared<BvhNeighbors>(
             detail::SharedResourceAllocator<BvhNeighbors>(memory), description, *memory);
         auto& statistics = data->statistics_;
         statistics.controlBytes = memory->resident();
-        statistics.quotaControlBytes = sizeof(detail::QuotaResource);
+        statistics.quotaControlBytes = sizeof(QuotaResource);
         const auto nodes = nodeCount(count, limits.maximumLeafActors, work);
         // N observations, one 32-bit identity permutation and M<=2N-1 nodes.
         // Expected O(N log N) build (std::nth_element average-linear), O(N+M)

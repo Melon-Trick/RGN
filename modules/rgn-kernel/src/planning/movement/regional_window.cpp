@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/joined_movement.h>
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <array>
 
 namespace rgn {
@@ -18,7 +18,7 @@ void require(bool condition, Status status) {
 bool valid(SourceRevision revision) noexcept {
     return revision.identity && revision.revision;
 }
-Status quotaStatus(const WorkBudget& work, const detail::QuotaResource& memory) noexcept {
+Status quotaStatus(const WorkBudget& work, const QuotaResource& memory) noexcept {
     if (work.exhausted())
         return Status::workLimit;
     if (memory.exhausted())
@@ -40,7 +40,7 @@ struct RegionalMovementWindow::Storage {
 
     // Destroy the join before the link/model and region leases, and all
     // allocator-backed payload before its quota resource.
-    detail::QuotaResource memory;
+    QuotaResource memory;
     std::array<std::optional<LoadedMovementRegion>, 2> regions;
     std::array<MovementSourceLink, 1> link{};
     std::optional<JoinedMovementSource> joined;

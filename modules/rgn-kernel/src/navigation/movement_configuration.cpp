@@ -63,7 +63,7 @@ class Resolution {
 public:
     Resolution(MovementCatalogueLimits limits,
                WorkBudget& work,
-               const std::shared_ptr<detail::QuotaResource>& memory)
+               const std::shared_ptr<QuotaResource>& memory)
         : limits_(limits), work_(work), memory_(memory), profile_(memory.get()),
           profileIndex_(memory.get()), requested_(memory.get()), requestIndex_(memory.get()),
           profilePatches_(memory.get()), requestPatches_(memory.get()) {}
@@ -388,7 +388,7 @@ public:
 private:
     MovementCatalogueLimits limits_;
     WorkBudget& work_;
-    std::shared_ptr<detail::QuotaResource> memory_;
+    std::shared_ptr<QuotaResource> memory_;
     std::pmr::vector<ResolvedMovement> profile_;
     std::pmr::vector<const ResolvedMovement*> profileIndex_, requested_, requestIndex_;
     std::pmr::vector<const MovementOverride*> profilePatches_, requestPatches_;
@@ -412,7 +412,7 @@ NavigationConfigurationBuilder::resolve(SourceRevision revision,
         }
     } leave{busy_};
     const auto before = work.used();
-    std::shared_ptr<detail::QuotaResource> memory;
+    std::shared_ptr<QuotaResource> memory;
     try {
         if (!work.consume(1))
             return {ConfigurationStatus::workLimit, {}, Issue::workLimit};
@@ -469,8 +469,8 @@ NavigationConfigurationBuilder::resolve(SourceRevision revision,
             statistics.selected = base_->movements().size();
             statistics.sharedEntries = statistics.selected;
         } else {
-            memory = std::allocate_shared<detail::QuotaResource>(
-                std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
+            memory = std::allocate_shared<QuotaResource>(
+                std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
                 limits.movements.maximumBytes,
                 upstream);
             {
@@ -486,7 +486,7 @@ NavigationConfigurationBuilder::resolve(SourceRevision revision,
             }
             statistics.residentBytes = memory->resident();
             statistics.peakBytes = memory->peak();
-            statistics.quotaControlBytes = sizeof(detail::QuotaResource);
+            statistics.quotaControlBytes = sizeof(QuotaResource);
         }
         require(!work.exhausted(), Issue::workLimit);
         if (fault_)

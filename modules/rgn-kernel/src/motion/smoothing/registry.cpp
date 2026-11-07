@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/smoothing.h>
 #include "builtins.h"
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../../support/binary_cost.h"
 #include <algorithm>
 #include <cmath>
@@ -17,9 +17,7 @@ void require(bool condition, MovementStatus status) {
     if (!condition)
         throw Failure{status};
 }
-void checkResources(MovementStatus fault,
-                    const WorkBudget& work,
-                    const detail::QuotaResource& memory) {
+void checkResources(MovementStatus fault, const WorkBudget& work, const QuotaResource& memory) {
     require(fault == MovementStatus::ready, fault);
     require(!work.exhausted(), MovementStatus::workLimit);
     require(!memory.exhausted(), MovementStatus::memoryLimit);
@@ -50,7 +48,7 @@ public:
          MovementEndpointQueries* queries,
          MovementChecks checks,
          WorkBudget& work,
-         detail::QuotaResource& memory,
+         QuotaResource& memory,
          MovementStatus& fault,
          SmoothingStatistics& statistics)
         : input_(input), permissions_(permissions), settings_(settings), world_(world),
@@ -427,7 +425,7 @@ private:
     MovementEndpointQueries* queries_;
     MovementChecks checks_;
     WorkContext context_;
-    detail::QuotaResource& memory_;
+    QuotaResource& memory_;
     MovementStatus& fault_;
     SmoothingStatistics& statistics_;
     SourceRevision source_;
@@ -505,7 +503,7 @@ SmoothingPreparation SmoothingRegistry::prepare(const MovementSequence& input,
         }
     } leave{busy_};
     const auto before = work.used();
-    detail::QuotaResource memory(settings.maximumScratchBytes, upstream);
+    QuotaResource memory(settings.maximumScratchBytes, upstream);
     const auto query = input.queryRevision();
     const auto source = input.sourceRevision();
     const auto healthy = [&] {

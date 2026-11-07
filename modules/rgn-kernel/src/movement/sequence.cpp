@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_sequence.h>
-#include "../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../support/binary_cost.h"
 #include <cmath>
 #include <vector>
@@ -80,7 +80,7 @@ public:
     MovementSequenceRequest request_;
     SourceRevision revision_, source_;
     std::optional<SourceRevision> queries_;
-    detail::QuotaResource memory;
+    QuotaResource memory;
     std::pmr::vector<PreparedMovementPhase> items;
     double time{}, objective{};
 };
@@ -116,7 +116,7 @@ MovementSequenceBuilder::prepare(MovementSequenceRequest request,
     busy_ = true;
     Leave leave{busy_};
     const auto before = work.used();
-    detail::QuotaResource scratch(limits_ ? limits_->maximumScratchBytes : 0, upstream);
+    QuotaResource scratch(limits_ ? limits_->maximumScratchBytes : 0, upstream);
     WorkContext context{work, scratch};
     std::unique_ptr<Sequence> sequence;
     const auto source = world.revision();

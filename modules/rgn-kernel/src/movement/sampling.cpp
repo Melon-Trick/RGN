@@ -10,7 +10,7 @@ MovementSampling sampleMovement(const MovementModel& model,
                                 WorkBudget& work,
                                 std::pmr::memory_resource& upstream) {
     const auto before = work.used();
-    detail::QuotaResource quota(scratchBytes, upstream);
+    QuotaResource quota(scratchBytes, upstream);
     std::pmr::monotonic_buffer_resource scratch(&quota);
     WorkContext context{work, scratch};
     movement_detail::Attempt attempt(

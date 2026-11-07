@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/movement/movement.h>
-#include "../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <cmath>
 
 namespace rgn::movement_detail {
@@ -16,12 +16,12 @@ public:
     Attempt(const MovementModel& model,
             MovementWorld& world,
             WorkContext& context,
-            detail::QuotaResource& quota)
+            QuotaResource& quota)
         : Attempt(model, world, context, quota, world.revision(), model.revision()) {}
     Attempt(const MovementModel& model,
             MovementWorld& world,
             WorkContext& context,
-            detail::QuotaResource& quota,
+            QuotaResource& quota,
             SourceRevision source,
             SourceRevision revision)
         : model(model), world(world), context(context), quota_(quota), source(source),
@@ -48,7 +48,7 @@ public:
     WorkContext& context;
 
 private:
-    detail::QuotaResource& quota_;
+    QuotaResource& quota_;
 
 public:
     const SourceRevision source, revision;

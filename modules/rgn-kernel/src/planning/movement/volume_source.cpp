@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/volume_movement.h>
 #include <rgn/planning/volume_search.h>
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -73,7 +73,7 @@ public:
         }
         busy = true;
         Leave leave{busy};
-        detail::QuotaResource scratch(limits.maximumScratchBytes, context.memory);
+        QuotaResource scratch(limits.maximumScratchBytes, context.memory);
         WorkContext local{context.work, scratch};
         auto status = Status::ready;
         try {
@@ -313,7 +313,7 @@ public:
     MovementBody body;
     VolumeMovementLimits limits;
     SourceRevision identity;
-    detail::QuotaResource memory;
+    QuotaResource memory;
     std::pmr::vector<VolumeMovementVariant> variants;
     std::pmr::vector<Choice> choices;
     mutable bool busy{};

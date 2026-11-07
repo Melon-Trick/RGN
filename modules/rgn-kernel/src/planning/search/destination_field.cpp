@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/destination_field.h>
 #include "detail/best_first.h"
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../../support/shared_resource_allocator.h"
 #include <algorithm>
 
@@ -110,7 +110,7 @@ DestinationFieldBuild buildDestinationField(const RevisableSearchGraph& graph,
     using Storage = search_detail::DestinationStorage;
     const auto before = work.used();
     DestinationFieldBuild result{SearchStatus::invalidSource, {}, {}};
-    std::shared_ptr<detail::QuotaResource> memory;
+    std::shared_ptr<QuotaResource> memory;
     try {
         const auto require = [](bool condition, SearchStatus failure) {
             if (!condition)
@@ -119,8 +119,8 @@ DestinationFieldBuild buildDestinationField(const RevisableSearchGraph& graph,
         require(work.consume(1), SearchStatus::workLimit);
         const auto revision = graph.revision();
         require(revision.identity && revision.revision, SearchStatus::invalidSource);
-        memory = std::allocate_shared<detail::QuotaResource>(
-            std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
+        memory = std::allocate_shared<QuotaResource>(
+            std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
             limits.maximumBytes,
             upstream);
         auto data = std::allocate_shared<Storage>(
@@ -152,7 +152,7 @@ DestinationFieldBuild buildDestinationField(const RevisableSearchGraph& graph,
         result.status = SearchStatus::workLimit;
     if (memory) {
         result.statistics.peakBytes = memory->peak();
-        result.statistics.quotaControlBytes = sizeof(detail::QuotaResource);
+        result.statistics.quotaControlBytes = sizeof(QuotaResource);
         if (memory->exhausted() && !work.exhausted())
             result.status = SearchStatus::memoryLimit;
     }

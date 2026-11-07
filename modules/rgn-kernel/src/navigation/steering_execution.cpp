@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
-#include "../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "detail/steering_world.h"
 #include "steering_status.h"
 #include <algorithm>
@@ -366,7 +366,7 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
     {
         // Resolution scratch retires before the physical attempt. Peak memory
         // is max(resolution, preparation), independent of search state size.
-        detail::QuotaResource quota(values.checks.maximumBytes, memory);
+        QuotaResource quota(values.checks.maximumBytes, memory);
         try {
             if (work.consume(1)) {
                 std::pmr::monotonic_buffer_resource scratch(&quota);

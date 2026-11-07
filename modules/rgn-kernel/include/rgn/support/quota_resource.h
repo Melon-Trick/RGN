@@ -5,15 +5,20 @@
 #include <memory_resource>
 #include <new>
 
-namespace rgn::detail {
+namespace rgn {
 // Standard resource adapter, not a general allocator. O(1) accounting and O(1)
 // retained counters per allocation; upstream allocation/deallocation costs and
 // metadata are excluded. Counts requested live bytes, including transient vector
 // growth, not just logical elements. Identity equality prevents cross-quota frees.
+// The upstream outlives this resource, which outlives all its allocations.
+// Counters and flags require external synchronization if shared across threads.
+// Both failure flags latch; allocationFailed() means the upstream threw.
 class QuotaResource final : public std::pmr::memory_resource {
 public:
     QuotaResource(std::size_t limit, std::pmr::memory_resource& upstream)
         : limit_(limit), upstream_(upstream) {}
+    QuotaResource(const QuotaResource&) = delete;
+    QuotaResource& operator=(const QuotaResource&) = delete;
     std::size_t resident() const noexcept {
         return resident_;
     }
@@ -55,4 +60,4 @@ private:
     std::pmr::memory_resource& upstream_;
     bool exhausted_{}, allocationFailed_{};
 };
-} // namespace rgn::detail
+} // namespace rgn

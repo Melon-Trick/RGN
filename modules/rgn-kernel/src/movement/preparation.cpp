@@ -18,7 +18,7 @@ MovementPreparation prepareMovement(const MovementModel& model,
                                     std::pmr::memory_resource& upstream) {
     MovementPreparation result{MovementStatus::invalidInput, MovementRefusal::none, {}, {}};
     const auto before = work.used();
-    detail::QuotaResource quota(checks.maximumBytes, upstream);
+    QuotaResource quota(checks.maximumBytes, upstream);
     // Standard attempt-local arena reclaims scratch even on exceptional paths.
     // The byte quota counts requested live upstream CHUNKS, including arena
     // overhead/growth; it is not a promise about payload bytes or process RSS.

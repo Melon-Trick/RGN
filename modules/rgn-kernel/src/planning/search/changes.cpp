@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/search_graph.h>
 #include "../../support/shared_resource_allocator.h"
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <vector>
 
@@ -44,15 +44,15 @@ SearchChangeBuild SearchChangeSetBuilder::build(SourceRevision from,
     const auto before = work.used();
     SearchChangeBuild result{Status::invalidRevision, {}, {}};
     result.statistics.inputStates = states_.size();
-    std::shared_ptr<detail::QuotaResource> memory;
+    std::shared_ptr<QuotaResource> memory;
     std::shared_ptr<search_detail::ChangeStorage> data;
     try {
         charge();
         require(from.identity == to.identity && from.revision < to.revision,
                 Status::invalidRevision);
         require(states_.size() <= limits.maximumInputStates, Status::stateLimit);
-        memory = std::allocate_shared<detail::QuotaResource>(
-            std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
+        memory = std::allocate_shared<QuotaResource>(
+            std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
             limits.maximumBytes,
             upstream);
         data = std::allocate_shared<search_detail::ChangeStorage>(
@@ -105,7 +105,7 @@ SearchChangeBuild SearchChangeSetBuilder::build(SourceRevision from,
     statistics.work = work.used() - before;
     if (memory) {
         statistics.peakBytes = memory->peak();
-        statistics.quotaControlBytes = sizeof(detail::QuotaResource);
+        statistics.quotaControlBytes = sizeof(QuotaResource);
     }
     if (result.status == Status::ready) {
         statistics.changedStates = data->states.size();

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../src/support/binary_cost.h"
-#include "../src/support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "support/cost_oracle.h"
 #include "support/tracking_resource.h"
 #include <algorithm>
@@ -170,7 +170,7 @@ void resources() {
                 "each wide payload/control allocation failure is exception safe");
     }
     Memory upstream;
-    rgn::detail::QuotaResource quota(bytes - 1, upstream);
+    rgn::QuotaResource quota(bytes - 1, upstream);
     bool refused = false;
     try {
         static_cast<void>(Cost::sum(1, std::numeric_limits<double>::denorm_min(), quota));

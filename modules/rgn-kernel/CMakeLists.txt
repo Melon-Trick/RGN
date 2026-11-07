@@ -119,6 +119,7 @@ install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry
     include/rgn/planning/regional_movement.h include/rgn/planning/regional_route.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
+    include/rgn/support/quota_resource.h
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
 install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h include/rgn/movement/sampled_movement.h

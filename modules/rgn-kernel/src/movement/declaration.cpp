@@ -213,7 +213,7 @@ MovementCreation MovementBuilder::build(SourceRevision revision) const noexcept 
 std::shared_ptr<const MovementModel>
 movement_detail::allocateDeclaration(const MovementDescription& description,
                                      SourceRevision revision,
-                                     const std::shared_ptr<detail::QuotaResource>& memory) {
+                                     const std::shared_ptr<QuotaResource>& memory) {
     return std::allocate_shared<Interpreter>(
         detail::SharedResourceAllocator<Interpreter>(memory), description, revision);
 }

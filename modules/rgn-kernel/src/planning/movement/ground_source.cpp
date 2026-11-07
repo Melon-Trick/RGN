@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/ground_movement.h>
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -258,7 +258,7 @@ private:
     SourceRevision revision_, meshRevision_, samplerRevision_;
 
 public:
-    detail::QuotaResource memory;
+    QuotaResource memory;
     std::pmr::vector<MovementState> nodes;
     std::pmr::vector<Choice> choices;
 

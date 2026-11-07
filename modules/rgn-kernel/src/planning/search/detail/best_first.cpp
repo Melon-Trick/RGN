@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "best_first.h"
 #include "../../source_status.h"
-#include "../../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../../../support/binary_cost.h"
 #include <algorithm>
 #include <cassert>
@@ -339,7 +339,7 @@ private:
     SearchState start_;
     WorkBudget& work_;
     SearchLimits limits_;
-    rgn::detail::QuotaResource memory_;
+    rgn::QuotaResource memory_;
     std::pmr::unordered_map<std::uint64_t, Record> records_;
     std::pmr::vector<Entry> frontier_;
     std::pmr::vector<SearchTransition> scratch_;

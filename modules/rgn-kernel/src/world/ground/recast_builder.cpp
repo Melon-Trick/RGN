@@ -77,7 +77,7 @@ public:
     SourceRevision revision() const noexcept override {
         return revisionData;
     }
-    detail::QuotaResource quota;
+    QuotaResource quota;
     std::pmr::vector<Vec3> vertexData;
     std::pmr::vector<GroundPolygon> polygonData;
     std::pmr::vector<GroundCorner> cornerData;

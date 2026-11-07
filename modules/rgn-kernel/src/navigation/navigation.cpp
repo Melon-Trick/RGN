@@ -540,7 +540,7 @@ public:
     SearchState start_{}, goal_{};
     WorkBudget& work_;
     std::pmr::memory_resource& upstream_;
-    detail::QuotaResource pathMemory_;
+    QuotaResource pathMemory_;
     std::pmr::vector<SearchPathStep> path_;
     std::unique_ptr<MovementSource> ownedSource_;
     MovementSource* source_{};
@@ -728,7 +728,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
     }
     busy_ = true;
     Leave leave{busy_};
-    std::optional<detail::QuotaResource> scratch;
+    std::optional<QuotaResource> scratch;
     try {
         require(!fault_, NavigationIssue::invalidInput);
         require(body_ && world_ && configuration_ && search_

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/support/work_budget.h>
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <cstddef>
 #include <memory_resource>
 
@@ -48,7 +48,7 @@ private:
         Block* next;
         std::size_t bytes;
     };
-    rgn::detail::QuotaResource resource_;
+    rgn::QuotaResource resource_;
     WorkBudget& work_;
     Block* blocks_{};
 };

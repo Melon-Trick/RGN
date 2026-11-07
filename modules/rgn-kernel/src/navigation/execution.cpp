@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/avoidance.h>
-#include "../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "detail/guide_recovery.h"
 #include "detail/phase_world.h"
 #include "detail/stopped_observation.h"
@@ -341,7 +341,7 @@ MovementPreparation MovementExecution::preparePhase(std::size_t index,
                 // One callback's scratch retires BEFORE physical preparation.
                 // Peak temporary storage is max(policy, physical), not their
                 // sum. No callback-local allocation may escape this boundary.
-                detail::QuotaResource quota(junctionChecks_->maximumBytes, upstream_);
+                QuotaResource quota(junctionChecks_->maximumBytes, upstream_);
                 try {
                     if (!work_.consume(1))
                         result.status = MovementStatus::workLimit;

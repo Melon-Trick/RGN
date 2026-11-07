@@ -27,17 +27,21 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/navigation/path_following.h>
 #include <rgn/support/interval_arithmetic.h>
+#include <rgn/support/quota_resource.h>
 
 #include <cstdio>
 #include <array>
 #include <span>
 #include <cmath>
+#include <type_traits>
 
 // Compile-only assertions verify transitive C++20 and self-contained public
 // metadata through both the build-tree and independently installed package.
 constexpr auto versionText = std::span{rgn::version::text};
 static_assert(!versionText.empty());
 static_assert(versionText.back() == '\0');
+static_assert(!std::is_copy_constructible_v<rgn::QuotaResource>);
+static_assert(!std::is_move_constructible_v<rgn::QuotaResource>);
 
 namespace {
 struct AdditiveFixture final : rgn::SearchSpace {

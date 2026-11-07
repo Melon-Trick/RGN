@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/regional_route.h>
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <cmath>
 #include <utility>
 
@@ -32,7 +32,7 @@ RegionalRouteStep resolveRegionalStep(RegionalRouteTopology& topology,
     if (!singleton && !target.action)
         return {Status::invalid, {}};
 
-    detail::QuotaResource quota(maximumScratchBytes, upstream);
+    QuotaResource quota(maximumScratchBytes, upstream);
     std::pmr::monotonic_buffer_resource scratch(&quota);
     WorkContext context{work, scratch};
     const auto health = [&] {

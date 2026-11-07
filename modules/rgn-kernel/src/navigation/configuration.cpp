@@ -3,7 +3,7 @@
 #include "detail/oriented_following.h"
 #include "detail/phase_avoidance.h"
 #include <cmath>
-#include "../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../support/shared_resource_allocator.h"
 #include <vector>
 
@@ -205,7 +205,7 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
     const NavigationResolutionLimits* limits,
     WorkBudget* work,
     std::pmr::memory_resource* upstream) const noexcept {
-    std::shared_ptr<detail::QuotaResource> memory;
+    std::shared_ptr<QuotaResource> memory;
     const auto started = work ? work->used() : 0;
     try {
         if (base_
@@ -330,8 +330,8 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                 // one immutable block shared by all configuration/plan copies.
                 // Every supplied layer is separately validated above. Key/value
                 // string copies, external config/model/allocator storage excluded.
-                memory = std::allocate_shared<detail::QuotaResource>(
-                    std::pmr::polymorphic_allocator<detail::QuotaResource>(upstream),
+                memory = std::allocate_shared<QuotaResource>(
+                    std::pmr::polymorphic_allocator<QuotaResource>(upstream),
                     limits->maximumFollowingBytes,
                     *upstream);
                 auto data = std::allocate_shared<navigation_detail::FollowingConfiguration>(
@@ -353,7 +353,7 @@ NavigationConfigurationResult NavigationConfigurationBuilder::resolveNavigation(
                 result.following_ = std::move(data);
                 statistics.residentBytes = memory->resident();
                 statistics.peakBytes = memory->peak();
-                statistics.quotaControlBytes = sizeof(detail::QuotaResource);
+                statistics.quotaControlBytes = sizeof(QuotaResource);
             }
             if (following.oriented) {
                 auto& axes = *following.oriented;

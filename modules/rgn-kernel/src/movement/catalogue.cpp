@@ -41,7 +41,7 @@ movement_detail::CatalogueAccess::create(std::string_view key,
                                          std::shared_ptr<const MovementModel> model,
                                          SourceRevision revision,
                                          MovementGeneration generation,
-                                         const std::shared_ptr<detail::QuotaResource>& memory) {
+                                         const std::shared_ptr<QuotaResource>& memory) {
     detail::SharedResourceAllocator<CatalogueMovement> allocator(memory);
     auto* pointer = allocator.allocate(1);
     try {
@@ -100,7 +100,7 @@ MovementCatalogueBuild MovementCatalogueBuilder::build(SourceRevision revision,
                                                        std::pmr::memory_resource& upstream) const {
     MovementCatalogueBuild result{Status::invalidSettings, {}, {}};
     const auto before = work.used();
-    std::shared_ptr<detail::QuotaResource> memory;
+    std::shared_ptr<QuotaResource> memory;
     std::shared_ptr<movement_detail::CatalogueStorage> data;
     try {
         const auto charge = [&](std::uint64_t amount = 1) {
@@ -116,8 +116,8 @@ MovementCatalogueBuild MovementCatalogueBuilder::build(SourceRevision revision,
         require(!base_ || (entries_.empty() && replacements_.empty())
                     || revision != base_->revision(),
                 Status::revisionConflict);
-        memory = std::allocate_shared<detail::QuotaResource>(
-            std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
+        memory = std::allocate_shared<QuotaResource>(
+            std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
             limits.maximumBytes,
             upstream);
         data = std::allocate_shared<movement_detail::CatalogueStorage>(
@@ -250,7 +250,7 @@ MovementCatalogueBuild MovementCatalogueBuilder::build(SourceRevision revision,
         stats.work = work.used() - before;
         stats.residentBytes = memory->resident();
         stats.peakBytes = memory->peak();
-        stats.quotaControlBytes = sizeof(detail::QuotaResource);
+        stats.quotaControlBytes = sizeof(QuotaResource);
         result = {Status::ready, MovementCatalogue(data), stats};
     } catch (Failure failure) {
         result.status = failure.status;

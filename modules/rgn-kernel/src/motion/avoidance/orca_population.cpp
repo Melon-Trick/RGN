@@ -2,7 +2,7 @@
 #include "detail/orca_population.h"
 #include "detail/trajectory_clearance.h"
 #include "../detail/peer_query_bounds.h"
-#include "../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include <rgn/movement/engagement.h>
 #include <algorithm>
 #include <cmath>
@@ -646,7 +646,7 @@ MovementBodyCheck withSweepScratch(SourceRevision source,
         return MovementBodyCheck{
             status, MovementRefusal::none, MovementCoverage::wholeMovement, source};
     };
-    detail::QuotaResource quota(maximumBytes, context.memory);
+    QuotaResource quota(maximumBytes, context.memory);
     WorkContext proof{context.work, quota};
     try {
         // One index buffer for all sweeps in this call. O(K) capped scratch

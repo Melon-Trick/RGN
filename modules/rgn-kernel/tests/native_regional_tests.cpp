@@ -5,7 +5,7 @@
 #include <rgn/planning/joined_movement.h>
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/regional_route.h>
-#include "../src/support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
 #include <algorithm>
@@ -127,7 +127,7 @@ struct SharedTile {
 };
 
 struct SharedDetails {
-    detail::QuotaResource memory;
+    QuotaResource memory;
     std::span<std::weak_ptr<TileDetail>> slots;
     std::size_t builds{}, hits{};
 
@@ -884,7 +884,7 @@ struct InterleavedRoute {
     Atlas atlas;
     AtlasTopology topology;
     PhysicalWorld world;
-    detail::QuotaResource memory;
+    QuotaResource memory;
     TrackingResource summaryMemory;
     std::pmr::vector<SearchPathStep> path{&summaryMemory};
     WorkBudget work{credits};

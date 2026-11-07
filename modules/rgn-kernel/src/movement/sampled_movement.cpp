@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/sampled_movement.h>
-#include "../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../support/shared_resource_allocator.h"
 #include <cmath>
 #include <limits>
@@ -142,12 +142,10 @@ MovementCreation makeSampledMovement(const SampledMovementInput& input,
         sweep = sweep.merged(step.sweep);
         previous = step.terminal.position;
     }
-    std::shared_ptr<detail::QuotaResource> memory;
+    std::shared_ptr<QuotaResource> memory;
     try {
-        memory = std::allocate_shared<detail::QuotaResource>(
-            std::pmr::polymorphic_allocator<detail::QuotaResource>(&upstream),
-            maximumBytes,
-            upstream);
+        memory = std::allocate_shared<QuotaResource>(
+            std::pmr::polymorphic_allocator<QuotaResource>(&upstream), maximumBytes, upstream);
         auto model = std::allocate_shared<SampledModel>(
             detail::SharedResourceAllocator<SampledModel>(memory), input, sweep, *memory);
         return {ready, std::move(model)};

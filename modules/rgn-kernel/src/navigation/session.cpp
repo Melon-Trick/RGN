@@ -257,8 +257,7 @@ public:
         bool committed = false;
         const auto started = work.used();
         IncrementalSearchUpdate outcome{Status::refused, SearchStatus::invalidSource, 0};
-        detail::QuotaResource scratch(configuration_.values().incremental->maximumScratchBytes,
-                                      upstream_);
+        QuotaResource scratch(configuration_.values().incremental->maximumScratchBytes, upstream_);
         const auto settled = [&](IncrementalSearchUpdate result, NavigationProblem problem) {
             const auto used = work.used() - started;
             report_.peakUpdateBytes = std::max(report_.peakUpdateBytes, scratch.peak());
@@ -750,7 +749,7 @@ public:
     NavigationSessionRevisions revisions_;
     WorkBudget* work_;
     std::pmr::memory_resource& upstream_;
-    detail::QuotaResource pathMemory_;
+    QuotaResource pathMemory_;
     std::pmr::vector<SearchPathStep> path_;
     std::shared_ptr<MovementSearchGraph> graph_;
     std::unique_ptr<IncrementalSearchSession> query_;
@@ -773,7 +772,7 @@ NavigationSessionBuild NavigationBuilder::buildSession(MovementState initial,
     }
     busy_ = true;
     Leave leave{busy_};
-    std::optional<detail::QuotaResource> scratch;
+    std::optional<QuotaResource> scratch;
     try {
         require(!fault_, NavigationIssue::invalidInput);
         require(body_ && configuration_ && incremental_ && owned(worldOwner_) && owned(snapshot_)

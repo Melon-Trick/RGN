@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/navigation/navigation.h>
-#include "../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../support/binary_cost.h"
 #include "phase_semantics.h"
 #include <algorithm>
@@ -272,7 +272,7 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                             Guard&& guard,
                             const PreparedMovementPhase* connector = nullptr) {
     PathPreparation result;
-    detail::QuotaResource scratch(settings.sequence.maximumScratchBytes, upstream);
+    QuotaResource scratch(settings.sequence.maximumScratchBytes, upstream);
     try {
         guard();
         const auto count = pathTransitions(path.size(), settings);

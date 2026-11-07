@@ -207,6 +207,16 @@ Préférer la bibliothèque standard ; ne pas recréer conteneurs, allocateur, b
 d’événements ou scheduler sans besoin démontré. Les budgets et réglages métier
 gardent leur propriétaire public, pas des constantes cachées dans le support.
 
+Le support installé expose `rgn/support/quota_resource.h` pour que les
+fournisseurs hôtes composent leurs plafonds avec les ressources PMR du noyau.
+`QuotaResource` conserve son identité ; l'amont doit lui survivre, et le quota
+doit survivre aux allocations qui en dépendent. Les compteurs ne comprennent
+que les octets PMR demandés. Les drapeaux mémorisent un refus local ou une
+exception de l'amont ; un plafond parent peut donc être la cause d'une
+exception vue par un enfant. Le partage entre threads exige une synchronisation
+externe. Le [raccord des baux Studio](studio.md#studio-regional-native-course)
+emploie cette composition sans second allocateur de quota.
+
 Les utilitaires JNI/FFM, conversions, buffers et callbacks vivent du côté du
 transport. L’inspection locale de RFUI montre justement de nombreux helpers JNI
 dans son support natif : retenir cette cohésion, pas placer du JNI dans notre

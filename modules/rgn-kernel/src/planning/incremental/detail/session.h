@@ -2,7 +2,7 @@
 #pragma once
 #include <rgn/planning/incremental_search.h>
 #include "../../source_status.h"
-#include "../../../support/quota_resource.h"
+#include <rgn/support/quota_resource.h>
 #include "../../../support/binary_cost.h"
 #include <algorithm>
 #include <cmath>
@@ -83,7 +83,7 @@ protected:
         const RevisableSearchGraph& graph;
         SourceRevision revision;
         WorkBudget& work;
-        detail::QuotaResource& scratch;
+        QuotaResource& scratch;
         std::uint64_t before, calls{}, generated{};
     };
     struct Leave {
@@ -131,7 +131,7 @@ public:
             return report();
         busy_ = true;
         Leave leave{busy_};
-        detail::QuotaResource scratch(limits_.maximumScratchBytes, upstream_);
+        QuotaResource scratch(limits_.maximumScratchBytes, upstream_);
         View view{*graph_, graphRevision_, *work_, scratch, work_->used()};
         try {
             health(view);
@@ -233,7 +233,7 @@ public:
             return {Status::refused, SearchStatus::numericRange, 0};
         busy_ = true;
         Leave leave{busy_};
-        detail::QuotaResource scratch(limits_.maximumScratchBytes, upstream_);
+        QuotaResource scratch(limits_.maximumScratchBytes, upstream_);
         View view{*next, revision, work, scratch, work.used()};
         auto status = Status::refused;
         auto problem = SearchStatus::invalidSource;
@@ -323,7 +323,7 @@ public:
             return SearchCopyStatus::bufferTooSmall;
         busy_ = true;
         Leave leave{busy_};
-        detail::QuotaResource scratch(limits_.maximumScratchBytes, upstream_);
+        QuotaResource scratch(limits_.maximumScratchBytes, upstream_);
         View view{*graph_, graphRevision_, *work_, scratch, work_->used()};
         auto result = SearchCopyStatus::notReady;
         try {
@@ -638,7 +638,7 @@ protected:
     IncrementalSearchLimits limits_;
     WorkBudget* work_;
     std::pmr::memory_resource& upstream_;
-    detail::QuotaResource memory_;
+    QuotaResource memory_;
     std::pmr::vector<Node> nodes_;
     std::pmr::unordered_map<std::uint64_t, std::size_t> indices_;
     std::pmr::vector<std::size_t> heap_;
