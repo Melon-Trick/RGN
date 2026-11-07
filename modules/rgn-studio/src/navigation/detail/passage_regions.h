@@ -31,6 +31,12 @@ public:
     static SourceRevision at(std::size_t region) noexcept {
         return {101 + region, 1};
     }
+    // Detail tickets and body-specific anchor overrides share the region
+    // identity. Reserve the upper half for topology revisions so that an
+    // override can never be interpreted as a canonical detail ticket.
+    static SourceRevision anchorOverride(std::size_t region, std::uint64_t topology) noexcept {
+        return {at(region).identity, anchorRevisionBit | topology};
+    }
     SourceRevision detailRevision(std::size_t region) const noexcept;
     std::optional<SourceRevision> missingDetail(std::size_t region) const noexcept;
     [[nodiscard]] SearchSourceStatus publishDetail(SourceRevision missing) noexcept;
@@ -60,6 +66,7 @@ public:
     }
 
 private:
+    static constexpr std::uint64_t anchorRevisionBit = std::uint64_t{1} << 63;
     struct Slot {
         SourceRevision revision{};
         std::weak_ptr<const PassageDetail> detail;
@@ -105,7 +112,7 @@ private:
     simulation::SceneWorld& world_;
     const std::shared_ptr<const MovementModel>& model_;
     struct RevisedAnchors {
-        SourceRevision region;
+        SourceRevision region, detail;
         MovementState initial, terminal;
     };
     std::optional<RevisedAnchors> revised_;

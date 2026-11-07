@@ -66,6 +66,23 @@ mouvement.
 [WG21, durée de vie des emprunts faibles](https://eel.is/c++draft/util.smartptr.weak.obs) ·
 [Birrell et Nelson, identité d'un effet et ordre des reçus](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
 
+### P03 — Lier chaque ancrage révisé à son détail physique
+
+Le calendrier demande des ancrages propres à chaque corps au moyen
+du même contrat de fournisseur que pour les tuiles ordinaires. Un
+numéro de topologie pouvait coïncider avec le numéro d'une nouvelle
+tuile. Réserver deux plages de révision dans l'identifiant existant
+et mémoriser le ticket du détail lors de la préparation des
+ancrages. Une demande périmée est refusée avant de charger une
+tuile. Cette séparation garde le format courant et coûte O(1) en
+temps et mémoire par fournisseur. Partager un compteur global
+imposerait de coordonner les changements de topologie de chaque
+corps avec les publications du cache. Conserver plusieurs générations
+de tuiles dépasserait le périmètre du cache à deux créneaux.
+[Botea, Müller et Schaeffer, distinction de l'abstraction et du détail](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
+[Koenig, Likhachev et Furcy, conditions de réutilisation d'une recherche](https://www.cs.cmu.edu/afs/cs/Web/People/maxim/files/aij04.pdf) ·
+[Birrell et Nelson, identifiants pour écarter les requêtes anciennes](https://www.cs.cmu.edu/~15712/papers/birrell84.pdf)
+
 ### Critères de fin
 
 1. Après un arrêt coordonné, adopter une nouvelle révision physique et
@@ -82,6 +99,9 @@ mouvement.
 Le [cache révisé est qualifié en Ground et Volume](docs/studio.md#studio-regional-collision-publication).
 Raccorder sa publication au pilote après règlement du freinage
 commun. Préparer l'index candidat sous le quota existant et valider
-les poses immobiles avant de publier les observations ensemble. Le
-calendrier actuel attend deux phases par passage. Il doit intégrer
-les raccords et les maintiens avant de réadmettre la traversée.
+les poses immobiles avant de publier les observations ensemble. Un
+changement de révision impose actuellement un raccord dans le noyau,
+mais le raffinement le refuse si la pose est déjà sur l'ancrage.
+Ce cas doit recevoir une qualification physique explicite. Le
+calendrier attend deux phases par passage et doit intégrer les
+raccords et les maintiens avant de réadmettre la traversée.

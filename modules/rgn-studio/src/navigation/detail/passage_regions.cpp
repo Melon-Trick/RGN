@@ -2,7 +2,6 @@
 #include "passage_regions.h"
 #include "scene/box_geometry.h"
 #include <algorithm>
-#include <limits>
 
 namespace rgn::studio::navigation_detail {
 using Status = SearchSourceStatus;
@@ -131,7 +130,7 @@ Status PassageMap::publishCollision(SourceRevision revision, const BoxIndex& ind
         || revision.revision <= collisionRevision_.revision)
         return Status::stale;
     // Reserve one additional revision if a deferred tile can be published.
-    if (detailEpoch_ >= std::numeric_limits<std::uint64_t>::max() - deferredDetail_.has_value())
+    if (detailEpoch_ >= anchorRevisionBit - 1 - deferredDetail_.has_value())
         return Status::numericRange;
     // Two fixed slots. O(1) publication and retained control with no allocation.
     // Building the index and admitting the stopped bodies are caller work.
@@ -287,14 +286,19 @@ MovementState PassageRegions::resting(Vec3 position) const {
 void PassageRegions::replaceAnchors(SourceRevision region,
                                     MovementState initial,
                                     MovementState terminal) noexcept {
-    revised_ = RevisedAnchors{region, initial, terminal};
+    const auto detail = map_.detailRevision(region.identity - PassageMap::at(0).identity);
+    revised_ = RevisedAnchors{region, detail, initial, terminal};
 }
 
 RegionalMovementLoad
 PassageRegions::load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) {
     const auto changed = revised_ && revised_->region == revision;
     const auto region = revision.identity - PassageMap::at(0).identity;
-    const auto detail = map_.load(changed ? map_.detailRevision(region) : revision, work);
+    // O(1) metadata check before acquiring a lease or spending build work.
+    // An override binds the physical detail observed at its preparation.
+    if (changed && revised_->detail != map_.detailRevision(region))
+        return {Status::stale, {}};
+    const auto detail = map_.load(changed ? revised_->detail : revision, work);
     if (!detail.detail)
         return {detail.status, {}};
     // At most two O(P) contact lookups over P platform rectangles.

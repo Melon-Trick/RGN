@@ -184,7 +184,7 @@ public:
         revisedPassage_ = passage;
         alternative_ = alternative;
         invalidate();
-        return {PassageMap::at(passage).identity, revision_};
+        return PassageMap::anchorOverride(passage, revision_);
     }
     void invalidate() noexcept {
         ++revision_;
@@ -210,9 +210,9 @@ public:
         if (state.value > end_)
             return {Status::invalid, {}};
         const auto passage = state.value / legsPerBody;
-        auto region = map_.detailRevision(passage);
-        if (revisedPassage_ == passage)
-            region.revision = revision_;
+        const auto region = revisedPassage_ == passage
+                                ? PassageMap::anchorOverride(passage, revision_)
+                                : map_.detailRevision(passage);
         return {
             Status::ready,
             RegionalMovementAnchor{region, {state.value == end_ ? 1 : state.value % legsPerBody}}};

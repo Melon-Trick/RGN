@@ -2925,6 +2925,7 @@ void compareCourses() {
 void editedRegionalDetail(rgn::studio::SceneDomain domain) {
     using namespace rgn::studio;
     using rgn::studio::navigation_detail::PassageMap;
+    using rgn::studio::navigation_detail::PassageRegions;
     auto& memory = *std::pmr::new_delete_resource();
     RecastGroundBuilder ground;
     SparseVolumeBuilder volume;
@@ -2947,6 +2948,17 @@ void editedRegionalDetail(rgn::studio::SceneDomain domain) {
     PassageMap map(scene, demo, profile, aggregate, 1);
     const auto old = map.detailRevision(0);
     const auto missing = map.missingDetail(1);
+    auto world = makeSceneWorld(scene, profile, {1}, true);
+    const auto model = MovementBuilder(profile.volume ? profile.volume->movement : profile.walk)
+                           .build({106, 1})
+                           .model;
+    PassageRegions provider(map, 0, demo, profile, world, model);
+    // The topology and first replacement detail both have sequence 2.
+    const auto anchor = PassageMap::anchorOverride(0, 2);
+    provider.replaceAnchors(
+        anchor, provider.resting(point), provider.resting(demo.lanes.front().frontier));
+    require(provider.load(anchor, work, memory).status == SearchSourceStatus::ready,
+            "a revised anchor can load its original physical detail");
     auto detail = map.load(old, work);
     auto peer = map.borrowResident(old);
     require(detail.detail && detail.detail == peer && missing,
@@ -2977,9 +2989,10 @@ void editedRegionalDetail(rgn::studio::SceneDomain domain) {
             "publication follows the last lease and creates no detail implicitly");
     const auto fresh = map.detailRevision(0);
     const auto deferred = map.missingDetail(1);
-    require(fresh != old && deferred && deferred != missing
+    require(fresh != old && fresh != anchor && deferred && deferred != missing
                 && map.publishCollision(edited, *index) == SearchSourceStatus::stale
                 && map.load(old, work).status == SearchSourceStatus::stale
+                && provider.load(anchor, work, memory).status == SearchSourceStatus::stale
                 && map.publishDetail(*missing) == SearchSourceStatus::stale
                 && map.load(*deferred, work).status == SearchSourceStatus::missingData
                 && map.publishDetail(*deferred) == SearchSourceStatus::ready && work.used() == used,

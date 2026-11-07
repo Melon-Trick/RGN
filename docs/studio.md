@@ -3090,6 +3090,13 @@ et le refus des tickets différés d'une ancienne révision. La
 publication des observations des deux corps et l'exécution de leurs
 raccords dans le calendrier restent à intégrer dans T79.
 
+Les révisions d'ancrage spécifiques à un corps et celles du cache
+utilisent des plages distinctes. Chaque ancrage préparé reste lié
+au ticket du détail qui lui a servi de base. Le fournisseur refuse
+une ancienne demande avant tout emprunt ou reconstruction. Le banc
+Ground et Volume vérifie ce refus avec le même numéro de séquence
+pour l'ancrage et pour le détail révisé.
+
 Les 13 cas régionaux ciblés et les cinq régressions des parcours et
 éditions passent sur Windows et Linux x64. `native-details` passe
 aussi sous ASan et UBSan sur Linux.
