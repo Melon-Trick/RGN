@@ -438,8 +438,10 @@ Metrics native() {
                     std::shared_ptr<const Volume> volume(std::move(made.volume));
                     root.volume(volume, variants, {1 << 20, 1 << 20, 1024});
                 } else {
+                    const auto floorHeight = world->plane() - world->physics.shape.bottomOffset();
                     const std::array<Triangle, 2> floor{
-                        {{{0, 0, 0}, {0, 0, 8}, {8, 0, 8}}, {{0, 0, 0}, {8, 0, 8}, {8, 0, 0}}}};
+                        {{{0, floorHeight, 0}, {0, floorHeight, 8}, {8, floorHeight, 8}},
+                         {{0, floorHeight, 0}, {8, floorHeight, 8}, {8, floorHeight, 0}}}};
                     auto made = RecastGroundBuilder().build(
                         {floor,
                          {{}, GroundUpAxis::positiveY},
@@ -479,8 +481,18 @@ Metrics native() {
                          i < 10000 && plan->report().phase == NavigationPhase::planning;
                          ++i)
                         plan->advance(64);
-                    require(plan->report().phase == NavigationPhase::ready,
-                            "native static proposal ready");
+                    const auto report = plan->report();
+                    if (report.phase != NavigationPhase::ready)
+                        std::fprintf(stderr,
+                                     "native static flight=%d blocked=%d navigation=%d search=%d "
+                                     "source=%d movement=%d\n",
+                                     flight,
+                                     blocked,
+                                     int(report.problem.issue),
+                                     int(report.search.status),
+                                     int(report.problem.source),
+                                     int(report.problem.movement));
+                    require(report.phase == NavigationPhase::ready, "native static proposal ready");
                 }
                 const auto* guide = plan ? plan->prepared() : session->prepared();
                 require(guide && guide->phases().size() > 1, "native multi-phase guide");
