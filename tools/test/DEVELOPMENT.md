@@ -609,6 +609,9 @@ Pour T71, cibler les deux contrats C, `:rgn-java:testGroundSessionJava`,
 `:rgn-java:testVolumeJava` et le paquet des deux plateformes. Vérifier
 le trajet local, le blocage/réouverture, les refus, le classificateur
 emprunté pendant la construction et le reçu en attente.
+Pour T72, rejouer ces mêmes contrats avec les trois stratégies.
+Vérifier les refus de stratégie et de sortie, la provenance des
+IDs, le départ mobile exact et l'admission après changement.
 
 T22b/P02 exerce la préparation Ground depuis un consommateur C et
 depuis le JAR Java 25. Cibler `:rgn-java:testNative` et

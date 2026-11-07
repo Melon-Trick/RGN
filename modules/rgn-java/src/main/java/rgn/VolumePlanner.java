@@ -11,6 +11,7 @@ import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Revision;
+import rgn.NavigationSession.Strategy;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeClassify;
@@ -38,7 +39,7 @@ public final class VolumePlanner {
         });
     }
 
-    /** The Volume search strategy field is superseded by this session's LPA* strategy. */
+    /** The static Volume search strategy field is superseded by the session strategy. */
     public record SessionInput(VolumeRequest volume, Revision source, Revision graph,
                                long searchScratchBytes, long changedStates) {
         public SessionInput {
@@ -49,6 +50,12 @@ public final class VolumePlanner {
     }
 
     public NavigationSession openSession(SessionInput input, VolumeHost initial, Validator live) {
+        return openSession(input, Strategy.LPA_STAR, initial, live);
+    }
+
+    public NavigationSession openSession(SessionInput input, Strategy strategy, VolumeHost initial,
+                                          Validator live) {
+        Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
         var data = VolumeWire.inputs(input.volume());
@@ -56,7 +63,7 @@ public final class VolumePlanner {
             (call, lifetime, snapshot, callback, handle, report) -> {
                 var host = volumeHost(call, snapshot, callback, initial);
                 var liveValidator = callback.validator(live, lifetime);
-                return RgnNative.rgnVolumeSession(SessionWire.input(call, input), data.variants(call),
+                return RgnNative.rgnVolumeSession(SessionWire.input(call, input, strategy), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
                     MemorySegment.NULL, handle, report);
             });

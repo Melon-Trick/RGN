@@ -123,7 +123,12 @@ public final class GroundPlanner {
 
     /** Open a revisable Ground source with separate snapshot and current-world callbacks. */
     public GroundSession openSession(GroundSession.Input input, GroundHost snapshot, Validator live) {
-        return GroundSession.open(input, snapshot, live);
+        return openSession(input, NavigationSession.Strategy.LPA_STAR, snapshot, live);
+    }
+
+    public GroundSession openSession(GroundSession.Input input, NavigationSession.Strategy strategy,
+                                     GroundHost snapshot, Validator live) {
+        return GroundSession.open(input, strategy, snapshot, live);
     }
 
     /** Prepare a host-described sequence without running route search or sampling a mesh. */

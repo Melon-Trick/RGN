@@ -1469,6 +1469,41 @@ reçus et l'arrêt observé permettent de fermer la session.
 Les régressions Ground et Volume statiques et la session Ground
 passent sur les deux plateformes.
 
+<a id="binding-incremental-strategies"></a>
+
+## Stratégies incrémentales et départ canonique dans les bindings
+
+Les ouvertures de session C sélectionnent LPA*, D* Lite ou D*
+via leur catalogue incrémental. Les surcharges de
+`GroundPlanner.openSession` et `VolumePlanner.openSession`
+acceptent la même sélection avec `NavigationSession.Strategy`.
+Les signatures Java historiques sélectionnent LPA*.
+
+`rgnSessionCopyPath` et `NavigationSession.copyPath` exposent
+les IDs canoniques et les révisions de source, graphe et requête.
+La copie utilise le grant courant et une limite de transfert.
+Si le buffer est court, le rapport donne la taille requise et
+le tableau reste intact. `rgnSessionReanchor` et
+`NavigationSession.reanchor` prennent cette provenance, un
+ID canonique et un grant pour la nouvelle requête. D* Lite et
+D* résolvent l'état complet dans le noyau. LPA* exige un
+redémarrage pour un changement de départ. L'admission vérifie
+encore le corps observé.
+[Koenig et Likhachev, D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) ·
+[Stentz, D* original](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/stentz_anthony__tony__1994_1/stentz_anthony__tony__1994_1.pdf) ·
+[LaValle, retour d'état](https://lavalle.pl/planning/ch8.pdf)
+
+T72 passe en C et depuis le paquet Java sur Windows et Linux x64.
+Les trois stratégies réparent le blocage et la réouverture sur
+les deux providers et préservent les reçus. Les valeurs C inconnues
+sont refusées avant les callbacks. Ground réancre D* Lite et D*
+sur l'arrivée déjà observée et confirme le nouveau trajet vide.
+Volume réancre sur la variante canonique d'une cellule et vérifie
+la position, la vitesse et l'état hôte. La première commande
+est refusée si l'observation ne correspond pas à ce départ.
+Les tests couvrent aussi la provenance périmée, l'ID absent, la
+limite de transfert et le grant insuffisant.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

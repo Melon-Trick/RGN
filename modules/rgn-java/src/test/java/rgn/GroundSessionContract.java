@@ -21,6 +21,8 @@ import rgn.GroundRequest.Vec3;
 import rgn.GroundSession.Change;
 import rgn.GroundSession.Input;
 import rgn.GroundSession.Repair;
+import rgn.NavigationSession.Departure;
+import rgn.NavigationSession.Strategy;
 
 public final class GroundSessionContract {
     private static final int CANONICAL_LIMIT = 128;
@@ -34,9 +36,11 @@ public final class GroundSessionContract {
 
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
-        repairAndStop(planner);
-        arrival(planner);
-        System.out.println("PASS Java Ground LPA* repair, snapshot lifetimes, pending receipt and arrival");
+        for (var strategy : Strategy.values()) {
+            repairAndStop(planner, strategy);
+            arrival(planner, strategy);
+        }
+        System.out.println("PASS Java Ground LPA*, D* Lite and D* repair, snapshot lifetimes and pending receipt");
     }
 
     private static Input input() {
@@ -64,14 +68,14 @@ public final class GroundSessionContract {
         return new Change(source, graph(from), graph(to), new Revision(2, to), world(to), work, bytes);
     }
 
-    private static void repairAndStop(GroundPlanner planner) throws Exception {
+    private static void repairAndStop(GroundPlanner planner, Strategy strategy) throws Exception {
         var input = input();
         var request = input.ground();
         var initial = new GroundContract.Host(.5);
         var blocked = new GroundContract.Host(1);
         var reopened = new GroundContract.Host(.5);
         var current = new AtomicReference<>(initial);
-        var session = planner.openSession(input, initial,
+        var session = planner.openSession(input, strategy, initial,
             (body, phase, bounds, available) -> current.get().validate(body, phase, bounds, available));
         Arena terminal;
         try (session) {
@@ -201,11 +205,12 @@ public final class GroundSessionContract {
             && driver.effects == 3, "braking is observed and releases authority");
     }
 
-    private static void arrival(GroundPlanner planner) {
+    private static void arrival(GroundPlanner planner, Strategy strategy) {
         var input = input();
         var request = input.ground();
         var world = new GroundContract.Host(.5);
-        try (var session = planner.openSession(input, world, world::validate)) {
+        try (var session = strategy == Strategy.LPA_STAR ? planner.openSession(input, world, world::validate)
+            : planner.openSession(input, strategy, world, world::validate)) {
             finish(session, Status.READY);
             var admission = session.admit(EXECUTION, WORK);
             require(admission.committed() && admission.status() == Status.READY, "admit fresh body");
@@ -218,6 +223,21 @@ public final class GroundSessionContract {
             require(execution.phase() == Phase.COMPLETED && execution.authority() == Authority.FREE
                 && execution.arrival().orElseThrow().equals(driver.current)
                 && driver.current.state().equals(request.goal()), "exact observed arrival");
+            if (strategy != Strategy.LPA_STAR) {
+                long[] states = new long[2];
+                var path = session.copyPath(states, 1 << 20);
+                require(path.status() == Status.READY && path.states() == 2, "canonical arrival path");
+                var next = new Revision(path.request().identity(), path.request().revision() + 1);
+                var moved = session.reanchor(new Departure(path.source(), path.graph(), path.request(),
+                    next, states[1], WORK));
+                require(moved.committed() && finish(session, Status.READY).plan().phases() == 0,
+                    "start moves to the already observed goal");
+                require(session.admit(new Revision(5, 2), WORK).committed(), "fresh execution at new start");
+                var proposal = session.propose(driver.current, STEP);
+                require(proposal.command().isEmpty() && proposal.report().phase() == Phase.COMPLETED
+                    && proposal.report().arrival().orElseThrow().equals(driver.current),
+                    "moved Ground session confirms exact observation without another effect");
+            }
         }
     }
 

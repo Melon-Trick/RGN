@@ -24,13 +24,15 @@ import rgn.GroundRequest.EndpointSupport;
 import rgn.GroundRequest.Metric;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.State;
-import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Vec3;
 import rgn.GroundSession.Change;
+import rgn.NavigationSession.Departure;
+import rgn.NavigationSession.Strategy;
 
 import static rgn.ExecutionDriver.SAMPLE_WORK;
 import static rgn.ExecutionDriver.expectRetained;
 import static rgn.ExecutionDriver.references;
+import static rgn.GroundRequest.Strategy.A_STAR;
 
 public final class VolumeContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
@@ -52,13 +54,15 @@ public final class VolumeContract {
         observedArrival(planner);
         stopAfterUnknown(planner);
         staleBeforeEffect(planner);
-        incremental(planner);
+        for (var strategy : Strategy.values()) {
+            incremental(planner, strategy);
+        }
     }
 
     private static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
         var motion = new GroundRequest.Move(MODEL, 100, 100, 100, 10, 100, 2, 1, 0, 0,
             Metric.SPATIAL, Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
-        var settings = new VolumeRequest.Settings(Strategy.A_STAR,
+        var settings = new VolumeRequest.Settings(A_STAR,
             new GroundSequenceRequest.Settings(1e-6, 1e-6, 1e-6, .125));
         var preparation = new GroundSequenceRequest.Limits(4_000_000, inputBytes, 1, 64,
             1 << 18, 1 << 18, 1 << 18, 1 << 16);
@@ -284,7 +288,7 @@ public final class VolumeContract {
             && Math.abs(left.z() - right.z()) <= TOLERANCE;
     }
 
-    private static void incremental(VolumePlanner planner) {
+    private static void incremental(VolumePlanner planner, Strategy strategy) {
         var request = fixture(1024, 1 << 20, GOAL);
         var source = new Revision(30, 1);
         var graph = new Revision(40, 1);
@@ -296,7 +300,7 @@ public final class VolumeContract {
         var input = new VolumePlanner.SessionInput(request, source, graph, 1 << 20, 3);
         // The fixed source is the two anchors and one variant of the free root.
         long[] ids = {0, 1, 2};
-        try (var session = planner.openSession(input, initial, live::validate)) {
+        try (var session = planner.openSession(input, strategy, initial, live::validate)) {
             var before = finish(session, Status.READY);
             sessionAnchors(session, before);
             long classified = initial.classifications, validated = initial.validations;
@@ -365,8 +369,55 @@ public final class VolumeContract {
             require(restored.graph().equals(graph3) && reopened.validations > 0
                 && initial.classifications == classified && initial.validations == validated,
                 "repair retains canonical tree and retires initial callbacks");
+            host.revise();
+            mobile(session, strategy, host, restored);
         }
-        System.out.println("PASS Java Volume LPA* repair, pending receipt and unchanged local anchors");
+        System.out.println("PASS Java Volume " + strategy + " repair, pending receipt and canonical departure");
+    }
+
+    private static void mobile(NavigationSession session, Strategy strategy, ExecutionDriver host,
+                               GroundSession.Report settled) {
+        long[] shortOutput = {-1};
+        var required = session.copyPath(shortOutput, 1 << 20);
+        require(required.status() == Status.MEMORY_LIMIT && required.states() == 2 && shortOutput[0] == -1,
+            "short path output is unchanged");
+        long[] ids = {-1, -1, -1};
+        require(session.copyPath(ids, 0).status() == Status.MEMORY_LIMIT && ids[0] == -1,
+            "path byte cap leaves output untouched");
+        var path = session.copyPath(ids, 1 << 20);
+        require(path.status() == Status.READY && path.states() == 2 && ids[0] == 0 && ids[1] == 1 && ids[2] == -1
+            && path.source().equals(settled.source()) && path.graph().equals(settled.graph())
+            && path.request().equals(settled.request()), "canonical path IDs and provenance");
+        var next = new Revision(2, 4);
+        var stale = new Departure(path.source(), new Revision(40, 2), path.request(), next, 2, 4_000_000);
+        require(session.reanchor(stale).status() == Status.STALE, "stale departure provenance");
+        var departure = new Departure(path.source(), path.graph(), path.request(), next, 2, 4_000_000);
+        if (strategy == Strategy.LPA_STAR) {
+            var refusal = session.reanchor(departure);
+            require(refusal.status() == Status.UNSUPPORTED && !refusal.committed()
+                && refusal.disposition() == GroundSession.Disposition.RESTART_REQUIRED,
+                "fixed strategy requires restart");
+            return;
+        }
+        var missing = session.reanchor(new Departure(path.source(), path.graph(), path.request(), next,
+            -1, 4_000_000));
+        require(missing.status() != Status.READY && !missing.committed(), "missing canonical state rejected");
+        var limited = session.reanchor(new Departure(path.source(), path.graph(), path.request(), next, 2, 0));
+        require(limited.status() == Status.WORK_LIMIT && !limited.committed(), "mobile grant required");
+        var moved = session.reanchor(departure);
+        require(moved.status() == Status.READY && moved.committed() && moved.work() > 0
+            && moved.session().graph().equals(settled.graph()), "reanchor uses same graph and new grant");
+        var prepared = finish(session, Status.READY);
+        require(session.copyPath(ids, 1 << 20).status() == Status.READY && ids[0] == 2,
+            "new path starts at the requested canonical ID");
+        var canonical = new State(new Vec3(8, 8, 8), ZERO, OptionalLong.empty(), START.hostState());
+        require(session.phase(0).orElseThrow().initial().equals(canonical)
+            && session.phase(prepared.plan().phases() - 1).orElseThrow().terminal().equals(GOAL),
+            "reanchor preserves exact physical state");
+        require(session.admit(new Revision(5, 2), 4_000_000).committed(), "admit repaired mobile route");
+        var proposal = session.propose(host.current, STEP);
+        require(proposal.command().isEmpty() && proposal.report().authority() == Authority.FREE
+            && proposal.report().arrival().isEmpty(), "noncanonical observation cannot begin mobile route");
     }
 
     private static GroundSession.Report finish(NavigationSession session, Status expected) {

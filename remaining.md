@@ -101,8 +101,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   couvre la même réparation en Java, y compris le remplacement des arènes
   et les reçus. La [session Volume T71](docs/build.md#volume-revisable-session)
   partage ce propriétaire en C et Java et vérifie le blocage, la réouverture
-  et le reçu en attente. La parité des autres capacités du kernel et le
-  raccord Minecraft restent à faire.
+  et le reçu en attente. [T72](docs/build.md#binding-incremental-strategies)
+  qualifie LPA*, D* Lite et D* dans les deux bindings et le départ canonique
+  mobile. La reprise depuis un arrêt hors état canonique, la parité des
+  autres capacités du kernel et le raccord Minecraft restent à faire.
 - [x] Réaliser et qualifier configuration commune/profils/requêtes et mouvements
   hôtes selon l'ordre approuvé dans [D05](docs/navigation.md) ; préciser les champs
   surchargeables, la fusion et l'application des changements.

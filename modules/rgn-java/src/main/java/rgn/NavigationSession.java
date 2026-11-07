@@ -25,12 +25,36 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRepairReport;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSessionAdmissionReport;
+import rgn.internal.ffm.RgnSessionPath;
 import rgn.internal.ffm.RgnSessionReport;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Owner-thread repair and observed execution shared by Ground and Volume. */
 public class NavigationSession implements AutoCloseable {
+    public enum Strategy {
+        LPA_STAR(RgnNative.rgnLpaStar()),
+        D_STAR_LITE(RgnNative.rgnDStarLite()),
+        D_STAR(RgnNative.rgnDStar());
+
+        final int wire;
+
+        Strategy(int wire) {
+            this.wire = wire;
+        }
+    }
+
+    public record PathCopy(Status status, Revision source, Revision graph, Revision request, long states) {}
+
+    public record Departure(Revision source, Revision graph, Revision fromRequest, Revision request,
+                            long initial, long work) {
+        public Departure {
+            if (work < 0) {
+                throw new IllegalArgumentException("Negative departure work grant");
+            }
+        }
+    }
+
     private final Plan plan;
     private final GroundExecution execution;
     private final MemorySegment reportBuffer;
@@ -138,12 +162,7 @@ public class NavigationSession implements AutoCloseable {
                 staged = null;
                 retired.close();
             }
-            var status = Status.fromWire(code);
-            checkAccess(status);
-            return new Repair(status, Disposition.fromWire(RgnRepairReport.disposition(output)),
-                committed, RgnRepairReport.updateWork(output),
-                SessionWire.report(RgnRepairReport.session(output)),
-                Optional.ofNullable(plan.callbackFailure()));
+            return repairResult(code, output);
         } finally {
             try {
                 if (staged != null) {
@@ -153,6 +172,62 @@ public class NavigationSession implements AutoCloseable {
                 plan.leaveNative();
             }
         }
+    }
+
+    /**
+     * Copy the complete canonical path under the current planning grant. The byte limit
+     * covers Java transfer and native scratch. The supplied array is untouched on refusal.
+     */
+    public PathCopy copyPath(long[] states, long maximumBytes) {
+        if (maximumBytes < 0) {
+            throw new IllegalArgumentException("Negative path transfer limit");
+        }
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            long transfer = JAVA_LONG.byteSize() * states.length;
+            int capacity = transfer <= maximumBytes ? states.length : 0;
+            var data = capacity == 0 ? MemorySegment.NULL : call.allocate(JAVA_LONG, capacity);
+            var output = RgnSessionPath.allocate(call);
+            var status = Status.fromWire(RgnNative.rgnSessionCopyPath(plan.handle(), data, capacity,
+                capacity == 0 ? 0 : maximumBytes - transfer, output));
+            checkAccess(status);
+            long count = RgnSessionPath.states(output);
+            if (status == Status.READY) {
+                if (count < 0 || count > capacity) {
+                    throw new LinkageError("RGN path size exceeds the supplied capacity");
+                }
+                // O(N) readback for N copied IDs. The native result is complete
+                // before mutating the caller's array.
+                for (int index = 0; index < count; index++) {
+                    states[index] = data.getAtIndex(JAVA_LONG, index);
+                }
+            }
+            return new PathCopy(status, GroundWire.revision(RgnSessionPath.source(output)),
+                GroundWire.revision(RgnSessionPath.graph(output)), GroundWire.revision(RgnSessionPath.request(output)),
+                count);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** Select a canonical departure on the same graph under a new planning grant. */
+    public Repair reanchor(Departure departure) {
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            var output = RgnRepairReport.allocate(call);
+            int status = RgnNative.rgnSessionReanchor(plan.handle(), SessionWire.departure(call, departure), output);
+            return repairResult(status, output);
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    private Repair repairResult(int code, MemorySegment output) {
+        var status = Status.fromWire(code);
+        checkAccess(status);
+        return new Repair(status, Disposition.fromWire(RgnRepairReport.disposition(output)),
+            RgnRepairReport.committed(output) != 0, RgnRepairReport.updateWork(output),
+            SessionWire.report(RgnRepairReport.session(output)), Optional.ofNullable(plan.callbackFailure()));
     }
 
     public Admission admit(Revision identity, long maximumWork) {
