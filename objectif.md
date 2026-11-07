@@ -5,84 +5,52 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T63 — Fixer les seuils de performance de la première tranche
+## Tâche courante — T64 — Qualifier le passage à l'échelle de la coordination physique
 
 ### Contexte et exigences
 
-U02, U07, U08 et U16 demandent un produit multi-agent sobre,
-capable de trajets longs et vérifiable par le profilage.
-Le [backlog](remaining.md) rassemble déjà des mesures sur les
-providers, les fenêtres régionales et les parcours coordonnés.
-Elles portent sur des périmètres différents. La première tranche
-a besoin de seuils explicites et d'une façon reproductible de
-détecter leur dépassement.
+U02, U07 et U08 demandent une navigation multi-agent sobre
+et vérifiable jusqu'à l'exécution. Les [seuils T63](docs/kernel.md#reference-performance-thresholds)
+couvrent trois corps sur huit passages régionaux. Le
+[contrôleur Studio](docs/studio.md#studio-regional-group-course)
+expose déjà le nombre de membres et leurs observations. Il faut
+mesurer la croissance de la coordination au-delà de trois corps
+et vérifier les refus lorsque les ressources ne suffisent plus.
 
-### P01 — Séparer les plafonds de ressources des mesures de temps
+### P01 — Augmenter la population dans le parcours existant
 
-Auditer les corpus existants avant d'ajouter des scènes. Retenir
-des parcours vérifiables au sol, en volume, à longue distance
-et sous contention multi-agent. Comparer le travail et les
-allocations selon leur propriétaire, avec un verdict physique
-et des limites de couverture explicites. Les répétitions hors
-instrumentation donnent les distributions de temps par machine.
-Un échantillonnage avec symboles puis FlameGraph attribue les
-coûts des cas retenus, avec des artefacts bornés sur demande.
+Réutiliser les baux régionaux, les vagues d'admission et les
+autorités individuelles. Étudier d'abord des populations de
+3, 8 et 16 corps à résolution constante, sur supports et en
+volume, avec un cas séparé de contention. Examiner le travail
+de préparation et de conduite, le coût des paires, la mémoire
+des détails partagés et la mémoire individuelle. Vérifier
+l'arrivée ou le refus par les reçus et les corps observés.
 
-Un seuil de temps unique pour tous les hôtes mêlerait bruit de
-mesure et régression. Les crédits seuls ne décrivent ni le coût
-des callbacks ni le comportement de la mémoire. Les plafonds
-stables protègent donc le corpus. Les temps et profils se lisent
-dans le contexte matériel et logiciel déclaré. Une mesure ne
-devient pas une garantie pour des cartes, des hôtes ou une
-densité hors du corpus.
-[Mytkowicz et al.](https://sape.inf.usi.ch/publications/asplos09.html) ·
-[Kalibera et Jones](https://kar.kent.ac.uk/33611/) ·
-[Gregg](https://www.usenix.org/conference/atc17/program/presentation/gregg-flame)
-
-Le banc D85 expose déjà les cas Ground et Volume jusqu'à 512
-unités. D95 expose un parcours régional exécuté jusqu'à 128
-régions. Le cas Studio `joint-course-triple` vérifie une
-contention coordonnée. Il faut contrôler la parité de leurs
-compteurs avant de fixer les seuils.
+Une population de particules isolerait le coût du voisinage
+sans exercer les commandes physiques. Une nouvelle recherche
+conjointe changerait le problème mesuré et le coût de stockage.
+Les couloirs déclarés permettent de reproduire les verdicts
+avec l'architecture actuelle. Les seuils obtenus couvrent
+les corps, les géométries et les densités effectivement testés.
+[van den Berg et al.](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[Hönig et al.](https://ojs.aaai.org/index.php/ICAPS/article/view/13796) ·
+[Turpin et al.](https://roboticsproceedings.org/rss09/p30.pdf)
 
 ### Critères de fin
 
-1. Relier les seuils de travail, résidence, mémoire temporaire,
-   portée, échelle et précision à des cas nommés, avec propriétaire
-   et verdict physique.
-2. Mesurer des exécutions répétées et documenter configuration,
-   unités, variabilité et portée des seuils.
-3. Vérifier que les cas dépassant un plafond échouent explicitement
-   et que les données de profilage restent bornées et optées.
-4. Rejouer le lot ciblé sur les hôtes disponibles et retenir
-   un FlameGraph symbolisé d'un cas représentatif.
+1. Exécuter des populations croissantes sur Ground et Volume,
+   avec les mêmes services, des observations par membre et
+   une arrivée confirmée pour chaque corps.
+2. Exercer la contention, le quota et les reçus non résolus,
+   avec refus explicite ou maintien prouvé.
+3. Mesurer les ressources par propriétaire, le travail par
+   corps et par passage, et attribuer le coût des paires.
+4. Rejouer les cas et régressions directes sur Windows et Linux.
 
-### P02 — Vérifier les plafonds dans les propriétaires du corpus
+### Prochaine action
 
-Les répétitions Windows et Linux concordent sur les compteurs
-déterministes. Les contrôles s'appliquent dans les trois bancs
-existants, après leurs verdicts physiques. Le corridor à 512
-sépare géométrie, source et requête. Le trajet régional sépare
-résumés, fenêtres et pic physique à 128 régions. La scène Studio
-fixe la référence à trois corps et huit passages. Les mesures
-arrondies au-dessus des baselines sont des seuils de régression
-du corpus. Les quotas de production et les temps de machine
-gardent leur propre contrat.
-
-Un seuil relatif à une baseline recalculée sur chaque exécution
-pourrait suivre la régression. Un seuil global d'allocations
-pourrait masquer le déplacement d'un coût vers un autre
-propriétaire. On garde des plafonds absolus dans les bancs qui
-produisent les compteurs, avec les essais de refus existants.
-[Mytkowicz et al.](https://sape.inf.usi.ch/publications/asplos09.html) ·
-[Kalibera et Jones](https://kar.kent.ac.uk/33611/) ·
-[Gregg](https://www.usenix.org/conference/atc17/program/presentation/gregg-flame)
-
-### Validation et prochaine action
-
-Les [seuils et mesures T63](docs/kernel.md#reference-performance-thresholds)
-sont documentés. Quatorze contrôles passent par OS, y compris
-les refus de quota, de couverture et de précision. Le FlameGraph
-Ground couvre 2 086 échantillons symbolisés dans une archive de
-62 049 octets. Format et nommage contrôlés. Consigner T63
-puis étendre la mesure multi-agent au-delà de trois corps.
+Suivre les allocations et les quotas du contrôleur régional.
+Identifier ce qui dépend du nombre de corps, de régions et
+de paires. Faire varier la taille de population dans le banc
+existant sans altérer l'oracle physique.
