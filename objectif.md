@@ -5,78 +5,72 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T85 — Coordonner deux itinéraires mixtes mobiles
+## Tâche courante — T86 — Exécuter deux itinéraires mixtes dans le même créneau
 
 ### Contexte et exigences
 
-U18, U19, U21 et U24 demandent une composition multi-agent commune
-aux domaines avec des mouvements décrits par l'hôte. Le
-[calendrier mixte](docs/studio.md#studio-mixed-group-transactions)
-exécute un itinéraire sol–vol–sol avec des compagnons en maintien.
-Le [lissage coordonné](docs/studio.md#studio-coordinated-mixed-smoothing)
-construit les preuves sur les guides finaux. Le pilote mixte refuse
-encore un groupe où un second corps demande une destination différente.
+U02, U04, U18, U19 et U21 demandent de composer les mouvements déclarés
+par l'hôte pour plusieurs corps dans le même moteur. Le
+[calendrier mixte T85](docs/studio.md#studio-mixed-itineraries)
+admet les itinéraires sol–vol–sol par ordre, avec maintien des autres
+corps. Le profil de scène déclare une paire de ports commune. Le
+[créneau coordonné natif](docs/kernel.md#créneaux-de-progression-bornés--t41)
+sait déjà avancer plusieurs corps. Il faut raccorder les guides mixtes
+et leurs temps physiques à cette transaction.
 
-### P01 — Préparer chaque itinéraire puis admettre ses créneaux
+### P01 — Ports déclarés par corps, modèle commun
 
-Construire les itinéraires depuis les observations de chaque corps
-et les soumettre au calendrier commun. Les phases, les ports et les
-durées de chaque itinéraire restent ceux du guide validé. Traiter
-l'attente comme un maintien prouvé au même temps physique, dans
-le bon mode de contact. Un créneau engage uniquement des déplacements
-dont l'exécution et les maintiens sont compatibles, sous un budget
-cumulé et avec une autorité par corps. Les preuves périmées et les
-reçus non résolus empêchent la suite de l'admission.
+Permettre à l'hôte de préciser les ports du parcours d'un corps, avec
+les ports communs comme réglage par défaut. Préparer chaque guide avec
+les modèles, la géométrie et les budgets du planificateur mixte existant.
+La recherche, le lissage et la validation des appuis doivent employer la
+même paire effective, y compris après une édition de la scène. Le choix
+de ports ne doit ajouter aucune capacité de mouvement.
 
-Une preuve uniquement aux extrémités manquerait des croisements en
-cours de vol. Un contrôleur indépendant par itinéraire perdrait
-l'admission commune. Tester d'abord la composition des itinéraires
-entiers avec maintiens compatibles, puis qualifier les chevauchements
-uniquement lorsque les traces et la grille temporelle les permettent.
-La qualification concerne le simulateur Studio et les scènes fermées.
-[Phillips et Likhachev, intervalles et maintiens sûrs](https://www.cs.cmu.edu/~maxim/files/sipp_icra11.pdf) ·
-[Hönig et al., calendrier sous contraintes cinématiques](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
+### P02 — Créneau simultané sur les bornes physiques communes
+
+Laisser le calendrier proposer un départ groupé avec les deux itinéraires
+en attente, lorsque tous leurs intervalles de phase correspondent.
+Des maintiens restent nécessaires pour les corps immobiles. Vérifier
+la séparation continue de tous les corps sur chaque intervalle, avec
+les modèles et les traces réellement engagés. Un conflit ou une grille
+incompatible laisse le calendrier vérifier les créneaux séquentiels
+ordinaires dans le même budget. Les échecs de ressources sont propagés.
+
+Limiter le départ groupé au créneau initial qui termine tous les guides
+mobiles. Le temps des créneaux séquentiels intermédiaires reste déductible
+de l'ensemble des guides terminés. Un sous-groupe suivi d'autres
+créneaux demanderait un état qui distingue plusieurs temps d'arrivée pour
+le même ensemble. Une superposition avec phases décalées demanderait des
+traces d'intervalle compatibles avec l'exécution et le contrôle des corps.
+Un recalage par tolérance ou un remplissage implicite peut changer le
+contact et les garanties physiques. L'alternative d'un solveur temporel
+continu plus général ajoute des états et des contraintes à ce pilote.
+
+Un seul lot publie les commandes du groupe. Les reçus restent liés à
+leurs autorités, et l'horloge et la progression attendent les reçus
+attendus. La séparation entre la géométrie des trajectoires et leur
+calendrier est motivée par Hönig et al. Les conflits pendant des actions
+de durée réelle sont traités par Andreychuk et al. Čáp et al. analysent
+les limites de l'ordre prioritaire, qui reste ici une possibilité du
+calendrier borné.
+[Hönig et al., calendrier cinématique](https://whoenig.github.io/publications/2016_ICAPS_Hoenig.pdf) ·
+[Andreychuk et al., conflits en temps continu](https://www.ijcai.org/proceedings/2019/0006.pdf) ·
 [Čáp et al., coordination de trajectoires](https://arxiv.org/abs/1409.2399)
-
-### P02 — Ordre logique et temps physique par itinéraire
-
-Dans une scène fermée, un créneau logique choisit un seul guide
-entier. La somme des durées des guides terminés donne le début
-physique du créneau. Les phases du guide choisi fixent les
-intervalles de vérification et des maintiens. Le calendrier peut
-donc essayer l'autre ordre si une pose d'attente bloque un port,
-sans allonger les trajets ni changer l'ordonnanceur natif.
-Une attente globale sans changement de pose n'améliore aucun
-ordre dans ce modèle fermé. Les chevauchements en vol demandent
-une grille commune différente et restent à qualifier.
-
-La préparation garde un seul jeu de maintiens pour le créneau
-examiné. Avant publication, les poses et l'horloge observées sont
-vérifiées. Un maintien qui a changé impose une nouvelle preuve
-depuis l'observation. Les propriétaires persistent pendant toutes
-les phases du créneau. Chaque corps doit avoir rendu son reçu
-terminal avant le prochain créneau. Une durée fixe commune aurait
-imposé des phases de remplissage. Une preuve par phases indépendantes
-perdrait la continuité du corps entre les ports. Les sources de P01
-motivent l'attente prouvée, les durées physiques et l'ordre des trajets.
 
 ### Critères de fin
 
-1. Deux corps à destinations distinctes obtiennent et exécutent leurs
-   itinéraires mixtes avec les ports et appuis attendus.
-2. L'attente, la séparation et l'horloge commune sont vérifiées sur
-   tout le créneau, et les reçus préservent les autorités.
-3. Un conflit impossible à résoudre sous les créneaux autorisés ou
-   une limite de ressources refuse sans effet partiel.
-4. Rejouer les catégories de coordination mixte et les régressions
-   directes sur Windows et Linux x64.
+1. Deux corps avec ports distincts traversent ensemble en un créneau
+   dans un banc Studio aux phases physiques alignées.
+2. Un croisement intérieur fait rejeter le créneau simultané et
+   sélectionne un ordre séparé s'il est possible.
+3. Des grilles incompatibles conservent leurs durées et le chemin
+   séquentiel ; si aucun créneau ne convient, refuser avant effet.
+4. Un reçu différé ou un refus de transaction confirme la protection
+   des deux corps et de l'horloge, avec les régressions T85.
 
-### Validation et prochaine action
+### Prochaine action
 
-Les cinq catégories à deux itinéraires et les régressions ciblées
-passent dans les 51 CTests de chaque plateforme Windows et Linux x64.
-Les cinq catégories et deux régressions passent sous ASan et UBSan
-Linux. Le contrôle graphique direct confirme l'aller-retour avec
-lissage du profil existant à un corps mobile sur les deux plateformes.
-Archiver la qualification dans `docs/studio.md`, puis ouvrir la tâche
-de coordination mixte simultanée.
+Raccorder les ports déclarés par corps à la préparation et construire
+un banc dont les guides ont des phases alignées. Utiliser le même
+descripteur de créneau pour les preuves de calendrier et la publication.
