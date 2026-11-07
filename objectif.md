@@ -35,6 +35,26 @@ distinctions et les échecs observables.
 [Oracle, arènes Java 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
 [Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
 
+### P02 — Transport explicite du Volume
+
+Ajouter une entrée C compatible avec l'ABI existante. Le classificateur
+d'AABB locales est emprunté pendant la construction ; le validateur
+de corps reste sous la durée de vie du plan commun. Les ancres, leurs
+vitesses, les variantes, la gravité et les phases restent en coordonnées
+locales. L'origine situe le domaine et l'hôte gère ses conversions.
+Un état de couverture incertain ne certifie jamais un espace libre.
+Les quotas bornent séparément la conversion, l'arbre, la source et la
+recherche. La limite d'accélération de contrôle reste une donnée du modèle.
+
+Transférer une grille dense imposerait le coût du domaine entier à
+l'hôte. Réutiliser le sampler Ground masquerait la couverture et
+inventerait des supports. Le classificateur conserve les distinctions
+de l'arbre, avec une responsabilité hôte sur les régions fermées et
+la stabilité de la révision pendant ses callbacks.
+[Museth, volumes hiérarchiques](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
+[LaValle, planning avec contraintes différentielles](https://lavalle.pl/planning/ch14.pdf) ·
+[OpenJDK, upcalls générés](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
+
 ### Critères de fin
 
 1. Préparer depuis C et Java un trajet Volume avec le même
@@ -48,6 +68,7 @@ distinctions et les échecs observables.
 
 ### Prochaine action
 
-Auditer l'en-tête C, le générateur Gradle et le propriétaire
-du plan Ground. Suivre les données du provider Volume et
-identifier les représentations communes réutilisables.
+Le [raccord C](docs/build.md#c-volume-preparation) passe avec la
+régression C Ground sous Windows et Linux x64. Générer les types et
+les upcalls Volume, brancher la façade Java sur le propriétaire de
+plan existant, puis qualifier la parité et le rejet après fermeture.

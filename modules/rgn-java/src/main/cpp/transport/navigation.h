@@ -115,6 +115,28 @@ typedef struct RgnGroundInput {
     uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
     uint64_t samplingBytes, movementChoices;
 } RgnGroundInput;
+typedef struct RgnVolumeInput {
+    RgnRevision world, request;
+    RgnVec3 origin, gravity;
+    RgnBounds localBounds;
+    RgnState initial, terminal;
+    uint64_t body;
+    uint32_t maximumDepth, strategy;
+    double positionError, velocityError, timeError, maximumStep;
+    uint64_t work, inputBytes, volumeTemporaryBytes, volumeRetainedBytes, volumeCells;
+    uint64_t sourceBytes, sourceScratchBytes, proposalsPerState;
+    uint64_t searchStates, queueEntries, searchBytes;
+    uint64_t pathBytes, checkBytes, sequencePhases, sequenceScratchBytes, sequenceBytes;
+    uint64_t samplingBytes, movementChoices;
+} RgnVolumeInput;
+typedef struct RgnVolumeMove {
+    RgnMove movement;
+    double maximumControlAcceleration;
+} RgnVolumeMove;
+typedef struct RgnVolumeVariant {
+    RgnVec3 velocity;
+    uint64_t hostState;
+} RgnVolumeVariant;
 typedef struct RgnDeclaredPhase {
     RgnState terminal;
     double duration;
@@ -168,6 +190,20 @@ typedef struct RgnGroundHost {
     RgnValidatePhase validate;
     void* user;
 } RgnGroundHost;
+enum {
+    rgnVolumeFree = 0,
+    rgnVolumeBlocked = 1,
+    rgnVolumeMixed = 2,
+    rgnVolumeUnknown = 3,
+    rgnVolumeMixedUnknown = 4
+};
+typedef RgnStatus (*RgnVolumeClassify)(
+    void* user, const RgnBounds* bounds, uint32_t* region, uint64_t available, uint64_t* work);
+typedef struct RgnVolumeHost {
+    RgnVolumeClassify classify;
+    RgnValidatePhase validate;
+    void* user;
+} RgnVolumeHost;
 
 // ABI v1. Triangles are world-space; localBounds uses the mesh frame.
 // Callbacks and user must remain valid until the plan is destroyed.
@@ -184,6 +220,18 @@ RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnMove* moves,
                                      uint64_t moveCount,
                                      const RgnGroundHost* host,
+                                     RgnPlan** plan,
+                                     RgnPlanReport* report);
+// Both callbacks receive local data. Classify the entire closed AABB, writing
+// a region on rgnReady. Classifier and input arrays are borrowed only for this
+// call. Validator and user remain valid for the lifetime of the returned plan.
+// Initial and terminal states have no support. Origin is domain metadata.
+RGN_JAVA_API RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
+                                     const RgnVolumeVariant* variants,
+                                     uint64_t variantCount,
+                                     const RgnVolumeMove* moves,
+                                     uint64_t moveCount,
+                                     const RgnVolumeHost* host,
                                      RgnPlan** plan,
                                      RgnPlanReport* report);
 // Prepare explicit phase endpoints under the existing whole-body validator.

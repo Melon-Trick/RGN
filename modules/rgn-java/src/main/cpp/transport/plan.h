@@ -8,7 +8,7 @@
 namespace rgn_java {
 class HostWorld final : public rgn::GroundStateSampler, public rgn::MovementWorld {
 public:
-    HostWorld(RgnGroundHost host, const RgnGroundInput& input) noexcept;
+    HostWorld(RgnGroundHost host, RgnRevision revision, RgnVec3 gravity) noexcept;
     rgn::SourceRevision revision() const noexcept override;
     rgn::Vec3 gravity() const noexcept override;
     rgn::SearchSourceStatus sample(const rgn::GroundMesh&,
@@ -41,13 +41,22 @@ RgnVec3 wire(rgn::Vec3 value) noexcept;
 RgnState wire(const rgn::MovementState& value) noexcept;
 RgnPhase wire(const rgn::MovementCandidate& value) noexcept;
 RgnStatus wire(rgn::MovementStatus value) noexcept;
-rgn::MovementCreation makeModel(const RgnMove&) noexcept;
+rgn::MovementCreation makeModel(const RgnMove&,
+                                std::optional<double> controlAcceleration = std::nullopt) noexcept;
 std::optional<rgn::MovementContact> movementContact(uint32_t) noexcept;
+std::string_view strategyKey(uint32_t) noexcept;
+RgnStatus finishPlanning(RgnPlan&,
+                         rgn::NavigationBuilder&,
+                         const rgn::NavigationSettings&,
+                         RgnRevision request,
+                         RgnState initial,
+                         RgnState terminal);
 RgnStatus planReport(RgnPlanReport&, const RgnPlan&, RgnStatus) noexcept;
 } // namespace rgn_java
 
 struct RgnPlan {
     RgnPlan(RgnGroundHost host, const RgnGroundInput& input);
+    RgnPlan(RgnVolumeHost host, const RgnVolumeInput& input);
 
     const std::thread::id owner = std::this_thread::get_id();
     rgn_java::HostWorld world;
@@ -55,6 +64,7 @@ struct RgnPlan {
     const rgn::MovementExecutionSettings executionSettings;
     const rgn::MovementChecks checks;
     std::unique_ptr<rgn::GroundMesh> mesh;
+    std::unique_ptr<rgn::Volume> volume;
     std::unique_ptr<rgn::NavigationPlan> plan;
     std::unique_ptr<rgn::MovementSequence> declared;
     std::optional<rgn::MovementExecution> execution;

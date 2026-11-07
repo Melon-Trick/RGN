@@ -1209,6 +1209,33 @@ quotas inchangés. Les quatre mondes passent sous WSL. T27e est
 qualifiée pour des écarts de hauteur d'un bloc, sur des formes
 pleines avec un déplacement dans le plan Y–X.
 
+<a id="c-volume-preparation"></a>
+
+## Préparation Volume depuis C
+
+`rgnVolumePlan` ajoute un descripteur et des callbacks à l'ABI v1.
+La classification des AABB fermées est locale et empruntée pendant la
+construction. L'hôte distingue régions libres, bloquées, mixtes et
+incertaines. Le plan possède l'arbre clairsemé résultant et retient le
+validateur physique. Les ancres, les variantes et les phases restent
+locales avec leurs vitesses et états hôtes exacts. L'origine situe le
+domaine pour les conversions de l'hôte.
+
+Le builder, les stratégies et le propriétaire du plan sont ceux de
+Ground. Les quotas de conversion, d'arbre, de source et de recherche
+sont explicites. Chaque choix déclare son accélération de contrôle.
+Le modèle déclaratif exporté conserve l'état opaque de l'hôte ;
+il refuse une transition qui le modifierait.
+[Museth, volumes hiérarchiques](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
+[LaValle, contraintes différentielles](https://lavalle.pl/planning/ch14.pdf) ·
+[OpenJDK, callbacks C générés](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
+
+Les contrats C Ground et Volume passent sous Windows et Linux x64.
+Le banc Volume couvre le trajet direct et le détour, les états exacts,
+la couverture inconnue, les révisions, les quotas et les callbacks
+invalides. L'avancement ne rappelle pas le classificateur et la
+destruction n'appelle aucun callback.
+
 ## Validation T03 — cinq catégories
 
 1. Graphe Gradle à un sous-projet utile ; consommateur C++20 compilé et CTest

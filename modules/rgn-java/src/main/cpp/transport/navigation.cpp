@@ -218,8 +218,8 @@ RgnStatus wire(const NavigationReport& report) noexcept {
     }
 }
 
-HostWorld::HostWorld(RgnGroundHost host, const RgnGroundInput& input) noexcept
-    : host_(host), revision_(rgn_java::revision(input.world)), gravity_(vector(input.gravity)) {}
+HostWorld::HostWorld(RgnGroundHost host, RgnRevision revision, RgnVec3 gravity) noexcept
+    : host_(host), revision_(rgn_java::revision(revision)), gravity_(vector(gravity)) {}
 SourceRevision HostWorld::revision() const noexcept {
     return revision_;
 }
@@ -330,11 +330,12 @@ using namespace rgn;
 using namespace rgn_java;
 
 RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
-    : world(host, input), work(input.work), executionSettings(input.positionError,
-                                                              input.velocityError,
-                                                              input.timeError,
-                                                              input.maximumStep,
-                                                              input.samplingBytes),
+    : world(host, input.world, input.gravity), work(input.work),
+      executionSettings(input.positionError,
+                        input.velocityError,
+                        input.timeError,
+                        input.maximumStep,
+                        input.samplingBytes),
       checks(input.checkBytes, input.positionError, input.velocityError) {}
 
 const MovementSequence* RgnPlan::prepared() const noexcept {
@@ -350,7 +351,8 @@ RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatu
     }
     return status;
 }
-MovementCreation rgn_java::makeModel(const RgnMove& item) noexcept {
+MovementCreation rgn_java::makeModel(const RgnMove& item,
+                                     std::optional<double> controlAcceleration) noexcept {
     const auto contact = movementContact(item.contact);
     if (item.metric >= metrics.size() || !contact || item.endpoints >= endpoints.size())
         return {MovementStatus::invalidInput, {}};
@@ -360,11 +362,40 @@ MovementCreation rgn_java::makeModel(const RgnMove& item) noexcept {
         .objective({item.costPerSecond, item.fixedCost, item.priority})
         .contacts(*contact, endpoints[item.endpoints])
         .velocityTransfer(std::nullopt)
-        .controlAcceleration(std::nullopt)
+        .controlAcceleration(controlAcceleration)
         .build(revision(item.model));
 }
 std::optional<MovementContact> rgn_java::movementContact(uint32_t value) noexcept {
     return value < contacts.size() ? std::optional{contacts[value]} : std::nullopt;
+}
+
+std::string_view rgn_java::strategyKey(uint32_t value) noexcept {
+    return value < strategies.size() ? strategies[value] : std::string_view{};
+}
+
+RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
+                                   NavigationBuilder& builder,
+                                   const NavigationSettings& settings,
+                                   RgnRevision request,
+                                   RgnState initial,
+                                   RgnState terminal) {
+    const auto key = revision(request);
+    auto configuration = NavigationConfigurationBuilder()
+                             .common(settings, key)
+                             .requestPolicy({})
+                             .resolve(key, settings.strategy.size());
+    if (!configuration.configuration)
+        return rgnInvalid;
+    const SearchRegistry search;
+    auto built =
+        builder.configuration(*configuration.configuration)
+            .search(search)
+            .build(
+                state(initial), state(terminal), key, plan.work, *std::pmr::new_delete_resource());
+    if (!built.plan)
+        return wire(built.problem);
+    plan.plan = std::move(built.plan);
+    return wire(plan.plan->report());
 }
 
 namespace {
@@ -374,8 +405,9 @@ RgnStatus build(RgnPlan& plan,
                 std::span<const RgnMove> moves) {
     const auto bounds =
         Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
-    if (!bounds || input.up >= upAxes.size() || input.strategy >= strategies.size()
-        || !valid(input.initial) || !valid(input.terminal) || !plan.world.gravity().finite())
+    const auto strategy = strategyKey(input.strategy);
+    if (!bounds || input.up >= upAxes.size() || strategy.empty() || !valid(input.initial)
+        || !valid(input.terminal) || !plan.world.gravity().finite())
         return rgnInvalid;
     const auto meshSettings = GroundSettings{input.cellSize,
                                              input.cellHeight,
@@ -417,37 +449,20 @@ RgnStatus build(RgnPlan& plan,
         choices.push_back({model.model, item.generationDistance, {&item.duration, 1}});
     }
     const NavigationSettings settings{
-        std::string(strategies[input.strategy]),
+        std::string(strategy),
         {input.searchStates, input.queueEntries, input.searchBytes},
         plan.checks,
         {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes},
         plan.executionSettings,
         input.pathBytes};
-    auto configuration = NavigationConfigurationBuilder()
-                             .common(settings, revision(input.request))
-                             .requestPolicy({})
-                             .resolve(revision(input.request), settings.strategy.size());
-    if (!configuration.configuration)
-        return rgnInvalid;
-    const SearchRegistry search;
-    auto built = NavigationBuilder()
-                     .body({input.body}, plan.world)
-                     .configuration(*configuration.configuration)
-                     .search(search)
-                     .movements(choices)
-                     .ground(*plan.mesh,
-                             plan.world,
-                             {input.edgeSpacing, input.projectionDistance},
-                             {input.sourceStates, input.sourceBytes})
-                     .build(state(input.initial),
-                            state(input.terminal),
-                            revision(input.request),
-                            plan.work,
-                            memory);
-    if (!built.plan)
-        return wire(built.problem);
-    plan.plan = std::move(built.plan);
-    return wire(plan.plan->report());
+    NavigationBuilder builder;
+    builder.body({input.body}, plan.world)
+        .movements(choices)
+        .ground(*plan.mesh,
+                plan.world,
+                {input.edgeSpacing, input.projectionDistance},
+                {input.sourceStates, input.sourceBytes});
+    return finishPlanning(plan, builder, settings, input.request, input.initial, input.terminal);
 }
 } // namespace
 
