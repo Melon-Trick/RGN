@@ -5,56 +5,56 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T28b — Replanifier depuis l'arrêt confirmé
+## Tâche courante — T28c — Reprendre à une frontière régionale observée
 
 ### Contexte et exigences
 
-Le [raccord T28a](docs/kernel.md#guide-recovery) reprend un guide
-Ground ou Volume dans sa fenêtre résidente et conserve l'autorité.
-Lorsqu'un obstacle ou une jonction imposée empêche le raccord, le
-noyau attend le repli physique de l'hôte. La [session à départ mobile](docs/kernel.md#mobile-navigation)
-sait réparer depuis un état canonique de sa source. Relier ces
-deux mécanismes sur un arrêt confirmé, en distinguant une pose
-canonique d'une pose qui demande une nouvelle préparation locale.
-La transition entre fenêtres régionales garde une qualification
-distincte.
+Le [raccord local T28a](docs/kernel.md#guide-recovery) garde
+l'autorité au sein d'un guide. La [reprise après arrêt T28b](docs/kernel.md#stop-replanning)
+réutilise une recherche locale depuis l'état réellement arrêté.
+Les [relais régionaux natifs](docs/kernel.md#native-moving-regional-handoff)
+préparent le guide suivant sous quota avec un permis lié à la
+frontière canonique et une branche de freinage. Une déviation à
+cette frontière peut invalider le passage. Qualifier la décision
+et la reprise sans charger le détail du reste du trajet.
 
-### P01 — Ancrer la nouvelle recherche à la pose qui a réellement arrêté
+### P01 — Séparer le permis courant, le raccord et le repli
 
-Exiger le reçu d'arrêt appliqué, la libération du propriétaire et
-une observation fraîche du corps. Si la source représente
-exactement l'état arrêté, réutiliser la capacité de changement de
-départ de la stratégie incrémentale. Si la pose est hors des
-états représentés, examiner un raccord physique et borné vers la
-source ou un redémarrage explicite depuis une source qui inclut
-la pose. L'admission doit toujours commencer à la pose observée.
-Le profil, l'objectif et les limites restent explicites.
+Identifier une frontière où le propriétaire, l'état physique,
+les deux révisions et le permis sont encore vérifiables. Préparer
+le raccord depuis l'état complet observé dans la couverture
+résidente. Vérifier le gabarit, le modèle, la continuité et le
+repli sous les budgets existants. Le permis canonique reste lié
+à son état exact. Toute publication depuis un nouvel état exige
+une nouvelle preuve et la confirmation atomique de l'hôte.
 
-Un reçu inconnu, un graphe dont les identifiants sont périmés ou
-un ancrage sans couverture suspendent l'admission. Le propriétaire
-précédent reste responsable jusqu'à la libération confirmée. Une
-nouvelle autorité exige une identité distincte et un grant fourni
-par l'appelant. Éviter un point projeté considéré comme déjà
-atteint, une reconstruction systématique du graphe et une relance
-implicite après chaque refus.
-[Koenig et Likhachev, départ mobile](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf) ·
-[Detour, limites des corrections locales](https://recastnav.com/classdtPathCorridor.html) ·
+Si la preuve échoue, conserver la protection applicable et
+demander l'issue physique prévue par le contrat. Une région
+absente doit rester distincte d'un passage impossible. Le
+recalcul régional ne peut utiliser qu'un port ou une ancre
+physiquement confirmés. Garder le préfixe observé et la
+destination, sans dupliquer le graphe ni les régions.
+Éviter un raccord par projection géométrique et la réutilisation
+d'un permis exact après une déviation.
+[Botea, Müller et Schaeffer, recherche hiérarchique](https://www.researchgate.net/publication/228785110_Near_optimal_hierarchical_path-finding_HPA) ·
+[Detour, limites du raccord local](https://recastnav.com/classdtPathCorridor.html) ·
+[Fraichard et Asama, états de collision inévitable](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
 [OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html)
 
 ### Critères de fin
 
-1. Observer le refus du raccord, le repli et la libération avant
-   la nouvelle admission. Couvrir un reçu inconnu et un état périmé.
-2. Reprendre depuis un arrêt canonique en réutilisant le départ
-   mobile sous son grant. Vérifier l'arrivée et l'identité distincte.
-3. Exercer une pose hors graphe, avec un raccord physiquement
-   admis ou un refus explicite si la source ou le budget manque.
-4. Vérifier ces décisions sur des hôtes Ground et Volume et
-   mesurer les coûts de reprise et de préparation.
+1. Exercer en Ground et Volume une déviation à la frontière et
+   confirmer le raccord ou le refus sous la bonne autorité.
+2. Vérifier le renouvellement du permis depuis la pose réelle,
+   la révocation et les reçus inconnus, avec un repli observé.
+3. Rejouer la perte de couverture et le refus d'un passage. Le
+   préfixe déjà parcouru reste distinct de l'arrivée.
+4. Mesurer les crédits et la mémoire sur des suites de fenêtres
+   de longueurs différentes, avec une résidence physique bornée.
 
 ### Prochaine action
 
-Examiner le contrat de reçu d'interruption et l'API de départ
-mobile de NavigationSession. Établir un parcours complet du
-refus de raccord jusqu'à une nouvelle arrivée observée, puis
-traiter le cas où la pose d'arrêt est absente du graphe.
+Auditer les permis des relais régionaux et leurs branches de
+freinage. Identifier le propriétaire de la preuve depuis une
+frontière déviée, puis exercer le refus et le repli avec les
+contrats natifs régionaux existants.
