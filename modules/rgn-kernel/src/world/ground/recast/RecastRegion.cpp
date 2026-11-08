@@ -1,5 +1,8 @@
 // RGN adaptation: private namespace, standard placement new, bounded backend checkpoints.
 #include "recast_context.h"
+#include <array>
+#include <bit>
+#include <limits>
 #include "contour_walk.h"
 #include <float.h>
 #include <math.h>
@@ -362,15 +365,6 @@ static bool floodRegion(int x, int y, int i,
 	return count > 0;
 }
 
-// Struct to keep track of entries in the region table that have been changed.
-struct DirtyEntry
-{
-	DirtyEntry(int index_, unsigned short region_, unsigned short distance2_)
-		: index(index_), region(region_), distance2(distance2_) {}
-	int index;
-	unsigned short region;
-	unsigned short distance2;
-};
 static void expandRegions(int maxIter, unsigned short level,
 					      rcCompactHeightfield& chf,
 					      unsigned short* srcReg, unsigned short* srcDist,
@@ -410,12 +404,19 @@ static void expandRegions(int maxIter, unsigned short level,
 		}
 	}
 
-	rcTempVector<DirtyEntry> dirtyEntries;
+	// RGN: selected slots stop carrying cell coordinates. Use their existing
+	// storage as a FIFO of updates, published only after the neighbour sweep.
+	// For Q queue slots and D updates, a sweep retains O(Q+D) time and uses
+	// O(1) extra scratch instead of O(D), excluding growth of the input queue.
+	using RegionUpdate = std::array<unsigned short, 2>;
+	static_assert(std::numeric_limits<int>::digits == 31);
+	static_assert(std::numeric_limits<unsigned short>::digits == 16);
 	int iter = 0;
 	while ((::rgn::ground_detail::recastCheckpoint(), (stack.size() > 0)))
 	{
 		int failed = 0;
-		dirtyEntries.clear();
+		int firstUpdate = -1;
+		int lastUpdate = -1;
 		
 		for (int j = 0;(::rgn::ground_detail::recastCheckpoint(), ( j < stack.size())); j++)
 		{
@@ -450,8 +451,14 @@ static void expandRegions(int maxIter, unsigned short level,
 			}
 			if (r)
 			{
-				stack[j].index = -1; // mark as used
-				dirtyEntries.push_back(DirtyEntry(i, r, d2));
+				// Only link slots already visited. All candidates still read the
+				// same srcReg and srcDist as at the start of this sweep.
+				stack[j] = LevelStackEntry(i, std::bit_cast<int>(RegionUpdate{r, d2}), -1);
+				if (lastUpdate < 0)
+					firstUpdate = j;
+				else
+					stack[lastUpdate].index = j;
+				lastUpdate = j;
 			}
 			else
 			{
@@ -459,13 +466,17 @@ static void expandRegions(int maxIter, unsigned short level,
 			}
 		}
 		
-		// Copy entries that differ between src and dst to keep them in sync.
-		for (int i = 0;(::rgn::ground_detail::recastCheckpoint(), ( i < dirtyEntries.size())); i++) {
-			int idx = dirtyEntries[i].index;
-			srcReg[idx] = dirtyEntries[i].region;
-			srcDist[idx] = dirtyEntries[i].distance2;
+		// Commit in queue order, restoring the consumed marker before reuse.
+		while ((::rgn::ground_detail::recastCheckpoint(), (firstUpdate >= 0)))
+		{
+			LevelStackEntry& update = stack[firstUpdate];
+			const auto [region, distance] = std::bit_cast<RegionUpdate>(update.y);
+			srcReg[update.x] = region;
+			srcDist[update.x] = distance;
+			firstUpdate = update.index;
+			update.index = -1;
 		}
-		
+
 		if (failed == stack.size())
 			break;
 		

@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour les mises à jour du watershed Ground T134, reprendre les deux
+expressions CTest de T133 sous Windows et Linux. Rejouer `generation`
+et `aborts` avec `rgn.backend-sanitized` sous Linux. Les étapes et les
+files sont mesurées avec la sonde temporaire sur les parcours de 8
+et 32 passages, le relief et l'OBJ irrégulier. Comparer les empreintes
+des régions produites et les preuves du parcours, puis exécuter
+`joint-course-long-ground-work-limit` avec le binaire normal pour
+mesurer la progression et la libération des fenêtres au quota standard.
+
 Pour le comptage des spans Ground T133, cibler
 `^rgn[.](backend-|ground-(generation|parameters|precision|resources|consumption($|-)|levels-relief$|proposal-shared$))`
 dans le noyau et `^rgn[.]studio-force-regional-(joint-course-(long-ground(-work-limit)?|scale-ground)|rolling-detail-ground|joint-edit-(ground|collision)|ground-course-unknown)$` dans Studio

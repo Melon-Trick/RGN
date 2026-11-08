@@ -71,7 +71,7 @@
       "path": "RecastRegion.cpp",
       "upstream_blob": "4a7e841a922d16e65773f54212decc8c29be650d",
       "upstream_sha256": "430f1a1d91317b1e28020272a8bd48ac2f5c031a5d38f08deafbf53ea0e74e42",
-      "sha256": "6316cdb4c811c84dc17e1c19926035e064a1b3e609c731b8294d01128890ef8d",
+      "sha256": "7152d8198c2a09ad2cd57f8f5e72a312a08bc930a4310901f4b8422e4b63ed1a",
       "loop_checkpoints": 110
     },
     {
@@ -95,6 +95,7 @@
     "Closed contour walks use the oriented-state bound and public work, never a silent fixed cap",
     "Successful contour capacity growth is progress; incomplete geometry diagnostics still refuse",
     "Document the fixed intermediate watershed schedule; base-level expansion remains uncapped",
+    "Commit watershed expansion updates in consumed queue slots without separate storage",
     "No global allocator/assert override APIs",
     "Loop credits in cpp, cleanup excluded",
     "Initialize contour ownership before publishing its count, including interrupted builds",

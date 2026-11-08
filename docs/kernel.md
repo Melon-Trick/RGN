@@ -308,6 +308,66 @@ Les sondes ont été retirées des exécutables normaux. Le formatage
 épinglé et le nommage des fichiers C++ possédés modifiés passent.
 [Portée de validation](../tools/test/DEVELOPMENT.md).
 
+<a id="ground-watershed-updates"></a>
+
+### Mises à jour du watershed dans sa file de niveaux — T134
+
+Chaque expansion sélectionne les mises à jour à partir des régions et
+distances au début du balayage. Elle les applique ensuite dans l'ordre
+des cases sélectionnées. Les cases déjà consommées portent désormais
+la mise à jour et son successeur jusqu'à l'application. Le marqueur
+de consommation est rétabli avant tout autre parcours de la file. Un
+refus de travail interrompt le champ compact encore privé du build.
+Pour Q cases visitées et D mises à jour, le balayage et l'application
+restent en O(Q+D), avec O(1) espace supplémentaire au lieu de O(D).
+La croissance de la file d'entrée conserve sa propre comptabilité.
+[Recast épinglé, expansion et fusion](https://github.com/recastnavigation/recastnavigation/blob/6dc1667f580357e8a2154c28b7867bea7e8ad3a7/Recast/Source/RecastRegion.cpp) ·
+[WG21, représentation copiée et contrainte de taille](https://eel.is/c++draft/bit.cast) ·
+[Kalibera et Jones, protocole de comparaison](https://kar.kent.ac.uk/33611/).
+
+La sonde Linux Debug sépare l'érosion, le champ de distances et les
+régions. Chaque couple indique les valeurs avant et après. Les octets
+sont les demandes cumulées au backend, déjà incluses dans les crédits.
+Le temps CPU d'une capture par version sert à situer les étapes.
+
+| Corpus | Étape | Crédits | Octets | CPU (ms) |
+| --- | --- | ---: | ---: | ---: |
+| 8 passages, 9 builds | Érosion | 371 340 → 371 340 | 21 708 → 21 708 | 5,903 → 6,189 |
+| | Distances | 600 426 → 600 426 | 86 832 → 86 832 | 8,805 → 9,052 |
+| | Régions | 1 636 695 → 1 305 279 | 1 058 220 → 726 804 | 8,860 → 8,196 |
+| 32 passages, 33 builds | Érosion | 1 361 580 → 1 361 580 | 79 596 → 79 596 | 21,737 → 21,753 |
+| | Distances | 2 201 562 → 2 201 562 | 318 384 → 318 384 | 29,944 → 29,357 |
+| | Régions | 6 001 215 → 4 786 023 | 3 880 140 → 2 664 948 | 30,098 → 28,321 |
+| Relief, 3 builds | Érosion | 24 672 → 24 672 | 1 134 → 1 134 | 0,288 → 0,302 |
+| | Distances | 37 068 → 37 068 | 4 536 → 4 536 | 0,397 → 0,394 |
+| | Régions | 134 304 → 123 112 | 100 096 → 88 904 | 0,618 → 0,567 |
+| OBJ irrégulier, 2 builds | Érosion | 852 932 → 852 932 | 34 122 → 34 122 | 10,654 → 9,861 |
+| | Distances | 1 212 469 → 1 212 469 | 136 488 → 136 488 | 14,533 → 12,334 |
+| | Régions | 2 250 993 → 2 135 585 | 862 732 → 747 324 | 24,064 → 19,182 |
+
+Sur 32 passages, la file différée montait à 288 mises à jour dans
+un balayage et allouait 1 215 192 octets en 1 617 appels cumulés.
+Ces appels disparaissent. Le cas irrégulier atteint 2 342 mises à
+jour et 382 entrées de fusion, contre deux entrées de fusion sur le
+parcours régional. Les files de niveaux peuvent atteindre 5 236
+cases sur l'OBJ. Réduire la réserve initiale à partir du seul parcours
+régional aurait ignoré cette dispersion. Conserver le vecteur d'un
+niveau au suivant prolongerait sa résidence pendant d'autres phases.
+Les 47 empreintes des régions du champ compact concordent.
+Les preuves, les 256 transferts, l'arrivée et les pics publiés de
+détail et de PMR sont identiques sur le cas long.
+[Sondes et captures T134](evidence/t134-ground-watershed.zip).
+
+Les huit corps terminent les 32 passages avec 33 089 003 crédits
+au lieu de 34 304 195 sous le grant de comparaison. Les 30 millions
+du plafond standard permettent 28 passages et 224 transferts au lieu
+de 27 et 216. Le groupe s'arrête au repos, sans transfert partiel,
+et libère les fenêtres. Les deux OS donnent les mêmes crédits.
+Les 22 cas ciblés passent par OS, avec la catégorie de compaction
+lancée directement depuis l'arbre Linux existant. Les catégories
+`generation` et `aborts` passent sous ASan et UBSan Linux.
+[Portée de validation](../tools/test/DEVELOPMENT.md).
+
 ## Ground public T08
 
 ### Contrats réalisés

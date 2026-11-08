@@ -147,6 +147,46 @@ def adapt(name, text):
         text, replacements = re.subn(pattern, initialize, text, flags=re.MULTILINE)
         assert replacements == 1, "Pinned contour ownership site changed"
     if name == "RecastRegion.cpp":
+        start = text.index("// Struct to keep track of entries in the region table that have been changed.\n")
+        end = text.index("static void expandRegions(", start)
+        text = text[:start] + text[end:]
+        old = "\trcTempVector<DirtyEntry> dirtyEntries;"
+        assert text.count(old) == 1
+        text = text.replace(old, """\t// RGN: selected slots stop carrying cell coordinates. Use their existing
+	// storage as a FIFO of updates, published only after the neighbour sweep.
+	// For Q queue slots and D updates, a sweep retains O(Q+D) time and uses
+	// O(1) extra scratch instead of O(D), excluding growth of the input queue.
+	using RegionUpdate = std::array<unsigned short, 2>;
+	static_assert(std::numeric_limits<int>::digits == 31);
+	static_assert(std::numeric_limits<unsigned short>::digits == 16);""")
+        old = "\t\tdirtyEntries.clear();"
+        assert text.count(old) == 1
+        text = text.replace(old, "\t\tint firstUpdate = -1;\n\t\tint lastUpdate = -1;")
+        old = ("\t\t\t\tstack[j].index = -1; // mark as used\n"
+               "\t\t\t\tdirtyEntries.push_back(DirtyEntry(i, r, d2));")
+        assert text.count(old) == 1
+        text = text.replace(old, """\t\t\t\t// Only link slots already visited. All candidates still read the
+				// same srcReg and srcDist as at the start of this sweep.
+				stack[j] = LevelStackEntry(i, std::bit_cast<int>(RegionUpdate{r, d2}), -1);
+				if (lastUpdate < 0)
+					firstUpdate = j;
+				else
+					stack[lastUpdate].index = j;
+				lastUpdate = j;""")
+        start = text.index("\t\t// Copy entries that differ between src and dst")
+        end = text.index("\t\tif (failed == stack.size())", start)
+        text = text[:start] + """\t\t// Commit in queue order, restoring the consumed marker before reuse.
+		while (firstUpdate >= 0)
+		{
+			LevelStackEntry& update = stack[firstUpdate];
+			const auto [region, distance] = std::bit_cast<RegionUpdate>(update.y);
+			srcReg[update.x] = region;
+			srcDist[update.x] = distance;
+			firstUpdate = update.index;
+			update.index = -1;
+		}
+
+""" + text[end:]
         begin = text.index("\t// TODO: Figure better formula")
         end = text.index("\n", text.index("\tconst int expandIters = 8;", begin))
         text = text[:begin] + ("\t// RGN: fixed intermediate-level schedule of this retained watershed variant.\n"
@@ -174,6 +214,8 @@ def adapt(name, text):
     for guard in ("RECAST_H", "RECASTALLOC_H"):
         text = text.replace(guard, "RGN_PRIVATE_" + guard)
     includes = re.findall(r"^\s*#\s*include[^\n]*", text, re.MULTILINE)
+    if name == "RecastRegion.cpp":
+        includes[1:1] = ["#include <array>", "#include <bit>", "#include <limits>"]
     text = re.sub(r"^\s*#\s*include[^\n]*", "", text, flags=re.MULTILINE)
     return ("// RGN adaptation: private namespace, standard placement new, bounded backend checkpoints.\n"
             + "\n".join(line.strip() for line in includes) + f"\nnamespace {NAMESPACE} {{\n"
@@ -227,6 +269,7 @@ def main():
                     "Closed contour walks use the oriented-state bound and public work, never a silent fixed cap",
                     "Successful contour capacity growth is progress; incomplete geometry diagnostics still refuse",
                     "Document the fixed intermediate watershed schedule; base-level expansion remains uncapped",
+                    "Commit watershed expansion updates in consumed queue slots without separate storage",
                     "No global allocator/assert override APIs", "Loop credits in cpp, cleanup excluded",
                     "Initialize contour ownership before publishing its count, including interrupted builds",
                     "Validate and count compact spans in the last height filter; compaction reuses that count"],

@@ -56,5 +56,14 @@ et reproduire toute modification par l'adaptateur.
 
 ### Prochaine action
 
-Relever l'occupation réelle des files du découpage avant de modifier
-leur réserve. Conserver le banc T133 comme référence commune.
+Le banc de référence attribue 1 215 192 octets et 1 617 demandes
+à la file différée sur 32 passages. Réutiliser ses cases consommées
+conserve l'ordre et le début de balayage commun avec O(1) espace
+supplémentaire. La variante de réserve seule dépend des différences
+d'occupation. Garder un vecteur partagé prolonge sa résidence.
+[Résultat, alternatives, sources et validation](docs/kernel.md#ground-watershed-updates).
+
+Les 47 empreintes concordent. Les 22 cas par OS et les deux
+catégories sous ASan/UBSan passent. Le parcours complet revient à
+33 089 003 crédits et le plafond standard atteint 28 passages.
+Après commit et push, remplacer ce bloc par le lot de rasterisation.
