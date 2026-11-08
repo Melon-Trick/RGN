@@ -5,67 +5,51 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T115 — Charger le détail régional depuis Ground et Volume en C et Java
+## Tâche courante — T116 — Renouveler le permis d'une jonction régionale en C et Java
 
 ### Contexte et exigences
 
-U07, U08 et U19 demandent une navigation distante et sobre à partir des
-données de l'hôte. Le [binding régional](docs/build.md#java-regional-continuation)
-enchaîne déjà les fenêtres sous une autorité. Il charge des graphes locaux
-déclaratifs que l'hôte a préparés. Le noyau sait déjà produire les sources
-locales Ground et Volume à partir de géométries bornées, comme le montre le
-[banc régional natif](docs/kernel.md#native-regional-rolling).
+Les [bindings régionaux](docs/build.md#java-regional-continuation) transfèrent
+des fenêtres sous la même autorité, avec [Ground et Volume](docs/build.md#java-regional-geometry).
+Après un écart à la frontière, le [noyau](docs/kernel.md#regional-frontier-recovery)
+peut déjà préparer un raccord depuis l'état réellement observé et garder le
+suffixe. Il demande un permis neuf que le binding ne sait pas encore transmettre
+à la proposition. U04, U07 et U08 exigent une reprise physique sous les limites
+de l'autorité et du parcours distant.
 
-### P01 — Composer les providers natifs dans le chargement régional
+### P01 — Renouveler à partir de l'observation qualifiée
 
-Réutiliser les entrées Ground et Volume et les builders natifs derrière
-le chargement d'une région révisée. Les sources, leur géométrie et les
-données dont elles dépendent restent possédées par la fenêtre. Leurs
-allocations et conversions passent par le plafond du chargement. Les
-ancres du port conservent leur identité locale, leur état complet et leur
-repère. Les deux types de région restent raccordables au même monde et à
-la même autorité, avec la physique et les permissions de l'hôte.
+Raccorder la proposition régionale du noyau à l'API d'exécution existante.
+L'hôte doit pouvoir identifier la frontière et soumettre l'observation et le
+nouveau permis sous le grant courant. La transition transporte ce permis
+jusqu'au reçu. Le raccord conserve les fenêtres, la destination et l'identité
+d'exécution. Le noyau décide si l'écart peut être raccordé sous le modèle et
+les limites courantes. Pour un écart hors de cette enveloppe ou un permis
+révoqué, observer le règlement de l'interruption avant la suite.
 
-Convertir le résultat des builders en un graphe exhaustif côté Java
-coûterait davantage de mémoire et dupliquerait la génération des
-propositions. Préconstruire toutes les régions ferait dépendre la
-résidence de la distance. Les graphes déclaratifs restent utilisables
-pour les hôtes qui possèdent déjà leur détail. Le raccord porte sur le
-chargement des fenêtres et laisse le recalcul du guide à son propriétaire.
-[Detour, tuiles et références locales](https://recastnav.com/DetourNavMesh_8h_source.html) ·
-[Museth, VDB et structure creuse](https://ken.museth.org/OpenVDB_files/Museth_TOG13.pdf) ·
-[OpenJDK, frontières de mémoire étrangère](https://openjdk.org/jeps/454).
-
-### P02 — Emprunter les entrées et conserver les sources natives
-
-Le chargement reçoit exactement un descripteur Ground ou Volume pour la
-révision demandée. Les tableaux et callbacks de construction sont empruntés
-jusqu'au prochain chargement ou au retour. Ground conserve un adaptateur
-de révision après avoir échantillonné le maillage. Volume ne conserve pas
-le callback de classification. La fenêtre garde la géométrie et la source
-ensemble. Leurs données variables et les conversions utilisent la ressource
-de la fenêtre. Les modèles immuables peuvent survivre aux sources et gardent
-leur propriété indépendante. Le plafond de transfert borne leur nombre.
-Ce choix garde les ancres Ground dans l'ordre fourni et les deux ancres
-Volume sous les identités du builder. Les repères sont contrôlés par le
-raccord natif. Voir les trois sources de P01.
+Projeter la pose sur l'ancre masquerait l'écart physique. Relancer le guide à
+chaque écart ferait perdre le suffixe déjà disponible. La reprise par un autre
+guide après un arrêt observé reste une opération distincte.
+[Detour, suivi et ajustement de corridor](https://recastnav.com/classdtPathCorridor.html) ·
+[Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
+[Birrell et Nelson, identification des effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf).
 
 ### Critères de fin
 
-1. Les bindings chargent à la demande une région Ground depuis sa géométrie
-   et une région Volume depuis les requêtes de classification de l'hôte,
-   via les builders natifs et le plafond de la fenêtre.
-2. Les ancres, transformations et ports régionaux sont validés par le
-   raccord existant. Les données manquantes, périmées ou trop coûteuses
-   restent distinguées, avec restitution du détail après refus.
-3. Qualifier au moins un parcours Ground et un parcours Volume à plusieurs
-   régions, avec reprise du transfert sous la même autorité et reçu final.
-   Vérifier que la résidence est bornée indépendamment de la longueur.
-4. Rejouer les contrats directs et documenter les durées de vie et les
-   limites des deux providers dans le binding.
+1. C et Java peuvent proposer une continuation avec une observation et un
+   permis renouvelé sous le même propriétaire et le même grant.
+2. Un écart raccordable en Ground et Volume conserve le suffixe et mène
+   au reçu final. Un reçu à l'ancien permis reste en attente puis le bon
+   reçu règle le même effet.
+3. Les écarts hors enveloppe, les observations périmées et les refus de
+   permission gardent des issues explicites. Vérifier la frontière avec
+   l'interruption et le reçu d'arrêt.
+4. Rejouer les contrats directs C et Java et les bancs natifs ciblés.
+   Documenter ce qui relève du raccord et ce qui relève du recalcul.
 
 ### Prochaine action
 
-Les quatre critères sont vérifiés dans les
-[contrats des providers régionaux](docs/build.md#java-regional-geometry).
-Commiter et passer au renouvellement du permis de continuation.
+Tracer le signal de frontière et la garde de
+`MovementExecution::proposeRegionalContinuation`. Identifier les champs
+déjà présents dans les commandes et reçus de l'ABI 3 et le signal à
+rendre accessible pour que l'hôte choisisse quand renouveler.
