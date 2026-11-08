@@ -99,5 +99,24 @@ L'adoption, les refus, le nouveau sampler et la publication du monde
 courant précèdent l'arrivée observée. Rejouer le même périmètre sous
 Linux et compléter la comparaison C++ et Java du regard avec
 translation et du retrait de preuve sous une autorité engagée.
-Le suivi orienté des plans mixtes reste à raccorder. Les opérateurs
-du DSL et les sessions mixtes restent suivis séparément dans le backlog.
+Les opérateurs du DSL et les sessions mixtes restent suivis séparément
+dans le backlog.
+
+Pour le plan mixte, le classificateur reçoit les bornes locales du
+Volume. La source jointe convertit déjà les états des phases vers le
+monde avant leur préparation. Le même binding orienté couvre donc
+les poses, le steering et la validation physique du trajet complet.
+Les identifiants de pose restent des données de l'hôte. Un binding
+par domaine imposerait une conversion et une autorité supplémentaire
+aux transferts. Les transferts du modèle restent des phases prescrites
+et l'évitement conserve les permissions et les preuves existantes.
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/) ·
+[ROS REP-103, repères et conventions](https://www.ros.org/reps/rep-0103.html) ·
+[Van den Berg et al., évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/).
+
+Le [plan mixte orienté](docs/build.md#resolved-oriented-mixed) passe
+sous Windows dans trois repères, jusqu'à l'arrivée avec les poses
+prescrites des deux transferts. Les régressions C, de steering et de
+parité mixte non orientée passent. Poursuivre la validation Linux et
+ajouter une trace de parité orientée qui observe la commande et le
+reçu de regard avec translation, puis le retrait de la preuve.

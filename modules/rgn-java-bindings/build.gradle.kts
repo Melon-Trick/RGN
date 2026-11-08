@@ -64,7 +64,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnNavigationProfileOpenGroundSessionWithOrientation", "rgnNavigationProfileOpenVolumeSessionWithOrientation",
             "rgnNavigationProfileCreateWithOrientation", "rgnNavigationProfileOpenGroundWithOrientation",
             "rgnNavigationProfileOpenVolumeWithOrientation",
-            "rgnNavigationProfileOpenVolume", "rgnNavigationProfileOpenMixed",
+            "rgnNavigationProfileOpenVolume", "rgnNavigationProfileOpenMixedWithOrientation",
             "rgnVolumePlan", "rgnMixedPlan", "rgnMixedPlanInFrame", "rgnPrepareGroundSequence",
             "rgnGroundSession", "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange",
             "rgnVolumeSession", "rgnSessionPublishWorld",

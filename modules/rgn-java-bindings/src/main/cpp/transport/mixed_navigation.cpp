@@ -378,10 +378,34 @@ RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
                                         const RgnMixedHost* host,
                                         RgnPlan** handle,
                                         RgnPlanReport* output) {
+    return rgnNavigationProfileOpenMixedWithOrientation(profile,
+                                                        request,
+                                                        frame,
+                                                        triangles,
+                                                        triangleCount,
+                                                        variants,
+                                                        variantCount,
+                                                        host,
+                                                        nullptr,
+                                                        handle,
+                                                        output);
+}
+
+RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile,
+                                                       const RgnMixedProfileRequest* request,
+                                                       const RgnMixedFrame* frame,
+                                                       const RgnTriangle* triangles,
+                                                       uint64_t triangleCount,
+                                                       const RgnVolumeVariant* variants,
+                                                       uint64_t variantCount,
+                                                       const RgnMixedHost* host,
+                                                       const RgnOrientedFollowingHost* following,
+                                                       RgnPlan** handle,
+                                                       RgnPlanReport* output) {
     const auto accessStatus = access(profile);
     if (accessStatus != rgnReady)
         return refuseProfileOpen(accessStatus, handle, output);
-    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+    if (const auto bound = profileFollowingStatus(*profile, following); bound != rgnReady)
         return refuseProfileOpen(bound, handle, output);
     if (!handle || !output || !request || !triangles || !triangleCount || !variants || !variantCount
         || !host || !host->sample || !host->classify || !host->validate || request->ground.reserved
@@ -413,6 +437,8 @@ RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
             profileGroundInput(request->ground, request->groundSource, profile->configuration);
         auto plan = std::make_unique<RgnPlan>(
             RgnGroundHost{host->sample, host->validate, host->user}, ground);
+        if (following)
+            plan->world().configureFollowing(*following);
         if (!plan->work.consume(triangleCount) || !plan->work.consume(variantCount))
             return planReport(*output, *plan, rgnWorkLimit);
         VolumeFrame volumeFrame{{}, ground.positionError, ground.velocityError};

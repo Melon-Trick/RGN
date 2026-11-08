@@ -39,6 +39,9 @@ import rgn.MixedRequest.Volume;
 import rgn.MixedRequest.VolumeGeometry;
 import rgn.NavigationProfile.NamedMove;
 import rgn.NavigationProfile.SetupLimits;
+import rgn.OrientedFollowing.Binding;
+import rgn.OrientedFollowing.Policy;
+import rgn.OrientedFollowing.PoseSample;
 import rgn.VolumeHost.Classification;
 import rgn.VolumeHost.Region;
 import rgn.VolumeRequest.Domain;
@@ -74,6 +77,9 @@ public final class MixedContract {
             journey(planner, false, mode, true, true);
         }
         profileFailures();
+        for (var mode : FrameCase.values()) {
+            oriented(mode);
+        }
         frameFailures(planner);
         failures(planner);
         System.out.println("mixed Java: arrival, airborne receipt reconciliation, callbacks, ports, quotas");
@@ -346,6 +352,10 @@ public final class MixedContract {
     }
 
     private static NavigationProfile resolve(MixedRequest request, boolean smoothing) {
+        return resolve(request, smoothing, null);
+    }
+
+    private static NavigationProfile resolve(MixedRequest request, boolean smoothing, Policy orientation) {
         var ground = request.ground();
         var caps = ground.limits();
         var settings = ground.settings();
@@ -359,12 +369,15 @@ public final class MixedContract {
             .movements(List.of(
                 new NamedMove("ground", ground.moves().getFirst(), OptionalDouble.empty()),
                 new NamedMove("volume", air.movement(), OptionalDouble.of(air.maximumControlAcceleration())),
-                new NamedMove("out", request.departure().transfer(), OptionalDouble.empty()),
-                new NamedMove("in", request.arrival().transfer(), OptionalDouble.empty()),
+                new NamedMove("out", request.departure().transfer(), OptionalDouble.empty(), orientation != null),
+                new NamedMove("in", request.arrival().transfer(), OptionalDouble.empty(), orientation != null),
                 new NamedMove("private", move(7, Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY, 5),
                     OptionalDouble.empty())), List.of("ground", "volume", "out", "in"));
         if (smoothing) {
             builder.smoothing(smoothingSettings());
+        }
+        if (orientation != null) {
+            builder.orientedFollowing(orientation);
         }
         return builder.resolve(new Revision(12, 1), new Revision(11, 1), new SetupLimits(2048, 4096, 5, 64, 8192, 8192));
     }
@@ -392,15 +405,103 @@ public final class MixedContract {
 
     private static Plan openResolved(MixedRequest request, Host host, FrameCase mode, boolean smoothing) {
         try (var profile = resolve(request, smoothing)) {
-            var chain = chain(profile, request);
-            switch (mode) {
-                case CARDINAL -> chain.volumeFrame(CARDINAL);
-                case NONCARDINAL -> chain.volumeFrame(NONCARDINAL);
-                case TRANSLATED -> { }
-            }
+            var chain = chain(profile, request, mode);
             return chain.open(request.ground().request(), host, host::classify,
                 AttemptLimits.from(request.ground().limits()));
         }
+    }
+
+    private static MixedNavigation.Request chain(NavigationProfile profile, MixedRequest request, FrameCase mode) {
+        var chain = chain(profile, request);
+        return switch (mode) {
+            case CARDINAL -> chain.volumeFrame(CARDINAL);
+            case NONCARDINAL -> chain.volumeFrame(NONCARDINAL);
+            case TRANSLATED -> chain;
+        };
+    }
+
+    private static void oriented(FrameCase mode) {
+        var base = orient(fixture(4096, 4_000_000, 4), mode);
+        var air = base.volume();
+        var posedAir = new Volume(air.domain(), List.of(new Variant(ZERO, 12)), air.moves(),
+            air.temporaryBytes(), air.retainedBytes(), air.cells(), air.sourceBytes(), air.sourceScratchBytes(),
+            air.proposalsPerState());
+        var request = new MixedRequest(base.ground(), posedAir, posePort(base.departure()), posePort(base.arrival()));
+        var ground = request.ground();
+        var limits = AttemptLimits.from(ground.limits());
+        var world = new Host();
+        world.localBounds = air.domain().localBounds();
+        var policy = OrientedFollowingContract.fixedPosePolicy();
+        var samples = new int[2];
+        var binding = OrientedFollowingContract.fixedPoseBinding((pose, time, available) -> {
+            boolean departure = pose.model().identity() == 4;
+            require(departure || pose.model().identity() == 6, "the port model owns its pose");
+            var initial = departure ? ground(3).position() : new Vec3(12, 3, 0);
+            var terminal = departure ? new Vec3(4, 3, 0) : ground(13).position();
+            require(near(pose.initial().position(), initial) && near(pose.terminal().position(), terminal),
+                "pose receives the same world positions in " + mode);
+            ++samples[departure ? 0 : 1];
+            return new PoseSample(Status.READY,
+                portPose(pose.initial(), pose.terminal(), pose.duration(), time), 1);
+        });
+        try (var profile = resolve(request, false, policy)) {
+            var chain = chain(profile, request, mode);
+            rejectResolved(chain, ground.request(), world, limits, Status.UNSUPPORTED);
+            try (var unexpected = chain.openOriented(ground.request(), world, world::classify, limits,
+                    new Binding(new Revision(policy.frame().identity(), policy.frame().revision() + 1),
+                        binding.host(), binding.pose(), binding.maximumWireBytes()))) {
+                throw new AssertionError("Unexpected mixed frame binding " + unexpected.report());
+            } catch (PlanningException failure) {
+                require(failure.report().status() == Status.STALE, "stale orientation binding");
+            }
+            require(world.samples == 0 && world.classifications == 0, "binding refusal precedes geometry");
+            try (var plan = chain.openOriented(ground.request(), world, world::classify, limits, binding)) {
+                profile.close();
+                var report = plan.report();
+                for (int step = 0; report.status() == Status.PLANNING && step < 128; ++step) {
+                    report = plan.advance(32);
+                }
+                require(report.status() == Status.READY && report.phases() == MODELS.size()
+                    && samples[0] > 0 && samples[1] > 0, "prepared both posed ports in " + mode + ": " + report);
+                int plannedDeparture = samples[0], plannedArrival = samples[1];
+                var guide = plan.followingGuide().orElseThrow();
+                var admitted = plan.follow(new PathFollowing.Request(
+                    new PathFollowing.Permissions(guide, new Revision(13, 1), List.of(0L), List.of()),
+                    new Revision(14, 1), EXECUTION, 4096, 4096, 65_536));
+                require(admitted.committed() && admitted.status() == Status.READY, "admitted mixed guide " + admitted);
+                var execution = admitted.execution().orElseThrow();
+                var driver = new ExecutionDriver(ground.body(), ground.world(), ground.start());
+                for (int tick = 0; tick < 128; ++tick) {
+                    var proposal = execution.propose(driver.current, STEP);
+                    var command = proposal.command().orElseThrow(
+                        () -> new AssertionError("Oriented mixed execution " + mode + ": " + proposal));
+                    var reference = references(execution, command);
+                    var applied = driver.apply(command, reference, state -> {
+                        var phase = command.phase();
+                        var pose = portPose(phase.initial(), phase.terminal(), phase.duration(), command.end());
+                        require(pose == reference.end().hostState(), "sampled pose and host observation agree");
+                        return observeContact(new State(state.position(), state.velocity(), state.support(), pose));
+                    });
+                    if (execution.acknowledge(applied).phase() == GroundExecution.Phase.COMPLETED) {
+                        break;
+                    }
+                }
+                var arrived = execution.report().arrival().orElseThrow().state();
+                require(near(arrived.position(), ground.goal().position()) && arrived.support().equals(ground.goal().support())
+                    && arrived.hostState() == ground.goal().hostState()
+                    && samples[0] > plannedDeparture && samples[1] > plannedArrival,
+                    "execution replays both port poses through observed arrival");
+            }
+        }
+    }
+
+    private static Port posePort(Port port) {
+        var air = port.volume();
+        return new Port(port.ground(), new State(air.position(), air.velocity(), air.support(), 12), port.transfer());
+    }
+
+    private static long portPose(State from, State to, double duration, double time) {
+        return Math.round(from.hostState() + (to.hostState() - from.hostState()) * time / duration);
     }
 
     static String parity(String scenario) {

@@ -17,6 +17,7 @@ import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
 import rgn.NavigationProfile;
 import rgn.NavigationProfile.GroundSource;
+import rgn.OrientedFollowing.Binding;
 import rgn.VolumeHost.Classifier;
 
 /** Compose a Ground–Volume–Ground attempt around a shared native profile. */
@@ -99,16 +100,26 @@ public final class MixedNavigation {
         }
 
         public Plan open(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits) {
+            var attempt = attempt(revision, limits);
+            return frame == null ? profile.openMixed(attempt, host, classifier)
+                : profile.openMixed(attempt, host, classifier, frame);
+        }
+
+        public Plan openOriented(Revision revision, GroundHost host, Classifier classifier, AttemptLimits limits,
+                                 Binding following) {
+            var attempt = attempt(revision, limits);
+            return profile.openMixedWithOrientation(attempt, host, classifier, frame, following);
+        }
+
+        private MixedRequest.Attempt attempt(Revision revision, AttemptLimits limits) {
             if (profile == null || world == null || groundSource == null || initial == null || destination == null
                 || departure == null || groundMovements == null || volumeMovements == null) {
                 throw new IllegalStateException("Mixed request requires profile, world, source, roles, ports, start and goal");
             }
             var ground = new Attempt(world.revision(), Objects.requireNonNull(revision), body, world.ground(),
                 world.gravity(), initial, destination);
-            var attempt = new MixedRequest.Attempt(ground, groundSource, limits, world.volume(), departure, arrival,
+            return new MixedRequest.Attempt(ground, groundSource, limits, world.volume(), departure, arrival,
                 groundMovements, volumeMovements);
-            return frame == null ? profile.openMixed(attempt, host, classifier)
-                : profile.openMixed(attempt, host, classifier, frame);
         }
     }
 }

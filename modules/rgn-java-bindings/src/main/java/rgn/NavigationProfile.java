@@ -346,13 +346,20 @@ public final class NavigationProfile implements AutoCloseable {
     /** Open a mixed attempt with Volume axes aligned to world axes. */
     public Plan openMixed(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier) {
         requireOpen();
-        return MixedProfileWire.open(handle, attempt, host, classifier, null);
+        return MixedProfileWire.open(handle, attempt, host, classifier, null, null);
     }
 
     /** Open a mixed attempt with an explicit Volume-to-world rotation. */
     public Plan openMixed(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier, Frame frame) {
         requireOpen();
-        return MixedProfileWire.open(handle, attempt, host, classifier, Objects.requireNonNull(frame));
+        return MixedProfileWire.open(handle, attempt, host, classifier, Objects.requireNonNull(frame), null);
+    }
+
+    /** Open an oriented plan. A null Volume frame keeps the Volume axes aligned with world axes. */
+    public Plan openMixedWithOrientation(MixedRequest.Attempt attempt, GroundHost host, Classifier classifier,
+                                         Frame frame, OrientedFollowing.Binding following) {
+        requireOpen();
+        return MixedProfileWire.open(handle, attempt, host, classifier, frame, Objects.requireNonNull(following));
     }
 
     @Override

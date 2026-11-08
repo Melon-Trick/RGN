@@ -11,6 +11,7 @@ import rgn.MixedRequest.Attempt;
 import rgn.MixedRequest.Frame;
 import rgn.MixedRequest.ProfilePort;
 import rgn.MixedRequest.VolumeGeometry;
+import rgn.OrientedFollowing.Binding;
 import rgn.VolumeHost.Classifier;
 import rgn.internal.ffm.RgnMixedFrame;
 import rgn.internal.ffm.RgnMixedProfilePort;
@@ -22,7 +23,8 @@ import rgn.internal.ffm.RgnVolumeRegionInput;
 final class MixedProfileWire {
     private MixedProfileWire() {}
 
-    static Plan open(MemorySegment profile, Attempt attempt, GroundHost host, Classifier classifier, Frame frame) {
+    static Plan open(MemorySegment profile, Attempt attempt, GroundHost host, Classifier classifier, Frame frame,
+                     Binding following) {
         Objects.requireNonNull(host);
         Objects.requireNonNull(classifier);
         var triangles = attempt.ground().mesh().triangles();
@@ -46,9 +48,10 @@ final class MixedProfileWire {
                 RgnMixedProfileRequest.groundMovementCount(input, attempt.groundMovements().size());
                 RgnMixedProfileRequest.volumeMovements(input, writeKeys(wire, attempt.volumeMovements()));
                 RgnMixedProfileRequest.volumeMovementCount(input, attempt.volumeMovements().size());
-                return RgnNative.rgnNavigationProfileOpenMixed(profile, input, MixedPlanner.writeFrame(call, frame),
+                return RgnNative.rgnNavigationProfileOpenMixedWithOrientation(profile, input, MixedPlanner.writeFrame(call, frame),
                     geometry.triangles(call), geometry.triangleCount(), air.variants(call), air.variantCount(),
-                    MixedPlanner.mixedHost(call, lifetime, callbacks, host, classifier), result, report);
+                    MixedPlanner.mixedHost(call, lifetime, callbacks, host, classifier),
+                    OrientedFollowing.writeBinding(call, lifetime, callbacks, following), result, report);
             });
         } catch (SteeringWire.Failure error) {
             throw new PlanningException(new Report(error.status, 0, 0, 0, 0), null);

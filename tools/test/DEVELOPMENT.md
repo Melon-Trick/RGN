@@ -87,6 +87,13 @@ transport. Le nouveau cas rejoue l'adoption d'une pose de planning
 distincte dans Ground et Volume, le refus sans sampler et le quota
 de réparation, la publication séparée du monde courant, puis
 l'échantillonnage en direct d'une phase à pose fixe jusqu'à l'arrivée.
+Pour le plan mixte orienté, cibler `:rgn-java-bindings:testMixedJava`,
+`:rgn-java-bindings:testMixedParityJava`, `:rgn-java-bindings:testSteeringJava`
+et `^rgn[.]java-mixed-(contract|parity-native)$`.
+Le cas orienté vérifie les deux transferts sous translation seule et
+sous deux rotations, les refus de liaison avant la géométrie et
+l'arrivée après fermeture du profil. Le corpus de parité mixte
+existant couvre les phases et les reçus de l'itinéraire de référence.
 
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.

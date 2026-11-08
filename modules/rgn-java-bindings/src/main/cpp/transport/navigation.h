@@ -1851,6 +1851,20 @@ rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfile* profil
                                               const RgnOrientedFollowingHost* following,
                                               RgnPlan** plan,
                                               RgnPlanReport* report);
+/* The classifier uses Volume-local bounds. Following and pose callbacks use
+   the joined plan's world coordinates, including during Volume phases. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile,
+                                             const RgnMixedProfileRequest* input,
+                                             const RgnMixedFrame* frame,
+                                             const RgnTriangle* triangles,
+                                             uint64_t triangleCount,
+                                             const RgnVolumeVariant* variants,
+                                             uint64_t variantCount,
+                                             const RgnMixedHost* host,
+                                             const RgnOrientedFollowingHost* following,
+                                             RgnPlan** plan,
+                                             RgnPlanReport* report);
 /* Snapshot pose and validation belong to request.world. Live callbacks remain
    callable until destruction and must track the published world revision. */
 RGN_JAVA_API RgnStatus

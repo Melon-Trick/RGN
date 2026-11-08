@@ -325,6 +325,15 @@ final class OrientedFollowingContract {
             host.adaptive ? new Avoidance(0, 8, 6) : null);
     }
 
+    static Policy fixedPosePolicy() {
+        var options = options(new Host(false, false, false), 4096);
+        return new Policy(options.common().following(), options.axes(), options.frame(), options.avoidance());
+    }
+
+    static Binding fixedPoseBinding(OrientedFollowing.PoseSampler pose) {
+        return new Binding(FRAME, new Host(false, false, false), pose, 4096);
+    }
+
     private static Request admission(Guide guide) {
         return new Request(new Permissions(guide, new Revision(193, 1), List.of(0L), List.of()),
             new Revision(194, 1), EXECUTION, 4096, 4096, 65_536);

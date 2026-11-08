@@ -4186,9 +4186,9 @@ directes `NavigationProfile.openGroundWithOrientation` et
 Les symboles correspondants et
 `rgnNavigationProfileCreateWithOrientation` étendent l'ABI 3.
 
-Les plans mixtes avec un profil orienté renvoient `UNSUPPORTED` à
-ce stade. Les sessions des planners directs gardent leurs entrées
-orientées et d'évitement.
+Les sessions des planners directs gardent leurs entrées orientées et
+d'évitement. Le [plan mixte orienté](#resolved-oriented-mixed) utilise
+les mêmes réglages et le même binding.
 [Reynolds, séparation du steering et de la locomotion](https://www.red3d.com/cwr/steer/) ·
 [Van den Berg et al., hypothèses de l'évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/) ·
 [Oracle, confinement et propriété FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html).
@@ -4235,4 +4235,32 @@ le refus sans sampler, un quota de réparation insuffisant, la
 publication du monde courant et l'arrivée avec une pose prescrite.
 Le suivi adaptatif aux jonctions et l'évitement sont exercés par
 les cas existants du même périmètre.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
+<a id="resolved-oriented-mixed"></a>
+
+### Suivi orienté du plan mixte
+
+`MixedNavigation.openOriented` et `NavigationProfile.openMixedWithOrientation`
+reçoivent un binding pour le trajet Ground–Volume–Ground. La source
+jointe convertit les propositions Volume avant la préparation. La pose,
+le steering et la preuve physique utilisent donc les coordonnées monde,
+alors que le classificateur reçoit les bornes locales du Volume. La
+pose conserve les identifiants de l'hôte et les transferts gardent leurs
+effets prescrits. Le transport retient un descripteur O(1) par plan.
+
+Un binding par domaine aurait imposé un changement de repère et de
+propriétaire aux transferts. Le binding commun conserve l'autorité du
+plan et les vérifications de repère, de mouvement et de voisinage
+de la composition existante.
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/) ·
+[ROS REP-103, repères et conventions](https://www.ros.org/reps/rep-0103.html) ·
+[Van den Berg et al., évitement réciproque](https://gamma-web.iacs.umd.edu/ORCA/).
+
+Sous Windows, les cas avec translation, rotation de 90° et rotation non cardinale
+vérifient la pose des deux transferts pendant la préparation et après
+admission, jusqu'à l'arrivée observée. Ils exercent le refus avant la
+géométrie pour une liaison absente ou un repère périmé, et la fermeture
+du profil avant la fin du planning. La parité C++ et Java du trajet
+mixte de référence et la suite de steering passent aussi.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
