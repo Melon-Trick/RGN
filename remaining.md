@@ -90,6 +90,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   profils, demandes et sessions partagent le même contrat natif. Suivre
   explicitement la couverture des réglages, quotas, callbacks, diagnostics
   et opérations d'exécution, y compris via les entrées Java directes.
+  L'[audit T168](docs/build.md#binding-contract-coverage) distingue les chemins
+  et écarts réels. Le [raccord recherche/chemin](docs/build.md#java-request-configuration)
+  qualifie les snapshots natifs sous permissions sur Windows/Linux x64 ;
+  les autres blocs et le chaînage général restent ouverts.
   La qualification de chaque chaîne passe par un hôte de test générique
   en C++ et via le binding Java, puis par les adaptateurs de jeu concernés.
   La [première demande Ground T139](docs/build.md#java-robotics-dsl-control)

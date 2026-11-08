@@ -505,6 +505,29 @@ public final class MixedContract {
         return report;
     }
 
+    static void requestProfile() {
+        var request = fixture(4096, 4_000_000, 4);
+        var world = new Host();
+        world.localBounds = request.volume().domain().localBounds();
+        try (var parent = resolve(request);
+             var child =
+                 parent.forRequest(new NavigationRequest(new Revision(203, 1), Optional.empty(),
+                                                         Optional.empty(), OptionalLong.empty()),
+                                   new NavigationRequest.Limits(8192, 128, 4, 64, 4, 0))) {
+            parent.close();
+            try (var plan = chain(child, request)
+                                .open(request.ground().request(), world, world::classify,
+                                      AttemptLimits.from(request.ground().limits()))) {
+                child.close();
+                var report = plan.report();
+                for (int step = 0; step < 128 && report.status() == Status.PLANNING; ++step)
+                    report = plan.advance(64);
+                require(report.status() == Status.READY && report.phases() == MODELS.size(),
+                        "mixed chain uses shared request snapshot after parent closure");
+            }
+        }
+    }
+
     private static MixedNavigation.Request chain(NavigationProfile profile, MixedRequest request) {
         var ground = request.ground();
         var air = request.volume();

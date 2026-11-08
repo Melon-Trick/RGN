@@ -1971,6 +1971,68 @@ typedef struct RgnProfileOrientation {
     RgnOrientedFollowingAxes axes;
     const RgnFollowingAvoidanceSettings* avoidance;
 } RgnProfileOrientation;
+/* Additive profile configuration API. Existing creation functions deny external
+   request overrides. Unknown section bits are invalid; absence inherits and an
+   explicit zero keeps its resource semantics. No physical/model overrides here. */
+enum {
+    rgnProfileRequestSearch = 1,
+    rgnProfileRequestPath = 2
+};
+typedef struct RgnNavigationProfileOptions {
+    const RgnNavigationOptions* navigation;
+    const RgnNavigationRepairSettings* repair;
+    const RgnProfileOrientation* orientation;
+    uint32_t allowedRequestSections, reserved;
+} RgnNavigationProfileOptions;
+typedef struct RgnNavigationRequest {
+    RgnRevision revision, repairRevision;
+    uint32_t sections, reserved;
+    uint64_t searchStates, queueEntries, searchBytes, pathBytes;
+} RgnNavigationRequest;
+/* Only inherited tables are supported: no new movement/following payloads.
+   Navigation key/value/control allocations remain separate from table bytes. */
+typedef struct RgnNavigationResolutionLimits {
+    uint64_t work, maximumStrategyKeyBytes, movementEntries, movementKeyBytes;
+    uint64_t movementDurations, followingCandidates;
+} RgnNavigationResolutionLimits;
+enum {
+    rgnOriginCommon = 0,
+    rgnOriginProfile = 1,
+    rgnOriginRequest = 2
+};
+typedef struct RgnNavigationConfigurationInfo {
+    RgnRevision effective, common, profile, request;
+    uint32_t hasProfile, hasRequest, searchOrigin, pathOrigin;
+    uint64_t searchStates, queueEntries, searchBytes, pathBytes, sharedEntries;
+    uint32_t sharedMovementTable, sharedFollowingTable;
+} RgnNavigationConfigurationInfo;
+typedef struct RgnNavigationRequestReport {
+    RgnStatus status;
+    uint32_t hasRepair;
+    uint64_t work;
+    RgnNavigationConfigurationInfo configuration, repair;
+} RgnNavigationRequestReport;
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileCreateConfigured(const RgnNavigationProfileInput* input,
+                                     const RgnNamedProfileMove* catalogue,
+                                     uint64_t catalogueCount,
+                                     const RgnSteeringKey* selection,
+                                     uint64_t selectionCount,
+                                     const RgnNavigationProfileOptions* options,
+                                     RgnNavigationProfile** profile,
+                                     uint64_t* workUsed);
+/* Borrow parent through resolution only. Owner-thread confined; parent and child
+   close independently. A request-derived child cannot be another request's base.
+   With repair enabled, supply TWO fresh distinct revisions; without it, use a
+   zero repairRevision. One work budget covers both native resolutions. On failure
+   no new handle escapes. With valid output pointers, non-reentrant failures clear
+   report fields other than status/work. Reentrant calls leave outputs untouched. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileResolveRequest(const RgnNavigationProfile* parent,
+                                   const RgnNavigationRequest* request,
+                                   const RgnNavigationResolutionLimits* limits,
+                                   RgnNavigationProfile** profile,
+                                   RgnNavigationRequestReport* report);
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileInput* input,
                                           const RgnNamedProfileMove* catalogue,

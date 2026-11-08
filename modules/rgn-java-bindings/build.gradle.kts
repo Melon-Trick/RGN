@@ -73,6 +73,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnFollowingGuide", "rgnFollowingAdmit", "rgnAvoidanceSnapshotBuild", "rgnAvoidanceSnapshotDestroy",
             "rgnGroundPlan", "rgnGroundPlanChecked",
             "rgnGroundProfileCreate", "rgnGroundProfileOpen", "rgnGroundProfileDestroy",
+            "rgnNavigationProfileCreateConfigured", "rgnNavigationProfileResolveRequest",
             "rgnNavigationProfileCreate", "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
             "rgnNavigationProfileCreateWithRepair",
             "rgnNavigationProfileOpenGroundSessionWithOrientation", "rgnNavigationProfileOpenVolumeSessionWithOrientation",
@@ -141,7 +142,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnGroundProfileInput", "RgnGroundProfileRequest", "RgnNamedGroundMove",
-            "RgnNavigationProfileInput", "RgnGroundProfileSource", "RgnVolumeProfileRequest", "RgnNamedNavigationMove",
+            "RgnNavigationProfileOptions", "RgnNavigationRequest", "RgnNavigationResolutionLimits",
+            "RgnNavigationConfigurationInfo", "RgnNavigationRequestReport", "RgnNavigationProfileInput", "RgnGroundProfileSource", "RgnVolumeProfileRequest", "RgnNamedNavigationMove",
             "RgnNavigationRepairSettings", "RgnSessionRevisions",
             "RgnNamedProfileMove", "RgnProfileOrientation",
             "RgnProfileSessionOrientation", "RgnSnapshotPoseHost",
@@ -178,7 +180,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnValidateSteeringBoundary", "RgnObserveFollowing",
             "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
+        for (name in listOf("ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
+            "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
             "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
@@ -237,7 +240,7 @@ val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContrac
     "rgn/RegionalRepairContract.java", "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
     "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
-    "rgn/DestinationFieldContract.java", "rgn/BindingPackageContract.java")
+    "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java", "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -363,10 +366,12 @@ val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract"
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
 val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRouteContract")
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
+val testProfileRequestJava = bindingTest("testProfileRequestJava", "rgn.ProfileRequestContract")
+bindingTest("testProfileRequestPackage", "rgn.ProfileRequestContract", packaged = true)
 val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.DestinationFieldContract")
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testDimensionJava,
-        testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava)
+        testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava, testProfileRequestJava)
 }

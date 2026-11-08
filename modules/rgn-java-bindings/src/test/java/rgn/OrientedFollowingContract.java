@@ -140,6 +140,28 @@ final class OrientedFollowingContract {
             .from(request.start()).goal(request.goal());
     }
 
+    static void requestProfile(GroundPlanner planner) {
+        var request = GroundContract.request(12, 1024, 4_000_000, 3.25);
+        var host = new Host(false, false, false);
+        try (var parent = groundProfile(request, options(host, 4096));
+             var child =
+                 parent.forRequest(new NavigationRequest(new Revision(203, 1), Optional.empty(),
+                                                         Optional.empty(), OptionalLong.empty()),
+                                   new NavigationRequest.Limits(8192, 128, 4, 64, 4, 128))) {
+            require(child.requestReport().orElseThrow().configuration().sharedFollowingTable(),
+                    "oriented following table remains shared");
+            parent.close();
+            try (var plan = groundChain(planner, child, request)
+                                .openOriented(request.request(), new GroundContract.Host(.5),
+                                              AttemptLimits.from(request.limits()),
+                                              new Binding(FRAME, host, host::sample, 4096))) {
+                child.close();
+                drive(prepare(plan, new Revision(203, 1)), host, request.body(), request.world(),
+                      request.start(), request.goal());
+            }
+        }
+    }
+
     private static void resolvedGround(GroundPlanner planner) {
         var request = GroundContract.request(12, 1024, 4_000_000, 3.25);
         var geometry = new GroundContract.Host(.5);
@@ -282,15 +304,17 @@ final class OrientedFollowingContract {
         }
     }
 
-    private static Admission prepare(Plan plan) {
+    private static Admission prepare(Plan plan) { return prepare(plan, new Revision(199, 1)); }
+
+    private static Admission prepare(Plan plan, Revision configuration) {
         var report = plan.report();
         for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice) {
             report = plan.advance(8);
         }
         require(report.status() == Status.READY && report.phases() >= 2, "profile-oriented guide " + report);
         var admitted = plan.follow(admission(plan.followingGuide().orElseThrow()));
-        require(admitted.policy().orElseThrow().configuration().equals(new Revision(199, 1)),
-            "admission retains the resolved profile revision");
+        require(admitted.policy().orElseThrow().configuration().equals(configuration),
+                "admission retains the resolved profile revision");
         return admitted;
     }
 

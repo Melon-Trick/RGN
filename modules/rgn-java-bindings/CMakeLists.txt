@@ -80,6 +80,13 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(rgn_java_profile_request_contract src/test/c/profile_request_contract.c)
+    target_compile_features(rgn_java_profile_request_contract PRIVATE c_std_11)
+    target_link_libraries(rgn_java_profile_request_contract PRIVATE rgn_java)
+    foreach(category resolution permissions resources lifetime repair)
+        add_test(NAME "rgn.java-profile-request-${category}"
+            COMMAND rgn_java_profile_request_contract "${category}")
+    endforeach()
     add_executable(rgn_java_destination_field_contract src/test/c/destination_field_contract.c)
     target_compile_features(rgn_java_destination_field_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_destination_field_contract PRIVATE rgn_java)

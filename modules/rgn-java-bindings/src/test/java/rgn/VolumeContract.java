@@ -97,6 +97,56 @@ public final class VolumeContract {
             List.of(new VolumeRequest.Move(motion, 100)), settings, limits);
     }
 
+    static void requestProfile() {
+        var request = fixture(1024, 1 << 20, GOAL);
+        var caps = request.limits();
+        var execution = caps.preparation();
+        var move = request.moves().getFirst();
+        var builder =
+            NavigationProfile.profile()
+                .routing(request.settings().strategy())
+                .execution(request.settings().execution())
+                .limits(new NavigationProfile.Limits(
+                    caps.searchStates(), caps.queueEntries(), caps.searchBytes(), caps.pathBytes(),
+                    execution.checkBytes(), execution.sequencePhases(),
+                    execution.sequenceScratchBytes(), execution.sequenceBytes(),
+                    execution.samplingBytes()))
+                .movements(
+                    List.of(new NamedMove("volume", move.movement(),
+                                          OptionalDouble.of(move.maximumControlAcceleration()))),
+                    List.of("volume"));
+        try (var parent = builder.resolve(new Revision(200, 1), new Revision(201, 1),
+                                          new SetupLimits(8192, 4096, 4, 64, 8192, 8192));
+             var child =
+                 parent.forRequest(new NavigationRequest(new Revision(203, 1), Optional.empty(),
+                                                         Optional.empty(), OptionalLong.empty()),
+                                   new NavigationRequest.Limits(8192, 128, 4, 64, 4, 0))) {
+            parent.close();
+            var host = new Host();
+            try (var plan = new VolumeNavigation()
+                                .agent(request.body())
+                                .usingProfile(child)
+                                .in(new VolumeNavigation.World(request.world(), request.domain(),
+                                                               request.gravity()))
+                                .variants(request.variants())
+                                .from(request.start())
+                                .goal(request.goal())
+                                .open(request.request(), host,
+                                      new AttemptLimits(
+                                          execution.work(), execution.inputBytes(),
+                                          caps.volumeTemporaryBytes(), caps.volumeRetainedBytes(),
+                                          caps.volumeCells(), caps.sourceBytes(),
+                                          caps.sourceScratchBytes(), caps.proposalsPerState()))) {
+                child.close();
+                var report = plan.report();
+                for (int step = 0; step < 128 && report.status() == Status.PLANNING; ++step)
+                    report = plan.advance(64);
+                require(report.status() == Status.READY && report.phases() > 0,
+                        "Volume chain uses shared request snapshot after parent closure");
+            }
+        }
+    }
+
     private static void sharedProfile() {
         var request = fixture(1024, 1 << 20, GOAL);
         var configured = request.limits();

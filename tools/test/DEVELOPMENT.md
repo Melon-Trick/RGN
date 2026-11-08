@@ -3046,3 +3046,16 @@ callbacks, validité/ressources et préparation physique des deux gabarits.
 Le cas stationnaire distingue le changement de vitesse d'une arrivée.
 Cibler aussi ^rgn[.]incremental-destination-(routes|resources)$ pour les oracles
 natifs exacts. Les tests de préparation n'appliquent aucune commande.
+
+
+Pour T168, construire `rgn_java_profile_request_contract` et les contrats
+transport Ground/Volume/mixte ; cibler
+`^rgn[.]java-(profile-request-|ground-contract$|volume-contract$|mixed-contract$)`
+dans les arbres Windows/Linux existants. Cinq catégories et trois régressions.
+JVM : `:rgn-java-bindings:testProfileRequestJava` et
+`:rgn-java-bindings:testProfileRequestPackage`, avec FFM régénéré et transport
+recompilé. Le paquet exécute seulement ce lot après son précontrôle. Les helpers
+Volume/mixte/orienté sont appelés sans lancer leurs campagnes entières depuis
+cette tâche. Pour le créateur commun modifié, ajouter les régressions directes
+`testGroundJava`, `testVolumeJava`, `testMixedJava`, `testGroundSessionJava`,
+`testSteeringJava`. Pas de campagne Studio/Paper ni des autres produits.

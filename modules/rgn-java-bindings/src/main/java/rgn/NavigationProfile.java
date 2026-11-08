@@ -6,6 +6,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalDouble;
+import java.util.Optional;
 import rgn.GroundHost.AnchorValidator;
 import rgn.GroundHost.Validator;
 import rgn.GroundPlanner.Plan;
@@ -24,6 +25,8 @@ import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNamedNavigationMove;
 import rgn.internal.ffm.RgnNamedProfileMove;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.ffm.RgnNavigationProfileOptions;
+import rgn.internal.ffm.RgnNavigationRequestReport;
 import rgn.internal.ffm.RgnSteeringKey;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -96,8 +99,15 @@ public final class NavigationProfile implements AutoCloseable {
     private final long setupWork;
     private final long changedStates;
     private MemorySegment handle;
+    private final Optional<NavigationRequest.Report> requestReport;
 
     private NavigationProfile(MemorySegment handle, long setupWork, long changedStates) {
+        this(handle, setupWork, changedStates, Optional.empty());
+    }
+
+    private NavigationProfile(MemorySegment handle, long setupWork, long changedStates,
+                              Optional<NavigationRequest.Report> requestReport) {
+        this.requestReport = requestReport;
         this.handle = handle;
         this.setupWork = setupWork;
         this.changedStates = changedStates;
@@ -117,6 +127,7 @@ public final class NavigationProfile implements AutoCloseable {
         private PathFollowing.Settings following;
         private OrientedFollowing.Policy orientation;
         private RepairSettings repair;
+        private NavigationRequest.Policy requestPolicy = new NavigationRequest.Policy(false, false);
 
         private Builder() {}
 
@@ -165,6 +176,11 @@ public final class NavigationProfile implements AutoCloseable {
             return this;
         }
 
+        public Builder requestPolicy(NavigationRequest.Policy value) {
+            requestPolicy = Objects.requireNonNull(value);
+            return this;
+        }
+
         /** Resolve after loading the RGN native library through a planner. */
         public NavigationProfile resolve(Revision profile, Revision catalogueRevision, SetupLimits setup) {
             if (catalogue == null || strategy == null || execution == null || limits == null) {
@@ -184,22 +200,16 @@ public final class NavigationProfile implements AutoCloseable {
         try (var call = Arena.ofConfined()) {
             var wire = new SteeringWire(call, setup.inputBytes(), Long.MAX_VALUE);
             boolean oriented = builder.orientation != null;
-            var entries = oriented ? RgnNamedProfileMove.allocateArray(entryCount, wire)
-                : RgnNamedNavigationMove.allocateArray(entryCount, wire);
+            var entries = RgnNamedProfileMove.allocateArray(entryCount, wire);
             var keys = RgnSteeringKey.allocateArray(selectedCount, wire);
             for (int index = 0; index < entryCount; ++index) {
                 var entry = builder.catalogue.get(index);
-                MemorySegment target;
-                if (oriented) {
-                    var named = RgnNamedProfileMove.asSlice(entries, index);
-                    RgnNamedProfileMove.poseFromWorld(named, entry.poseFromWorld() ? 1 : 0);
-                    target = RgnNamedProfileMove.entry(named);
-                } else {
-                    if (entry.poseFromWorld()) {
-                        throw failure(Status.UNSUPPORTED, 0);
-                    }
-                    target = RgnNamedNavigationMove.asSlice(entries, index);
+                if (entry.poseFromWorld() && !oriented) {
+                    throw failure(Status.UNSUPPORTED, 0);
                 }
+                var named = RgnNamedProfileMove.asSlice(entries, index);
+                RgnNamedProfileMove.poseFromWorld(named, entry.poseFromWorld() ? 1 : 0);
+                var target = RgnNamedProfileMove.entry(named);
                 wire.writeProfileKey(RgnNamedNavigationMove.key(target), entry.key());
                 GroundWire.write(RgnNamedNavigationMove.movement(target), entry.movement());
                 if (entry.maximumControlAcceleration().isPresent()) {
@@ -215,20 +225,27 @@ public final class NavigationProfile implements AutoCloseable {
             var result = call.allocate(ADDRESS);
             var work = call.allocate(JAVA_LONG);
             var repair = builder.repair;
-            int code;
+            var options = RgnNavigationProfileOptions.allocate(call);
             if (oriented) {
                 var policy = OrientedFollowing.writeProfile(call, builder.orientation, builder.smoothing);
-                code = RgnNative.rgnNavigationProfileCreateWithOrientation(input, entries, entryCount, keys,
-                    selectedCount, policy.common(),
-                    repair == null ? MemorySegment.NULL : NavigationProfileWire.repair(call, repair),
-                    policy.orientation(), result, work);
+                RgnNavigationProfileOptions.navigation(options, policy.common());
+                RgnNavigationProfileOptions.orientation(options, policy.orientation());
             } else {
-                var options = NavigationOptions.write(call, new NavigationOptions(builder.smoothing, builder.following));
-                code = repair == null
-                    ? RgnNative.rgnNavigationProfileCreate(input, entries, entryCount, keys, selectedCount, options, result, work)
-                    : RgnNative.rgnNavigationProfileCreateWithRepair(input, entries, entryCount, keys, selectedCount,
-                        options, NavigationProfileWire.repair(call, repair), result, work);
+                RgnNavigationProfileOptions.navigation(
+                    options,
+                    NavigationOptions.write(
+                        call, new NavigationOptions(builder.smoothing, builder.following)));
             }
+            if (repair != null) {
+                RgnNavigationProfileOptions.repair(options,
+                                                   NavigationProfileWire.repair(call, repair));
+            }
+            int allowed =
+                (builder.requestPolicy.search() ? RgnNative.rgnProfileRequestSearch() : 0) |
+                (builder.requestPolicy.path() ? RgnNative.rgnProfileRequestPath() : 0);
+            RgnNavigationProfileOptions.allowedRequestSections(options, allowed);
+            int code = RgnNative.rgnNavigationProfileCreateConfigured(
+                input, entries, entryCount, keys, selectedCount, options, result, work);
             var status = Status.fromWire(code);
             if (status != Status.READY) {
                 throw failure(status, work.get(JAVA_LONG, 0));
@@ -247,6 +264,39 @@ public final class NavigationProfile implements AutoCloseable {
             throw failure(error.status, 0);
         }
     }
+
+    /** Resolve an independent request snapshot through the native typed resolver.
+     * A request-derived snapshot cannot be used as another request's base. */
+    public NavigationProfile forRequest(NavigationRequest request,
+                                        NavigationRequest.Limits limits) {
+        requireOpen();
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(limits);
+        try (var call = Arena.ofConfined()) {
+            var output = call.allocate(ADDRESS);
+            var report = RgnNavigationRequestReport.allocate(call);
+            var status = Status.fromWire(RgnNative.rgnNavigationProfileResolveRequest(
+                handle, NavigationRequestWire.request(call, request),
+                NavigationRequestWire.limits(call, limits), output, report));
+            if (status != Status.READY) {
+                throw failure(status, RgnNavigationRequestReport.work(report));
+            }
+            var child = output.get(ADDRESS, 0);
+            if (child.equals(MemorySegment.NULL)) {
+                throw new LinkageError("RGN returned no request configuration handle");
+            }
+            try {
+                var resolved = NavigationRequestWire.report(report);
+                return new NavigationProfile(child, resolved.work(), changedStates,
+                                             Optional.of(resolved));
+            } catch (Throwable error) {
+                RgnNative.rgnNavigationProfileDestroy(child);
+                throw error;
+            }
+        }
+    }
+
+    public Optional<NavigationRequest.Report> requestReport() { return requestReport; }
 
     /** Plan with the immutable snapshot and admit later against the live validator. */
     public GroundSession openGroundSession(Attempt attempt, GroundSource source, AttemptLimits limits,
