@@ -382,6 +382,50 @@ static void continuation(void) {
                     == rgnReady
                 && active.work == work,
             "early renewal spends no execution work");
+    RgnRegionalStopped stopped;
+    const RgnRegionalStoppedInput departure = {.previous = current, .observation = initial};
+    Detail unused = {0};
+    RgnRegionalPlanReport refused;
+    RgnPlan* resumed = NULL;
+    require(rgnRegionalExecutionStopped(current, &stopped) == rgnAbsent
+                && rgnRegionalRouteRefineFromStop(
+                       NULL, &physical, load, &unused, world, &departure, &resumed, &refused)
+                       == rgnAuthorityUnresolved
+                && !resumed && !unused.calls,
+            "a plan without a confirmed stop cannot load a regional departure");
+    require(rgnExecutionPropose(current, &initial, .25, &command, &active) == rgnReady
+                && command.kind == rgnCommandBegin && command.sequence,
+            "begin before observing a release");
+    RgnObservation observed = initial;
+    observed.owner = execution;
+    observed.hasOwner = 1;
+    ++observed.version;
+    RgnExecutionReceipt receipt = {.observation = observed,
+                                   .execution = execution,
+                                   .sequence = command.sequence,
+                                   .disposition = rgnReceiptApplied,
+                                   .hasObservation = 1,
+                                   .regionalRevision = command.regionalRevision};
+    require(rgnExecutionAcknowledge(current, &receipt, &active) == rgnReady
+                && active.phase == rgnExecActive
+                && rgnExecutionInterrupt(current, &active) == rgnReady
+                && rgnExecutionPropose(current, &observed, .25, &command, &active) == rgnReady
+                && command.kind == rgnCommandInterrupt && command.sequence
+                && rgnRegionalExecutionStopped(current, &stopped) == rgnAbsent,
+            "a pending interruption does not prove a stop");
+    observed.owner = (RgnRevision){0};
+    observed.hasOwner = 0;
+    ++observed.version;
+    receipt.observation = observed;
+    receipt.sequence = command.sequence;
+    receipt.regionalRevision = command.regionalRevision;
+    require(rgnExecutionAcknowledge(current, &receipt, &active) == rgnReady
+                && active.phase == rgnExecInterrupted
+                && rgnRegionalExecutionStopped(current, &stopped) == rgnReady
+                && stopped.observation.version == observed.version && stopped.topologyIdentity == 3
+                && stopped.destination == regions - 1 && !stopped.observation.hasOwner
+                && rgnRegionalExecutionResidentBytes(current, &retained) == rgnReady && !retained,
+            "the observed stop keeps its destination after releasing both windows");
     require(rgnPlanDestroy(current) == rgnReady && rgnRegionalWorldDestroy(world) == rgnReady,
             "world releases after all plans and their windows");
 }

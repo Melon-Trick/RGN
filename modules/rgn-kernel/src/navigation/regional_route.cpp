@@ -12,6 +12,13 @@ namespace rgn {
 namespace {
 using Status = SearchSourceStatus;
 
+struct Leave {
+    bool& busy;
+    ~Leave() {
+        busy = false;
+    }
+};
+
 auto key(const RegionalRouteEdge& edge) noexcept {
     return std::tuple{edge.from.value, edge.target.value, edge.action.value};
 }
@@ -226,6 +233,88 @@ std::unique_ptr<NavigationPlan> RegionalRouteRefinement::takePlan() noexcept {
     return report().phase == NavigationPhase::ready ? std::move(build_.plan) : nullptr;
 }
 
+NavigationProblem NavigationBuilder::checkRegionalStop(const RegionalStopOrigin& departure,
+                                                       SourceRevision worldRevision,
+                                                       WorkBudget& work,
+                                                       RegionalDeparture& accepted) const noexcept {
+    const auto stopped = departure.previous.stopped();
+    if (!stopped || !body_ || stopped->body.value != body_->value)
+        return {NavigationIssue::invalidInput};
+    if (!navigation_detail::confirmsStoppedDeparture(
+            *stopped, departure.observation, departure.connector.has_value())
+        || departure.observation.source != worldRevision)
+        return sourceProblem(Status::stale);
+    if (departure.connector) {
+        const auto& connector = *departure.connector;
+        if (!connector.model || !connector.model.use_count())
+            return {NavigationIssue::invalidInput};
+        if (!std::isfinite(connector.duration) || connector.duration <= 0)
+            return {NavigationIssue::invalidInput,
+                    Status::ready,
+                    SearchCreationStatus::ready,
+                    MovementStatus::invalidInput};
+    }
+    if (!work.consume(1))
+        return {NavigationIssue::workLimit};
+    // Copy O(1) observation data and one model reference before any callback.
+    accepted = {departure.observation,
+                departure.previous.executionRevision(),
+                departure.connector ? departure.connector->model : nullptr,
+                departure.connector ? departure.connector->duration : 0};
+    return {};
+}
+
+NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provider,
+                                                 const RegionalMovementRequest& request,
+                                                 std::size_t maximumLoadBytes,
+                                                 WorkBudget& work,
+                                                 std::pmr::memory_resource& memory,
+                                                 RegionalMovementStatistics& statistics,
+                                                 const RegionalStopOrigin* departure) const {
+    statistics = {};
+    if (busy_) {
+        fault_ = true;
+        return {{NavigationIssue::invalidInput}, {}};
+    }
+    if (fault_ || !body_ || request.body.value != body_->value || !world_)
+        return {{NavigationIssue::invalidInput}, {}};
+    if (!configuration_ || !search_ || ground_ || volume_ || source_ || movementsSelected_)
+        return {{NavigationIssue::invalidSettings}, {}};
+    if (configuration_->hasMovements())
+        return {{NavigationIssue::unsupported}, {}};
+    const auto worldRevision = world_->revision();
+    RegionalDeparture accepted{};
+    if (departure) {
+        const auto problem = checkRegionalStop(*departure, worldRevision, work, accepted);
+        if (problem.issue != NavigationIssue::none)
+            return {problem, {}};
+    }
+    auto loaded = [&] {
+        busy_ = true;
+        const Leave leave{busy_};
+        return RegionalMovementWindow::build(provider, request, maximumLoadBytes, work, memory);
+    }();
+    statistics = loaded.statistics;
+    statistics.residentBytes = 0;
+    if (fault_)
+        return {{NavigationIssue::invalidInput}, {}};
+    if (world_->revision() != worldRevision)
+        return {sourceProblem(Status::stale), {}};
+    if (!loaded.window)
+        return {sourceProblem(loaded.status), {}};
+    const auto endpoints = loaded.window->endpoints().request;
+    auto built = buildStatic(endpoints.initial,
+                             endpoints.terminal,
+                             request.revision,
+                             work,
+                             memory,
+                             std::move(loaded.window),
+                             departure ? &accepted : nullptr);
+    if (built.plan)
+        statistics.residentBytes = loaded.statistics.residentBytes;
+    return built;
+}
+
 RegionalRouteRefinement
 NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                                   const SearchReport& search,
@@ -254,44 +343,21 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
         return failure({NavigationIssue::unsupported});
     std::optional<RegionalDeparture> acceptedDeparture;
     if (departure) {
-        const auto stopped = departure->previous.stopped();
-        if (!stopped || index != 0 || path.empty() || path.front().state != departure->anchor
-            || path.back().state != departure->destination || stopped->body.value != body_->value)
+        if (index != 0 || path.empty() || path.front().state != departure->anchor
+            || path.back().state != departure->destination)
             return failure({NavigationIssue::invalidInput});
-        if (!navigation_detail::confirmsStoppedDeparture(
-                *stopped, departure->observation, departure->connector.has_value())
-            || departure->observation.source != repair.worldRevision_)
-            return failure(sourceProblem(Status::stale));
-        if (departure->connector) {
-            const auto& connector = *departure->connector;
-            if (!connector.model || !connector.model.use_count())
-                return failure({NavigationIssue::invalidInput});
-            if (!std::isfinite(connector.duration) || connector.duration <= 0)
-                return failure({NavigationIssue::invalidInput,
-                                Status::ready,
-                                SearchCreationStatus::ready,
-                                MovementStatus::invalidInput});
-        }
-        if (!repair.work_.consume(1))
-            return failure({NavigationIssue::workLimit});
-        // O(1) staged values and one shared model reference. Provider callbacks
-        // cannot replace the accepted observation or the old execution identity.
-        acceptedDeparture =
-            RegionalDeparture{departure->observation,
-                              departure->previous.executionRevision(),
-                              departure->connector ? departure->connector->model : nullptr,
-                              departure->connector ? departure->connector->duration : 0};
+        const RegionalStopOrigin origin{
+            departure->previous, departure->observation, departure->connector};
+        const auto problem = checkRegionalStop(
+            origin, repair.worldRevision_, repair.work_, acceptedDeparture.emplace());
+        if (problem.issue != NavigationIssue::none)
+            return failure(problem);
     }
 
     std::optional<RegionalMovementWindow> window;
     {
         busy_ = true;
-        struct Leave {
-            bool& busy;
-            ~Leave() {
-                busy = false;
-            }
-        } leave{busy_};
+        const Leave leave{busy_};
         const auto step = resolveRegionalStep(repair,
                                               search,
                                               path,

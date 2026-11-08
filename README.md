@@ -162,7 +162,9 @@ Le [banc régional natif](docs/kernel.md#regional-route-scale) exécute jusqu'à
 recherche le guide et raffine chaque pas à la demande, depuis une déclaration
 ou [les providers Ground et Volume](docs/build.md#java-regional-geometry). Il
 [enchaîne plusieurs fenêtres](docs/build.md#java-regional-continuation)
-sous la même autorité jusqu'à l'arrivée observée. Le [parcours coordonné Studio](docs/studio.md#studio-regional-native-course)
+sous la même autorité jusqu'à l'arrivée observée. Il peut aussi
+[repartir d'un arrêt confirmé](docs/build.md#java-regional-restart) vers le
+but initial. Le [parcours coordonné Studio](docs/studio.md#studio-regional-native-course)
 enchaîne deux à huit passages Volume avec un détail partagé entre deux corps.
 Le [parcours Ground](docs/studio.md#studio-regional-ground-course) exerce
 les mêmes longueurs avec des appuis continus et des rasters chargés à la demande.

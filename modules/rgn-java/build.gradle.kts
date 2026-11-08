@@ -66,6 +66,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnRegionalRouteRefineGeometry",
             "rgnRegionalExecutionStage", "rgnRegionalExecutionResidentBytes",
             "rgnRegionalExecutionFrontier", "rgnRegionalExecutionProposeContinuation",
+            "rgnRegionalExecutionStopped", "rgnRegionalRouteRefineFromStop", "rgnRegionalRouteRefineGeometryFromStop",
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
@@ -79,6 +80,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnSampledNode", "RgnSampledEdge",
             "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnRegionalExecutionFrontier",
+            "RgnRegionalStopped", "RgnRegionalStoppedInput",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
             "RgnGroupStartInput", "RgnGroupStartReport", "RgnGroupStopMember", "RgnAvoidanceTrace",
             "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
@@ -124,7 +126,7 @@ sourceSets.main {
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/SampledSearchContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
-    "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java",
+    "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)

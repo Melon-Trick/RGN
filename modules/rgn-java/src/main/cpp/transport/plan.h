@@ -9,6 +9,10 @@
 #include <vector>
 
 namespace rgn_java {
+struct RegionalDestination {
+    uint64_t topologyIdentity, state;
+    bool operator==(const RegionalDestination&) const noexcept = default;
+};
 class HostWorld final : public rgn::GroundStateSampler, public rgn::MovementWorld {
 public:
     HostWorld(RgnGroundHost host, RgnRevision revision, RgnVec3 gravity) noexcept;
@@ -144,6 +148,7 @@ struct RgnPlan {
     std::unique_ptr<rgn::MovementSequence> declared;
     std::optional<rgn::MovementExecution> execution;
     std::unique_ptr<rgn_java::IncrementalPlan> incremental;
+    std::optional<rgn_java::RegionalDestination> regionalDestination;
 
     const rgn::MovementSequence* prepared() const noexcept;
     rgn_java::HostWorld& world() noexcept {

@@ -38,20 +38,21 @@ import rgn.RegionalRoute.Port;
 import rgn.RegionalRoute.PortLookup;
 
 public final class RegionalRouteContract {
-    private static final int REGIONS = 12;
+    static final int REGIONS = 12;
     private static final long FIRST_ACTION = 90;
     private static final Revision TOPOLOGY = new Revision(3, 1);
     private static final Revision WINDOW = new Revision(50, 1);
-    private static final Revision WORLD = new Revision(49, 1);
-    private static final Vec3 REST = new Vec3(0, 0, 0);
+    static final Revision WORLD = new Revision(49, 1);
+    static final Vec3 REST = new Vec3(0, 0, 0);
 
-    private enum DetailKind { DECLARED, GROUND, VOLUME }
+    enum DetailKind { DECLARED, GROUND, VOLUME }
     private enum RenewalCase { SMALL, LARGE, STALE, REVOKED }
 
-    private static final class Host implements RegionalRoute.Host {
+    static final class Host implements RegionalRoute.Host {
         private final boolean blocked;
         private final boolean missingPort;
         private final long arrival;
+        private final long goal;
         private int anchorCalls;
         private int portCalls;
 
@@ -63,15 +64,20 @@ public final class RegionalRouteContract {
             this(blocked, missingPort, physical ? 1 : 2);
         }
 
-        private Host(boolean blocked, boolean missingPort, long arrival) {
+        Host(boolean blocked, boolean missingPort, long arrival) {
+            this(blocked, missingPort, arrival, REGIONS - 1);
+        }
+
+        Host(boolean blocked, boolean missingPort, long arrival, long goal) {
             this.blocked = blocked;
             this.missingPort = missingPort;
             this.arrival = arrival;
+            this.goal = goal;
         }
 
         @Override
         public Evaluation evaluate(long state, long availableWork) {
-            return new Evaluation(Status.READY, REGIONS - 1 - state, 1);
+            return new Evaluation(Status.READY, Math.max(0, goal - state), 1);
         }
 
         @Override
@@ -107,12 +113,12 @@ public final class RegionalRouteContract {
         }
     }
 
-    private static Input input(Strategy strategy, boolean complete, long edgeCapacity) {
+    static Input input(Strategy strategy, boolean complete, long edgeCapacity) {
         return new Input(TOPOLOGY, 0, REGIONS - 1, 4, strategy, complete,
             new Limits(4096, 32, 32, 1 << 18, edgeCapacity, 128, 4096));
     }
 
-    private static RegionalRoute.Report finish(RegionalRoute route) {
+    static RegionalRoute.Report finish(RegionalRoute route) {
         for (int step = 0; step < 32 && route.report().status() == Status.PLANNING; step++) {
             route.advance(1);
         }
@@ -178,19 +184,19 @@ public final class RegionalRouteContract {
                 4096, 4096, 8, 65536, 65536, 4096));
     }
 
-    private static RegionalRefinement geometryInput(Revision window, long loadBytes) {
+    static RegionalRefinement geometryInput(Revision window, long loadBytes) {
         return new RegionalRefinement(WORLD, window, REST,
             new RegionalRefinement.Settings(Strategy.A_STAR, .001, .001, .001, .25),
             new RegionalRefinement.Limits(1000000, 0, 4096, loadBytes, 2048, 2048, 1 << 21,
                 4096, 4096, 8, 65536, 65536, 4096));
     }
 
-    private static State tileState(double x, DetailKind kind) {
+    static State tileState(double x, DetailKind kind) {
         return new State(new Vec3(x, .5, .5), REST,
             kind == DetailKind.GROUND ? OptionalLong.of(7) : OptionalLong.empty(), 0);
     }
 
-    private static RegionalGeometry.Load nativeRegion(Revision revision, DetailKind kind) {
+    static RegionalGeometry.Load nativeRegion(Revision revision, DetailKind kind) {
         double x = 2 * (revision.identity() - 100);
         boolean ground = kind == DetailKind.GROUND;
         var move = new Move(new Revision(ground ? 80 : 81, 1), 2, 4, 4, 2, 2, 2, 1, 0, 0,
@@ -223,7 +229,7 @@ public final class RegionalRouteContract {
         return new RegionalGeometry.Load(Status.READY, region, 1);
     }
 
-    private static GroundPlanner.Report prepare(Plan plan) {
+    static GroundPlanner.Report prepare(Plan plan) {
         for (int i = 0; i < 32 && plan.report().status() == Status.PLANNING; ++i) {
             plan.advance(1);
         }
@@ -573,6 +579,7 @@ public final class RegionalRouteContract {
         regionalRenewal(library, DetailKind.VOLUME, RenewalCase.LARGE);
         regionalRenewal(library, DetailKind.GROUND, RenewalCase.STALE);
         regionalRenewal(library, DetailKind.VOLUME, RenewalCase.REVOKED);
-        System.out.println("Regional Java: rolling transfers, renewed Ground and Volume permits, and observed stops");
+        RegionalRestartContract.run(library);
+        System.out.println("Regional Java: rolling transfers, renewal, observed stops and departures toward the original goal");
     }
 }

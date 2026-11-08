@@ -37,6 +37,17 @@ physique déjà prévu par le noyau.
 [Koenig et Likhachev, recalcul depuis le départ courant](https://publications.ri.cmu.edu/d-lite) ·
 [OMPL, validation du raccord](https://ompl.kavrakilab.org/stateValidation.html).
 
+### P02 — Partager la validation native avec les guides du binding
+
+Un plan régional retient le propriétaire de topologie et l'identifiant
+du but, sans copie du guide. Le nouveau guide doit porter le même but
+et le même corps. L'arrêt est lu depuis l'autorité précédente, qui reste
+empruntée le temps de créer le plan. Le builder valide l'observation avant
+le chargement, puis réutilise le raccord physique et les gardes d'admission
+du chemin natif. Le binding choisit le fournisseur, conserve ses grants
+explicites et réutilise les deux transports de détail. Une nouvelle
+recherche implicite doublerait le travail de recherche. Voir les sources de P01.
+
 ### Critères de fin
 
 1. C et Java peuvent lire le reçu d'arrêt confirmé et raffiner un nouveau
@@ -52,6 +63,6 @@ physique déjà prévu par le noyau.
 
 ### Prochaine action
 
-Tracer `RegionalStoppedDeparture`, le raffinement depuis l'arrêt et le
-propriétaire de destination actuel. Identifier comment partager cette
-préparation avec le binding régional sans dupliquer les contrôles du noyau.
+Les quatre critères sont vérifiés dans le
+[contrat de départ régional](docs/build.md#java-regional-restart).
+Commiter et passer au recalcul explicite après échec d'un port.

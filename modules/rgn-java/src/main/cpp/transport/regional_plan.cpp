@@ -194,6 +194,7 @@ RgnStatus refine(RgnRegionalRoute* route,
                  void* loadUser,
                  const RgnGroundHost* host,
                  RgnRegionalWorld* world,
+                 const RgnRegionalStoppedInput* stoppedInput,
                  RgnPlan** output,
                  RgnRegionalPlanReport* report) {
     if (CallGuard::busy())
@@ -205,6 +206,18 @@ RgnStatus refine(RgnRegionalRoute* route,
     if (!input || (!load && !nativeLoad) || (!world && (!host || !host->validate))
         || input->reserved)
         return report->plan.status = rgnInvalid;
+    if (stoppedInput) {
+        if (const auto status = access(stoppedInput->previous); status != rgnReady)
+            return report->plan.status = status;
+        const auto& previous = *stoppedInput->previous;
+        if (!previous.regionalDestination || !valid(stoppedInput->observation))
+            return report->plan.status = rgnInvalid;
+        const auto stopped = previous.execution ? previous.execution->stopped() : std::nullopt;
+        if (!stopped)
+            return report->plan.status = rgnAuthorityUnresolved;
+        if (stopped->body.value != stoppedInput->observation.body)
+            return report->plan.status = rgnInvalid;
+    }
     if (world) {
         if (world->owner != std::this_thread::get_id())
             return report->plan.status = rgnWrongThread;
@@ -220,16 +233,37 @@ RgnStatus refine(RgnRegionalRoute* route,
     if (strategy.empty())
         return report->plan.status = rgnInvalid;
     std::optional<RegionalMovementRequest> request;
-    const auto resolved = regionalRequest(
-        route, index, &input->window, input->maximumLookupBytes, request, report->route);
+    RegionalDestination destination{};
+    const auto resolved = regionalRequest(route,
+                                          index,
+                                          &input->window,
+                                          input->maximumLookupBytes,
+                                          request,
+                                          report->route,
+                                          &destination);
     if (resolved != rgnReady || !request)
         return report->plan.status = resolved == rgnReady ? rgnNativeFailure : resolved;
     physical.body = request->body.value;
     if (!validSequenceInput(physical))
         return report->plan.status = rgnInvalid;
+    if (stoppedInput && destination != *stoppedInput->previous->regionalDestination)
+        return report->plan.status = rgnInvalid;
     report->finalStep = report->route.pathSteps <= 1 || index == report->route.pathSteps - 2;
     const CallGuard call;
     try {
+        std::optional<RegionalStopOrigin> departure;
+        if (stoppedInput) {
+            std::optional<RegionalStopConnector> connector;
+            if (stoppedInput->connector) {
+                const auto model = makeModel(*stoppedInput->connector);
+                if (!model.model)
+                    return report->plan.status = wire(model.status);
+                connector.emplace(model.model, stoppedInput->connector->duration);
+            }
+            departure.emplace(*stoppedInput->previous->execution,
+                              observation(stoppedInput->observation),
+                              std::move(connector));
+        }
         auto plan = world ? std::make_unique<RgnPlan>(world->adapter, physical)
                           : std::make_unique<RgnPlan>(*host, physical);
         auto& memory = *std::pmr::new_delete_resource();
@@ -238,26 +272,33 @@ RgnStatus refine(RgnRegionalRoute* route,
         auto resolvedConfig = configuration(settings, input->window);
         if (!resolvedConfig.configuration)
             return planReport(report->plan, *plan, rgnInvalid);
+        plan->regionalDestination = destination;
+        NavigationBuilder builder;
+        builder.body(request->body, plan->world())
+            .configuration(*resolvedConfig.configuration)
+            .search(search);
+        const auto* origin = departure ? &*departure : nullptr;
         LocalProvider provider(load, loadUser, input->maximumTransferBytes, request->body);
-        auto loaded = nativeLoad
-                          ? buildNativeRegionalWindow(nativeLoad,
-                                                      loadUser,
-                                                      *request,
-                                                      input->maximumTransferBytes,
-                                                      input->maximumLoadBytes,
-                                                      plan->work,
-                                                      memory)
-                          : RegionalMovementWindow::build(
-                                provider, *request, input->maximumLoadBytes, plan->work, memory);
-        report->detailResidentBytes = loaded.statistics.residentBytes;
-        report->detailPeakBytes = loaded.statistics.peakBytes;
-        if (!loaded.window)
-            return planReport(report->plan, *plan, wire(loaded.status));
-        auto built = NavigationBuilder()
-                         .body(request->body, plan->world())
-                         .configuration(*resolvedConfig.configuration)
-                         .search(search)
-                         .buildRegional(std::move(*loaded.window), plan->work, memory);
+        RegionalMovementStatistics statistics{};
+        auto built = nativeLoad ? buildNativeRegionalPlan(builder,
+                                                          nativeLoad,
+                                                          loadUser,
+                                                          *request,
+                                                          input->maximumTransferBytes,
+                                                          input->maximumLoadBytes,
+                                                          plan->work,
+                                                          memory,
+                                                          statistics,
+                                                          origin)
+                                : builder.buildRegional(provider,
+                                                        *request,
+                                                        input->maximumLoadBytes,
+                                                        plan->work,
+                                                        memory,
+                                                        statistics,
+                                                        origin);
+        report->detailResidentBytes = statistics.residentBytes;
+        report->detailPeakBytes = statistics.peakBytes;
         if (!built.plan)
             return planReport(report->plan, *plan, wire(built.problem));
         plan->plan = std::move(built.plan);
@@ -281,7 +322,8 @@ RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
                                  const RgnGroundHost* host,
                                  RgnPlan** output,
                                  RgnRegionalPlanReport* report) {
-    return refine(route, index, input, load, nullptr, loadUser, host, nullptr, output, report);
+    return refine(
+        route, index, input, load, nullptr, loadUser, host, nullptr, nullptr, output, report);
 }
 
 RgnStatus rgnRegionalRouteRefineInWorld(RgnRegionalRoute* route,
@@ -292,7 +334,8 @@ RgnStatus rgnRegionalRouteRefineInWorld(RgnRegionalRoute* route,
                                         RgnRegionalWorld* world,
                                         RgnPlan** output,
                                         RgnRegionalPlanReport* report) {
-    return refine(route, index, input, load, nullptr, loadUser, nullptr, world, output, report);
+    return refine(
+        route, index, input, load, nullptr, loadUser, nullptr, world, nullptr, output, report);
 }
 
 RgnStatus rgnRegionalRouteRefineGeometry(RgnRegionalRoute* route,
@@ -303,7 +346,36 @@ RgnStatus rgnRegionalRouteRefineGeometry(RgnRegionalRoute* route,
                                          RgnRegionalWorld* world,
                                          RgnPlan** output,
                                          RgnRegionalPlanReport* report) {
-    return refine(route, index, input, nullptr, load, loadUser, nullptr, world, output, report);
+    return refine(
+        route, index, input, nullptr, load, loadUser, nullptr, world, nullptr, output, report);
+}
+
+RgnStatus rgnRegionalRouteRefineFromStop(RgnRegionalRoute* route,
+                                         const RgnRegionalPlanInput* input,
+                                         RgnRegionalLoad load,
+                                         void* loadUser,
+                                         RgnRegionalWorld* world,
+                                         const RgnRegionalStoppedInput* departure,
+                                         RgnPlan** output,
+                                         RgnRegionalPlanReport* report) {
+    if (!departure)
+        return rgnInvalid;
+    return refine(
+        route, 0, input, load, nullptr, loadUser, nullptr, world, departure, output, report);
+}
+
+RgnStatus rgnRegionalRouteRefineGeometryFromStop(RgnRegionalRoute* route,
+                                                 const RgnRegionalPlanInput* input,
+                                                 RgnRegionalNativeLoad load,
+                                                 void* loadUser,
+                                                 RgnRegionalWorld* world,
+                                                 const RgnRegionalStoppedInput* departure,
+                                                 RgnPlan** output,
+                                                 RgnRegionalPlanReport* report) {
+    if (!departure)
+        return rgnInvalid;
+    return refine(
+        route, 0, input, nullptr, load, loadUser, nullptr, world, departure, output, report);
 }
 
 RgnStatus rgnRegionalWorldCreate(const RgnRevision* source,

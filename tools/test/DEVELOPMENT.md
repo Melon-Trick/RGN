@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour le départ régional après arrêt T117, cibler `:rgn-java:testNative`,
+`:rgn-java:testRegionalRouteJava` et les sept contrats natifs
+`^rgn[.]native-regional-(restart-|availability-)` sous Windows et Linux.
+Rejouer le contrat régional depuis le paquet Windows. Exercer le reçu
+incertain, le corps et le but incompatibles, le départ canonique et
+le raccord hors ancre dans un monde édité. Vérifier la collision du
+raccord, la fraîcheur de la première commande et le reçu final.
+
 Pour le renouvellement régional T116, cibler `:rgn-java:testNative`,
 `:rgn-java:testRegionalRouteJava` et les sept contrats natifs
 `^rgn[.]native-regional-(renew-|moving-)` sous Windows et Linux.

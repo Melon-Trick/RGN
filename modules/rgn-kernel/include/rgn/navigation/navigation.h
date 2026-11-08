@@ -12,6 +12,7 @@ class RegionalRouteRepair;
 class RegionalRouteRefinement;
 struct RegionalRefinementLimits;
 struct RegionalStoppedDeparture;
+struct RegionalStopOrigin;
 
 enum class NavigationPhase {
     planning,
@@ -405,6 +406,15 @@ public:
     // The regional lease moves with admission to MovementExecution.
     NavigationBuild
     buildRegional(RegionalMovementWindow, WorkBudget&, std::pmr::memory_resource&) const;
+    // Load an already resolved step. A stopped origin is checked before
+    // acquiring any region. The caller owns the abstract guide and its goal.
+    NavigationBuild buildRegional(RegionalMovementProvider&,
+                                  const RegionalMovementRequest&,
+                                  std::size_t maximumLoadBytes,
+                                  WorkBudget&,
+                                  std::pmr::memory_resource&,
+                                  RegionalMovementStatistics&,
+                                  const RegionalStopOrigin* = nullptr) const;
     // Resolve and load one selected step, then build the existing physical
     // plan. Use the same body/world and cumulative grant as the repair view.
     // With a stopped departure, index must be zero. The first plan binds a
@@ -453,6 +463,10 @@ private:
         std::shared_ptr<const MovementModel> connectorModel;
         double connectorDuration{};
     };
+    NavigationProblem checkRegionalStop(const RegionalStopOrigin&,
+                                        SourceRevision worldRevision,
+                                        WorkBudget&,
+                                        RegionalDeparture&) const noexcept;
     NavigationBuild buildStatic(MovementState initial,
                                 MovementState terminal,
                                 SourceRevision,

@@ -61,7 +61,7 @@ public final class GroupStart {
             int index = 0;
             for (var member : members) {
                 var output = RgnGroupStartMember.asSlice(nativeMembers, index++);
-                RgnGroupStartMember.plan(output, member.owner().groupProofHandle());
+                RgnGroupStartMember.plan(output, member.owner().planHandle());
                 GroundWire.write(RgnGroupStartMember.execution(output), member.execution());
                 RgnGroupStartMember.sequence(output, member.sequence());
                 RgnGroupStartMember.actorIndex(output, member.actorIndex());

@@ -62,7 +62,7 @@ public final class GroupStop {
                 var slot = indices.asSlice(index * JAVA_INT.byteSize(), JAVA_INT.byteSize());
                 slot.set(JAVA_INT, 0, index++);
                 queries.add(member.trace());
-                RgnGroupStopMember.plan(output, member.owner().groupProofHandle());
+                RgnGroupStopMember.plan(output, member.owner().planHandle());
                 GroundWire.write(RgnGroupStopMember.execution(output), member.execution());
                 RgnGroupStopMember.receiptSequence(output, member.receiptSequence());
                 RgnGroupStopMember.actorIndex(output, member.actorIndex());

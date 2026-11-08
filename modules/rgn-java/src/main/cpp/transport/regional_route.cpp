@@ -317,7 +317,8 @@ RgnStatus rgn_java::regionalRequest(RgnRegionalRoute* route,
                                     const RgnRevision* window,
                                     uint64_t maximumLookupBytes,
                                     std::optional<RegionalMovementRequest>& request,
-                                    RgnRegionalRouteReport& output) {
+                                    RgnRegionalRouteReport& output,
+                                    RegionalDestination* destination) {
     if (const auto status = accessRoute(route); status != rgnReady)
         return status;
     if (const auto status = report(*route, output); status != rgnReady)
@@ -342,6 +343,8 @@ RgnStatus rgn_java::regionalRequest(RgnRegionalRoute* route,
                                             *std::pmr::new_delete_resource());
         report(*route, output);
         request = std::move(resolved.request);
+        if (request && destination)
+            *destination = {route->initialRevision.identity, route->path.back().state.value};
         return wire(resolved.status);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;

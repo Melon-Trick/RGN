@@ -17,6 +17,7 @@ import rgn.internal.ffm.RgnExecutionSamples;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnRegionalExecutionFrontier;
+import rgn.internal.ffm.RgnRegionalStopped;
 import rgn.internal.ffm.RgnRevision;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -191,6 +192,7 @@ public final class GroundExecution {
                          Optional<Observation> arrival) {}
     public record Proposal(Report report, Optional<Command> command) {}
     public record RegionalFrontier(Revision permit, boolean recoveryNeeded) {}
+    public record RegionalStop(Observation observation, long topologyIdentity, long destination) {}
     public record Reference(Vec3 position, Vec3 velocity, Vec3 acceleration, long hostState) {}
     public record References(Reference begin, Reference end) {}
     public record SampleResult(Status status, long work, Optional<References> references) {}
@@ -244,7 +246,7 @@ public final class GroundExecution {
         return report;
     }
 
-    MemorySegment groupProofHandle() {
+    MemorySegment planHandle() {
         plan.requireOpen();
         return handle;
     }
@@ -269,6 +271,23 @@ public final class GroundExecution {
                 case READY -> Optional.of(new RegionalFrontier(
                     GroundWire.revision(RgnRegionalExecutionFrontier.permit(frontier)),
                     RgnRegionalExecutionFrontier.recoveryNeeded(frontier) != 0));
+                case ABSENT -> Optional.empty();
+                default -> throw new ExecutionException(status, plan.callbackFailure());
+            };
+        } finally {
+            plan.leaveNative();
+        }
+    }
+
+    /** The confirmed stop and original destination, available after the window is released. */
+    public Optional<RegionalStop> regionalStop() {
+        plan.enterNative();
+        try (var call = Arena.ofConfined()) {
+            var stopped = RgnRegionalStopped.allocate(call);
+            var status = Status.fromWire(RgnNative.rgnRegionalExecutionStopped(handle, stopped));
+            return switch (status) {
+                case READY -> Optional.of(new RegionalStop(ExecutionWire.observation(RgnRegionalStopped.observation(stopped)),
+                    RgnRegionalStopped.topologyIdentity(stopped), RgnRegionalStopped.destination(stopped)));
                 case ABSENT -> Optional.empty();
                 default -> throw new ExecutionException(status, plan.callbackFailure());
             };

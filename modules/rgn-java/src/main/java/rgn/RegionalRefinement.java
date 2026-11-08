@@ -2,6 +2,8 @@
 package rgn;
 
 import java.util.List;
+import java.util.Optional;
+import rgn.GroundExecution.Observation;
 import rgn.GroundPlanner.Plan;
 import rgn.GroundPlanner.Status;
 import rgn.GroundRequest.Bounds;
@@ -32,6 +34,8 @@ public record RegionalRefinement(Revision world, Revision window, Vec3 gravity, 
     public record Edge(long target, Move movement) {}
     public record Region(Revision revision, Bounds bounds, List<Node> nodes, List<Edge> edges, boolean complete) {}
     public record Load(Status status, Region region, long work) {}
+    /** A connector is required off anchor and when validating a newer world. */
+    public record Departure(GroundExecution previous, Observation observation, Optional<Move> connector) {}
 
     @FunctionalInterface
     public interface Provider {

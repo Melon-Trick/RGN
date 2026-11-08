@@ -17,6 +17,11 @@ struct RegionalStopConnector {
     std::shared_ptr<const MovementModel> model;
     double duration;
 };
+struct RegionalStopOrigin {
+    const MovementExecution& previous;
+    MovementObservation observation;
+    std::optional<RegionalStopConnector> connector;
+};
 
 // Borrow the interrupted execution only for refinement creation. The caller
 // supplies the anchor and the original abstract destination in the current

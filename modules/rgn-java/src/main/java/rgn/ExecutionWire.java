@@ -70,7 +70,7 @@ final class ExecutionWire {
         return RgnRevision.identity(value) == 0 ? Optional.empty() : Optional.of(GroundWire.revision(value));
     }
 
-    private static Observation observation(MemorySegment value) {
+    static Observation observation(MemorySegment value) {
         var owner = RgnObservation.hasOwner(value) == 0 ? Optional.<GroundRequest.Revision>empty()
             : Optional.of(GroundWire.revision(RgnObservation.owner(value)));
         return new Observation(RgnObservation.body(value),

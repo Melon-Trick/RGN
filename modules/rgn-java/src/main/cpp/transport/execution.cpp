@@ -306,6 +306,23 @@ RgnStatus rgnRegionalExecutionFrontier(RgnPlan* plan, RgnRegionalExecutionFronti
     return rgnReady;
 }
 
+RgnStatus rgnRegionalExecutionStopped(RgnPlan* plan, RgnRegionalStopped* output) {
+    if (const auto status = access(plan); status != rgnReady)
+        return status;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (!plan->execution || !plan->regionalDestination)
+        return rgnAbsent;
+    const auto stopped = plan->execution->stopped();
+    if (!stopped)
+        return rgnAbsent;
+    *output = {wire(*stopped),
+               plan->regionalDestination->topologyIdentity,
+               plan->regionalDestination->state};
+    return rgnReady;
+}
+
 RgnStatus rgnRegionalExecutionProposeContinuation(RgnPlan* plan,
                                                   const RgnObservation* observed,
                                                   const RgnRevision* permit,

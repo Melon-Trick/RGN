@@ -963,6 +963,15 @@ typedef struct RgnRegionalExecutionFrontier {
     RgnRevision permit;
     uint32_t recoveryNeeded, reserved;
 } RgnRegionalExecutionFrontier;
+typedef struct RgnRegionalStopped {
+    RgnObservation observation;
+    uint64_t topologyIdentity, destination;
+} RgnRegionalStopped;
+typedef struct RgnRegionalStoppedInput {
+    const RgnPlan* previous;
+    RgnObservation observation;
+    const RgnMove* connector;
+} RgnRegionalStoppedInput;
 typedef struct RgnSessionAdmissionReport {
     RgnExecutionReport execution;
     uint32_t committed, hasExecution;
@@ -1095,6 +1104,27 @@ RGN_JAVA_API RgnStatus rgnRegionalExecutionResidentBytes(RgnPlan* plan, uint64_t
 // ABSENT means there is no settled frontier with a staged successor.
 RGN_JAVA_API RgnStatus rgnRegionalExecutionFrontier(RgnPlan* plan,
                                                     RgnRegionalExecutionFrontier* frontier);
+// ABSENT means no observed release was confirmed by an interruption receipt.
+RGN_JAVA_API RgnStatus rgnRegionalExecutionStopped(RgnPlan* plan, RgnRegionalStopped* stopped);
+// Refine step zero of a new guide to the previous plan's destination. The
+// previous owner is borrowed for this call; the new plan owns its stop proof.
+RGN_JAVA_API RgnStatus rgnRegionalRouteRefineFromStop(RgnRegionalRoute* route,
+                                                      const RgnRegionalPlanInput* input,
+                                                      RgnRegionalLoad load,
+                                                      void* loadUser,
+                                                      RgnRegionalWorld* world,
+                                                      const RgnRegionalStoppedInput* departure,
+                                                      RgnPlan** plan,
+                                                      RgnRegionalPlanReport* report);
+RGN_JAVA_API RgnStatus
+rgnRegionalRouteRefineGeometryFromStop(RgnRegionalRoute* route,
+                                       const RgnRegionalPlanInput* input,
+                                       RgnRegionalNativeLoad load,
+                                       void* loadUser,
+                                       RgnRegionalWorld* world,
+                                       const RgnRegionalStoppedInput* departure,
+                                       RgnPlan** plan,
+                                       RgnRegionalPlanReport* report);
 // Revalidate the incoming first phase from the actual observation under the
 // current authority and grant. As with propose, a zero sequence issues no effect.
 RGN_JAVA_API RgnStatus rgnRegionalExecutionProposeContinuation(RgnPlan* plan,

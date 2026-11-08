@@ -13,6 +13,7 @@ import java.util.OptionalLong;
 import rgn.GroundPlanner.Status;
 import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundHost.Validator;
+import rgn.RegionalRefinement.Departure;
 import rgn.GroundRequest.Move;
 import rgn.GroundRequest.Revision;
 import rgn.GroundRequest.Strategy;
@@ -190,24 +191,34 @@ public final class RegionalRoute implements AutoCloseable {
     /** Prepare a physical plan for one guide step, with a separately granted work budget. */
     public RegionalRefinement.Result refine(long index, RegionalRefinement input,
                                            RegionalRefinement.Provider provider, Validator world) {
-        return refine(index, input, provider, Objects.requireNonNull(world), null);
+        return refine(index, input, provider, Objects.requireNonNull(world), null, null);
     }
 
     /** Windows prepared in the same world may transfer under a single execution authority. */
     public RegionalRefinement.Result refineInWorld(long index, RegionalRefinement input,
                                                   RegionalRefinement.Provider provider, RegionalWorld world) {
-        return refine(index, input, provider, null, Objects.requireNonNull(world));
+        return refine(index, input, provider, null, Objects.requireNonNull(world), null);
+    }
+
+    /** Refine the first step of a new guide from the previous confirmed stop. */
+    public RegionalRefinement.Result refineFromStop(RegionalRefinement input, RegionalRefinement.Provider provider,
+                                                    RegionalWorld world, Departure departure) {
+        return refine(0, input, provider, null, Objects.requireNonNull(world), Objects.requireNonNull(departure));
     }
 
     private RegionalRefinement.Result refine(long index, RegionalRefinement input,
                                             RegionalRefinement.Provider provider, Validator validator,
-                                            RegionalWorld world) {
+                                            RegionalWorld world, Departure departure) {
         Objects.requireNonNull(provider);
         var worldHandle = world == null ? MemorySegment.NULL : world.handle();
         var validationCallbacks = world == null ? new HostCallbacks() : world.callbacks();
         return refinePlan(index, input, validationCallbacks, (call, lifetime, validation, nativeInput, plan, result) -> {
             try (var transfer = new RegionalRefinementWire(provider, validation)) {
                 var load = transfer.stub(call);
+                if (departure != null) {
+                    return RgnNative.rgnRegionalRouteRefineFromStop(handle, nativeInput, load, MemorySegment.NULL,
+                        worldHandle, RegionalRefinementWire.departure(call, departure), plan, result);
+                }
                 return world == null
                     ? RgnNative.rgnRegionalRouteRefine(handle, index, nativeInput, load, MemorySegment.NULL,
                         validation.groundHost(call, validator, lifetime), plan, result)
@@ -220,11 +231,28 @@ public final class RegionalRoute implements AutoCloseable {
     /** Build local Ground and Volume sources directly from the provider's geometry. */
     public RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
                                                    RegionalGeometry.Provider provider, RegionalWorld world) {
+        return refineGeometry(index, input, provider, world, null);
+    }
+
+    /** Refine the first native Ground or Volume step from the previous confirmed stop. */
+    public RegionalRefinement.Result refineGeometryFromStop(RegionalRefinement input, RegionalGeometry.Provider provider,
+                                                            RegionalWorld world, Departure departure) {
+        return refineGeometry(0, input, provider, world, Objects.requireNonNull(departure));
+    }
+
+    private RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
+                                                    RegionalGeometry.Provider provider, RegionalWorld world,
+                                                    Departure departure) {
         Objects.requireNonNull(provider);
         var worldHandle = world.handle();
         return refinePlan(index, input, world.callbacks(), (call, lifetime, validation, nativeInput, plan, result) -> {
             try (var transfer = new RegionalGeometryWire(provider, validation)) {
-                return RgnNative.rgnRegionalRouteRefineGeometry(handle, index, nativeInput, transfer.stub(call),
+                var load = transfer.stub(call);
+                if (departure != null) {
+                    return RgnNative.rgnRegionalRouteRefineGeometryFromStop(handle, nativeInput, load, MemorySegment.NULL,
+                        worldHandle, RegionalRefinementWire.departure(call, departure), plan, result);
+                }
+                return RgnNative.rgnRegionalRouteRefineGeometry(handle, index, nativeInput, load,
                     MemorySegment.NULL, worldHandle, plan, result);
             }
         });

@@ -6,11 +6,14 @@ import java.lang.foreign.MemorySegment;
 import rgn.GroundPlanner.HostCallbacks;
 import rgn.GroundPlanner.Status;
 import rgn.RegionalRefinement.Provider;
+import rgn.RegionalRefinement.Departure;
+import rgn.internal.ffm.RgnMove;
 import rgn.internal.ffm.RgnRegionalLocalEdge;
 import rgn.internal.ffm.RgnRegionalLocalNode;
 import rgn.internal.ffm.RgnRegionalLocalView;
 import rgn.internal.ffm.RgnRegionalLoad;
 import rgn.internal.ffm.RgnRegionalPlanInput;
+import rgn.internal.ffm.RgnRegionalStoppedInput;
 import rgn.internal.ffm.RgnRevision;
 
 final class RegionalRefinementWire implements AutoCloseable {
@@ -111,6 +114,18 @@ final class RegionalRefinementWire implements AutoCloseable {
         RgnRegionalPlanInput.sequenceScratchBytes(wire, limits.sequenceScratchBytes());
         RgnRegionalPlanInput.sequenceBytes(wire, limits.sequenceBytes());
         RgnRegionalPlanInput.samplingBytes(wire, limits.samplingBytes());
+        return wire;
+    }
+
+    static MemorySegment departure(Arena call, Departure input) {
+        var wire = RgnRegionalStoppedInput.allocate(call);
+        RgnRegionalStoppedInput.previous(wire, input.previous().planHandle());
+        ExecutionWire.write(RgnRegionalStoppedInput.observation(wire), input.observation());
+        input.connector().ifPresent(value -> {
+            var move = RgnMove.allocate(call);
+            GroundWire.write(move, value);
+            RgnRegionalStoppedInput.connector(wire, move);
+        });
         return wire;
     }
 

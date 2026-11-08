@@ -251,14 +251,16 @@ private:
 };
 } // namespace
 
-rgn::RegionalMovementBuild
-rgn_java::buildNativeRegionalWindow(RgnRegionalNativeLoad load,
-                                    void* user,
-                                    const rgn::RegionalMovementRequest& request,
-                                    uint64_t transferBytes,
-                                    uint64_t loadBytes,
-                                    rgn::WorkBudget& work,
-                                    std::pmr::memory_resource& memory) {
+rgn::NavigationBuild rgn_java::buildNativeRegionalPlan(const NavigationBuilder& builder,
+                                                       RgnRegionalNativeLoad load,
+                                                       void* user,
+                                                       const rgn::RegionalMovementRequest& request,
+                                                       uint64_t transferBytes,
+                                                       uint64_t loadBytes,
+                                                       rgn::WorkBudget& work,
+                                                       std::pmr::memory_resource& memory,
+                                                       RegionalMovementStatistics& statistics,
+                                                       const RegionalStopOrigin* departure) {
     NativeProvider provider(load, user, request.body, transferBytes);
-    return RegionalMovementWindow::build(provider, request, loadBytes, work, memory);
+    return builder.buildRegional(provider, request, loadBytes, work, memory, statistics, departure);
 }

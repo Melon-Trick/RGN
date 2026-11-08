@@ -2893,8 +2893,8 @@ existants pour la préparation physique.
 Un refus de raccord, une observation périmée ou une permission révoquée
 laissent l'autorité engagée jusqu'au reçu d'arrêt. À ce point, le noyau
 libère le détail et l'hôte peut engager une opération distincte de
-recalcul. Le binding qualifie ici le raccord et l'arrêt. Le raccordement
-du départ régional après arrêt reste ouvert.
+recalcul. Le binding qualifie ici le raccord et l'arrêt. Le
+[départ régional après arrêt](#java-regional-restart) reprend ce reçu.
 [Detour, suivi de corridor](https://recastnav.com/classdtPathCorridor.html) ·
 [Fraichard et Asama, sûreté du mouvement](https://emotion.inrialpes.fr/fraichard/publications/journals/04-rsjar-fraichard-asama.pdf) ·
 [Birrell et Nelson, identification des effets et reçus](https://www.cl.cam.ac.uk/teaching/0708/DigiCommI/birrell1984rpc.pdf).
@@ -2911,6 +2911,50 @@ sont rejoués sur Windows et Linux. Le paquet Windows rejoue les mêmes
 scénarios régionaux. L'audit de nommage couvre 328 fichiers depuis les
 bases du noyau et du binding. Les 66 autres fichiers sont hors de ces
 bases, dont les quatre fichiers du banc de comparaison des bindings.
+[Portée des tests](../tools/test/DEVELOPMENT.md).
+
+<a id="java-regional-restart"></a>
+
+## Départ régional après un arrêt observé — T117
+
+`rgnRegionalExecutionStopped` et `GroundExecution.regionalStop` lisent
+l'observation arrêtée et le but abstrait retenu par le plan. Le plan
+conserve l'identifiant du propriétaire de topologie et l'état du but
+en O(1). La fenêtre et le guide peuvent déjà avoir été libérés. L'autorité
+précédente reste empruntée jusqu'au raffinement. Un reçu incertain laisse
+le départ indisponible.
+
+Les méthodes `refineFromStop` et `refineGeometryFromStop`, ainsi que leurs
+équivalents C, prennent le premier pas d'un guide préparé explicitement
+avec son propre grant. Le binding compare
+le but et son propriétaire avec ceux du plan précédent. Le builder
+commun vérifie le corps et le reçu avant d'acquérir une région. Il
+reprend le détail déclaratif ou Ground/Volume par les mêmes providers.
+Les IDs du but doivent rester stables dans la topologie hôte.
+
+Le départ canonique reprend l'ancre si elle est l'état complet observé.
+Hors ancre, un mouvement déclaré relie l'arrêt à l'ancre. Dans un monde
+édité, l'hôte doit fournir une observation fraîche du même corps libre,
+au même état arrêté. Le raccord est alors vérifié par le nouveau monde.
+Le plan garde O(1) métadonnées et prépare au plus une phase supplémentaire
+sous son grant explicite. Une collision rend la fenêtre candidate.
+La nouvelle autorité prend une identité distincte, puis sa première
+proposition vérifie la fraîcheur du départ. L'ABI 3 reçoit des symboles
+et structures supplémentaires sans changer les structures existantes.
+[Botea et al., guide et raffinement local](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/hpastar.pdf) ·
+[Koenig et Likhachev, recalcul depuis le départ courant](https://publications.ri.cmu.edu/d-lite) ·
+[OMPL, validation du raccord](https://ompl.kavrakilab.org/stateValidation.html).
+
+Le contrat C lit l'arrêt confirmé après restitution des fenêtres. Le
+banc Java repart sur l'ancre Ground et depuis une pose Volume hors ancre
+après une édition. Il vérifie le reçu incertain, les refus de corps,
+de but et de fraîcheur avant chargement, le refus physique du raccord,
+et les contrôles de la nouvelle autorité. Les deux parcours ferment
+l'ancien plan et le nouveau guide avant d'atteindre le but observé.
+Les neuf contrats C, le contrat régional Java et les sept bancs natifs
+de reprise passent sur Windows et Linux. Le paquet Windows rejoue le
+contrat régional. L'audit de nommage couvre 328 fichiers. Les 66 autres
+fichiers sont hors des bases du noyau et du binding.
 [Portée des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="minecraft-volume-server"></a>
