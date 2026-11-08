@@ -5,56 +5,50 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T151 — Transport des réglages du ressort
+## Tâche courante — T152 — Guidage en tête et escorte latérale
 
 ### Contexte et exigences
 
-[T150](docs/kernel.md#damped-elastic-steering) qualifie `rgn.spring`
-et `rgn.elastic-follow` en C++. U25 demande que le binding Java
-compose les services du noyau avec un contrôle équivalent.
-Le transport actuel ne sait pas fournir leurs gains, la période
-maximale et la distance optionnelle. Les sélections simples et
-à gardes contiennent déjà des tableaux de compositions C.
+U06 demande les intentions `LEAD` et `ESCORT` du
+[catalogue utilisateur](docs/edgn/steering.txt). LEAD doit
+maintenir une position devant une cible mobile. ESCORT doit
+rester proche et accompagner son mouvement. Le
+[suivi relatif](docs/kernel.md#moving-target-follow-offset)
+résout déjà le point et la vitesse d'un décalage dans un
+repère observé. Les deux intentions restent différées dans
+le catalogue, faute de recettes et de qualification propres.
 
 ### Décisions à éprouver
 
-Transporter un bloc de réglages optionnel sur les points d'entrée
-étendus, puis le convertir en `SteeringSpringSettings` à l'unique
-frontière native. Préserver la taille, le stride et les symboles
-des entrées existantes. Préférer des entrées additives qui partagent
-le décodage et les propriétaires actuels. Vérifier si une option
-commune par demande suffit pour l'évaluation directe, la sélection
-et l'ouverture physique. La continuation doit réutiliser les
-réglages résolus à l'ouverture sous le même propriétaire.
+Composer LEAD avec un décalage longitudinal positif,
+ESCORT avec un emplacement latéral choisi par l'hôte.
+Le repère daté de la cible fournit ses axes ainsi que les
+vitesses linéaire et angulaire. Comparer le rendez-vous
+avec le ressort amorti si le terme de vitesse relative
+est utile. Employer le même calcul de point décalé dans
+les deux cas et préserver l'autorité, le balayage du corps
+et les limites de profil. Le côté d'escorte et les distances
+appartiennent à la demande ou au profil hôte.
 
-Ajouter les champs directement à une composition C existante
-changerait le stride des choix compilés et des layouts FFM.
-Cacher les gains dans des clés ou les recalculer en Java
-doublerait leur validation et compliquerait les diagnostics.
-Un format de configuration entièrement nouveau dépasse le lot.
-Garder les diagnostics et quotas du transport commun. Aucun
-réglage par défaut ni adaptation physique côté Java.
+Un décalage en axes du monde perdrait sa signification
+au virage. Déduire l'avant de la vitesse échouerait au
+repos ou en recul. Une escorte tactique qui choisit un
+côté selon une menace exige des données de perception
+et une politique hôte. Qualifier ici le maintien d'un
+emplacement demandé et le refus sûr, avec les limites
+du suivi local et sans garantie de placement global.
 
-Le descripteur additif `RgnSteeringSpringRequest` contient
-un seul type d'intention et un bloc commun à toutes les branches.
-L'évaluation pondérée reçoit les mêmes réglages sans descripteur
-de choix. Le Java conserve les surcharges existantes et ajoute
-`SpringSettings` et `Request.withSpring`. L'arène FFM borne
-les octets de transport. La préparation résout puis conserve
-les valeurs natives par copie, donc les continuations existantes
-ne reçoivent aucun pointeur ni nouveau gain.
-
-[Java 25, MemoryLayout](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemoryLayout.html) ·
-[Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) ·
-[AOSP, compatibilité de taille et d'alignement ABI](https://source.android.com/docs/core/architecture/vndk/abi-stability).
+[Reynolds, suivi à point décalé](https://www.red3d.com/cwr/steer/LeaderFollow.html) ·
+[Lynch et Park, vitesse d'un repère mobile](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-2-twists-part-1-of-2/) ·
+[Desai, Ostrowski et Kumar, géométrie relative des formations](https://repository.upenn.edu/bitstreams/4d6d3f32-2d5f-46f3-992c-2cae37685cb2/download).
 
 ### Validation et prochaine action
 
-Lire le décodage `steering.cpp` et `steering_phase.cpp`, puis
-identifier le chemin partagé des réglages entre les gardes,
-l'ouverture et la continuation. Vérifier la parité des préférences
-C++/C/Java, la sélection conditionnelle et l'exécution observée
-en Ground et Volume. Exercer les gains invalides, la cible expirée,
-l'intervalle hors borne et le refus physique. Rejouer les appels
-du layout existant et contrôler le JAR généré avec sa bibliothèque
-sur Windows et Linux. Documenter le périmètre dans `docs/build.md`.
+Lire les contrats de suivi relatif et leur transport Java.
+Isoler les deux recettes par une cible qui tourne, avec
+une avance ou un côté observé, puis vérifier la conservation
+du décalage demandé au repos ou en co-mouvement.
+Exercer la réalisation Ground et Volume, la référence
+expirée et l'obstacle. Utiliser les reçus et le mécanisme de
+repli existants. Documenter les recettes et mettre à jour
+les deux lignes du catalogue quand les preuves sont acquises.
