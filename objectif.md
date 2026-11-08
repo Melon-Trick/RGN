@@ -5,72 +5,75 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md), selon
 avec un noyau unifié et des tranches qualifiées. [Backlog global](remaining.md).
 L'objectif Codex demeure actif jusqu'à sa réalisation complète.
 
-## Tâche courante — T136 — Partager le détail physique des fenêtres régionales équivalentes
+## Tâche courante — T137 — Partager la topologie locale Ground entre repères distincts
 
 ### Contexte et exigences
 
-[T135](docs/kernel.md#ground-raster-span-pool) ramène le parcours
-Ground de huit corps à 32 886 515 crédits. Le plafond standard
-atteint 29 passages. Les 32 passages complets construisent 33
-détails. Dans `PassageMap::load`, la fenêtre terminale et la
-précédente calculent le même indice de tuile, le même repère et
-les mêmes bornes. Elles ont des tickets régionaux distincts.
-U07–U09 demandent un coût faible et borné sans changer le contrat
-de révision ni les preuves physiques.
+[T136](docs/studio.md#studio-equivalent-regional-detail) retire la
+reconstruction de la dernière fenêtre. Le parcours Ground de huit
+corps sur 32 passages consomme encore 32 001 756 crédits. Le quota
+standard de 30 millions s'arrête après 29 passages. Chaque région
+précédente construit encore un mesh complet. U07–U09 demandent
+un coût et une résidence bornés, avec des contrôles de précision,
+de révision et de mouvement conservés.
 
-### P01 — Vérifier ce que les deux fenêtres peuvent partager
+Une sonde Linux mesure 40 entrées sur les parcours de 8 et 32
+passages. Les 40 possèdent 12 triangles ordonnés et une même
+empreinte après passage au repère local. L'édition Ground produit
+aussi une entrée à 24 triangles et une autre empreinte dans la
+nouvelle époque. L'empreinte est un diagnostic de ce corpus.
+L'admission d'un réemploi demandera une égalité exacte.
 
-Mesurer, sur les parcours Ground et Volume à 8 et 32 passages,
-le coût et la résidence des deux derniers détails. Suivre
-l'identité logique de la fenêtre, la révision du monde physique,
-les leases des deux cases et la provenance des offres. Inclure
-un reçu différé et une édition de collision. Confirmer que
-l'identité physique d'un détail couvre aussi le repère, les
-bornes, la scène et la configuration de son propriétaire.
-Les identités de polygones et les révisions d'offres gardent leur
-portée actuelle.
-[Detour, tuiles et identités de polygones](https://recastnav.com/classdtNavMesh.html) ·
-[WG21, durée de vie sous propriété partagée](https://eel.is/c++draft/util.smartptr.shared) ·
-[RFC 9111, identité et validité avant réutilisation](https://www.rfc-editor.org/rfc/rfc9111.html#section-4).
+### P01 — Définir l'identité du calcul topologique
 
-### P02 — Réutiliser un détail physique déjà résident
+Distinguer les entrées effectives de Recast, la topologie locale
+immuable et le contexte de publication par tuile. Mesurer le
+coût de préparation, de comparaison et de rétention du témoin.
+Conserver la validation des coordonnées, le contrôle d'aller-retour
+dans chaque repère, les limites de cellules et les paramètres
+effectifs du calcul. Définir un comparateur exact des triangles
+orientés, bornes et réglages effectifs dans leur ordre utile.
+Une approximation, un nombre de triangles ou une empreinte seuls
+n'autorisent aucun partage. Vérifier les différences minimales,
+les limites de précision et les éditions.
+[Recast, données locales et configuration](https://recastnav.com/group__recast.html) ·
+[WG21, égalité de deux séquences](https://eel.is/c++draft/alg.equal) ·
+[Bazel, réutilisation à partir des entrées d'une action](https://bazel.build/remote/caching).
 
-Comparer le partage d'une lease existante sous les deux tickets
-à la reconstruction actuelle. La réutilisation exige les mêmes
-entrées physiques dans le propriétaire courant, après les contrôles
-de ticket, de disponibilité et d'époque. Conserver les fenêtres,
-ancres et autorisations de chaque agent. Le ticket manquant ne
-peut être rétabli par la présence de la tuile, et une édition
-reste soumise au refus si une ancienne lease est vivante.
-Limiter le partage aux deux cases existantes. Un cache global
-allongerait la rétention et devrait définir une autre invalidation.
-Fusionner les identités de fenêtre changerait le protocole
-d'exécution. Garder une reconstruction réelle lorsque les entrées
-diffèrent ou qu'aucune lease n'est disponible.
-[Detour, références dépendantes de la tuile](https://recastnav.com/classdtNavMesh.html) ·
-[WG21, propriété partagée](https://eel.is/c++draft/util.smartptr.shared) ·
-[RFC 9111, validation avant réemploi](https://www.rfc-editor.org/rfc/rfc9111.html#section-4).
+### P02 — Comparer un réemploi borné à la construction actuelle
+
+Comparer une topologie partagée derrière des vues qui possèdent
+chacune leur repère et leur révision. Rechercher le témoin parmi
+les détails Ground déjà résidents du propriétaire courant.
+Préparer les offres dans le repère et le monde de la demande.
+Vérifier qu'une égalité de topologie ne vaut jamais preuve de
+collision, de capacité ou de révision de la source. Le refus
+sous quota doit rester explicite. Mesurer les scènes sans
+réemploi pour éviter de pénaliser les géométries différentes.
+Un cache global de meshes ferait croître la rétention et
+compliquerait l'invalidation. La réutilisation d'un mesh monde
+ferait perdre l'identité de chaque repère. Une reconstruction
+identique reste la référence pour le contrôle de parité.
+[Recast, représentation locale](https://recastnav.com/group__recast.html) ·
+[WG21, dernière propriété et libération](https://eel.is/c++draft/util.smartptr.shared) ·
+[Bazel, correspondance des entrées et des résultats](https://bazel.build/remote/caching) ·
+[Kalibera et Jones, mesure comparative](https://kar.kent.ac.uk/33611/).
 
 ### Critères de fin
 
-1. Attribuer le coût et les octets de la dernière reconstruction
-   sur Ground et Volume, puis comparer avec le partage.
-2. Rejouer les parcours longs et les cas d'identité, d'édition,
-   de disponibilité différée et de quota sur les deux OS. Vérifier
-   les arrivées, les reçus, l'arrêt au repos, les pics et le nombre
-   réel de builds. Rejouer les catégories directes sous ASan/UBSan.
-3. Comparer les crédits et la progression sous 30 millions
-   et documenter la portée du partage et ses limites.
+1. Qualifier les entrées équivalentes et différentes, la précision
+   des repères, les limites et les refus avec et sans réemploi.
+2. Vérifier la topologie, les offres et les preuves physiques sur
+   les parcours de 8 et 32 passages, l'édition et des tuiles
+   non répétées. Mesurer crédits, allocations, rétention et
+   progression sous 30 millions. Garder les contrôles Volume.
+3. Rejouer les catégories directes sous Windows et Linux, dont les
+   refus, et ASan/UBSan sous Linux. Documenter les limites de
+   comparaison, l'identité et la complexité des données conservées.
 
 ### Prochaine action
 
-Deux baux indépendants partagent le détail physique en O(1) sous
-le quota existant. La révision de tuile est distincte du ticket
-régional. La dernière acquisition Ground économise 884 759 crédits.
-Le pic Ground reste identique et le contrôle du premier bail
-équivalent ajoute 40 octets au pic Volume. Le plafond standard
-s'arrête encore après 29 passages, avant ce partage. Les 36 cas
-ciblés passent par OS et cinq sous ASan/UBSan.
-[Résultats, alternatives et preuves](docs/studio.md#studio-equivalent-regional-detail).
-Après commit et push, mesurer si les tuiles de repères distincts
-peuvent partager leur topologie locale.
+Lire les dépendances du calcul Ground et découper une preuve
+d'égalité des entrées préparées avec le plus petit état retenu.
+Comparer un premier prototype à la reconstruction normale et
+archiver la sonde avec les captures comparables.
