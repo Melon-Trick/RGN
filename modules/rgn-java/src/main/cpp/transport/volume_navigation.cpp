@@ -235,7 +235,7 @@ RgnStatus build(RgnPlan& plan,
                 data.variants,
                 {input.sourceBytes, input.sourceScratchBytes, input.proposalsPerState});
     return finishPlanning(
-        plan, builder, values, input.request, input.initial, input.terminal, options);
+        plan, builder, values, {input.body}, input.request, input.initial, input.terminal, options);
 }
 RgnStatus openVolumePlan(const RgnVolumeInput* input,
                          const RgnVolumeVariant* variants,

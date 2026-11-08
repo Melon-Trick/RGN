@@ -214,6 +214,7 @@ RgnStatus rgnOpenSampledSearch(const RgnGroundInput* input,
         const auto status = finishPlanning(*plan,
                                            builder,
                                            groundSettings(*plan, *input, strategy),
+                                           {input->body},
                                            input->request,
                                            input->initial,
                                            input->terminal);

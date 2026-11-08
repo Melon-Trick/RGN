@@ -295,6 +295,30 @@ struct SteeringExecutionContinuation {
     SteeringExecutionBuild preparation;
     ExecutionProposal proposal;
 };
+// Request values own their endpoint states and leave world/profile ownership
+// to the configured builder. A request has no execution authority.
+class AgentPlanRequest {
+public:
+    explicit AgentPlanRequest(MovementBody body) noexcept : body_(body) {}
+    AgentPlanRequest& from(MovementState state) noexcept {
+        initial_ = state;
+        return *this;
+    }
+    AgentPlanRequest& goal(MovementState state) noexcept {
+        goal_ = state;
+        return *this;
+    }
+
+private:
+    friend class NavigationBuilder;
+    MovementBody body_;
+    std::optional<MovementState> initial_, goal_;
+};
+
+[[nodiscard]] inline AgentPlanRequest agent(MovementBody body) noexcept {
+    return AgentPlanRequest(body);
+}
+
 // Setup spans/config/registries are borrowed through build. Owned overloads pin
 // their inputs in the result; borrowed overloads retain their old lifetime rules.
 // A static plan's transferred execution still borrows world/work/PMR: retain that
@@ -401,6 +425,10 @@ public:
                           SourceRevision,
                           WorkBudget&,
                           std::pmr::memory_resource&) const;
+    // Open a complete request for the body selected by this builder. The
+    // existing plan owns preparation and admission; opening applies no command.
+    NavigationBuild
+    open(const AgentPlanRequest&, SourceRevision, WorkBudget&, std::pmr::memory_resource&) const;
     // Consumes a loaded window and takes its canonical endpoints. Configure
     // body, world, static search and profile; the window selects the source.
     // The regional lease moves with admission to MovementExecution.

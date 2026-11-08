@@ -139,6 +139,7 @@ rgn::NavigationSettings groundSettings(const RgnPlan&, const RgnGroundInput&, st
 RgnStatus finishPlanning(RgnPlan&,
                          rgn::NavigationBuilder&,
                          const rgn::NavigationSettings&,
+                         rgn::MovementBody,
                          RgnRevision request,
                          RgnState initial,
                          RgnState terminal,

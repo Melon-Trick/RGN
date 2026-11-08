@@ -708,6 +708,18 @@ NavigationBuild NavigationBuilder::build(MovementState initial,
                                          std::pmr::memory_resource& upstream) const {
     return buildStatic(initial, terminal, revision, work, upstream, {});
 }
+NavigationBuild NavigationBuilder::open(const AgentPlanRequest& request,
+                                        SourceRevision revision,
+                                        WorkBudget& work,
+                                        std::pmr::memory_resource& upstream) const {
+    if (busy_) {
+        fault_ = true;
+        return {{NavigationIssue::invalidInput}, {}};
+    }
+    if (!request.initial_ || !request.goal_ || (body_ && body_->value != request.body_.value))
+        return {{NavigationIssue::invalidInput}, {}};
+    return build(*request.initial_, *request.goal_, revision, work, upstream);
+}
 NavigationBuild NavigationBuilder::buildRegional(RegionalMovementWindow window,
                                                  WorkBudget& work,
                                                  std::pmr::memory_resource& upstream) const {

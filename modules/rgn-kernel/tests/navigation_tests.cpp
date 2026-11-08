@@ -167,7 +167,8 @@ struct Fixture {
             .source(line, {0}, {2});
     }
     NavigationBuild build(WorkBudget& work) {
-        return builder().build(line.states.front(), line.states.back(), {12, 1}, work, memory);
+        return builder().open(
+            agent({1}).from(line.states.front()).goal(line.states.back()), {12, 1}, work, memory);
     }
 };
 struct Corrupt final : SearchQuery {
@@ -1530,6 +1531,23 @@ Measure measured() {
             r.controlBytes};
 }
 void resources() {
+    {
+        Fixture f;
+        WorkBudget work(0);
+        auto configured = f.builder();
+        const auto missing =
+            configured.open(agent({1}).from(f.line.states.front()), {12, 1}, work, f.memory);
+        const auto wrongBody =
+            configured.open(agent({2}).from(f.line.states.front()).goal(f.line.states.back()),
+                            {12, 1},
+                            work,
+                            f.memory);
+        require(!missing.plan && !wrongBody.plan
+                    && missing.problem.issue == NavigationIssue::invalidInput
+                    && wrongBody.problem.issue == NavigationIssue::invalidInput && !work.used()
+                    && !work.exhausted() && !f.memory.live,
+                "incomplete or mismatched agent request is refused before work or allocation");
+    }
     const auto needed = measured();
     {
         Fixture f;

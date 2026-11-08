@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour la première demande fluide T139, cibler
+`^rgn[.]navigation-(configuration|selection|journeys|validity|resources)$` dans le noyau
+et `^rgn[.]java-(ground-contract|volume-contract|mixed-contract|sampled-search-|steering-contract|steering-phase-contract)` dans le transport.
+Rejouer `journeys` et `resources` avec `rgn.navigation-sanitized`
+sous Linux. Côté JVM, cibler `:rgn-java:testGroundJava` et
+`:rgn-java:testSteeringJava`, avec le transport recompilé et les
+liaisons générées du même en-tête. `GroundContract` couvre la demande
+incomplète, deux ouvertures et le callback hôte. `FollowingContract`
+exerce via la chaîne Ground la publication du guide, le suivi, le
+refus sous quota, la reprise locale et l'arrêt observé.
+
 Pour la topologie locale Ground T137, reprendre l'expression du
 noyau de T133 et celle de Studio T136 sous Windows et Linux.
 Rejouer `generation`, `precision` et `resources` avec

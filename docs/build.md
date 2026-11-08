@@ -3700,3 +3700,84 @@ Ce lot ne livre aucune recherche, mouvement, avoidance, ABI C, Java ou Studio.
 Il ne qualifie ni la mémoire d’un futur solveur ni ses performances. Le cache
 de configuration Gradle et les plateformes non exécutées ne sont pas qualifiés.
 La CI est câblée pour ce même contrat ; son existence ne prouve pas son passage.
+
+<a id="java-robotics-dsl-control"></a>
+
+## Première demande fluide et contrôle Java — T139
+
+Le C++ accepte `agent(body).from(initial).goal(terminal)` dans
+`NavigationBuilder::open`. Le builder doit déjà connaître le corps,
+le monde, le profil et la source. Une demande incomplète ou attribuée
+à un autre corps refuse avant la préparation. Les états de départ
+et d'arrivée appartiennent à la demande. Le plan est le propriétaire
+existant. Le transport C de Ground, Volume, mixte et graphe déclaré
+ouvre ces demandes par `finishPlanning` et par le même chemin natif.
+
+```cpp
+auto prepared = navigation.body(body, world)
+    .configuration(profile)
+    .open(agent(body).from(observedStart).goal(goal), requestRevision, budget, memory);
+```
+
+Dans cet exemple, `navigation` possède déjà la sélection du
+provider Ground et du registre de recherche. `profile` vient du
+résolveur natif existant.
+
+La façade `rgn.dsl` prépare une demande Ground typée. Le profil Java
+fige sa sélection de mouvements, le réglage de recherche, les limites
+et les options de lissage/suivi. Le noyau résout ces entrées à chaque
+ouverture. Le monde fourni par l'hôte conserve sa géométrie jusqu'à
+la fin de l'ouverture synchrone. La chaîne renvoie
+`GroundPlanner.Plan`, avec les mêmes commandes et obligations de
+fermeture que le constructeur direct.
+
+```java
+var profile = GroundProfile.profile()
+    .movements(selectedMovements)
+    .routing(routing)
+    .smoothing(smoothing)
+    .following(following)
+    .limits(limits)
+    .build();
+
+try (var plan = navigation.agent(body).usingProfile(profile).in(world)
+        .from(observedStart).goal(goal).open(requestRevision, host)) {
+    var report = plan.advance(maximumExpansions);
+    // Le pilote peut poursuivre, inspecter, lisser ou admettre le plan.
+}
+```
+
+### Matrice initiale du contrôle
+
+| Opération | Propriétaire C++ | Transport C | Contrôle Java |
+| --- | --- | --- | --- |
+| Ouvrir, avancer, inspecter une phase | `NavigationBuilder`, `NavigationPlan` | `rgnGroundPlanWithOptions`, `rgnPlanAdvance`, `rgnPlanPhase` | `GroundNavigation.Request.open`, `Plan.advance`, `Plan.phase` |
+| Préparer et publier un lissage, y compris une passe hôte | `NavigationPlan::smooth` | `rgnPlanSmoothingRevision`, `rgnPlanSmooth`, `rgnPlanSmoothWithHost` | `Plan.smoothingRevision`, `Plan.smooth` |
+| Admettre une exécution ou un suivi révisé | `NavigationPlan::execution`, `NavigationPlan::follow` | `rgnExecutionAdmit`, `rgnFollowingGuide`, `rgnFollowingAdmit` | `Plan.admit`, `Plan.followingGuide`, `Plan.follow` |
+| Proposer, échantillonner, régler un reçu et demander un arrêt | `MovementExecution` | `rgnExecutionProposeDetailed`, `rgnExecutionSample`, `rgnExecutionAcknowledge`, `rgnExecutionInterrupt` | `GroundExecution.propose`, `samplePending`, `acknowledge`, `requestInterruption` |
+| Publier, réparer et réancrer une session depuis l'arrêt | `NavigationSession` | `rgnSessionPublishWorld`, `rgnSessionRepairFrom`, `rgnSessionReanchorFromStop` | `NavigationSession.publishWorld`, `repair`, `reanchorFromStop`, API directe |
+| Détruire le handle | `NavigationPlan`, `NavigationSession`, `MovementExecution` | `rgnPlanDestroy` | `Plan.close`, `NavigationSession.close`, refus tant que l'autorité demeure incertaine |
+| Annuler un plan en gardant un handle consultable | `NavigationPlan::cancel` | À exposer | À exposer |
+| Résoudre et réutiliser un profil natif partagé | `NavigationConfigurationBuilder` | La configuration est résolue à chaque ouverture | `GroundProfile` réutilise les entrées. Handle de profil natif à exposer. |
+
+Les opérations de groupe, les reprises régionales, les stratégies
+avancées et leurs callbacks gardent leurs API directes. Leur raccord
+fluide et la matrice détaillée par domaine restent à réaliser.
+[Conception fluent de Fowler et Evans](https://martinfowler.com/bliki/FluentInterface.html) ·
+[ROS 2 Actions, cycle d'une demande](https://design.ros2.org/articles/actions.html) ·
+[OpenJDK, cycle de vie FFM](https://openjdk.org/jeps/454) ·
+[OpenJDK, génération jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les cinq catégories C++ et huit catégories C ciblées passent sur
+Windows et Linux. `journeys` et `resources` passent aussi sous ASan
+et UBSan Linux. `GroundContract` et `SteeringContract` passent via
+les bibliothèques recompilées sur les deux plateformes. Le même
+profil Ground ouvre deux plans et retrouve la phase native de
+durée 2 pour 236 352 crédits, avec des callbacks hôtes. Le suivi
+exerce le lissage, l'admission explicite et l'arrêt observé.
+Les déclarations Linux ont été régénérées depuis l'en-tête
+courant avec OpenJDK jextract 25, puis les sources Java ont été
+compilées et testées dans un dossier temporaire. Le paquet Linux
+préexistant n'a pas servi à ce rejeu. La qualification du profil
+natif réutilisable et de la parité complète du DSL reste ouverte.
+[Portée des tests](../tools/test/DEVELOPMENT.md).

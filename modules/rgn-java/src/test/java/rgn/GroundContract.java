@@ -25,6 +25,9 @@ import rgn.GroundRequest.Strategy;
 import rgn.GroundRequest.Triangle;
 import rgn.GroundRequest.Up;
 import rgn.GroundRequest.Vec3;
+import rgn.dsl.GroundNavigation;
+import rgn.dsl.GroundNavigation.World;
+import rgn.dsl.GroundProfile;
 
 public final class GroundContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
@@ -50,6 +53,7 @@ public final class GroundContract {
             thread.join();
             require(wrongThread.get() instanceof WrongThreadException, "owner thread");
         }
+        fluentProfile(planner);
         var tall = new Host(1);
         try (var plan = planner.open(request(12, 1024, 4_000_000), tall)) {
             finish(plan, Status.NO_PATH);
@@ -100,6 +104,34 @@ public final class GroundContract {
         SampledSearchContract.run(planner);
         if (args.length == 2 && args[1].equals("measure")) {
             GroundExecutionContract.measure(planner);
+        }
+    }
+
+    private static void fluentProfile(GroundPlanner planner) {
+        var request = request(12, 1024, 4_000_000);
+        var navigation = new GroundNavigation(planner);
+        var profile = GroundProfile.profile().movements(request.moves()).routing(request.settings())
+            .limits(request.limits()).build();
+        var chain = navigation.agent(request.body()).usingProfile(profile)
+            .in(new World(request.world(), request.mesh(), request.gravity()))
+            .from(request.start());
+        var host = new Host(.5);
+        try {
+            chain.open(request.request(), host);
+            throw new AssertionError("Opened an incomplete fluent request");
+        } catch (IllegalStateException expected) {
+            require(host.validations == 0, "incomplete chain reaches no callbacks");
+        }
+        chain.goal(request.goal());
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            var revisions = new Revision(request.request().identity(), request.request().revision() + attempt);
+            var prior = host.validations;
+            try (var plan = chain.open(revisions, host)) {
+                var report = finish(plan, Status.READY);
+                require(report.phases() == 1 && report.cost() == 2 && report.duration() == 2
+                    && plan.phase(0).orElseThrow().terminal().equals(request.goal())
+                    && host.validations > prior, "fluent request reaches native plan and host");
+            }
         }
     }
 

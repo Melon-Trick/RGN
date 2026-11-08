@@ -20,6 +20,9 @@ import rgn.PathFollowing.Permissions;
 import rgn.PathFollowing.Request;
 import rgn.PathFollowing.Settings;
 import rgn.PathFollowing.VelocityLimits;
+import rgn.dsl.GroundNavigation;
+import rgn.dsl.GroundNavigation.World;
+import rgn.dsl.GroundProfile;
 
 final class FollowingContract {
     private static final Revision EXECUTION = new Revision(65, 1);
@@ -54,7 +57,16 @@ final class FollowingContract {
     private static void ground(GroundPlanner planner, boolean fenced) {
         var request = GroundContract.request(12, 1024, 4_000_000, 3.25);
         var host = new GroundContract.Host(.5);
-        try (var plan = planner.openWithOptions(request, host, options(!fenced))) {
+        var options = options(!fenced);
+        var profile = GroundProfile.profile().movements(request.moves()).routing(request.settings())
+            .limits(request.limits()).following(options.following());
+        if (!fenced) {
+            profile.smoothing(options.smoothing());
+        }
+        var navigation = new GroundNavigation(planner);
+        try (var plan = navigation.agent(request.body()).usingProfile(profile.build())
+            .in(new World(request.world(), request.mesh(), request.gravity()))
+            .from(request.start()).goal(request.goal()).open(request.request(), host)) {
             var report = plan.report();
             for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice) {
                 report = plan.advance(8);

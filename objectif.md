@@ -49,6 +49,13 @@ existants avant d'en ajouter. Les nouveaux symboles couvrent les
 capacités ou durées de vie que le transport existant ne représente
 pas. Le constructeur Java peut vérifier la forme d'une entrée. Le
 noyau reste l'autorité des règles métier, des quotas et des refus.
+La façade conserve l'accès aux propriétaires natifs existants et
+aux réglages avancés. Tenir dans la documentation des bindings une
+matrice des capacités C++, C et Java, avec les symboles de transport,
+les tests de parité et les manques précis. Inclure les révisions,
+les budgets, les phases, les callbacks, les commandes et reçus,
+l'arrêt et la reprise, et la fermeture des handles. Une capacité
+exposée par la chaîne doit rester pilotable par le consommateur Java.
 Vérifier une ouverture réelle de bibliothèque, les callbacks vers
 l'hôte, les statuts, la fermeture et la parité avec le parcours
 C++ sur le même corpus. Un banc Minecraft seul ne prouverait pas
@@ -70,7 +77,17 @@ la portabilité de la chaîne.
 
 ### Prochaine action
 
-Tracer les entrées de `NavigationConfigurationBuilder`,
-`NavigationBuilder` et `finishPlanning`. Choisir où résoudre
-et posséder le profil et la demande. Implémenter ensemble la
-première chaîne native et son ouverture par le binding Java.
+La première demande `agent(...).from(...).goal(...)` ouvre le
+plan existant dans le noyau. Ground, Volume, mixte et graphe
+déclaré utilisent ce chemin dans le transport C. La façade
+Ground Java permet de réutiliser les entrées du profil et
+renvoie le plan natif pour le lissage, le suivi et les reçus.
+Les contrats ciblés passent sur les deux OS, avec génération
+FFM Linux depuis l'en-tête courant et appels natifs.
+[Matrice initiale et validation](docs/build.md#java-robotics-dsl-control).
+
+Exposer d'abord l'annulation explicite du plan avant admission,
+avec handle consultable et fermeture séparée. Raccorder ensuite
+la résolution et la réutilisation d'un profil natif partagé au
+modèle fluent. Qualifier les permissions, les durées de vie et
+la parité complète sur un corpus partagé entre C++ et Java.

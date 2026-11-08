@@ -417,6 +417,7 @@ NavigationConfigurationResult rgn_java::configuration(const NavigationSettings& 
 RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
                                    NavigationBuilder& builder,
                                    const NavigationSettings& settings,
+                                   MovementBody body,
                                    RgnRevision request,
                                    RgnState initial,
                                    RgnState terminal,
@@ -428,11 +429,10 @@ RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
     const SearchRegistry search;
     auto built = builder.configuration(*resolved.configuration)
                      .search(search)
-                     .build(state(initial),
-                            state(terminal),
-                            revision(request),
-                            plan.work,
-                            *std::pmr::new_delete_resource());
+                     .open(agent(body).from(state(initial)).goal(state(terminal)),
+                           revision(request),
+                           plan.work,
+                           *std::pmr::new_delete_resource());
     if (!built.plan)
         return wire(built.problem);
     plan.plan = std::move(built.plan);
@@ -546,8 +546,14 @@ RgnStatus build(RgnPlan& plan,
                 plan.world(),
                 {input.edgeSpacing, input.projectionDistance},
                 {input.sourceStates, input.sourceBytes});
-    return finishPlanning(
-        plan, builder, settings, input.request, input.initial, input.terminal, options);
+    return finishPlanning(plan,
+                          builder,
+                          settings,
+                          {input.body},
+                          input.request,
+                          input.initial,
+                          input.terminal,
+                          options);
 }
 RgnStatus checkAnchor(RgnPlan& plan,
                       RgnValidateGroundAnchor validate,
